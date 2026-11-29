@@ -460,3 +460,16 @@ mod tests {
         assert!(a.indices.iter().all(|&i| (i as usize) < a.vertex_count()));
     }
 }
+
+#[cfg(test)]
+mod tests_board_view {
+    use super::*;
+    /// Verifies the filament paths correctly generate the expected number of vertices.
+    #[test]
+    fn test_filament_paths() {
+        let (a, b, c) = filament_paths();
+        assert_eq!(a.len(), 7);
+        assert_eq!(b.len(), 4);
+        assert_eq!(c.len(), 4);
+    }
+}

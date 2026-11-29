@@ -1118,3 +1118,13 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod tests_physics_wasm_extra {
+    use super::*;
+    /// Verifies that creating a new physics pendulum through WASM yields a valid ID.
+    #[test]
+    fn test_phys_wasm_basic() {
+        assert!(phys_new_pendulum() > 0);
+    }
+}

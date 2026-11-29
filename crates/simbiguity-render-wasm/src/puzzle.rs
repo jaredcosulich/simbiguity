@@ -534,3 +534,13 @@ pub extern "C" fn puzzle_part_cell(
         0
     })
 }
+
+#[cfg(test)]
+mod tests_render_puzzle {
+    use super::*;
+    /// Verifies that the correct number of puzzle levels are available.
+    #[test]
+    fn test_puzzle_basic() {
+        assert_eq!(puzzle_level_count(), 8);
+    }
+}

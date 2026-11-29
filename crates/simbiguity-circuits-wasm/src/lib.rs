@@ -624,3 +624,13 @@ pub extern "C" fn circuit_plot_labels_ptr(h: u32) -> *const u8 {
 pub extern "C" fn circuit_plot_labels_len(h: u32) -> i32 {
     with_slot(h, |s| s.chart_labels.len() as i32)
 }
+
+#[cfg(test)]
+mod tests_circuits_wasm {
+    use super::*;
+    /// Verifies that creating a new circuit through WASM yields a valid ID.
+    #[test]
+    fn test_circuits_wasm_basic() {
+        assert!(circuit_new() > 0);
+    }
+}

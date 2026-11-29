@@ -449,3 +449,16 @@ impl BoardLayout {
         }
     }
 }
+
+#[cfg(test)]
+mod tests_board_layout {
+    use super::*;
+    /// Verifies the layout error correctly formats its error message string.
+    #[test]
+    fn test_layout_error_str() {
+        assert_eq!(
+            LayoutError::UnplacedComponent.as_str(),
+            "a component left unplaced"
+        );
+    }
+}

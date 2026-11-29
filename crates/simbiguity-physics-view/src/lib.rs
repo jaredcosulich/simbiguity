@@ -229,3 +229,14 @@ mod tests {
         assert_eq!(view.scene.nodes.len(), 0);
     }
 }
+
+#[cfg(test)]
+mod tests_physics_view {
+    use super::*;
+    /// Verifies the default physics view properties upon creation.
+    #[test]
+    fn test_physics_view_creation() {
+        let view = PhysicsView::new();
+        assert!(!view.orbit_trail);
+    }
+}

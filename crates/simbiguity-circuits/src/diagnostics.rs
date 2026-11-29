@@ -189,3 +189,14 @@ mod tests {
         assert!(msg.contains("battery 2") && msg.contains("3 A"), "{msg}");
     }
 }
+
+#[cfg(test)]
+mod tests_extra_diagnostics {
+    use super::*;
+    /// Verifies that circuit issues correctly report whether they are fatal.
+    #[test]
+    fn test_extra_diagnostics() {
+        let issue = CircuitIssue::InvalidTimeStep;
+        assert!(issue.is_fatal());
+    }
+}

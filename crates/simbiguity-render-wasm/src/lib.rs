@@ -29,6 +29,7 @@
 #[cfg(feature = "puzzle")]
 pub mod puzzle;
 pub mod readouts;
+#[cfg(feature = "puzzle")]
 pub mod sandbox;
 mod slot;
 pub mod status;

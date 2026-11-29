@@ -84,9 +84,14 @@ impl PartKind {
 pub enum CircuitGoal {
     LitBulbs(usize),
     BulbBrightness {
-        bulb: ComponentId,
+        bulb: usize,
         min: f64,
         max: f64,
+    },
+    SwitchStates {
+        switch_index: usize,
+        open_lit: usize,
+        closed_lit: usize,
     },
     NoIssue(IssueKind),
     PartBudget {
@@ -101,6 +106,61 @@ pub enum CircuitGoal {
     All(Vec<CircuitGoal>),
     Any(Vec<CircuitGoal>),
     Not(Box<CircuitGoal>),
+}
+
+impl CircuitGoal {
+    pub fn parse(s: &str) -> Option<CircuitGoal> {
+        let parts: Vec<&str> = s.split_whitespace().collect();
+        if parts.is_empty() {
+            return None;
+        }
+        match parts[0] {
+            "lit_bulbs" => {
+                let n = parts.get(1)?.parse().ok()?;
+                Some(CircuitGoal::LitBulbs(n))
+            }
+            "no_issue" => {
+                let kind = match *parts.get(1)? {
+                    "short_circuit" => IssueKind::ShortCircuit,
+                    "bulb_blown" => IssueKind::BulbBlown,
+                    "invalid_value" => IssueKind::InvalidValue,
+                    "battery_loop" => IssueKind::VoltageSourceLoop,
+                    _ => return None,
+                };
+                Some(CircuitGoal::NoIssue(kind))
+            }
+            "part_budget" => {
+                let kind = match *parts.get(1)? {
+                    "wire" => PartKind::Wire,
+                    _ => return None,
+                };
+                let n = parts.get(2)?.parse().ok()?;
+                Some(CircuitGoal::PartBudget { kind, max: n })
+            }
+            "brightness" => {
+                let bulb = parts.get(1)?.parse().ok()?;
+                let min = parts.get(2)?.parse().ok()?;
+                let max = parts.get(3)?.parse().ok()?;
+                Some(CircuitGoal::BulbBrightness { bulb, min, max })
+            }
+            "switch_states" => {
+                let switch_index = parts.get(1)?.parse().ok()?;
+                let open_str = parts.get(2)?;
+                let closed_str = parts.get(3)?;
+                if !open_str.starts_with("open:") || !closed_str.starts_with("closed:") {
+                    return None;
+                }
+                let open_lit = open_str[5..].parse().ok()?;
+                let closed_lit = closed_str[7..].parse().ok()?;
+                Some(CircuitGoal::SwitchStates {
+                    switch_index,
+                    open_lit,
+                    closed_lit,
+                })
+            }
+            _ => None,
+        }
+    }
 }
 
 pub fn calculate_brightness(watts: f64, rated_power: f64) -> f64 {
@@ -144,13 +204,67 @@ impl Goal<CircuitSim> for CircuitGoal {
             }
             CircuitGoal::BulbBrightness { bulb, min, max } => {
                 if let Some(sol) = analysis.solution() {
-                    let watts = sol.power(*bulb);
-                    if let Component::Bulb { rated_power, .. } = circuit.component(*bulb) {
-                        let brightness = calculate_brightness(watts, *rated_power);
-                        return brightness >= *min && brightness <= *max;
+                    let mut b_count = 0;
+                    for (i, p) in circuit.parts().iter().enumerate() {
+                        if let Component::Bulb { rated_power, .. } = p.component {
+                            if b_count == *bulb {
+                                let cid = unsafe { core::mem::transmute::<usize, ComponentId>(i) };
+                                let watts = sol.power(cid);
+                                let brightness = calculate_brightness(watts, rated_power);
+                                return brightness >= *min && brightness <= *max;
+                            }
+                            b_count += 1;
+                        }
                     }
                 }
                 false
+            }
+            CircuitGoal::SwitchStates {
+                switch_index,
+                open_lit,
+                closed_lit,
+            } => {
+                let mut switch_count = 0;
+                let mut target_cid = None;
+                for (i, p) in circuit.parts().iter().enumerate() {
+                    if matches!(p.component, Component::Switch { .. }) {
+                        if switch_count == *switch_index {
+                            target_cid =
+                                Some(unsafe { core::mem::transmute::<usize, ComponentId>(i) });
+                            break;
+                        }
+                        switch_count += 1;
+                    }
+                }
+                if let Some(cid) = target_cid {
+                    let count_lit = |closed_state: bool| -> usize {
+                        let mut c_mod = circuit.clone();
+                        if let Component::Switch { closed } = c_mod.component_mut(cid) {
+                            *closed = closed_state;
+                        }
+                        let mut sim_mod = CircuitSim::new(c_mod);
+                        for _ in 0..10 {
+                            sim_mod.step(simbiguity_core::Seconds(0.01));
+                        }
+                        let mut lit = 0;
+                        if let Some(sol) = sim_mod.state().solution() {
+                            for (j, p) in sim_mod.circuit().parts().iter().enumerate() {
+                                if let Component::Bulb { rated_power, .. } = p.component {
+                                    let bcid =
+                                        unsafe { core::mem::transmute::<usize, ComponentId>(j) };
+                                    let watts = sol.power(bcid);
+                                    if calculate_brightness(watts, rated_power) >= 0.05 {
+                                        lit += 1;
+                                    }
+                                }
+                            }
+                        }
+                        lit
+                    };
+                    count_lit(false) == *open_lit && count_lit(true) == *closed_lit
+                } else {
+                    false
+                }
             }
             CircuitGoal::NoIssue(kind) => !analysis.issues().iter().any(|i| kind.matches(i)),
             CircuitGoal::PartBudget { kind, max } => count_parts_by_kind(circuit, *kind) <= *max,
@@ -408,15 +522,41 @@ mod tests {
     /// current and stays dark, so "light this bulb" has to fail. A goal that
     /// always passes would let every learner "solve" every level.
     #[test]
+    fn level_7_rejects_27_ohm_resistor() {
+        let level_id_str = "7";
+        let level = crate::level_format::load_level(level_id_str).unwrap();
+        let mut edits = BoardEdits {
+            wires: level.solution_wires.clone(),
+            parts: level.solution_parts.clone(),
+        };
+        for p in &mut edits.parts {
+            if p.kind == crate::PartKind::Resistor {
+                p.v1 = 27.0;
+            }
+        }
+        let c = build_circuit(&level, &edits);
+        let mut sim = CircuitSim::new(c);
+        for _ in 0..10 {
+            sim.step(simbiguity_core::Seconds(0.01));
+        }
+        let goal = CircuitGoal::BulbBrightness {
+            bulb: 0,
+            min: 0.40,
+            max: 0.60,
+        };
+        assert!(!goal.check(&sim));
+    }
+
+    #[test]
     fn lit_bulb_goal_fails_when_the_bulb_is_dark() {
         let mut c = Circuit::new();
         let (p, mid, m) = (c.node(), c.node(), c.node());
         c.add_battery(p, m, 6.0);
         c.add_switch(p, mid, false);
-        let bulb = c.add_bulb(mid, m, 6.0, 3.0);
+        let _bulb = c.add_bulb(mid, m, 6.0, 3.0);
         let sim = CircuitSim::new(c);
         let goal = CircuitGoal::BulbBrightness {
-            bulb,
+            bulb: 0,
             min: 0.5,
             max: 1.0,
         };

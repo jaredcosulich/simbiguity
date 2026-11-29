@@ -52,7 +52,5 @@ export class GameState {
         }
     }
 
-    prototypeSimulate(state) {
-        // Obsolete
-    }
+
 }

@@ -1,5 +1,5 @@
 use crate::PartKind;
-use alloc::string::String;
+use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -7,6 +7,7 @@ pub enum LevelError {
     ParseError,
     InvalidGoal,
     InvalidLayout,
+    MissingValue { line: String },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -161,49 +162,79 @@ pub fn parse_level(content: &str) -> Result<Level, LevelError> {
             continue;
         }
         let parts: Vec<&str> = line.split_whitespace().collect();
-        match parts[0] {
-            "id" => level.id = parts[1].into(),
-            "title" => level.title = parts[1..].join(" "),
-            "hint" => level.hint = parts[1..].join(" "),
+        let cmd = parts
+            .first()
+            .ok_or_else(|| LevelError::MissingValue { line: line.into() })?;
+        match *cmd {
+            "id" => {
+                level.id = (*parts
+                    .get(1)
+                    .ok_or_else(|| LevelError::MissingValue { line: line.into() })?)
+                .to_string()
+            }
+            "title" => {
+                if parts.len() < 2 {
+                    return Err(LevelError::MissingValue { line: line.into() });
+                }
+                level.title = parts[1..].join(" ");
+            }
+            "hint" => {
+                if parts.len() < 2 {
+                    return Err(LevelError::MissingValue { line: line.into() });
+                }
+                level.hint = parts[1..].join(" ");
+            }
             "grid" => {
                 level.grid = (
                     parts
                         .get(1)
                         .and_then(|s| s.parse().ok())
-                        .ok_or(LevelError::ParseError)?,
+                        .ok_or_else(|| LevelError::MissingValue { line: line.into() })?,
                     parts
                         .get(2)
                         .and_then(|s| s.parse().ok())
-                        .ok_or(LevelError::ParseError)?,
+                        .ok_or_else(|| LevelError::MissingValue { line: line.into() })?,
                 );
             }
             "fixed" => {
-                level.fixed_parts.push(parse_fixed_part(&parts)?);
+                level.fixed_parts.push(
+                    parse_fixed_part(&parts)
+                        .map_err(|_| LevelError::MissingValue { line: line.into() })?,
+                );
             }
             "palette" => {
-                level.palette.push(parse_palette_entry(&parts)?);
+                level.palette.push(
+                    parse_palette_entry(&parts)
+                        .map_err(|_| LevelError::MissingValue { line: line.into() })?,
+                );
             }
             "goal" => {
+                if parts.len() < 2 {
+                    return Err(LevelError::MissingValue { line: line.into() });
+                }
                 level.goals.push(parts[1..].join(" "));
             }
             "solution" => {
-                if parts[1] == "wire" {
+                let sol_type = parts
+                    .get(1)
+                    .ok_or_else(|| LevelError::MissingValue { line: line.into() })?;
+                if *sol_type == "wire" {
                     let x1 = parts
                         .get(2)
                         .and_then(|s| s.parse().ok())
-                        .ok_or(LevelError::ParseError)?;
+                        .ok_or_else(|| LevelError::MissingValue { line: line.into() })?;
                     let y1 = parts
                         .get(3)
                         .and_then(|s| s.parse().ok())
-                        .ok_or(LevelError::ParseError)?;
+                        .ok_or_else(|| LevelError::MissingValue { line: line.into() })?;
                     let x2 = parts
                         .get(4)
                         .and_then(|s| s.parse().ok())
-                        .ok_or(LevelError::ParseError)?;
+                        .ok_or_else(|| LevelError::MissingValue { line: line.into() })?;
                     let y2 = parts
                         .get(5)
                         .and_then(|s| s.parse().ok())
-                        .ok_or(LevelError::ParseError)?;
+                        .ok_or_else(|| LevelError::MissingValue { line: line.into() })?;
 
                     if let Some(mut w) = current_wire.take() {
                         if w.last() == Some(&(x1, y1)) {
@@ -216,8 +247,11 @@ pub fn parse_level(content: &str) -> Result<Level, LevelError> {
                     } else {
                         current_wire = Some(alloc::vec![(x1, y1), (x2, y2)]);
                     }
-                } else if parts[1] == "part" {
-                    level.solution_parts.push(parse_solution_part(&parts)?);
+                } else if *sol_type == "part" {
+                    level.solution_parts.push(
+                        parse_solution_part(&parts)
+                            .map_err(|_| LevelError::MissingValue { line: line.into() })?,
+                    );
                 }
             }
             _ => return Err(LevelError::ParseError),
@@ -287,5 +321,43 @@ mod tests {
         assert_eq!(sol.y, 4);
         assert_eq!(sol.rot, 180);
         assert_eq!(sol.v1, 1.0);
+    }
+
+    /// Verifies that missing required values yield the appropriate error instead of panicking.
+    #[test]
+    fn missing_values_return_errors() {
+        let keywords = [
+            "id", "title", "hint", "grid", "fixed", "palette", "goal", "solution",
+        ];
+        for k in keywords {
+            let res = parse_level(k);
+            assert_eq!(res, Err(LevelError::MissingValue { line: k.into() }));
+        }
+    }
+
+    /// Fuzzes the parser with random input to ensure it never panics on malformed lines.
+    #[test]
+    fn parse_level_never_panics_on_random_fuzz() {
+        use simbiguity_core::rng::Rng;
+        let mut rng = Rng::new(0x12345678);
+        let keywords = [
+            "id", "title", "hint", "grid", "fixed", "palette", "goal", "solution", "wire", "part",
+            "battery", "bulb", "resistor", "switch", "rot", "v1", "v2",
+        ];
+        for _ in 0..2000 {
+            let mut line = String::new();
+            let words = rng.range_u32(1, 10);
+            for _ in 0..words {
+                if rng.chance(0.5) {
+                    let kw = keywords[rng.range_u32(0, keywords.len() as u32) as usize];
+                    line.push_str(kw);
+                } else {
+                    let num = (rng.range_u32(0, 110) as i32) - 10;
+                    line.push_str(&num.to_string());
+                }
+                line.push(' ');
+            }
+            let _ = parse_level(&line);
+        }
     }
 }

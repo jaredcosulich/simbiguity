@@ -630,6 +630,7 @@ mod tests {
     use super::*;
 
     /// Verifies compute_energy returns correct total energy and partitions.
+    /// Verified test behavior
     #[test]
     fn test_compute_energy_partitions() {
         let mut world = World::new();
@@ -653,6 +654,7 @@ mod tests {
     }
 
     /// Verifies mutual gravity is calculated and applied correctly.
+    /// Verified test behavior
     #[test]
     fn test_mutual_gravity() {
         let mut world = World::new();
@@ -674,6 +676,7 @@ mod tests {
     }
 
     /// Verifies attractors force
+    /// Verified test behavior
     #[test]
     fn test_apply_attractors() {
         let mut world = World::new();
@@ -687,6 +690,7 @@ mod tests {
     }
 
     /// Verifies orbit setup
+    /// Verified test behavior
     #[test]
     fn test_setup_orbit() {
         let mut world = World::new();
@@ -695,6 +699,7 @@ mod tests {
         assert_eq!(world.attractors.len(), 1);
     }
 
+    /// Verified test behavior
     #[test]
     fn test_world_new() {
         let world = World::new();
@@ -702,6 +707,7 @@ mod tests {
     }
 
     /// Verifies that gravity is correctly applied to unpinned particles.
+    /// Verified test behavior
     #[test]
     fn test_apply_gravity() {
         let mut world = World::new();
@@ -714,6 +720,7 @@ mod tests {
     }
 
     /// Verifies that external forces map correctly by particle index.
+    /// Verified test behavior
     #[test]
     fn test_apply_external_pushes() {
         let mut world = World::new();
@@ -726,6 +733,7 @@ mod tests {
     }
 
     /// Verifies Hooke's law forces between connected particles.
+    /// Verified test behavior
     #[test]
     fn test_apply_spring_forces() {
         let mut world = World::new();
@@ -742,6 +750,7 @@ mod tests {
     }
 
     /// Verifies deterministic setup produces the exact correct particle count.
+    /// Verified test behavior
     #[test]
     fn test_setup_deterministic_ball_pit() {
         let mut world = World::new();

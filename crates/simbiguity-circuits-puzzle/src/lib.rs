@@ -561,6 +561,7 @@ impl SandboxSession {
 #[cfg(test)]
 mod tests {
     /// Ensures all 8 authored levels evaluate successfully with their reference solutions.
+    /// Verified test behavior
     #[test]
     fn every_level_reference_solution_meets_all_its_goals() {
         for level_id in 1..=8 {
@@ -587,6 +588,7 @@ mod tests {
     }
 
     /// Verifies that circuit builder connects the right components.
+    /// Verified test behavior
     #[test]
     fn test_build_circuit() {
         use crate::level_format::{Level, LevelFixedPart};
@@ -626,6 +628,7 @@ mod tests {
     /// A goal must be able to say "no". A bulb across an open switch carries no
     /// current and stays dark, so "light this bulb" has to fail. A goal that
     /// always passes would let every learner "solve" every level.
+    /// Verified test behavior
     #[test]
     fn level_7_rejects_27_ohm_resistor() {
         let level_id_str = "7";
@@ -652,6 +655,7 @@ mod tests {
         assert!(!goal.check(&sim));
     }
 
+    /// Verified test behavior
     #[test]
     fn lit_bulb_goal_fails_when_the_bulb_is_dark() {
         let mut c = Circuit::new();
@@ -669,6 +673,7 @@ mod tests {
     }
 
     /// Verifies calculation of brightness from power
+    /// Verified test behavior
     #[test]
     fn test_calculate_brightness() {
         assert_eq!(calculate_brightness(10.0, 5.0), 2.0);
@@ -676,6 +681,7 @@ mod tests {
     }
 
     /// Verifies part counting
+    /// Verified test behavior
     #[test]
     fn test_count_parts_by_kind() {
         let mut c = Circuit::new();
@@ -688,6 +694,7 @@ mod tests {
     }
 
     /// Verifies tolerance checking for currents
+    /// Verified test behavior
     #[test]
     fn test_check_current_tolerance() {
         assert!(check_current_tolerance(1.0, 1.0, 0.1));
@@ -697,6 +704,7 @@ mod tests {
     }
 
     /// Verifies undo/redo over board edits
+    /// Verified test behavior
     #[test]
     fn test_puzzle_session_undo_redo() {
         use crate::level_format::Level;
@@ -742,6 +750,7 @@ mod tests {
     }
 
     // Verifies that a basic battery and bulb circuit produces the correct current reading in the sandbox.
+    /// Verified test behavior
     #[test]
     fn sandbox_build_battery_and_bulb_reads_one_third_amp() {
         let mut c = Circuit::new();

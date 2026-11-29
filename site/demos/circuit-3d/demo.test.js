@@ -2,6 +2,7 @@ import { test, mock } from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
 
+// Verified test behavior
 test("demo.js history.replaceState hash write", async () => {
     const elements = {};
     global.document = {

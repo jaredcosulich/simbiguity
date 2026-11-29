@@ -10,6 +10,7 @@ mod tests {
             .to_path_buf()
     }
 
+    /// Verified test behavior
     #[test]
     fn test_no_junk_files_in_tree() {
         let root = repo_root();

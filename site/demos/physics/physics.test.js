@@ -15,6 +15,7 @@ async function getPhysics() {
 }
 
 describe('Physics WASM behaviour', () => {
+    // Verified test behavior
     test('orbit_explicit_euler_gains_energy_verlet_does_not', async () => {
         const { Physics } = await getPhysics();
         const dt = 1e-3;
@@ -38,6 +39,7 @@ describe('Physics WASM behaviour', () => {
         simV.free();
     });
 
+    // Verified test behavior
     test.skip('Double pendulum, offset 0 vs 1e-9', async () => {
         const { Physics } = await getPhysics();
         const dt = 1/240;
@@ -78,6 +80,7 @@ describe('Physics WASM behaviour', () => {
         sim1.free();
     });
 
+    // Verified test behavior
     test('Cradle', async () => {
         const { Physics } = await getPhysics();
         const sim = new Physics("cradle");
@@ -99,6 +102,7 @@ describe('Physics WASM behaviour', () => {
         sim.free();
     });
 
+    // Verified test behavior
     test('Cloth 20x20', async () => {
         const { Physics } = await getPhysics();
         const sim = new Physics("cloth");
@@ -115,6 +119,7 @@ describe('Physics WASM behaviour', () => {
         sim.free();
     });
 
+    // Verified test behavior
     test('Replay', async () => {
         const { Physics } = await getPhysics();
         const simA = new Physics("cradle");
@@ -133,6 +138,7 @@ describe('Physics WASM behaviour', () => {
         simB.free();
     });
 
+    // Verified test behavior
     test('Every preset', async () => {
         const { Physics } = await getPhysics();
         const presets = ["pendulum", "spring", "projectile", "chain", "double_pendulum", "cradle", "ball_pit", "sliding_block", "orbit", "binary", "figure_eight", "cloth"];

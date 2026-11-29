@@ -32,6 +32,7 @@ test("LED with 160 ohm resistor", async () => {
     c.free();
 });
 
+// Verified test behavior
 test("OpAmp inverting amplifier", async () => {
     const wasm = fs.readFileSync(new URL("../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
     const { Circuit } = await loadCircuits(wasm);

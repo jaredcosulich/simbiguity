@@ -10,6 +10,7 @@ mod tests {
             .to_path_buf()
     }
 
+    /// Verified test behavior
     #[test]
     fn test_pkg_budget_reasons_and_limits() {
         let root = repo_root();

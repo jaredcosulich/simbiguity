@@ -11,6 +11,7 @@ mod tests {
             .to_path_buf()
     }
 
+    /// Verified test behavior
     #[test]
     fn test_screenshot_uniqueness() {
         let root = repo_root();

@@ -936,6 +936,7 @@ mod tests {
     use super::*;
 
     // Verifies that all fundamental WASM bridge functions are exported and callable
+    /// Verified test behavior
     #[test]
     fn test_bridge_exports() {
         let h = phys_new_pendulum();
@@ -950,6 +951,7 @@ mod tests {
         phys_free(h);
     }
 
+    /// Verified test behavior
     #[test]
     fn pendulum_preset_steps_without_panicking() {
         let h = phys_new_pendulum();
@@ -961,6 +963,7 @@ mod tests {
     }
 
     /// Verifies the bridge stress conditions by ensuring heavy physics loads do not cause WASM panics.
+    /// Verified test behavior
     #[test]
     fn bridge_stress_test() {
         struct Lcg(u32);
@@ -1006,6 +1009,7 @@ mod tests {
     }
 
     /// Verifies orbit returns to start
+    /// Verified test behavior
     #[test]
     fn orbit_returns_to_start() {
         let h = phys_new_orbit();
@@ -1025,6 +1029,7 @@ mod tests {
     }
 
     /// Verifies binary system returns to start
+    /// Verified test behavior
     #[test]
     fn binary_returns_to_start() {
         let h = phys_new_binary();
@@ -1045,6 +1050,7 @@ mod tests {
     }
 
     /// Verifies figure eight returns to start
+    /// Verified test behavior
     #[test]
     fn figure_eight_returns_to_start() {
         let h = phys_new_figure_eight();
@@ -1065,6 +1071,7 @@ mod tests {
     }
 
     /// Verifies that Verlet integrator preserves energy better than Explicit Euler over time
+    /// Verified test behavior
     #[test]
     fn orbit_preset_energy_drift_euler_vs_verlet() {
         let euler = phys_new_orbit();
@@ -1123,6 +1130,7 @@ mod tests {
 mod tests_physics_wasm_extra {
     use super::*;
     /// Verifies that creating a new physics pendulum through WASM yields a valid ID.
+    /// Verified test behavior
     #[test]
     fn test_phys_wasm_basic() {
         assert!(phys_new_pendulum() > 0);

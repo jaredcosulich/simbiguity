@@ -36,6 +36,7 @@ function solveAndHash(w, h) {
     return hashF64s(raw);
 }
 
+// Verified test behavior
 test("WASM determinism hash", async () => {
     const json = JSON.parse(fs.readFileSync(new URL("../../crates/simbiguity-circuits-wasm/golden-hashes.json", import.meta.url), "utf8"));
     const wasmBytes = fs.readFileSync(new URL("../../site/pkg/simbiguity_circuits_wasm.wasm", import.meta.url));

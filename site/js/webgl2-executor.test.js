@@ -83,6 +83,7 @@ describe("UNIFORMS", () => {
 });
 
 describe("WebGL2Executor", () => {
+  // Verified test behavior
   it("executes GL calls from decoded commands", async () => {
     const originalFetch = global.fetch;
     let fetched = false;

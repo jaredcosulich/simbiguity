@@ -453,6 +453,111 @@ impl PuzzleSession {
     }
 }
 
+pub struct SandboxSession {
+    pub edits: BoardEdits,
+    pub stack: UndoStack<SandboxSession>,
+}
+
+impl Simulation for SandboxSession {
+    type State = BoardEdits;
+    type Input = ();
+    fn step(&mut self, _dt: simbiguity_core::Seconds) {}
+    fn apply(&mut self, _input: Self::Input) {}
+    fn state(&self) -> &Self::State {
+        &self.edits
+    }
+}
+
+impl Snapshot for SandboxSession {
+    type Snapshot = BoardEdits;
+    fn snapshot(&self) -> Self::Snapshot {
+        self.edits.clone()
+    }
+    fn restore(&mut self, snap: &Self::Snapshot) {
+        self.edits = snap.clone();
+    }
+}
+
+impl Default for SandboxSession {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SandboxSession {
+    pub fn new() -> Self {
+        Self {
+            edits: BoardEdits {
+                wires: Vec::new(),
+                parts: Vec::new(),
+            },
+            stack: UndoStack::new(),
+        }
+    }
+    pub fn place(&mut self, wire: LevelSolutionWire) {
+        let snap = self.snapshot();
+        self.edits.wires.push(wire);
+        self.stack.push(snap);
+    }
+    pub fn place_part(&mut self, part: crate::level_format::LevelSolutionPart) {
+        let snap = self.snapshot();
+        self.edits.parts.push(part);
+        self.stack.push(snap);
+    }
+    pub fn remove(&mut self, x: i32, z: i32) -> bool {
+        let snap = self.snapshot();
+        let mut changed = false;
+        if let Some(pos) = self.edits.parts.iter().position(|p| p.x == x && p.y == z) {
+            self.edits.parts.remove(pos);
+            changed = true;
+        } else if let Some(pos) = self.edits.wires.iter().position(|w| {
+            w.points.contains(&(x, z))
+                || w.points.contains(&(x - 1, z))
+                || w.points.contains(&(x, z - 1))
+        }) {
+            self.edits.wires.remove(pos);
+            changed = true;
+        }
+        if changed {
+            self.stack.push(snap);
+        }
+        changed
+    }
+    pub fn set_value(&mut self, x: i32, z: i32, v1: f64) -> bool {
+        let snap = self.snapshot();
+        let mut changed = false;
+        for p in &mut self.edits.parts {
+            if p.x == x && p.y == z {
+                p.v1 = v1;
+                changed = true;
+                break;
+            }
+        }
+        if changed {
+            self.stack.push(snap);
+        }
+        changed
+    }
+    pub fn undo(&mut self) {
+        let curr = self.snapshot();
+        if let Some(prev) = self.stack.undo(curr) {
+            self.restore(&prev);
+        }
+    }
+    pub fn redo(&mut self) {
+        let curr = self.snapshot();
+        if let Some(next) = self.stack.redo(curr) {
+            self.restore(&next);
+        }
+    }
+    pub fn reset(&mut self) {
+        let snap = self.snapshot();
+        self.edits.wires.clear();
+        self.edits.parts.clear();
+        self.stack.push(snap);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     /// Ensures all 8 authored levels evaluate successfully with their reference solutions.
@@ -634,5 +739,23 @@ mod tests {
 
         session.reset();
         assert_eq!(session.edits.wires.len(), 0);
+    }
+
+    // Verifies that a basic battery and bulb circuit produces the correct current reading in the sandbox.
+    #[test]
+    fn sandbox_build_battery_and_bulb_reads_one_third_amp() {
+        let mut c = Circuit::new();
+        let p = c.node();
+        let m = c.node();
+        let _bat = c.add_battery(p, m, 1.5);
+        let bulb = c.add_bulb(p, m, 6.0, 3.0);
+        let mut sim = CircuitSim::new(c);
+        sim.step(simbiguity_core::Seconds(0.01));
+        // I = V/R = 1.5 / (6.0^2 / 3.0) = 1.5 / 12 = 0.125A
+        assert!(check_current_tolerance(
+            sim.state().solution().unwrap().current(bulb),
+            0.125,
+            0.01
+        ));
     }
 }

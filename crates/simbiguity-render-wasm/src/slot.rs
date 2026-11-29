@@ -14,6 +14,8 @@ pub(crate) struct Slot {
     pub(crate) readouts: [f64; READOUT_COUNT],
     #[cfg(feature = "puzzle")]
     pub(crate) puzzle: Option<simbiguity_circuits_puzzle::PuzzleSession>,
+    #[cfg(feature = "puzzle")]
+    pub(crate) sandbox: Option<simbiguity_circuits_puzzle::SandboxSession>,
 }
 
 thread_local! {
@@ -33,6 +35,8 @@ pub(crate) fn insert(view: CircuitView) -> u32 {
             readouts: [0.0; READOUT_COUNT],
             #[cfg(feature = "puzzle")]
             puzzle: None,
+            #[cfg(feature = "puzzle")]
+            sandbox: None,
         }));
         t.len() as u32
     })

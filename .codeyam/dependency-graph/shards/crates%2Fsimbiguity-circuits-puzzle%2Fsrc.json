@@ -8,7 +8,9 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::level",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::new",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_issue_text"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level::fixed_parts",
@@ -281,10 +283,11 @@
     "crates/simbiguity-circuits-puzzle/src/level_format.rs::LevelSolutionPart": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_place",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level::solution_parts",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs::parse_solution_part"
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs::parse_solution_part",
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_place",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_place"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::LevelFixedPart::kind",
@@ -376,15 +379,17 @@
     "crates/simbiguity-circuits-puzzle/src/level_format.rs::LevelSolutionWire": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load_share",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_place",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level::solution_wires",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::parse_level",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::wires",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::place"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load_share",
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_place",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_place"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::LevelSolutionWire::points"
@@ -403,7 +408,9 @@
     "crates/simbiguity-circuits-puzzle/src/level_format.rs::__file_root__": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::parts"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::parts",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -412,8 +419,7 @@
       "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_level_title",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load",
-        "crates/simbiguity-circuits-puzzle/src/test_script.rs::main"
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level",
@@ -583,8 +589,8 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::new",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::Snapshot",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::State",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
       ],
       "imports": [
@@ -604,6 +610,11 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::new",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::count_parts_by_kind"
       ],
@@ -624,6 +635,10 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::place",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::remove",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
       ],
       "imports": [
@@ -634,12 +649,12 @@
     "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/puzzle.rs::parse_goal",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::All",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::Any",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::Not",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::check",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::parse"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::parse",
+        "crates/simbiguity-render-wasm/src/puzzle.rs::parse_goal"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::parts",
@@ -668,6 +683,9 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::new",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::state",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::step",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::calculate_brightness",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::check_current_tolerance",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::count_parts_by_kind",
@@ -800,6 +818,9 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::new",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::state",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::step",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::calculate_brightness",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::check_current_tolerance",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::count_parts_by_kind",
@@ -864,23 +885,14 @@
         "starts_with"
       ]
     },
-    "crates/simbiguity-circuits-puzzle/src/lib.rs::Input": {
-      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
-      "importedBy": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::apply"
-      ],
-      "imports": [],
-      "name": "Input"
-    },
     "crates/simbiguity-circuits-puzzle/src/lib.rs::IssueKind": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/puzzle.rs::parse_goal",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::NoIssue",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::parse",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::IssueKind::matches"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::IssueKind::matches",
+        "crates/simbiguity-render-wasm/src/puzzle.rs::parse_goal"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::IssueKind::BulbBlown",
@@ -1014,9 +1026,6 @@
     "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/puzzle.rs::kind_from_int",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::parse_goal",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_place",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level::palette",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::LevelFixedPart",
@@ -1031,7 +1040,16 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::matches_component",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::add_part",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::count_parts_by_kind"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::count_parts_by_kind",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::part_kind_to_u8",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::u8_to_part_kind",
+        "crates/simbiguity-render-wasm/src/puzzle.rs::kind_from_int",
+        "crates/simbiguity-render-wasm/src/puzzle.rs::parse_goal",
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_place",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::kind_from_int",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_part_info",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_place"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::IssueKind::matches",
@@ -1053,7 +1071,9 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::matches_component",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::add_part",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::part_kind_to_u8",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::u8_to_part_kind"
       ],
       "imports": [],
       "name": "PartKind::Battery"
@@ -1066,7 +1086,9 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::matches_component",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::add_part",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::part_kind_to_u8",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::u8_to_part_kind"
       ],
       "imports": [],
       "name": "PartKind::Bulb"
@@ -1077,7 +1099,9 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::matches_component",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::add_part",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::part_kind_to_u8",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::u8_to_part_kind"
       ],
       "imports": [],
       "name": "PartKind::Capacitor"
@@ -1088,7 +1112,9 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::matches_component",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::add_part",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::part_kind_to_u8",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::u8_to_part_kind"
       ],
       "imports": [],
       "name": "PartKind::Inductor"
@@ -1099,7 +1125,9 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::matches_component",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::add_part",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::part_kind_to_u8",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::u8_to_part_kind"
       ],
       "imports": [],
       "name": "PartKind::Resistor"
@@ -1112,7 +1140,9 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::matches_component",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::add_part",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::part_kind_to_u8",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::u8_to_part_kind"
       ],
       "imports": [],
       "name": "PartKind::Switch"
@@ -1125,7 +1155,10 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::matches_component",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::add_part",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::part_kind_to_u8",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::u8_to_part_kind"
       ],
       "imports": [],
       "name": "PartKind::Wire"
@@ -1155,10 +1188,10 @@
     "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
         "crates/simbiguity-circuits-puzzle/src/share.rs::encode_solution",
         "crates/simbiguity-render-wasm/src/puzzle.rs::build_puzzle_view",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack"
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level",
@@ -1166,7 +1199,6 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::parts",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::wires",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::Input",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::apply",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::level",
@@ -1181,8 +1213,19 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::state",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::step",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::Snapshot",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::State",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::apply",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo",
         "crates/simbiguity-core/src/simulation.rs::Simulation",
         "crates/simbiguity-core/src/simulation.rs::Snapshot",
         "crates/simbiguity-puzzle/src/lib.rs::UndoStack"
@@ -1192,10 +1235,11 @@
     "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::apply": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::apply"
       ],
       "imports": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::Input"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::apply"
       ],
       "name": "PuzzleSession::apply"
     },
@@ -1210,10 +1254,21 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::restore",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::state",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
       ],
       "imports": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits"
       ],
       "name": "PuzzleSession::edits"
     },
@@ -1235,6 +1290,8 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::check",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::default",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit"
       ],
       "imports": [
@@ -1245,6 +1302,9 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::level",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
         "crates/simbiguity-puzzle/src/lib.rs::UndoStack"
       ],
       "inherentMethod": true,
@@ -1256,14 +1316,19 @@
     "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::place": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::LevelSolutionWire",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::wires",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack"
       ],
       "inherentMethod": true,
       "name": "PuzzleSession::place",
@@ -1275,12 +1340,17 @@
     "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::redo": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::restore",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack"
       ],
       "inherentMethod": true,
       "name": "PuzzleSession::redo",
@@ -1293,13 +1363,18 @@
     "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::remove": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::wires",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack"
       ],
       "inherentMethod": true,
       "name": "PuzzleSession::remove",
@@ -1313,14 +1388,19 @@
     "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::reset": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::parts",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::wires",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack"
       ],
       "inherentMethod": true,
       "name": "PuzzleSession::reset",
@@ -1335,11 +1415,15 @@
       "importedBy": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::redo",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::Snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
         "crates/simbiguity-core/src/simulation.rs::Snapshot"
       ],
       "name": "PuzzleSession::restore",
@@ -1355,11 +1439,20 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::redo",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::remove",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::reset",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::Snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
         "crates/simbiguity-core/src/simulation.rs::Snapshot"
       ],
       "name": "PuzzleSession::snapshot",
@@ -1376,10 +1469,20 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::redo",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::remove",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::reset",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
         "crates/simbiguity-puzzle/src/lib.rs::UndoStack"
       ],
       "name": "PuzzleSession::stack"
@@ -1389,11 +1492,13 @@
       "importedBy": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::check",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::State"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state"
       ],
       "name": "PuzzleSession::state"
     },
@@ -1402,20 +1507,28 @@
       "importedBy": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::check",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step"
+      ],
       "name": "PuzzleSession::step"
     },
     "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::restore",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo"
       ],
       "inherentMethod": true,
       "name": "PuzzleSession::undo",
@@ -1425,37 +1538,418 @@
         "undo"
       ]
     },
-    "crates/simbiguity-circuits-puzzle/src/lib.rs::Snapshot": {
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::apply": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::apply",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::apply"
+      ],
+      "name": "SandboxSession::apply"
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::default": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new"
+      ],
+      "name": "SandboxSession::default",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::reset",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::restore",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::state",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits",
-        "crates/simbiguity-core/src/simulation.rs::Snapshot"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits"
       ],
-      "name": "Snapshot"
+      "name": "SandboxSession::edits"
     },
-    "crates/simbiguity-circuits-puzzle/src/lib.rs::State": {
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::check",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::default",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::parts",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::wires",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
+        "crates/simbiguity-puzzle/src/lib.rs::UndoStack"
+      ],
+      "inherentMethod": true,
+      "name": "SandboxSession::new",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::state"
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::place",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
       ],
       "imports": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits"
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs::LevelSolutionWire",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::wires",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack"
       ],
-      "name": "State"
+      "inherentMethod": true,
+      "name": "SandboxSession::place",
+      "namedMethods": [
+        "push",
+        "snapshot"
+      ]
     },
-    "crates/simbiguity-circuits-puzzle/src/lib.rs::__file_root__": {
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-puzzle/src/test_script.rs::__file_root__"
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
       ],
-      "imports": [],
-      "name": "__file_root__"
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs::__file_root__",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::parts",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack"
+      ],
+      "inherentMethod": true,
+      "name": "SandboxSession::place_part",
+      "namedMethods": [
+        "level_format",
+        "push",
+        "snapshot"
+      ]
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack"
+      ],
+      "inherentMethod": true,
+      "name": "SandboxSession::redo",
+      "namedMethods": [
+        "redo",
+        "restore",
+        "snapshot"
+      ]
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::parts",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::wires",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack"
+      ],
+      "inherentMethod": true,
+      "name": "SandboxSession::remove",
+      "namedMethods": [
+        "contains",
+        "iter",
+        "position",
+        "push",
+        "remove",
+        "snapshot"
+      ]
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::parts",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::wires",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack"
+      ],
+      "inherentMethod": true,
+      "name": "SandboxSession::reset",
+      "namedMethods": [
+        "clear",
+        "push",
+        "snapshot"
+      ]
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot"
+      ],
+      "name": "SandboxSession::restore",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::BoardEdits::parts",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack"
+      ],
+      "inherentMethod": true,
+      "name": "SandboxSession::set_value",
+      "namedMethods": [
+        "push",
+        "snapshot"
+      ]
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot"
+      ],
+      "name": "SandboxSession::snapshot",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-puzzle/src/lib.rs::UndoStack"
+      ],
+      "name": "SandboxSession::stack"
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::check",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::state",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::state",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits"
+      ],
+      "name": "SandboxSession::state"
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::check",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::step",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::step"
+      ],
+      "name": "SandboxSession::step"
+    },
+    "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack"
+      ],
+      "inherentMethod": true,
+      "name": "SandboxSession::undo",
+      "namedMethods": [
+        "restore",
+        "snapshot",
+        "undo"
+      ]
     },
     "crates/simbiguity-circuits-puzzle/src/lib.rs::add_part": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
@@ -1491,7 +1985,9 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/puzzle.rs::build_puzzle_view",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_status",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_issue_text"
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_issue_text",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_issue_text"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level",
@@ -1509,6 +2005,8 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::edits",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::level",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::add_part",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::get_node",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit",
@@ -1601,8 +2099,10 @@
       "importedBy": [
         "crates/simbiguity-circuits-puzzle/src/share.rs::Attempt",
         "crates/simbiguity-circuits-puzzle/src/share.rs::crc32",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
         "crates/simbiguity-circuits-puzzle/src/share.rs::decode_solution",
         "crates/simbiguity-circuits-puzzle/src/share.rs::encode_b64",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
         "crates/simbiguity-circuits-puzzle/src/share.rs::encode_solution"
       ],
       "imports": [],
@@ -1629,6 +2129,7 @@
       "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "importedBy": [
         "crates/simbiguity-circuits-puzzle/src/share.rs::decode_b64",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
         "crates/simbiguity-circuits-puzzle/src/share.rs::decode_solution",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load_share"
       ],
@@ -1655,6 +2156,7 @@
       "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "importedBy": [
         "crates/simbiguity-circuits-puzzle/src/share.rs::ShareError",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
         "crates/simbiguity-circuits-puzzle/src/share.rs::decode_solution",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load_share"
       ],
@@ -1665,6 +2167,7 @@
       "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "importedBy": [
         "crates/simbiguity-circuits-puzzle/src/share.rs::ShareError",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
         "crates/simbiguity-circuits-puzzle/src/share.rs::decode_solution",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load_share"
       ],
@@ -1675,6 +2178,7 @@
       "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "importedBy": [
         "crates/simbiguity-circuits-puzzle/src/share.rs::ShareError",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
         "crates/simbiguity-circuits-puzzle/src/share.rs::decode_solution",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load_share"
       ],
@@ -1685,6 +2189,7 @@
       "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "importedBy": [
         "crates/simbiguity-circuits-puzzle/src/share.rs::ShareError",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
         "crates/simbiguity-circuits-puzzle/src/share.rs::decode_solution",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load_share"
       ],
@@ -1694,7 +2199,9 @@
     "crates/simbiguity-circuits-puzzle/src/share.rs::crc32": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
         "crates/simbiguity-circuits-puzzle/src/share.rs::decode_solution",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
         "crates/simbiguity-circuits-puzzle/src/share.rs::encode_solution"
       ],
       "imports": [
@@ -1705,6 +2212,7 @@
     "crates/simbiguity-circuits-puzzle/src/share.rs::decode_b64": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
         "crates/simbiguity-circuits-puzzle/src/share.rs::decode_solution"
       ],
       "imports": [
@@ -1716,6 +2224,54 @@
         "chars",
         "new",
         "push"
+      ]
+    },
+    "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_load_share"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs::__file_root__",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Wire",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::apply",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::default",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::Attempt::data",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::ShareError",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::ShareError::CrcMismatch",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::ShareError::LevelMismatch",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::ShareError::TooShort",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::ShareError::UnknownVersion",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::crc32",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_b64",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::u8_to_part_kind"
+      ],
+      "name": "decode_share_v2",
+      "namedMethods": [
+        "copy_from_slice",
+        "from_be_bytes",
+        "is_empty",
+        "len",
+        "level_format",
+        "new",
+        "push",
+        "try_into",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-circuits-puzzle/src/share.rs::decode_solution": {
@@ -1750,6 +2306,7 @@
     "crates/simbiguity-circuits-puzzle/src/share.rs::encode_b64": {
       "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
         "crates/simbiguity-circuits-puzzle/src/share.rs::encode_solution"
       ],
       "imports": [
@@ -1761,6 +2318,41 @@
         "len",
         "new",
         "push"
+      ]
+    },
+    "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_share"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::apply",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::default",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::Attempt::data",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::crc32",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_b64",
+        "crates/simbiguity-circuits-puzzle/src/share.rs::part_kind_to_u8"
+      ],
+      "name": "encode_share_v2",
+      "namedMethods": [
+        "extend_from_slice",
+        "new",
+        "push",
+        "to_be_bytes"
       ]
     },
     "crates/simbiguity-circuits-puzzle/src/share.rs::encode_solution": {
@@ -1783,38 +2375,39 @@
         "to_be_bytes"
       ]
     },
-    "crates/simbiguity-circuits-puzzle/src/test_script.rs::__file_root__": {
-      "filePath": "crates/simbiguity-circuits-puzzle/src/test_script.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-circuits-puzzle/src/lib.rs::__file_root__"
+    "crates/simbiguity-circuits-puzzle/src/share.rs::part_kind_to_u8": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2"
       ],
-      "name": "__file_root__"
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Battery",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Bulb",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Capacitor",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Inductor",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Resistor",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Switch",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Wire"
+      ],
+      "name": "part_kind_to_u8"
     },
-    "crates/simbiguity-circuits-puzzle/src/test_script.rs::main": {
-      "filePath": "crates/simbiguity-circuits-puzzle/src/test_script.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs::load_level",
-        "crates/simbiguity-circuits/src/component.rs::Component",
-        "crates/simbiguity-core/src/simulation.rs::Seconds"
+    "crates/simbiguity-circuits-puzzle/src/share.rs::u8_to_part_kind": {
+      "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2"
       ],
-      "name": "main",
-      "namedMethods": [
-        "circuit",
-        "clone",
-        "enumerate",
-        "iter",
-        "load_level",
-        "new",
-        "parts",
-        "power",
-        "solution",
-        "state",
-        "step",
-        "transmute",
-        "unwrap"
-      ]
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Battery",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Bulb",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Capacitor",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Inductor",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Resistor",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Switch",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::Wire"
+      ],
+      "name": "u8_to_part_kind"
     }
   },
   "files": {
@@ -1823,39 +2416,32 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
         "crates/simbiguity-circuits-puzzle/src/share.rs",
         "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/test_script.rs"
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
@@ -1868,6 +2454,23 @@
         "crates/simbiguity-circuits-puzzle/src/share.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
         "crates/simbiguity-circuits-puzzle/src/share.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
@@ -1876,8 +2479,10 @@
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/test_script.rs"
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/level_format.rs",
@@ -1897,28 +2502,14 @@
         "crates/simbiguity-circuits-puzzle/src/level_format.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+        "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs",
@@ -1937,6 +2528,7 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
@@ -1944,21 +2536,32 @@
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
-        "crates/simbiguity-circuits-puzzle/src/lib.rs"
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs"
       ],
       "imports": [
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-circuits-puzzle/src/level_format.rs"
-      ]
-    },
-    "crates/simbiguity-circuits-puzzle/src/test_script.rs": {
-      "importedBy": [],
-      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
         "crates/simbiguity-circuits-puzzle/src/level_format.rs",
-        "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-circuits/src/component.rs"
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs"
       ]
     }
   }

@@ -629,7 +629,9 @@
     },
     "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_pick_cell": {
       "filePath": "crates/simbiguity-render-wasm/src/puzzle.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_pick_cell"
+      ],
       "imports": [
         "crates/simbiguity-render-wasm/src/slot.rs::with_view"
       ],
@@ -741,7 +743,9 @@
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_text",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_issue_text",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_level_title",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_share"
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_share",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_issue_text",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_share"
       ],
       "imports": [],
       "name": "set_out",
@@ -791,18 +795,324 @@
         "to_degrees"
       ]
     },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::__file_root__": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::update_view"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::apply",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::default",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-circuits-view/src/board_layout.rs::Rotation",
+        "crates/simbiguity-circuits-view/src/board_layout.rs::Rotation::Deg0",
+        "crates/simbiguity-circuits-view/src/board_layout.rs::Rotation::Deg180",
+        "crates/simbiguity-circuits-view/src/board_layout.rs::Rotation::Deg270",
+        "crates/simbiguity-circuits-view/src/board_layout.rs::Rotation::Deg90",
+        "crates/simbiguity-circuits-view/src/board_layout.rs::__file_root__",
+        "crates/simbiguity-circuits-view/src/lib.rs::CircuitView"
+      ],
+      "name": "build_sandbox_view",
+      "namedMethods": [
+        "board_layout",
+        "build_circuit",
+        "from_layout",
+        "into",
+        "len",
+        "new",
+        "push",
+        "saturating_sub",
+        "transmute",
+        "unwrap_or_else"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::kind_from_int": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_place"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind"
+      ],
+      "name": "kind_from_int"
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_issue_text": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs::Level",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
+        "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-render-wasm/src/puzzle.rs::set_out",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view"
+      ],
+      "name": "sandbox_issue_text",
+      "namedMethods": [
+        "build_circuit",
+        "first",
+        "into",
+        "issues",
+        "new",
+        "set_out",
+        "state",
+        "step"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_load_share": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/share.rs::decode_share_v2",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::update_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view",
+        "crates/simbiguity-render-wasm/src/status.rs::OK",
+        "crates/simbiguity-render-wasm/src/status.rs::fail"
+      ],
+      "name": "sandbox_load_share",
+      "namedMethods": [
+        "ffi",
+        "from_ptr",
+        "into",
+        "to_str",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::apply",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::default",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::redo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::remove",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::insert",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "sandbox_new",
+      "namedMethods": [
+        "new",
+        "with_view"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_part_cell": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view"
+      ],
+      "name": "sandbox_part_cell",
+      "namedMethods": [
+        "len",
+        "saturating_sub",
+        "with_view"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_part_info": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
+        "crates/simbiguity-circuits/src/netlist.rs::ComponentId",
+        "crates/simbiguity-circuits/src/netlist.rs::ComponentId::from_index",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view"
+      ],
+      "name": "sandbox_part_info",
+      "namedMethods": [
+        "abs",
+        "current",
+        "from_index",
+        "is_none",
+        "is_some",
+        "len",
+        "power",
+        "saturating_sub",
+        "sim",
+        "solution",
+        "state",
+        "with_view"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_pick_cell": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_pick_cell"
+      ],
+      "name": "sandbox_pick_cell",
+      "namedMethods": [
+        "puzzle_pick_cell"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_place": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs::LevelSolutionPart",
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs::LevelSolutionWire",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::kind_from_int",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::update_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "sandbox_place",
+      "namedMethods": [
+        "place",
+        "place_part"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_redo": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::update_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "sandbox_redo",
+      "namedMethods": [
+        "redo"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_remove": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::update_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "sandbox_remove",
+      "namedMethods": [
+        "remove"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_reset": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::update_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "sandbox_reset",
+      "namedMethods": [
+        "reset"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_set_value": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::update_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "sandbox_set_value",
+      "namedMethods": [
+        "set_value"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_share": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-puzzle/src/share.rs::encode_share_v2",
+        "crates/simbiguity-render-wasm/src/puzzle.rs::set_out",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view",
+        "crates/simbiguity-render-wasm/src/status.rs::OK",
+        "crates/simbiguity-render-wasm/src/status.rs::fail"
+      ],
+      "name": "sandbox_share",
+      "namedMethods": [
+        "into",
+        "set_out"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_undo": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::update_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "sandbox_undo",
+      "namedMethods": [
+        "undo"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/sandbox.rs::update_view": {
+      "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_load_share",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_place",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_redo",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_remove",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_reset",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_set_value",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_undo"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::Slot"
+      ],
+      "name": "update_view"
+    },
     "crates/simbiguity-render-wasm/src/slot.rs::Slot": {
       "filePath": "crates/simbiguity-render-wasm/src/slot.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/puzzle.rs::update_view",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::update_view",
         "crates/simbiguity-render-wasm/src/slot.rs::insert",
-        "crates/simbiguity-render-wasm/src/slot.rs::with_view",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::update_view"
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view"
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
         "crates/simbiguity-render-wasm/src/readouts.rs::READOUT_COUNT",
         "crates/simbiguity-render-wasm/src/slot.rs::Slot::puzzle",
         "crates/simbiguity-render-wasm/src/slot.rs::Slot::readouts",
+        "crates/simbiguity-render-wasm/src/slot.rs::Slot::sandbox",
         "crates/simbiguity-render-wasm/src/slot.rs::Slot::view"
       ],
       "name": "Slot"
@@ -827,6 +1137,15 @@
       ],
       "name": "Slot::readouts"
     },
+    "crates/simbiguity-render-wasm/src/slot.rs::Slot::sandbox": {
+      "filePath": "crates/simbiguity-render-wasm/src/slot.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/slot.rs::Slot",
+        "crates/simbiguity-render-wasm/src/slot.rs::insert"
+      ],
+      "imports": [],
+      "name": "Slot::sandbox"
+    },
     "crates/simbiguity-render-wasm/src/slot.rs::Slot::view": {
       "filePath": "crates/simbiguity-render-wasm/src/slot.rs",
       "importedBy": [
@@ -845,7 +1164,8 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_new",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_new_from_layout",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load"
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new"
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
@@ -853,6 +1173,7 @@
         "crates/simbiguity-render-wasm/src/slot.rs::Slot",
         "crates/simbiguity-render-wasm/src/slot.rs::Slot::puzzle",
         "crates/simbiguity-render-wasm/src/slot.rs::Slot::readouts",
+        "crates/simbiguity-render-wasm/src/slot.rs::Slot::sandbox",
         "crates/simbiguity-render-wasm/src/slot.rs::Slot::view"
       ],
       "name": "insert",
@@ -940,7 +1261,6 @@
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_toggle",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_toggle_part",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_zoom",
-        "crates/simbiguity-render-wasm/src/slot.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_count",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_status",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_text",
@@ -954,7 +1274,20 @@
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_remove",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_reset",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_share",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_undo"
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_undo",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_issue_text",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_load_share",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_part_cell",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_part_info",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_place",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_redo",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_remove",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_reset",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_set_value",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_share",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_undo",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_mesh"
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/slot.rs::Slot",
@@ -1027,7 +1360,6 @@
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_set_camera",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_set_volts",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_zoom",
-        "crates/simbiguity-render-wasm/src/slot.rs::remove",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_count",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_status",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_text",
@@ -1039,7 +1371,17 @@
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_remove",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_reset",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_share",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_undo"
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_undo",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_load_share",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_new",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_place",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_redo",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_remove",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_reset",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_set_value",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_share",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_undo",
+        "crates/simbiguity-render-wasm/src/slot.rs::remove"
       ],
       "imports": [],
       "name": "OK"
@@ -1053,13 +1395,15 @@
         "crates/simbiguity-physics-wasm/src/lib.rs::with_session",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_add_probe",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_new_from_layout",
-        "crates/simbiguity-render-wasm/src/slot.rs::no_view",
-        "crates/simbiguity-render-wasm/src/slot.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_text",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_level_title",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load_share",
-        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_share"
+        "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_share",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_load_share",
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_share",
+        "crates/simbiguity-render-wasm/src/slot.rs::no_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_mesh"
       ],
       "imports": [],
       "name": "fail",
@@ -1362,6 +1706,7 @@
       "declaresModules": [
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/readouts.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
         "crates/simbiguity-render-wasm/src/slot.rs",
         "crates/simbiguity-render-wasm/src/status.rs",
         "crates/simbiguity-render-wasm/src/tests.rs"
@@ -1372,6 +1717,7 @@
       "imports": [
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/readouts.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
         "crates/simbiguity-render-wasm/src/slot.rs",
         "crates/simbiguity-render-wasm/src/status.rs",
         "crates/simbiguity-render-wasm/src/tests.rs",
@@ -1421,7 +1767,11 @@
         "crates/simbiguity-render-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/lib.rs"
+        "crates/simbiguity-render-wasm/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs"
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/slot.rs",
@@ -1496,6 +1846,57 @@
         "crates/simbiguity-render/src/camera.rs"
       ]
     },
+    "crates/simbiguity-render-wasm/src/sandbox.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/status.rs",
+        "crates/simbiguity-render-wasm/src/status.rs",
+        "crates/simbiguity-circuits/src/sim.rs",
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+        "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/share.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-view/src/board_layout.rs",
+        "crates/simbiguity-circuits-view/src/board_layout.rs",
+        "crates/simbiguity-circuits-view/src/board_layout.rs",
+        "crates/simbiguity-circuits-view/src/board_layout.rs",
+        "crates/simbiguity-circuits-view/src/board_layout.rs",
+        "crates/simbiguity-circuits-view/src/board_layout.rs",
+        "crates/simbiguity-circuits-view/src/board_layout.rs",
+        "crates/simbiguity-circuits-view/src/board_layout.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-circuits/src/diagnostics.rs",
+        "crates/simbiguity-circuits/src/diagnostics.rs",
+        "crates/simbiguity-circuits/src/diagnostics.rs",
+        "crates/simbiguity-circuits/src/diagnostics.rs",
+        "crates/simbiguity-render-wasm/src/puzzle.rs",
+        "crates/simbiguity-render-wasm/src/puzzle.rs",
+        "crates/simbiguity-render-wasm/src/puzzle.rs",
+        "crates/simbiguity-render-wasm/src/puzzle.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-circuits/src/netlist.rs"
+      ],
+      "namedMethods": [
+        "not_unsafe_ptr_arg_deref"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/slot.rs": {
       "declaredBy": [
         "crates/simbiguity-render-wasm/src/lib.rs"
@@ -1512,7 +1913,13 @@
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
-        "crates/simbiguity-render-wasm/src/puzzle.rs"
+        "crates/simbiguity-render-wasm/src/puzzle.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs"
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs",
@@ -1545,14 +1952,16 @@
         "crates/simbiguity-render-wasm/src/lib.rs",
         "crates/simbiguity-render-wasm/src/lib.rs",
         "crates/simbiguity-render-wasm/src/lib.rs",
-        "crates/simbiguity-render-wasm/src/slot.rs",
-        "crates/simbiguity-render-wasm/src/slot.rs",
-        "crates/simbiguity-render-wasm/src/slot.rs",
-        "crates/simbiguity-render-wasm/src/slot.rs",
-        "crates/simbiguity-render-wasm/src/tests.rs",
-        "crates/simbiguity-render-wasm/src/tests.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
-        "crates/simbiguity-render-wasm/src/puzzle.rs"
+        "crates/simbiguity-render-wasm/src/puzzle.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/tests.rs",
+        "crates/simbiguity-render-wasm/src/tests.rs"
       ],
       "imports": [],
       "namedMethods": [

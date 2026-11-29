@@ -137,6 +137,168 @@ pub fn decode_solution(sol: &str, expected_level: &str) -> Result<Attempt, Share
     })
 }
 
+use crate::SandboxSession;
+
+pub fn part_kind_to_u8(kind: crate::PartKind) -> u8 {
+    match kind {
+        crate::PartKind::Battery => 1,
+        crate::PartKind::Switch => 2,
+        crate::PartKind::Bulb => 3,
+        crate::PartKind::Wire => 4,
+        crate::PartKind::Resistor => 5,
+        crate::PartKind::Capacitor => 6,
+        crate::PartKind::Inductor => 7,
+    }
+}
+
+pub fn u8_to_part_kind(k: u8) -> Option<crate::PartKind> {
+    match k {
+        1 => Some(crate::PartKind::Battery),
+        2 => Some(crate::PartKind::Switch),
+        3 => Some(crate::PartKind::Bulb),
+        4 => Some(crate::PartKind::Wire),
+        5 => Some(crate::PartKind::Resistor),
+        6 => Some(crate::PartKind::Capacitor),
+        7 => Some(crate::PartKind::Inductor),
+        _ => None,
+    }
+}
+
+pub fn encode_share_v2(session: &SandboxSession) -> String {
+    let mut data = Vec::new();
+    data.push(2); // version 2
+
+    // wires
+    for w in &session.edits.wires {
+        for &(x, y) in &w.points {
+            data.push(x as u8);
+            data.push(y as u8);
+        }
+        data.push(255);
+    }
+    data.push(254); // separator
+
+    // parts
+    for p in &session.edits.parts {
+        data.push(part_kind_to_u8(p.kind));
+        data.push(p.x as u8);
+        data.push(p.y as u8);
+
+        let rot_code = match p.rot {
+            0 => 0,
+            90 => 1,
+            180 => 2,
+            270 => 3,
+            _ => 0,
+        };
+        data.push(rot_code);
+        let v1_bytes = p.v1.to_be_bytes();
+        data.extend_from_slice(&v1_bytes);
+    }
+
+    let crc = crc32(&data);
+    data.extend_from_slice(&crc.to_be_bytes());
+    encode_b64(&data)
+}
+
+pub fn decode_share_v2(sol: &str) -> Result<SandboxSession, ShareError> {
+    let data = decode_b64(sol)?;
+    if data.len() < 5 {
+        return Err(ShareError::TooShort);
+    }
+    let crc_given = u32::from_be_bytes(data[data.len() - 4..].try_into().unwrap_or([0, 0, 0, 0]));
+    let crc_actual = crc32(&data[..data.len() - 4]);
+    if crc_given != crc_actual {
+        return Err(ShareError::CrcMismatch);
+    }
+
+    if data[0] == 1 {
+        let mut i = 1;
+        while i < data.len() - 4 && data[i] != 0 {
+            i += 1;
+        }
+        if i == data.len() - 4 {
+            return Err(ShareError::LevelMismatch);
+        }
+        i += 1;
+
+        let mut session = SandboxSession::new();
+        while i < data.len() - 4 {
+            let mut w = crate::level_format::LevelSolutionWire { points: Vec::new() };
+            while i < data.len() - 4 && data[i] != 255 {
+                if i + 1 < data.len() - 4 {
+                    w.points.push((data[i] as i32, data[i + 1] as i32));
+                }
+                i += 2;
+            }
+            if !w.points.is_empty() {
+                session.edits.wires.push(w);
+            }
+            i += 1;
+        }
+        return Ok(session);
+    }
+
+    if data[0] != 2 {
+        return Err(ShareError::UnknownVersion);
+    }
+
+    let mut session = SandboxSession::new();
+    let mut i = 1;
+
+    while i < data.len() - 4 && data[i] != 254 {
+        let mut w = crate::level_format::LevelSolutionWire { points: Vec::new() };
+        while i < data.len() - 4 && data[i] != 255 && data[i] != 254 {
+            if i + 1 < data.len() - 4 {
+                w.points.push((data[i] as i32, data[i + 1] as i32));
+            }
+            i += 2;
+        }
+        if !w.points.is_empty() {
+            session.edits.wires.push(w);
+        }
+        if i < data.len() - 4 && data[i] == 255 {
+            i += 1;
+        }
+    }
+
+    if i < data.len() - 4 && data[i] == 254 {
+        i += 1;
+    }
+
+    while i + 12 <= data.len() - 4 {
+        // 1(kind) + 1(x) + 1(y) + 1(rot) + 8(f64) = 12
+        let kind = u8_to_part_kind(data[i]).unwrap_or(crate::PartKind::Wire);
+        let x = data[i + 1] as i32;
+        let y = data[i + 2] as i32;
+        let rot_code = data[i + 3];
+        let rot = match rot_code {
+            0 => 0,
+            1 => 90,
+            2 => 180,
+            3 => 270,
+            _ => 0,
+        };
+        let mut v1_bytes = [0u8; 8];
+        v1_bytes.copy_from_slice(&data[i + 4..i + 12]);
+        let v1 = f64::from_be_bytes(v1_bytes);
+
+        session
+            .edits
+            .parts
+            .push(crate::level_format::LevelSolutionPart {
+                kind,
+                x,
+                y,
+                rot,
+                v1,
+            });
+        i += 12;
+    }
+
+    Ok(session)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

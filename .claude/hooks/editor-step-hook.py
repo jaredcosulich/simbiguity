@@ -248,6 +248,131 @@ def _injected_answer_source(project_dir, sleep=time.sleep, clock=time.time):
         return None
 
 
+# ── Editor-config parse backstop ───────────────────────────────────────
+#
+# The pretool hook refuses an Edit/Write whose RESULT would not parse, but a
+# shell command (`node patch_editor_json.js`, a truncating redirect) changes the
+# file with no payload to judge. On VM-3 the file was left without its final
+# `}` and the next CLI call failed far from the cause. So after any tool that
+# can change a file, each editor config whose mtime moved is re-parsed, and a
+# break is reported on the call that made it. The record keys each file on the
+# mtime last judged, so one broken version is reported once, not on every call.
+# The file list mirrors the pretool hook's `_EDITOR_CONFIG_FILES`; each hook is a
+# self-contained script, so it is kept here rather than in a shared module.
+_EDITOR_CONFIG_FILES = (".codeyam/editor.json", ".codeyam/editor.local.json")
+_EDITOR_CONFIG_PARSE_REL = os.path.join(".codeyam", "state", "editor-config-parse.json")
+_FILE_CHANGING_TOOLS = ("Bash", "Write", "Edit", "MultiEdit", "NotebookEdit")
+
+
+def _load_parse_record(path):
+    """The `{rel_path: mtime_ns}` record of configs last judged, or {} when it
+    is absent, unreadable, or not an object."""
+    return _read_json_dict(path) or {}
+
+
+def _save_parse_record(path, record):
+    """Write `record` to `path` atomically (temp file + rename), creating the
+    directory. Best-effort: a failed write only means a break may be reported
+    again."""
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = f"{path}.tmp{os.getpid()}"
+        with open(tmp, "w") as f:
+            json.dump(record, f)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def _config_breaks(project_dir, record):
+    """`(breaks, changed)`: `breaks` is `[(rel_path, error)]` for each editor
+    config whose mtime differs from `record` and which `json.loads` now
+    rejects; `changed` says whether `record` (updated in place) needs saving.
+    A missing file is not a break (`editor.local.json` is optional) and drops
+    its record entry."""
+    breaks, changed = [], False
+    for rel in _EDITOR_CONFIG_FILES:
+        path = os.path.join(project_dir, rel)
+        try:
+            mtime = os.stat(path).st_mtime_ns
+        except OSError:
+            if record.pop(rel, None) is not None:
+                changed = True
+            continue
+        if record.get(rel) == mtime:
+            continue
+        record[rel], changed = mtime, True
+        try:
+            with open(path, encoding="utf-8") as f:
+                json.load(f)
+        except ValueError as error:  # JSONDecodeError and UnicodeDecodeError
+            breaks.append((rel, error))
+        except OSError:
+            pass
+    return breaks, changed
+
+
+def _describe_json_error(error):
+    """`"<msg> at line L column C"` for a `json.JSONDecodeError`, or just the
+    message for any other error (a `UnicodeDecodeError` has no position). Pure."""
+    msg = getattr(error, "msg", None) or str(error)
+    if hasattr(error, "lineno") and hasattr(error, "colno"):
+        return f"{msg} at line {error.lineno} column {error.colno}"
+    return msg
+
+
+def _editor_config_breaks(project_dir):
+    """`[(rel_path, error)]` for each editor config whose mtime changed since
+    it was last judged and which `json.loads` now rejects, saving the updated
+    record. Best-effort: an unreadable record reads as nothing judged."""
+    record_path = os.path.join(project_dir, _EDITOR_CONFIG_PARSE_REL)
+    record = _load_parse_record(record_path)
+    breaks, changed = _config_breaks(project_dir, record)
+    if changed:
+        _save_parse_record(record_path, record)
+    return breaks
+
+
+def _editor_config_break_text(breaks):
+    """The agent-facing notice for `_editor_config_breaks` output. Pure."""
+    cli = cli_command()
+    parts = []
+    for rel, error in breaks:
+        parts.append(
+            f"`{rel}` no longer parses as JSON after this tool call "
+            f"({_describe_json_error(error)}). "
+            f"Every editor command and the PTY broker parse it on start, so the next "
+            f"one fails. Repair it before anything else: `git diff {rel}` shows what "
+            f"changed, `git checkout -- {rel}` restores the committed copy."
+        )
+    parts.append(
+        f"Change config values through the editor's writers rather than by hand: "
+        f"`{cli} editor config-override <path> <value>`, `{cli} editor "
+        f"configure-test-runner '<json>'`, `{cli} editor project-info '<json>'`."
+    )
+    return "WARNING: " + " ".join(parts)
+
+
+def _editor_config_break_output(project_dir, event_type, event_data):
+    """The PostToolUse document reporting an editor config this tool call left
+    unparseable, or None. Judged only after a tool that can change a file."""
+    if event_type != "post_tool_use":
+        return None
+    if event_data.get("tool_name") not in _FILE_CHANGING_TOOLS:
+        return None
+    breaks = _editor_config_breaks(project_dir)
+    if not breaks:
+        return None
+    return json.dumps(
+        {
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": _editor_config_break_text(breaks),
+            }
+        }
+    )
+
+
 def _injected_answer_output(found):
     """The PostToolUse document that tells the agent the answer was injected."""
     source, age_ms = found
@@ -272,7 +397,43 @@ def _observe_question_answer(project_dir, event_data, in_cycle=True):
     _log_question_copy(project_dir, event_data, in_cycle=in_cycle, injected=injected)
     if not injected:
         _record_audience_answer(project_dir, event_data)
+        _record_quality_setting_approval(project_dir, event_data)
     return injected
+
+
+def _answer_payload(event_data):
+    """The `{tool_input, tool_response}` JSON bytes every `--record-answer`
+    recorder reads on stdin — one shape, so the recorders cannot drift."""
+    return json.dumps(
+        {
+            "tool_input": event_data.get("tool_input", {}) or {},
+            "tool_response": event_data.get("tool_response"),
+        }
+    ).encode("utf-8")
+
+
+def _record_quality_setting_approval(project_dir, event_data):
+    """Hand an answered question to `quality-setting-approval --record-answer`.
+
+    A locked quality setting (a coverage floor, a size cap) may be loosened
+    only with the user's approval, and this observer is the ONLY writer of
+    one: the recorder approves exactly the change its question named, and only
+    when the user — never an injected keystroke, which the caller excludes —
+    chose "Allow this change". Prints nothing and never raises.
+    """
+    try:
+        import subprocess
+
+        subprocess.run(
+            [cli_command(), "editor", "quality-setting-approval", "--record-answer", "-"],
+            cwd=project_dir,
+            input=_answer_payload(event_data),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=AUDIENCE_RECORD_TIMEOUT_S,
+        )
+    except Exception:
+        pass
 
 # Seconds to wait for the jargon check before giving up on it. The check
 # is a nicety; the record of what was asked is the point, so a slow or
@@ -381,16 +542,10 @@ def _record_audience_answer(project_dir, event_data):
     try:
         import subprocess
 
-        payload = json.dumps(
-            {
-                "tool_input": event_data.get("tool_input", {}) or {},
-                "tool_response": event_data.get("tool_response"),
-            }
-        )
         result = subprocess.run(
             [cli_command(), "editor", "audience", "--record-answer", "-"],
             cwd=project_dir,
-            input=payload.encode("utf-8"),
+            input=_answer_payload(event_data),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             timeout=AUDIENCE_RECORD_TIMEOUT_S,
@@ -469,6 +624,22 @@ def _consume_question_bounce(project_dir, session_id):
         return False
 
 
+def _chosen_answer(event_data, question_text):
+    """The label the reader chose for `question_text`, or None.
+
+    The tool's response keys answers by question text. Recorded so the copy
+    check can see that the user already chose a direction and must not tell
+    the agent to decide it alone (`question_log::newest_user_answer`). Any
+    shape other than a string answer — no response, a typed note, a list —
+    reads as no answer rather than an error."""
+    response = event_data.get("tool_response")
+    answers = response.get("answers") if isinstance(response, dict) else None
+    if not isinstance(answers, dict):
+        return None
+    answer = answers.get(question_text)
+    return answer if isinstance(answer, str) else None
+
+
 def _log_question_copy(project_dir, event_data, in_cycle=True, injected=None):
     """Append one line per question asked, to .codeyam/logs/question-copy.jsonl.
 
@@ -545,6 +716,7 @@ def _log_question_copy(project_dir, event_data, in_cycle=True, injected=None):
                             # `_injected_answer_source`), else `user`.
                             "answerSource": "injected" if injected else "user",
                             "injectedBy": injected[0] if injected else None,
+                            "answer": _chosen_answer(event_data, text),
                         }
                     )
                     + "\n"
@@ -1195,7 +1367,41 @@ def _stale_wakeup_decision(prompt_text, check, question_open):
             return None
     if not _is_wakeup_template_only(prompt_text, tokens):
         return None
+    # A stale reminder for a step this open cycle already finished still owes
+    # the current step a turn when nothing else will wake the agent (VM-16):
+    # let it through so `_stale_wakeup_lines` can hand over the resume.
+    if _stale_wakeup_resume(prompt_text, check):
+        return None
     return _STALE_WAKEUP_BLOCK_REASON
+
+
+def _stale_wakeup_resume(prompt_text, check):
+    """The editor's resume text for the first STALE token in `prompt_text`
+    whose verdict carries one, or None. The editor decides (`wakeup-check`'s
+    `resume`): set only when the reminder's step is behind the current step of
+    an open cycle and nothing else will wake the agent."""
+    for token in _wakeup_tokens(prompt_text):
+        verdict = check(token)
+        if verdict and verdict.get("stale") is True:
+            resume = verdict.get("resume")
+            if isinstance(resume, str) and resume.strip():
+                return resume
+    return None
+
+
+def _stale_wakeup_resume_block(resume):
+    """The `<stale-wakeup-resume>` lines handing the agent the current step's
+    resume in place of a dismissal."""
+    return [
+        "",
+        "<stale-wakeup-resume>",
+        "A leftover check-in reminder fired for a step that has already finished, "
+        "but the workflow is still mid-cycle and nothing else will wake you:",
+        f"  {resume}",
+        "Do not dismiss this turn. Tell the user in one line that you are picking "
+        "the workflow back up, then do it.",
+        "</stale-wakeup-resume>",
+    ]
 
 
 def _stale_wakeup_lines(project_dir, event_data, check=None):
@@ -1203,11 +1409,18 @@ def _stale_wakeup_lines(project_dir, event_data, check=None):
 
     Only a token the editor itself judges STALE produces one; a LIVE or
     WAITING wakeup, or one the editor could not judge, passes through
-    untouched."""
+    untouched. A STALE token whose verdict carries a `resume` yields the
+    `<stale-wakeup-resume>` block instead — unless a question to the user is
+    open, where re-asking it is the turn's job and the dismissal stands. Must
+    be read before the prompt hook removes the awaiting-user marker."""
     if check is None:
         check = _wakeup_checker(project_dir)
 
     prompt_text = event_data.get("prompt")
+    if not _question_open(project_dir):
+        resume = _stale_wakeup_resume(prompt_text, check)
+        if resume:
+            return _stale_wakeup_resume_block(resume)
     return _stale_wakeup_block(
         _stale_wakeup_reasons(prompt_text, check),
         end_loop=_stale_wakeup_ends_loop(prompt_text, check),
@@ -1976,6 +2189,11 @@ def main():
     if not os.environ.get("CODEYAM_EDITOR_ACTIVE"):
         if os.path.isdir(os.path.join(project_dir, ".codeyam")):
             event_type, event_data = detect_event()
+            # Any session: a broken editor config stops the editor whoever broke it.
+            broken = _editor_config_break_output(project_dir, event_type, event_data)
+            if broken:
+                print(broken)
+                return
             if (
                 event_type == "post_tool_use"
                 and event_data.get("tool_name") == "AskUserQuestion"
@@ -1990,6 +2208,13 @@ def main():
 
     metadata = load_step_metadata(project_dir)
     event_type, event_data = detect_event()
+
+    # One JSON document is the whole of what PostToolUse may write, so a break
+    # report ends the event; the step reminder it displaces is periodic anyway.
+    broken = _editor_config_break_output(project_dir, event_type, event_data)
+    if broken:
+        print(broken)
+        return
 
     # ── SessionStart: fires before any state file may exist. Remind Claude
     # to preload the tools every editor step depends on. Silent when

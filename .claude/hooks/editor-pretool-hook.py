@@ -752,10 +752,18 @@ def _question_copy_keyed_findings(row, labels=()):
     key, and the gate does not raise it twice."""
     findings = []
     for term in row.get("terms") or []:
+        # `blocking: false` is a word the project uses in its own domain
+        # ("push a face" in a CAD app): reported by the checker, never bounced.
+        # A row from an older binary has no `blocking` key and still bounces.
+        if term.get("blocking") is False:
+            continue
+        # Every un-glossed term in the question is listed in this one bounce,
+        # and the line says to gloss in place: swapping a flagged word for
+        # another ("merge" -> "main") is what made one question bounce 7 times.
         findings.append((
             f"term:{(term.get('term') or term.get('matched') or '').lower()}",
             f"`{term.get('matched') or term.get('term')}` is stated with no gloss — "
-            f"add the outcome, e.g. ({term.get('gloss')})",
+            f"keep the word and add the outcome, e.g. ({term.get('gloss')})",
         ))
     recommended = row.get("recommended")
     if recommended:
@@ -951,9 +959,11 @@ WAIVED_QUESTION_CHECK_TIMEOUT_S = 5
 
 
 def read_waived_question_verdict(project_dir, slug):
-    """`(questions_waived, exception_open)` for `slug`, or None when the
-    verdict could not be read. None fails OPEN: a waived run that asks is
-    today's behaviour, while a hook bug refusing every question would be worse."""
+    """`(questions_waived, exception_open, next_action)` for `slug`, or None
+    when the verdict could not be read. None fails OPEN: a waived run that asks
+    is today's behaviour, while a hook bug refusing every question would be
+    worse. `next_action` is the CLI's per-slug `waivedNextAction` (at `push`,
+    run the push rather than advance past it), or None from an older binary."""
     try:
         proc = subprocess.run(
             [cli_command(), "editor", "check-in-status", "--slug", slug, "--format", "json"],
@@ -973,7 +983,10 @@ def read_waived_question_verdict(project_dir, slug):
     exception_open = doc.get("testExpectationExceptionOpen")
     if not isinstance(waived, bool) or not isinstance(exception_open, bool):
         return None
-    return waived, exception_open
+    next_action = doc.get("waivedNextAction")
+    if not isinstance(next_action, str) or not next_action.strip():
+        next_action = None
+    return waived, exception_open, next_action
 
 
 def gate_waived_check_in_question(project_dir, slug, call):
@@ -984,7 +997,7 @@ def gate_waived_check_in_question(project_dir, slug, call):
     verdict = read_waived_question_verdict(project_dir, slug)
     if verdict is None:
         return
-    questions_waived, exception_open = verdict
+    questions_waived, exception_open, next_action = verdict
     if not questions_waived or exception_open:
         return
     cli = cli_command()
@@ -993,7 +1006,8 @@ def gate_waived_check_in_question(project_dir, slug, call):
         "waived-check-in-question",
         f"this check-in ({slug}) is waived — the user turned approvals off for this "
         f"work, so nobody is there to answer a question and the run would stall on it.",
-        f"report the step's results to the user as a statement (no question), then run "
+        next_action
+        or f"report the step's results to the user as a statement (no question), then run "
         f"`{cli} editor advance` in this same turn.",
         reference=f"`{cli} editor check-in-status --slug {slug}` shows the waiver.",
         detail=slug,
@@ -5904,6 +5918,195 @@ def textual_json_rewrite_refusal(path, script="", harness=None):
     return reason, next_action
 
 
+# --- Edits that would leave the editor config unparseable --------------------
+#
+# The textual-rewrite guard above judges HOW a file is changed; this one judges
+# WHAT the change leaves behind. On VM-3 an Antigravity agent edited
+# `.codeyam/editor.json` ~89 times with its Replace tool and one of those edits
+# dropped the final `}`; every later CLI call and the broker failed on a file
+# nothing had checked. Edit/Write are the sanctioned tools, so the refusal is
+# not of the tool but of the result: the post-edit text is computed from the
+# current file and refused only when `json.loads` rejects it. The step hook's
+# PostToolUse backstop keeps its own copy of the file list: each hook is a
+# self-contained script, so a shared module would be one more file every
+# installer and copy-drift check must ship before either hook can import.
+_EDITOR_CONFIG_FILES = (".codeyam/editor.json", ".codeyam/editor.local.json")
+
+
+def editor_config_rel(project_dir, file_path):
+    """The project-relative editor config path `file_path` names, or None.
+    A relative `file_path` resolves against `project_dir`. Pure."""
+    if not isinstance(file_path, str) or not file_path:
+        return None
+    if not os.path.isabs(file_path):
+        file_path = os.path.join(project_dir, file_path)
+    rel = os.path.relpath(os.path.normpath(file_path), os.path.normpath(project_dir))
+    rel = rel.replace(os.sep, "/")
+    return rel if rel in _EDITOR_CONFIG_FILES else None
+
+
+def edited_text(current, tool_name, tool_input):
+    """The text a Write/Edit/MultiEdit call would leave, applied to `current`,
+    or None when it cannot be computed — an anchor missing from the file, or a
+    payload shape this does not know. None is never a refusal: the tool itself
+    rejects a missing anchor, and the PostToolUse backstop sees what it wrote.
+    Edit replaces the first occurrence unless `replace_all`, as the tool does
+    (a non-unique anchor is the tool's own refusal). Pure."""
+    if tool_name == "Write":
+        content = tool_input.get("content")
+        return content if isinstance(content, str) else None
+    if current is None:
+        return None
+    edits = tool_input.get("edits") if tool_name == "MultiEdit" else [tool_input]
+    if not isinstance(edits, list) or not edits:
+        return None
+    text = current
+    for edit in edits:
+        if not isinstance(edit, dict):
+            return None
+        old, new = edit.get("old_string"), edit.get("new_string")
+        if not isinstance(old, str) or not isinstance(new, str) or not old or old not in text:
+            return None
+        text = text.replace(old, new) if edit.get("replace_all") else text.replace(old, new, 1)
+    return text
+
+
+def json_parse_error(text):
+    """`(error, line_text)` when `json.loads(text)` fails, else None.
+    `line_text` is the line the parser stopped on, stripped — "" when the
+    position is past the last line (a truncated file). Pure."""
+    try:
+        json.loads(text)
+    except ValueError as error:
+        lines = text.splitlines()
+        lineno = getattr(error, "lineno", 0)
+        line_text = lines[lineno - 1].strip() if 0 < lineno <= len(lines) else ""
+        return error, line_text
+    return None
+
+
+def describe_json_error(error):
+    """`"<msg> at line L column C"` for a `json.JSONDecodeError`, or just the
+    message for any other error (a `UnicodeDecodeError` has no position). Pure."""
+    msg = getattr(error, "msg", None) or str(error)
+    if hasattr(error, "lineno") and hasattr(error, "colno"):
+        return f"{msg} at line {error.lineno} column {error.colno}"
+    return msg
+
+
+def editor_config_edit_parse_error(project_dir, tool_name, tool_input):
+    """`(rel_path, error, line_text)` when this Write/Edit/MultiEdit of an
+    editor config file would leave text `json.loads` rejects, else None.
+    Reads the current file for an Edit; an unreadable one is not judged."""
+    if tool_name not in ("Write", "Edit", "MultiEdit"):
+        return None
+    rel = editor_config_rel(project_dir, tool_input.get("file_path"))
+    if rel is None:
+        return None
+    current = None
+    if tool_name != "Write":
+        try:
+            with open(os.path.join(project_dir, rel), encoding="utf-8") as f:
+                current = f.read()
+        except (OSError, UnicodeDecodeError):
+            return None
+    text = edited_text(current, tool_name, tool_input)
+    found = json_parse_error(text) if text is not None else None
+    if found is None:
+        return None
+    error, line_text = found
+    return rel, error, line_text
+
+
+# A plan's `## Acceptance Values` table is the numbers the cycle's tests must
+# pin, and the review gate checks the tests against it. On a client's
+# unattended physics build the tests drifted to match code that was 2.5% off;
+# the same drift is one Edit away on the table itself, which would turn the
+# gate into a rubber stamp. So while a cycle is building a plan, an agent edit
+# that changes that plan's table is refused. A human revises the plan.
+_ACCEPTANCE_HEADING = "## acceptance values"
+
+
+def acceptance_section(text):
+    """The `## Acceptance Values` section of a plan's text, heading through the
+    line before the next `#`/`##` heading, trailing whitespace dropped per line;
+    None when the plan has no such section. Pure."""
+    lines = text.splitlines()
+    for start, line in enumerate(lines):
+        if line.strip().lower() != _ACCEPTANCE_HEADING:
+            continue
+        end = next(
+            (j for j in range(start + 1, len(lines)) if lines[j].strip().startswith(("# ", "## "))),
+            len(lines),
+        )
+        return "\n".join(l.rstrip() for l in lines[start:end]).strip()
+    return None
+
+
+def acceptance_table_edit_target(project_dir, selected_plan, tool_name, tool_input):
+    """The project-relative path of the selected plan's file when this
+    Write/Edit/MultiEdit would change its `## Acceptance Values` section, else
+    None. Edits elsewhere in the plan pass; an edit whose result cannot be
+    computed (a missing anchor) is the tool's own refusal, not judged here."""
+    if tool_name not in ("Write", "Edit", "MultiEdit"):
+        return None
+    if not isinstance(selected_plan, str) or not selected_plan:
+        return None
+    file_path = tool_input.get("file_path")
+    if not isinstance(file_path, str) or not file_path:
+        return None
+    if not os.path.isabs(file_path):
+        file_path = os.path.join(project_dir, file_path)
+    rel = os.path.relpath(os.path.normpath(file_path), os.path.normpath(project_dir))
+    rel = rel.replace(os.sep, "/")
+    if rel not in (
+        f".codeyam/plans/completed/{selected_plan}.md",
+        f".codeyam/plans/{selected_plan}.md",
+    ):
+        return None
+    try:
+        with open(os.path.join(project_dir, rel), encoding="utf-8") as f:
+            current = f.read()
+    except (OSError, UnicodeDecodeError):
+        current = None
+    after = edited_text(current, tool_name, tool_input)
+    if after is None:
+        return None
+    before = acceptance_section(current) if current is not None else None
+    return None if before == acceptance_section(after) else rel
+
+
+def editor_config_parse_refusal(rel, error, line_text, tool_name, harness=None):
+    """The `(reason, next_action, evidence)` for an edit that would leave the
+    editor config `rel` unparseable. Names the editor's own writers first,
+    because a config value is what such an edit is almost always changing;
+    `harness` picks the edit vocabulary (`edit_vocab`). Pure."""
+    vocab = edit_vocab(harness)
+    cli = cli_command()
+    reason = (
+        f"this {tool_name} would leave `{rel}` as text that is not valid JSON. "
+        f"Every editor command and the PTY broker parse this file on start, so a "
+        f"single dropped brace or comma stops the whole editor (the VM-3 "
+        f"incident). The edit itself is fine; its result is what is refused."
+    )
+    next_action = (
+        f"change the value through the editor's writers: `{cli} editor "
+        f"config-override <path> <value>` (per-machine, writes "
+        f"`editor.local.json`), `{cli} editor configure-test-runner '<json>'` "
+        f"for a `testRunners` entry, or `{cli} editor project-info '<json>'` for "
+        f"the project description. Otherwise re-issue {vocab['tool']} with the "
+        f"braces, brackets and commas balanced; `git checkout -- {rel}` restores "
+        f"the committed copy if it is already damaged."
+    )
+    evidence = (
+        f"applying this {tool_name} to `{rel}` gives text json.loads rejects: "
+        f"{describe_json_error(error)}"
+    )
+    if line_text:
+        evidence = f"{evidence}; that line reads `{line_text[:160]}`"
+    return reason, next_action, evidence
+
+
 def unparseable_command_refusal(command):
     """The `(reason, next_action, evidence)` for a command this hook's
     tokenizer cannot split, which is therefore refused unverified.
@@ -5987,6 +6190,46 @@ def preview_origin_hand_write_target(command):
         return None
     candidates = _path_tokens(command) if opaque else explicit
     return next((p for p in candidates if p.endswith(_PREVIEW_ORIGIN_FILES)), None)
+
+
+# ── quality-setting approval forgery guard ─────────────────────────────
+#
+# A `locked` quality setting (a coverage floor, a size cap) is loosened only
+# with the user's approval, and the question hook is the ONLY writer of one: it
+# hands a human-answered question to `quality-setting-approval --record-answer`.
+# That verb is hidden, not unreachable, and the log it appends to is a plain
+# file — so an agent that called the verb with a hand-written payload, or
+# appended to the log, would mint the approval the lock exists to require.
+_QUALITY_APPROVAL_VERB = re.compile(r"\beditor\s+quality-setting-approval\b")
+_QUALITY_APPROVALS_LOG = ".codeyam/logs/quality-setting-approvals.jsonl"
+
+
+def quality_approval_forgery(command):
+    """What in `command` would record a quality-setting approval without a
+    human answer — `"verb"` for a direct call of the recorder, the log path
+    for a write into the approvals log — or None. Reading the log is fine."""
+    if _QUALITY_APPROVAL_VERB.search(elide_heredoc_bodies(command, keep_programs=False)):
+        return "verb"
+    explicit, opaque, _append_only = write_targets(command)
+    candidates = _path_tokens(command) if opaque else explicit
+    return next((p for p in candidates if p.endswith(_QUALITY_APPROVALS_LOG)), None)
+
+
+def quality_approval_forgery_refusal(shape):
+    """The `(reason, next_action)` pair for a refused approval forgery."""
+    what = (
+        "calls the quality-setting approval recorder directly"
+        if shape == "verb"
+        else f"writes into `{shape}`"
+    )
+    return (
+        f"this command {what}. An approval to loosen a locked quality setting "
+        f"is recorded only from the user's own answer to the approval question; "
+        f"one written any other way is not an approval.",
+        "restore the setting's value and re-stage it, or ask the user the exact "
+        "question the refused commit printed (options \"Allow this change\" / "
+        "\"Keep the current value\") — their answer is recorded automatically.",
+    )
 
 
 def preview_origin_hand_write_refusal(path):
@@ -8566,6 +8809,24 @@ def main():
                 ),
             )
 
+    # An edit that would leave the editor config unparseable. Every session,
+    # every harness: a broken `editor.json` stops the editor whoever wrote it.
+    broken = editor_config_edit_parse_error(project_dir, tool_name, tool_input)
+    if broken:
+        rel, error, line_text = broken
+        reason, next_action, evidence = editor_config_parse_refusal(
+            rel, error, line_text, tool_name, event.get("harness")
+        )
+        block(
+            project_dir,
+            "editor-json-would-not-parse",
+            reason,
+            next_action,
+            detail=rel,
+            evidence=evidence,
+            call=call,
+        )
+
     # Preview-origin hand-write guard. Same scope as the guard above: a
     # half-applied origin switch breaks the preview in any session.
     if tool_name == "Bash":
@@ -8580,6 +8841,27 @@ def main():
                 detail=origin_target,
                 call=call,
             )
+
+    # Quality-setting approval forgery guard. Unscoped like the guard above: a
+    # forged approval unlocks a locked gate in any session. It must sit before
+    # the "always allow codeyam-editor editor" short-circuit further down.
+    forged = None
+    if tool_name == "Bash":
+        forged = quality_approval_forgery(tool_input.get("command", ""))
+    elif tool_name in ("Write", "Edit", "MultiEdit"):
+        target = str(tool_input.get("file_path", "") or "")
+        if target.endswith(_QUALITY_APPROVALS_LOG):
+            forged = _QUALITY_APPROVALS_LOG
+    if forged:
+        reason, next_action = quality_approval_forgery_refusal(forged)
+        block(
+            project_dir,
+            "quality-approval-forgery",
+            reason,
+            next_action,
+            detail=forged,
+            call=call,
+        )
 
     # Scripted state-read guard. Neither step-scoped nor editor-mode-scoped,
     # for the same reason as the guard above: a commit body carrying another
@@ -8878,6 +9160,27 @@ def main():
 
     if not step:
         allow(f"step state at {state_path} carries no step number")
+
+    # The selected plan's acceptance table is fixed for the cycle building it.
+    selected_plan = state.get("selectedPlan") if isinstance(state, dict) else None
+    acceptance_target = acceptance_table_edit_target(
+        project_dir, selected_plan, tool_name, tool_input
+    )
+    if acceptance_target:
+        block(
+            project_dir,
+            "plan-acceptance-values-edit",
+            "this edit changes the `## Acceptance Values` table of the plan this cycle "
+            f"is building (`{acceptance_target}`). Those values are what the cycle's "
+            "tests must pin, and the review gate checks the tests against them; moving "
+            "the table to match the code is the drift that gate exists to catch.",
+            "fix the code (or the test) until it produces the plan's value. If the "
+            "plan's value itself is wrong, stop and tell the user: a human revises the "
+            "plan, not the agent building it.",
+            detail=acceptance_target,
+            evidence=f"{resolved_context(project_dir, state_path)}; workflow at step {step}",
+            call=call,
+        )
 
     if tool_name == "ScheduleWakeup":
         prompt = tool_input.get("prompt")
@@ -9225,7 +9528,7 @@ def main():
                     "If this commit genuinely belongs OUTSIDE the workflow (re-triggering a "
                     "stalled deploy, a release pass), advancing the whole workflow is not a "
                     "route to that goal — run `codeyam-editor editor commit --out-of-workflow "
-                    '-m "<msg>"` instead (add `--allow-empty` for an empty commit). It runs the '
+                    '-m "<msg>"` instead (it never makes an empty commit). It runs the '
                     "static-check and test-cache gates itself before committing, and is the "
                     "gated replacement for `git commit --no-verify`, which skips every gate. "
                     "Committing the fix for a test this session claimed with `test-fix-claim "

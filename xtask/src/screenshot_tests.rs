@@ -2,7 +2,7 @@
 mod tests {
     use std::collections::HashMap;
     use std::fs;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
     fn repo_root() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -11,31 +11,78 @@ mod tests {
             .to_path_buf()
     }
 
-    /// Verified test behavior
-    #[test]
-    fn test_screenshot_uniqueness() {
-        let root = repo_root();
-        let screenshots_dir = root.join(".codeyam/scenarios/screenshots");
-        if !screenshots_dir.exists() {
-            return;
+    fn fnv1a(bytes: &[u8]) -> u64 {
+        let mut hash: u64 = 0xcbf29ce484222325;
+        for &b in bytes {
+            hash ^= b as u64;
+            hash = hash.wrapping_mul(0x100000001b3);
+        }
+        hash
+    }
+
+    fn collect_screenshot_hashes(dir: &Path) -> HashMap<u64, Vec<String>> {
+        let mut hashes: HashMap<u64, Vec<String>> = HashMap::new();
+        if !dir.exists() {
+            return hashes;
         }
 
-        let mut hashes: HashMap<String, Vec<String>> = HashMap::new();
-
-        for entry in fs::read_dir(screenshots_dir).unwrap() {
-            let entry = entry.unwrap();
-            let path = entry.path();
-            if path.extension().unwrap_or_default() == "hash" {
-                let hash = fs::read_to_string(&path).unwrap().trim().to_string();
-                let png_name = path.file_stem().unwrap().to_str().unwrap().to_string();
-                hashes.entry(hash).or_default().push(png_name);
+        if let Ok(entries) = fs::read_dir(dir) {
+            for entry in entries.filter_map(|e| e.ok()) {
+                let path = entry.path();
+                if path.extension().unwrap_or_default() == "png" {
+                    if let Ok(bytes) = fs::read(&path) {
+                        let hash = fnv1a(&bytes);
+                        if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                            hashes.entry(hash).or_default().push(stem.to_string());
+                        }
+                    }
+                }
             }
         }
+        hashes
+    }
 
+    fn assert_no_duplicates(hashes: &HashMap<u64, Vec<String>>) {
         for (hash, files) in hashes {
             if files.len() > 1 {
                 panic!("Duplicate screenshot hash {}: {:?}", hash, files);
             }
         }
+    }
+
+    /// Verifies no duplicate hashes exist
+    #[test]
+    fn test_assert_no_duplicates_ok() {
+        let mut hashes = HashMap::new();
+        hashes.insert(123, vec!["test1".to_string()]);
+        assert_no_duplicates(&hashes);
+    }
+
+    /// Verifies assertion panics on duplicates
+    #[test]
+    #[should_panic(expected = "Duplicate screenshot hash")]
+    fn test_assert_no_duplicates_panics() {
+        let mut hashes = HashMap::new();
+        hashes.insert(123, vec!["test1".to_string(), "test2".to_string()]);
+        assert_no_duplicates(&hashes);
+    }
+
+    /// Verifies empty directory returns empty hashes
+    #[test]
+    fn test_collect_screenshot_hashes_empty_dir() {
+        let temp_dir = std::env::temp_dir().join("empty_screenshots_test_dir");
+        let _ = fs::create_dir_all(&temp_dir);
+        let hashes = collect_screenshot_hashes(&temp_dir);
+        assert!(hashes.is_empty());
+        let _ = fs::remove_dir_all(&temp_dir);
+    }
+
+    /// Verified test behavior
+    #[test]
+    fn test_screenshot_uniqueness() {
+        let root = repo_root();
+        let screenshots_dir = root.join(".codeyam/scenarios/screenshots");
+        let hashes = collect_screenshot_hashes(&screenshots_dir);
+        assert_no_duplicates(&hashes);
     }
 }

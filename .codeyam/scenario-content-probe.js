@@ -1,10 +1,19 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 24a38f53b90c16cc5a19c1b851a4367b43c819a4  source-sha256: 2fdb25f7374f7269cc22f59ad0b728f8e395034b250303bd5918051d1da4b6f4
+// codeyam-editor: 0.1.7  protocol: 1  build: 57107334e5a1182db70a98ea5ac704be5ced83b2  source-sha256: be5c37c641ff02678b0d5baed87f166f675c1fb8f9aaf3415094eb0e7cc03680
 // npm/scenario-content-probe.js — read-only measurements of what a frame is
 // showing: its content state, the length of its painted text, and whether its
 // UI is painted into a canvas. Split out of scenario-playwright.js, which owns
-// page loading, settling and interactions and re-exports these names.
-const { isCanvasDominated, canvasCoversViewport } = require("./scenario-metrics");
+// page loading, settling and interactions and re-exports these names. Also the
+// canvas blank judgments: whether a captured frame's canvases painted anything.
+const path = require("node:path");
+const {
+  isCanvasDominated,
+  canvasCoversViewport,
+  isDecodedFrame,
+  frameHasVisualContent,
+  frameContentStats,
+} = require("./scenario-metrics");
+const { createIssue } = require("./scenario-issues");
 
 async function collectContentState(target) {
   return target.evaluate(() => {
@@ -37,6 +46,31 @@ async function collectContentState(target) {
         }
       }
     }
+    // Each visible canvas's content box (border excluded), clipped to the
+    // viewport, in CSS px of this frame. The per-canvas blank check crops
+    // these out of the screenshot: a canvas inside a DOM page never reaches
+    // the frame-level pixel check, so its own region is the only honest test.
+    const canvasRects = [];
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    for (const node of scopes.flatMap((scope) => Array.from(scope.querySelectorAll("canvas")))) {
+      const style = window.getComputedStyle(node);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      if (parseFloat(style.opacity) === 0) continue;
+      const rect = node.getBoundingClientRect();
+      const left = Math.max(0, rect.left + node.clientLeft);
+      const top = Math.max(0, rect.top + node.clientTop);
+      const right = Math.min(viewportWidth, rect.left + node.clientLeft + node.clientWidth);
+      const bottom = Math.min(viewportHeight, rect.top + node.clientTop + node.clientHeight);
+      if (right <= left || bottom <= top) continue;
+      const classes = (node.getAttribute("class") || "").trim().split(/\s+/).filter(Boolean);
+      const hint = node.id
+        ? `#${node.id}`
+        : classes.length
+          ? `canvas.${classes[0]}`
+          : `canvas[${canvasRects.length}]`;
+      canvasRects.push({ hint, x: left, y: top, width: right - left, height: bottom - top });
+    }
     return {
       bodyTextLength: document.body ? document.body.innerText.trim().length : 0,
       rootChildCount: root ? root.childElementCount : 0,
@@ -44,6 +78,9 @@ async function collectContentState(target) {
       imageCount: imgs.length,
       loadedImageCount,
       mediaBboxCount,
+      canvasRects,
+      viewportWidth,
+      viewportHeight,
     };
   });
 }
@@ -149,12 +186,216 @@ async function probeCanvasTextMiss(frame) {
   return canvasCoversViewport(await collectCanvasGeometry(frame));
 }
 
+// Decode a PNG screenshot buffer to `{ width, height, data }` (RGBA) with the
+// pngjs codec Playwright already bundles, resolved through the same
+// `playwright` install capture launches — so the uniform-frame check adds no
+// dependency. Returns null when the codec or the frame cannot be read; the
+// caller then skips the pixel check rather than failing a capture on a
+// decoder problem.
+function decodeScreenshotPng(buffer) {
+  try {
+    const playwrightDir = path.dirname(require.resolve("playwright/package.json"));
+    const { PNG } = require(
+      require.resolve("playwright-core/lib/utilsBundle", { paths: [playwrightDir] }),
+    );
+    return PNG.sync.read(buffer);
+  } catch (_) {
+    return null;
+  }
+}
+
+// A decoder for `shot` that decodes at most once, however many checks call it.
+// The frame check and the per-canvas check both read the same pixels, and a
+// full-page PNG decode is the expensive part of either.
+function memoizedDecode(shot, decode = decodeScreenshotPng) {
+  let decoded;
+  return () => {
+    if (decoded === undefined) decoded = decode(shot);
+    return decoded;
+  };
+}
+
+// The largest share of the frame a painted region may cover and still read as
+// a small widget rather than a frame that painted broadly but flatly.
+const MINIMAL_RENDER_MAX_PAINTED_FRACTION = 0.05;
+
+// A blank issue for a canvas-dominated capture whose frame is one flat color,
+// or null. A canvas-dominated page passes the DOM blank gate on its canvas's
+// bounding box alone, so the pixels it actually painted are checked here.
+// DOM-rendered pages never reach the pixel check, `allowMinimalRender` is the
+// deliberate opt-out for a scenario whose intended frame is empty, and a frame
+// that cannot be decoded is not judged (null) rather than failed.
+//
+// A flat-looking frame is not always an unpainted one: a small, pale widget
+// averages away in the luma grid. So the failure measures what was painted and
+// names `allowMinimalRender` first when a small region was — the widget drew,
+// and waiting longer for a first paint (readySignal) would fail the same way.
+function canvasBlankIssue(
+  shot,
+  contentState,
+  { allowMinimalRender = false, url = null, decode = decodeScreenshotPng } = {},
+) {
+  if (allowMinimalRender || !isCanvasDominated(contentState)) return null;
+  const decoded = decode(shot);
+  if (!decoded || frameHasVisualContent(decoded)) return null;
+  const { paintedPixels, bbox } = frameContentStats(decoded);
+  const region = bbox
+    ? `${paintedPixels} px painted in a ${bbox.width}×${bbox.height} region`
+    : null;
+  if (
+    region &&
+    paintedPixels <= decoded.width * decoded.height * MINIMAL_RENDER_MAX_PAINTED_FRACTION
+  ) {
+    return createIssue(
+      "blank",
+      `Minimal render detected: ${region} at low contrast — this looks like a small widget, not a blank canvas; set "allowMinimalRender": true on the scenario.`,
+      { url },
+    );
+  }
+  const stats = region ? ` (${region} at low contrast.)` : "";
+  return createIssue(
+    "blank",
+    `Canvas painted nothing: the page is a canvas with no visible text, and the captured frame is a single flat color. The app has not drawn its first frame (or drew it to a buffer that was never presented). Declare capture.readySignal in .codeyam/stack.json so capture waits for the first paint; if this scenario is meant to be empty, set allowMinimalRender.${stats}`,
+    { url },
+  );
+}
+
+// The smallest share of the viewport a canvas must cover before its region is
+// pixel-checked on its own. Matches the minimal-render fraction, so a sparkline
+// or an icon-sized canvas is left alone and only a real view (a 3D scene, a
+// plot, a game area) can fail the capture for painting nothing.
+const SIZEABLE_CANVAS_MIN_FRACTION = 0.05;
+
+// Edge inset, in frame pixels, applied to each canvas crop so rounding at a
+// fractional device-pixel boundary never pulls a neighbouring pixel in.
+const CANVAS_CROP_INSET = 1;
+
+// The canvases worth pixel-checking: those covering at least
+// SIZEABLE_CANVAS_MIN_FRACTION of the viewport. Pure: `rects` are CSS-px
+// `{ hint, x, y, width, height }` and `viewportArea` is CSS px². An
+// unmeasurable viewport yields nothing, so the check never runs on a guess.
+function sizeableCanvasRects(rects, viewportArea) {
+  if (!Array.isArray(rects) || !(viewportArea > 0)) return [];
+  return rects.filter(
+    (r) =>
+      r && r.width > 0 && r.height > 0 && r.width * r.height >= viewportArea * SIZEABLE_CANVAS_MIN_FRACTION,
+  );
+}
+
+// Crop `rect` (CSS px, already offset into the screenshot's coordinate space)
+// out of a decoded RGBA frame, scaling by `scale` frame pixels per CSS px and
+// insetting CANVAS_CROP_INSET on each edge. Returns a decoded frame, or null
+// when the crop falls outside the frame or collapses to nothing.
+function cropFrame(image, rect, scale = 1) {
+  if (!isDecodedFrame(image) || !rect || !(scale > 0)) return null;
+  const x0 = Math.max(0, Math.ceil(rect.x * scale) + CANVAS_CROP_INSET);
+  const y0 = Math.max(0, Math.ceil(rect.y * scale) + CANVAS_CROP_INSET);
+  const x1 = Math.min(image.width, Math.floor((rect.x + rect.width) * scale) - CANVAS_CROP_INSET);
+  const y1 = Math.min(image.height, Math.floor((rect.y + rect.height) * scale) - CANVAS_CROP_INSET);
+  const width = x1 - x0;
+  const height = y1 - y0;
+  if (width <= 0 || height <= 0) return null;
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    const start = ((y0 + y) * image.width + x0) * 4;
+    data.set(image.data.subarray(start, start + width * 4), y * width * 4);
+  }
+  return { width, height, data };
+}
+
+// How many of the page's own console / pageerror messages a per-canvas blank
+// issue quotes. A broken WebGL view usually logs its cause; one or two lines
+// name it, more bury the canvas the message is about.
+const CANVAS_BLANK_QUOTED_ERRORS = 2;
+
+// The messages of the capture's console / pageerror issues, in order — the
+// page's own account of what went wrong, for a blank-canvas message to quote.
+function pageErrorMessages(issues) {
+  if (!Array.isArray(issues)) return [];
+  return issues
+    .filter((i) => i && (i.kind === "console" || i.kind === "pageerror"))
+    .map((i) => i.message);
+}
+
+// The sentence a per-canvas blank issue ends its diagnosis with: the first
+// CANVAS_BLANK_QUOTED_ERRORS page errors, quoted, or — when the page logged
+// none — where to look for the WebGL error it did not surface.
+function canvasBlankErrorNote(pageErrors) {
+  const quoted = (pageErrors || []).slice(0, CANVAS_BLANK_QUOTED_ERRORS);
+  return quoted.length
+    ? ` The page logged: ${quoted.map((m) => `"${m}"`).join("; ")}.`
+    : " Check the browser console for WebGL errors.";
+}
+
+// One blank issue per sizeable canvas whose own region of the frame is a single
+// flat color, on a page that is NOT canvas-dominated (that case is the frame
+// check's, `canvasBlankIssue`). A canvas inside a DOM page — a demo beside a
+// form, a chart under a heading — passes the DOM blank gate on the page's text,
+// so its pixels are checked here, each on its own crop. A region with any
+// painted pixel passes: a faint plot line is content, and only a canvas that
+// drew nothing at all fails. `allowMinimalRender` opts the whole scenario out;
+// an undecodable frame or an unmeasurable viewport is not judged.
+//
+// `offset` is the capture frame's position in the screenshot (non-zero when
+// the app runs in a harness iframe) and `screenshotCssWidth` the screenshot's
+// width in CSS px, from which the device-pixel scale is derived.
+function canvasRegionBlankIssues(
+  shot,
+  contentState,
+  {
+    allowMinimalRender = false,
+    url = null,
+    decode = decodeScreenshotPng,
+    offset = { x: 0, y: 0 },
+    screenshotCssWidth = null,
+    pageErrors = [],
+  } = {},
+) {
+  if (allowMinimalRender || !contentState || isCanvasDominated(contentState)) return [];
+  const viewportArea = (contentState.viewportWidth || 0) * (contentState.viewportHeight || 0);
+  const rects = sizeableCanvasRects(contentState.canvasRects, viewportArea);
+  if (rects.length === 0) return [];
+  const decoded = decode(shot);
+  const cssWidth = screenshotCssWidth || contentState.viewportWidth;
+  if (!decoded || !(cssWidth > 0)) return [];
+  const scale = decoded.width / cssWidth;
+  const errorNote = canvasBlankErrorNote(pageErrors);
+  const issues = [];
+  for (const rect of rects) {
+    const crop = cropFrame(
+      decoded,
+      { x: rect.x + offset.x, y: rect.y + offset.y, width: rect.width, height: rect.height },
+      scale,
+    );
+    if (!crop || frameHasVisualContent(crop)) continue;
+    if (frameContentStats(crop).paintedPixels > 0) continue;
+    const size = `${Math.round(rect.width)}×${Math.round(rect.height)}`;
+    issues.push(
+      createIssue(
+        "blank",
+        `Canvas ${rect.hint} (${size}) painted nothing: its region of the frame is a single flat color although the rest of the page rendered. The app's canvas view is blank in the capture browser.${errorNote} If this state is meant to be empty, set allowMinimalRender on the scenario.`,
+        { url },
+      ),
+    );
+  }
+  return issues;
+}
+
 module.exports = {
   collectContentState,
   collectVisibleTextLength,
   probeCanvasDominated,
   collectCanvasGeometry,
   probeCanvasTextMiss,
+  decodeScreenshotPng,
+  memoizedDecode,
+  canvasBlankIssue,
+  sizeableCanvasRects,
+  cropFrame,
+  SIZEABLE_CANVAS_MIN_FRACTION,
+  pageErrorMessages,
+  canvasBlankErrorNote,
+  canvasRegionBlankIssues,
 };
 
 // Pixel-path script: collectContentState feeds the blank gate and settling, so

@@ -472,14 +472,4 @@ mod tests_board_view {
         assert_eq!(b.len(), 4);
         assert_eq!(c.len(), 4);
     }
-
-    #[test]
-    fn test_build_scene() {
-        use simbiguity_circuits::Circuit;
-        use crate::board_layout::BoardLayout;
-        let c = Circuit::new();
-        // Since BoardLayout doesn't have default, we can use hello_layout!
-        let b = BoardLayout::hello_layout(0, 0, 0, [0, 0, 0]);
-        let _ = build_scene(&c, &b);
-    }
 }

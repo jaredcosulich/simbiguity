@@ -594,8 +594,15 @@ impl World {
             Integrator::VelocityVerlet => {
                 crate::integrate::step_velocity_verlet_part1(&mut self.particles, dt);
                 self.satisfy_position_constraints(dt, &old_diffs);
+
+                // Provisional step to t+dt for velocity using F(t) to evaluate drag accurately.
+                let v_half = crate::integrate::velocity_verlet_step_v_half(&mut self.particles, dt);
+
                 self.apply_forces(&active_pushes, t + dt);
-                crate::integrate::step_velocity_verlet_part2(&mut self.particles, dt);
+
+                // Compute final v(t+dt) using v_half and F(t+dt).
+                crate::integrate::velocity_verlet_step_v_final(&mut self.particles, &v_half, dt);
+
                 self.satisfy_velocity_constraints();
             }
         }

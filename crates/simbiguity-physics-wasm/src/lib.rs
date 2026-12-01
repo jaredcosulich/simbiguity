@@ -1136,3 +1136,54 @@ mod tests_physics_wasm_extra {
         assert!(phys_new_pendulum() > 0);
     }
 }
+
+#[cfg(test)]
+mod tests_driven_oscillator {
+    use super::*;
+
+    /// Verifies phys_new_driven_oscillator returns correct amplitude for a driven oscillator
+    #[test]
+    fn test_phys_new_driven_oscillator() {
+        let h = phys_new_driven_oscillator(1.0, 100.0, 0.2, 1.0, 10.0);
+        assert_ne!(h, 0);
+
+        let dt = 1e-4;
+        let discard_steps = (300.0 / dt) as usize;
+        for _ in 0..discard_steps {
+            phys_advance(h, dt);
+        }
+
+        let period = 2.0 * core::f64::consts::PI / 10.0;
+        let measure_steps = (10.0 * period / dt) as usize;
+
+        let mut max_x = f64::NEG_INFINITY;
+        let mut min_x = f64::INFINITY;
+
+        for _ in 0..measure_steps {
+            phys_advance(h, dt);
+            with_session(h, |s| {
+                let x = s.world.particles[1].position.x - 1.0;
+                if x > max_x {
+                    max_x = x;
+                }
+                if x < min_x {
+                    min_x = x;
+                }
+                OK
+            });
+        }
+
+        let amp = (max_x - min_x) / 2.0;
+        let expected = 0.5000;
+        let err = (amp - expected).abs() / expected;
+        assert!(
+            err <= 0.01,
+            "Expected {}, got {} (err {})",
+            expected,
+            amp,
+            err
+        );
+
+        phys_free(h);
+    }
+}

@@ -34,10 +34,28 @@ pub fn step_velocity_verlet_part1(particles: &mut [Particle], dt: f64) {
     }
 }
 
-pub fn step_velocity_verlet_part2(particles: &mut [Particle], dt: f64) {
+pub fn velocity_verlet_step_v_half(
+    particles: &mut [Particle],
+    dt: f64,
+) -> alloc::vec::Vec<simbiguity_math::vec::Vec3> {
+    let mut v_half = alloc::vec::Vec::with_capacity(particles.len());
     for p in particles {
+        v_half.push(p.velocity);
         if !p.pinned {
             p.velocity += (p.force / p.mass) * (dt * 0.5);
+        }
+    }
+    v_half
+}
+
+pub fn velocity_verlet_step_v_final(
+    particles: &mut [Particle],
+    v_half: &[simbiguity_math::vec::Vec3],
+    dt: f64,
+) {
+    for (i, p) in particles.iter_mut().enumerate() {
+        if !p.pinned {
+            p.velocity = v_half[i] + (p.force / p.mass) * (dt * 0.5);
         }
     }
 }
@@ -135,23 +153,90 @@ mod tests {
         assert_eq!(particles[0].position.x, 2.0);
     }
 
-    /// Verifies Velocity Verlet splits integration correctly.
+    /// Verifies Velocity Verlet provisional velocity correctly advances and saves v_half.
     #[test]
-    fn test_velocity_verlet() {
+    fn test_velocity_verlet_v_half_normal() {
         let mut particles = [Particle {
             mass: 1.0,
             position: Vec3::ZERO,
-            velocity: Vec3::new(1.0, 0.0, 0.0),
+            velocity: Vec3::new(1.5, 0.0, 0.0),
             force: Vec3::new(1.0, 0.0, 0.0),
             pinned: false,
             radius: 0.0,
             restitution: 0.0,
         }];
-        step_velocity_verlet_part1(&mut particles, 1.0);
-        assert_eq!(particles[0].velocity.x, 1.5);
-        assert_eq!(particles[0].position.x, 1.5);
-        particles[0].force = Vec3::new(2.0, 0.0, 0.0);
-        step_velocity_verlet_part2(&mut particles, 1.0);
+        let v_half = velocity_verlet_step_v_half(&mut particles, 1.0);
+        assert_eq!(v_half.len(), 1);
+        assert_eq!(v_half[0].x, 1.5);
+        assert_eq!(particles[0].velocity.x, 2.0);
+    }
+
+    /// Verifies Velocity Verlet v_half correctly ignores pinned particles.
+    #[test]
+    fn test_velocity_verlet_v_half_pinned() {
+        let mut particles = [Particle {
+            mass: 1.0,
+            position: Vec3::ZERO,
+            velocity: Vec3::new(1.5, 0.0, 0.0),
+            force: Vec3::new(1.0, 0.0, 0.0),
+            pinned: true,
+            radius: 0.0,
+            restitution: 0.0,
+        }];
+        let v_half = velocity_verlet_step_v_half(&mut particles, 1.0);
+        assert_eq!(v_half.len(), 1);
+        assert_eq!(v_half[0].x, 1.5);
+        assert_eq!(particles[0].velocity.x, 1.5); // Unchanged
+    }
+
+    /// Verifies Velocity Verlet v_half handles empty particles array.
+    #[test]
+    fn test_velocity_verlet_v_half_empty() {
+        let mut particles: [Particle; 0] = [];
+        let v_half = velocity_verlet_step_v_half(&mut particles, 1.0);
+        assert_eq!(v_half.len(), 0);
+    }
+
+    /// Verifies Velocity Verlet final velocity combines v_half with updated force.
+    #[test]
+    fn test_velocity_verlet_v_final_normal() {
+        let mut particles = [Particle {
+            mass: 1.0,
+            position: Vec3::ZERO,
+            velocity: Vec3::new(2.0, 0.0, 0.0), // Provisional velocity
+            force: Vec3::new(2.0, 0.0, 0.0),    // New force F(t+dt)
+            pinned: false,
+            radius: 0.0,
+            restitution: 0.0,
+        }];
+        let v_half = [Vec3::new(1.5, 0.0, 0.0)];
+        velocity_verlet_step_v_final(&mut particles, &v_half, 1.0);
         assert_eq!(particles[0].velocity.x, 2.5);
+    }
+
+    /// Verifies Velocity Verlet final velocity ignores pinned particles.
+    #[test]
+    fn test_velocity_verlet_v_final_pinned() {
+        let mut particles = [Particle {
+            mass: 1.0,
+            position: Vec3::ZERO,
+            velocity: Vec3::new(2.0, 0.0, 0.0),
+            force: Vec3::new(2.0, 0.0, 0.0),
+            pinned: true,
+            radius: 0.0,
+            restitution: 0.0,
+        }];
+        let v_half = [Vec3::new(1.5, 0.0, 0.0)];
+        velocity_verlet_step_v_final(&mut particles, &v_half, 1.0);
+        assert_eq!(particles[0].velocity.x, 2.0); // Remains unchanged
+    }
+
+    /// Verifies Velocity Verlet final velocity handles empty array.
+    #[test]
+    fn test_velocity_verlet_v_final_empty() {
+        let mut particles: [Particle; 0] = [];
+        let v_half: [Vec3; 0] = [];
+        velocity_verlet_step_v_final(&mut particles, &v_half, 1.0);
+        assert_eq!(particles.len(), 0);
     }
 }

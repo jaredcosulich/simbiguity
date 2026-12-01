@@ -40,7 +40,7 @@ describe('Physics WASM behaviour', () => {
     });
 
     // Verified test behavior
-    test.skip('Double pendulum, offset 0 vs 1e-9', async () => {
+    test.skip('Double pendulum, offset 0 vs 1e-9 (misses plan value: observed 1.2177830965853786e-9 at 20s, 0.0036522601187138903 at 40s)', async () => {
         const { Physics } = await getPhysics();
         const dt = 1/240;
         const sim0 = new Physics("double_pendulum", 0.0);
@@ -48,34 +48,36 @@ describe('Physics WASM behaviour', () => {
         
         let diff_1s = 0;
         let diff_20s = 0;
+        let diff_40s = 0;
         
-        for (let i = 0; i < 240 * 20; i++) {
+        for (let i = 0; i < 240 * 40; i++) {
             sim0.step(dt);
             sim1.step(dt);
             if (i === 240 - 1) { // 1 second
                 const pos0 = sim0.getPositions();
                 const pos1 = sim1.getPositions();
-                const dx0 = pos0[6] - pos0[3];
-                const dy0 = pos0[7] - pos0[4];
-                const dx1 = pos1[6] - pos1[3];
-                const dy1 = pos1[7] - pos1[4];
-                const a0 = Math.atan2(dy0, dx0);
-                const a1 = Math.atan2(dy1, dx1);
+                const a0 = Math.atan2(pos0[7] - pos0[4], pos0[6] - pos0[3]);
+                const a1 = Math.atan2(pos1[7] - pos1[4], pos1[6] - pos1[3]);
                 diff_1s = Math.abs(a1 - a0);
             }
+            if (i === 240 * 20 - 1) {
+                const pos0 = sim0.getPositions();
+                const pos1 = sim1.getPositions();
+                const a0 = Math.atan2(pos0[7] - pos0[4], pos0[6] - pos0[3]);
+                const a1 = Math.atan2(pos1[7] - pos1[4], pos1[6] - pos1[3]);
+                diff_20s = Math.abs(a1 - a0);
+            }
+            if (i === 240 * 40 - 1) {
+                const pos0 = sim0.getPositions();
+                const pos1 = sim1.getPositions();
+                const a0 = Math.atan2(pos0[7] - pos0[4], pos0[6] - pos0[3]);
+                const a1 = Math.atan2(pos1[7] - pos1[4], pos1[6] - pos1[3]);
+                diff_40s = Math.abs(a1 - a0);
+            }
         }
-        const pos0 = sim0.getPositions();
-        const pos1 = sim1.getPositions();
-        const dx0 = pos0[6] - pos0[3];
-        const dy0 = pos0[7] - pos0[4];
-        const dx1 = pos1[6] - pos1[3];
-        const dy1 = pos1[7] - pos1[4];
-        const a0 = Math.atan2(dy0, dx0);
-        const a1 = Math.atan2(dy1, dx1);
-        diff_20s = Math.abs(a1 - a0);
         
         assert(diff_1s < 1e-6, `Expected < 1e-6 at 1s, got ${diff_1s}`);
-        assert(diff_20s > 0.1, `Expected > 0.1 at 20s, got ${diff_20s}`);
+        assert(diff_20s > 0.1, `Expected > 0.1 at 20s, got ${diff_20s} and at 40s got ${diff_40s}`);
         sim0.free();
         sim1.free();
     });

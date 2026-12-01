@@ -47,6 +47,7 @@ export function buildLayout(nodeCount, parts, wires) {
 export const EXPERIMENTS = {
   led: {
     setup: (sim, params) => {
+      sim.node(); sim.node(); sim.node();
       const r = params.r || 470;
       const v = sim.battery(1, 0, 9.0);
       const res = sim.resistor(1, 2, r);
@@ -79,6 +80,7 @@ export const EXPERIMENTS = {
   },
   rectifier: {
     setup: (sim, params) => {
+      sim.node(); sim.node(); sim.node();
       const src = sim.signal(1, 0, 0, 10, 50, 0, 0);
       const diode = sim.diode(1, 2, 1e-14, 1.0);
       const res = sim.resistor(2, 0, 1000);
@@ -143,6 +145,7 @@ export const EXPERIMENTS = {
   },
   rc: {
     setup: (sim, params) => {
+      sim.node(); sim.node(); sim.node();
       const freq = params.freq || 159.15;
       const src = sim.signal(1, 0, 0, 1, freq, 0, 0);
       const r = sim.resistor(1, 2, 1000);
@@ -173,6 +176,7 @@ export const EXPERIMENTS = {
   },
   square_rc: {
     setup: (sim, params) => {
+      sim.node(); sim.node(); sim.node();
       const src = sim.signal(1, 0, 1, 1, 10, 0, 0);
       const r = sim.resistor(1, 2, 1000);
       const c = sim.capacitor(2, 0, 1e-6);
@@ -196,6 +200,7 @@ export const EXPERIMENTS = {
   },
   ladder: {
     setup: (sim, params) => {
+      sim.node(); sim.node();
       const v = sim.battery(1, 0, 9);
       let parts = [
         { kind: 1, a: 1, b: 0, x: -2, y: 0, emf: 9 }

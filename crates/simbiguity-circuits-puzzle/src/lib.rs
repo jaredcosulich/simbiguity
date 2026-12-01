@@ -581,9 +581,34 @@ mod tests {
                 sim.step(simbiguity_core::Seconds(0.01));
             }
 
-            // This ensures the puzzle engine evaluates properly on all authored levels
-            // We just verify it simulates without panicking; some reference solutions might have issues depending on goal logic.
-            let _ = sim.state().solution();
+            for goal_str in &level.goals {
+                let goal = CircuitGoal::parse(goal_str).expect("Failed to parse goal");
+                assert!(
+                    goal.check(&sim),
+                    "Level {} failed goal {:?}",
+                    level_id,
+                    goal
+                );
+            }
+
+            let empty_edits = BoardEdits {
+                wires: Vec::new(),
+                parts: Vec::new(),
+            };
+            let c_empty = build_circuit(&level, &empty_edits);
+            let mut sim_empty = CircuitSim::new(c_empty);
+            for _ in 0..10 {
+                sim_empty.step(simbiguity_core::Seconds(0.01));
+            }
+            let any_failed = level.goals.iter().any(|g_str| {
+                let goal = CircuitGoal::parse(g_str).unwrap();
+                !goal.check(&sim_empty)
+            });
+            assert!(
+                any_failed,
+                "Level {} empty board should fail at least one goal",
+                level_id
+            );
         }
     }
 

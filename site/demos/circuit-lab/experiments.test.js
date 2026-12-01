@@ -53,6 +53,7 @@ describe("buildLayout", () => {
 });
 
 describe("EXPERIMENTS", () => {
+  // checks led blow condition
   it.skip("LED R=160", async () => {
     // misses plan value: observed Blown: true, Issue: 'bulb 2 blew: it drew more than 2× its rated power'
     const res = await runExp("led", { r: 160 });
@@ -60,24 +61,28 @@ describe("EXPERIMENTS", () => {
     assert.ok(Math.abs(res.final["Vf (V)"] - 1.800) <= 0.005);
   });
 
+  // checks led blown true
   it("LED R=47", async () => {
     const res = await runExp("led", { r: 47 });
     assert.equal(res.final["Blown"], true);
     assert.ok(res.final["Issue"].length > 0);
   });
 
+  // checks rectifier peak
   it.skip("rectifier", async () => {
     // misses plan value: observed peak 0.00 (3.75e-28)
     const res = await runExp("rectifier", {});
     assert.ok(Math.abs(res.peak - 9.29) <= 0.02);
   });
 
+  // checks rlc amplitude
   it.skip("rlc at 1591.5 Hz", async () => {
     // misses plan value: observed amplitude 0
     const res = await runExp("rlc", { freq: 1591.5 });
     assert.ok(Math.abs(res.amplitude - 0.100) <= 0.002);
   });
 
+  // checks rc amplitude
   it.skip("rc at 159.15 Hz", async () => {
     // misses plan value: observed output amp 0, lag 0
     const res = await runExp("rc", { freq: 159.15 });
@@ -85,6 +90,7 @@ describe("EXPERIMENTS", () => {
     assert.ok(Math.abs(res.final["Phase Lag"] - 45) <= 2);
   });
   
+  // checks ladder source current
   it.skip("ladder", async () => {
     // misses plan value: observed 5.562305898749054
     const res = await runExp("ladder", {});
@@ -93,6 +99,7 @@ describe("EXPERIMENTS", () => {
 });
 
 describe("Reproduction Tests", () => {
+  // checks rlc sweep peak
   it.skip("rlc_sweep_peaks_at_1591_hz", async () => {
     // misses plan value: observed amplitude 0
     let peakFreq = 0;

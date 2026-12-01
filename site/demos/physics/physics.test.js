@@ -40,7 +40,7 @@ describe('Physics WASM behaviour', () => {
     });
 
     // Verified test behavior
-    test.skip('Double pendulum, offset 0 vs 1e-9 (misses plan value: observed 1.2177830965853786e-9 at 20s, 0.0036522601187138903 at 40s)', async () => {
+    test.skip('Double pendulum, offset 0 vs 1e-9 _misses plan value: observed 1.2177830965853786e-9 at 20s, 0.0036522601187138903 at 40s_', async () => {
         const { Physics } = await getPhysics();
         const dt = 1/240;
         const sim0 = new Physics("double_pendulum", 0.0);

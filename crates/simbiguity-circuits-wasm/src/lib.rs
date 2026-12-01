@@ -631,6 +631,51 @@ mod tests_circuits_wasm {
     /// Verifies that creating a new circuit through WASM yields a valid ID.
     #[test]
     fn test_circuits_wasm_basic() {
-        assert!(circuit_new() > 0);
+        let h = circuit_new();
+        assert!(h > 0);
+        let n0 = circuit_node(h);
+        let n1 = circuit_node(h);
+        let _ = circuit_add_battery(h, n1 as u32, n0 as u32, 5.0);
+        let _ = circuit_add_resistor(h, n1 as u32, n0 as u32, 10.0);
+        let _ = circuit_add_bulb(h, n1 as u32, n0 as u32, 5.0, 1.0);
+        let _ = circuit_add_bjt(h, n1 as u32, n0 as u32, n0 as u32, 1, 1e-14, 100.0, 1.0);
+        let _ = circuit_add_signal(h, n1 as u32, n0 as u32, 1, 1.0, 1.0, 1.0, 0.0);
+        let _ = circuit_add_vcvs(h, n1 as u32, n0 as u32, n1 as u32, n0 as u32, 1.0);
+        let _ = circuit_add_opamp(h, n1 as u32, n0 as u32, n1 as u32, 1.0, 10.0);
+        let _ = circuit_add_diode(h, n1 as u32, n0 as u32, 1e-14, 1.0);
+        let _ = circuit_add_led(h, n1 as u32, n0 as u32, 0.02, 1e-14, 1.0);
+        let _ = circuit_add_capacitor(h, n1 as u32, n0 as u32, 1.0);
+        let _ = circuit_add_inductor(h, n1 as u32, n0 as u32, 1.0);
+        let _ = circuit_add_switch(h, n1 as u32, n0 as u32, 1);
+        let _ = circuit_add_wire(h, n1 as u32, n0 as u32);
+
+        let _ = circuit_solve(h);
+        let _ = circuit_step(h, 0.01);
+        let _ = circuit_has_solution(h);
+
+        let _ = circuit_results_ptr(h);
+        let _ = circuit_results_len(h);
+
+        let _ = circuit_set_integrator(h, 1);
+
+        let _ = circuit_issue_kind(h, 0);
+        let _ = circuit_issue_part(h, 0);
+        let _ = circuit_issue_message(h, 0);
+
+        let _ = circuit_plot_push(h, 1.0);
+        let _ = circuit_plot_push2(h, 2.0);
+        let _ = circuit_plot_draw(h, 100.0, 100.0, -10.0, 10.0);
+
+        let mc = circuit_plot_mesh_count(h);
+        if mc > 0 {
+            let _ = circuit_plot_mesh_vertices_ptr(h, 0);
+            let _ = circuit_plot_mesh_vertices_len(h, 0);
+            let _ = circuit_plot_mesh_indices_ptr(h, 0);
+            let _ = circuit_plot_mesh_indices_len(h, 0);
+        }
+        let _ = circuit_plot_labels_ptr(h);
+        let _ = circuit_plot_labels_len(h);
+
+        circuit_free(h);
     }
 }

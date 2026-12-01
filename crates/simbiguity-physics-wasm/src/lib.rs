@@ -1186,4 +1186,58 @@ mod tests_driven_oscillator {
 
         phys_free(h);
     }
+
+    #[test]
+    /// Tests all phys wasm bridges
+    fn test_phys_bridges() {
+        let fns = [
+            phys_new_pendulum,
+            phys_new_spring_mass,
+            phys_new_projectile,
+            phys_new_chain,
+            phys_new_cradle,
+            phys_new_orbit,
+            phys_new_binary,
+            phys_new_figure_eight,
+            phys_new_sliding_block,
+        ];
+        for f in fns {
+            let h = f();
+            assert_ne!(h, 0);
+            let _ = phys_advance(h, 0.016);
+            let _ = phys_encode(h, 800, 600);
+            let _ = phys_particle_count(h);
+            let _ = phys_positions_ptr(h);
+            let _ = phys_momentum(h);
+            let _ = phys_time(h);
+            let _ = phys_step_time_ms(h);
+            let _ = phys_set_restitution(h, 0.5);
+            let _ = phys_set_friction(h, 0.5);
+            let _ = phys_set_integrator(h, 1);
+            let _ = phys_set_camera(h, 0.0, 0.0, 10.0);
+
+            let mc = phys_mesh_count(h);
+            if mc > 0 {
+                let _ = phys_mesh_vertices_ptr(h, 0);
+                let _ = phys_mesh_vertices_len(h, 0);
+                let _ = phys_mesh_indices_ptr(h, 0);
+                let _ = phys_mesh_indices_len(h, 0);
+            }
+            phys_free(h);
+        }
+
+        let h = phys_new_ball_pit(5);
+        phys_free(h);
+
+        let h = phys_new_double_pendulum(0.1);
+        phys_free(h);
+
+        let h = phys_new_cloth(2);
+        phys_free(h);
+
+        let h = phys_new_driven_oscillator(1.0, 1.0, 0.1, 1.0, 1.0);
+        let _ = phys_set_driven_oscillator_omega(h, 2.0);
+        let _ = phys_set_driven_oscillator_c(h, 0.2);
+        phys_free(h);
+    }
 }

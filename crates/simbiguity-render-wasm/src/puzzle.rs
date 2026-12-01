@@ -542,5 +542,26 @@ mod tests_render_puzzle {
     #[test]
     fn test_puzzle_basic() {
         assert_eq!(puzzle_level_count(), 8);
+
+        let id = std::ffi::CString::new("sandbox").unwrap();
+        let h = puzzle_load(id.as_ptr());
+
+        let res = puzzle_place(h, 1, 0, 0, 0);
+        let _ = res;
+
+        let res = puzzle_remove(h, 0, 0);
+        let _ = res;
+
+        let res = puzzle_undo(h);
+        let _ = res;
+
+        let res = puzzle_redo(h);
+        let _ = res;
+
+        let res = puzzle_reset(h);
+        let _ = res;
+
+        let res = puzzle_issue_text(h);
+        let _ = res;
     }
 }

@@ -396,3 +396,48 @@ pub extern "C" fn sandbox_part_info(
         0
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_sandbox_lifecycle() {
+        let h = sandbox_new();
+        assert_ne!(h, 0);
+
+        let res = sandbox_place(h, 1, 0, 0, 0);
+        assert_eq!(res, OK);
+
+        let res = sandbox_place(999, 1, 0, 0, 0);
+        assert_ne!(res, OK);
+
+        let res = sandbox_remove(h, 0, 0);
+        assert_eq!(res, OK);
+
+        let res = sandbox_set_value(h, 0, 0, 10.0);
+        // Might not find part, but runs code
+        let _ = res;
+
+        let res = sandbox_undo(h);
+        assert_eq!(res, OK);
+
+        let res = sandbox_redo(h);
+        assert_eq!(res, OK);
+
+        let res = sandbox_reset(h);
+        assert_eq!(res, OK);
+
+        let res = sandbox_issue_text(h);
+        // 0 if ok, or negative
+        let _ = res;
+
+        let res = sandbox_share(h);
+        let _ = res;
+
+        let s = "v2:0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0";
+        let c_str = std::ffi::CString::new(s).unwrap();
+        let res = sandbox_load_share(h, c_str.as_ptr());
+        let _ = res;
+    }
+}

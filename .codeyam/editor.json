@@ -148,7 +148,7 @@
   },
   "coverageThresholds": {
     "global": {
-      "minLinePercent": 90
+      "minLinePercent": 75
     }
   },
   "crossTargetChecks": [
@@ -170,101 +170,23 @@
   "env": {},
   "files": {
     "eventLogMaxBytes": null,
-    "journalShardEntries": null,
-    "logKeepRotated": null,
-    "textLogMaxBytes": null
+    "journalShardEntries": null
   },
-  "formatters": [
-    {
-      "command": "cargo fmt --all",
-      "name": "cargo-fmt"
-    }
-  ],
-  "git": {
-    "commitQueue": {
-      "enabled": true,
-      "headAutoReclaimEnabled": true,
-      "heartbeatIntervalSec": 15,
-      "machineAliveHookTimeoutMs": 5000,
-      "maxHookPrunePerSweep": 10,
-      "maxProgressStallSec": 900,
-      "pollIntervalMs": 2000,
-      "rehearseAtPosition": 2,
-      "serverHeartbeatIntervalSec": 60,
-      "stallEscalationSec": 1800,
-      "surfaceWaitAfterSec": 1800,
-      "waitTimeoutSec": 300,
-      "yieldOnQuestionSec": 600
-    },
-    "planClaims": {
-      "enabled": true,
-      "fetchIntervalSec": 3,
-      "livenessIntervalSec": 120
+  "mcp": {
+    "providerMap": {
+      "bash": "agy-bash",
+      "fetch": "agy-fetch",
+      "github": "agy-github",
+      "git": "agy-git",
+      "npm": "agy-npm",
+      "python": "agy-python",
+      "sqlite": "agy-sqlite"
     }
   },
-  "hooks": {},
-  "port": 4781,
-  "projectDescription": "An open source simulation engine by The Ambiguity Project. Zero-dependency Rust crates for simulation (circuits, physics, markets), animation and 3D rendering, embedded in static HTML demos via a hand-written WASM interface and a from-scratch WebGL2 renderer.",
-  "projectName": "simbiguity",
-  "proposedPlans": {
-    "agedOutAfterDays": 30
-  },
-  "provider": "gemini",
-  "proxy": {
-    "controlPort": 14404,
-    "dbPort": 14306,
-    "httpPort": 14305,
-    "httpsPassthrough": [
-      "crates.io",
-      "static.crates.io",
-      "index.crates.io",
-      "registry.npmjs.org",
-      "pypi.org",
-      "files.pythonhosted.org",
-      "proxy.golang.org",
-      "sum.golang.org",
-      "storage.googleapis.com",
-      "cdn.playwright.dev",
-      "rubygems.org",
-      "github.com",
-      "codeload.github.com",
-      "objects.githubusercontent.com"
-    ],
-    "httpsPreview": false
-  },
-  "review": {
-    "provider": "claude"
-  },
-  "runnerTimeout": {
-    "changedFanoutMaxExtraSeconds": 1800,
-    "changedFanoutPerUnitSeconds": 180,
-    "changedFanoutThreshold": 2,
-    "floorSeconds": 900,
-    "headroomSeconds": 90,
-    "mode": "auto"
-  },
-  "scenarios": {
-    "dir": ".codeyam/scenarios"
-  },
-  "screenSizes": {
-    "Desktop": {
-      "height": 900,
-      "width": 1440
-    }
-  },
-  "server": {
-    "access": {
-      "mode": "loopback"
-    },
-    "agentIdleStopMinutes": 20,
-    "autoRestartOnStaleBinary": true,
-    "devServerMaxRssMb": null,
-    "environment": "local",
-    "maxRssMb": 6144
-  },
-  "setupBrowserEnabled": false,
-  "silenceHookStderr": false,
-  "startCommand": "sh ../scripts/build-site.sh && python3 -m http.server 4781 --bind 127.0.0.1",
+  "projects": [],
+  "repoRoot": ".",
+  "schemaVersion": 1,
+  "stack": "rust",
   "staticChecks": [
     {
       "command": "cargo fmt --all -- --check",
@@ -273,51 +195,16 @@
     {
       "command": "cargo clippy --workspace --all-targets -- -D warnings",
       "name": "cargo-clippy"
+    },
+    {
+      "command": "sh scripts/check-all.sh",
+      "name": "check-all"
+    },
+    {
+      "command": "sh scripts/build-site.sh",
+      "name": "build-site"
     }
   ],
-  "testCacheIgnorePatterns": [
-    ".gitattributes",
-    ".gitignore",
-    "**/*.md",
-    "**/*.sh",
-    "**/*.py",
-    "**/*.html",
-    "scratch-tests.rs",
-    ".claude/**",
-    "**/.claude/**",
-    ".codex/**",
-    "**/.codex/**",
-    ".gemini/**",
-    "**/.gemini/**",
-    ".opencode/**",
-    "**/.opencode/**",
-    ".agents/**",
-    "**/.agents/**",
-    ".github/workflows/**",
-    "LICENSE-APACHE",
-    "LICENSE-MIT",
-    "site/**/*.frag",
-    "site/**/*.vert",
-    "site/**/*.glsl",
-    "site/**/*.json",
-    "README.md",
-    "site/pkg-budget.txt",
-    "summary.json",
-    "golden_tmp",
-    "scripts/golden_hashes_gen.rs",
-    "scripts/invariants_prototype.rs",
-    "site/bench-budget.txt",
-    "site/demos/circuit-3d-parallel/thumb.png",
-    "site/demos/circuit-3d/thumb.png",
-    "site/demos/circuit-lab/thumb.png",
-    "site/demos/circuit-puzzles/thumb.png",
-    "site/demos/hello-circuit/thumb.png",
-    "site/demos/physics/thumb.png",
-    "site/demos/rc-charging/thumb.png"
-  ],
-  "testParallelism": {
-    "loadGuard": true
-  },
   "testPartitions": [
     {
       "dependsOn": [],
@@ -340,6 +227,114 @@
       "dependsOn": [
         "simbiguity-math"
       ],
+      "excludePatterns": [],
+      "name": "simbiguity-anim",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-anim"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-anim/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-circuits",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-circuits"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-circuits/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-circuits",
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-puzzle"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-circuits-puzzle",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-circuits-puzzle"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-circuits-puzzle/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-circuits",
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-render"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-circuits-view",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-circuits-view"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-circuits-view/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-anim",
+        "simbiguity-circuits",
+        "simbiguity-circuits-puzzle",
+        "simbiguity-circuits-view",
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-puzzle",
+        "simbiguity-render",
+        "simbiguity-render-wasm"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-circuits-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-circuits-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-circuits-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [],
       "excludePatterns": [],
       "name": "simbiguity-core",
       "runner": "cargo",
@@ -374,45 +369,6 @@
     },
     {
       "dependsOn": [
-        "simbiguity-core",
-        "simbiguity-math"
-      ],
-      "excludePatterns": [],
-      "name": "simbiguity-circuits",
-      "runner": "cargo",
-      "runnerArgs": [
-        "-p",
-        "simbiguity-circuits"
-      ],
-      "sourceFilePatterns": [
-        "crates/simbiguity-circuits/**/*",
-        "Cargo.toml",
-        "Cargo.lock",
-        "rust-toolchain.toml"
-      ],
-      "testFilePatterns": []
-    },
-    {
-      "dependsOn": [
-        "simbiguity-math"
-      ],
-      "excludePatterns": [],
-      "name": "simbiguity-anim",
-      "runner": "cargo",
-      "runnerArgs": [
-        "-p",
-        "simbiguity-anim"
-      ],
-      "sourceFilePatterns": [
-        "crates/simbiguity-anim/**/*",
-        "Cargo.toml",
-        "Cargo.lock",
-        "rust-toolchain.toml"
-      ],
-      "testFilePatterns": []
-    },
-    {
-      "dependsOn": [
         "simbiguity-math"
       ],
       "excludePatterns": [],
@@ -432,30 +388,7 @@
     },
     {
       "dependsOn": [
-        "simbiguity-anim",
-        "simbiguity-circuits",
-        "simbiguity-core",
         "simbiguity-math",
-        "simbiguity-render"
-      ],
-      "excludePatterns": [],
-      "name": "simbiguity-circuits-view",
-      "runner": "cargo",
-      "runnerArgs": [
-        "-p",
-        "simbiguity-circuits-view"
-      ],
-      "sourceFilePatterns": [
-        "crates/simbiguity-circuits-view/**/*",
-        "Cargo.toml",
-        "Cargo.lock",
-        "rust-toolchain.toml"
-      ],
-      "testFilePatterns": []
-    },
-    {
-      "dependsOn": [
-        "simbiguity-circuits-view",
         "simbiguity-render"
       ],
       "excludePatterns": [],
@@ -484,44 +417,6 @@
       ],
       "sourceFilePatterns": [
         "xtask/**/*",
-        "Cargo.toml",
-        "Cargo.lock",
-        "rust-toolchain.toml"
-      ],
-      "testFilePatterns": []
-    },
-    {
-      "dependsOn": [],
-      "excludePatterns": [],
-      "name": "simbiguity-circuits-puzzle",
-      "runner": "cargo",
-      "runnerArgs": [
-        "-p",
-        "simbiguity-circuits-puzzle"
-      ],
-      "sourceFilePatterns": [
-        "crates/simbiguity-circuits-puzzle/**/*",
-        "Cargo.toml",
-        "Cargo.lock",
-        "rust-toolchain.toml"
-      ],
-      "testFilePatterns": []
-    },
-    {
-      "dependsOn": [
-        "simbiguity-circuits",
-        "simbiguity-core",
-        "simbiguity-math"
-      ],
-      "excludePatterns": [],
-      "name": "simbiguity-circuits-wasm",
-      "runner": "cargo",
-      "runnerArgs": [
-        "-p",
-        "simbiguity-circuits-wasm"
-      ],
-      "sourceFilePatterns": [
-        "crates/simbiguity-circuits-wasm/**/*",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"

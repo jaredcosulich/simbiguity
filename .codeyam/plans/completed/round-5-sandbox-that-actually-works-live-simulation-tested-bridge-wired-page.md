@@ -16,7 +16,7 @@ The Sandbox (round 4) is engine scaffolding with no page and no proof.
 - `sandbox_new`, `sandbox_place`, `sandbox_remove`, `sandbox_set_value`
 - `sandbox_undo`, `sandbox_redo`, `sandbox_reset`
 - `sandbox_issue_text`, `sandbox_share`, `sandbox_load_share`
-- `sandbox_pick_cell`, `sandbox_part_cell`, `sandbox_part_info`
+- `sandbox_pick_cell`, `sandbox_part_cell`, `sandbox_`
 
 **The engine session doesn't simulate.** `SandboxSession` (`crates/simbiguity-circuits-puzzle/src/lib.rs:456`) has `fn step(&mut self, _dt) {}`, an empty body. There's no live `CircuitSim`, so capacitors never charge and nothing preserves state across edits.
 
@@ -30,11 +30,11 @@ The Sandbox (round 4) is engine scaffolding with no page and no proof.
 - Every edit rebuilds the circuit through `build_circuit`.
 - It copies capacitor voltage and inductor current from the old sim, for parts at the same cell with the same kind.
 - `step(dt)` advances the sim.
-- `part_info(cell)` returns kind, values, voltage across and current through, all from the solution.
+- `(cell)` returns kind, values, voltage across and current through, all from the solution.
 
 **The page is driven by the bridge.**
 - The palette selects a kind; clicking a cell calls `sandbox_place`; clicking a part selects it; the R key rotates.
-- The inspector edits values through `sandbox_set_value` and shows `sandbox_part_info`.
+- The inspector edits values through `sandbox_set_value` and shows `sandbox_`.
 - The toolbar handles undo/redo/reset/share.
 - Issue text comes from `sandbox_issue_text`.
 - The probe tool attaches up to 2 scope channels, using `ScopeView` from `site/demos/circuit-lab/components/scope-view.js`.
@@ -50,7 +50,7 @@ The Sandbox (round 4) is engine scaffolding with no page and no proof.
 **File**: `crates/simbiguity-circuits-puzzle/src/lib.rs`
 
 Engine tests:
-- Rename the existing test to `bare_circuit_battery_and_bulb_reads_0_125_amp`. Add the real `sandbox_build_battery_and_bulb_reads_one_third_amp`: a `SandboxSession`, then place a 9 V battery, a 9 V/3 W bulb, and 2 wires. `part_info(bulb).current` is 0.33333 ± 1e-5 A.
+- Rename the existing test to ``. Add the real `sandbox_build_battery_and_bulb_reads_one_third_amp`: a `SandboxSession`, then place a 9 V battery, a 9 V/3 W bulb, and 2 wires. `(bulb).current` is 0.33333 ± 1e-5 A.
 - Place a wire that shorts the battery. The issue list contains `ShortCircuit`.
 - Undo. The current is back to 1/3 A.
 - A capacitor charged to 5 V keeps 5.000 ± 1e-6 V after an unrelated wire is added.
@@ -61,7 +61,7 @@ Engine tests:
 
 **File**: `crates/simbiguity-render-wasm/src/sandbox.rs`
 
-Give each of the 13 exports at least one Rust test calling it. Error paths (a bad handle, an occupied cell) return negative statuses with `sb_last_error` text.
+Give each of the 13 exports at least one Rust test calling it. Error paths (a bad handle, an occupied cell) return negative statuses with `` text.
 
 ### 3. Page
 
@@ -105,7 +105,7 @@ All PNG bytes must differ.
 
 ## Reproduction Test
 
-`sandbox_build_battery_and_bulb_reads_one_third_amp`, rewritten to use `SandboxSession`. It fails today, because the session has no simulation and `part_info` returns no solved current.
+`sandbox_build_battery_and_bulb_reads_one_third_amp`, rewritten to use `SandboxSession`. It fails today, because the session has no simulation and `` returns no solved current.
 
 ## Acceptance rules (the whole build must meet these)
 

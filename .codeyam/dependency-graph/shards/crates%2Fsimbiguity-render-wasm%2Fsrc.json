@@ -814,6 +814,7 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::apply",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::default",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::last_edits",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
@@ -822,11 +823,13 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::sim",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::update_sim",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::build_circuit",
         "crates/simbiguity-circuits-view/src/board_layout.rs::Rotation",
         "crates/simbiguity-circuits-view/src/board_layout.rs::Rotation::Deg0",
@@ -910,6 +913,7 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::apply",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::default",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::edits",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::last_edits",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::new",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::place_part",
@@ -918,11 +922,13 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::reset",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::set_value",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::sim",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::stack",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::state",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::step",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::undo",
+        "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::update_sim",
         "crates/simbiguity-render-wasm/src/sandbox.rs::build_sandbox_view",
         "crates/simbiguity-render-wasm/src/slot.rs::insert",
         "crates/simbiguity-render-wasm/src/slot.rs::with_view",
@@ -1102,10 +1108,10 @@
     "crates/simbiguity-render-wasm/src/slot.rs::Slot": {
       "filePath": "crates/simbiguity-render-wasm/src/slot.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/slot.rs::insert",
-        "crates/simbiguity-render-wasm/src/slot.rs::with_view",
         "crates/simbiguity-render-wasm/src/puzzle.rs::update_view",
-        "crates/simbiguity-render-wasm/src/sandbox.rs::update_view"
+        "crates/simbiguity-render-wasm/src/sandbox.rs::update_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::insert",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_view"
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
@@ -1261,7 +1267,6 @@
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_toggle",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_toggle_part",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_zoom",
-        "crates/simbiguity-render-wasm/src/slot.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_count",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_status",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_text",
@@ -1287,7 +1292,8 @@
         "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_reset",
         "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_set_value",
         "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_share",
-        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_undo"
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_undo",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_mesh"
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/slot.rs::Slot",
@@ -1360,7 +1366,6 @@
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_set_camera",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_set_volts",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_zoom",
-        "crates/simbiguity-render-wasm/src/slot.rs::remove",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_count",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_status",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_text",
@@ -1381,7 +1386,8 @@
         "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_reset",
         "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_set_value",
         "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_share",
-        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_undo"
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_undo",
+        "crates/simbiguity-render-wasm/src/slot.rs::remove"
       ],
       "imports": [],
       "name": "OK"
@@ -1395,15 +1401,15 @@
         "crates/simbiguity-physics-wasm/src/lib.rs::with_session",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_add_probe",
         "crates/simbiguity-render-wasm/src/lib.rs::c3d_new_from_layout",
-        "crates/simbiguity-render-wasm/src/slot.rs::no_view",
-        "crates/simbiguity-render-wasm/src/slot.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_goal_text",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_level_title",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_load_share",
         "crates/simbiguity-render-wasm/src/puzzle.rs::puzzle_share",
         "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_load_share",
-        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_share"
+        "crates/simbiguity-render-wasm/src/sandbox.rs::sandbox_share",
+        "crates/simbiguity-render-wasm/src/slot.rs::no_view",
+        "crates/simbiguity-render-wasm/src/slot.rs::with_mesh"
       ],
       "imports": [],
       "name": "fail",
@@ -1952,16 +1958,16 @@
         "crates/simbiguity-render-wasm/src/lib.rs",
         "crates/simbiguity-render-wasm/src/lib.rs",
         "crates/simbiguity-render-wasm/src/lib.rs",
-        "crates/simbiguity-render-wasm/src/slot.rs",
-        "crates/simbiguity-render-wasm/src/slot.rs",
-        "crates/simbiguity-render-wasm/src/slot.rs",
-        "crates/simbiguity-render-wasm/src/slot.rs",
-        "crates/simbiguity-render-wasm/src/tests.rs",
-        "crates/simbiguity-render-wasm/src/tests.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/puzzle.rs",
         "crates/simbiguity-render-wasm/src/sandbox.rs",
-        "crates/simbiguity-render-wasm/src/sandbox.rs"
+        "crates/simbiguity-render-wasm/src/sandbox.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/slot.rs",
+        "crates/simbiguity-render-wasm/src/tests.rs",
+        "crates/simbiguity-render-wasm/src/tests.rs"
       ],
       "imports": [],
       "namedMethods": [

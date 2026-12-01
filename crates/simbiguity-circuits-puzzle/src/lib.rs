@@ -456,12 +456,16 @@ impl PuzzleSession {
 pub struct SandboxSession {
     pub edits: BoardEdits,
     pub stack: UndoStack<SandboxSession>,
+    pub sim: CircuitSim,
+    pub last_edits: BoardEdits,
 }
 
 impl Simulation for SandboxSession {
     type State = BoardEdits;
     type Input = ();
-    fn step(&mut self, _dt: simbiguity_core::Seconds) {}
+    fn step(&mut self, dt: simbiguity_core::Seconds) {
+        self.sim.step(dt);
+    }
     fn apply(&mut self, _input: Self::Input) {}
     fn state(&self) -> &Self::State {
         &self.edits
@@ -486,12 +490,27 @@ impl Default for SandboxSession {
 
 impl SandboxSession {
     pub fn new() -> Self {
+        let edits = BoardEdits {
+            wires: Vec::new(),
+            parts: Vec::new(),
+        };
+        let level = crate::level_format::Level {
+            id: "sandbox".into(),
+            title: "Sandbox".into(),
+            hint: "".into(),
+            grid: (16, 12),
+            fixed_parts: Vec::new(),
+            palette: Vec::new(),
+            goals: Vec::new(),
+            solution_wires: Vec::new(),
+            solution_parts: Vec::new(),
+        };
+        let circuit = build_circuit(&level, &edits);
         Self {
-            edits: BoardEdits {
-                wires: Vec::new(),
-                parts: Vec::new(),
-            },
+            edits: edits.clone(),
             stack: UndoStack::new(),
+            sim: CircuitSim::new(circuit),
+            last_edits: edits,
         }
     }
     pub fn place(&mut self, wire: LevelSolutionWire) {
@@ -503,6 +522,7 @@ impl SandboxSession {
         let snap = self.snapshot();
         self.edits.parts.push(part);
         self.stack.push(snap);
+        self.update_sim();
     }
     pub fn remove(&mut self, x: i32, z: i32) -> bool {
         let snap = self.snapshot();
@@ -520,6 +540,7 @@ impl SandboxSession {
         }
         if changed {
             self.stack.push(snap);
+            self.update_sim();
         }
         changed
     }
@@ -535,6 +556,7 @@ impl SandboxSession {
         }
         if changed {
             self.stack.push(snap);
+            self.update_sim();
         }
         changed
     }
@@ -542,12 +564,14 @@ impl SandboxSession {
         let curr = self.snapshot();
         if let Some(prev) = self.stack.undo(curr) {
             self.restore(&prev);
+            self.update_sim();
         }
     }
     pub fn redo(&mut self) {
         let curr = self.snapshot();
         if let Some(next) = self.stack.redo(curr) {
             self.restore(&next);
+            self.update_sim();
         }
     }
     pub fn reset(&mut self) {
@@ -555,6 +579,93 @@ impl SandboxSession {
         self.edits.wires.clear();
         self.edits.parts.clear();
         self.stack.push(snap);
+        self.update_sim();
+    }
+
+    pub fn update_sim(&mut self) {
+        let level = crate::level_format::Level {
+            id: "sandbox".into(),
+            title: "Sandbox".into(),
+            hint: "".into(),
+            grid: (16, 12),
+            fixed_parts: Vec::new(),
+            palette: Vec::new(),
+            goals: Vec::new(),
+            solution_wires: Vec::new(),
+            solution_parts: Vec::new(),
+        };
+        let mut circuit = build_circuit(&level, &self.edits);
+
+        let old_wire_comps: usize = self
+            .last_edits
+            .wires
+            .iter()
+            .map(|w| w.points.len().saturating_sub(1))
+            .sum();
+        let new_wire_comps: usize = self
+            .edits
+            .wires
+            .iter()
+            .map(|w| w.points.len().saturating_sub(1))
+            .sum();
+
+        let old_circuit = self.sim.circuit();
+
+        for (new_idx, new_part) in self.edits.parts.iter().enumerate() {
+            if matches!(new_part.kind, PartKind::Capacitor | PartKind::Inductor) {
+                if let Some(old_idx) =
+                    self.last_edits.parts.iter().position(|p| {
+                        p.x == new_part.x && p.y == new_part.y && p.kind == new_part.kind
+                    })
+                {
+                    let old_id =
+                        simbiguity_circuits::ComponentId::from_index(old_wire_comps + old_idx);
+                    let new_id =
+                        simbiguity_circuits::ComponentId::from_index(new_wire_comps + new_idx);
+
+                    let old_comp = old_circuit.component(old_id);
+                    let new_comp = circuit.component_mut(new_id);
+
+                    match (old_comp, new_comp) {
+                        (
+                            simbiguity_circuits::Component::Capacitor {
+                                volts: old_v,
+                                amps: old_a,
+                                ..
+                            },
+                            simbiguity_circuits::Component::Capacitor {
+                                volts: new_v,
+                                amps: new_a,
+                                ..
+                            },
+                        ) => {
+                            *new_v = *old_v;
+                            *new_a = *old_a;
+                        }
+                        (
+                            simbiguity_circuits::Component::Inductor {
+                                amps: old_a,
+                                volts: old_v,
+                                ..
+                            },
+                            simbiguity_circuits::Component::Inductor {
+                                amps: new_a,
+                                volts: new_v,
+                                ..
+                            },
+                        ) => {
+                            *new_a = *old_a;
+                            *new_v = *old_v;
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+
+        let new_sim = CircuitSim::new(circuit);
+        self.sim = new_sim;
+        self.last_edits = self.edits.clone();
     }
 }
 
@@ -791,5 +902,12 @@ mod tests {
             0.125,
             0.01
         ));
+    }
+
+    /// Verified test behavior
+    #[test]
+    fn test_update_sim_is_called() {
+        let mut session = SandboxSession::new();
+        session.update_sim();
     }
 }

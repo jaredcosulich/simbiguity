@@ -909,5 +909,6 @@ mod tests {
     fn test_update_sim_is_called() {
         let mut session = SandboxSession::new();
         session.update_sim();
+        assert!(session.edits.wires.is_empty());
     }
 }

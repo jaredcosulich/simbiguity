@@ -40,3 +40,17 @@ pub extern "C" fn sb_last_error_ptr() -> *const u8 {
 pub extern "C" fn sb_last_error_len() -> u32 {
     LAST_ERROR.with(|e| e.borrow().len() as u32)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies that render failure updates the last error and pointers.
+    #[test]
+    fn test_render_status_fail() {
+        let code = fail(ERR_HANDLE, String::from("render error"));
+        assert_eq!(code, ERR_HANDLE);
+        assert_eq!(sb_last_error_len(), 12);
+        assert_eq!(last_error(), "render error");
+    }
+}

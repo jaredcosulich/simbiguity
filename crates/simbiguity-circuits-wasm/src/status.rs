@@ -66,3 +66,22 @@ pub extern "C" fn sb_out_ptr() -> *const u8 {
 pub extern "C" fn sb_out_len() -> u32 {
     OUT.with(|o| o.borrow().len() as u32)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies that status failure updates the last error and out returns output.
+    #[test]
+    fn test_status_fail_and_out() {
+        let code = fail(ERR_HANDLE, "circuit error");
+        assert_eq!(code, ERR_HANDLE);
+        assert_eq!(sb_last_error_len(), 13);
+        assert_eq!(last_error(), "circuit error");
+
+        let len = output(String::from("test out"));
+        assert_eq!(len, 8);
+        assert_eq!(sb_out_len(), 8);
+        assert!(!sb_out_ptr().is_null());
+    }
+}

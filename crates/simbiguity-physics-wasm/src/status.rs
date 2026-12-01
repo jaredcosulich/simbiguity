@@ -23,3 +23,18 @@ pub extern "C" fn sb_last_error_ptr() -> *const u8 {
 pub extern "C" fn sb_last_error_len() -> u32 {
     LAST_ERROR.with(|e| e.borrow().len() as u32)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies that physics failure sets the last error code and pointer.
+    #[test]
+    fn test_status_fail() {
+        let code = fail(ERR_HANDLE, String::from("test error"));
+        assert_eq!(code, ERR_HANDLE);
+        assert_eq!(sb_last_error_len(), 10);
+        let ptr = sb_last_error_ptr();
+        assert!(!ptr.is_null());
+    }
+}

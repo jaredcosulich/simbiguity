@@ -340,6 +340,19 @@ it("returns the merged total for overlapping ranges", () => {
 Status: PROPOSED — confirm red at execution. Expected failure: mergeRanges
 returns [[1, 3], [2, 5]], so the `toEqual([[1, 5]])` assertion fails.
 
+## Acceptance Values
+
+<!-- Include whenever the plan states a numeric result a test must hit. -->
+
+| Test | Expected | Tolerance | Note |
+|---|---|---|---|
+| `sliding_ball_stop_distance` | 0.4077 | ±1e-3 | 2 m/s, μ = 0.5, g = 9.81 |
+| `kepler_equal_areas` | 0 | 1e-4 | swept-area difference |
+| `orbit_period_ratio` | 1.0 | 0.1% | |
+
+The review gate checks each named test states the value and a tolerance no
+looser than this; the building agent may not edit this table mid-cycle.
+
 ## Scenarios to Demonstrate
 
 - Happy path with realistic data

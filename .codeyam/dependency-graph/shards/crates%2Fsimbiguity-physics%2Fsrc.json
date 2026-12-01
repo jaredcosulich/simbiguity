@@ -71,8 +71,8 @@
     "crates/simbiguity-physics/src/collide.rs::find_pairs_broadphase": {
       "filePath": "crates/simbiguity-physics/src/collide.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/collide.rs::resolve_collisions",
-        "crates/simbiguity-physics/src/collide_tests.rs::broadphase_equivalence"
+        "crates/simbiguity-physics/src/collide_tests.rs::broadphase_equivalence",
+        "crates/simbiguity-physics/src/collide.rs::resolve_collisions"
       ],
       "imports": [
         "crates/simbiguity-physics/src/collide.rs::build_spatial_grid",
@@ -141,6 +141,41 @@
         "dot",
         "length",
         "min"
+      ]
+    },
+    "crates/simbiguity-physics/src/collide.rs::resolve_rigid_ground_collision": {
+      "filePath": "crates/simbiguity-physics/src/collide.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid_tests.rs::box_dropped_corner_first_comes_to_rest",
+        "crates/simbiguity-physics/src/rigid_tests.rs::box_resting_on_ground_is_stable",
+        "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_05",
+        "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_5",
+        "crates/simbiguity-physics/src/world.rs::World::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/constraints.rs::Ground",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::Shape"
+      ],
+      "name": "resolve_rigid_ground_collision",
+      "namedMethods": [
+        "abs",
+        "apply_inv_inertia_world",
+        "cross",
+        "dot",
+        "length",
+        "max",
+        "new",
+        "normalize",
+        "push",
+        "rotate",
+        "signum",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-physics/src/collide_tests.rs::balls_in_box_overlap_and_momentum": {
@@ -355,21 +390,26 @@
     "crates/simbiguity-physics/src/constraints.rs::Ground": {
       "filePath": "crates/simbiguity-physics/src/constraints.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/collide.rs::apply_friction_impulse",
-        "crates/simbiguity-physics/src/collide.rs::apply_normal_impulse",
-        "crates/simbiguity-physics/src/collide.rs::resolve_collisions",
-        "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision",
         "crates/simbiguity-physics/src/collide_tests.rs::balls_in_box_overlap_and_momentum",
         "crates/simbiguity-physics/src/collide_tests.rs::bounce_drop",
         "crates/simbiguity-physics/src/collide_tests.rs::stop_distance_matches_v_squared_over_two_mu_g",
         "crates/simbiguity-physics/src/collide_tests.rs::test_ground_friction_slide_case",
-        "crates/simbiguity-physics/src/lib.rs::__file_root__",
-        "crates/simbiguity-physics/src/world.rs::World",
-        "crates/simbiguity-physics/src/world.rs::World::ground",
-        "crates/simbiguity-physics/src/world.rs::World::setup_deterministic_ball_pit",
         "crates/simbiguity-physics/src/world_tests.rs::bounce",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_projectile",
-        "crates/simbiguity-physics-wasm/src/lib.rs::create_sliding_block"
+        "crates/simbiguity-physics-wasm/src/lib.rs::create_sliding_block",
+        "crates/simbiguity-physics/src/collide.rs::apply_friction_impulse",
+        "crates/simbiguity-physics/src/collide.rs::apply_normal_impulse",
+        "crates/simbiguity-physics/src/collide.rs::resolve_collisions",
+        "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision",
+        "crates/simbiguity-physics/src/collide.rs::resolve_rigid_ground_collision",
+        "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics/src/rigid_tests.rs::box_dropped_corner_first_comes_to_rest",
+        "crates/simbiguity-physics/src/rigid_tests.rs::box_resting_on_ground_is_stable",
+        "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_05",
+        "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_5",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-physics/src/world.rs::World::ground",
+        "crates/simbiguity-physics/src/world.rs::World::setup_deterministic_ball_pit"
       ],
       "imports": [
         "crates/simbiguity-physics/src/constraints.rs::Ground::friction",
@@ -499,18 +539,6 @@
     "crates/simbiguity-physics/src/error.rs::PhysicsError": {
       "filePath": "crates/simbiguity-physics/src/error.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/lib.rs::__file_root__",
-        "crates/simbiguity-physics/src/world.rs::World",
-        "crates/simbiguity-physics/src/world.rs::World::add_ball",
-        "crates/simbiguity-physics/src/world.rs::World::add_drag",
-        "crates/simbiguity-physics/src/world.rs::World::add_drive",
-        "crates/simbiguity-physics/src/world.rs::World::add_particle",
-        "crates/simbiguity-physics/src/world.rs::World::add_rod",
-        "crates/simbiguity-physics/src/world.rs::World::add_spring",
-        "crates/simbiguity-physics/src/world.rs::World::setup_binary",
-        "crates/simbiguity-physics/src/world.rs::World::setup_figure_eight",
-        "crates/simbiguity-physics/src/world.rs::World::setup_orbit",
-        "crates/simbiguity-physics/src/world.rs::World::step",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_binary",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_chain",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_cloth",
@@ -522,7 +550,22 @@
         "crates/simbiguity-physics-wasm/src/lib.rs::create_projectile",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_sliding_block",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_spring_mass",
-        "crates/simbiguity-physics-wasm/src/lib.rs::map_error"
+        "crates/simbiguity-physics-wasm/src/lib.rs::map_error",
+        "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-physics/src/world.rs::World::add_ball",
+        "crates/simbiguity-physics/src/world.rs::World::add_drag",
+        "crates/simbiguity-physics/src/world.rs::World::add_drive",
+        "crates/simbiguity-physics/src/world.rs::World::add_particle",
+        "crates/simbiguity-physics/src/world.rs::World::add_rod",
+        "crates/simbiguity-physics/src/world.rs::World::add_spring",
+        "crates/simbiguity-physics/src/world.rs::World::setup_binary",
+        "crates/simbiguity-physics/src/world.rs::World::setup_figure_eight",
+        "crates/simbiguity-physics/src/world.rs::World::setup_orbit",
+        "crates/simbiguity-physics/src/world.rs::World::step"
       ],
       "imports": [
         "crates/simbiguity-physics/src/error.rs::PhysicsError::IndexOutOfBounds",
@@ -709,8 +752,8 @@
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_add_drive",
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_apply_drives",
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_driven_oscillator_resonance",
-        "crates/simbiguity-physics/src/world.rs::World::apply_drives",
-        "crates/simbiguity-physics-wasm/src/lib.rs::create_driven_oscillator"
+        "crates/simbiguity-physics-wasm/src/lib.rs::create_driven_oscillator",
+        "crates/simbiguity-physics/src/world.rs::World::apply_drives"
       ],
       "imports": [
         "crates/simbiguity-physics/src/forces.rs::DriveKind::Sine",
@@ -722,8 +765,8 @@
       "filePath": "crates/simbiguity-physics/src/forces.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/forces.rs::DriveKind",
-        "crates/simbiguity-physics/src/world.rs::World::apply_drives",
-        "crates/simbiguity-physics-wasm/src/lib.rs::create_driven_oscillator"
+        "crates/simbiguity-physics-wasm/src/lib.rs::create_driven_oscillator",
+        "crates/simbiguity-physics/src/world.rs::World::apply_drives"
       ],
       "imports": [],
       "name": "DriveKind::Sine"
@@ -829,9 +872,9 @@
     "crates/simbiguity-physics/src/forces.rs::__file_root__": {
       "filePath": "crates/simbiguity-physics/src/forces.rs",
       "importedBy": [
+        "crates/simbiguity-physics-wasm/src/lib.rs::create_driven_oscillator",
         "crates/simbiguity-physics/src/world.rs::World::add_drive",
-        "crates/simbiguity-physics/src/world.rs::World::drives",
-        "crates/simbiguity-physics-wasm/src/lib.rs::create_driven_oscillator"
+        "crates/simbiguity-physics/src/world.rs::World::drives"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -1027,14 +1070,14 @@
       "filePath": "crates/simbiguity-physics/src/integrate.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/gravity_tests.rs::circular_orbit_euler_explodes",
+        "crates/simbiguity-physics/src/world_tests.rs::pendulum_energy_is_conserved_by_verlet",
+        "crates/simbiguity-physics/src/world_tests.rs::undamped_spring_energy_grows_under_euler",
+        "crates/simbiguity-physics-wasm/src/lib.rs::phys_set_integrator",
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::integrator",
         "crates/simbiguity-physics/src/world.rs::World::new",
-        "crates/simbiguity-physics/src/world.rs::World::step",
-        "crates/simbiguity-physics/src/world_tests.rs::pendulum_energy_is_conserved_by_verlet",
-        "crates/simbiguity-physics/src/world_tests.rs::undamped_spring_energy_grows_under_euler",
-        "crates/simbiguity-physics-wasm/src/lib.rs::phys_set_integrator"
+        "crates/simbiguity-physics/src/world.rs::World::step"
       ],
       "imports": [
         "crates/simbiguity-physics/src/integrate.rs::Integrator::ExplicitEuler",
@@ -1076,6 +1119,37 @@
         "crates/simbiguity-physics/src/world.rs::Particle"
       ],
       "name": "step_explicit_euler"
+    },
+    "crates/simbiguity-physics/src/integrate.rs::step_rigid_bodies": {
+      "filePath": "crates/simbiguity-physics/src/integrate.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid_tests.rs::box_dropped_corner_first_comes_to_rest",
+        "crates/simbiguity-physics/src/rigid_tests.rs::box_resting_on_ground_is_stable",
+        "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_05",
+        "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_5",
+        "crates/simbiguity-physics/src/rigid_tests.rs::spin_about_intermediate_axis_flips",
+        "crates/simbiguity-physics/src/rigid_tests.rs::spin_about_largest_inertia_axis_is_stable",
+        "crates/simbiguity-physics/src/rigid_tests.rs::spin_about_smallest_inertia_axis_is_stable",
+        "crates/simbiguity-physics/src/rigid_tests.rs::torque_free_box_spinning_conserves_momentum_and_energy",
+        "crates/simbiguity-physics/src/world.rs::World::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "step_rigid_bodies",
+      "namedMethods": [
+        "conjugate",
+        "cross",
+        "new",
+        "normalize",
+        "rotate"
+      ]
     },
     "crates/simbiguity-physics/src/integrate.rs::step_symplectic_euler": {
       "filePath": "crates/simbiguity-physics/src/integrate.rs",
@@ -1272,6 +1346,642 @@
         "unwrap"
       ]
     },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/collide.rs::resolve_rigid_ground_collision",
+        "crates/simbiguity-physics/src/integrate.rs::step_rigid_bodies",
+        "crates/simbiguity-physics/src/rigid_tests.rs::box_dropped_corner_first_comes_to_rest",
+        "crates/simbiguity-physics/src/rigid_tests.rs::box_inertia_tensor_matches_formula",
+        "crates/simbiguity-physics/src/rigid_tests.rs::box_resting_on_ground_is_stable",
+        "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_05",
+        "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_5",
+        "crates/simbiguity-physics/src/rigid_tests.rs::spin_about_intermediate_axis_flips",
+        "crates/simbiguity-physics/src/rigid_tests.rs::spin_about_largest_inertia_axis_is_stable",
+        "crates/simbiguity-physics/src/rigid_tests.rs::spin_about_smallest_inertia_axis_is_stable",
+        "crates/simbiguity-physics/src/rigid_tests.rs::test_apply_inv_inertia_world",
+        "crates/simbiguity-physics/src/rigid_tests.rs::test_new_sphere",
+        "crates/simbiguity-physics/src/rigid_tests.rs::torque_free_box_spinning_conserves_momentum_and_energy"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::angular_velocity",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::apply_inertia_world",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::apply_inv_inertia_world",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::force",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::friction",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::inv_inertia_body",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::inv_mass",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::linear_velocity",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::mass",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::orientation",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::position",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::restitution",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::shape",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::torque",
+        "crates/simbiguity-physics/src/rigid.rs::Shape",
+        "crates/simbiguity-physics/src/rigid.rs::Shape::Box",
+        "crates/simbiguity-physics/src/rigid.rs::Shape::Sphere"
+      ],
+      "name": "RigidBody"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::angular_velocity": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "RigidBody::angular_velocity"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::apply_inertia_world": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::inv_inertia_body",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::orientation"
+      ],
+      "inherentMethod": true,
+      "name": "RigidBody::apply_inertia_world",
+      "namedMethods": [
+        "conjugate",
+        "new",
+        "rotate"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::apply_inv_inertia_world": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::inv_inertia_body",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::orientation"
+      ],
+      "inherentMethod": true,
+      "name": "RigidBody::apply_inv_inertia_world",
+      "namedMethods": [
+        "conjugate",
+        "new",
+        "rotate"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::force": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "RigidBody::force"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::friction": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [],
+      "name": "RigidBody::friction"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::inv_inertia_body": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::apply_inertia_world",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::apply_inv_inertia_world",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "RigidBody::inv_inertia_body"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::inv_mass": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [],
+      "name": "RigidBody::inv_mass"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::linear_velocity": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "RigidBody::linear_velocity"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::mass": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [],
+      "name": "RigidBody::mass"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::angular_velocity",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::force",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::friction",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::inv_inertia_body",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::inv_mass",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::linear_velocity",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::mass",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::orientation",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::position",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::restitution",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::shape",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::torque",
+        "crates/simbiguity-physics/src/rigid.rs::Shape",
+        "crates/simbiguity-physics/src/rigid.rs::Shape::Box"
+      ],
+      "inherentMethod": true,
+      "name": "RigidBody::new_box",
+      "namedMethods": [
+        "is_nan",
+        "new"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::angular_velocity",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::force",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::friction",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::inv_inertia_body",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::inv_mass",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::linear_velocity",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::mass",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::orientation",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::position",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::restitution",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::shape",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::torque",
+        "crates/simbiguity-physics/src/rigid.rs::Shape",
+        "crates/simbiguity-physics/src/rigid.rs::Shape::Sphere"
+      ],
+      "inherentMethod": true,
+      "name": "RigidBody::new_sphere",
+      "namedMethods": [
+        "is_nan",
+        "new"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::orientation": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::apply_inertia_world",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::apply_inv_inertia_world",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat"
+      ],
+      "name": "RigidBody::orientation"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::position": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "RigidBody::position"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::restitution": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [],
+      "name": "RigidBody::restitution"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::shape": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/rigid.rs::Shape"
+      ],
+      "name": "RigidBody::shape"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::RigidBody::torque": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "RigidBody::torque"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::Shape": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/collide.rs::resolve_rigid_ground_collision",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::shape"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/rigid.rs::Shape::Box",
+        "crates/simbiguity-physics/src/rigid.rs::Shape::Sphere"
+      ],
+      "name": "Shape"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::Shape::Box": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
+        "crates/simbiguity-physics/src/rigid.rs::Shape"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Shape::Box"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::Shape::Sphere": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere",
+        "crates/simbiguity-physics/src/rigid.rs::Shape"
+      ],
+      "imports": [],
+      "name": "Shape::Sphere"
+    },
+    "crates/simbiguity-physics/src/rigid.rs::__file_root__": {
+      "filePath": "crates/simbiguity-physics/src/rigid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world.rs::World::bodies"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs::box_dropped_corner_first_comes_to_rest": {
+      "filePath": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/quat.rs::Quat::from_axis_angle",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/collide.rs::resolve_rigid_ground_collision",
+        "crates/simbiguity-physics/src/constraints.rs::Ground",
+        "crates/simbiguity-physics/src/integrate.rs::step_rigid_bodies",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "box_dropped_corner_first_comes_to_rest",
+      "namedMethods": [
+        "clone",
+        "from_axis_angle",
+        "length",
+        "linear_velocity",
+        "new",
+        "new_box",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs::box_inertia_tensor_matches_formula": {
+      "filePath": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "box_inertia_tensor_matches_formula",
+      "namedMethods": [
+        "abs",
+        "inv_inertia_body",
+        "new",
+        "new_box",
+        "unwrap",
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs::box_resting_on_ground_is_stable": {
+      "filePath": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/collide.rs::resolve_rigid_ground_collision",
+        "crates/simbiguity-physics/src/constraints.rs::Ground",
+        "crates/simbiguity-physics/src/integrate.rs::step_rigid_bodies",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "box_resting_on_ground_is_stable",
+      "namedMethods": [
+        "abs",
+        "clone",
+        "length",
+        "linear_velocity",
+        "new",
+        "new_box",
+        "position",
+        "unwrap",
+        "y"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_05": {
+      "filePath": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/collide.rs::resolve_rigid_ground_collision",
+        "crates/simbiguity-physics/src/constraints.rs::Ground",
+        "crates/simbiguity-physics/src/integrate.rs::step_rigid_bodies",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "sphere_rolling_down_30_deg_ramp_mu_0_05",
+      "namedMethods": [
+        "abs",
+        "clone",
+        "cos",
+        "new",
+        "new_sphere",
+        "sin",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_5": {
+      "filePath": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/collide.rs::resolve_rigid_ground_collision",
+        "crates/simbiguity-physics/src/constraints.rs::Ground",
+        "crates/simbiguity-physics/src/integrate.rs::step_rigid_bodies",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "sphere_rolling_down_30_deg_ramp_mu_0_5",
+      "namedMethods": [
+        "abs",
+        "clone",
+        "cos",
+        "new",
+        "new_sphere",
+        "sin",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs::spin_about_intermediate_axis_flips": {
+      "filePath": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/integrate.rs::step_rigid_bodies",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "spin_about_intermediate_axis_flips",
+      "namedMethods": [
+        "clone",
+        "new",
+        "new_box",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs::spin_about_largest_inertia_axis_is_stable": {
+      "filePath": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/integrate.rs::step_rigid_bodies",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "spin_about_largest_inertia_axis_is_stable",
+      "namedMethods": [
+        "abs",
+        "clone",
+        "new",
+        "new_box",
+        "normalize",
+        "unwrap",
+        "unwrap_or",
+        "x"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs::spin_about_smallest_inertia_axis_is_stable": {
+      "filePath": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/integrate.rs::step_rigid_bodies",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "spin_about_smallest_inertia_axis_is_stable",
+      "namedMethods": [
+        "abs",
+        "clone",
+        "new",
+        "new_box",
+        "normalize",
+        "unwrap",
+        "unwrap_or",
+        "z"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs::test_apply_inv_inertia_world": {
+      "filePath": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "test_apply_inv_inertia_world",
+      "namedMethods": [
+        "apply_inv_inertia_world",
+        "new",
+        "new_box",
+        "unwrap",
+        "x"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs::test_new_sphere": {
+      "filePath": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "test_new_sphere",
+      "namedMethods": [
+        "mass",
+        "new_sphere",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs::torque_free_box_spinning_conserves_momentum_and_energy": {
+      "filePath": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/integrate.rs::step_rigid_bodies",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "torque_free_box_spinning_conserves_momentum_and_energy",
+      "namedMethods": [
+        "abs",
+        "apply_inertia_world",
+        "clone",
+        "dot",
+        "length",
+        "new",
+        "new_box",
+        "unwrap"
+      ]
+    },
     "crates/simbiguity-physics/src/world.rs::Particle": {
       "filePath": "crates/simbiguity-physics/src/world.rs",
       "importedBy": [
@@ -1459,12 +2169,12 @@
     "crates/simbiguity-physics/src/world.rs::PhysicsInput": {
       "filePath": "crates/simbiguity-physics/src/world.rs",
       "importedBy": [
+        "crates/simbiguity-physics-wasm/src/lib.rs::phys_push",
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::apply",
         "crates/simbiguity-physics/src/world.rs::World::input_queue",
-        "crates/simbiguity-physics/src/world.rs::World::step",
-        "crates/simbiguity-physics-wasm/src/lib.rs::phys_push"
+        "crates/simbiguity-physics/src/world.rs::World::step"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -1546,15 +2256,12 @@
         "crates/simbiguity-physics/src/gravity_tests.rs::run_orbit",
         "crates/simbiguity-physics/src/gravity_tests.rs::three_body_figure_eight_returns_to_start",
         "crates/simbiguity-physics/src/gravity_tests.rs::two_body_binary_momentum_and_separation",
-        "crates/simbiguity-physics/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_add_drag",
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_add_drive",
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_apply_drags",
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_apply_drives",
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_damped_oscillator_decay",
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_driven_oscillator_resonance",
-        "crates/simbiguity-physics/src/world.rs::World::new",
-        "crates/simbiguity-physics/src/world.rs::World::time",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
         "crates/simbiguity-physics-wasm/src/lib.rs::Session",
@@ -1572,7 +2279,10 @@
         "crates/simbiguity-physics-wasm/src/lib.rs::create_spring_mass",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_ball_pit",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_cradle",
-        "xtask/src/bench_fixtures.rs::run_all"
+        "xtask/src/bench_fixtures.rs::run_all",
+        "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics/src/world.rs::World::new",
+        "crates/simbiguity-physics/src/world.rs::World::time"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -1617,6 +2327,7 @@
         "crates/simbiguity-physics/src/world.rs::World::apply_mutual_gravity",
         "crates/simbiguity-physics/src/world.rs::World::apply_spring_forces",
         "crates/simbiguity-physics/src/world.rs::World::attractors",
+        "crates/simbiguity-physics/src/world.rs::World::bodies",
         "crates/simbiguity-physics/src/world.rs::World::compute_attractors_potential",
         "crates/simbiguity-physics/src/world.rs::World::compute_energy",
         "crates/simbiguity-physics/src/world.rs::World::compute_kinetic_energy",
@@ -1963,6 +2674,7 @@
         "crates/simbiguity-physics/src/world.rs::Particle::force",
         "crates/simbiguity-physics/src/world.rs::Particle::mass",
         "crates/simbiguity-physics/src/world.rs::Particle::pinned",
+        "crates/simbiguity-physics/src/world.rs::World::bodies",
         "crates/simbiguity-physics/src/world.rs::World::gravity",
         "crates/simbiguity-physics/src/world.rs::World::particles"
       ],
@@ -2026,6 +2738,23 @@
       ],
       "name": "World::attractors",
       "namedMethods": [
+        "vec"
+      ]
+    },
+    "crates/simbiguity-physics/src/world.rs::World::bodies": {
+      "filePath": "crates/simbiguity-physics/src/world.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-physics/src/world.rs::World::apply_gravity",
+        "crates/simbiguity-physics/src/world.rs::World::new",
+        "crates/simbiguity-physics/src/world.rs::World::step"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/rigid.rs::__file_root__"
+      ],
+      "name": "World::bodies",
+      "namedMethods": [
+        "rigid",
         "vec"
       ]
     },
@@ -2281,6 +3010,7 @@
         "crates/simbiguity-physics/src/integrate.rs::Integrator",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::attractors",
+        "crates/simbiguity-physics/src/world.rs::World::bodies",
         "crates/simbiguity-physics/src/world.rs::World::drags",
         "crates/simbiguity-physics/src/world.rs::World::drives",
         "crates/simbiguity-physics/src/world.rs::World::gravity",
@@ -2570,9 +3300,11 @@
       ],
       "imports": [
         "crates/simbiguity-physics/src/collide.rs::resolve_collisions",
+        "crates/simbiguity-physics/src/collide.rs::resolve_rigid_ground_collision",
         "crates/simbiguity-physics/src/error.rs::PhysicsError",
         "crates/simbiguity-physics/src/integrate.rs::Integrator",
         "crates/simbiguity-physics/src/integrate.rs::step_explicit_euler",
+        "crates/simbiguity-physics/src/integrate.rs::step_rigid_bodies",
         "crates/simbiguity-physics/src/integrate.rs::step_symplectic_euler",
         "crates/simbiguity-physics/src/integrate.rs::step_velocity_verlet_part1",
         "crates/simbiguity-physics/src/integrate.rs::step_velocity_verlet_part2",
@@ -2584,6 +3316,7 @@
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetGravity",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetPinned",
         "crates/simbiguity-physics/src/world.rs::World::apply_forces",
+        "crates/simbiguity-physics/src/world.rs::World::bodies",
         "crates/simbiguity-physics/src/world.rs::World::gravity",
         "crates/simbiguity-physics/src/world.rs::World::ground",
         "crates/simbiguity-physics/src/world.rs::World::input_queue",
@@ -2607,9 +3340,11 @@
         "new",
         "push",
         "resolve_collisions",
+        "resolve_rigid_ground_collision",
         "satisfy_position_constraints",
         "satisfy_velocity_constraints",
         "step_explicit_euler",
+        "step_rigid_bodies",
         "step_symplectic_euler",
         "step_velocity_verlet_part1",
         "step_velocity_verlet_part2",
@@ -2895,12 +3630,17 @@
         "crates/simbiguity-physics/src/collide_tests.rs",
         "crates/simbiguity-physics/src/collide_tests.rs",
         "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/rigid_tests.rs",
+        "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world.rs"
       ],
       "imports": [
         "crates/simbiguity-physics/src/constraints.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/vec.rs"
       ]
     },
@@ -2926,15 +3666,16 @@
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics/src/collide.rs",
         "crates/simbiguity-physics/src/collide_tests.rs",
-        "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world_tests.rs",
-        "crates/simbiguity-physics-wasm/src/lib.rs"
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/rigid_tests.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs"
       ],
       "imports": []
     },
@@ -2954,10 +3695,11 @@
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-physics-wasm/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics-wasm/src/lib.rs"
+        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-physics/src/world.rs"
       ],
       "imports": []
     },
@@ -2966,20 +3708,20 @@
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/oscillator_tests.rs",
         "crates/simbiguity-physics/src/oscillator_tests.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs",
-        "crates/simbiguity-physics-wasm/src/lib.rs"
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs"
@@ -3004,18 +3746,23 @@
       ],
       "importedBy": [
         "crates/simbiguity-physics/src/gravity_tests.rs",
-        "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world_tests.rs",
-        "crates/simbiguity-physics-wasm/src/lib.rs"
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/rigid_tests.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs"
       ],
       "imports": [
         "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/vec.rs"
       ]
     },
@@ -3027,10 +3774,12 @@
         "crates/simbiguity-physics/src/error.rs",
         "crates/simbiguity-physics/src/forces.rs",
         "crates/simbiguity-physics/src/integrate.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/collide_tests.rs",
         "crates/simbiguity-physics/src/gravity_tests.rs",
         "crates/simbiguity-physics/src/oscillator_tests.rs",
+        "crates/simbiguity-physics/src/rigid_tests.rs",
         "crates/simbiguity-physics/src/world_tests.rs"
       ],
       "importedBy": [
@@ -3044,6 +3793,7 @@
         "crates/simbiguity-physics/src/error.rs",
         "crates/simbiguity-physics/src/forces.rs",
         "crates/simbiguity-physics/src/integrate.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/constraints.rs",
         "crates/simbiguity-physics/src/constraints.rs",
@@ -3058,6 +3808,7 @@
         "crates/simbiguity-physics/src/collide_tests.rs",
         "crates/simbiguity-physics/src/gravity_tests.rs",
         "crates/simbiguity-physics/src/oscillator_tests.rs",
+        "crates/simbiguity-physics/src/rigid_tests.rs",
         "crates/simbiguity-physics/src/world_tests.rs"
       ],
       "namedMethods": [
@@ -3081,24 +3832,58 @@
         "crates/simbiguity-math/src/vec.rs"
       ]
     },
-    "crates/simbiguity-physics/src/world.rs": {
+    "crates/simbiguity-physics/src/rigid.rs": {
       "declaredBy": [
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-physics/src/collide.rs",
-        "crates/simbiguity-physics/src/collide_tests.rs",
-        "crates/simbiguity-physics/src/gravity_tests.rs",
+        "crates/simbiguity-physics/src/collide.rs",
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/rigid_tests.rs",
+        "crates/simbiguity-physics/src/world.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-physics/src/rigid_tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/integrate.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/constraints.rs",
+        "crates/simbiguity-math/src/quat.rs"
+      ]
+    },
+    "crates/simbiguity-physics/src/world.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/collide_tests.rs",
+        "crates/simbiguity-physics/src/gravity_tests.rs",
         "crates/simbiguity-physics/src/oscillator_tests.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs",
-        "xtask/src/bench_fixtures.rs"
+        "xtask/src/bench_fixtures.rs",
+        "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/integrate.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-physics/src/constraints.rs",
@@ -3110,6 +3895,7 @@
         "crates/simbiguity-physics/src/forces.rs",
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/forces.rs",
         "crates/simbiguity-physics/src/forces.rs",
         "crates/simbiguity-physics/src/forces.rs",
@@ -3121,6 +3907,8 @@
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-physics/src/integrate.rs",
+        "crates/simbiguity-physics/src/integrate.rs",
+        "crates/simbiguity-physics/src/collide.rs",
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-physics/src/collide.rs"
       ]

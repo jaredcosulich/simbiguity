@@ -20,7 +20,10 @@ parse, runs the right one, and translates its answer back.
                       artifactDirectoryPath, modelName
   PreToolUse:  + toolCall {name, args}; answers {"decision": "allow"|"deny", "reason"}
   PostToolUse: + toolCall; answers {}
-  PreInvocation / SessionStart: answer {"injectSteps": [...]} to add context
+  PreInvocation / SessionStart: answer
+                {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
+                to add context. No `metadata` key: a string-valued map there
+                panicked agy's hook runner (2026-11-27) and dropped the text.
   Stop: answers {"decision": "continue", "reason"} to keep the agent going
 
 Tool names and PascalCase arguments are translated through TOOL_NAME_MAP and
@@ -35,7 +38,9 @@ A refusal is a stdout DOCUMENT, not an exit code — which is the translation
 this shim exists for. Antigravity has no UserPromptSubmit; PreInvocation (once
 per agent invocation) is where the step context goes. PostToolUse has no
 injection slot, so the step hook's per-tool restriction reminder is not shown;
-the next PreInvocation carries the step context regardless. Stop is forwarded
+the next PreInvocation carries the step context regardless. A PostToolUse JSON
+`additionalContext` (the broken-`editor.json` backstop) is held instead and
+injected at the next PreInvocation, which runs before every model invocation. Stop is forwarded
 as `{hook_event_name: "Stop", ..., stop_hook_active: false}`; the step hook
 classifies it by the event name and runs its turn-end idle-stop check.
 
@@ -66,6 +71,8 @@ import urllib.request
 
 SESSION_RECORD_REL = os.path.join(".codeyam", "state", "antigravity-session.json")
 UNMAPPED_TOOLS_REL = os.path.join(".codeyam", "state", "antigravity-unmapped-tools.json")
+# PostToolUse notices held for the next PreInvocation (see `hold_notice`).
+PENDING_NOTICES_REL = os.path.join(".codeyam", "state", "antigravity-pending-notices.json")
 # Argument keys that mark a tool call as file-shaped: an unmapped tool carrying
 # one is the shape that silently skips the Write/Edit guards.
 FILE_ARG_KEYS = ("Path", "TargetFile", "AbsolutePath", "FilePath", "file_path")
@@ -307,13 +314,14 @@ def injected_text(stdout):
 
 
 def inject(text):
+    # Exactly {"systemMessage": {"systemMessage": text}} — no `metadata` map.
+    # agy decodes `metadata` as a proto map of messages; a string value made it
+    # panic in `utils.scrubMessage` ("cannot convert string to message") on
+    # every PreInvocation / SessionStart (VM-4, 2026-11-27), and agy carries on
+    # without the injected text, so Gemini never saw the step context.
     if not text:
         return {}
-    return {
-        "injectSteps": [
-            {"systemMessage": {"systemMessage": text, "metadata": {"source": "codeyam-editor"}}}
-        ]
-    }
+    return {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
 
 
 def base_payload(event, payload):
@@ -407,8 +415,68 @@ def post_tool_use(project_dir, payload):
     claude = base_payload("PostToolUse", payload)
     claude["tool_name"] = TOOL_NAME_MAP.get(name, name)
     claude["tool_input"] = to_claude_tool_input(call.get("args"))
-    run_hook(project_dir, "editor-step-hook.py", claude)
+    result = run_hook(project_dir, "editor-step-hook.py", claude)
+    hold_notice(project_dir, payload, post_tool_context(result.stdout if result else ""))
     return {}
+
+
+def post_tool_context(stdout):
+    """The `additionalContext` of a PostToolUse JSON answer, else "". Only the
+    JSON form is held: the plain-text step reminder stays unshown, as before,
+    because the next PreInvocation carries the step context anyway."""
+    try:
+        doc = json.loads((stdout or "").strip())
+    except ValueError:
+        return ""
+    specific = doc.get("hookSpecificOutput") if isinstance(doc, dict) else None
+    if isinstance(specific, dict) and isinstance(specific.get("additionalContext"), str):
+        return specific["additionalContext"].strip()
+    return ""
+
+
+def hold_notice(project_dir, payload, text):
+    """Keep a PostToolUse notice for the next PreInvocation. Antigravity's
+    PostToolUse has no injection slot, and PreInvocation runs before every model
+    invocation, so the next one is the earliest the agent can read it (an
+    `editor.json` left unparseable by a shell command, say)."""
+    if not text:
+        return
+    conversation_id = payload.get("conversationId") or ""
+    path = os.path.join(project_dir, PENDING_NOTICES_REL)
+    notices = _held_notices(path, conversation_id)
+    _write_json_atomic(path, {"conversationId": conversation_id, "notices": notices + [text]})
+
+
+def take_held_notices(project_dir, payload):
+    """The notices held for this conversation, removing them. A record from
+    another conversation is dropped unread: its agent is gone."""
+    path = os.path.join(project_dir, PENDING_NOTICES_REL)
+    notices = _held_notices(path, payload.get("conversationId") or "")
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+    return notices
+
+
+def _held_notices(path, conversation_id):
+    try:
+        with open(path) as f:
+            doc = json.load(f)
+    except (OSError, ValueError):
+        return []
+    if not isinstance(doc, dict) or doc.get("conversationId") != conversation_id:
+        return []
+    return [n for n in doc.get("notices") or [] if isinstance(n, str) and n]
+
+
+def with_injected(answer, texts):
+    """`answer` with one more injected step carrying `texts`, joined."""
+    if not texts:
+        return answer
+    steps = list(answer.get("injectSteps") or [])
+    steps.append({"systemMessage": {"systemMessage": "\n\n".join(texts)}})
+    return {**answer, "injectSteps": steps}
 
 
 def context_event(project_dir, payload, claude_event):
@@ -465,6 +533,9 @@ def main():
                 answer = context_event(project_dir, payload, "UserPromptSubmit")
             else:
                 answer = {}
+            # Held PostToolUse notices go out on EVERY invocation: the one
+            # after a tool call is the first the agent can read.
+            answer = with_injected(answer, take_held_notices(project_dir, payload))
         elif event == "SessionStart":
             answer = context_event(project_dir, payload, "SessionStart")
         elif event == "Stop":

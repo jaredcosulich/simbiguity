@@ -248,6 +248,94 @@ pub fn resolve_collisions(
     }
 }
 
+use crate::rigid::{RigidBody, Shape};
+use simbiguity_math::Vec3;
+
+pub fn resolve_rigid_ground_collision(
+    b: &mut RigidBody,
+    g: &Ground,
+    _dt: f64,
+    _gravity_len: f64,
+    max_impulse: &mut f64,
+) {
+    let restitution = b.restitution * g.restitution;
+    let friction = b.friction * g.friction;
+
+    // gather contacts
+    let mut contacts = alloc::vec::Vec::new();
+    match b.shape {
+        Shape::Sphere { r } => {
+            if b.position.y - r < g.y {
+                contacts.push(Vec3::new(b.position.x, b.position.y - r, b.position.z));
+            }
+        }
+        Shape::Box { half_extents } => {
+            // 8 corners
+            for x in [-1.0, 1.0] {
+                for y in [-1.0, 1.0] {
+                    for z in [-1.0, 1.0] {
+                        let local_p =
+                            Vec3::new(half_extents.x * x, half_extents.y * y, half_extents.z * z);
+                        let world_p = b.position + b.orientation.rotate(local_p);
+                        if world_p.y < g.y {
+                            contacts.push(world_p);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Apply impulses
+    for cp in contacts {
+        let r_vec = cp - b.position;
+        // relative velocity at contact point
+        let v = b.linear_velocity + b.angular_velocity.cross(r_vec);
+        let penetration = g.y - cp.y;
+        if penetration > 0.0 {
+            // simple position correction push up (approximate)
+            b.position.y += penetration;
+        }
+
+        let normal = Vec3::new(0.0, 1.0, 0.0);
+        let vn = v.dot(normal);
+        if vn < 0.0 {
+            let r_cross_n = r_vec.cross(normal);
+            let i_inv_r_cross_n = b.apply_inv_inertia_world(r_cross_n);
+            let eff_mass = b.inv_mass + r_cross_n.dot(i_inv_r_cross_n);
+
+            let j_mag = -(1.0 + restitution) * vn / eff_mass;
+            let j = normal * j_mag;
+
+            b.linear_velocity += j * b.inv_mass;
+            b.angular_velocity += b.apply_inv_inertia_world(r_vec.cross(j));
+
+            *max_impulse = max_impulse.max(j_mag.abs());
+
+            // friction
+            let v_after = b.linear_velocity + b.angular_velocity.cross(r_vec);
+            let vt = v_after - normal * v_after.dot(normal);
+            if vt.length() > 1e-6 {
+                let tangent = vt.normalize().unwrap_or(Vec3::X);
+                let v_t = v_after.dot(tangent);
+                let r_cross_t = r_vec.cross(tangent);
+                let eff_mass_t = b.inv_mass + r_cross_t.dot(b.apply_inv_inertia_world(r_cross_t));
+                let mut jt = -v_t / eff_mass_t;
+
+                let max_jt = friction * j_mag;
+                if jt.abs() > max_jt {
+                    jt = jt.signum() * max_jt;
+                }
+                let j_f = tangent * jt;
+                b.linear_velocity += j_f * b.inv_mass;
+                b.angular_velocity += b.apply_inv_inertia_world(r_vec.cross(j_f));
+
+                *max_impulse = max_impulse.max(jt.abs());
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

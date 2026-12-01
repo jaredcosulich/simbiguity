@@ -18,6 +18,7 @@ pub mod energy;
 pub mod error;
 pub mod forces;
 pub mod integrate;
+pub mod rigid;
 pub mod world;
 
 pub use constraints::{Ground, Rod};
@@ -33,5 +34,7 @@ mod collide_tests;
 mod gravity_tests;
 #[cfg(test)]
 mod oscillator_tests;
+#[cfg(test)]
+mod rigid_tests;
 #[cfg(test)]
 mod world_tests;

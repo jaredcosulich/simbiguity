@@ -26,6 +26,7 @@ pub enum PhysicsInput {
 #[derive(Debug, Clone)]
 pub struct World {
     pub particles: alloc::vec::Vec<Particle>,
+    pub bodies: alloc::vec::Vec<crate::rigid::RigidBody>,
     pub springs: alloc::vec::Vec<Spring>,
     pub rods: alloc::vec::Vec<Rod>,
     pub gravity: Gravity,
@@ -100,6 +101,7 @@ impl World {
     pub fn new() -> Self {
         World {
             particles: alloc::vec::Vec::new(),
+            bodies: alloc::vec::Vec::new(),
             springs: alloc::vec::Vec::new(),
             rods: alloc::vec::Vec::new(),
             gravity: Gravity {
@@ -377,6 +379,10 @@ impl World {
                 p.force = Vec3::ZERO;
             }
         }
+        for b in &mut self.bodies {
+            b.force = b.mass * self.gravity.acceleration;
+            b.torque = Vec3::ZERO; // clear torque
+        }
     }
 
     pub fn apply_external_pushes(&mut self, active_pushes: &[(usize, Vec3)]) {
@@ -600,6 +606,20 @@ impl World {
             dt,
             self.gravity.acceleration.length(),
         );
+
+        crate::integrate::step_rigid_bodies(&mut self.bodies, dt);
+        if let Some(ref g) = self.ground {
+            let mut max_impulse = 0.0;
+            for b in &mut self.bodies {
+                crate::collide::resolve_rigid_ground_collision(
+                    b,
+                    g,
+                    dt,
+                    self.gravity.acceleration.length(),
+                    &mut max_impulse,
+                );
+            }
+        }
 
         self.time += dt;
 

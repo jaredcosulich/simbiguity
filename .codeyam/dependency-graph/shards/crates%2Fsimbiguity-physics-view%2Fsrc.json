@@ -6,6 +6,7 @@
         "crates/simbiguity-physics-wasm/src/lib.rs::Session",
         "crates/simbiguity-physics-wasm/src/lib.rs::Session::view",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_binary",
+        "crates/simbiguity-physics-wasm/src/lib.rs::create_box_drop",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_chain",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_cloth",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_double_pendulum",
@@ -14,8 +15,10 @@
         "crates/simbiguity-physics-wasm/src/lib.rs::create_orbit",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_pendulum",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_projectile",
+        "crates/simbiguity-physics-wasm/src/lib.rs::create_rolling_ramp",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_sliding_block",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_spring_mass",
+        "crates/simbiguity-physics-wasm/src/lib.rs::create_tennis_racket",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_ball_pit",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_cradle"
       ],
@@ -29,6 +32,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::add_line",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::box_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::camera",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::cloth_grid",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::cloth_mesh",
@@ -100,6 +104,18 @@
         "translation"
       ]
     },
+    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::box_mesh": {
+      "filePath": "crates/simbiguity-physics-view/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "PhysicsView::box_mesh"
+    },
     "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::camera": {
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
@@ -169,6 +185,12 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
       ],
       "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::box_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::camera",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::cloth_grid",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::cloth_mesh",
@@ -201,6 +223,7 @@
       "name": "PhysicsView::new",
       "namedMethods": [
         "add_mesh",
+        "cuboid",
         "cylinder",
         "default",
         "new",
@@ -329,6 +352,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::add_line",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::box_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::cloth_grid",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::cloth_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::default",
@@ -341,6 +365,7 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::spring_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::trails",
+        "crates/simbiguity-physics/src/rigid.rs::Shape",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::Material"
@@ -364,6 +389,7 @@
         "push",
         "remove",
         "resize",
+        "rotation",
         "saturating_sub",
         "scale",
         "translation",
@@ -386,7 +412,9 @@
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/camera.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-physics/src/rigid.rs"
       ],
       "namedMethods": [
         "expect_used",

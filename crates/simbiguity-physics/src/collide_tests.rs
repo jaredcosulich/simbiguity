@@ -327,3 +327,51 @@ fn broadphase_equivalence() {
         assert_eq!(brute, broad);
     }
 }
+
+/// Verifies generate_rigid_ground_contacts finds contact for sphere.
+#[test]
+fn test_generate_rigid_ground_contacts_sphere() {
+    let b = crate::rigid::RigidBody::new_sphere(1.0, 1.0, Vec3::new(0.0, 0.5, 0.0)).unwrap();
+    let g = crate::constraints::Ground {
+        y: 0.0,
+        restitution: 1.0,
+        friction: 0.5,
+    };
+    let contacts = crate::collide::generate_rigid_ground_contacts(&b, &g);
+    assert_eq!(contacts.len(), 1);
+}
+
+/// Verifies apply_rigid_normal_impulse works
+#[test]
+fn test_apply_rigid_normal_impulse() {
+    let mut b = crate::rigid::RigidBody::new_sphere(1.0, 1.0, Vec3::new(0.0, 0.5, 0.0)).unwrap();
+    let mut max_impulse = 0.0;
+    let j_mag = crate::collide::apply_rigid_normal_impulse(
+        &mut b,
+        Vec3::new(0.0, -1.0, 0.0),
+        Vec3::Y,
+        -10.0,
+        1.0,
+        &mut max_impulse,
+    );
+    assert!(j_mag > 0.0);
+    assert!(max_impulse > 0.0);
+}
+
+/// Verifies apply_rigid_friction_impulse works
+#[test]
+fn test_apply_rigid_friction_impulse() {
+    let mut b = crate::rigid::RigidBody::new_sphere(1.0, 1.0, Vec3::new(0.0, 0.5, 0.0)).unwrap();
+    b.linear_velocity = Vec3::new(1.0, 0.0, 0.0); // sliding
+    let mut max_impulse = 0.0;
+    crate::collide::apply_rigid_friction_impulse(
+        &mut b,
+        Vec3::new(0.0, -1.0, 0.0),
+        Vec3::Y,
+        10.0,
+        0.5,
+        &mut max_impulse,
+    );
+    assert!(max_impulse > 0.0);
+    assert!(b.linear_velocity.x < 1.0); // should be slowed down
+}

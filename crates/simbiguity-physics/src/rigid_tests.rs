@@ -227,3 +227,44 @@ fn test_apply_inv_inertia_world() {
     let v = b.apply_inv_inertia_world(Vec3::new(1.0, 0.0, 0.0));
     assert!(v.x > 0.0);
 }
+
+/// Verifies integrate_angular_velocity
+#[test]
+fn test_integrate_angular_velocity_no_torque() {
+    let mut b = RigidBody::new_sphere(1.0, 1.0, Vec3::ZERO).unwrap();
+    b.angular_velocity = Vec3::new(1.0, 2.0, 3.0);
+    b.torque = Vec3::ZERO;
+    let w_new = b.integrate_angular_velocity(0.1);
+    // For a sphere, gyroscopic term is zero because I_x = I_y = I_z.
+    // So w_new should be identical to w_old.
+    assert!((w_new.x - 1.0).abs() < 1e-9);
+    assert!((w_new.y - 2.0).abs() < 1e-9);
+    assert!((w_new.z - 3.0).abs() < 1e-9);
+}
+
+/// Verifies integrate_angular_velocity applies torque correctly.
+#[test]
+fn test_integrate_angular_velocity_with_torque() {
+    let mut b = RigidBody::new_sphere(1.0, 1.0, Vec3::ZERO).unwrap();
+    b.torque = Vec3::new(1.0, 0.0, 0.0);
+    let w_new = b.integrate_angular_velocity(0.1);
+    assert!(w_new.x > 0.0);
+}
+
+/// Verifies integrate_orientation updates quaternion correctly for zero velocity.
+#[test]
+fn test_integrate_orientation_zero_velocity() {
+    let mut b = RigidBody::new_sphere(1.0, 1.0, Vec3::ZERO).unwrap();
+    let q_orig = b.orientation;
+    b.integrate_orientation(0.1, Vec3::ZERO);
+    assert_eq!(b.orientation.w, q_orig.w);
+}
+
+/// Verifies integrate_orientation updates quaternion for constant rotation.
+#[test]
+fn test_integrate_orientation_constant_rotation() {
+    let mut b = RigidBody::new_sphere(1.0, 1.0, Vec3::ZERO).unwrap();
+    b.integrate_orientation(0.1, Vec3::new(1.0, 0.0, 0.0));
+    assert!(b.orientation.x > 0.0);
+    assert!(b.orientation.w < 1.0);
+}

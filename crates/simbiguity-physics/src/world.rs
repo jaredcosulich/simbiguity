@@ -334,6 +334,55 @@ impl World {
         Ok(())
     }
 
+    pub fn setup_tennis_racket(&mut self) -> Result<(), PhysicsError> {
+        let b = crate::rigid::RigidBody::new_box(
+            1.0,
+            Vec3::new(1.0, 3.0, 0.2),
+            Vec3::new(0.0, 5.0, 0.0),
+        )?;
+        self.bodies.push(b);
+        self.bodies[0].angular_velocity = Vec3::new(0.1, 10.0, 0.1);
+        self.gravity.acceleration = Vec3::ZERO;
+        self.ground = None;
+        Ok(())
+    }
+
+    pub fn setup_rolling_ramp(&mut self) -> Result<(), PhysicsError> {
+        let mut b = crate::rigid::RigidBody::new_sphere(1.0, 0.5, Vec3::new(-4.0, 3.0, 0.0))?;
+        b.restitution = 0.5;
+        b.friction = 0.5;
+        self.bodies.push(b);
+        self.ground = Some(crate::constraints::Ground {
+            y: 0.0,
+            restitution: 0.5,
+            friction: 0.5,
+        });
+        self.gravity.acceleration = Vec3::new(0.0, -9.81, 0.0);
+        Ok(())
+    }
+
+    pub fn setup_box_drop(&mut self) -> Result<(), PhysicsError> {
+        let mut b = crate::rigid::RigidBody::new_box(
+            1.0,
+            Vec3::new(0.5, 0.5, 0.5),
+            Vec3::new(0.0, 5.0, 0.0),
+        )?;
+        b.orientation = simbiguity_math::Quat::from_axis_angle(
+            Vec3::new(1.0, 1.0, 1.0).normalize().unwrap_or(Vec3::Y),
+            0.5,
+        );
+        b.restitution = 0.5;
+        b.friction = 0.5;
+        self.bodies.push(b);
+        self.ground = Some(crate::constraints::Ground {
+            y: 0.0,
+            restitution: 0.5,
+            friction: 0.5,
+        });
+        self.gravity.acceleration = Vec3::new(0.0, -9.81, 0.0);
+        Ok(())
+    }
+
     pub fn setup_deterministic_ball_pit(&mut self, count: u32) {
         self.gravity.acceleration = Vec3::new(0.0, -9.81, 0.0);
         self.ground = Some(Ground {
@@ -550,11 +599,7 @@ impl World {
         }
     }
 
-    /// Validates `dt` and executes one integration step.
-    pub fn step(&mut self, dt: f64) -> Result<(), PhysicsError> {
-        if dt.is_nan() || dt <= 0.0 {
-            return Err(PhysicsError::InvalidTimeStep);
-        }
+    pub fn process_inputs(&mut self) -> alloc::vec::Vec<(usize, Vec3)> {
         let mut active_pushes = alloc::vec::Vec::new();
         for input in self.input_queue.drain(..) {
             match input {
@@ -571,6 +616,48 @@ impl World {
                 }
             }
         }
+        active_pushes
+    }
+
+    pub fn integrate_particles(
+        &mut self,
+        dt: f64,
+        old_diffs: &[Vec3],
+        active_pushes: &[(usize, Vec3)],
+    ) {
+        match self.integrator {
+            Integrator::ExplicitEuler => {
+                crate::integrate::step_explicit_euler(&mut self.particles, dt);
+                self.satisfy_position_constraints(dt, old_diffs);
+                self.satisfy_velocity_constraints();
+            }
+            Integrator::SymplecticEuler => {
+                crate::integrate::step_symplectic_euler(&mut self.particles, dt);
+                self.satisfy_position_constraints(dt, old_diffs);
+                self.satisfy_velocity_constraints();
+            }
+            Integrator::VelocityVerlet => {
+                crate::integrate::step_velocity_verlet_part1(&mut self.particles, dt);
+                self.satisfy_position_constraints(dt, old_diffs);
+
+                let v_half = crate::integrate::velocity_verlet_step_v_half(&mut self.particles, dt);
+
+                self.apply_forces(active_pushes, self.time + dt);
+
+                crate::integrate::velocity_verlet_step_v_final(&mut self.particles, &v_half, dt);
+
+                self.satisfy_velocity_constraints();
+            }
+        }
+    }
+
+    /// Validates `dt` and executes one integration step.
+    pub fn step(&mut self, dt: f64) -> Result<(), PhysicsError> {
+        if dt.is_nan() || dt <= 0.0 {
+            return Err(PhysicsError::InvalidTimeStep);
+        }
+
+        let active_pushes = self.process_inputs();
 
         let t = self.time;
         self.apply_forces(&active_pushes, t);
@@ -580,32 +667,7 @@ impl World {
             old_diffs.push(self.particles[r.p2].position - self.particles[r.p1].position);
         }
 
-        match self.integrator {
-            Integrator::ExplicitEuler => {
-                crate::integrate::step_explicit_euler(&mut self.particles, dt);
-                self.satisfy_position_constraints(dt, &old_diffs);
-                self.satisfy_velocity_constraints();
-            }
-            Integrator::SymplecticEuler => {
-                crate::integrate::step_symplectic_euler(&mut self.particles, dt);
-                self.satisfy_position_constraints(dt, &old_diffs);
-                self.satisfy_velocity_constraints();
-            }
-            Integrator::VelocityVerlet => {
-                crate::integrate::step_velocity_verlet_part1(&mut self.particles, dt);
-                self.satisfy_position_constraints(dt, &old_diffs);
-
-                // Provisional step to t+dt for velocity using F(t) to evaluate drag accurately.
-                let v_half = crate::integrate::velocity_verlet_step_v_half(&mut self.particles, dt);
-
-                self.apply_forces(&active_pushes, t + dt);
-
-                // Compute final v(t+dt) using v_half and F(t+dt).
-                crate::integrate::velocity_verlet_step_v_final(&mut self.particles, &v_half, dt);
-
-                self.satisfy_velocity_constraints();
-            }
-        }
+        self.integrate_particles(dt, &old_diffs, &active_pushes);
 
         crate::collide::resolve_collisions(
             &mut self.particles,

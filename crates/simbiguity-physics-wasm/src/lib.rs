@@ -931,6 +931,84 @@ pub extern "C" fn phys_set_driven_oscillator_c(h: u32, c: f64) -> i32 {
     })
 }
 
+fn create_tennis_racket() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.setup_tennis_racket()?;
+    Ok(Session {
+        world,
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [0.0; 4],
+        positions_buf: alloc::vec::Vec::new(),
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_tennis_racket() -> u32 {
+    match create_tennis_racket() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+fn create_rolling_ramp() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.setup_rolling_ramp()?;
+    Ok(Session {
+        world,
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [0.0; 4],
+        positions_buf: alloc::vec::Vec::new(),
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_rolling_ramp() -> u32 {
+    match create_rolling_ramp() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+fn create_box_drop() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.setup_box_drop()?;
+    Ok(Session {
+        world,
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [0.0; 4],
+        positions_buf: alloc::vec::Vec::new(),
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_box_drop() -> u32 {
+    match create_box_drop() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1238,6 +1316,18 @@ mod tests_driven_oscillator {
         let h = phys_new_driven_oscillator(1.0, 1.0, 0.1, 1.0, 1.0);
         let _ = phys_set_driven_oscillator_omega(h, 2.0);
         let _ = phys_set_driven_oscillator_c(h, 0.2);
+        phys_free(h);
+
+        let h = phys_new_tennis_racket();
+        assert!(h > 0);
+        phys_free(h);
+
+        let h = phys_new_rolling_ramp();
+        assert!(h > 0);
+        phys_free(h);
+
+        let h = phys_new_box_drop();
+        assert!(h > 0);
         phys_free(h);
     }
 }

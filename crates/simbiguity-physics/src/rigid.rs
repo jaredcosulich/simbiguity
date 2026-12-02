@@ -97,4 +97,40 @@ impl RigidBody {
         );
         self.orientation.rotate(i_v_body)
     }
+
+    pub fn integrate_angular_velocity(&mut self, dt: f64) -> Vec3 {
+        let w_body = self.orientation.conjugate().rotate(self.angular_velocity);
+        let torque_body = self.orientation.conjugate().rotate(self.torque);
+
+        let i_w_body = Vec3::new(
+            w_body.x / self.inv_inertia_body.x,
+            w_body.y / self.inv_inertia_body.y,
+            w_body.z / self.inv_inertia_body.z,
+        );
+        let gyro = w_body.cross(i_w_body);
+        let dw_body = Vec3::new(
+            (torque_body.x - gyro.x) * self.inv_inertia_body.x,
+            (torque_body.y - gyro.y) * self.inv_inertia_body.y,
+            (torque_body.z - gyro.z) * self.inv_inertia_body.z,
+        );
+        let w_body_new = w_body + dw_body * dt;
+        let w_new = self.orientation.rotate(w_body_new);
+        self.angular_velocity = w_new;
+        w_new
+    }
+
+    pub fn integrate_orientation(&mut self, dt: f64, w: Vec3) {
+        let dq_w = -self.orientation.x * w.x - self.orientation.y * w.y - self.orientation.z * w.z;
+        let dq_x = self.orientation.w * w.x + self.orientation.y * w.z - self.orientation.z * w.y;
+        let dq_y = self.orientation.w * w.y - self.orientation.x * w.z + self.orientation.z * w.x;
+        let dq_z = self.orientation.w * w.z + self.orientation.x * w.y - self.orientation.y * w.x;
+
+        let new_q = Quat::new(
+            self.orientation.w + dq_w * dt * 0.5,
+            self.orientation.x + dq_x * dt * 0.5,
+            self.orientation.y + dq_y * dt * 0.5,
+            self.orientation.z + dq_z * dt * 0.5,
+        );
+        self.orientation = new_q.normalize();
+    }
 }

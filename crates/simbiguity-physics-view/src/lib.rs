@@ -24,6 +24,7 @@ pub struct PhysicsView {
     spring_mesh: MeshId,
     rod_mesh: MeshId,
     ground_mesh: MeshId,
+    box_mesh: MeshId,
     pub cloth_grid: Option<u32>,
     pub cloth_mesh: Option<MeshId>,
     pub orbit_trail: bool,
@@ -38,6 +39,7 @@ impl PhysicsView {
         let spring_mesh = scene.add_mesh(Mesh::cylinder(0.04, 1.0, 12));
         let rod_mesh = scene.add_mesh(Mesh::cylinder(0.06, 1.0, 12));
         let ground_mesh = scene.add_mesh(Mesh::cylinder(10.0, 0.1, 32)); // large flat cylinder for ground
+        let box_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
         let camera = OrbitCamera::default();
 
         Self {
@@ -47,6 +49,7 @@ impl PhysicsView {
             spring_mesh,
             rod_mesh,
             ground_mesh,
+            box_mesh,
             cloth_grid: None,
             cloth_mesh: None,
             orbit_trail: false,
@@ -160,6 +163,24 @@ impl PhysicsView {
                 let p1 = world.particles[r.p1].position;
                 let p2 = world.particles[r.p2].position;
                 self.add_line(p1, p2, self.rod_mesh, r_mat);
+            }
+
+            // Add rigid bodies
+            for b in &world.bodies {
+                let mat = Material::lit([0.8, 0.4, 0.2]); // Orange
+                let transform = Mat4::translation(b.position) * Mat4::rotation(b.orientation);
+                match b.shape {
+                    simbiguity_physics::rigid::Shape::Sphere { r } => {
+                        let t = transform * Mat4::scale(Vec3::new(r, r, r));
+                        self.scene.add_node(self.particle_mesh, t, mat);
+                    }
+                    simbiguity_physics::rigid::Shape::Box { half_extents } => {
+                        // The unit cuboid has size 1 (extents -0.5 to 0.5), we want size 2 * half_extents
+                        let size = half_extents * 2.0;
+                        let t = transform * Mat4::scale(size);
+                        self.scene.add_node(self.box_mesh, t, mat);
+                    }
+                }
             }
         }
 

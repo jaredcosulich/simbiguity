@@ -251,3 +251,52 @@ fn undamped_spring_energy_grows_under_euler() {
 
     assert!((e - e0) / e0.abs() > 0.1, "Euler energy did not grow > 10%");
 }
+
+/// Verifies process_inputs correctly parses Push inputs and drains queue.
+#[test]
+fn test_process_inputs_push() {
+    let mut w = World::new();
+    w.input_queue.push(crate::PhysicsInput::Push {
+        index: 0,
+        force: Vec3::new(1.0, 0.0, 0.0),
+    });
+    let pushes = w.process_inputs();
+    assert_eq!(pushes.len(), 1);
+    assert_eq!(pushes[0].0, 0);
+    assert_eq!(pushes[0].1, Vec3::new(1.0, 0.0, 0.0));
+    assert!(w.input_queue.is_empty());
+}
+
+/// Verifies integrate_particles steps the particles.
+#[test]
+fn test_integrate_particles() {
+    let mut w = World::new();
+    w.add_particle(1.0, Vec3::ZERO, false).unwrap();
+    w.particles[0].velocity = Vec3::new(1.0, 0.0, 0.0);
+    w.integrate_particles(0.1, &[], &[]);
+    assert!(w.particles[0].position.x > 0.0);
+}
+
+/// Verifies setup_tennis_racket sets up the world correctly.
+#[test]
+fn test_setup_tennis_racket() {
+    let mut w = World::new();
+    w.setup_tennis_racket().unwrap();
+    assert_eq!(w.bodies.len(), 1);
+}
+
+/// Verifies setup_rolling_ramp sets up the world correctly.
+#[test]
+fn test_setup_rolling_ramp() {
+    let mut w = World::new();
+    w.setup_rolling_ramp().unwrap();
+    assert_eq!(w.bodies.len(), 1);
+}
+
+/// Verifies setup_box_drop sets up the world correctly.
+#[test]
+fn test_setup_box_drop() {
+    let mut w = World::new();
+    w.setup_box_drop().unwrap();
+    assert_eq!(w.bodies.len(), 1);
+}

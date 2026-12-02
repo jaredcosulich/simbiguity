@@ -1,10 +1,10 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 24a38f53b90c16cc5a19c1b851a4367b43c819a4  source-sha256: bf9558653497e68ffd0cc9c3239297f4728f182ffae531ac03a80e48dc7a721b
+// codeyam-editor: 0.1.7  protocol: 1  build: 58880716737c6c3c4532f30831aa240db7dac56d  source-sha256: ccd1b14c6cc1449fa27f80fc191c2358f7e0dcce93f2580c42d7029b16195ac0
 // npm/scenario-visual-state.js — the pre-shot passes that put a frame into its
 // final visual state: tripping scroll-gated reveals, snapping entrance
 // animations to their end, and centering an isolated component's wrapper.
-// Split out of scenario-playwright.js, which owns page loading, settling and
-// interactions and re-exports these names.
+// Split out of scenario-playwright.js, which owns settling and interactions
+// and re-exports these names (page loading lives in scenario-navigation.js).
 
 // Trip scroll-gated entrance animations before capture. Many web/visual
 // stacks reveal sections with an IntersectionObserver that flips an

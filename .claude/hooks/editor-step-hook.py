@@ -1275,6 +1275,147 @@ def _record_turn_end(project_dir):
         pass
 
 
+# ── A refused action is not handed to the user ─────────────────────────
+# On 2026-12-01 three fleet agents had an edit refused by a guard and ended
+# the turn telling the user to run a `! python3 …` script "since only a person
+# can make this edit". The refusal was the system working; forwarding it to a
+# user with no context turned it into a chore they could not judge. So a turn
+# that saw a guard refusal may not END on a command for the user to run.
+_TURN_STARTED_MARKER = "turn-started.json"
+_REFUSAL_LOG = os.path.join(".codeyam", "state", "refusal-fingerprints.json")
+
+# Wording that hands the reader a command to run in the agent's place.
+_HANDOFF_PHRASES = (
+    "type this in the prompt",
+    "type it in the prompt",
+    "paste this in the prompt",
+    "run this yourself",
+    "run it yourself",
+    "run the following yourself",
+    "you'll need to run",
+    "you will need to run",
+    "you need to run",
+    "please run",
+    "only a person can",
+    "only a human can",
+    "only you can run",
+)
+_BANG_COMMAND = re.compile(r"(?m)(^\s*!\s*\S)|(`!\s*[\w./~$-])")
+
+
+def _record_turn_start(project_dir, now=None):
+    """Stamp when this turn began, so the Stop check can tell which guard
+    refusals happened in it. Best-effort; prints nothing."""
+    run_dir = os.path.join(project_dir, ".codeyam", "run")
+    try:
+        os.makedirs(run_dir, exist_ok=True)
+        with open(os.path.join(run_dir, _TURN_STARTED_MARKER), "w") as f:
+            json.dump({"startedAt": time.time() if now is None else now}, f)
+    except OSError:
+        pass
+
+
+def _turn_refusal_rules(project_dir):
+    """Rule names of guard refusals recorded since this turn began, oldest
+    first. Question-copy bounces are excluded: they refuse wording, not an
+    action, so there is no command the agent could forward. [] on any read
+    failure or when no turn start was recorded."""
+    try:
+        with open(os.path.join(project_dir, ".codeyam", "run", _TURN_STARTED_MARKER)) as f:
+            started = float(json.load(f).get("startedAt"))
+        with open(os.path.join(project_dir, _REFUSAL_LOG)) as f:
+            doc = json.load(f)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return []
+    entries = doc.get("entries") if isinstance(doc, dict) else doc
+    rules = []
+    for entry in entries if isinstance(entries, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        at = entry.get("at")
+        if not isinstance(at, (int, float)) or at < started:
+            continue
+        rule = str(entry.get("fingerprint") or "").split("\x00", 1)[0]
+        if rule and "question" not in rule and rule not in rules:
+            rules.append(rule)
+    return rules
+
+
+def _hands_user_a_command(message):
+    """Whether `message` tells the reader to run a command themselves."""
+    if not isinstance(message, str) or not message.strip():
+        return False
+    lower = message.lower()
+    return bool(_BANG_COMMAND.search(message)) or any(p in lower for p in _HANDOFF_PHRASES)
+
+
+def _final_assistant_text(event_data):
+    """The text the turn ends on: the Stop payload's `last_assistant_message`
+    when the harness sends it, else the trailing assistant text blocks of the
+    transcript (after the last tool result or prompt). "" when unreadable."""
+    message = event_data.get("last_assistant_message")
+    if isinstance(message, str) and message.strip():
+        return message
+    path = event_data.get("transcript_path")
+    return _transcript_trailing_text(path) if path else ""
+
+
+def _transcript_trailing_text(path):
+    """The assistant text blocks a JSONL transcript ends on, joined in order:
+    everything after the last user row or tool call. "" when unreadable."""
+    try:
+        with open(path) as f:
+            rows = [json.loads(line) for line in f if line.strip()]
+    except (OSError, ValueError):
+        return ""
+    texts = []
+    for row in reversed(rows):
+        if not isinstance(row, dict):
+            continue
+        if row.get("type") == "user":
+            break
+        if row.get("type") != "assistant":
+            continue
+        content = (row.get("message") or {}).get("content")
+        blocks = content if isinstance(content, list) else []
+        if any(isinstance(b, dict) and b.get("type") == "tool_use" for b in blocks):
+            break
+        texts.extend(
+            b.get("text", "") for b in reversed(blocks)
+            if isinstance(b, dict) and b.get("type") == "text"
+        )
+    return "\n".join(reversed(texts))
+
+
+def refused_handoff_block(project_dir, event_data):
+    """Reopen a turn that saw a guard refusal and ends handing the user a
+    command. Returns True when it printed the block decision (the caller must
+    print nothing else). Never blocks a turn the hook already reopened, nor
+    one with no refusal: a genuine user procedure (an account login, a secret
+    only the user holds) is legitimate when no guard refused anything."""
+    if event_data.get("stop_hook_active"):
+        return False
+    rules = _turn_refusal_rules(project_dir)
+    if not rules or not _hands_user_a_command(_final_assistant_text(event_data)):
+        return False
+    print(json.dumps({"decision": "block", "reason": _refused_handoff_reason(rules)}))
+    return True
+
+
+def _refused_handoff_reason(rules):
+    """The Stop block's BLOCKED / Next valid action text, naming the guard
+    rules that refused the agent this turn."""
+    return (
+        "BLOCKED: this turn ends by handing the user a command to run, after a guard "
+        f"refused you this turn ({', '.join(rules)}). The refusal was meant for you, "
+        "not the user.\nNext valid action: meet what the guard protects, or use the "
+        "route its `Next valid action:` named. The user does not run it for you. If "
+        "a required value truly cannot be met, ask about the requirement itself "
+        "(what was planned, what you measured, what you tried), never hand over a "
+        "command."
+    )
+
+
 def _prompt_is_from_the_user(prompt_text):
     """Whether a submitted prompt is the user coming back, rather than the
     harness re-invoking the agent: a background task's completion notification
@@ -2303,7 +2444,12 @@ def main():
     # pretool hook wrote when the question was raised.
     if event_type == "user_prompt":
         _record_turn_wait(project_dir, event_data.get("prompt"))
+        _record_turn_start(project_dir)
     if event_type == "stop":
+        # Before the state-file return: a guard refuses outside a cycle too
+        # (the scripted-rewrite guard), and the handoff is the same defect.
+        if refused_handoff_block(project_dir, event_data):
+            return
         _record_turn_end(project_dir)
     if event_type == "user_prompt" or (
         event_type == "post_tool_use" and event_data.get("tool_name") == "AskUserQuestion"

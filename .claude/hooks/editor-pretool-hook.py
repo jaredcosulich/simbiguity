@@ -94,12 +94,32 @@ def staged_paths_are_plans_only(project_dir):
     return all(l.startswith(PLAN_PATH_PREFIX) for l in lines)
 
 
-# The planning-state stores a proposed-plan decision commits beside the plan,
-# and the state directory a `chore: update codeyam state` commit touches.
-# Mirrors `PLANNING_STATE_FILES` / `STATE_DIR_PREFIX` in
-# `crates/codeyam-editor/src/commands/editor/push_plan_only.rs`.
-PLANNING_STATE_FILES = (".codeyam/proposed-plans.json", ".codeyam/project-deliverables.json")
+# The planning-state stores a proposed-plan decision commits beside the plan
+# (plus the periodic-review log), and the state directory a `chore: update
+# codeyam state` commit touches. Mirrors `PLANNING_STATE_FILES` in
+# `crates/codeyam-editor/src/commands/editor/planning_paths.rs` and
+# `STATE_DIR_PREFIX` in `.../push_plan_only.rs`; a test pins the two lists.
+PLANNING_STATE_FILES = (
+    ".codeyam/proposed-plans.json",
+    ".codeyam/project-deliverables.json",
+    ".codeyam/periodic-reviews.jsonl",
+)
 STATE_DIR_PREFIX = ".codeyam/state/"
+
+
+def declared_planning_files(project_dir):
+    """`git.planningFiles` from the project's COMMITTED `.codeyam/editor.json`
+    (never `editor.local.json`, matching `PlanningPaths::load`). Any read or
+    parse failure, or a malformed value, yields an empty tuple — the built-ins
+    alone, which is the behavior before a project declared anything."""
+    try:
+        with open(os.path.join(project_dir, ".codeyam", "editor.json"), encoding="utf-8") as fh:
+            declared = json.load(fh).get("git", {}).get("planningFiles", [])
+    except Exception:
+        return ()
+    if not isinstance(declared, list) or not all(isinstance(p, str) for p in declared):
+        return ()
+    return tuple(declared)
 
 
 def _git_lines(project_dir, args):
@@ -124,11 +144,12 @@ def unpushed_range_is_plan_only(project_dir):
     shas = _git_lines(project_dir, ["rev-list", "@{upstream}..HEAD"])
     if not shas:
         return False
+    planning_files = PLANNING_STATE_FILES + declared_planning_files(project_dir)
     for sha in shas:
         files = _git_lines(project_dir, ["diff-tree", "--no-commit-id", "--name-only", "-r", sha])
         if not files:
             return False
-        planning = all(f.startswith(PLAN_PATH_PREFIX) or f in PLANNING_STATE_FILES for f in files)
+        planning = all(f.startswith(PLAN_PATH_PREFIX) or f in planning_files for f in files)
         state = all(f.startswith(STATE_DIR_PREFIX) for f in files)
         if not (planning or state):
             return False
@@ -772,8 +793,12 @@ def _question_copy_keyed_findings(row, labels=()):
             recommended.get("guidance") or "an option is marked recommended without saying why",
         ))
     for stake in row.get("stakes") or []:
+        kind = stake.get("kind") or ""
+        if kind == QUESTION_OWN_WORK_KIND:
+            findings.append((f"stakes:{kind}", f"do not ask this — {stake.get('guidance')}"))
+            continue
         findings.append((
-            f"stakes:{stake.get('kind') or ''}",
+            f"stakes:{kind}",
             f"names a mechanism and no outcome — {stake.get('guidance')}",
         ))
     unaccompanied = row.get("unaccompanied")
@@ -897,6 +922,39 @@ def refuse_recommended_resend(project_dir, session_id, subjects, payload_hash, c
     )
 
 
+# The checker's `kind` for a question that asks the reader to judge the
+# agent's own work (`question_own_work::OWN_WORK_KIND`). On 2026-12-01 four
+# fleet agents asked a user with no context to move their own test limits,
+# skip their own tests, or choose whether they kept working — the advisory
+# finding named the shape and none of them stopped. So this one finding is
+# refused outright, with no re-send escape.
+QUESTION_OWN_WORK_KIND = "judges-own-work"
+
+
+def refuse_own_work_question(project_dir, keyed, payload_hash, call):
+    """Refuse (exit 2) a question carrying the own-work finding; return
+    otherwise. No escape: an identical re-send is refused too, because the
+    finding is about who owns the decision, not about wording."""
+    lines = [line for key, line in keyed if key.endswith(f":stakes:{QUESTION_OWN_WORK_KIND}")]
+    if not lines:
+        return
+    block(
+        project_dir,
+        "question-judges-own-work",
+        "this question asks the user to judge your own work — a test threshold, a "
+        "skipped test, or whether you keep working. They do not have the measurements "
+        "or the history to answer it:\n" + "\n".join(f"  - {line}" for line in lines),
+        "do not ask. Keep working while progress is possible. If a required value "
+        "truly cannot be met, ask ONE question about the requirement itself: state the "
+        "plan's value, what you measured, and what you tried, and ask whether the "
+        "product can accept that. Anything else, decide it and report what you chose.",
+        detail=payload_hash,
+        evidence=f"payload {payload_hash}",
+        call=call,
+        count_rule=False,
+    )
+
+
 def gate_question_copy(project_dir, session_id, questions, call):
     """Bounce a question whose real payload has copy findings the session has
     not already been shown.
@@ -918,6 +976,7 @@ def gate_question_copy(project_dir, session_id, questions, call):
         return
     payload_hash = question_payload_hash(questions)
     keyed = question_copy_keyed_findings(project_dir, questions)
+    refuse_own_work_question(project_dir, keyed, payload_hash, call)
     subjects = recommended_subjects(questions, keyed)
     refuse_recommended_resend(project_dir, session_id, subjects, payload_hash, call)
     if question_payload_was_bounced(project_dir, session_id, payload_hash):
@@ -6022,9 +6081,175 @@ def editor_config_edit_parse_error(project_dir, tool_name, tool_input):
 # pin, and the review gate checks the tests against it. On a client's
 # unattended physics build the tests drifted to match code that was 2.5% off;
 # the same drift is one Edit away on the table itself, which would turn the
-# gate into a rubber stamp. So while a cycle is building a plan, an agent edit
-# that changes that plan's table is refused. A human revises the plan.
+# gate into a rubber stamp. Only `required` rows block a build, so only they
+# are protected: once a cycle starts BUILDING a plan, an agent edit that moves
+# a `required` row's value or bound, loosens its tolerance, lowers its level,
+# or deletes it is refused. Everything else passes — formatting, `target` /
+# `advisory` rows, raising a level — and any edit at or before Confirm Plan,
+# when no code exists yet to drift toward. When a `required` value truly cannot
+# be met, the agent asks the user about the requirement (measured vs planned),
+# never hands them the edit to make.
 _ACCEPTANCE_HEADING = "## acceptance values"
+
+# Workflow slugs at or before the plan's Confirm step.
+_ACCEPTANCE_PRE_BUILD_SLUGS = frozenset(
+    (
+        "assist-triage",
+        "ui-plan",
+        "backend-plan",
+        "explore",
+        "ui-confirm-plan",
+        "backend-confirm-plan",
+    )
+)
+
+# Mirrors `Bound::SPELLINGS` in plan_acceptance_values.rs, longest first.
+_ACCEPTANCE_BOUNDS = (("<=", "le"), (">=", "ge"), ("≤", "le"), ("≥", "ge"), ("<", "lt"), (">", "gt"))
+_ACCEPTANCE_NO_TOLERANCE = frozenset(("", "-", "—", "exact", "n/a", "none"))
+# Mirrors `Level` in plan_acceptance_values.rs: rank orders "lowering".
+_ACCEPTANCE_LEVELS = {"advisory": 0, "target": 1, "required": 2}
+
+
+def _acceptance_level(cell):
+    """The rank of a Level cell (empty → target), or None for an unknown word."""
+    word = cell.strip().lower()
+    return _ACCEPTANCE_LEVELS["target"] if word in ("", "-", "—") else _ACCEPTANCE_LEVELS.get(word)
+
+
+def _acceptance_number(text):
+    """The leading number of `text`, as the Rust `parse_number` reads it
+    (`10 s` → 10.0, `−9.81` → -9.81); None when it does not start with one."""
+    match = re.match(r"[0-9.eE+\-_]+", text.strip().replace("−", "-"))
+    if not match:
+        return None
+    try:
+        value = float(match.group(0).replace("_", ""))
+    except ValueError:
+        return None
+    return value if value == value and abs(value) != float("inf") else None
+
+
+def _acceptance_tolerance(text):
+    """`("abs", v)` / `("rel", fraction)`, or `("raw", text)` when unreadable.
+    A leading bound (`≤ 0.001`) reads as the same absolute width."""
+    body = text.strip()
+    for spelling, _ in _ACCEPTANCE_BOUNDS:
+        if body.startswith(spelling):
+            body = body[len(spelling):].strip()
+            break
+    body = body.lstrip("±")
+    if body.startswith("+/-"):
+        body = body[3:]
+    body = body.strip()
+    relative = body.endswith("%")
+    value = _acceptance_number(body[:-1] if relative else body)
+    if value is None:
+        return ("raw", text.strip())
+    return ("rel", value / 100.0) if relative else ("abs", value)
+
+
+def _acceptance_row(cells, columns, raw):
+    """One data row as `(test, expected, tolerance, bound, level)`, or
+    `("raw", row)` when the Rust parser would call it malformed (mid-build
+    such a row is advisory, so it is never protected)."""
+    test_i, expected_i, tolerance_i, level_i = columns
+
+    def cell(i):
+        return cells[i] if i is not None and i < len(cells) else ""
+
+    level = _acceptance_level(cell(level_i))
+    if level is None:
+        return ("raw", raw)
+    test = cell(test_i)
+    while test.endswith("()"):
+        test = test[:-2]
+    test = test.strip()
+    expected = cell(expected_i)
+    inline = None
+    for marker in ("±", "+/-"):
+        if marker in expected:
+            expected, inline = (p.strip() for p in expected.split(marker, 1))
+            break
+    expected = expected.strip()
+    bound = None
+    for spelling, name in _ACCEPTANCE_BOUNDS:
+        if expected.startswith(spelling):
+            bound, expected = name, expected[len(spelling):].strip()
+            break
+    number = _acceptance_number(expected)
+    if not test or number is None:
+        return ("raw", raw)
+    tolerance_text = cell(tolerance_i)
+    if tolerance_text.lower() in _ACCEPTANCE_NO_TOLERANCE:
+        tolerance_text = inline
+    tolerance = _acceptance_tolerance(tolerance_text) if tolerance_text is not None else None
+    return (test, number, tolerance, bound, level)
+
+
+def acceptance_rows(section):
+    """The parsed rows of an acceptance section: one tuple per data row (see
+    `_acceptance_row`). A header without Test/Expected reads as one raw row.
+    A small mirror of `parse_acceptance_values`. Pure."""
+    rows = []
+    columns = None
+    for line in (section or "").splitlines()[1:]:
+        trimmed = line.strip()
+        if not trimmed.startswith("|"):
+            continue
+        cells = [c.replace("`", "").strip() for c in trimmed.strip("|").split("|")]
+        if all(c.strip(":") and set(c.strip(":")) == {"-"} for c in cells):
+            continue
+        if columns is None:
+            lower = [c.lower() for c in cells]
+            if "test" not in lower or "expected" not in lower:
+                return [("raw", trimmed)]
+            tolerance = lower.index("tolerance") if "tolerance" in lower else None
+            level = lower.index("level") if "level" in lower else None
+            columns = (lower.index("test"), lower.index("expected"), tolerance, level)
+            continue
+        rows.append(_acceptance_row(cells, columns, trimmed))
+    return rows
+
+
+def _acceptance_width(tolerance, expected):
+    """A tolerance as an absolute width: exact is 0, unreadable is loosest."""
+    if tolerance is None:
+        return 0.0
+    kind, value = tolerance
+    if kind == "abs":
+        return value
+    if kind == "rel":
+        return value * abs(expected)
+    return float("inf")
+
+
+def _required_row_kept(row, after_rows):
+    """True when `after_rows` holds a row for `row`'s test that is still
+    `required`, with the same expected value and bound and a tolerance no
+    looser. A tighter tolerance passes."""
+    test, expected, tolerance, bound, _level = row
+    width = _acceptance_width(tolerance, expected)
+    return any(
+        len(other) == 5
+        and other[0] == test
+        and other[1] == expected
+        and other[3] == bound
+        and other[4] == _ACCEPTANCE_LEVELS["required"]
+        and _acceptance_width(other[2], other[1]) <= width
+        for other in after_rows
+    )
+
+
+def acceptance_required_rows_preserved(before, after):
+    """True when every `required` row of section `before` survives in section
+    `after` (see `_required_row_kept`). Rows below `required`, unparseable
+    rows, formatting and added rows are not judged. Pure."""
+    after_rows = acceptance_rows(after)
+    return all(
+        _required_row_kept(row, after_rows)
+        for row in acceptance_rows(before)
+        if len(row) == 5 and row[4] == _ACCEPTANCE_LEVELS["required"]
+    )
 
 
 def acceptance_section(text):
@@ -6043,12 +6268,16 @@ def acceptance_section(text):
     return None
 
 
-def acceptance_table_edit_target(project_dir, selected_plan, tool_name, tool_input):
+def acceptance_table_edit_target(project_dir, selected_plan, tool_name, tool_input, slug=None):
     """The project-relative path of the selected plan's file when this
-    Write/Edit/MultiEdit would change its `## Acceptance Values` section, else
-    None. Edits elsewhere in the plan pass; an edit whose result cannot be
-    computed (a missing anchor) is the tool's own refusal, not judged here."""
+    Write/Edit/MultiEdit would weaken a `required` row of its `## Acceptance
+    Values` section, else None. At a pre-build `slug` (Confirm Plan or
+    earlier) every edit passes. Edits elsewhere in the plan pass; an edit
+    whose result cannot be computed (a missing anchor) is the tool's own
+    refusal, not judged here."""
     if tool_name not in ("Write", "Edit", "MultiEdit"):
+        return None
+    if slug in _ACCEPTANCE_PRE_BUILD_SLUGS:
         return None
     if not isinstance(selected_plan, str) or not selected_plan:
         return None
@@ -6073,7 +6302,7 @@ def acceptance_table_edit_target(project_dir, selected_plan, tool_name, tool_inp
     if after is None:
         return None
     before = acceptance_section(current) if current is not None else None
-    return None if before == acceptance_section(after) else rel
+    return None if acceptance_required_rows_preserved(before, acceptance_section(after)) else rel
 
 
 def editor_config_parse_refusal(rel, error, line_text, tool_name, harness=None):
@@ -9164,19 +9393,24 @@ def main():
     # The selected plan's acceptance table is fixed for the cycle building it.
     selected_plan = state.get("selectedPlan") if isinstance(state, dict) else None
     acceptance_target = acceptance_table_edit_target(
-        project_dir, selected_plan, tool_name, tool_input
+        project_dir, selected_plan, tool_name, tool_input, slug
     )
     if acceptance_target:
         block(
             project_dir,
             "plan-acceptance-values-edit",
-            "this edit changes the `## Acceptance Values` table of the plan this cycle "
-            f"is building (`{acceptance_target}`). Those values are what the cycle's "
-            "tests must pin, and the review gate checks the tests against them; moving "
-            "the table to match the code is the drift that gate exists to catch.",
-            "fix the code (or the test) until it produces the plan's value. If the "
-            "plan's value itself is wrong, stop and tell the user: a human revises the "
-            "plan, not the agent building it.",
+            "this edit weakens a `required` row of the `## Acceptance Values` table of "
+            f"the plan this cycle is building (`{acceptance_target}`): it moves the row's "
+            "value or bound, loosens its tolerance, lowers its level, or deletes it. A "
+            "`required` value is one the plan says is wrong if missed; moving it to match "
+            "the code is the drift the review gate exists to catch. Formatting, `target` "
+            "and `advisory` rows, and raising a level are all allowed.",
+            "meet the requirement: fix the code until a test pins the plan's value and "
+            "passes, and keep working while progress is possible. If the value truly "
+            "cannot be met, ask ONE question about the requirement itself: state what "
+            "the value is for, what you measured, and what you tried, and ask whether "
+            "the product can accept the measured value. Never hand the user a command "
+            "or script to run: the table and its edit stay yours.",
             detail=acceptance_target,
             evidence=f"{resolved_context(project_dir, state_path)}; workflow at step {step}",
             call=call,

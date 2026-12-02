@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 4540a41108f9deb8dcd0974fb5e7626e1336e8ce  source-sha256: 239908febdef6efaf75552aafe7c1e009ec98de7171c4bc16f2f9f32dad0a3c3
+// codeyam-editor: 0.1.7  protocol: 1  build: 58880716737c6c3c4532f30831aa240db7dac56d  source-sha256: 322d381e1877f9f10d86a26a09fb35141f7462ac85c063929540232121d37af4
 const { createIssue } = require("./scenario-issues");
 
 // Known substrings that mean the app refused to initialize because it was loaded
@@ -189,6 +189,22 @@ function handleConsoleMessage(message) {
   if (
     text.includes("Blocked script execution") &&
     text.includes("sandboxed")
+  ) {
+    return null;
+  }
+
+  // Ignore the browser's cross-origin autofocus block. The editor embeds the
+  // app in a cross-origin preview frame, and Chromium refuses `autofocus`
+  // inside a cross-origin subframe, logging "Blocked autofocusing on a <button>
+  // element in a cross-origin subframe." at error level. The same page loaded
+  // top-level never logs it, so it is harness noise, not an app error. Match
+  // narrowly on BOTH phrases so an app-authored error that merely mentions
+  // autofocus still surfaces. (The proxy's error_capture.js shim needs no
+  // mirror: it wraps `console.error`, and this browser-generated message never
+  // passes through that call.)
+  if (
+    text.includes("Blocked autofocusing on a") &&
+    text.includes("cross-origin subframe")
   ) {
     return null;
   }

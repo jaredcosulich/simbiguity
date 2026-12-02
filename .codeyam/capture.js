@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 57107334e5a1182db70a98ea5ac704be5ced83b2  source-sha256: aa68ced4c7fc15256702151a72b570ee22cff39ec89a869151b20dc2e5335336
+// codeyam-editor: 0.1.7  protocol: 1  build: 58880716737c6c3c4532f30831aa240db7dac56d  source-sha256: a27807ffc082b241e6510ef969f6c8485cf032bffe2e69eb6f22323d5b5c5743
 
 // Render environment (colorScheme, deviceScaleFactor, userAgent, locale,
 // timezoneId, reduceMotion, forcedColors) is read from config when present
@@ -91,6 +91,9 @@ const {
   loadScenarioInIframe,
   loadScenarioTopLevel,
   resolveHarnessOrigin,
+} = require("./scenario-navigation");
+const { logCaptureTiming } = require("./scenario-capture-timing");
+const {
   waitForStablePage,
   waitForReadySignal,
   watchNavigationAfterReady,
@@ -107,7 +110,6 @@ const {
   waitForPredicate,
   performInteractionSequence,
   assertIsolatedComponentResolved,
-  logCaptureTiming,
 } = require("./scenario-playwright");
 const { devicePixelRatioOf } = require("./scenario-targeting");
 

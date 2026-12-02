@@ -401,6 +401,7 @@ pub extern "C" fn sandbox_part_info(
 mod tests {
     use super::*;
 
+    // Ensure sandbox module initializes properly and handles basic lifecycle
     #[test]
     fn test_sandbox_lifecycle() {
         let h = sandbox_new();

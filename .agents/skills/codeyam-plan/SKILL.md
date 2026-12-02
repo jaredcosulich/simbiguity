@@ -342,16 +342,28 @@ returns [[1, 3], [2, 5]], so the `toEqual([[1, 5]])` assertion fails.
 
 ## Acceptance Values
 
-<!-- Include whenever the plan states a numeric result a test must hit. -->
+<!-- Include when the plan states numbers a test can pin. Set each row's Level. -->
 
-| Test | Expected | Tolerance | Note |
-|---|---|---|---|
-| `sliding_ball_stop_distance` | 0.4077 | ±1e-3 | 2 m/s, μ = 0.5, g = 9.81 |
-| `kepler_equal_areas` | 0 | 1e-4 | swept-area difference |
-| `orbit_period_ratio` | 1.0 | 0.1% | |
+| Test | Expected | Tolerance | Level | Note |
+|---|---|---|---|---|
+| `sliding_ball_stop_distance` | 0.4077 | ±1e-3 | required | 2 m/s, μ = 0.5, g = 9.81 |
+| `kepler_equal_areas` | 0 | 1e-4 | required | swept-area difference |
+| `orbit_period_ratio` | 1.0 | 0.1% | target | |
+| `first_picture_within_budget` | ≤ 10 s | — | advisory | open-time goal |
 
-The review gate checks each named test states the value and a tolerance no
-looser than this; the building agent may not edit this table mid-cycle.
+Level decides how hard the build works on a row, and you set it:
+- `required`: a correctness answer that is wrong if missed (a physics result,
+  a spec'd exact value). Only these block the build. Use them rarely.
+- `target`: the default when Level is empty. The build pins it in a test and
+  works until it passes. A miss is reported with the measured value.
+- `advisory`: aim for it and report it. No test is required. Performance
+  budgets and goals are `target` or `advisory`, never `required`.
+
+Test is a test function name (`snake_case`, `module::name`) or a quoted
+`it()` title, never a scenario description. Expected starts with a number or
+a bound (`≤ 10`, `>= 0.95`). A requirement with no number ("all tests pass",
+"builds for wasm32") goes in the Tests or Scenarios prose, not this table.
+`plan-create` refuses a row it cannot parse.
 
 ## Scenarios to Demonstrate
 
@@ -376,6 +388,12 @@ looser than this; the building agent may not edit this table mid-cycle.
 - `--depends-on <slug>` (optional, repeatable) — A prerequisite plan. The Plan
   tab gates Run on this plan until each listed plan has been archived under
   `.codeyam/plans/completed/`.
+- `--source-repo <repo>` (repeatable; **required whenever the plan ports or
+  copies code from another repo**) — that repo as a git remote
+  (`github.com/org/repo`, any git URL) or a local checkout path. Selection
+  probes it and refuses to start the plan when this machine cannot reach it,
+  so a private sibling the build VM has no access to is caught before any
+  work, not mid-build. Merely mentioning another repo does not need it.
 - `--skip-citation-check` (optional) — Suppress the citation report described
   below. Only for the deliberate forward reference.
 

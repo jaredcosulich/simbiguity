@@ -45,11 +45,21 @@ export function readoutsFromArray(r) {
  * @param {string | URL} url where simbiguity_render_wasm.wasm is served
  */
 export async function loadCircuit3D(url) {
-  const response = fetch(url);
-  const { instance } = WebAssembly.instantiateStreaming
-    ? await WebAssembly.instantiateStreaming(response, {}).catch(async () =>
-        WebAssembly.instantiate(await (await fetch(url)).arrayBuffer(), {}))
-    : await WebAssembly.instantiate(await (await response).arrayBuffer(), {});
+  let instance;
+  const isUrl = typeof url === "string" || url instanceof URL;
+  if (isUrl) {
+    const response = fetch(url);
+    if (WebAssembly.instantiateStreaming) {
+      instance = (await WebAssembly.instantiateStreaming(response, {}).catch(async () =>
+          WebAssembly.instantiate(await (await fetch(url)).arrayBuffer(), {}))).instance;
+    } else {
+      instance = (await WebAssembly.instantiate(await (await response).arrayBuffer(), {})).instance;
+    }
+  } else if (url instanceof WebAssembly.Module) {
+    instance = await WebAssembly.instantiate(url, {});
+  } else {
+    instance = (await WebAssembly.instantiate(url, {})).instance;
+  }
   const w = instance.exports;
   const utf8 = new TextDecoder();
 

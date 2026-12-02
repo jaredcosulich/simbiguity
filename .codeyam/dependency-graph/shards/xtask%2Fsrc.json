@@ -91,7 +91,10 @@
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
         "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/bench_fixtures.rs::bench_ladder",
+        "xtask/src/bench_fixtures.rs::bench_lu",
         "xtask/src/bench_fixtures.rs::run_all",
+        "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "imports": [
@@ -116,6 +119,10 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs::BenchResult",
         "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/bench_fixtures.rs::bench_ladder",
+        "xtask/src/bench_fixtures.rs::bench_lu",
+        "xtask/src/bench_fixtures.rs::run_all",
+        "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "imports": [],
@@ -142,7 +149,9 @@
     "xtask/src/bench_fixtures.rs::bench": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
-        "xtask/src/bench_fixtures.rs::run_all"
+        "xtask/src/bench_fixtures.rs::bench_ladder",
+        "xtask/src/bench_fixtures.rs::bench_lu",
+        "xtask/src/bench_fixtures.rs::run_single"
       ],
       "imports": [
         "xtask/src/bench_fixtures.rs::BenchResult",
@@ -160,6 +169,44 @@
         "now",
         "push",
         "to_string"
+      ]
+    },
+    "xtask/src/bench_fixtures.rs::bench_ladder": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit",
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::bench"
+      ],
+      "name": "bench_ladder",
+      "namedMethods": [
+        "add_battery",
+        "add_resistor",
+        "new",
+        "node",
+        "solve"
+      ]
+    },
+    "xtask/src/bench_fixtures.rs::bench_lu": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/linsolve.rs::Lu",
+        "crates/simbiguity-math/src/mat.rs::DenseMatrix",
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::bench"
+      ],
+      "name": "bench_lu",
+      "namedMethods": [
+        "decompose",
+        "zeros"
       ]
     },
     "xtask/src/bench_fixtures.rs::compute_stats": {
@@ -184,19 +231,40 @@
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
+        "crates/simbiguity-math/src/linsolve.rs::Lu",
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "name": "run_all",
+      "namedMethods": [
+        "new",
+        "push"
+      ]
+    },
+    "xtask/src/bench_fixtures.rs::run_single": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_all"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
         "crates/simbiguity-circuits/src/component.rs::Integrator",
         "crates/simbiguity-circuits/src/component.rs::Integrator::Trapezoidal",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit",
+        "crates/simbiguity-circuits/src/netlist.rs::SolverKind",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new",
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-math/src/linsolve.rs::Lu",
-        "crates/simbiguity-math/src/mat.rs::DenseMatrix",
         "crates/simbiguity-physics/src/world.rs::World",
         "xtask/src/bench_fixtures.rs::BenchResult",
-        "xtask/src/bench_fixtures.rs::bench"
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/bench_fixtures.rs::bench_ladder",
+        "xtask/src/bench_fixtures.rs::bench_lu"
       ],
-      "name": "run_all",
+      "name": "run_single",
       "namedMethods": [
         "add_battery",
         "add_bulb",
@@ -204,17 +272,16 @@
         "add_resistor",
         "add_switch",
         "advance",
-        "decompose",
         "encode",
         "new",
         "node",
         "push",
+        "set_solver",
         "setup_deterministic_ball_pit",
         "solve",
         "step",
         "unwrap",
-        "with_integrator",
-        "zeros"
+        "with_integrator"
       ]
     },
     "xtask/src/bench_fixtures.rs::to_json": {
@@ -2906,6 +2973,7 @@
       ],
       "imports": [
         "crates/simbiguity-circuits/src/netlist.rs",
+        "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits-view/src/lib.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-math/src/mat.rs",
@@ -2932,6 +3000,9 @@
         "xtask/src/report.rs"
       ],
       "imports": [
+        "xtask/src/capabilities_tests.rs"
+      ],
+      "testGatedModules": [
         "xtask/src/capabilities_tests.rs"
       ]
     },
@@ -2991,6 +3062,9 @@
       ],
       "imports": [
         "xtask/src/libtest_output_tests.rs"
+      ],
+      "testGatedModules": [
+        "xtask/src/libtest_output_tests.rs"
       ]
     },
     "xtask/src/libtest_output_tests.rs": {
@@ -3049,6 +3123,9 @@
         "xtask/src/capabilities.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
+        "xtask/src/main_tests.rs"
+      ],
+      "testGatedModules": [
         "xtask/src/main_tests.rs"
       ]
     },
@@ -3127,6 +3204,9 @@
         "xtask/src/test_descriptions.rs",
         "xtask/src/capabilities.rs",
         "xtask/src/report_tests.rs"
+      ],
+      "testGatedModules": [
+        "xtask/src/report_tests.rs"
       ]
     },
     "xtask/src/report_tests.rs": {
@@ -3167,6 +3247,9 @@
         "xtask/src/test_descriptions_tests.rs"
       ],
       "imports": [
+        "xtask/src/test_descriptions_tests.rs"
+      ],
+      "testGatedModules": [
         "xtask/src/test_descriptions_tests.rs"
       ]
     },

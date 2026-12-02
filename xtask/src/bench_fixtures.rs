@@ -1,4 +1,4 @@
-use simbiguity_circuits::Circuit;
+use simbiguity_circuits::{Circuit, SolverKind};
 use simbiguity_circuits_view::CircuitView;
 use simbiguity_core::Simulation;
 use simbiguity_math::DenseMatrix;
@@ -13,26 +13,53 @@ pub struct BenchResult {
 }
 
 pub fn run_all() -> Vec<BenchResult> {
+    let names = vec![
+        "hello circuit solve",
+        "10-resistor ladder",
+        "100-resistor ladder",
+        "500-resistor ladder",
+        "ladder_1000_dc",
+        "ladder_1000_dc_dense",
+        "mesh_32_transient_100_steps",
+        "10x10 resistor grid",
+        "CircuitView advance + encode (600 frames)",
+        "Lu::decompose (n=10)",
+        "Lu::decompose (n=50)",
+        "Lu::decompose (n=200)",
+        "ball_pit_1000_one_second",
+    ];
     let mut results = Vec::new();
+    for name in names {
+        if let Some(res) = run_single(name) {
+            results.push(res);
+        }
+    }
+    results
+}
 
-    results.push(bench("hello circuit solve", || {
-        let mut c = Circuit::new();
-        let plus = c.node();
-        let minus = c.node();
-        let top = c.node();
-        c.add_battery(plus, minus, 12.0);
-        c.add_switch(plus, top, true);
-        c.add_bulb(top, minus, 12.0, 6.0);
-        c.solve();
-    }));
-
-    for n in [10, 100, 500] {
-        results.push(bench(&format!("{n}-resistor ladder"), || {
+pub fn run_single(name: &str) -> Option<BenchResult> {
+    match name {
+        "hello circuit solve" => Some(bench(name, || {
             let mut c = Circuit::new();
+            let plus = c.node();
+            let minus = c.node();
+            let top = c.node();
+            c.add_battery(plus, minus, 12.0);
+            c.add_switch(plus, top, true);
+            c.add_bulb(top, minus, 12.0, 6.0);
+            c.solve();
+        })),
+        "10-resistor ladder" => Some(bench_ladder(name, 10)),
+        "100-resistor ladder" => Some(bench_ladder(name, 100)),
+        "500-resistor ladder" => Some(bench_ladder(name, 500)),
+        "ladder_1000_dc" => Some(bench_ladder(name, 1000)),
+        "ladder_1000_dc_dense" => Some(bench(name, || {
+            let mut c = Circuit::new();
+            c.set_solver(SolverKind::Dense);
             let mut top = c.node();
             let mut bot = c.node();
             c.add_battery(top, bot, 9.0);
-            for _ in 0..n {
+            for _ in 0..1000 {
                 let next_top = c.node();
                 let next_bot = c.node();
                 c.add_resistor(top, next_top, 100.0);
@@ -42,15 +69,87 @@ pub fn run_all() -> Vec<BenchResult> {
                 bot = next_bot;
             }
             c.solve();
-        }));
+        })),
+        "mesh_32_transient_100_steps" => Some(bench(name, || {
+            let mut c = Circuit::new();
+            let n = 32;
+            let mut nodes = Vec::new();
+            for _ in 0..n {
+                let mut row = Vec::new();
+                for _ in 0..n {
+                    row.push(c.node());
+                }
+                nodes.push(row);
+            }
+            for i in 0..n {
+                for j in 0..n {
+                    if i + 1 < n {
+                        c.add_resistor(nodes[i][j], nodes[i + 1][j], 1.0);
+                    }
+                    if j + 1 < n {
+                        c.add_resistor(nodes[i][j], nodes[i][j + 1], 1.0);
+                    }
+                }
+            }
+            c.add_capacitor(nodes[0][0], nodes[n - 1][n - 1], 1e-6);
+            c.add_battery(nodes[0][0], nodes[n - 1][n - 1], 12.0);
+            let mut sim = simbiguity_circuits::CircuitSim::new(c)
+                .with_integrator(simbiguity_circuits::Integrator::Trapezoidal);
+            for _ in 0..100 {
+                sim.step(simbiguity_core::Seconds(1e-6));
+            }
+        })),
+        "10x10 resistor grid" => Some(bench(name, || {
+            let mut c = Circuit::new();
+            let mut nodes = Vec::new();
+            for _ in 0..10 {
+                let mut row = Vec::new();
+                for _ in 0..10 {
+                    row.push(c.node());
+                }
+                nodes.push(row);
+            }
+            for i in 0..10 {
+                for j in 0..10 {
+                    if i > 0 {
+                        c.add_resistor(nodes[i - 1][j], nodes[i][j], 10.0);
+                    }
+                    if j > 0 {
+                        c.add_resistor(nodes[i][j - 1], nodes[i][j], 10.0);
+                    }
+                }
+            }
+            c.add_battery(nodes[0][0], nodes[9][9], 12.0);
+            c.solve();
+        })),
+        "CircuitView advance + encode (600 frames)" => Some(bench(name, || {
+            let mut view = CircuitView::new(12.0, true);
+            for _ in 0..600 {
+                view.advance(1.0 / 60.0);
+                view.encode(640, 480);
+            }
+        })),
+        "Lu::decompose (n=10)" => Some(bench_lu(name, 10)),
+        "Lu::decompose (n=50)" => Some(bench_lu(name, 50)),
+        "Lu::decompose (n=200)" => Some(bench_lu(name, 200)),
+        "ball_pit_1000_one_second" => Some(bench(name, || {
+            let mut world = World::new();
+            world.setup_deterministic_ball_pit(1000);
+            for _ in 0..60 {
+                world.step(1.0 / 60.0).unwrap();
+            }
+        })),
+        _ => None,
     }
+}
 
-    results.push(bench("ladder_1000_dc", || {
+fn bench_ladder(name: &str, n: usize) -> BenchResult {
+    bench(name, || {
         let mut c = Circuit::new();
         let mut top = c.node();
         let mut bot = c.node();
         c.add_battery(top, bot, 9.0);
-        for _ in 0..1000 {
+        for _ in 0..n {
             let next_top = c.node();
             let next_bot = c.node();
             c.add_resistor(top, next_top, 100.0);
@@ -60,96 +159,23 @@ pub fn run_all() -> Vec<BenchResult> {
             bot = next_bot;
         }
         c.solve();
-    }));
+    })
+}
 
-    results.push(bench("mesh_32_transient_100_steps", || {
-        let mut c = Circuit::new();
-        let n = 32;
-        let mut nodes = Vec::new();
-        for _ in 0..n {
-            let mut row = Vec::new();
-            for _ in 0..n {
-                row.push(c.node());
-            }
-            nodes.push(row);
-        }
+fn bench_lu(name: &str, n: usize) -> BenchResult {
+    bench(name, || {
+        let mut m = DenseMatrix::zeros(n, n);
         for i in 0..n {
-            for j in 0..n {
-                if i + 1 < n {
-                    c.add_resistor(nodes[i][j], nodes[i + 1][j], 1.0);
-                }
-                if j + 1 < n {
-                    c.add_resistor(nodes[i][j], nodes[i][j + 1], 1.0);
-                }
+            m[(i, i)] = 10.0;
+            if i > 0 {
+                m[(i, i - 1)] = 1.0;
+            }
+            if i + 1 < n {
+                m[(i, i + 1)] = 1.0;
             }
         }
-        c.add_capacitor(nodes[0][0], nodes[n - 1][n - 1], 1e-6);
-        c.add_battery(nodes[0][0], nodes[n - 1][n - 1], 12.0);
-        let mut sim = simbiguity_circuits::CircuitSim::new(c)
-            .with_integrator(simbiguity_circuits::Integrator::Trapezoidal);
-        for _ in 0..100 {
-            sim.step(simbiguity_core::Seconds(1e-6));
-        }
-    }));
-
-    results.push(bench("10x10 resistor grid", || {
-        let mut c = Circuit::new();
-        let mut nodes = Vec::new();
-        for _ in 0..10 {
-            let mut row = Vec::new();
-            for _ in 0..10 {
-                row.push(c.node());
-            }
-            nodes.push(row);
-        }
-        for i in 0..10 {
-            for j in 0..10 {
-                if i > 0 {
-                    c.add_resistor(nodes[i - 1][j], nodes[i][j], 10.0);
-                }
-                if j > 0 {
-                    c.add_resistor(nodes[i][j - 1], nodes[i][j], 10.0);
-                }
-            }
-        }
-        c.add_battery(nodes[0][0], nodes[9][9], 12.0);
-        c.solve();
-    }));
-
-    results.push(bench("CircuitView advance + encode (600 frames)", || {
-        let mut view = CircuitView::new(12.0, true);
-        for _ in 0..600 {
-            view.advance(1.0 / 60.0);
-            view.encode(640, 480);
-        }
-    }));
-
-    for n in [10, 50, 200] {
-        results.push(bench(&format!("Lu::decompose (n={n})"), || {
-            let mut m = DenseMatrix::zeros(n, n);
-            for i in 0..n {
-                m[(i, i)] = 10.0;
-                if i > 0 {
-                    m[(i, i - 1)] = 1.0;
-                }
-                if i + 1 < n {
-                    m[(i, i + 1)] = 1.0;
-                }
-            }
-            let _ = Lu::decompose(&m);
-        }));
-    }
-
-    results.push(bench("ball_pit_1000_one_second", || {
-        let mut world = World::new();
-        world.setup_deterministic_ball_pit(1000);
-        for _ in 0..60 {
-            // 60 steps for 1 second at 60Hz
-            world.step(1.0 / 60.0).unwrap();
-        }
-    }));
-
-    results
+        let _ = Lu::decompose(&m);
+    })
 }
 
 fn bench(name: &str, mut f: impl FnMut()) -> BenchResult {
@@ -157,7 +183,7 @@ fn bench(name: &str, mut f: impl FnMut()) -> BenchResult {
         f();
     }
     let mut times = Vec::new();
-    let iters = if name.contains("600 frames") { 10 } else { 100 };
+    let iters = if name.contains("600 frames") { 10 } else { 15 }; // at least 15 iterations after 3 warm-ups
     for _ in 0..iters {
         let start = Instant::now();
         f();
@@ -201,7 +227,6 @@ pub fn to_json(results: &[BenchResult]) -> String {
 mod tests {
     use super::*;
 
-    /// JSON representation has the required fields.
     #[test]
     fn to_json_shape() {
         let results = vec![
@@ -223,14 +248,24 @@ mod tests {
         assert!(json.ends_with("]\n"));
     }
 
-    /// Median and p95 compute the correct indices.
     #[test]
     fn stats_calculations() {
         let times: Vec<f64> = (1..=100).map(|x| x as f64).collect();
         let (median, p95) = compute_stats(times);
-        assert_eq!(median, 51.0); // times[50] is 51
-        assert_eq!(p95, 96.0); // times[95] is 96
+        assert_eq!(median, 51.0);
+        assert_eq!(p95, 96.0);
 
         assert_eq!(compute_stats(vec![]), (0.0, 0.0));
+    }
+
+    // Ensure bench_fixtures fixture exists and runs properly
+    #[test]
+    fn run_single_runs_fixture_if_exists() {
+        let res = super::run_single("Lu::decompose (n=10)");
+        assert!(res.is_some());
+        assert_eq!(res.unwrap().name, "Lu::decompose (n=10)");
+
+        let none = super::run_single("nonexistent");
+        assert!(none.is_none());
     }
 }

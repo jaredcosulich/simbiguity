@@ -357,7 +357,7 @@ pub fn build_circuit(level: &Level, edits: &BoardEdits) -> Circuit {
                 c.add_resistor(n1, n2, v1);
             }
             PartKind::Bulb => {
-                c.add_bulb(n1, n2, v1, v2);
+                c.add_bulb(n1, n2, v1, if v2 <= 0.0 { 3.0 } else { v2 });
             }
             PartKind::Switch => {
                 c.add_switch(n1, n2, v1 > 0.5);
@@ -888,7 +888,7 @@ mod tests {
     // Verifies that a basic battery and bulb circuit produces the correct current reading in the sandbox.
     /// Verified test behavior
     #[test]
-    fn sandbox_build_battery_and_bulb_reads_one_third_amp() {
+    fn bare_circuit_1_5v_battery_and_6v_bulb_reads_0_125_amp() {
         let mut c = Circuit::new();
         let p = c.node();
         let m = c.node();
@@ -902,6 +902,39 @@ mod tests {
             0.125,
             0.01
         ));
+    }
+
+    /// Verifies that a sandbox session battery and bulb circuit reads 1/3 amp.
+    #[test]
+    fn sandbox_build_battery_and_bulb_reads_one_third_amp() {
+        let mut session = SandboxSession::new();
+        // place a 9 V battery, a 9 V/3 W bulb and 2 wires
+        session.place_part(crate::level_format::LevelSolutionPart {
+            kind: crate::PartKind::Battery,
+            x: 0,
+            y: 0,
+            rot: 90,
+            v1: 9.0,
+        });
+        session.place_part(crate::level_format::LevelSolutionPart {
+            kind: crate::PartKind::Bulb,
+            x: 1,
+            y: 0,
+            rot: 90,
+            v1: 9.0,
+        });
+        session.place(crate::level_format::LevelSolutionWire {
+            points: alloc::vec![(0, 0), (1, 0)],
+        });
+        session.place(crate::level_format::LevelSolutionWire {
+            points: alloc::vec![(0, 1), (1, 1)],
+        });
+        session.update_sim();
+        session.step(simbiguity_core::Seconds(0.01));
+        let sol = session.sim.state().solution().unwrap();
+        // The bulb is cid=1
+        let bulb = simbiguity_circuits::ComponentId::from_index(1);
+        assert!(check_current_tolerance(sol.current(bulb), 0.33333, 1e-5));
     }
 
     /// Verified test behavior

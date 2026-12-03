@@ -259,7 +259,7 @@
       "status": "pending",
       "proposedAt": "2026-11-29T01:52:45.855162897+00:00",
       "kind": "tech-debt",
-      "sightings": 60
+      "sightings": 62
     },
     {
       "id": "finish-added-the-logic-for-rigid-bodies-but-not-the-view-rendering-logic-and-bridge-tests",
@@ -299,7 +299,7 @@
       "status": "pending",
       "proposedAt": "2026-12-02T21:38:54.892768860+00:00",
       "kind": "feature",
-      "sightings": 17
+      "sightings": 19
     },
     {
       "id": "finish-deferred-test-spin-about-intermediate-axis-flips-failed-in-the-suite-and-could-not-be",
@@ -326,7 +326,7 @@
       "status": "pending",
       "proposedAt": "2026-12-03T14:14:00.274571670+00:00",
       "kind": "feature",
-      "sightings": 12
+      "sightings": 14
     },
     {
       "id": "2-engine-crates",
@@ -340,7 +340,7 @@
       "status": "pending",
       "proposedAt": "2026-12-03T14:14:00.274571670+00:00",
       "kind": "feature",
-      "sightings": 12
+      "sightings": 14
     },
     {
       "id": "4-re-measure",
@@ -354,24 +354,24 @@
       "status": "pending",
       "proposedAt": "2026-12-03T14:14:00.274571670+00:00",
       "kind": "feature",
-      "sightings": 12
+      "sightings": 14
+    },
+    {
+      "id": "refactor:site/js/webgl2-executor.js:0",
+      "title": "refactor -- Break up WebGL2Executor in site/js/webgl2-executor.js (226 lines)",
+      "mode": "backend",
+      "body": "## Summary\n\nsite/js/webgl2-executor.js has 314 production lines against a 500-line budget; it is new on this branch. 1 of its functions are over the 150-line entity budget: `WebGL2Executor` (226 lines). Feature work keeps landing in this file. Splitting it along its seams keeps each concern in its own file, so the next change touches less. CodeYam generated this plan from measurements of the files a build cycle touched.\n\n## Key Decisions\n\n- Largest entities: `WebGL2Executor` (226 lines), `decodeCommands` (33 lines), `CommandBufferError` (6 lines), `fetchText` (5 lines).\n- No shared-name groups were found; split along the largest entities instead.\n- Split only along seams that are one concern; leave the rest in place.\n- Behavior does not change: this is a move, not a rewrite.\n\n## Implementation\n\n1. Confirm the current numbers: `codeyam-editor editor size-query site/js/webgl2-executor.js` (the size and limit the gate judges, in under a second — re-run it after each move instead of an `audit --only` or a hand-written line counter). For the concern grouping, `codeyam-editor editor organization-report --path site/js/webgl2-executor.js`.\n2. Move each chosen group into its own file beside `site/js/webgl2-executor.js`, keeping existing callers working.\n3. Reconcile the glossary, test registry and evidence: `codeyam-editor editor relocate-entities --from site/js/webgl2-executor.js`.\n4. Done when `size-query site/js/webgl2-executor.js` reports it within 500 production lines, or what remains is one concern.",
+      "reason": "site/js/webgl2-executor.js has 314 production lines against a 500-line budget; it is new on this branch.",
+      "severity": 2,
+      "source": "refactor",
+      "category": "debt",
+      "status": "pending",
+      "proposedAt": "2026-12-03T16:33:07.324754377+00:00",
+      "kind": "tech-debt",
+      "sightings": 2
     }
   ],
   "rounds": [
-    {
-      "at": "2026-11-29T03:29:28.556003636+00:00",
-      "feature": "Recapture stale screenshots",
-      "proposedIds": [
-        "refactor:site/demos/analogies/analogies.js:0"
-      ]
-    },
-    {
-      "at": "2026-12-01T01:34:54.203488007+00:00",
-      "feature": "Screenshot Tests and Render Budget",
-      "proposedIds": [
-        "refactor:site/demos/analogies/analogies.js:0"
-      ]
-    },
     {
       "at": "2026-12-01T01:35:00.099276242+00:00",
       "feature": "Screenshot Tests and Render Budget",
@@ -756,6 +756,30 @@
         "2-engine-crates",
         "4-re-measure",
         "test-spin-about-intermediate-axis-flips-is-written-and-passes",
+        "refactor:site/demos/analogies/analogies.js:0"
+      ]
+    },
+    {
+      "at": "2026-12-03T16:33:07.324754377+00:00",
+      "feature": "Add bloom effect to 3D circuits",
+      "proposedIds": [
+        "1-measure",
+        "2-engine-crates",
+        "4-re-measure",
+        "test-spin-about-intermediate-axis-flips-is-written-and-passes",
+        "refactor:site/js/webgl2-executor.js:0",
+        "refactor:site/demos/analogies/analogies.js:0"
+      ]
+    },
+    {
+      "at": "2026-12-03T16:33:20.195834913+00:00",
+      "feature": "Add bloom effect to 3D circuits",
+      "proposedIds": [
+        "1-measure",
+        "2-engine-crates",
+        "4-re-measure",
+        "test-spin-about-intermediate-axis-flips-is-written-and-passes",
+        "refactor:site/js/webgl2-executor.js:0",
         "refactor:site/demos/analogies/analogies.js:0"
       ]
     }

@@ -1265,8 +1265,8 @@ mod tests_driven_oscillator {
         phys_free(h);
     }
 
-    #[test]
     /// Tests all phys wasm bridges
+    #[test]
     fn test_phys_bridges() {
         let fns = [
             phys_new_pendulum,

@@ -248,6 +248,7 @@ mod tests {
         assert!(json.ends_with("]\n"));
     }
 
+    /// Test stats calculations
     #[test]
     fn stats_calculations() {
         let times: Vec<f64> = (1..=100).map(|x| x as f64).collect();

@@ -460,5 +460,45 @@ mod tests_board_layout {
             LayoutError::UnplacedComponent.as_str(),
             "a component left unplaced"
         );
+        assert_eq!(LayoutError::CellOccupied.as_str(), "two parts in one cell");
+        assert_eq!(
+            LayoutError::DanglingWire.as_str(),
+            "a wire endpoint that isn't on a terminal"
+        );
+        assert_eq!(
+            LayoutError::RouteTooShort.as_str(),
+            "a route with fewer than 2 points"
+        );
+        assert_eq!(LayoutError::BufferTooShort.as_str(), "buffer too short");
+        assert_eq!(
+            LayoutError::UnknownComponentKind.as_str(),
+            "unknown component kind"
+        );
+        assert_eq!(LayoutError::BadNodeId.as_str(), "bad node id");
+        assert_eq!(
+            LayoutError::TrailingWords.as_str(),
+            "trailing words in buffer"
+        );
+        assert_eq!(LayoutError::BadCoord.as_str(), "coordinate out of bounds");
+        assert_eq!(
+            LayoutError::MismatchedTerminals.as_str(),
+            "wire endpoints do not match component terminals"
+        );
+    }
+
+    /// Verifies that layout unpack detects buffer errors correctly.
+    #[test]
+    fn test_layout_unpack_errors() {
+        let short_buf = [1];
+        assert_eq!(
+            BoardLayout::unpack(&short_buf).unwrap_err(),
+            LayoutError::BufferTooShort
+        );
+
+        let bad_words = [100, 1, 9999, 0, 0];
+        assert_eq!(
+            BoardLayout::unpack(&bad_words).unwrap_err(),
+            LayoutError::UnknownComponentKind
+        );
     }
 }

@@ -402,5 +402,18 @@ mod tests {
             decode_solution(&encoded, "level_5"),
             Err(ShareError::LevelMismatch)
         );
+
+        // too short
+        let too_short = alloc::vec![1, 2, 3];
+        assert_eq!(
+            decode_solution(&encode_b64(&too_short), "level_1"),
+            Err(ShareError::TooShort)
+        );
+
+        // bad character
+        assert_eq!(
+            decode_solution("invalid chars !!", "level_1"),
+            Err(ShareError::BadCharacter)
+        );
     }
 }

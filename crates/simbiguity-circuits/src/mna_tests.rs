@@ -244,3 +244,53 @@ fn assemble_rhs_bubbles_up_solver_failure() {
     let mut rhs = vec![0.0; 1];
     assert!(assemble_rhs(&c, &t, &u, &mut rhs).is_err());
 }
+
+/// A shorted battery returns a ShortCircuit issue.
+#[test]
+fn short_circuit_battery_produces_issue() {
+    let mut c = Circuit::new();
+    let n = c.node();
+    let b = c.add_battery(n, n, 5.0);
+    let issues = c.solve().issues().to_vec();
+    assert!(issues.contains(&CircuitIssue::ShortCircuit {
+        battery: b,
+        current: None
+    }));
+}
+
+/// A floating node (no reference) returns a FloatingNode issue.
+#[test]
+fn floating_node_produces_issue() {
+    let mut c = Circuit::new();
+    let (a, b) = (c.node(), c.node());
+    c.add_resistor(a, b, 5.0);
+    let issues = c.solve().issues().to_vec();
+    assert!(
+        issues.contains(&CircuitIssue::FloatingNode { node: a })
+            || issues.contains(&CircuitIssue::FloatingNode { node: b })
+    );
+}
+
+/// A loop of voltage sources returns a VoltageSourceLoop issue.
+#[test]
+fn voltage_source_loop_produces_issue() {
+    let mut c = Circuit::new();
+    let (a, b) = (c.node(), c.node());
+    let _batt1 = c.add_battery(a, b, 5.0);
+    let _batt2 = c.add_battery(b, a, 5.0);
+    let issues = c.solve().issues().to_vec();
+    // One of them will be flagged
+    assert!(issues
+        .iter()
+        .any(|i| matches!(i, CircuitIssue::VoltageSourceLoop { .. })));
+}
+
+/// Open battery returns OpenCircuit issue.
+#[test]
+fn open_battery_produces_open_circuit_issue() {
+    let mut c = Circuit::new();
+    let (a, b) = (c.node(), c.node());
+    let batt = c.add_battery(a, b, 5.0);
+    let issues = c.solve().issues().to_vec();
+    assert!(issues.contains(&CircuitIssue::OpenCircuit { battery: batt }));
+}

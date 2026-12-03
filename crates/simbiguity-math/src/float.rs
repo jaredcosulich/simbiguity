@@ -717,4 +717,34 @@ mod tests {
         assert_eq!(unit_complement(-1.0), 0.0);
         assert!((unit_complement(0.6) - 0.8).abs() < 1e-16);
     }
+
+    /// Verifies misc float functions work properly
+    #[test]
+    fn float_misc_coverage() {
+        assert_eq!(abs(-5.0), 5.0);
+        assert_eq!(abs(5.0), 5.0);
+        assert_eq!(copysign(5.0, -1.0), -5.0);
+        assert_eq!(copysign(-5.0, 1.0), 5.0);
+        assert!(next_down(1.0) < 1.0);
+        assert_eq!(trunc(1.5), 1.0);
+        assert_eq!(trunc(-1.5), -1.0);
+        assert_eq!(floor(1.5), 1.0);
+        assert_eq!(floor(-1.5), -2.0);
+        assert_eq!(round(1.5), 2.0);
+        assert_eq!(round(1.4), 1.0);
+        assert_eq!(sqrt(4.0), 2.0);
+        assert!(sqrt(-1.0).is_nan());
+        let (s, c) = sin_cos(0.0);
+        assert_eq!(s, 0.0);
+        assert_eq!(c, 1.0);
+        assert_eq!(sin(0.0), 0.0);
+        assert_eq!(cos(0.0), 1.0);
+        assert_eq!(tan(0.0), 0.0);
+        assert_eq!(exp(0.0), 1.0);
+        assert_eq!(ln(1.0), 0.0);
+        assert!(ln(0.0).is_infinite());
+        assert_eq!(atan(0.0), 0.0);
+        assert_eq!(atan2(0.0, 1.0), 0.0);
+        assert_eq!(tanh(0.0), 0.0);
+    }
 }

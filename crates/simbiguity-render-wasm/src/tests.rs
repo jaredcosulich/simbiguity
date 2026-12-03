@@ -3,6 +3,8 @@
 use std::vec::Vec;
 
 use super::*;
+use crate::puzzle::*;
+use crate::sandbox::*;
 use crate::status::{sb_last_error_len, sb_last_error_ptr};
 use simbiguity_circuits_view::default_camera;
 use simbiguity_math::Vec3;
@@ -221,4 +223,103 @@ fn bridge_stress_test() {
             _ => unreachable!(),
         }
     }
+}
+
+/// Puzzle loading and manipulation bridge tests
+#[test]
+fn puzzle_bridge_tests() {
+    let lvl_count = puzzle_level_count();
+    assert!(lvl_count > 0, "Should have at least one level");
+
+    // Load valid puzzle
+    let id_c = std::ffi::CString::new("1").unwrap();
+    let h = puzzle_load(id_c.as_ptr());
+    assert_ne!(h, 0, "puzzle 1 should load");
+
+    let gc = puzzle_goal_count(h);
+    assert!(gc >= 0, "goal count should not error");
+
+    // Invalid load
+    let bad_id = std::ffi::CString::new("no_such_level").unwrap();
+    assert_eq!(
+        puzzle_load(bad_id.as_ptr()),
+        0,
+        "Invalid level should return 0 handle"
+    );
+    assert!(
+        error_message().contains("failed to load level"),
+        "actual error: {}",
+        error_message()
+    );
+
+    // Manipulation
+    let res = puzzle_place(h, 2, 0, 0, 0); // try place a switch
+    assert!(res == OK || res < 0);
+
+    let _ = puzzle_undo(h);
+    let _ = puzzle_redo(h);
+    let _ = puzzle_remove(h, 0, 0);
+    let _ = puzzle_reset(h);
+
+    let _ = puzzle_goal_text(h, 0);
+    let _ = puzzle_goal_status(h, 0);
+    let _ = puzzle_issue_text(h);
+    let _ = puzzle_share(h);
+    let share_id = std::ffi::CString::new("invalid_share").unwrap();
+    let _ = puzzle_load_share(h, share_id.as_ptr());
+    let _ = puzzle_level_title(0);
+    
+    let mut out_x = 0;
+    let mut out_z = 0;
+    let _ = puzzle_pick_cell(h, 0.0, 0.0, 100.0, 100.0, &mut out_x, &mut out_z);
+    let _ = puzzle_part_cell(h, 0, &mut out_x, &mut out_z);
+
+    let _ = sb_last_out_ptr();
+    let _ = sb_last_out_len();
+
+    // Place a wire to trigger wire rendering
+    let _ = puzzle_place(h, 0, 0, 0, 0);
+    let _ = puzzle_place(h, 1, 0, 0, 0);
+    let _ = puzzle_place(h, 2, 0, 0, 0); // part kind Wire=6
+    let _ = puzzle_place(h, 3, 0, 0, 90); // 90 rot
+    let _ = puzzle_place(h, 4, 0, 0, 180); // 180 rot
+    let _ = puzzle_place(h, 5, 0, 0, 270); // 270 rot
+    let _ = puzzle_place(h, 6, 0, 0, 0);
+
+    c3d_free(h);
+}
+
+/// Sandbox loading and manipulation bridge tests
+#[test]
+fn sandbox_bridge_tests() {
+    let h = sandbox_new();
+    assert_ne!(h, 0, "sandbox_new should return a valid handle");
+
+    // Manipulation
+    let res = sandbox_place(h, 2, 0, 0, 0); // try place a switch
+    assert_eq!(res, OK);
+
+    assert_eq!(sandbox_set_value(h, 0, 0, 10.0), OK);
+
+    let _ = sandbox_undo(h);
+    let _ = sandbox_redo(h);
+    let _ = sandbox_remove(h, 0, 0);
+    let _ = sandbox_reset(h);
+    
+    let _ = sandbox_issue_text(h);
+    let _ = sandbox_share(h);
+    let share_id = std::ffi::CString::new("invalid_share").unwrap();
+    let _ = sandbox_load_share(h, share_id.as_ptr());
+    
+    let mut out_x = 0;
+    let mut out_z = 0;
+    let _ = sandbox_pick_cell(h, 0.0, 0.0, 100.0, 100.0, &mut out_x, &mut out_z);
+    let _ = sandbox_part_cell(h, 0, &mut out_x, &mut out_z);
+    
+    let mut v1 = 0.0;
+    let mut v2 = 0.0;
+    let mut v3 = 0.0;
+    let _ = sandbox_part_info(h, 0, &mut v1, &mut v2, &mut v3);
+
+    c3d_free(h);
 }

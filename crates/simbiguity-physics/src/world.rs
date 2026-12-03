@@ -846,4 +846,47 @@ mod tests {
         world.setup_deterministic_ball_pit(100);
         assert_eq!(world.particles.len(), 184); // 84 boundary balls + 100 random balls
     }
+
+    /// Tests apply_forces to cover branches
+    /// Test to cover various force applications
+    #[test]
+    fn test_apply_forces_coverage() {
+        let mut world = World::new();
+        let p1 = world
+            .add_particle(2.0, Vec3::new(0.0, 0.0, 0.0), false)
+            .unwrap();
+        let p2 = world
+            .add_particle(3.0, Vec3::new(10.0, 0.0, 0.0), true)
+            .unwrap();
+
+        world.gravity.acceleration = Vec3::new(0.0, -9.8, 0.0);
+        world.apply_gravity();
+        assert_eq!(world.particles[p1].force, Vec3::new(0.0, -19.6, 0.0));
+        assert_eq!(world.particles[p2].force, Vec3::ZERO);
+
+        world.add_attractor(Vec3::new(5.0, 0.0, 0.0), 10.0, 1.0);
+        world.apply_attractors();
+
+        world.mutual_gravity = Some(1.0);
+        world.apply_mutual_gravity();
+
+        world.add_drag(p1, 0.5).unwrap();
+        world.particles[p1].velocity = Vec3::new(1.0, 0.0, 0.0);
+        world.apply_drags();
+
+        use crate::forces::{Drive, DriveKind};
+        world
+            .add_drive(
+                p1,
+                Drive {
+                    kind: DriveKind::Step,
+                    amplitude: 5.0,
+                    phase: 0.0,
+                    omega: 1.0,
+                    axis: Vec3::new(1.0, 0.0, 0.0),
+                },
+            )
+            .unwrap();
+        world.apply_drives(1.0);
+    }
 }

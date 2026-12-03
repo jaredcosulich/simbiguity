@@ -678,4 +678,27 @@ mod tests_circuits_wasm {
 
         circuit_free(h);
     }
+
+    /// Verifies bad handles and invalid operations return correct errors.
+    #[test]
+    fn bad_handles_are_rejected() {
+        assert_eq!(circuit_free(0), -1);
+        assert_eq!(circuit_free(9999), -1);
+        assert_eq!(circuit_node(9999), -1);
+        assert_eq!(circuit_add_wire(9999, 0, 1), -1);
+        assert_eq!(circuit_add_resistor(9999, 0, 1, 10.0), -1);
+        assert_eq!(circuit_solve(9999), -1);
+        assert_eq!(circuit_step(9999, 0.1), -1);
+        assert!(circuit_bulb_brightness(9999, 0).is_nan());
+        assert_eq!(circuit_toggle(9999, 0), -1);
+        assert_eq!(circuit_set_value(9999, 0, 1.0), -1);
+        assert_eq!(circuit_replace_bulb(9999, 0), -1);
+        assert_eq!(sim_add_probe(9999, 0, 0, 10), -1);
+        assert_eq!(circuit_issue_kind(9999, 0), -1);
+
+        let h = circuit_new();
+        // Toggle invalid component
+        assert_eq!(circuit_toggle(h, 9999), -3);
+        circuit_free(h);
+    }
 }

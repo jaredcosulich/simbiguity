@@ -1330,4 +1330,20 @@ mod tests_driven_oscillator {
         assert!(h > 0);
         phys_free(h);
     }
+
+    /// Rejects invalid handles.
+    #[test]
+    fn bad_handles_are_rejected() {
+        assert_eq!(phys_free(0), ERR_HANDLE);
+        assert_eq!(phys_free(9999), ERR_HANDLE);
+        assert_eq!(phys_advance(9999, 0.016), ERR_HANDLE);
+        assert_eq!(phys_encode(9999, 800, 600), ERR_HANDLE);
+        assert_eq!(phys_push(9999, 0, 1.0, 1.0, 1.0), ERR_HANDLE);
+        assert_eq!(phys_set_camera(9999, 0.0, 0.0, 10.0), ERR_HANDLE);
+
+        let h = phys_new_pendulum();
+        // invalid push index (ignored by apply_external_pushes)
+        assert_eq!(phys_push(h, 9999, 1.0, 0.0, 0.0), 0);
+        phys_free(h);
+    }
 }

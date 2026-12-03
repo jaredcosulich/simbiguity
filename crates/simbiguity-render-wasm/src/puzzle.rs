@@ -496,6 +496,9 @@ pub extern "C" fn puzzle_part_cell(
 ) -> i32 {
     crate::slot::with_view(h, |s| {
         if let Some(session) = &s.puzzle {
+            if cid_plus_1 == 0 {
+                return -1; // ERR_INDEX
+            }
             let target_cid = cid_plus_1 as usize - 1;
             let mut cid = 0;
             for w in &session.edits.wires {

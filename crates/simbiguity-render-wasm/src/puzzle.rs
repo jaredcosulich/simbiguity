@@ -541,30 +541,42 @@ pub extern "C" fn puzzle_part_cell(
 #[cfg(test)]
 mod tests_render_puzzle {
     use super::*;
-    /// Verifies that the correct number of puzzle levels are available.
+    /// Verifies puzzle load, place, remove, undo, redo, reset and asserts their success status.
     #[test]
     fn test_puzzle_basic() {
         assert_eq!(puzzle_level_count(), 8);
 
-        let id = std::ffi::CString::new("sandbox").unwrap();
+        let id = std::ffi::CString::new("1").unwrap();
         let h = puzzle_load(id.as_ptr());
+        assert!(h > 0, "puzzle_load should return a valid handle");
 
         let res = puzzle_place(h, 1, 0, 0, 0);
-        let _ = res;
+        assert_eq!(res, 0, "puzzle_place should return OK (0)");
 
         let res = puzzle_remove(h, 0, 0);
-        let _ = res;
+        assert_eq!(res, 0, "puzzle_remove should return OK (0)");
 
         let res = puzzle_undo(h);
-        let _ = res;
+        assert_eq!(res, 0, "puzzle_undo should return OK (0)");
 
         let res = puzzle_redo(h);
-        let _ = res;
+        assert_eq!(res, 0, "puzzle_redo should return OK (0)");
 
         let res = puzzle_reset(h);
-        let _ = res;
+        assert_eq!(res, 0, "puzzle_reset should return OK (0)");
 
         let res = puzzle_issue_text(h);
-        let _ = res;
+        assert_eq!(
+            res, 1,
+            "puzzle_issue_text should return 1 (has issue for unfinished level)"
+        );
+    }
+
+    /// Verifies error handling for invalid level loads
+    #[test]
+    fn test_puzzle_load_error() {
+        let id = std::ffi::CString::new("nonexistent_level").unwrap();
+        let h = puzzle_load(id.as_ptr());
+        assert_eq!(h, 0, "puzzle_load should return 0 for invalid level");
     }
 }

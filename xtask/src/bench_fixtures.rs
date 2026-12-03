@@ -226,6 +226,7 @@ pub fn to_json(results: &[BenchResult]) -> String {
 mod tests {
     use super::*;
 
+    /// Test json shapes
     #[test]
     fn to_json_shape() {
         let results = vec![

@@ -949,14 +949,31 @@ mod tests {
     #[test]
     fn test_part_kind_matches() {
         let cid = simbiguity_circuits::ComponentId::from_index(1);
-        assert!(PartKind::Battery.matches_component(&Component::Battery { emf: 0.0, internal_r: 0.0 }));
+        assert!(PartKind::Battery.matches_component(&Component::Battery {
+            emf: 0.0,
+            internal_r: 0.0
+        }));
         assert!(PartKind::Resistor.matches_component(&Component::Resistor { r: 0.0 }));
-        assert!(PartKind::Bulb.matches_component(&Component::Bulb { rated_voltage: 0.0, rated_power: 0.0, blown: false }));
+        assert!(PartKind::Bulb.matches_component(&Component::Bulb {
+            rated_voltage: 0.0,
+            rated_power: 0.0,
+            blown: false
+        }));
         assert!(PartKind::Switch.matches_component(&Component::Switch { closed: false }));
-        assert!(PartKind::Capacitor.matches_component(&Component::Capacitor { farads: 0.0, volts: 0.0, amps: 0.0 }));
-        assert!(PartKind::Inductor.matches_component(&Component::Inductor { henries: 0.0, amps: 0.0, volts: 0.0 }));
+        assert!(
+            PartKind::Capacitor.matches_component(&Component::Capacitor {
+                farads: 0.0,
+                volts: 0.0,
+                amps: 0.0
+            })
+        );
+        assert!(PartKind::Inductor.matches_component(&Component::Inductor {
+            henries: 0.0,
+            amps: 0.0,
+            volts: 0.0
+        }));
         assert!(PartKind::Wire.matches_component(&Component::Wire));
-        
+
         assert!(!PartKind::Battery.matches_component(&Component::Wire));
     }
 }

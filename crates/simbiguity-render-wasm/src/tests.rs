@@ -268,7 +268,7 @@ fn puzzle_bridge_tests() {
     let share_id = std::ffi::CString::new("invalid_share").unwrap();
     let _ = puzzle_load_share(h, share_id.as_ptr());
     let _ = puzzle_level_title(0);
-    
+
     let mut out_x = 0;
     let mut out_z = 0;
     let _ = puzzle_pick_cell(h, 0.0, 0.0, 100.0, 100.0, &mut out_x, &mut out_z);
@@ -305,21 +305,32 @@ fn sandbox_bridge_tests() {
     let _ = sandbox_redo(h);
     let _ = sandbox_remove(h, 0, 0);
     let _ = sandbox_reset(h);
-    
+
     let _ = sandbox_issue_text(h);
     let _ = sandbox_share(h);
     let share_id = std::ffi::CString::new("invalid_share").unwrap();
     let _ = sandbox_load_share(h, share_id.as_ptr());
-    
+
     let mut out_x = 0;
     let mut out_z = 0;
     let _ = sandbox_pick_cell(h, 0.0, 0.0, 100.0, 100.0, &mut out_x, &mut out_z);
     let _ = sandbox_part_cell(h, 0, &mut out_x, &mut out_z);
-    
+
     let mut v1 = 0.0;
     let mut v2 = 0.0;
     let mut v3 = 0.0;
     let _ = sandbox_part_info(h, 0, &mut v1, &mut v2, &mut v3);
+
+    // Add components to test sandbox view builder and encode
+    let _ = sandbox_place(h, 1, 0, 0, 0); // Battery
+    let _ = sandbox_place(h, 2, 1, 0, 0); // Switch
+    let _ = sandbox_place(h, 3, 2, 0, 0); // Bulb
+    let _ = sandbox_place(h, 4, 3, 0, 0); // Wire
+    let _ = sandbox_place(h, 5, 4, 0, 0); // Resistor
+    let _ = sandbox_place(h, 6, 5, 0, 0); // Capacitor
+    let _ = sandbox_place(h, 7, 6, 0, 0); // Inductor
+    let _ = sandbox_place(h, 4, 0, 0, 90); // wire with 90 rot
+    let _ = c3d_encode(h, 800, 600);
 
     c3d_free(h);
 }

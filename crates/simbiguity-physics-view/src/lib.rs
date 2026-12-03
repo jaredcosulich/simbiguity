@@ -265,28 +265,44 @@ mod tests_physics_view {
     #[test]
     fn test_physics_view_update() {
         let mut world = World::new();
-        let p1 = world.add_particle(1.0, Vec3::new(0.0, 1.0, 0.0), false).unwrap();
-        let p2 = world.add_particle(1.0, Vec3::new(0.0, -1.0, 0.0), true).unwrap();
+        let p1 = world
+            .add_particle(1.0, Vec3::new(0.0, 1.0, 0.0), false)
+            .unwrap();
+        let p2 = world
+            .add_particle(1.0, Vec3::new(0.0, -1.0, 0.0), true)
+            .unwrap();
         world.add_spring(p1, p2, 1.0, 1.0, 0.5).unwrap();
         world.add_rod(p1, p2, 2.0).unwrap();
-        
-        use simbiguity_physics::rigid::{Shape, RigidBody};
-        world.bodies.push(RigidBody::new_sphere(1.0, 1.0, Vec3::new(2.0, 0.0, 0.0)).unwrap());
-        world.bodies.push(RigidBody::new_box(1.0, Vec3::new(1.0, 1.0, 1.0), Vec3::new(4.0, 0.0, 0.0)).unwrap());
-        world.ground = Some(simbiguity_physics::constraints::Ground { y: 0.0, restitution: 0.5, friction: 0.5 });
-        
+
+        use simbiguity_physics::rigid::{RigidBody, Shape};
+        world
+            .bodies
+            .push(RigidBody::new_sphere(1.0, 1.0, Vec3::new(2.0, 0.0, 0.0)).unwrap());
+        world.bodies.push(
+            RigidBody::new_box(1.0, Vec3::new(1.0, 1.0, 1.0), Vec3::new(4.0, 0.0, 0.0)).unwrap(),
+        );
+        world.ground = Some(simbiguity_physics::constraints::Ground {
+            y: 0.0,
+            restitution: 0.5,
+            friction: 0.5,
+        });
+
         let mut view = PhysicsView::new();
         view.orbit_trail = true;
         view.update(&world);
         assert!(view.scene.nodes.len() > 0);
-        
+
         // Add trail points
         view.update(&world);
 
         // Cloth mode
         view.cloth_grid = Some(2);
-        let p3 = world.add_particle(1.0, Vec3::new(1.0, 0.0, 1.0), false).unwrap();
-        let p4 = world.add_particle(1.0, Vec3::new(1.0, 0.0, -1.0), false).unwrap();
+        let p3 = world
+            .add_particle(1.0, Vec3::new(1.0, 0.0, 1.0), false)
+            .unwrap();
+        let p4 = world
+            .add_particle(1.0, Vec3::new(1.0, 0.0, -1.0), false)
+            .unwrap();
         view.update(&world);
     }
 }

@@ -504,31 +504,45 @@ mod tests_board_layout {
 
     #[test]
     fn test_unpack_all_kinds() {
-        // node_count = 2, num_parts = 8
-        // [node_count, num_parts, 
-        //  kind1, a, b, x, z, rot, ...args...]
-        let mut buf = alloc::vec![2, 8];
-        let p = |kind, len| {
-            let mut b = alloc::vec![kind, 0, 1, 0, 0, 0];
-            b.extend(alloc::vec![0; (len - 6) as usize]);
-            b
+        let mut buf = alloc::vec![2, 11];
+        let mut x = 0;
+        let mut add = |kind, mut extra: alloc::vec::Vec<u32>| {
+            buf.push(kind); // kind
+            buf.push(0); // a
+            buf.push(1); // b
+            if kind == 4 {
+                buf.push(2); // pts=2
+                buf.push(0);
+                buf.push(0); // pt1
+                buf.push(1);
+                buf.push(0); // pt2
+            } else {
+                buf.push(x); // x
+                buf.push(0); // z
+                buf.push(0); // rot
+                buf.extend(extra);
+                x += 1;
+            }
         };
-        // Battery (8)
-        buf.extend(p(1, 8));
-        // Switch (7)
-        buf.extend(p(2, 7));
-        // Bulb (10)
-        buf.extend(p(3, 10));
-        // Capacitor (8)
-        buf.extend(p(4, 8));
-        // Diode (10) (kind 5)
-        buf.extend(p(5, 10));
-        // LED (12) (kind 6)
-        buf.extend(p(6, 12));
-        // Signal (15) (kind 7)
-        buf.extend(p(7, 15));
-        // BJT (14) (kind 8) -> wait, maybe 8 is Inductor?
-        // Let's just unpack first 7.
+
+        add(1, alloc::vec![0, 0]); // battery
+        add(2, alloc::vec![0]); // switch
+        add(3, alloc::vec![0, 0, 0, 0]); // bulb
+        add(4, alloc::vec![]); // wire
+        add(5, alloc::vec![0, 0, 0, 0]); // diode
+        add(6, alloc::vec![0, 0, 0, 0, 0, 0]); // LED
+        add(7, alloc::vec![0, 0, 0, 0, 0, 0, 0, 0, 0]); // signal
+        add(8, alloc::vec![0, 0]); // resistor
+        add(9, alloc::vec![0, 0]); // capacitor
+        add(10, alloc::vec![0, 0]); // inductor
+        add(11, alloc::vec![0, 0, 0, 0, 0, 0, 0, 0]); // BJT
+
+        let (circ, layout) = BoardLayout::unpack(&buf).unwrap();
+        assert_eq!(layout.parts.len(), 10);
+        assert_eq!(layout.wires.len(), 1);
+        assert_eq!(circ.parts().len(), 11);
+
+        let _view = crate::CircuitView::from_layout(circ, layout);
     }
 
     #[test]
@@ -537,7 +551,7 @@ mod tests_board_layout {
         let n = c.node();
         let b1 = c.add_battery(n, n, 1.0);
         let w1 = c.connect(n, n);
-        
+
         let mut l = BoardLayout {
             parts: alloc::vec![],
             wires: alloc::vec![],
@@ -546,32 +560,59 @@ mod tests_board_layout {
         assert_eq!(l.validate(&c).unwrap_err(), LayoutError::UnplacedComponent);
 
         // Occupied cell
-        l.parts.push(PartPlacement { component: b1, cell: (0, 0), rotation: Rotation::Deg0 });
-        l.parts.push(PartPlacement { component: w1, cell: (0, 0), rotation: Rotation::Deg0 });
+        l.parts.push(PartPlacement {
+            component: b1,
+            cell: (0, 0),
+            rotation: Rotation::Deg0,
+        });
+        l.parts.push(PartPlacement {
+            component: w1,
+            cell: (0, 0),
+            rotation: Rotation::Deg0,
+        });
         assert_eq!(l.validate(&c).unwrap_err(), LayoutError::CellOccupied);
 
         l.parts.pop(); // remove duplicate cell
-        
+
         // Dangling wire (wire starts at (1, 1) where no part is)
-        l.wires.push(WireRoute { component: w1, points: alloc::vec![(1, 1), (2, 2)] });
+        l.wires.push(WireRoute {
+            component: w1,
+            points: alloc::vec![(1, 1), (2, 2)],
+        });
         assert_eq!(l.validate(&c).unwrap_err(), LayoutError::DanglingWire);
-        
+
         // Route too short
         l.wires.clear();
-        l.wires.push(WireRoute { component: w1, points: alloc::vec![(0, 0)] });
+        l.wires.push(WireRoute {
+            component: w1,
+            points: alloc::vec![(0, 0)],
+        });
         assert_eq!(l.validate(&c).unwrap_err(), LayoutError::RouteTooShort);
-        
+
         // Mismatched Terminals
         l.wires.clear();
-        l.wires.push(WireRoute { component: w1, points: alloc::vec![(0, 0), (0, 0)] });
-        // Since w1 nodes match b1 nodes (both are n, n), it won't be MismatchedTerminals here, 
+        l.wires.push(WireRoute {
+            component: w1,
+            points: alloc::vec![(0, 0), (0, 0)],
+        });
+        // Since w1 nodes match b1 nodes (both are n, n), it won't be MismatchedTerminals here,
         // but if we add another part with different nodes...
         let n2 = c.node();
         let b2 = c.add_battery(n2, n2, 1.0);
-        l.parts.push(PartPlacement { component: b2, cell: (1, 1), rotation: Rotation::Deg0 });
+        l.parts.push(PartPlacement {
+            component: b2,
+            cell: (1, 1),
+            rotation: Rotation::Deg0,
+        });
         // Wire between b1 and b2, but they don't share nodes!
         l.wires.clear();
-        l.wires.push(WireRoute { component: w1, points: alloc::vec![(0, 0), (1, 1)] });
-        assert_eq!(l.validate(&c).unwrap_err(), LayoutError::MismatchedTerminals);
+        l.wires.push(WireRoute {
+            component: w1,
+            points: alloc::vec![(0, 0), (1, 1)],
+        });
+        assert_eq!(
+            l.validate(&c).unwrap_err(),
+            LayoutError::MismatchedTerminals
+        );
     }
 }

@@ -29,6 +29,7 @@ mod tests {
     use super::*;
 
     /// Verifies that physics failure sets the last error code and pointer.
+    /// Test status fail
     #[test]
     fn test_status_fail() {
         let code = fail(ERR_HANDLE, String::from("test error"));

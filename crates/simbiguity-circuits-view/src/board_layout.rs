@@ -502,6 +502,7 @@ mod tests_board_layout {
         );
     }
 
+    /// Test unpacking all kinds
     #[test]
     fn test_unpack_all_kinds() {
         let mut buf = alloc::vec![2, 11];
@@ -545,6 +546,7 @@ mod tests_board_layout {
         let _view = crate::CircuitView::from_layout(circ, layout);
     }
 
+    /// Test layout validation errors
     #[test]
     fn test_validate_errors() {
         let mut c = simbiguity_circuits::Circuit::new();

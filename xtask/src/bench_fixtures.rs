@@ -19,7 +19,6 @@ pub fn run_all() -> Vec<BenchResult> {
         "100-resistor ladder",
         "500-resistor ladder",
         "ladder_1000_dc",
-        "ladder_1000_dc_dense",
         "mesh_32_transient_100_steps",
         "10x10 resistor grid",
         "CircuitView advance + encode (600 frames)",

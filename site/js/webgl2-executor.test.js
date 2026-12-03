@@ -101,6 +101,20 @@ describe("WebGL2Executor", () => {
         COLOR_BUFFER_BIT: 13, DEPTH_BUFFER_BIT: 14, BLEND: 15, SRC_ALPHA: 16, ONE_MINUS_SRC_ALPHA: 17, ONE: 18,
         DEPTH_TEST: 19,
         enable: () => {}, cullFace: () => {}, createShader: () => ({}),
+        getExtension: () => {},
+        createTexture: () => {},
+        createFramebuffer: () => {},
+        createRenderbuffer: () => {},
+        bindFramebuffer: () => {},
+        bindRenderbuffer: () => {},
+        bindTexture: () => {},
+        texImage2D: () => {},
+        texParameteri: () => {},
+        renderbufferStorage: () => {},
+        framebufferTexture2D: () => {},
+        framebufferRenderbuffer: () => {},
+        drawBuffers: () => {},
+        checkFramebufferStatus: () => 36053,
         shaderSource: () => {}, compileShader: () => {},
         getShaderParameter: () => true, createProgram: () => ({}),
         attachShader: () => {}, linkProgram: () => {},
@@ -113,8 +127,9 @@ describe("WebGL2Executor", () => {
         clearColor: (r, g, b, a) => { clearArgs = [r, g, b, a]; },
         clear: () => { clearCalled = true; }, viewport: () => {},
         useProgram: () => {}, uniformMatrix4fv: () => {},
-        uniform4fv: () => {}, uniform1f: () => {},
-        disable: () => {}, blendFunc: () => {}, depthMask: () => {}
+        uniform4fv: () => {}, uniform1f: () => {}, uniform1i: () => {}, uniform2f: () => {},
+        disable: () => {}, blendFunc: () => {}, depthMask: () => {},
+        activeTexture: () => {}, drawArrays: () => {}
       };
       
       const exec = await WebGL2Executor.create(gl);

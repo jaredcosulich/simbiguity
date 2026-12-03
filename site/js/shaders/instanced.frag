@@ -9,11 +9,14 @@ uniform float u_emissive;
 in vec3 v_normal;
 in vec3 v_world;
 
-out vec4 o_color;
+layout(location = 0) out vec4 o_color;
+layout(location = 1) out vec4 o_emissive;
 
 void main() {
   vec3 n = normalize(v_normal);
   vec3 v = normalize(u_eye.xyz - v_world);
   float core = 0.35 + 0.65 * pow(max(dot(n, v), 0.0), 1.5);
-  o_color = vec4(u_color.rgb * core * u_emissive, 1.0);
+  vec4 color = vec4(u_color.rgb * core * u_emissive, 1.0);
+  o_color = color;
+  o_emissive = color;
 }

@@ -11,7 +11,8 @@ uniform float u_emissive;
 in vec3 v_world;
 in vec3 v_normal;
 
-out vec4 o_color;
+layout(location = 0) out vec4 o_color;
+layout(location = 1) out vec4 o_emissive;
 
 void main() {
   vec3 n = normalize(v_normal);
@@ -27,4 +28,5 @@ void main() {
     + spec * 0.35 * u_lightColor.rgb
     + base * u_emissive;
   o_color = vec4(lit, u_color.a);
+  o_emissive = vec4(base * u_emissive, 1.0);
 }

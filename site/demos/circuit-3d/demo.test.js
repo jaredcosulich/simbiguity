@@ -6,10 +6,25 @@ import fs from "node:fs";
 test("demo.js history.replaceState hash write", async () => {
     const elements = {};
     global.document = {
+        querySelector: () => null,
         getElementById: (id) => {
             if (!elements[id]) {
                 elements[id] = {
                     getContext: () => ({
+                        getExtension: () => {},
+                        createTexture: () => {},
+                        createFramebuffer: () => {},
+                        createRenderbuffer: () => {},
+                        bindFramebuffer: () => {},
+                        bindRenderbuffer: () => {},
+                        bindTexture: () => {},
+                        texImage2D: () => {},
+                        texParameteri: () => {},
+                        renderbufferStorage: () => {},
+                        framebufferTexture2D: () => {},
+                        framebufferRenderbuffer: () => {},
+                        drawBuffers: () => {},
+                        checkFramebufferStatus: () => 36053,
                         enable: () => {}, cullFace: () => {}, createShader: () => ({}),
                         shaderSource: () => {}, compileShader: () => {},
                         getShaderParameter: () => true, createProgram: () => ({}),
@@ -22,8 +37,9 @@ test("demo.js history.replaceState hash write", async () => {
                         drawElementsInstanced: () => {}, drawElements: () => {},
                         clearColor: () => {}, clear: () => {}, viewport: () => {},
                         useProgram: () => {}, uniformMatrix4fv: () => {},
-                        uniform4fv: () => {}, uniform1f: () => {},
-                        disable: () => {}, blendFunc: () => {}, depthMask: () => {}
+                        uniform4fv: () => {}, uniform1f: () => {}, uniform1i: () => {}, uniform2f: () => {},
+                        disable: () => {}, blendFunc: () => {}, depthMask: () => {},
+                        activeTexture: () => {}, drawArrays: () => {}
                     }),
                     clientWidth: 100, clientHeight: 100, value: '',
                     style: {}, addEventListener: () => {}, replaceChildren: () => {},
@@ -33,7 +49,7 @@ test("demo.js history.replaceState hash write", async () => {
             return elements[id];
         },
         createElement: () => ({ style: {}, getContext: () => ({}) }),
-        body: { dataset: {} }
+        body: { prepend: () => {}, dataset: {} }
     };
     global.window = { devicePixelRatio: 1, addEventListener: () => {} };
     global.location = { hash: '#closed&v=10', pathname: '/demo', search: '' };

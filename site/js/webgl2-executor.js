@@ -24,6 +24,8 @@ const PROGRAMS = Object.freeze([
   ["mesh.vert", "lit.frag"],
   ["mesh.vert", "glow.frag"],
   ["instanced.vert", "instanced.frag"],
+  ["fullscreen.vert", "blur.frag"],
+  ["fullscreen.vert", "composite.frag"],
 ]);
 
 /** Payload sizes in words for fixed-size opcodes (9 is variable). */
@@ -102,8 +104,58 @@ export class WebGL2Executor {
     this.meshes = new Map();
     this.instanceBuffer = gl.createBuffer();
     this.current = null;
+    gl.getExtension("EXT_color_buffer_float");
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
+
+    this.width = 0;
+    this.height = 0;
+
+    this.mrtFbo = gl.createFramebuffer();
+    this.mainTex = gl.createTexture();
+    this.emissiveTex = gl.createTexture();
+    this.depthRenderbuffer = gl.createRenderbuffer();
+
+    this.pingpongFbos = [gl.createFramebuffer(), gl.createFramebuffer()];
+    this.pingpongTexs = [gl.createTexture(), gl.createTexture()];
+  }
+
+  #resize(width, height) {
+    if (this.width === width && this.height === height) return;
+    this.width = width;
+    this.height = height;
+    const gl = this.gl;
+
+    const setupTex = (tex) => {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    };
+
+    setupTex(this.mainTex);
+    setupTex(this.emissiveTex);
+    setupTex(this.pingpongTexs[0]);
+    setupTex(this.pingpongTexs[1]);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.mrtFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.mainTex, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.emissiveTex, 0);
+    
+    gl.bindRenderbuffer(gl.RENDERBUFFER, this.depthRenderbuffer);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, width, height);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depthRenderbuffer);
+    
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+
+    for (let i = 0; i < 2; i++) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.pingpongFbos[i]);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.pingpongTexs[i], 0);
+    }
+    
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
   #compile(type, src, label) {
@@ -154,6 +206,19 @@ export class WebGL2Executor {
   /** Replays one frame. */
   execute(words) {
     const gl = this.gl;
+    
+    // First pass: find viewport command to resize if needed
+    for (const c of decodeCommands(words)) {
+      if (c.op === "viewport") {
+        this.#resize(c.width, c.height);
+        break;
+      }
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.mrtFbo);
+    gl.clearColor(0.0, 0.0, 0.0, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
     for (const c of decodeCommands(words)) {
       switch (c.op) {
         case "clear":
@@ -201,6 +266,45 @@ export class WebGL2Executor {
       }
     }
     gl.bindVertexArray(null);
+
+    // Disable depth testing and blending for post-processing passes
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.depthMask(false);
+
+    // Blur passes
+    let horizontal = true, first_iteration = true;
+    const amount = 6;
+    const blurProg = this.programs[4].prog;
+    gl.useProgram(blurProg);
+    const imageLoc = gl.getUniformLocation(blurProg, "u_image");
+    const dirLoc = gl.getUniformLocation(blurProg, "u_dir");
+    gl.uniform1i(imageLoc, 0);
+
+    for (let i = 0; i < amount; i++) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.pingpongFbos[horizontal ? 1 : 0]);
+      gl.uniform2f(dirLoc, horizontal ? 1.0 : 0.0, horizontal ? 0.0 : 1.0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, first_iteration ? this.emissiveTex : this.pingpongTexs[horizontal ? 0 : 1]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      horizontal = !horizontal;
+      if (first_iteration) first_iteration = false;
+    }
+
+    // Composite pass
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const compositeProg = this.programs[5].prog;
+    gl.useProgram(compositeProg);
+    
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.mainTex);
+    gl.uniform1i(gl.getUniformLocation(compositeProg, "u_main"), 0);
+    
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.pingpongTexs[horizontal ? 0 : 1]);
+    gl.uniform1i(gl.getUniformLocation(compositeProg, "u_bloom"), 1);
+    
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   #loc(slot) {

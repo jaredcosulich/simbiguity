@@ -10,12 +10,15 @@ uniform float u_emissive;
 in vec3 v_world;
 in vec3 v_normal;
 
-out vec4 o_color;
+layout(location = 0) out vec4 o_color;
+layout(location = 1) out vec4 o_emissive;
 
 void main() {
   vec3 n = normalize(v_normal);
   vec3 v = normalize(u_eye.xyz - v_world);
   float facing = max(dot(n, v), 0.0);
   float halo = pow(facing, 3.0) * u_emissive;
-  o_color = vec4(u_color.rgb * halo, halo);
+  vec4 color = vec4(u_color.rgb * halo, halo);
+  o_color = color;
+  o_emissive = vec4(u_color.rgb * halo, 1.0);
 }

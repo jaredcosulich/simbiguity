@@ -506,7 +506,7 @@ mod tests_board_layout {
     fn test_unpack_all_kinds() {
         let mut buf = alloc::vec![2, 11];
         let mut x = 0;
-        let mut add = |kind, mut extra: alloc::vec::Vec<u32>| {
+        let mut add = |kind, extra: alloc::vec::Vec<u32>| {
             buf.push(kind); // kind
             buf.push(0); // a
             buf.push(1); // b

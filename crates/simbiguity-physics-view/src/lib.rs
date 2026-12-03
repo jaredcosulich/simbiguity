@@ -274,7 +274,7 @@ mod tests_physics_view {
         world.add_spring(p1, p2, 1.0, 1.0, 0.5).unwrap();
         world.add_rod(p1, p2, 2.0).unwrap();
 
-        use simbiguity_physics::rigid::{RigidBody, Shape};
+        use simbiguity_physics::rigid::RigidBody;
         world
             .bodies
             .push(RigidBody::new_sphere(1.0, 1.0, Vec3::new(2.0, 0.0, 0.0)).unwrap());
@@ -290,17 +290,17 @@ mod tests_physics_view {
         let mut view = PhysicsView::new();
         view.orbit_trail = true;
         view.update(&world);
-        assert!(view.scene.nodes.len() > 0);
+        assert!(!view.scene.nodes.is_empty());
 
         // Add trail points
         view.update(&world);
 
         // Cloth mode
         view.cloth_grid = Some(2);
-        let p3 = world
+        let _p3 = world
             .add_particle(1.0, Vec3::new(1.0, 0.0, 1.0), false)
             .unwrap();
-        let p4 = world
+        let _p4 = world
             .add_particle(1.0, Vec3::new(1.0, 0.0, -1.0), false)
             .unwrap();
         view.update(&world);

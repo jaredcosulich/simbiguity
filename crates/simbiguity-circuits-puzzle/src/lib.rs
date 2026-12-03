@@ -948,7 +948,7 @@ mod tests {
     /// Verify part kind matches component correctly.
     #[test]
     fn test_part_kind_matches() {
-        let cid = simbiguity_circuits::ComponentId::from_index(1);
+        let _cid = simbiguity_circuits::ComponentId::from_index(1);
         assert!(PartKind::Battery.matches_component(&Component::Battery {
             emf: 0.0,
             internal_r: 0.0

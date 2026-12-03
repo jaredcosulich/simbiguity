@@ -14,7 +14,8 @@ use simbiguity_physics::{
 };
 use simbiguity_physics_view::PhysicsView;
 use simbiguity_render::{encode_frame, FrameBuf};
-use simbiguity_render_wasm::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+pub mod status;
+use status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
 use std::cell::RefCell;
 use std::vec::Vec;

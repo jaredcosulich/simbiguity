@@ -501,4 +501,48 @@ mod tests_board_layout {
             LayoutError::UnknownComponentKind
         );
     }
+
+    #[test]
+    fn test_validate_errors() {
+        let mut c = simbiguity_circuits::Circuit::new();
+        let n = c.node();
+        let b1 = c.add_battery(n, n, 1.0);
+        let w1 = c.connect(n, n);
+        
+        let mut l = BoardLayout {
+            parts: alloc::vec![],
+            wires: alloc::vec![],
+        };
+        // Unplaced
+        assert_eq!(l.validate(&c).unwrap_err(), LayoutError::UnplacedComponent);
+
+        // Occupied cell
+        l.parts.push(PartPlacement { component: b1, cell: (0, 0), rotation: Rotation::Deg0 });
+        l.parts.push(PartPlacement { component: w1, cell: (0, 0), rotation: Rotation::Deg0 });
+        assert_eq!(l.validate(&c).unwrap_err(), LayoutError::CellOccupied);
+
+        l.parts.pop(); // remove duplicate cell
+        
+        // Dangling wire (wire starts at (1, 1) where no part is)
+        l.wires.push(WireRoute { component: w1, points: alloc::vec![(1, 1), (2, 2)] });
+        assert_eq!(l.validate(&c).unwrap_err(), LayoutError::DanglingWire);
+        
+        // Route too short
+        l.wires.clear();
+        l.wires.push(WireRoute { component: w1, points: alloc::vec![(0, 0)] });
+        assert_eq!(l.validate(&c).unwrap_err(), LayoutError::RouteTooShort);
+        
+        // Mismatched Terminals
+        l.wires.clear();
+        l.wires.push(WireRoute { component: w1, points: alloc::vec![(0, 0), (0, 0)] });
+        // Since w1 nodes match b1 nodes (both are n, n), it won't be MismatchedTerminals here, 
+        // but if we add another part with different nodes...
+        let n2 = c.node();
+        let b2 = c.add_battery(n2, n2, 1.0);
+        l.parts.push(PartPlacement { component: b2, cell: (1, 1), rotation: Rotation::Deg0 });
+        // Wire between b1 and b2, but they don't share nodes!
+        l.wires.clear();
+        l.wires.push(WireRoute { component: w1, points: alloc::vec![(0, 0), (1, 1)] });
+        assert_eq!(l.validate(&c).unwrap_err(), LayoutError::MismatchedTerminals);
+    }
 }

@@ -270,9 +270,9 @@ mod tests_physics_view {
         world.add_spring(p1, p2, 1.0, 1.0, 0.5).unwrap();
         world.add_rod(p1, p2, 2.0).unwrap();
         
-        use simbiguity_physics::rigid::Shape;
-        world.add_rigid_body(1.0, Vec3::new(2.0, 0.0, 0.0), Shape::Sphere { r: 1.0 }).unwrap();
-        world.add_rigid_body(1.0, Vec3::new(4.0, 0.0, 0.0), Shape::Box { half_extents: Vec3::new(1.0, 1.0, 1.0) }).unwrap();
+        use simbiguity_physics::rigid::{Shape, RigidBody};
+        world.bodies.push(RigidBody::new_sphere(1.0, 1.0, Vec3::new(2.0, 0.0, 0.0)).unwrap());
+        world.bodies.push(RigidBody::new_box(1.0, Vec3::new(1.0, 1.0, 1.0), Vec3::new(4.0, 0.0, 0.0)).unwrap());
         world.ground = Some(simbiguity_physics::constraints::Ground { y: 0.0, restitution: 0.5, friction: 0.5 });
         
         let mut view = PhysicsView::new();

@@ -468,15 +468,6 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
-    "description": "Helper for add_comment",
-    "filePath": "patch_comments.py",
-    "name": "add_comment",
-    "untestabilityReason": {
-      "justification": "Simple helper",
-      "kind": "trivial-wrapper"
-    }
-  },
-  {
     "description": "Helper for add_diode",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_diode",
@@ -978,7 +969,11 @@
     "tags": [
       "3d-rendering"
     ],
-    "testFile": "crates/simbiguity-render-wasm/src/tests.rs"
+    "testFile": "crates/simbiguity-render-wasm/src/tests.rs",
+    "untestabilityReason": {
+      "justification": "Calls slot::remove, logic is tested indirectly",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Number of meshes in the 3D view scene.",
@@ -1032,7 +1027,11 @@
     "tags": [
       "3d-rendering"
     ],
-    "testFile": "crates/simbiguity-render-wasm/src/tests.rs"
+    "testFile": "crates/simbiguity-render-wasm/src/tests.rs",
+    "untestabilityReason": {
+      "justification": "Calls slot::insert, logic is tested indirectly",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Helper for c3d_new_from_layout",
@@ -2190,13 +2189,10 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
-    "description": "Helper for fail",
+    "description": "Helper to set the thread-local last error string and return the error code.",
     "filePath": "crates/simbiguity-physics-wasm/src/status.rs",
     "name": "fail",
-    "untestabilityReason": {
-      "justification": "Simple helper",
-      "kind": "trivial-wrapper"
-    }
+    "testFile": "crates/simbiguity-physics-wasm/src/status.rs"
   },
   {
     "description": "Records an error message for the 3D bridge and returns its status code.",
@@ -4506,13 +4502,10 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
-    "description": "Helper for sb_last_error_len",
+    "description": "Returns the byte length of the thread-local last error string.",
     "filePath": "crates/simbiguity-physics-wasm/src/status.rs",
     "name": "sb_last_error_len",
-    "untestabilityReason": {
-      "justification": "Simple helper",
-      "kind": "trivial-wrapper"
-    }
+    "testFile": "crates/simbiguity-physics-wasm/src/status.rs"
   },
   {
     "description": "Byte length of the 3D bridge last error message.",
@@ -4530,16 +4523,17 @@
     "tags": [
       "hello-circuit"
     ],
-    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
-  },
-  {
-    "description": "Helper for sb_last_error_ptr",
-    "filePath": "crates/simbiguity-physics-wasm/src/status.rs",
-    "name": "sb_last_error_ptr",
+    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs",
     "untestabilityReason": {
-      "justification": "Simple helper",
+      "justification": "Returns thread-local pointer, tested indirectly",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Returns a pointer to the thread-local last error string for FFI access.",
+    "filePath": "crates/simbiguity-physics-wasm/src/status.rs",
+    "name": "sb_last_error_ptr",
+    "testFile": "crates/simbiguity-physics-wasm/src/status.rs"
   },
   {
     "description": "Address of the 3D bridge last error message in linear memory.",

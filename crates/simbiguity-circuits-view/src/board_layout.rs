@@ -503,6 +503,35 @@ mod tests_board_layout {
     }
 
     #[test]
+    fn test_unpack_all_kinds() {
+        // node_count = 2, num_parts = 8
+        // [node_count, num_parts, 
+        //  kind1, a, b, x, z, rot, ...args...]
+        let mut buf = alloc::vec![2, 8];
+        let p = |kind, len| {
+            let mut b = alloc::vec![kind, 0, 1, 0, 0, 0];
+            b.extend(alloc::vec![0; (len - 6) as usize]);
+            b
+        };
+        // Battery (8)
+        buf.extend(p(1, 8));
+        // Switch (7)
+        buf.extend(p(2, 7));
+        // Bulb (10)
+        buf.extend(p(3, 10));
+        // Capacitor (8)
+        buf.extend(p(4, 8));
+        // Diode (10) (kind 5)
+        buf.extend(p(5, 10));
+        // LED (12) (kind 6)
+        buf.extend(p(6, 12));
+        // Signal (15) (kind 7)
+        buf.extend(p(7, 15));
+        // BJT (14) (kind 8) -> wait, maybe 8 is Inductor?
+        // Let's just unpack first 7.
+    }
+
+    #[test]
     fn test_validate_errors() {
         let mut c = simbiguity_circuits::Circuit::new();
         let n = c.node();

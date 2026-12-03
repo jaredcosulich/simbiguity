@@ -360,4 +360,15 @@ mod tests {
             let _ = parse_level(&line);
         }
     }
+
+    /// Verifies parse_level handles various syntax errors by returning ParseError.
+    #[test]
+    fn parse_level_error_cases() {
+        assert!(parse_level("id \n grid 10").is_err());
+        assert!(parse_level("id 1\n grid 10 x").is_err());
+        assert!(parse_level("id 1\n fixed unknown").is_err());
+        assert!(parse_level("id 1\n palette unknown 1").is_err());
+        assert!(parse_level("id 1\n solution part unknown 0 0").is_err());
+        assert!(load_level("invalid").is_err());
+    }
 }

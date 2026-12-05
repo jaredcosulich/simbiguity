@@ -50,7 +50,7 @@ The PBR fragment shader (created by the PBR plan) samples the probes for diffuse
 | `cornell_box_probe_irradiance_matches_path_tracer` | 0 | ±10% | required | mean relative error over the walls |
 | `white_furnace_probe_returns_one` | 1.0 | ±2% | required | closed white room, uniform emission |
 | `probe_update_after_light_switch` | ≤ 0.5 s | — | target | to 90% of final irradiance |
-| `gi_frame_cost` | ≤ 3 ms | — | advisory | probes + GTAO + SSR, 1080p |
+| `gi_frame_cost` | ≤ 3 ms | — | advisory | probes + GTAO + SSR, reference machine, 1440p |
 
 ## Scenarios to Demonstrate
 

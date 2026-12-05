@@ -15,7 +15,7 @@ It builds on the bloom added in `7b732cb` ("Add bloom effect to 3D circuits"). T
 ## Key Decisions
 
 - **Move the existing passes into Rust as commands.** New commands create and bind render targets and draw a full-screen pass. The current JS-side bloom setup becomes a replay of these commands, and the 3D circuit demo keeps its look (its screenshot scenarios are the regression check).
-- **Keep RGBA16F targets**, as the existing bloom does (WebGL2 + `EXT_color_buffer_float`). If the extension is missing, fall back to RGBA8 with a fixed exposure and report it once.
+- **Keep RGBA16F targets**, as the existing bloom does (WebGL2 + `EXT_color_buffer_float`). If the extension is missing, report it clearly; quality comes first, so there is no low-precision fallback for now.
 - **Physical camera exposure.** EV100 from aperture N, shutter t and ISO S: EV100 = log₂(N²/t · 100/S); exposure = 1 / (1.2 · 2^EV100). The same numbers a photographer uses, so the "camera" in a scene can be taught.
 - **Tone mapping: AgX** (or ACES fitted, chosen by a test of hue stability on saturated lights). Implemented in Rust (`tonemap.rs`) and mirrored in GLSL, like the BRDF.
 - **Bloom of the whole HDR image, not just emissive surfaces:** a dual-filter downsample/upsample chain (5 levels), energy-preserving and threshold-free (physically, all bright light scatters a little in a lens or eye). It replaces the emissive-only ping-pong blur.
@@ -63,11 +63,11 @@ The executor's hard-coded bloom setup is removed; it only replays target and pas
 | `tonemap_is_monotonic` | 1 | — | required | 1 = strictly increasing over 0..1e4 |
 | `tonemap_black_stays_black` | 0 | ±1e-6 | required | |
 | `bloom_preserves_energy` | 1.0 | ±0.02 | target | total light before vs after the chain |
-| `hdr_frame_time_1080p` | ≤ 4 ms | — | advisory | mid-range laptop GPU |
+| `hdr_frame_time_1440p` | ≤ 4 ms | — | advisory | reference machine (Apple M2 Pro-class or RTX 3060-class) |
 
 ## Scenarios to Demonstrate
 
 - A dark room with one bulb: the bulb blooms, the corners stay dark but readable
 - The same room with a sunlit window: exposure set for the room blows the window out, exposure set for the window crushes the room (an honest camera)
-- Fallback path without float targets
+- Missing float-target support reported clearly (no degraded path for now)
 - The 3D circuit demo looks the same as after `7b732cb` (or better), now driven by Rust commands

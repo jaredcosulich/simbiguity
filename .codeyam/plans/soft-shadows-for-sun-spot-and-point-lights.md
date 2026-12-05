@@ -49,7 +49,7 @@ Add a new depth-only program, depth-only targets (2D and cube), and pipeline ste
 | `point_under_box_is_shadowed` | 1 | — | required | 1 = shadowed, sun straight overhead |
 | `point_beside_box_is_lit` | 0 | — | required | |
 | `cube_faces_cover_the_sphere` | 1 | — | required | 1 = every sampled direction hits exactly one face |
-| `shadow_pass_cost_four_lights` | ≤ 3 ms | — | advisory | 1080p |
+| `shadow_pass_cost_four_lights` | ≤ 3 ms | — | advisory | reference machine, 1440p |
 
 ## Scenarios to Demonstrate
 

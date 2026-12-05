@@ -15,7 +15,7 @@ Impressive is as much about smoothness as about pixels: no stutter, no shimmerin
 - **Fixed-step simulation, interpolated rendering.** Physics stays at a fixed rate (determinism); rendering interpolates between the last two states using the accumulator remainder (the "fix your timestep" pattern). Movement looks smooth at 60, 120 or 144 Hz.
 - **TAA with motion vectors** (Halton jitter, neighbourhood clamping), so thin balusters and picture frames do not shimmer.
 - **Frame pacing in the JS loop:** one `requestAnimationFrame` loop, no work outside it, measured with a frame-time histogram.
-- **Dynamic resolution** keeps frame time inside budget on slower machines; the quality setting never changes the simulation.
+- **Dynamic resolution as a safety net only** on the reference machine (Apple M2 Pro-class or RTX 3060-class, 1440p): it absorbs rare spikes, and never changes the simulation. No low-end tier for now; quality is the goal.
 - **Budgets are tests.** A headless benchmark renders fixed camera paths and checks p95 and p99 frame cost, as ratios to a calibration workload so they hold on any machine (matching Round 6's approach).
 
 ## Implementation
@@ -56,4 +56,4 @@ The TAA pass slots into the frame pipeline that the HDR plan creates.
 
 - A pendulum swinging on a 144 Hz display without judder
 - A staircase banister with and without TAA
-- Low-end mode holding frame rate at reduced resolution
+- A heavy moment (all lights switching, books falling) absorbed without a dropped frame

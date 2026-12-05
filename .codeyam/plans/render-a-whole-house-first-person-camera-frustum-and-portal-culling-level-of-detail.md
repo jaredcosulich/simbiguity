@@ -7,7 +7,7 @@ source: manual
 
 ## Summary
 
-A walkable house has many rooms, hundreds of objects and dozens of lights, seen from anywhere. simbiguity's renderer draws every node every frame and only has an `OrbitCamera` (`crates/simbiguity-render/src/camera.rs`). This plan adds what free movement needs: a first-person camera, frustum culling, room-and-portal visibility (only draw rooms you can see through doorways), light culling, and level-of-detail, so the house stays at 60 frames per second on an ordinary laptop.
+A walkable house has many rooms, hundreds of objects and dozens of lights, seen from anywhere. simbiguity's renderer draws every node every frame and only has an `OrbitCamera` (`crates/simbiguity-render/src/camera.rs`). This plan adds what free movement needs: a first-person camera, frustum culling, room-and-portal visibility (only draw rooms you can see through doorways), light culling, and level-of-detail, so the house stays at 60 frames per second at full quality.
 
 ## Key Decisions
 
@@ -46,7 +46,7 @@ A walkable house has many rooms, hundreds of objects and dozens of lights, seen 
 | `room_behind_closed_door_is_not_drawn` | 0 | — | required | |
 | `room_seen_through_doorway_is_drawn` | 1 | — | required | |
 | `portal_culling_matches_brute_force_visibility` | 0 | — | required | missed visible nodes over 1,000 seeded views |
-| `ten_room_house_frame_time` | ≤ 10 ms | — | advisory | 1080p, mid-range laptop |
+| `ten_room_house_frame_time` | ≤ 10 ms | — | advisory | reference machine, 1440p |
 
 ## Scenarios to Demonstrate
 

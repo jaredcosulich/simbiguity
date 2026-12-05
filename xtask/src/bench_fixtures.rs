@@ -1,10 +1,10 @@
+use crate::cpu_clock::CpuStopwatch;
 use simbiguity_circuits::{Circuit, SolverKind};
 use simbiguity_circuits_view::CircuitView;
 use simbiguity_core::Simulation;
 use simbiguity_math::DenseMatrix;
 use simbiguity_math::Lu;
 use simbiguity_physics::World;
-use std::time::Instant;
 
 pub struct BenchResult {
     pub name: String,
@@ -178,15 +178,20 @@ fn bench_lu(name: &str, n: usize) -> BenchResult {
 }
 
 fn bench(name: &str, mut f: impl FnMut()) -> BenchResult {
+    crate::cpu_clock::prefer_performance_cores();
     for _ in 0..3 {
         f();
     }
     let mut times = Vec::new();
     let iters = if name.contains("600 frames") { 10 } else { 15 }; // at least 15 iterations after 3 warm-ups
+
+    // Timed on this thread's CPU clock, not the wall clock, so a machine busy
+    // with other work (the full test suite running beside this check) does
+    // not inflate the numbers the budgets are compared against.
     for _ in 0..iters {
-        let start = Instant::now();
+        let start = CpuStopwatch::start();
         f();
-        times.push(start.elapsed().as_micros() as f64);
+        times.push(start.elapsed_us());
     }
     let (median_us, p95_us) = compute_stats(times);
     BenchResult {

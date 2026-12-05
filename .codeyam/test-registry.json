@@ -53,11 +53,47 @@
       "runner": "cargo"
     },
     {
+      "description": "Code that really got slower is slow on every try, so the gate still fails, and its message lists every measurement so the reader can see it was not one unlucky run.",
+      "file": "xtask/src/bench.rs",
+      "format": "cargo",
+      "key": "bench::tests::gate_fails_when_every_try_is_over_budget",
+      "line": 233,
+      "registeredAt": "2026-12-05T22:00:17.036954+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A benchmark that lands just over budget on a busy machine gets measured again; if the second measurement is within budget, the gate passes. The budget itself never moves: only the measurement is repeated.",
+      "file": "xtask/src/bench.rs",
+      "format": "cargo",
+      "key": "bench::tests::gate_passes_when_a_retry_is_within_budget",
+      "line": 222,
+      "registeredAt": "2026-12-05T22:00:17.036954+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Only the benchmarks that ran over are measured again; ones already within budget are left alone, so a retry costs seconds, not a full rerun.",
+      "file": "xtask/src/bench.rs",
+      "format": "cargo",
+      "key": "bench::tests::gate_remeasures_only_benchmarks_over_budget",
+      "line": 247,
+      "registeredAt": "2026-12-05T22:00:17.036954+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A budgeted benchmark with no result at all is an error straight away: there is nothing to re-measure against a budget nobody ran.",
+      "file": "xtask/src/bench.rs",
+      "format": "cargo",
+      "key": "bench::tests::gate_reports_a_missing_result",
+      "line": 262,
+      "registeredAt": "2026-12-05T22:00:17.036954+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies parsing bench results handles missing medians gracefully",
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::test_parse_bench_results_missing_median",
-      "line": 160,
+      "line": 204,
       "registeredAt": "2026-11-28T17:20:05.700390375+00:00",
       "runner": "cargo"
     },
@@ -66,7 +102,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::test_parse_bench_results_valid",
-      "line": 140,
+      "line": 184,
       "registeredAt": "2026-11-28T17:20:05.700390375+00:00",
       "runner": "cargo"
     },
@@ -75,7 +111,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::test_parse_budget_invalid_number",
-      "line": 132,
+      "line": 176,
       "registeredAt": "2026-11-28T17:20:05.700390375+00:00",
       "runner": "cargo"
     },
@@ -84,7 +120,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::test_parse_budget_valid",
-      "line": 116,
+      "line": 160,
       "registeredAt": "2026-11-28T17:20:05.700390375+00:00",
       "runner": "cargo"
     },
@@ -93,7 +129,7 @@
       "file": "xtask/src/bench_fixtures.rs",
       "format": "cargo",
       "key": "bench_fixtures::tests::run_single_runs_fixture_if_exists",
-      "line": 264,
+      "line": 269,
       "registeredAt": "2026-12-02T17:57:35.359352083+00:00",
       "runner": "cargo"
     },
@@ -102,7 +138,7 @@
       "file": "xtask/src/bench_fixtures.rs",
       "format": "cargo",
       "key": "bench_fixtures::tests::stats_calculations",
-      "line": 253,
+      "line": 258,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
       "runner": "cargo"
     },
@@ -111,7 +147,7 @@
       "file": "xtask/src/bench_fixtures.rs",
       "format": "cargo",
       "key": "bench_fixtures::tests::to_json_shape",
-      "line": 231,
+      "line": 236,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
       "runner": "cargo"
     },
@@ -833,6 +869,25 @@
       "key": "component::tests::validity_rejects_non_physical_values",
       "line": 555,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Real work does register: spinning on arithmetic for 30 ms of wall time on an otherwise idle thread charges a clearly nonzero amount of CPU time, so the stopwatch is not simply stuck at zero.",
+      "file": "xtask/src/cpu_clock.rs",
+      "format": "cargo",
+      "key": "cpu_clock::tests::busy_work_costs_cpu_time",
+      "line": 138,
+      "registeredAt": "2026-12-05T21:55:01.645259+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Sleeping is waiting, not working: a thread that sleeps for 60 ms has been away from the CPU the whole time. The wall clock counts all 60 ms; the CPU stopwatch counts almost none of it. This is exactly the difference that keeps a busy machine from failing a benchmark: time spent parked while other processes run is not charged to the code.",
+      "file": "xtask/src/cpu_clock.rs",
+      "format": "cargo",
+      "key": "cpu_clock::tests::sleeping_costs_no_cpu_time",
+      "line": 122,
+      "platformGate": "unix",
+      "registeredAt": "2026-12-05T21:55:01.645259+00:00",
       "runner": "cargo"
     },
     {

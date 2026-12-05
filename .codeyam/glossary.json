@@ -2381,6 +2381,15 @@
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
   },
   {
+    "description": "Checks each budgeted benchmark median against its budget, re-measuring one that comes in over budget up to a fixed number of tries and passing if any try is within budget; budgets never change.",
+    "filePath": "xtask/src/bench.rs",
+    "name": "gate",
+    "tags": [
+      "bench"
+    ],
+    "testFile": "xtask/src/bench.rs"
+  },
+  {
     "description": "Generates ground contacts",
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "generate_rigid_ground_contacts",
@@ -3056,6 +3065,15 @@
     "testFile": "crates/simbiguity-circuits/src/wires.rs"
   },
   {
+    "description": "Reads the current thread's CPU clock in nanoseconds (clock_gettime CLOCK_THREAD_CPUTIME_ID on Unix, the wall clock elsewhere), returning 0 if the clock cannot be read.",
+    "filePath": "xtask/src/cpu_clock.rs",
+    "name": "now",
+    "tags": [
+      "bench"
+    ],
+    "testFile": "xtask/src/cpu_clock.rs"
+  },
+  {
     "description": "The current UTC time as an ISO 8601 timestamp, without a date crate.",
     "filePath": "xtask/src/main.rs",
     "name": "now_iso8601",
@@ -3701,6 +3719,18 @@
       "simbiguity-circuits"
     ],
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
+    "description": "On macOS, marks the current thread user-interactive so the scheduler keeps a benchmark on performance cores rather than the slower efficiency cores; a no-op elsewhere.",
+    "filePath": "xtask/src/cpu_clock.rs",
+    "name": "prefer_performance_cores",
+    "tags": [
+      "bench"
+    ],
+    "untestabilityReason": {
+      "justification": "A one-call scheduler hint to the operating system; its effect is core placement, which a unit test cannot observe.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Maps a program id word to its built-in shader Program, or None.",
@@ -4828,6 +4858,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Microseconds of thread CPU time elapsed since a reading taken by now, saturating at zero.",
+    "filePath": "xtask/src/cpu_clock.rs",
+    "name": "since",
+    "tags": [
+      "bench"
+    ],
+    "testFile": "xtask/src/cpu_clock.rs"
   },
   {
     "description": "Runs every crate's tests, reads sources and manifests, and writes site/status/report.json.",

@@ -14,6 +14,7 @@ mod bench;
 mod bench_fixtures;
 mod capabilities;
 mod check_budgets_tests;
+mod cpu_clock;
 mod libtest_output;
 mod pkg_budget_tests;
 mod repo_hygiene_tests;

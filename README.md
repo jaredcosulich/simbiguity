@@ -99,16 +99,16 @@ codeyam-editor start
 ```
 <!-- codeyam:run-and-edit:end -->
 
-<!-- codeyam:scenario-gallery:start d=1950940fb6b1 -->
+<!-- codeyam:scenario-gallery:start d=5a7179eb8c64 -->
 ## Scenario gallery
 
 States captured as runnable scenarios with codeyam-editor:
 
-### Ball pit settled
+### Analogies - Heavily Damped
 
-<img src=".codeyam/scenarios/screenshots/ball-pit-settled--desktop.png" alt="Ball pit settled" width="280">
+<img src=".codeyam/scenarios/screenshots/analogies-heavily-damped--desktop.png" alt="Analogies - Heavily Damped" width="280">
 
-Ball pit settled.
+Analogies demo heavily damped (c = 5).
 
 ### Circuit 3D Parallel - Working
 
@@ -116,17 +116,23 @@ Ball pit settled.
 
 Parallel branches with current visibly splitting.
 
-### Circuit 3D - Bulb Blown
+### Ball pit settled
 
-<img src=".codeyam/scenarios/screenshots/circuit-3d-bulb-blown--desktop.png" alt="Circuit 3D - Bulb Blown" width="280">
+<img src=".codeyam/scenarios/screenshots/ball-pit-settled--desktop.png" alt="Ball pit settled" width="280">
 
-Far too much voltage burns the filament through: the glass goes smoky, the broken filament shows, the charges stop, and the panel offers to replace the bulb.
+Ball pit settled.
 
 ### Physics Engine Demo
 
 <img src=".codeyam/scenarios/screenshots/physics-engine-demo.png" alt="Physics Engine Demo" width="280">
 
 Demonstrates physics features
+
+### Circuit 3D - Bulb Blown
+
+<img src=".codeyam/scenarios/screenshots/circuit-3d-bulb-blown--desktop.png" alt="Circuit 3D - Bulb Blown" width="280">
+
+Far too much voltage burns the filament through: the glass goes smoky, the broken filament shows, the charges stop, and the panel offers to replace the bulb.
 
 ### Circuit Lab Demo
 
@@ -145,10 +151,4 @@ Cloth.
 <img src=".codeyam/scenarios/screenshots/corrupted-share-link--desktop.png" alt="Corrupted share link" width="280">
 
 Corrupted share link.
-
-### Cradle mid-swing
-
-<img src=".codeyam/scenarios/screenshots/cradle-mid-swing--desktop.png" alt="Cradle mid-swing" width="280">
-
-Cradle mid-swing.
 <!-- codeyam:scenario-gallery:end -->

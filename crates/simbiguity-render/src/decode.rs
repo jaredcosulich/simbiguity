@@ -150,6 +150,10 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 write: p[1] != 0,
             }
         }
+        12 => {
+            need(0)?;
+            Command::Bloom
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }

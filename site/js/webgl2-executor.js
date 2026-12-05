@@ -29,7 +29,7 @@ const PROGRAMS = Object.freeze([
 ]);
 
 /** Payload sizes in words for fixed-size opcodes (9 is variable). */
-const FIXED = Object.freeze({ 1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2 });
+const FIXED = Object.freeze({ 1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 12: 0 });
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -74,6 +74,7 @@ export function decodeCommands(words) {
       case 9: out.push({ op: "instanced", count: words[p], offsets: f32.slice(p + 1, p + len) }); break;
       case 10: out.push({ op: "blend", mode: words[p] }); break;
       case 11: out.push({ op: "depth", test: words[p] !== 0, write: words[p + 1] !== 0 }); break;
+      case 12: out.push({ op: "bloom" }); break;
     }
     i = p + len;
   }
@@ -118,6 +119,16 @@ export class WebGL2Executor {
 
     this.pingpongFbos = [gl.createFramebuffer(), gl.createFramebuffer()];
     this.pingpongTexs = [gl.createTexture(), gl.createTexture()];
+
+    // The post-pass uniforms never move, so look them up once here.
+    const blur = this.programs[4].prog;
+    const composite = this.programs[5].prog;
+    this.post = {
+      image: gl.getUniformLocation(blur, "u_image"),
+      dir: gl.getUniformLocation(blur, "u_dir"),
+      main: gl.getUniformLocation(composite, "u_main"),
+      bloom: gl.getUniformLocation(composite, "u_bloom"),
+    };
   }
 
   #resize(width, height) {
@@ -203,33 +214,38 @@ export class WebGL2Executor {
     this.meshes.set(id, { vao });
   }
 
-  /** Replays one frame. */
+  /**
+   * Replays one frame. Rust decides whether the frame blooms (the `bloom`
+   * flag); without it the frame is drawn straight to the screen.
+   */
   execute(words) {
     const gl = this.gl;
-    
-    // First pass: find viewport command to resize if needed
-    for (const c of decodeCommands(words)) {
-      if (c.op === "viewport") {
-        this.#resize(c.width, c.height);
-        break;
-      }
-    }
+    const cmds = decodeCommands(words);
+    const bloom = cmds.some((c) => c.op === "bloom");
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.mrtFbo);
+    if (bloom) {
+      const vp = cmds.find((c) => c.op === "viewport");
+      if (vp) this.#resize(vp.width, vp.height);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.mrtFbo);
+    } else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
     // A clear skips the depth buffer while depth writes are off, and the
     // post-pass below leaves them off, so turn them back on before clearing.
     gl.depthMask(true);
-    gl.clearColor(0.0, 0.0, 0.0, 1.0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (bloom) {
+      gl.clearColor(0.0, 0.0, 0.0, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    }
 
-    for (const c of decodeCommands(words)) {
+    for (const c of cmds) {
       switch (c.op) {
         case "clear":
           gl.depthMask(true);
           gl.clearColor(...c.rgba);
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
           // The background is not light: keep it out of the bloom target.
-          gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
+          if (bloom) gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
           break;
         case "viewport": gl.viewport(0, 0, c.width, c.height); break;
         case "program":
@@ -272,6 +288,7 @@ export class WebGL2Executor {
       }
     }
     gl.bindVertexArray(null);
+    if (!bloom) return;
 
     // Disable depth testing and blending for post-processing passes
     gl.disable(gl.DEPTH_TEST);
@@ -281,15 +298,12 @@ export class WebGL2Executor {
     // Blur passes
     let horizontal = true, first_iteration = true;
     const amount = 6;
-    const blurProg = this.programs[4].prog;
-    gl.useProgram(blurProg);
-    const imageLoc = gl.getUniformLocation(blurProg, "u_image");
-    const dirLoc = gl.getUniformLocation(blurProg, "u_dir");
-    gl.uniform1i(imageLoc, 0);
+    gl.useProgram(this.programs[4].prog);
+    gl.uniform1i(this.post.image, 0);
 
     for (let i = 0; i < amount; i++) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.pingpongFbos[horizontal ? 1 : 0]);
-      gl.uniform2f(dirLoc, horizontal ? 1.0 : 0.0, horizontal ? 0.0 : 1.0);
+      gl.uniform2f(this.post.dir, horizontal ? 1.0 : 0.0, horizontal ? 0.0 : 1.0);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, first_iteration ? this.emissiveTex : this.pingpongTexs[horizontal ? 0 : 1]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -299,17 +313,16 @@ export class WebGL2Executor {
 
     // Composite pass
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    const compositeProg = this.programs[5].prog;
-    gl.useProgram(compositeProg);
-    
+    gl.useProgram(this.programs[5].prog);
+
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.mainTex);
-    gl.uniform1i(gl.getUniformLocation(compositeProg, "u_main"), 0);
-    
+    gl.uniform1i(this.post.main, 0);
+
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.pingpongTexs[horizontal ? 0 : 1]);
-    gl.uniform1i(gl.getUniformLocation(compositeProg, "u_bloom"), 1);
-    
+    gl.uniform1i(this.post.bloom, 1);
+
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

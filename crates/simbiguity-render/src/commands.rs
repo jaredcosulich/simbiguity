@@ -25,6 +25,7 @@
 //! | 9  | `DrawInstanced`  | index count (`u32`), then 3 × `f32` per instance offset |
 //! | 10 | `SetBlend`       | mode (`u32`, see [`Blend`])               |
 //! | 11 | `SetDepth`       | test (`0`/`1`), write (`0`/`1`)           |
+//! | 12 | `Bloom`          | none: this frame's glow spreads into its surroundings |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -131,6 +132,13 @@ pub enum Command {
         /// Depth writes on.
         write: bool,
     },
+    /// Render this whole frame with bloom: the light of glowing surfaces is
+    /// blurred and added back on top, the way a bright bulb seems to spill
+    /// light into the air around it. A frame-level flag, not a draw step: the
+    /// backend reads it before drawing, wherever it appears in the frame. A
+    /// frame without it draws straight to the screen, which is cheaper and
+    /// looks the same when nothing glows.
+    Bloom,
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -218,6 +226,7 @@ impl CommandBuffer {
                 w.extend([u32::from(*test), u32::from(*write)]);
                 11
             }
+            Command::Bloom => 12,
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -256,6 +265,19 @@ mod tests {
             write: false,
         });
         assert_eq!(&b.words()[2..], &[2 | (2 << 8), 3, 4, 11 | (2 << 8), 1, 0]);
+    }
+
+    /// Bloom is a bare flag with no payload: its header is opcode 12 with a
+    /// payload length of zero, and it decodes back to itself.
+    #[test]
+    fn bloom_is_a_payload_free_flag() {
+        let mut b = CommandBuffer::new();
+        b.push(&Command::Bloom);
+        assert_eq!(&b.words()[2..], &[12]);
+        assert_eq!(
+            CommandBuffer::decode(b.words()),
+            Ok(alloc::vec![Command::Bloom])
+        );
     }
 
     /// f32 payloads are stored as their bit patterns.

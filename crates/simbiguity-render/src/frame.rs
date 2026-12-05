@@ -97,6 +97,8 @@ pub fn encode_frame(
 
     let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
     if !buf.glows.is_empty() || has_particles {
+        // Only glowing things bloom, so only a frame that has some pays for it.
+        enc.out.push(&Command::Bloom);
         enc.out.push(&Command::SetDepth {
             test: true,
             write: false,
@@ -370,6 +372,34 @@ mod tests {
         );
         assert!(cs.contains(&Command::SetProgram(Program::Instanced)));
         assert!(cs.contains(&Command::SetUniformF32(Uniform::Scale, 0.1)));
+    }
+
+    /// Bloom spreads the light of glowing things into their surroundings, and
+    /// it costs several full-screen passes per frame. A frame with nothing
+    /// glowing would blur an all-black emissive buffer — paying for an effect
+    /// that cannot change a pixel — so the frame only asks for bloom when a lit
+    /// halo or a particle is actually drawn, and then asks exactly once.
+    #[test]
+    fn bloom_is_requested_only_when_something_glows() {
+        let blooms = |s: &Scene| encode(s).iter().filter(|c| **c == Command::Bloom).count();
+
+        let mut plain = Scene::new();
+        let m = plain.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        plain.add_node(m, Mat4::IDENTITY, Material::lit([1.0; 3]));
+        plain.add_node(m, Mat4::IDENTITY, Material::glow([1.0; 3], 0.0));
+        assert_eq!(blooms(&plain), 0, "an unlit halo gives off no light");
+
+        assert_eq!(blooms(&scene()), 1, "one lit halo asks for bloom once");
+
+        let mut sparks = Scene::new();
+        let m = sparks.add_mesh(Mesh::sphere(1.0, 4, 6));
+        sparks.instances.push(Instances {
+            mesh: m,
+            material: Material::unlit([1.0; 3]),
+            scale: 0.1,
+            offsets: vec![Vec3::X],
+        });
+        assert_eq!(blooms(&sparks), 1, "particles glow, so they bloom");
     }
 
     /// A zero-size viewport is drawn as one pixel rather than dividing by zero.

@@ -2,7 +2,9 @@ import { boot } from "../../js/boot.js";
 import { loadCircuit3D } from "../../js/simbiguity-render.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { bindCanvasInput } from "../circuit-3d/canvas-input.js";
+import { canvasSize } from "../circuit-3d/pointer.js";
 import { formatReadouts } from "../circuit-3d/readouts.js";
+import { stateFromHash } from "../circuit-3d/state.js";
 
 async function main() {
   const canvas = document.createElement("canvas");
@@ -75,27 +77,50 @@ async function main() {
   view.setCamera(25, 38, 15);
   for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
 
+  // `#t=<secs>` freezes the animation at exactly that moment, as on the
+  // single-circuit demo, so a screenshot shows the same frame every time.
+  const { fixedTime } = stateFromHash(location.hash);
+  const frozen = fixedTime !== null;
+  if (frozen) view.seek(fixedTime);
+
   function draw() {
-    canvas.width = canvas.clientWidth * window.devicePixelRatio;
-    canvas.height = canvas.clientHeight * window.devicePixelRatio;
-    exec.execute(view.frame(canvas.width, canvas.height));
+    // Resizing a canvas reallocates its drawing buffer, so only do it when
+    // the size actually changed, not on every frame.
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    exec.execute(view.frame(w, h));
   }
 
+  /** After any input: a frozen page re-runs to the same moment. */
+  const changed = () => {
+    if (frozen) view.seek(fixedTime);
+    draw();
+  };
+
   bindCanvasInput(canvas, view, {
-    onInput: draw,
+    onInput: changed,
     onOrbit: draw,
     onCamera: draw,
-    onKeyToggle: () => { view.toggle(); draw(); }
+    onKeyToggle: () => { view.toggle(); changed(); }
   });
 
-  let last = performance.now();
-  const loop = (now) => {
-    view.advance(Math.min(0.25, (now - last) / 1000));
-    last = now;
+  if (frozen) {
+    new ResizeObserver(draw).observe(canvas);
     draw();
+  } else {
+    let last = performance.now();
+    const loop = (now) => {
+      view.advance(Math.min(0.25, (now - last) / 1000));
+      last = now;
+      draw();
+      requestAnimationFrame(loop);
+    };
     requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
+  }
+  document.body.dataset.ready = "true";
 }
 
 boot(main);

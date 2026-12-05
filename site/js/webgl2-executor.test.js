@@ -178,6 +178,7 @@ describe("WebGL2Executor", () => {
         [head(2, 2), 640, 400],
         [head(1, 4), f(0), f(0), f(0), f(1)],
         [head(11, 2), 1, 1],
+        [head(12, 0)],
       );
       exec.execute(frame);
       exec.execute(frame);
@@ -206,10 +207,94 @@ describe("WebGL2Executor", () => {
       }, { get: (t, k) => (k in t ? t[k] : noop) });
 
       const exec = await WebGL2Executor.create(gl);
-      exec.execute(words([head(2, 2), 640, 400], [head(1, 4), f(0.1), f(0.1), f(0.12), f(1)]));
+      exec.execute(words([head(2, 2), 640, 400], [head(1, 4), f(0.1), f(0.1), f(0.12), f(1)], [head(12, 0)]));
       const lastClear = calls.lastIndexOf("clear");
       assert.ok(lastClear >= 0, "the frame's clear ran");
       assert.equal(calls[lastClear + 1], "clearBufferfv 6144 1 0,0,0,0");
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  /** A fake GL that records framebuffer binds, full-screen draws and uniform lookups. */
+  const recordingGl = () => {
+    const log = { binds: [], fullscreen: 0, lookups: 0, clearBuffers: 0 };
+    const noop = () => {};
+    let fbo = 0;
+    const gl = new Proxy({
+      createFramebuffer: () => ({ fbo: ++fbo }),
+      bindFramebuffer: (_target, fb) => log.binds.push(fb),
+      drawArrays: () => { log.fullscreen += 1; },
+      clearBufferfv: () => { log.clearBuffers += 1; },
+      getUniformLocation: () => { log.lookups += 1; return {}; },
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    return { gl, log };
+  };
+
+  const plainFrame = () => words([head(2, 2), 640, 400], [head(1, 4), f(0), f(0), f(0), f(1)]);
+
+  // Opcode 12 is the Bloom flag Rust writes when something in the frame glows.
+  it("decodes the bloom flag", () => {
+    assert.deepEqual(decodeCommands(words([head(12, 0)])), [{ op: "bloom" }]);
+    assert.throws(() => decodeCommands(words([head(12, 1), 0])), /bad length 1 for opcode 12/);
+  });
+
+  // A frame where nothing glows has nothing to bloom, so it is drawn straight
+  // to the screen: no off-screen framebuffer, no blur, no composite. That is
+  // what keeps a scene like the physics pendulum as fast as it was before
+  // bloom existed, and the picture is identical.
+  it("draws straight to the screen when nothing glows", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const { gl, log } = recordingGl();
+      const exec = await WebGL2Executor.create(gl);
+      log.binds.length = 0;
+      exec.execute(plainFrame());
+      assert.ok(log.binds.every((fb) => fb === null), "bound an off-screen framebuffer");
+      assert.equal(log.fullscreen, 0, "ran a full-screen post-pass");
+      assert.equal(log.clearBuffers, 0, "the screen has no bloom target to reset");
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // A frame that asks for bloom renders off-screen, blurs the emissive light
+  // in six passes and composites it back: seven full-screen draws, ending on
+  // the screen.
+  it("blooms a frame that asks for it", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const { gl, log } = recordingGl();
+      const exec = await WebGL2Executor.create(gl);
+      log.binds.length = 0;
+      exec.execute(words([head(2, 2), 640, 400], [head(1, 4), f(0), f(0), f(0), f(1)], [head(12, 0)]));
+      assert.ok(log.binds.some((fb) => fb !== null), "never rendered off-screen");
+      assert.equal(log.fullscreen, 7);
+      assert.equal(log.binds.at(-1), null, "the composite must land on the screen");
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Asking GL for a uniform's location is a round trip to the driver. The
+  // post-pass uniforms never move, so they are looked up once when the
+  // executor is built, not again on every frame.
+  it("looks up post-pass uniforms once, not every frame", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const { gl, log } = recordingGl();
+      const exec = await WebGL2Executor.create(gl);
+      const bloomFrame = words([head(2, 2), 640, 400], [head(12, 0)]);
+      exec.execute(bloomFrame);
+      const afterFirst = log.lookups;
+      exec.execute(bloomFrame);
+      exec.execute(bloomFrame);
+      assert.equal(log.lookups, afterFirst);
     } finally {
       global.fetch = originalFetch;
     }

@@ -216,14 +216,20 @@ export class WebGL2Executor {
     }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.mrtFbo);
+    // A clear skips the depth buffer while depth writes are off, and the
+    // post-pass below leaves them off, so turn them back on before clearing.
+    gl.depthMask(true);
     gl.clearColor(0.0, 0.0, 0.0, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     for (const c of decodeCommands(words)) {
       switch (c.op) {
         case "clear":
+          gl.depthMask(true);
           gl.clearColor(...c.rgba);
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          // The background is not light: keep it out of the bloom target.
+          gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
           break;
         case "viewport": gl.viewport(0, 0, c.width, c.height); break;
         case "program":

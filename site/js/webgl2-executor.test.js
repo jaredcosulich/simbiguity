@@ -125,7 +125,7 @@ describe("WebGL2Executor", () => {
         disableVertexAttribArray: () => {}, vertexAttribDivisor: () => {},
         drawElementsInstanced: () => {}, drawElements: () => {},
         clearColor: (r, g, b, a) => { clearArgs = [r, g, b, a]; },
-        clear: () => { clearCalled = true; }, viewport: () => {},
+        clear: () => { clearCalled = true; }, clearBufferfv: () => {}, viewport: () => {},
         useProgram: () => {}, uniformMatrix4fv: () => {},
         uniform4fv: () => {}, uniform1f: () => {}, uniform1i: () => {}, uniform2f: () => {},
         disable: () => {}, blendFunc: () => {}, depthMask: () => {},
@@ -149,6 +149,67 @@ describe("WebGL2Executor", () => {
       assert.ok(Math.abs(clearArgs[1] - 0.2) < 0.0001);
       assert.ok(Math.abs(clearArgs[2] - 0.3) < 0.0001);
       assert.equal(clearArgs[3], 1.0);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // WebGL only clears the depth buffer while depth writes are on. The bloom
+  // post-pass turns them off at the end of every frame, so a clear on the
+  // NEXT frame must turn them back on first — otherwise the old frame's depth
+  // survives and every new fragment fails the depth test (a blank canvas).
+  it("clears depth on every frame, even after the post-pass", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      let mask = true;
+      const clearsWithMaskOff = [];
+      const noop = () => {};
+      const gl = new Proxy({
+        COLOR_BUFFER_BIT: 1, DEPTH_BUFFER_BIT: 2,
+        depthMask: (on) => { mask = on; },
+        clear: (bits) => { if (bits & 2 && !mask) clearsWithMaskOff.push(bits); },
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        getUniformLocation: () => ({}), createShader: () => ({}), createProgram: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+
+      const exec = await WebGL2Executor.create(gl);
+      const frame = words(
+        [head(2, 2), 640, 400],
+        [head(1, 4), f(0), f(0), f(0), f(1)],
+        [head(11, 2), 1, 1],
+      );
+      exec.execute(frame);
+      exec.execute(frame);
+      assert.deepEqual(clearsWithMaskOff, [], "a depth clear ran while depth writes were off");
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Bloom adds the blurred emissive target on top of the scene. A frame's
+  // clear colour is background, not light, so after a clear the emissive
+  // target (draw buffer 1) must be reset to black — otherwise the background
+  // glows and the whole scene is washed out roughly twice as bright.
+  it("keeps the background out of the bloom target", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const calls = [];
+      const noop = () => {};
+      const gl = new Proxy({
+        COLOR: 6144,
+        clear: () => calls.push("clear"),
+        clearBufferfv: (buffer, index, value) => calls.push(`clearBufferfv ${buffer} ${index} ${Array.from(value)}`),
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        getUniformLocation: () => ({}), createShader: () => ({}), createProgram: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+
+      const exec = await WebGL2Executor.create(gl);
+      exec.execute(words([head(2, 2), 640, 400], [head(1, 4), f(0.1), f(0.1), f(0.12), f(1)]));
+      const lastClear = calls.lastIndexOf("clear");
+      assert.ok(lastClear >= 0, "the frame's clear ran");
+      assert.equal(calls[lastClear + 1], "clearBufferfv 6144 1 0,0,0,0");
     } finally {
       global.fetch = originalFetch;
     }

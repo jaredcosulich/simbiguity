@@ -35,7 +35,7 @@ test("demo.js history.replaceState hash write", async () => {
                         enableVertexAttribArray: () => {}, vertexAttribPointer: () => {},
                         disableVertexAttribArray: () => {}, vertexAttribDivisor: () => {},
                         drawElementsInstanced: () => {}, drawElements: () => {},
-                        clearColor: () => {}, clear: () => {}, viewport: () => {},
+                        clearColor: () => {}, clear: () => {}, clearBufferfv: () => {}, viewport: () => {},
                         useProgram: () => {}, uniformMatrix4fv: () => {},
                         uniform4fv: () => {}, uniform1f: () => {}, uniform1i: () => {}, uniform2f: () => {},
                         disable: () => {}, blendFunc: () => {}, depthMask: () => {},

@@ -43,7 +43,7 @@ Add `Program::Pbr`, a `Uniform` slot for the light array and light count, and a 
 **New file**: `site/js/shaders/pbr.frag`
 **File**: `site/js/webgl2-executor.js`
 
-The PBR fragment shader, a port of `brdf.rs`, and executor support for the new program and the uniform array.
+The PBR fragment shader, a port of `brdf.rs`, and executor support for the new program and the uniform array. Like `site/js/shaders/lit.frag` since the bloom work (`7b732cb`), it writes two outputs: lit colour and emissive colour for the bloom buffer.
 
 ### 5. A bulb that lights the room
 

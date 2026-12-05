@@ -394,7 +394,10 @@ def _observe_question_answer(project_dir, event_data, in_cycle=True):
     Returns the injected `(source, age_ms)`, or None for a user's answer —
     the caller tells the agent when it is not None."""
     injected = _injected_answer_source(project_dir)
-    _log_question_copy(project_dir, event_data, in_cycle=in_cycle, injected=injected)
+    remote = _consume_remote_answer(project_dir)
+    _log_question_copy(
+        project_dir, event_data, in_cycle=in_cycle, injected=injected, remote=remote
+    )
     if not injected:
         _record_audience_answer(project_dir, event_data)
         _record_quality_setting_approval(project_dir, event_data)
@@ -640,7 +643,51 @@ def _chosen_answer(event_data, question_text):
     return answer if isinstance(answer, str) else None
 
 
-def _log_question_copy(project_dir, event_data, in_cycle=True, injected=None):
+# `POST /api/agent-answer` writes this just before it types a remote answer,
+# so the answer it causes is logged as `remote` and attributed to the caller
+# rather than to the user at the keyboard. Machine-local, beside the
+# awaiting-user marker.
+_REMOTE_ANSWER_MARKER = os.path.join(".codeyam", "run", "remote-answer.json")
+# A marker older than this did not cause the answer being logged now: the
+# endpoint types within seconds of writing it.
+REMOTE_ANSWER_FRESH_S = 120
+
+
+def _consume_remote_answer(project_dir, clock=time.time):
+    """`answeredBy` (possibly "") when a fresh remote-answer marker explains
+    the answer just returned, else None. The marker is removed either way, so
+    one remote answer never attributes a later one. Never raises."""
+    path = os.path.join(project_dir, _REMOTE_ANSWER_MARKER)
+    try:
+        with open(path) as f:
+            marker = json.load(f)
+    except (OSError, ValueError):
+        return None
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+    if not isinstance(marker, dict):
+        return None
+    at_ms = marker.get("atMs")
+    if not isinstance(at_ms, (int, float)) or clock() * 1000 - at_ms > REMOTE_ANSWER_FRESH_S * 1000:
+        return None
+    answered_by = marker.get("answeredBy")
+    return answered_by if isinstance(answered_by, str) else ""
+
+
+def _answer_source(injected, remote):
+    """The `answerSource` a logged answer carries: `injected` beats `remote`
+    (an editor-typed Enter is not anyone's choice), and `remote` beats
+    `user`."""
+    if injected:
+        return "injected"
+    if remote is not None:
+        return "remote"
+    return "user"
+
+
+def _log_question_copy(project_dir, event_data, in_cycle=True, injected=None, remote=None):
     """Append one line per question asked, to .codeyam/logs/question-copy.jsonl.
 
     `in_cycle=False` is a question asked outside an editor session. It is
@@ -714,8 +761,11 @@ def _log_question_copy(project_dir, event_data, in_cycle=True, injected=None):
                             # `injected` when an editor-typed Enter most
                             # likely chose the answer (see
                             # `_injected_answer_source`), else `user`.
-                            "answerSource": "injected" if injected else "user",
+                            # `remote` when `POST /api/agent-answer` typed it
+                            # (see `_consume_remote_answer`).
+                            "answerSource": _answer_source(injected, remote),
                             "injectedBy": injected[0] if injected else None,
+                            "answeredBy": remote,
                             "answer": _chosen_answer(event_data, text),
                         }
                     )

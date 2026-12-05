@@ -551,7 +551,7 @@ def allow(reason):
     if _EXPLAIN_MODE:
         _emit_verdict("ALLOWED", "", "", reason)
     elif _AWAITING_USER_PROJECT_DIR:
-        record_awaiting_user(_AWAITING_USER_PROJECT_DIR)
+        record_awaiting_user(_AWAITING_USER_PROJECT_DIR, _AWAITING_USER_QUESTIONS)
     _deliver_context_on_allow()
     sys.exit(0)
 
@@ -561,9 +561,61 @@ def allow(reason):
 # the session is about to park on its user. A refusal never reaches `allow`, so
 # a question the preview gate turns away does not stamp the marker.
 _AWAITING_USER_PROJECT_DIR = ""
+# The `questions` payload of that same `AskUserQuestion`, recorded into the
+# marker so a remote orchestrator can read what is being asked, not only that
+# something is.
+_AWAITING_USER_QUESTIONS = []
 
 
-def record_awaiting_user(project_dir):
+def awaiting_user_question_content(questions):
+    """The marker's copy of `questions`: only the fields a remote answerer
+    needs (`question`, `header`, `options[{label, description}]`,
+    `multiSelect`), each coerced to its type so a malformed payload records
+    empty strings rather than failing the marker write."""
+    content = []
+    for question in questions if isinstance(questions, list) else []:
+        if not isinstance(question, dict):
+            continue
+        options = []
+        for option in question.get("options") or []:
+            option = option if isinstance(option, dict) else {}
+            options.append(
+                {
+                    "label": str(option.get("label") or ""),
+                    "description": str(option.get("description") or ""),
+                }
+            )
+        content.append(
+            {
+                "question": str(question.get("question") or ""),
+                "header": str(question.get("header") or ""),
+                "options": options,
+                "multiSelect": bool(question.get("multiSelect")),
+            }
+        )
+    return content
+
+
+def awaiting_user_question_id(content, asked_at):
+    """A stable id for one asking of `content`: the same payload asked twice
+    gets two ids (the stamp differs), so an answer aimed at the first can
+    never land on the second."""
+    canonical = json.dumps(content, sort_keys=True, ensure_ascii=False) + "|" + asked_at
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+
+
+def awaiting_user_marker(questions, asked_at):
+    """The awaiting-user marker body. `askedAt` is always present; the
+    question content and its id only when there is a structured payload."""
+    marker = {"askedAt": asked_at}
+    content = awaiting_user_question_content(questions)
+    if content:
+        marker["questionId"] = awaiting_user_question_id(content, asked_at)
+        marker["questions"] = content
+    return marker
+
+
+def record_awaiting_user(project_dir, questions=None):
     """Record when the session raised a question to its user.
 
     Two readers want this: this machine's commit-queue liveness beat (which
@@ -573,12 +625,14 @@ def record_awaiting_user(project_dir):
     workflow step is active, and the closing question is asked after
     feature-complete has deleted the step state — so this is written on every
     allowed question, not only inside the step gates. The step hook removes
-    the file once the answer arrives. Best-effort."""
+    the file once the answer arrives. A third reader, `GET /api/agent-question`,
+    serves the recorded question content to a remote answerer. Best-effort."""
     try:
         run_dir = os.path.join(project_dir, ".codeyam", "run")
         os.makedirs(run_dir, exist_ok=True)
+        asked_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         with open(os.path.join(run_dir, "awaiting-user.json"), "w") as f:
-            json.dump({"askedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f)
+            json.dump(awaiting_user_marker(questions or [], asked_at), f)
     except OSError:
         pass
 
@@ -5224,7 +5278,11 @@ def textual_json_rewrite_targets(command, sources, project_dir):
     whose refusal names the one verb that performs both coupled writes.
 
     When git cannot answer, existence on disk stands in for tracked-ness — the
-    fail-closed direction `tracked_source_lookup` takes."""
+    fail-closed direction `tracked_source_lookup` takes.
+
+    A scenario file `register` wrote this session is judged too
+    (`_registered_scenario_files`): it is untracked only until the commit that
+    carries it. VM-4 12b0c76c `sed -i`'d one and went unrefused."""
     consulted = "git ls-files"
     if preview_origin_hand_write_target(command):
         return [], consulted
@@ -5239,8 +5297,70 @@ def textual_json_rewrite_targets(command, sources, project_dir):
         if listed is None:
             listed = [p for p in candidates if os.path.isfile(os.path.join(project_dir, p))]
             consulted = _DISK_FALLBACK_CONSULTED
+        else:
+            registered = _registered_scenario_files(
+                [p for p in candidates if p not in listed], project_dir
+            )
+            if registered:
+                listed = sorted(listed + registered)
+                consulted = _REGISTERED_SCENARIO_CONSULTED
         found.extend((path, source.script) for path in listed)
     return found, consulted
+
+
+# Where `register` writes scenario files. An untracked, non-ignored file here
+# is one the feature's commit will carry, not scratch output.
+_SCENARIOS_DIR = ".codeyam/scenarios/"
+
+# The evidence phrase when a judged target was a not-yet-committed scenario.
+_REGISTERED_SCENARIO_CONSULTED = (
+    "git ls-files, plus untracked non-ignored files under .codeyam/scenarios/ "
+    "(register wrote them and the commit carries them)"
+)
+
+
+def _registered_scenario_files(untracked, project_dir):
+    """The members of `untracked` (repo-relative, not listed by git) that sit
+    under `.codeyam/scenarios/`, exist on disk, and are not git-ignored.
+
+    Scoped to that one directory: the general untracked exemption (for /tmp,
+    the scratchpad, fresh generator output) is unchanged everywhere else. When
+    `git check-ignore` cannot answer, none count as ignored — the fail-closed
+    direction."""
+    present = [
+        p
+        for p in untracked
+        if p.startswith(_SCENARIOS_DIR) and os.path.isfile(os.path.join(project_dir, p))
+    ]
+    if not present:
+        return []
+    ignored = _git_ignored_paths(present, project_dir)
+    return [p for p in present if p not in ignored]
+
+
+def _git_ignored_paths(paths, project_dir):
+    """The set of `paths` (repo-relative) that `git check-ignore` reports as
+    ignored in `project_dir`. Empty when none are, and empty when git cannot
+    answer (not a repo, git missing, timeout) — callers treat an unanswered
+    path as NOT ignored, the fail-closed direction for a guard."""
+    if not paths:
+        return set()
+    try:
+        # `-z` is only accepted with `--stdin`; without it git refuses and the
+        # guard would silently treat every path as not ignored.
+        result = subprocess.run(
+            ["git", "check-ignore", "--stdin", "-z"],
+            cwd=project_dir,
+            input="\0".join(paths) + "\0",
+            capture_output=True,
+            text=True,
+            timeout=_GIT_LOOKUP_TIMEOUT_SECS,
+        )
+    except Exception:
+        return set()
+    if result.returncode != 0:
+        return set()
+    return {p for p in result.stdout.split("\0") if p}
 
 
 def scripted_source_rewrite_target(command, project_dir, cwd=None):
@@ -6077,6 +6197,70 @@ def editor_config_edit_parse_error(project_dir, tool_name, tool_input):
     return rel, error, line_text
 
 
+def _without_glossary_skip(doc):
+    """`doc` with `audit.glossarySkip` removed — and an `audit` block left
+    empty by that removal dropped too, since the editor's writer drops a table
+    it empties. A non-object `doc` or `audit` is returned unchanged. Pure."""
+    if not isinstance(doc, dict):
+        return doc
+    audit = doc.get("audit")
+    if not isinstance(audit, dict) or "glossarySkip" not in audit:
+        return doc
+    rest = {k: v for k, v in audit.items() if k != "glossarySkip"}
+    out = {k: v for k, v in doc.items() if k != "audit"}
+    if rest:
+        out["audit"] = rest
+    return out
+
+
+def glossary_skip_hand_edit(project_dir, tool_name, tool_input):
+    """True when this Write/Edit/MultiEdit of `.codeyam/editor.json` changes
+    `audit.glossarySkip` and nothing else. A hand edit breaks editor.json's
+    write-record chain, so `commit-state` holds the whole file — the cycle's
+    own `glossary-skip-add` rows included — out of the feature commit as an
+    outside edit; every skip-list change has an exact CLI equivalent. Compares
+    PARSED documents, so an edit that also changes another key (many have no
+    writer command) is not judged here, and an unparseable result is left to
+    the `editor-json-would-not-parse` guard. The skip list lives only in
+    `editor.json`, never `editor.local.json`."""
+    if tool_name not in ("Write", "Edit", "MultiEdit"):
+        return False
+    if editor_config_rel(project_dir, tool_input.get("file_path")) != ".codeyam/editor.json":
+        return False
+    try:
+        with open(os.path.join(project_dir, ".codeyam", "editor.json"), encoding="utf-8") as f:
+            current = f.read()
+    except (OSError, UnicodeDecodeError):
+        return False
+    text = edited_text(current, tool_name, tool_input)
+    if text is None:
+        return False
+    try:
+        before, after = json.loads(current), json.loads(text)
+    except ValueError:
+        return False
+    return before != after and _without_glossary_skip(before) == _without_glossary_skip(after)
+
+
+def glossary_skip_hand_edit_refusal(tool_name):
+    """The `(reason, next_action)` for a skip-list-only hand edit of
+    `editor.json`. Pure."""
+    cli = cli_command()
+    reason = (
+        f"this {tool_name} changes only `audit.glossarySkip` in `.codeyam/editor.json`. "
+        f"A hand edit breaks the file's write record, so `commit-state` holds the "
+        f"WHOLE file — this cycle's own skip-adds included — out of the feature "
+        f"commit as an edit made outside the editor (the VM-3 incident)."
+    )
+    next_action = (
+        f"use the editor's writers: `{cli} editor glossary-skip-remove --missing-files` "
+        f"drops every row whose file is gone; `{cli} editor glossary-skip-remove "
+        f"--file <f> --name <n>` drops one row; `{cli} editor glossary-skip-add "
+        f"--file <f> --name <n> --reason <r>` adds one (remove then add to change a reason)."
+    )
+    return reason, next_action
+
+
 # A plan's `## Acceptance Values` table is the numbers the cycle's tests must
 # pin, and the review gate checks the tests against it. On a client's
 # unattended physics build the tests drifted to match code that was 2.5% off;
@@ -6709,7 +6893,7 @@ _INSPECTOR_BY_STORE = [
     (".codeyam/dependency-graph/", "deps-imports / deps-imported-by"),
     (".codeyam/test-registry.json", "registry-query"),
     (".codeyam/per-test-evidence.json", "evidence-query"),
-    (".codeyam/project-deliverables.json", "deliverables"),
+    (".codeyam/project-deliverables.json", "deliverables (--this-cycle / --open)"),
     (".codeyam/editor.local.json", "config-show --source"),
     (".codeyam/scenarios/coverage-plan", "scenario-coverage-plan"),
     (".codeyam/scenarios/_shared", "shared-data"),
@@ -6719,7 +6903,11 @@ _INSPECTOR_BY_STORE = [
     (".codeyam/stack.json", "project-info"),
     (".codeyam/starter", "starter-context"),
     (".codeyam/design/starter-seeded.json", "starter-context"),
-    (".codeyam/scenarios", "scenarios / scenario-explain (edit mocks: add-mock / remove-mock)"),
+    (
+        ".codeyam/scenarios",
+        "scenarios (--props-match <pointer>=<json>) / scenario-explain <slug> (--props) "
+        "(edit mocks: add-mock / remove-mock)",
+    ),
     (".codeyam/test-cache", "test-cache-query"),
     (".codeyam/journal", "journal-find"),
     (".codeyam/plans", "plans / plan-show"),
@@ -8034,7 +8222,7 @@ def without_standalone_inspections(command):
     separators, so a substituted `ls .codeyam/…` would look standalone while
     its output is in fact an argument of the parse. Unscoped is the old,
     stricter verdict, which is the safe direction to fail."""
-    if "$(" in command or "`" in command or "<(" in command:
+    if _holds_substitution(command):
         return command
     scoped = command
     for stages in _pipelines(command):
@@ -8136,17 +8324,89 @@ def store_in_access_position(command, store):
     `.codeyam/editor.json` was refused as a hand-parse of that store.
 
     Unresolvable shapes keep the old, unscoped verdict (True), the safe
-    direction to fail: a command or process substitution (whose output may be
-    the parse's argument), and a program that reads its input from
-    `sys.argv` / `process.argv` / `fileinput`. Pure."""
-    if "$(" in command or "`" in command or "<(" in command:
-        return store in command
-    if store in command and _INDIRECT_INPUT.search(command):
+    direction to fail: a program that reads its input from `sys.argv` /
+    `process.argv` / `fileinput`, and an occurrence inside a top-level segment
+    (`_top_level_segment_spans`) that holds a command or process substitution,
+    whose output may be the parse's argument. The substitution fallback is
+    scoped to ITS segment: VM-3 b480e328 parsed the sanctioned `runs/` document
+    through `f=$(ls …)` and then listed `.codeyam/journal/entries/` in a
+    separate `;` segment, and one substitution anywhere used to turn that
+    listing into an "access". A variable a substitution segment binds is still
+    caught where it is read, because that segment itself names the store.
+    Pure."""
+    if store not in command:
+        return False
+    if _INDIRECT_INPUT.search(command):
         return True
-    return any(
-        _occurrence_is_access(command, m.start(), m.end())
-        for m in re.finditer(re.escape(store), command)
-    )
+    substituted = [
+        (start, end)
+        for start, end in _top_level_segment_spans(command)
+        if _holds_substitution(command[start:end])
+    ]
+    for m in re.finditer(re.escape(store), command):
+        if any(start <= m.start() < end for start, end in substituted):
+            return True
+        if _occurrence_is_access(command, m.start(), m.end()):
+            return True
+    return False
+
+
+def _holds_substitution(text):
+    """True when `text` holds a command or process substitution (`$(…)`, a
+    backtick, `<(…)`)."""
+    return "$(" in text or "`" in text or "<(" in text
+
+
+def _top_level_segment_spans(command):
+    """`(start, end)` offsets of `command`'s top-level commands: split at `;`,
+    `&&`, `||` and newlines that sit outside quotes, parentheses and backticks.
+    Pipes stay inside their segment, so a substitution feeding a parse through
+    `|` shares the parse's segment.
+
+    Unlike `_split_commands`, a separator inside `$(…)` or `` `…` `` does not
+    split: `f=$(ls <store> | head -1)` is one segment, so the store it names
+    stays beside the substitution that hands it on. Pure."""
+    spans = []
+    start = 0
+    quote = ""
+    depth = 0
+    backtick = False
+    escaped = False
+    index = 0
+    while index < len(command):
+        ch = command[index]
+        pair = command[index : index + 2]
+        if escaped:
+            escaped = False
+        elif ch == "\\" and quote != "'":
+            escaped = True
+        elif quote == "'":
+            if ch == "'":
+                quote = ""
+        elif ch == "`":
+            backtick = not backtick
+        elif quote == '"' and ch == '"' and depth == 0 and not backtick:
+            quote = ""
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(depth - 1, 0)
+        elif depth or backtick:
+            pass
+        elif ch in "'\"":
+            quote = ch
+        elif quote:
+            pass
+        elif pair in ("&&", "||"):
+            spans.append((start, index))
+            start = index + 2
+            index += 1
+        elif ch in ";\n":
+            spans.append((start, index))
+            start = index + 1
+        index += 1
+    spans.append((start, len(command)))
+    return [(s, e) for s, e in spans if command[s:e].strip()]
 
 
 def accessed_inspector(command):
@@ -8228,7 +8488,47 @@ def scripted_state_read_target(command):
     return ("inspectable", store, inspector)
 
 
-def scripted_state_read_refusal(kind, store=None, inspector=None):
+# One named scenario file: `.codeyam/scenarios/<slug>.json`. The slug class
+# excludes `/` and `*`, so a glob over the directory never reads as a slug.
+_SCENARIO_FILE_SLUG = re.compile(r"\.codeyam/scenarios/([A-Za-z0-9_.-]+?)\.json")
+
+# A walk over every scenario file rather than a read of one.
+_SCENARIO_WALK = re.compile(r"scenarios/\*|\bglob\b|listdir|scandir|iterdir|\bos\.walk\b")
+
+
+def scenarios_read_recovery(command):
+    """The exact recovery for a refused parse of `.codeyam/scenarios`, chosen
+    by what the parse was doing, or None when its shape is not one of the two
+    observed ones.
+
+    Sessions hand-parsed scenario files for two things: a search across every
+    scenario for one holding some state (a loop over `*.json`), and a read of
+    one scenario's `props` (to inspect it or copy it into a new scenario).
+    Each has its own command; naming the generic `scenarios / scenario-explain`
+    pair left the agent to discover the flag, which is the guess the
+    hand-parse was."""
+    if _SCENARIO_WALK.search(command):
+        return (
+            f"search props across every scenario instead: "
+            f"`{cli_command()} editor scenarios --props-match <json-pointer>=<json> "
+            f"--format slugs` (e.g. `--props-match /sim/day=28`), then read a "
+            f"match's props with `{cli_command()} editor scenario-explain <slug> "
+            f"--props`."
+        )
+    if "props" in command:
+        found = _SCENARIO_FILE_SLUG.search(command)
+        slug = found.group(1) if found else "<slug>"
+        return (
+            f"print the props directly: `{cli_command()} editor scenario-explain "
+            f"{slug} --props` (one pretty JSON document; add a JSON Pointer such "
+            f"as `--props /sim` for one sub-tree). To start a new scenario from "
+            f"this one, register it with `\"basedOn\": \"{slug}\"` — it inherits "
+            f"componentName, scenarioType, dimensions, clock and props."
+        )
+    return None
+
+
+def scripted_state_read_refusal(kind, store=None, inspector=None, command=""):
     """The `(reason, next_action)` pair for a refused scripted state read.
 
     Branches on the KIND, not the store, because the blocking cases fail for
@@ -8240,14 +8540,24 @@ def scripted_state_read_refusal(kind, store=None, inspector=None):
     The `inspectable` recovery names the SPECIFIC command for `store`, taken
     from `_INSPECTOR_BY_STORE`. That command is the fact the agent was
     missing; a generic "use the query commands" pointer leaves it to guess
-    which one, which is the guess the hand-parse was."""
+    which one, which is the guess the hand-parse was. For the scenarios store
+    the refused `command` narrows it further — see
+    `scenarios_read_recovery`."""
     if kind == "inspectable":
-        return (
+        reason = (
             f"this hand-parses `{store}`, an internal codeyam state store whose "
             f"schema is internal and moves — so a parse that is right today "
             f"throws (`KeyError`, `'str' object has no attribute 'get'`) or "
             f"silently reads wrong the day the shape changes, and a guessed "
-            f"path throws `FileNotFoundError` on a store that is absent.",
+            f"path throws `FileNotFoundError` on a store that is absent."
+        )
+        specific = (
+            scenarios_read_recovery(command) if store == ".codeyam/scenarios" else None
+        )
+        if specific:
+            return (reason, specific)
+        return (
+            reason,
             f"ask the store's read-only query command instead: "
             f"`{cli_command()} editor {inspector}`. It reads the store through "
             f"the editor's own schema, so it stays right when the shape moves; "
@@ -8934,7 +9244,7 @@ def main():
     """Claude Code PreToolUse hook entry point: read the current
     editor step from `.codeyam/editor-step.json` and either allow or
     block the in-flight tool call based on the active step's rules."""
-    global _EXPLAIN_MODE, _AWAITING_USER_PROJECT_DIR
+    global _EXPLAIN_MODE, _AWAITING_USER_PROJECT_DIR, _AWAITING_USER_QUESTIONS
     # Set from argv ONCE, before any rule runs, and never read from the
     # environment or the event — see `_EXPLAIN_MODE`.
     _EXPLAIN_MODE = explain_requested(sys.argv[1:])
@@ -8951,6 +9261,7 @@ def main():
     if tool_name == "AskUserQuestion":
         # Ahead of the editor-mode exits below — see `record_awaiting_user`.
         _AWAITING_USER_PROJECT_DIR = project_dir
+        _AWAITING_USER_QUESTIONS = tool_input.get("questions") or []
     call = describe_call(tool_name, tool_input)
     report_unfinished_runs(project_dir, call)
 
@@ -9056,6 +9367,20 @@ def main():
             call=call,
         )
 
+    # A hand edit whose only effect is on the glossary skip list. Every
+    # session, every harness: the broken write record hurts whoever edited.
+    if glossary_skip_hand_edit(project_dir, tool_name, tool_input):
+        reason, next_action = glossary_skip_hand_edit_refusal(tool_name)
+        block(
+            project_dir,
+            "editor-json-glossary-skip-hand-edit",
+            reason,
+            next_action,
+            detail=".codeyam/editor.json",
+            evidence="the edit's parsed result differs from the current file only under `audit.glossarySkip`",
+            call=call,
+        )
+
     # Preview-origin hand-write guard. Same scope as the guard above: a
     # half-applied origin switch breaks the preview in any session.
     if tool_name == "Bash":
@@ -9106,7 +9431,9 @@ def main():
         state_read = scripted_state_read_target(tool_input.get("command", ""))
         if state_read:
             kind, store, inspector = state_read
-            reason, next_action = scripted_state_read_refusal(kind, store, inspector)
+            reason, next_action = scripted_state_read_refusal(
+                kind, store, inspector, command=tool_input.get("command", "")
+            )
             block(
                 project_dir,
                 "scripted-state-read",

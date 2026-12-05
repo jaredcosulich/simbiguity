@@ -1,22 +1,56 @@
 {
   "entities": {
+    "xtask/src/bench.rs::TRIES": {
+      "filePath": "xtask/src/bench.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench"
+      ],
+      "imports": [],
+      "name": "TRIES"
+    },
     "xtask/src/bench.rs::check_bench": {
       "filePath": "xtask/src/bench.rs",
       "importedBy": [
         "xtask/src/main.rs::main"
       ],
       "imports": [
+        "xtask/src/bench.rs::TRIES",
+        "xtask/src/bench.rs::gate",
         "xtask/src/bench.rs::parse_bench_results",
-        "xtask/src/bench.rs::parse_budget"
+        "xtask/src/bench.rs::parse_budget",
+        "xtask/src/bench_fixtures.rs::run_single"
       ],
       "name": "check_bench",
       "namedMethods": [
-        "get",
         "into",
         "len",
+        "map",
         "map_err",
+        "read_to_string",
+        "run_single"
+      ]
+    },
+    "xtask/src/bench.rs::gate": {
+      "filePath": "xtask/src/bench.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench"
+      ],
+      "imports": [],
+      "name": "gate",
+      "namedMethods": [
+        "collect",
+        "get",
+        "is_some_and",
+        "iter",
+        "join",
+        "keys",
+        "last",
+        "len",
+        "map",
         "ok_or_else",
-        "read_to_string"
+        "push",
+        "sort",
+        "to_string"
       ]
     },
     "xtask/src/bench.rs::parse_bench_results": {
@@ -158,16 +192,18 @@
         "xtask/src/bench_fixtures.rs::BenchResult::median_us",
         "xtask/src/bench_fixtures.rs::BenchResult::name",
         "xtask/src/bench_fixtures.rs::BenchResult::p95_us",
-        "xtask/src/bench_fixtures.rs::compute_stats"
+        "xtask/src/bench_fixtures.rs::compute_stats",
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/cpu_clock.rs::prefer_performance_cores"
       ],
       "name": "bench",
       "namedMethods": [
-        "as_micros",
         "contains",
-        "elapsed",
+        "elapsed_us",
         "new",
-        "now",
+        "prefer_performance_cores",
         "push",
+        "start",
         "to_string"
       ]
     },
@@ -245,6 +281,7 @@
     "xtask/src/bench_fixtures.rs::run_single": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
+        "xtask/src/bench.rs::check_bench",
         "xtask/src/bench_fixtures.rs::run_all"
       ],
       "imports": [
@@ -556,6 +593,198 @@
         "xtask/src/capabilities.rs::__file_root__"
       ],
       "name": "__file_root__"
+    },
+    "xtask/src/cpu_clock.rs::CLOCK_THREAD_CPUTIME_ID": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::now"
+      ],
+      "imports": [],
+      "name": "CLOCK_THREAD_CPUTIME_ID"
+    },
+    "xtask/src/cpu_clock.rs::Clock": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::start",
+        "xtask/src/cpu_clock.rs::now",
+        "xtask/src/cpu_clock.rs::since"
+      ],
+      "imports": [
+        "xtask/src/cpu_clock.rs::CLOCK_THREAD_CPUTIME_ID",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::start",
+        "xtask/src/cpu_clock.rs::Timespec",
+        "xtask/src/cpu_clock.rs::Timespec::tv_nsec",
+        "xtask/src/cpu_clock.rs::Timespec::tv_sec",
+        "xtask/src/cpu_clock.rs::now",
+        "xtask/src/cpu_clock.rs::since",
+        "xtask/src/cpu_clock.rs::start"
+      ],
+      "name": "Clock"
+    },
+    "xtask/src/cpu_clock.rs::CpuStopwatch": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::start",
+        "xtask/src/cpu_clock.rs::start"
+      ],
+      "imports": [
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::elapsed_us",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::start",
+        "xtask/src/cpu_clock.rs::now",
+        "xtask/src/cpu_clock.rs::since",
+        "xtask/src/cpu_clock.rs::start"
+      ],
+      "name": "CpuStopwatch"
+    },
+    "xtask/src/cpu_clock.rs::CpuStopwatch::elapsed_us": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/cpu_clock.rs::CpuStopwatch"
+      ],
+      "imports": [
+        "xtask/src/cpu_clock.rs::CpuStopwatch::start",
+        "xtask/src/cpu_clock.rs::since",
+        "xtask/src/cpu_clock.rs::start"
+      ],
+      "inherentMethod": true,
+      "name": "CpuStopwatch::elapsed_us"
+    },
+    "xtask/src/cpu_clock.rs::CpuStopwatch::start": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::elapsed_us",
+        "xtask/src/cpu_clock.rs::now",
+        "xtask/src/cpu_clock.rs::since",
+        "xtask/src/cpu_clock.rs::start"
+      ],
+      "imports": [
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/cpu_clock.rs::now",
+        "xtask/src/cpu_clock.rs::start"
+      ],
+      "inherentMethod": true,
+      "name": "CpuStopwatch::start"
+    },
+    "xtask/src/cpu_clock.rs::QOS_CLASS_USER_INTERACTIVE": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/cpu_clock.rs::prefer_performance_cores"
+      ],
+      "imports": [],
+      "name": "QOS_CLASS_USER_INTERACTIVE"
+    },
+    "xtask/src/cpu_clock.rs::Timespec": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::now"
+      ],
+      "imports": [
+        "xtask/src/cpu_clock.rs::Timespec::tv_nsec",
+        "xtask/src/cpu_clock.rs::Timespec::tv_sec"
+      ],
+      "name": "Timespec"
+    },
+    "xtask/src/cpu_clock.rs::Timespec::tv_nsec": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::Timespec",
+        "xtask/src/cpu_clock.rs::now"
+      ],
+      "imports": [],
+      "name": "Timespec::tv_nsec"
+    },
+    "xtask/src/cpu_clock.rs::Timespec::tv_sec": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::Timespec",
+        "xtask/src/cpu_clock.rs::now"
+      ],
+      "imports": [],
+      "name": "Timespec::tv_sec"
+    },
+    "xtask/src/cpu_clock.rs::now": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::start",
+        "xtask/src/cpu_clock.rs::since",
+        "xtask/src/cpu_clock.rs::start"
+      ],
+      "imports": [
+        "xtask/src/cpu_clock.rs::CLOCK_THREAD_CPUTIME_ID",
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::start",
+        "xtask/src/cpu_clock.rs::Timespec",
+        "xtask/src/cpu_clock.rs::Timespec::tv_nsec",
+        "xtask/src/cpu_clock.rs::Timespec::tv_sec",
+        "xtask/src/cpu_clock.rs::since",
+        "xtask/src/cpu_clock.rs::start"
+      ],
+      "name": "now",
+      "namedMethods": [
+        "clock_gettime"
+      ]
+    },
+    "xtask/src/cpu_clock.rs::prefer_performance_cores": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::bench"
+      ],
+      "imports": [
+        "xtask/src/cpu_clock.rs::QOS_CLASS_USER_INTERACTIVE"
+      ],
+      "name": "prefer_performance_cores"
+    },
+    "xtask/src/cpu_clock.rs::since": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::elapsed_us",
+        "xtask/src/cpu_clock.rs::now"
+      ],
+      "imports": [
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::start",
+        "xtask/src/cpu_clock.rs::now",
+        "xtask/src/cpu_clock.rs::start"
+      ],
+      "name": "since",
+      "namedMethods": [
+        "as_micros",
+        "elapsed",
+        "now",
+        "saturating_sub",
+        "time"
+      ]
+    },
+    "xtask/src/cpu_clock.rs::start": {
+      "filePath": "xtask/src/cpu_clock.rs",
+      "importedBy": [
+        "xtask/src/cpu_clock.rs::Clock",
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::elapsed_us",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::start",
+        "xtask/src/cpu_clock.rs::now",
+        "xtask/src/cpu_clock.rs::since"
+      ],
+      "imports": [
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/cpu_clock.rs::CpuStopwatch::start",
+        "xtask/src/cpu_clock.rs::now"
+      ],
+      "name": "start"
     },
     "xtask/src/libtest_output.rs::Status": {
       "filePath": "xtask/src/libtest_output.rs",
@@ -2958,6 +3187,7 @@
       "imports": [
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs"
       ]
     },
@@ -2969,9 +3199,11 @@
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
+        "xtask/src/cpu_clock.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits-view/src/lib.rs",
@@ -2981,7 +3213,8 @@
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-circuits/src/sim.rs",
         "crates/simbiguity-circuits/src/component.rs",
-        "crates/simbiguity-core/src/simulation.rs"
+        "crates/simbiguity-core/src/simulation.rs",
+        "xtask/src/cpu_clock.rs"
       ]
     },
     "xtask/src/capabilities.rs": {
@@ -3040,6 +3273,17 @@
       ],
       "imports": []
     },
+    "xtask/src/cpu_clock.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": []
+    },
     "xtask/src/golden_hashes_gen.rs": {
       "importedBy": [],
       "imports": []
@@ -3092,6 +3336,7 @@
         "xtask/src/bench_fixtures.rs",
         "xtask/src/capabilities.rs",
         "xtask/src/check_budgets_tests.rs",
+        "xtask/src/cpu_clock.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/pkg_budget_tests.rs",
         "xtask/src/repo_hygiene_tests.rs",
@@ -3108,6 +3353,7 @@
         "xtask/src/bench_fixtures.rs",
         "xtask/src/capabilities.rs",
         "xtask/src/check_budgets_tests.rs",
+        "xtask/src/cpu_clock.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/pkg_budget_tests.rs",
         "xtask/src/repo_hygiene_tests.rs",

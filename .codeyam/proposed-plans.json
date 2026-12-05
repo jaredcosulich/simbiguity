@@ -157,7 +157,7 @@
       "ideaRank": 1,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 458,
+        "score": 318,
         "notVerified": true
       }
     },
@@ -227,7 +227,7 @@
       "ideaRank": 2,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 280,
+        "score": 195,
         "notVerified": true
       }
     },
@@ -259,7 +259,7 @@
       "status": "pending",
       "proposedAt": "2026-11-29T01:52:45.855162897+00:00",
       "kind": "tech-debt",
-      "sightings": 66
+      "sightings": 67
     },
     {
       "id": "finish-added-the-logic-for-rigid-bodies-but-not-the-view-rendering-logic-and-bridge-tests",
@@ -291,15 +291,15 @@
       "id": "test-spin-about-intermediate-axis-flips-is-written-and-passes",
       "title": "Test `spin_about_intermediate_axis_flips` is written and passes",
       "mode": "backend",
-      "body": "## Summary\n\nTest `spin_about_intermediate_axis_flips` is written and passes\n\nThis was deferred from the project's deliverables in an earlier build cycle. Investigate the current code before planning the implementation.",
-      "reason": "Deferred from this project's deliverables.",
+      "body": "## Summary\n\nTest `spin_about_intermediate_axis_flips` is written and passes\n\nWhy it was left open: Test spin_about_intermediate_axis_flips failed in the suite and could not be fully delivered without side effects.\n\nThis was left undone by an earlier build cycle. Investigate the current code before planning the implementation.",
+      "reason": "Test spin_about_intermediate_axis_flips failed in the suite and could not be fully delivered without side effects.",
       "severity": 3,
       "source": "deferred-deliverable",
       "deliverableId": "plan-test-spin-about-intermediate-axis-flips",
       "status": "pending",
       "proposedAt": "2026-12-02T21:38:54.892768860+00:00",
       "kind": "feature",
-      "sightings": 23
+      "sightings": 24
     },
     {
       "id": "finish-deferred-test-spin-about-intermediate-axis-flips-failed-in-the-suite-and-could-not-be",
@@ -318,95 +318,102 @@
       "id": "1-measure",
       "title": "1. Measure",
       "mode": "backend",
-      "body": "## Summary\n\n1. Measure\n\nThis was deferred from the project's deliverables in an earlier build cycle. Investigate the current code before planning the implementation.",
-      "reason": "Deferred from this project's deliverables.",
+      "body": "## Summary\n\n1. Measure\n\nWhy it was left open: Omitted from this iteration due to test-only scope limitations.\n\nThis was left undone by an earlier build cycle. Investigate the current code before planning the implementation.",
+      "reason": "Omitted from this iteration due to test-only scope limitations.",
       "severity": 3,
       "source": "deferred-deliverable",
       "deliverableId": "plan-1-measure",
       "status": "pending",
       "proposedAt": "2026-12-03T14:14:00.274571670+00:00",
       "kind": "feature",
-      "sightings": 18
+      "sightings": 19
     },
     {
       "id": "2-engine-crates",
       "title": "2. Engine crates",
       "mode": "backend",
-      "body": "## Summary\n\n2. Engine crates\n\nThis was deferred from the project's deliverables in an earlier build cycle. Investigate the current code before planning the implementation.",
-      "reason": "Deferred from this project's deliverables.",
+      "body": "## Summary\n\n2. Engine crates\n\nWhy it was left open: Deferred as this iteration was restricted to closing test-coverage gaps on bench_fixtures.\n\nThis was left undone by an earlier build cycle. Investigate the current code before planning the implementation.",
+      "reason": "Deferred as this iteration was restricted to closing test-coverage gaps on bench_fixtures.",
       "severity": 3,
       "source": "deferred-deliverable",
       "deliverableId": "plan-2-engine-crates-2",
       "status": "pending",
       "proposedAt": "2026-12-03T14:14:00.274571670+00:00",
       "kind": "feature",
-      "sightings": 20
+      "sightings": 22
     },
     {
       "id": "4-re-measure",
       "title": "4. Re-measure",
       "mode": "backend",
-      "body": "## Summary\n\n4. Re-measure\n\nThis was deferred from the project's deliverables in an earlier build cycle. Investigate the current code before planning the implementation.",
-      "reason": "Deferred from this project's deliverables.",
+      "body": "## Summary\n\n4. Re-measure\n\nWhy it was left open: Deferred as this iteration was restricted to closing test-coverage gaps on bench_fixtures.\n\nThis was left undone by an earlier build cycle. Investigate the current code before planning the implementation.",
+      "reason": "Deferred as this iteration was restricted to closing test-coverage gaps on bench_fixtures.",
       "severity": 3,
       "source": "deferred-deliverable",
       "deliverableId": "plan-4-re-measure-2",
       "status": "pending",
       "proposedAt": "2026-12-03T14:14:00.274571670+00:00",
       "kind": "feature",
-      "sightings": 20
+      "sightings": 22
     },
     {
       "id": "refactor:site/js/webgl2-executor.js:0",
-      "title": "refactor -- Break up WebGL2Executor in site/js/webgl2-executor.js (226 lines)",
+      "title": "refactor -- Break up WebGL2Executor in site/js/webgl2-executor.js (244 lines)",
       "mode": "backend",
-      "body": "## Summary\n\nsite/js/webgl2-executor.js has 314 production lines against a 500-line budget; it is new on this branch. 1 of its functions are over the 150-line entity budget: `WebGL2Executor` (226 lines). Feature work keeps landing in this file. Splitting it along its seams keeps each concern in its own file, so the next change touches less. CodeYam generated this plan from measurements of the files a build cycle touched.\n\n## Key Decisions\n\n- Largest entities: `WebGL2Executor` (226 lines), `decodeCommands` (33 lines), `CommandBufferError` (6 lines), `fetchText` (5 lines).\n- No shared-name groups were found; split along the largest entities instead.\n- Split only along seams that are one concern; leave the rest in place.\n- Behavior does not change: this is a move, not a rewrite.\n\n## Implementation\n\n1. Confirm the current numbers: `codeyam-editor editor size-query site/js/webgl2-executor.js` (the size and limit the gate judges, in under a second — re-run it after each move instead of an `audit --only` or a hand-written line counter). For the concern grouping, `codeyam-editor editor organization-report --path site/js/webgl2-executor.js`.\n2. Move each chosen group into its own file beside `site/js/webgl2-executor.js`, keeping existing callers working.\n3. Reconcile the glossary, test registry and evidence: `codeyam-editor editor relocate-entities --from site/js/webgl2-executor.js`.\n4. Done when `size-query site/js/webgl2-executor.js` reports it within 500 production lines, or what remains is one concern.",
-      "reason": "site/js/webgl2-executor.js has 314 production lines against a 500-line budget; it is new on this branch.",
+      "body": "## Summary\n\nsite/js/webgl2-executor.js has 333 production lines against a 500-line budget; it is new on this branch. 1 of its functions are over the 150-line entity budget: `WebGL2Executor` (244 lines). Feature work keeps landing in this file. Splitting it along its seams keeps each concern in its own file, so the next change touches less. CodeYam generated this plan from measurements of the files a build cycle touched.\n\n## Key Decisions\n\n- Largest entities: `WebGL2Executor` (244 lines), `decodeCommands` (34 lines), `CommandBufferError` (6 lines), `fetchText` (5 lines).\n- No shared-name groups were found; split along the largest entities instead.\n- Split only along seams that are one concern; leave the rest in place.\n- Behavior does not change: this is a move, not a rewrite.\n\n## Implementation\n\n1. Confirm the current numbers: `codeyam-editor editor size-query site/js/webgl2-executor.js` (the size and limit the gate judges, in under a second — re-run it after each move instead of an `audit --only` or a hand-written line counter). For the concern grouping, `codeyam-editor editor organization-report --path site/js/webgl2-executor.js`.\n2. Move each chosen group into its own file beside `site/js/webgl2-executor.js`, keeping existing callers working.\n3. Reconcile the glossary, test registry and evidence: `codeyam-editor editor relocate-entities --from site/js/webgl2-executor.js`.\n4. Done when `size-query site/js/webgl2-executor.js` reports it within 500 production lines, or what remains is one concern.",
+      "reason": "site/js/webgl2-executor.js has 333 production lines against a 500-line budget; it is new on this branch.",
       "severity": 2,
       "source": "refactor",
       "category": "debt",
       "status": "pending",
       "proposedAt": "2026-12-03T16:33:07.324754377+00:00",
       "kind": "tech-debt",
-      "sightings": 6
+      "sightings": 7
     },
     {
       "id": "1-measure-and-record",
       "title": "1. Measure and Record",
       "mode": "backend",
-      "body": "## Summary\n\n1. Measure and Record\n\nThis was deferred from the project's deliverables in an earlier build cycle. Investigate the current code before planning the implementation.",
-      "reason": "Deferred from this project's deliverables.",
+      "body": "## Summary\n\n1. Measure and Record\n\nWhy it was left open: Deferred as this iteration was restricted to closing test-coverage gaps on bench_fixtures.\n\nThis was left undone by an earlier build cycle. Investigate the current code before planning the implementation.",
+      "reason": "Deferred as this iteration was restricted to closing test-coverage gaps on bench_fixtures.",
       "severity": 3,
       "source": "deferred-deliverable",
       "deliverableId": "plan-1-measure-and-record",
       "status": "pending",
       "proposedAt": "2026-12-03T18:42:14.030722137+00:00",
       "kind": "feature",
-      "sightings": 2
+      "sightings": 3
     },
     {
       "id": "3-wasm-bridges",
       "title": "3. WASM bridges",
       "mode": "backend",
-      "body": "## Summary\n\n3. WASM bridges\n\nThis was deferred from the project's deliverables in an earlier build cycle. Investigate the current code before planning the implementation.",
-      "reason": "Deferred from this project's deliverables.",
+      "body": "## Summary\n\n3. WASM bridges\n\nWhy it was left open: Deferred as this iteration was restricted to closing test-coverage gaps on bench_fixtures.\n\nThis was left undone by an earlier build cycle. Investigate the current code before planning the implementation.",
+      "reason": "Deferred as this iteration was restricted to closing test-coverage gaps on bench_fixtures.",
       "severity": 3,
       "source": "deferred-deliverable",
       "deliverableId": "plan-3-wasm-bridges-2",
       "status": "pending",
       "proposedAt": "2026-12-03T18:42:14.030722137+00:00",
       "kind": "feature",
-      "sightings": 2
+      "sightings": 3
+    },
+    {
+      "id": "test-part-info-is-written-and-passes",
+      "title": "Test `part_info` is written and passes",
+      "mode": "backend",
+      "body": "## Summary\n\nTest `part_info` is written and passes\n\nWhy it was left open: Amended out of plan\n\nThis was left undone by an earlier build cycle. Investigate the current code before planning the implementation.",
+      "reason": "Amended out of plan",
+      "severity": 3,
+      "source": "deferred-deliverable",
+      "deliverableId": "plan-test-part-info",
+      "status": "pending",
+      "proposedAt": "2026-12-05T21:16:52.035643+00:00",
+      "kind": "feature",
+      "sightings": 1
     }
   ],
   "rounds": [
-    {
-      "at": "2026-12-01T02:33:03.472058598+00:00",
-      "feature": "Round 5: oscillator tests that match the plan's resonance table",
-      "proposedIds": [
-        "refactor:site/demos/analogies/analogies.js:0"
-      ]
-    },
     {
       "at": "2026-12-01T02:43:33.978110667+00:00",
       "feature": "Authorized bench budget increase",
@@ -836,6 +843,24 @@
         "refactor:site/js/webgl2-executor.js:0",
         "refactor:site/demos/analogies/analogies.js:0"
       ]
+    },
+    {
+      "at": "2026-12-05T21:16:52.035643+00:00",
+      "feature": "Bloom only when something glows",
+      "notes": "Bloom is now a per-frame flag from Rust (opcode 12). Glow-free frames skip the off-screen target entirely. The headless SwiftShader capture browser is the slow path: any animated 3D page should honour a #t=<secs> pin for scenarios. The cir…",
+      "proposedIds": [
+        "test-part-info-is-written-and-passes",
+        "test-spin-about-intermediate-axis-flips-is-written-and-passes",
+        "1-measure",
+        "2-engine-crates",
+        "4-re-measure",
+        "1-measure-and-record",
+        "2-engine-crates",
+        "3-wasm-bridges",
+        "4-re-measure",
+        "refactor:site/js/webgl2-executor.js:0",
+        "refactor:site/demos/analogies/analogies.js:0"
+      ]
     }
   ],
   "syntheses": [
@@ -898,6 +923,48 @@
       "refused": 2,
       "notes": "Added two new themes and merged node runner findings into the existing one.",
       "cycle": "Physics WASM Binary Size Optimization"
+    },
+    {
+      "at": "2026-12-05T21:16:52.035643+00:00",
+      "consumedIds": [
+        "obs-9bcd7203778f",
+        "obs-34f5493c6426",
+        "obs-c078ddca02a7",
+        "obs-4398c5d22a19",
+        "obs-6ba341b825d0",
+        "obs-dd3938e499d3",
+        "obs-720a447e098d",
+        "obs-fde747c5f076",
+        "obs-38aff5c58bd0",
+        "obs-439f49e899bb",
+        "obs-643c1e4f46d2",
+        "obs-940e54316db8",
+        "obs-81c1d339c900"
+      ],
+      "notes": "The 13 observations are tooling and bug notes (MNA ground handling, RLC node allocation, WASM size budgets, the gitignore rule, the node test runner), not user needs, so no cluster qualifies as an app feature."
+    },
+    {
+      "at": "2026-12-05T21:16:52.035643+00:00",
+      "lane": "codeyam-improvement",
+      "consumedIds": [
+        "fnd-b2adca1bea3c",
+        "fnd-8ade2a40426a",
+        "fnd-12b4d83d7f5e",
+        "fnd-0537b237f708",
+        "fnd-fb45bcc19776",
+        "fnd-acb6965cbee8",
+        "fnd-074bf5785159",
+        "fnd-6983da40b362",
+        "fnd-9197fca0663c",
+        "fnd-f447d9ff7186"
+      ],
+      "keptIds": [
+        "give-the-node-test-runner-its-own-test-partition-so-its-results-count",
+        "editor-older-than-committed-managed-gitignore-block"
+      ],
+      "refused": 1,
+      "notes": "All seven findings in this batch share one mechanism and fold into the existing gitignore theme.",
+      "cycle": "Bloom only when something glows"
     }
   ]
 }

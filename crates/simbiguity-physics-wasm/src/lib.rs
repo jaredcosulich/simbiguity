@@ -688,9 +688,14 @@ fn create_double_pendulum(offset: f64) -> Result<Session, PhysicsError> {
         positions_buf.push(p.position.y);
         positions_buf.push(p.position.z);
     }
+    // Aim at the pivot from far enough back that the tip's whole 4 m reach
+    // stays in the picture, however wildly the pendulum swings.
+    let mut view = PhysicsView::new();
+    view.camera.target = Vec3::new(0.0, 5.0, 0.0);
+    view.camera.distance = 14.0;
     Ok(Session {
         world: world.clone(),
-        view: PhysicsView::new(),
+        view,
         commands: simbiguity_render::CommandBuffer::new(),
         frame_buf: FrameBuf::new(),
         time: 0.0,
@@ -1213,6 +1218,31 @@ mod tests_physics_wasm_extra {
     #[test]
     fn test_phys_wasm_basic() {
         assert!(phys_new_pendulum() > 0);
+    }
+
+    /// The double pendulum hangs from a pivot at y = 5 on two 2 m rods, so
+    /// its tip can reach anywhere within 4 m of the pivot. The opening camera
+    /// must keep that whole circle inside the 640 × 400 canvas: otherwise the
+    /// pendulum leaves the picture every time it swings up, and what a
+    /// learner (or a screenshot) sees depends on the moment they look.
+    #[test]
+    fn double_pendulum_camera_frames_the_whole_reach() {
+        let s = create_double_pendulum(0.0).expect("double pendulum builds");
+        let (w, h) = (640.0, 400.0);
+        let pivot = Vec3::new(0.0, 5.0, 0.0);
+        for step in 0..72 {
+            let a = f64::from(step) * core::f64::consts::TAU / 72.0;
+            let p = pivot + Vec3::new(4.0 * a.cos(), 4.0 * a.sin(), 0.0);
+            let (x, y) = s
+                .view
+                .camera
+                .project(p, w, h)
+                .expect("reach point is in front of the camera");
+            assert!(
+                (0.0..=w).contains(&x) && (0.0..=h).contains(&y),
+                "point at angle {a:.2} projects to ({x:.0}, {y:.0}), outside the canvas"
+            );
+        }
     }
 }
 

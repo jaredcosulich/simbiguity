@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 4540a41108f9deb8dcd0974fb5e7626e1336e8ce  source-sha256: 3bed91dd1e22f0d2015b783f5eb9c8204c9f97dbdc8aac98ca2aa259968fbfd0
+// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: 7e3a9278d7a3187a42512a2460dadc374591e3b135142343bed0d03ee3f8bcd0
 // Launching the capture browser: the Chromium flags that keep a headless
 // launch alive on dbus-less and containerized hosts, and the self-heal around
 // `chromium.launch()` — install a missing browser, retry a transient crash, and
@@ -128,6 +128,28 @@ function mergeDisableFeaturesArg(defaultArg, extra) {
   return DISABLE_FEATURES_PREFIX + merged.join(",");
 }
 
+// The scale factor a capture browser is launched at: a positive number other
+// than 1, or null for the default 1× browser.
+function launchScaleOf(deviceScaleFactor) {
+  const scale = Number(deviceScaleFactor);
+  return Number.isFinite(scale) && scale > 0 && scale !== 1 ? scale : null;
+}
+
+// The Chromium switch that gives the browser a REAL device scale factor, or
+// null at 1×. Context emulation (`contextOptions.deviceScaleFactor`) alone is
+// not enough: headless Chromium then reports `devicePixelRatio` 2 while a
+// ResizeObserver's `devicePixelContentBoxSize` still reports CSS pixels. A
+// canvas app that sizes its backing store from that box (eframe/egui does)
+// gets a store half the size it expects and maps pointer input onto only its
+// top-left quarter. With this switch AND the matching emulation, both agree
+// and screenshots keep their size. The switch must EQUAL the context's
+// factor (a 2× switch under a 1× context breaks the same box the other way),
+// so a browser serves one scale factor; see `captureOnSharedBrowser`.
+function deviceScaleFactorArg(deviceScaleFactor) {
+  const scale = launchScaleOf(deviceScaleFactor);
+  return scale ? `--force-device-scale-factor=${scale}` : null;
+}
+
 // The `chromium.launch` args for capture. Playwright's default
 // `--disable-features` switch is suppressed via `ignoreDefaultArgs` and
 // re-supplied merged with ours. Should the suppression ever miss (its match is
@@ -135,11 +157,14 @@ function mergeDisableFeaturesArg(defaultArg, extra) {
 // the last-wins rule still lands every feature.
 function captureLaunchOptions({
   defaultDisableFeaturesArg = playwrightDefaultDisableFeaturesArg(),
+  deviceScaleFactor,
 } = {}) {
   const args = [
     ...CAPTURE_LAUNCH_ARGS,
     mergeDisableFeaturesArg(defaultDisableFeaturesArg, CAPTURE_DISABLED_FEATURES),
   ];
+  const scaleArg = deviceScaleFactorArg(deviceScaleFactor);
+  if (scaleArg) args.push(scaleArg);
   return defaultDisableFeaturesArg
     ? { args, ignoreDefaultArgs: [defaultDisableFeaturesArg] }
     : { args };
@@ -185,9 +210,10 @@ function isTransientLaunchCrash(error) {
 // path keeps showing the actionable message — looping would hide a real ops
 // failure under a slow timeout.
 async function launchChromiumWithSelfHeal({
+  deviceScaleFactor,
   launch = () =>
     chromium.launch({
-      ...captureLaunchOptions(),
+      ...captureLaunchOptions({ deviceScaleFactor }),
       env: { ...process.env, ...CAPTURE_LAUNCH_DBUS_ENV },
     }),
   stderr = process.stderr,
@@ -261,7 +287,7 @@ function launchPersistentChromiumWithSelfHeal(userDataDir, contextOptions) {
   return launchChromiumWithSelfHeal({
     launch: () =>
       chromium.launchPersistentContext(userDataDir, {
-        ...captureLaunchOptions(),
+        ...captureLaunchOptions({ deviceScaleFactor: contextOptions.deviceScaleFactor }),
         env: { ...process.env, ...CAPTURE_LAUNCH_DBUS_ENV },
         ...contextOptions,
       }),
@@ -459,6 +485,8 @@ module.exports = {
   CAPTURE_LAUNCH_ARGS,
   CAPTURE_DISABLED_FEATURES,
   captureLaunchOptions,
+  deviceScaleFactorArg,
+  launchScaleOf,
   mergeDisableFeaturesArg,
   playwrightDefaultDisableFeaturesArg,
   CAPTURE_HOST_RESOLVER_RULES,

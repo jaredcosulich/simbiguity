@@ -1,10 +1,16 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 3912480c4b1fdb8b834c1391b27732422f84cedc  source-sha256: 05af59cced32beb159ab3af5fc5c050ca9f068a3159dec7ca9b845b4888a76f7
+// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: 14a250f722e7192c7df90694f94fe0672e49aab984500486d461de1cd4a88d98
 // Interaction targeting for the capture harness: turn a step's visible-text or
 // CSS-selector target into the one element to act on, explain a miss in terms
 // the author can act on, and measure where a pointer step lands inside its
 // target. Split out of scenario-playwright.js, which drives the interactions
 // themselves; everything here reads the page and never acts on it.
+
+const {
+  receivableSize,
+  canvasBackingScaleOf,
+  canvasBackingScaleNote,
+} = require("./scenario-canvas-backing");
 
 // The CSS selector for "clickable / interactive" elements — buttons, links,
 // role=button, form controls, <summary>, and anything with an onclick. Shared
@@ -276,10 +282,14 @@ async function targetBox(locator, targetDesc) {
 // a point measured off a device-pixel screenshot overshoots the box and would
 // drive whatever sits beside the target; `inside` lets the caller refuse it.
 // No point means the centre, which is always inside.
-function pointIn(box, point) {
+//
+// `backingScale` (from `canvasBackingScaleOf`) below 1 shrinks the area the
+// app can receive input in to the box's top-left `backingScale` fraction, so a
+// point past it counts as outside too.
+function pointIn(box, point, backingScale = null) {
   if (point && typeof point.x === "number" && typeof point.y === "number") {
-    const inside =
-      point.x >= 0 && point.y >= 0 && point.x < box.width && point.y < box.height;
+    const { width, height } = receivableSize(box, backingScale);
+    const inside = point.x >= 0 && point.y >= 0 && point.x < width && point.y < height;
     return { x: box.x + point.x, y: box.y + point.y, inside };
   }
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, inside: true };
@@ -299,7 +309,20 @@ async function devicePixelRatioOf(frame) {
 // Why a point is not where its author thought: name the target's real CSS size
 // and, when screenshots are scaled, the divisor that converts a coordinate
 // measured off one into the CSS pixels a position is written in.
-function outsideTargetMessage(label, point, targetDesc, box, devicePixelRatio) {
+//
+// A point inside the box but past a mismatched canvas's receivable area
+// (`backingScale` below 1) is named as such: the target is the right size, the
+// app just cannot hear input there.
+function outsideTargetMessage(label, point, targetDesc, box, devicePixelRatio, backingScale) {
+  if (typeof backingScale === "number" && backingScale < 1 && pointIn(box, point).inside) {
+    const { width, height } = receivableSize(box, backingScale);
+    return (
+      `${label} (${point.x},${point.y}) is outside the area ${targetDesc} receives input in ` +
+      `(${Math.round(width)}×${Math.round(height)} CSS px of ${Math.round(box.width)}×${Math.round(box.height)}; ` +
+      `${canvasBackingScaleNote(box, backingScale)}, so the capture browser's device scale ` +
+      `does not match what the canvas sized itself for)`
+    );
+  }
   const scale =
     devicePixelRatio && devicePixelRatio !== 1
       ? `screenshots are ${devicePixelRatio}× device pixels — divide screenshot coordinates by ${devicePixelRatio}`
@@ -312,10 +335,17 @@ function outsideTargetMessage(label, point, targetDesc, box, devicePixelRatio) {
 // loudly, like a target that matches nothing. Flagged so `performInteraction`
 // rethrows it without the candidate-labels hint, which is about a missing
 // target, not a misplaced point.
-async function outsideTargetError(frame, action, label, point, targetDesc, box) {
+async function outsideTargetError(frame, action, label, point, targetDesc, box, backingScale) {
   const error = new Error(
     `preview-interact: action "${action}" refused: ` +
-      outsideTargetMessage(label, point, targetDesc, box, await devicePixelRatioOf(frame)),
+      outsideTargetMessage(
+        label,
+        point,
+        targetDesc,
+        box,
+        await devicePixelRatioOf(frame),
+        backingScale,
+      ),
   );
   error.outsideTarget = true;
   return error;
@@ -324,13 +354,21 @@ async function outsideTargetError(frame, action, label, point, targetDesc, box) 
 // Where a pointer step landed, in the target's own CSS-pixel frame, beside the
 // target's size — what a report needs to answer "where did the pointer go?"
 // without opening a captured frame. `end` is a drag's release point.
-function pointerGeometry(box, start, end) {
+//
+// A mismatched canvas target (`backingScale` non-null) also carries
+// `canvasBackingScale` and its `canvasBackingNote`, so the step line says why
+// a step past the receivable area did nothing.
+function pointerGeometry(box, start, end, backingScale = null) {
   const relative = (p) => ({ x: Math.round(p.x - box.x), y: Math.round(p.y - box.y) });
   const geometry = {
     targetBox: { width: Math.round(box.width), height: Math.round(box.height) },
     landedAt: relative(start),
   };
   if (end) geometry.landedTo = relative(end);
+  if (typeof backingScale === "number") {
+    geometry.canvasBackingScale = backingScale;
+    geometry.canvasBackingNote = canvasBackingScaleNote(box, backingScale);
+  }
   return geometry;
 }
 
@@ -342,14 +380,24 @@ async function locatorPointGeometry(frame, locator, targetDesc, action, position
   if (!position) {
     if (typeof locator.boundingBox !== "function") return undefined;
     const box = await locator.boundingBox().catch(() => null);
-    return box ? pointerGeometry(box, pointIn(box)) : undefined;
+    if (!box) return undefined;
+    return pointerGeometry(box, pointIn(box), null, await canvasBackingScaleOf(locator));
   }
   const box = await targetBox(locator, targetDesc);
-  const at = pointIn(box, position);
+  const backingScale = await canvasBackingScaleOf(locator);
+  const at = pointIn(box, position, backingScale);
   if (!at.inside) {
-    throw await outsideTargetError(frame, action, "position", position, targetDesc, box);
+    throw await outsideTargetError(
+      frame,
+      action,
+      "position",
+      position,
+      targetDesc,
+      box,
+      backingScale,
+    );
   }
-  return pointerGeometry(box, at);
+  return pointerGeometry(box, at, null, backingScale);
 }
 
 // A step's own `timeoutMs` when it sets a positive one, else the caller's

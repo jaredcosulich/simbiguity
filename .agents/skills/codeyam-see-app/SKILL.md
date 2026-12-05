@@ -45,7 +45,10 @@ This is zero-mutation. From the JSON, note:
 
 - `shape` and `visualCaptureViable` — tells you whether this stack renders
   screenshots at all (a CLI, a backend service, or an unsupported stack will be
-  `false`). **Branch on this in Phase 3.**
+  `false`). **Branch on this in Phase 3.** Read `visualCaptureSource` beside
+  it: `disk` means the verdict was read from a manifest (`detectedStack` names
+  it) — present it as such; `unknown` means nothing identified the stack, so
+  `false` is not "non-visual" — ask the user what the app is before Phase 3.
 - `recommendedAction` — when it is `capture-scenarios`, the repo is well-covered
   and this flow is exactly the recommended next step; lead with that framing.
   When it is `go-forward-only` / `scaffold-app`, see Phase 3's non-visual /

@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 4540a41108f9deb8dcd0974fb5e7626e1336e8ce  source-sha256: 2e751d9ff2a9ef7b3946fd1ba96204b65419dae33662d1eaf5f046666e9ecbb4
+// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: 1253c2a3bd7a517de1efa1520cc30de8e1fb6b0f79b2c0aca94bc7be50b9f398
 // Route matcher for the capture harness — one of THREE implementations of a
 // single semantic. The authority is the Rust engine
 // (crates/mock-engine/src/route_parser.rs), where the contract is written down;
@@ -23,6 +23,8 @@
 // (`http://…`) with no wildcard matches by PREFIX — the compatibility rule
 // every shipped external mock relies on — while a wildcarded one matches by the
 // wildcard rules.
+const { originOf, createRequestInventory } = require("./scenario-request-inventory");
+
 function matchUrl(pattern, url) {
   // Split the query spec off FIRST — for full-URL and path-only patterns
   // alike. Returning early for full URLs (as this did) meant a spec like
@@ -196,16 +198,6 @@ function requestTargetsMock(targets, url) {
   return false;
 }
 
-// The origin half of a URL, or the raw string when it will not parse. Grouping
-// by origin is what turns twenty tile URLs into one readable line.
-function originOf(url) {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return url;
-  }
-}
-
 // Which declared mock keys actually served a response.
 //
 // This exists because a declared mock whose key never matches any request is
@@ -230,62 +222,17 @@ function createMockUsageTally(httpMocks) {
   };
 }
 
-// Every request the page made, collapsed to one row per `(origin, mocked)` pair.
-// A full URL list is noise (twenty tile URLs); origin + count + a representative
-// URL is the line that ends a "why is this page blank" misdiagnosis.
-function createRequestInventory(appOrigin) {
-  // Keyed by `origin|mocked` rather than origin alone: an origin serving both a
-  // mocked API call and unmocked sub-resources would otherwise collapse into one
-  // row whose `mocked` flag is a coin toss.
-  const groups = new Map();
-
-  function groupFor(url, mocked) {
-    const origin = originOf(url);
-    const groupKey = `${origin}|${mocked ? "mocked" : "unmocked"}`;
-    let row = groups.get(groupKey);
-    if (!row) {
-      row = {
-        origin,
-        count: 0,
-        sampleUrl: url,
-        mocked: !!mocked,
-        failed: false,
-        // `false` when the capture URL did not parse — the caller then has no
-        // origin to compare against, and treating everything as cross-origin
-        // over-reports rather than hiding a request.
-        sameOrigin: !!appOrigin && origin === appOrigin,
-      };
-      groups.set(groupKey, row);
-    }
-    return row;
-  }
-
-  return {
-    recordRequest(url, mocked) {
-      groupFor(url, mocked).count += 1;
-    },
-    recordFailure(url, mocked) {
-      groupFor(url, mocked).failed = true;
-    },
-    // Busiest origin first — the one worth explaining leads the report.
-    get groups() {
-      return [...groups.values()].sort(
-        (a, b) => b.count - a.count || a.origin.localeCompare(b.origin),
-      );
-    },
-  };
-}
-
-// Composes the two independent halves above into the single handle the capture
+// Composes the mock-usage tally above and the request inventory
+// (`scenario-request-inventory.js`) into the single handle the capture
 // harness threads through.
 //
 // Purely observational. Nothing here changes which requests are intercepted:
 // `attachHttpMocks` scopes `page.route` to declared targets so unmocked requests
 // load natively, and that scoping is load-bearing (a blanket catch-all route
 // predicate breaks Vite ESM module loading and blanks the SPA).
-function createMockObserver(httpMocks, appOrigin) {
+function createMockObserver(httpMocks, appOrigin, internalOrigins = []) {
   const usage = createMockUsageTally(httpMocks);
-  const inventory = createRequestInventory(appOrigin);
+  const inventory = createRequestInventory(appOrigin, internalOrigins);
   const suppressedWrites = new Map();
   return {
     // Writes the embedded-preview guard neutralized, once per method + URL.
@@ -378,7 +325,7 @@ function mockKeyMatcher(httpMocks) {
 // one, including for a scenario that declares no mocks at all — that is exactly
 // the case where an unexplained third-party fetch is hardest to account for.
 async function attachHttpMocks(page, httpMocks, options = {}) {
-  const observer = createMockObserver(httpMocks, options.appOrigin);
+  const observer = createMockObserver(httpMocks, options.appOrigin, options.internalOrigins);
   attachRequestInventory(page, observer, httpMocks);
 
   if (!httpMocks || Object.keys(httpMocks).length === 0) return observer;

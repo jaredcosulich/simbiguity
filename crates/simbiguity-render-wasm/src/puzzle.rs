@@ -572,7 +572,9 @@ mod tests_render_puzzle {
         );
     }
 
-    /// Verifies error handling for invalid level loads
+    /// Loading a level id that does not exist returns the null handle 0
+    /// rather than panicking: across the WASM boundary a panic would abort the
+    /// whole page, while a 0 handle lets the browser show a friendly error.
     #[test]
     fn test_puzzle_load_error() {
         let id = std::ffi::CString::new("nonexistent_level").unwrap();

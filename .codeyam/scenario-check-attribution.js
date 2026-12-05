@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 4540a41108f9deb8dcd0974fb5e7626e1336e8ce  source-sha256: edc0e00b40ab3a55229a66eb8028456fd49e3c215b73a256dfc52bc988028fa1
+// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: 34e666bc381c0dc97df0e8d80925e568cb04b05aaeb7973bafa5ec65a8333f21
 // The rendered-sources record inside the capture. Two sources feed it: the
 // app's own `capture.renderedSourcesSignal`, and rendered-source attribution —
 // watching which of the app's own functions run while the scenario loads. Both
@@ -22,6 +22,7 @@ const {
 } = require("./wasm-source-attribution");
 const { noteHubWatched, recordHubHit, hubFunctionRecord } = require("./scenario-check-hub-functions");
 const { watchV8Coverage, armV8Coverage } = require("./v8-coverage-attribution");
+const { registerArmedAttempt } = require("./scenario-check-attribution-retry");
 
 // Every strategy this capture knows how to run. An unknown value is reported,
 // never guessed at. `wasm-function-entry` watches a Rust app compiled to wasm;
@@ -173,7 +174,11 @@ async function watchWasmFunctionEntries(
   const hubRan = new Map(); // hub file → Set of item paths that ran
   const hubUnmapped = new Set();
   let breakpoints = 0;
+  let removed = 0;
   let hits = 0;
+  let pauses = 0;
+  let lastPauseAt = null;
+  let lastResumeAt = null;
   let setupMs = 0;
   let pending = Promise.resolve();
   let finished = false;
@@ -210,6 +215,8 @@ async function watchWasmFunctionEntries(
   });
 
   cdp.on("Debugger.paused", async (e) => {
+    pauses++;
+    lastPauseAt = Date.now();
     await pending;
     const frame = e.callFrames[0];
     const ranges = frame && modules.get(frame.location.scriptId);
@@ -230,19 +237,42 @@ async function watchWasmFunctionEntries(
       );
       await Promise.all(
         ids.map((id) =>
-          cdp.send("Debugger.removeBreakpoint", { breakpointId: id }).catch(() => {}),
+          cdp
+            .send("Debugger.removeBreakpoint", { breakpointId: id })
+            .then(() => removed++)
+            .catch(() => {}),
         ),
       );
     }
     await cdp.send("Debugger.resume").catch(() => {});
+    lastResumeAt = Date.now();
   });
 
-  async function finish() {
+  // Stop watching. Disabling the domain drops every remaining breakpoint and
+  // resumes a paused page, so whatever runs next runs unwatched.
+  async function stop() {
     finished = true;
-    // Disabling the domain drops every remaining breakpoint and resumes a
-    // paused page, so whatever the capture does next runs unwatched.
     await cdp.send("Debugger.disable").catch(() => {});
     if (typeof cdp.detach === "function") await cdp.detach().catch(() => {});
+  }
+
+  // What the watcher is doing right now, for a stall report: a page held
+  // paused (`heldPaused`, the last pause never resumed) is a watcher fault; a
+  // page running with live breakpoints is V8's slow debug tier.
+  function snapshot() {
+    const now = Date.now();
+    return {
+      pauses,
+      hits,
+      breakpointsLive: breakpoints - removed,
+      heldPaused: lastPauseAt !== null && (lastResumeAt === null || lastResumeAt < lastPauseAt),
+      lastPauseAgeMs: lastPauseAt === null ? null : now - lastPauseAt,
+      setupMs,
+    };
+  }
+
+  async function finish() {
+    await stop();
     return {
       record: {
         sources: [...sources].sort(),
@@ -262,7 +292,7 @@ async function watchWasmFunctionEntries(
     };
   }
 
-  return { finish };
+  return { finish, stop, snapshot };
 }
 
 // Arm the declared strategy on a fresh capture page, before navigation.
@@ -270,6 +300,10 @@ async function watchWasmFunctionEntries(
 // — or null when nothing is armed. A strategy that cannot start (no cargo, an
 // unreadable workspace) returns null and pushes a warning: attribution is never
 // allowed to fail the capture.
+//
+// An `armedDeadline` (scenario-check-attribution-retry.js) gets this capture's
+// `abort()` — stop watching, then close the page, which rejects every call the
+// capture still has in flight on it — and `snapshot()` for its stall report.
 async function armRenderedSourcesAttribution(
   context,
   page,
@@ -280,7 +314,25 @@ async function armRenderedSourcesAttribution(
     loadCrates = workspaceCrates,
     hubs = { files: new Set(), hubSet: null },
     watchCoverage = watchV8Coverage,
+    armedDeadline = null,
   } = {},
+) {
+  const armed = await armStrategy(context, page, strategy, {
+    projectDir,
+    warnings,
+    loadCrates,
+    hubs,
+    watchCoverage,
+  });
+  registerArmedAttempt(armedDeadline, armed, page);
+  return armed;
+}
+
+async function armStrategy(
+  context,
+  page,
+  strategy,
+  { projectDir, warnings, loadCrates, hubs, watchCoverage },
 ) {
   if (strategy === "v8-coverage") {
     return armV8Coverage(context, page, { projectDir, warnings, watchCoverage });
@@ -304,6 +356,8 @@ async function armRenderedSourcesAttribution(
   return {
     strategy,
     hubFiles: hubs.files.size,
+    stop: watch.stop,
+    snapshot: watch.snapshot,
     async finish() {
       const { record, stats } = await watch.finish();
       return { ...attributedRecordVerdict(record), stats };
@@ -419,48 +473,6 @@ function renderedSourcesFromOutcome(outcome, signal) {
   return sources.length > 0 ? { sources, warning: null } : { warning: null };
 }
 
-// A capture that armed attribution and then missed its ready signal is retried
-// once unarmed: the attribution pauses can be what stalled the app's startup,
-// and a slow attribution must never cost a screenshot. The retry writes no
-// attribution record, and says so on its result.
-//
-// Hub-function watching pauses more, so it is shed first: a capture that timed
-// out with hub files watched per function is retried with every file watched
-// by file, and only if THAT also times out is it retried unarmed.
-async function retryUnarmedOnReadyTimeout(first, config, attempt) {
-  const armed = first && first.renderedSourcesAttribution;
-  const timedOut =
-    first && Array.isArray(first.issues) && first.issues.some((i) => i.kind === "ready-signal");
-  if (!armed || !timedOut) return first;
-  if (armed.hubFiles > 0) {
-    const fileLevelConfig = { ...config, renderHubFiles: [] };
-    const fileLevel = await retryFileLevel(armed, fileLevelConfig, attempt);
-    return retryUnarmedOnReadyTimeout(fileLevel, fileLevelConfig, attempt);
-  }
-  const second = await attempt({ ...config, renderedSourcesAttribution: null });
-  second.warnings = [
-    ...(second.warnings || []),
-    `rendered-sources: the capture missed its ready signal with ${armed.strategy} attribution armed, so it was retried without attribution and no attribution record was written; staleness keeps this scenario's full static render set.`,
-  ];
-  second.renderedSourcesAttribution = { ...armed, retriedUnarmed: true };
-  return second;
-}
-
-// The file-level retry of a capture that timed out with `armed.hubFiles` hub
-// files watched per function: one attempt under `fileLevelConfig` (hub
-// watching off), its result marked `retriedFileLevel` and warned about.
-async function retryFileLevel(armed, fileLevelConfig, attempt) {
-  const fileLevel = await attempt(fileLevelConfig);
-  fileLevel.warnings = [
-    ...(fileLevel.warnings || []),
-    `rendered-sources: the capture missed its ready signal with ${armed.hubFiles} hub file(s) watched per function, so it was retried watching every file by file; this screenshot's record names no hub functions, so an edit to any of those files stales it.`,
-  ];
-  if (fileLevel.renderedSourcesAttribution) {
-    fileLevel.renderedSourcesAttribution.retriedFileLevel = true;
-  }
-  return fileLevel;
-}
-
 module.exports = {
   ATTRIBUTION_STRATEGIES,
   resolveRenderedSourcesAttribution,
@@ -476,7 +488,6 @@ module.exports = {
   armRenderedSourcesAttribution,
   attributedRecordVerdict,
   mergeRenderedSourcesRecord,
-  retryUnarmedOnReadyTimeout,
 };
 
 // Diagnostic script: it writes no pixels, so only this number (not its code)

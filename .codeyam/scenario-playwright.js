@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 58880716737c6c3c4532f30831aa240db7dac56d  source-sha256: f9213973730e2e2dfaf4b1561889eadf0a4f761225f9ac282aff48271e44792b
+// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: eba7c8d38bac5a23394671dcefd9de8afea22a6fd1ff99a93d9efad40d1a937b
 const {
   hasLoadingMarkers,
   shouldStopWaitingForImages,
@@ -25,6 +25,7 @@ const {
   pointerOptionsFor,
   locateInteractionTarget,
 } = require("./scenario-targeting");
+const { canvasBackingScaleOf } = require("./scenario-canvas-backing");
 const {
   scrollThroughDocument,
   forceFinalVisualState,
@@ -421,19 +422,27 @@ async function performInteraction(
         // Pan / select-box / move: built from raw mouse events because a canvas
         // has no drop target for `locator.dragTo`.
         const box = await targetBox(locator, targetDesc);
+        const backingScale = await canvasBackingScaleOf(locator);
         const mouse = pageOf(frame).mouse;
-        const start = pointIn(box, from);
+        const start = pointIn(box, from, backingScale);
         if (!start.inside) {
-          throw await outsideTargetError(frame, action, "from", from, targetDesc, box);
+          throw await outsideTargetError(frame, action, "from", from, targetDesc, box, backingScale);
         }
-        const end = pointIn(box, to);
-        geometry = pointerGeometry(box, start, end);
+        const end = pointIn(box, to, backingScale);
+        geometry = pointerGeometry(box, start, end, backingScale);
         // Ending off the target can be deliberate (dragging something off the
         // canvas), so it warns rather than refuses.
         if (!end.inside) {
           geometry.warning =
             `drag ends outside the target: ` +
-            outsideTargetMessage("to", to, targetDesc, box, await devicePixelRatioOf(frame));
+            outsideTargetMessage(
+              "to",
+              to,
+              targetDesc,
+              box,
+              await devicePixelRatioOf(frame),
+              backingScale,
+            );
           if (Array.isArray(warnings)) warnings.push(`preview-interact: ${geometry.warning}`);
         }
         const mouseButton = { button: button || "left" };
@@ -449,12 +458,21 @@ async function performInteraction(
         // Zoom / scroll: the wheel event lands wherever the pointer is, so move
         // there first.
         const box = await targetBox(locator, targetDesc);
+        const backingScale = await canvasBackingScaleOf(locator);
         const mouse = pageOf(frame).mouse;
-        const at = pointIn(box, position);
+        const at = pointIn(box, position, backingScale);
         if (!at.inside) {
-          throw await outsideTargetError(frame, action, "position", position, targetDesc, box);
+          throw await outsideTargetError(
+            frame,
+            action,
+            "position",
+            position,
+            targetDesc,
+            box,
+            backingScale,
+          );
         }
-        geometry = pointerGeometry(box, at);
+        geometry = pointerGeometry(box, at, null, backingScale);
         await mouse.move(at.x, at.y);
         await mouse.wheel(deltaX || 0, deltaY || 0);
         break;

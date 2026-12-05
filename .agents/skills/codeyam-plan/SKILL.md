@@ -564,7 +564,9 @@ ask. Rendering these three as prose leaves the user typing "commit it" by hand
   (and any asset files) are listed; if anything else appears, run `git reset
   --soft HEAD~1` and retry with the pathspec form.
 
-  **Append `[skip ci]` only when this commit targets `main`.** A plan file changes no source or tests, so a plan commit landing directly on `main` must not trigger CI. On a branch, OMIT it: GitHub honors the token for the open PR's run, so a plan commit carrying it silently suppresses that PR's CI. The condition is the target, not the token — same rule on the initial commit and on any amend.
+  **Append `[skip ci]` only when this commit targets `main`.** A plan file changes no source or tests, so a plan commit landing directly on `main` must not trigger CI. On a branch, leave the message alone: `editor push` tags a plans-only push's tip with `[skip ci]` itself (only when everything pushed is planning or state), so the push does not cancel the open PR's in-flight CI run, and `editor merge-pr` accepts that plan-only tail over the last green run. The condition is the target, not the token — same rule on the initial commit and on any amend.
+
+  **On a branch whose PR has CI running, offer `main` — only when someone is there to answer.** Before committing, run `gh pr checks` (exit `8` means still running; skip this when `gh` cannot answer or the project is not on GitHub). If CI is running and a user is in the conversation, ask whether the plan should land on `main` instead: on `main` it never touches the PR's run and every branch picks it up on its next sync; on the branch it travels with the branch's work and merges with it. If they pick `main`, skip the `git add` / `git commit` / `editor push` below and run `codeyam-editor editor plan-ship-to-primary <slug>` — it commits the plan onto the remote `main` with `[skip ci]` without touching this branch, and removes the local copy. Unattended (a run schedule or fleet launch, nobody to answer): do not ask; commit to the branch.
 
   The plan file is brand-new and untracked, so it must be staged before the
   pathspec commit — `git commit -- <pathspec>` only commits *already-tracked*
@@ -577,7 +579,7 @@ ask. Rendering these three as prose leaves the user typing "commit it" by hand
   # Add the asset dir pathspec too when the plan co-located assets:
   #   git add .codeyam/plans/<slug>.md .codeyam/plans/assets/<slug>
   git add .codeyam/plans/<slug>.md
-  # On a branch (the usual case) — no [skip ci]; it would suppress the open PR's run.
+  # On a branch (the usual case) — no [skip ci]; `editor push` adds it to a plans-only push.
   # Committing directly on main? Append " [skip ci]" to the message.
   git commit -m "plan: <short description of the feature/fix>" -- .codeyam/plans/<slug>.md
   git show --stat --name-only HEAD   # verify only the plan file (and any assets) are in the commit

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 58880716737c6c3c4532f30831aa240db7dac56d  source-sha256: a27807ffc082b241e6510ef969f6c8485cf032bffe2e69eb6f22323d5b5c5743
+// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: 41339d5934c15c0bc0edf3841b0a72a95a58fa4e2500d21fc4d5075928df578b
 
 // Render environment (colorScheme, deviceScaleFactor, userAgent, locale,
 // timezoneId, reduceMotion, forcedColors) is read from config when present
@@ -15,6 +15,7 @@ const fs = require("fs");
 const path = require("path");
 const {
   launchChromiumWithSelfHeal,
+  launchScaleOf,
   createWarmContext,
   pageScopedCaptureTarget,
 } = require("./scenario-launch");
@@ -79,11 +80,11 @@ const { resolveRenderHubFiles } = require("./scenario-check-hub-functions");
 const {
   resolveRenderedSourcesAttribution,
   armRenderedSourcesAttribution,
-  retryUnarmedOnReadyTimeout,
   renderedSourcesRecordPath,
   recordRenderedSources,
   renderedSourcesFromOutcome,
 } = require("./scenario-check-attribution");
+const { runArmedWithDeadline } = require("./scenario-check-attribution-retry");
 
 const {
   assertAppPortReachable,
@@ -1623,16 +1624,17 @@ async function runFlowSteps(page, initialFrame, steps, ctx) {
   return frame;
 }
 
-// One capture, retried once if a dev server's live reload interrupted it (see
-// `retryOnLiveReload`).
-// A capture that missed its ready signal with rendered-source attribution armed
-// is retried once unarmed (see `retryUnarmedOnReadyTimeout`).
+// One capture, retried once on a dev server's live reload (`retryOnLiveReload`),
+// and unarmed when attribution cost it ready (`runArmedWithDeadline`).
 async function runScenarioCheck(config, options = {}) {
-  const attempt = (cfg) =>
-    retryOnLiveReload(() => runScenarioCheckOnce(cfg, options), {
+  const attempt = (cfg, extra) =>
+    retryOnLiveReload(() => runScenarioCheckOnce(cfg, { ...options, ...extra }), {
       onRetry: (firstError) => logCaptureTiming("live-reload-retry", { firstError }),
     });
-  return retryUnarmedOnReadyTimeout(await attempt(config), config, attempt);
+  return runArmedWithDeadline(attempt, config, {
+    graceMs: options.armedGraceMs,
+    readyTimeoutMs: resolveCaptureReadiness(config).timeoutMs,
+  });
 }
 
 // Ready a fresh capture context before its first navigation: authenticate it
@@ -1849,6 +1851,8 @@ async function runScenarioCheckOnce(
     harnessOrigin,
     browser: sharedBrowser,
     warmContext = null,
+    armedDeadline = null,
+    attributionSeams = {},
   } = {},
 ) {
   const { url, outputPath, height, httpMocks = {} } = config;
@@ -1901,7 +1905,10 @@ async function runScenarioCheckOnce(
     /* malformed capture URL — the guard no-ops and failures stay fatal */
   }
   const warm = config.contextReuse === "persistent" && warmContext ? warmContext : null;
-  const browser = warm ? null : sharedBrowser || (await launchChromiumWithSelfHeal());
+  const browser = warm
+    ? null
+    : sharedBrowser ||
+      (await launchChromiumWithSelfHeal({ deviceScaleFactor: config.deviceScaleFactor }));
   // Per-phase wall-clock, reported on the result so a run can say where its
   // capture time went instead of leaving it to be estimated.
   const timings = { browserStartMs: Date.now() - captureStartedAt };
@@ -1925,7 +1932,7 @@ async function runScenarioCheckOnce(
     context,
     page,
     attributionChoice.strategy,
-    { warnings: interactionWarnings, hubs: resolveRenderHubFiles(config) },
+    { warnings: interactionWarnings, hubs: resolveRenderHubFiles(config), armedDeadline, ...attributionSeams },
   );
   // Attach the network tracker BEFORE navigation so every request (the document
   // and every client-side data fetch) is counted. Used after DOM stability to
@@ -1936,7 +1943,12 @@ async function runScenarioCheckOnce(
   // every request the page made, grouped by origin. `appOrigin` lets it split
   // same-origin from cross-origin — a third-party host the scenario has no
   // opinion about becomes visible rather than inferred.
-  const mockObserver = await attachHttpMocks(page, httpMocks, { appOrigin });
+  // The harness page on the editor's control port is the capture's own
+  // infrastructure, not app traffic, so it is excluded from the inventory.
+  const mockObserver = await attachHttpMocks(page, httpMocks, {
+    appOrigin,
+    internalOrigins: [resolvedHarnessOrigin],
+  });
   attachCaptureCollectors(page, {
     issues,
     unmockedRoutes,
@@ -2011,6 +2023,7 @@ async function runScenarioCheckOnce(
       readiness.signal,
       readiness.timeoutMs,
     );
+    if (armedDeadline) armedDeadline.passed();
     // A sub-phase of settle: how long the app took to say its first frame is
     // down, which on a wasm app is where the module's compile shows up.
     timings.readyMs = Date.now() - settleStartedAt;
@@ -2345,23 +2358,39 @@ async function releaseCaptureScope({ warm, sharedBrowser, browser, context, page
   }
 }
 
+// Whether the worker's shared browser cannot serve a capture launched at
+// `scale` (a `launchScaleOf` value): it disconnected, it kept a context a
+// previous capture could not close, or it was launched at another device scale
+// factor. A missing `shared.scale` reads as the default 1× browser. False when
+// there is no browser — that is a launch, not a replacement.
+function sharedBrowserUnusable(shared, scale) {
+  if (!shared.browser) return false;
+  return (
+    !shared.browser.isConnected() ||
+    shared.browser.contexts().length > 0 ||
+    (shared.scale ?? null) !== scale
+  );
+}
+
 // One fresh-context capture on the worker's shared browser, `shared.browser`:
 // replace a browser that disconnected or kept a context a previous capture
 // could not close, launch one when there is none, and charge that launch to
 // this capture. `shared` is mutated rather than returned so a capture that
 // throws still leaves the browser it launched on record for the next one.
+//
+// A browser is launched at one device scale factor (`deviceScaleFactorArg`), so
+// a capture at a different factor than the shared browser's relaunches it.
 async function captureOnSharedBrowser(shared, config, { launch, capture }) {
-  if (
-    shared.browser &&
-    (!shared.browser.isConnected() || shared.browser.contexts().length > 0)
-  ) {
+  const scale = launchScaleOf(config.deviceScaleFactor);
+  if (sharedBrowserUnusable(shared, scale)) {
     await closeBrowserBounded(shared.browser);
     shared.browser = null;
   }
   let launchMs = 0;
   if (!shared.browser) {
     const launchStartedAt = Date.now();
-    shared.browser = await launch();
+    shared.browser = await launch(scale);
+    shared.scale = scale;
     launchMs = Date.now() - launchStartedAt;
   }
   const result = await capture(config, { browser: shared.browser });
@@ -2396,14 +2425,14 @@ const WORKER_REPLY_PREFIX = "CODEYAM_CAPTURE_REPLY ";
 async function runCaptureWorker({
   input = process.stdin,
   output = process.stdout,
-  launch = () => launchChromiumWithSelfHeal(),
+  launch = (deviceScaleFactor) => launchChromiumWithSelfHeal({ deviceScaleFactor }),
   capture = runScenarioCheck,
   maxCaptures = WORKER_MAX_CAPTURES,
   makeWarmContext = () => createWarmContext(),
 } = {}) {
   const readline = require("readline");
   const lines = readline.createInterface({ input, crlfDelay: Infinity });
-  const shared = { browser: null };
+  const shared = { browser: null, scale: null };
   let warmContext = null;
   let served = 0;
   const reply = (body) => output.write(`${WORKER_REPLY_PREFIX}${JSON.stringify(body)}\n`);
@@ -2475,6 +2504,7 @@ module.exports = {
   openCaptureContext,
   releaseCaptureScope,
   captureOnSharedBrowser,
+  sharedBrowserUnusable,
   WORKER_REPLY_PREFIX,
   revealSettleNeeded,
   revealScrollGatedContent,

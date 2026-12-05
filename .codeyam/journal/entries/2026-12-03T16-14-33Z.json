@@ -1,0 +1,193 @@
+{
+  "timestamp": "2026-12-03T16:14:33Z",
+  "title": "Add bloom effect to 3D circuits",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAdd a post-processing bloom effect to the custom WebGL2 renderer to make glowing bulbs, halos, and moving charges look far more realistic. We will use Multiple Render Targets (MRT) to extract emissive pixels during the main render pass, blur them, and composite them back onto the final image.\n\n## Key Decisions\n\n- **Bloom entirely in WebGL2Executor (JS)**: The Rust command buffer does not need to know about post-processing. `WebGL2Executor` will be updated to manage an offscreen Framebuffer, run the Rust commands into it, and then run a fixed blur + composite pass before presenting to the canvas.\n- **Multiple Render Targets (MRT)**: We will update the existing fragment shaders (`lit.frag`, `glow.frag`, `instanced.frag`, `unlit.frag`) to output the main color to `layout(location = 0)` and the bloom threshold/emissive light to `layout(location = 1)`.\n- **FBO resizing on Viewport commands**: The command buffer sends a `viewport` command every frame. We will detect size changes during execution to dynamically resize the offscreen FBOs.\n\n## Implementation\n\n### 1. Update fragment shaders for MRT\n\n**File**: `site/js/shaders/lit.frag`\n\nUpdate the shader to output two colors: `o_color` at `layout(location = 0)` and `o_emissive` at `layout(location = 1)`. Output the emissive component (from `u_emissive`) to `o_emissive`.\n\n**File**: `site/js/shaders/glow.frag`\n\nUpdate similarly to output its glowing color to both `o_color` and `o_emissive`.\n\n**File**: `site/js/shaders/instanced.frag`\n\nUpdate similarly, extracting its emissive component (which represents the charges/particles) to `o_emissive`.\n\n**File**: `site/js/shaders/unlit.frag`\n\nUpdate to support MRT. `o_emissive` can just be `vec4(0.0, 0.0, 0.0, 0.0)`.\n\n### 2. Add post-processing shaders\n\n**New file**: `site/js/shaders/fullscreen.vert`\n\nA simple vertex shader that draws a fullscreen quad/triangle using `gl_VertexID`, requiring no VBO.\n\n**New file**: `site/js/shaders/blur.frag`\n\nA shader that samples a texture and performs a Gaussian blur. A uniform will control the blur direction (horizontal or vertical).\n\n**New file**: `site/js/shaders/composite.frag`\n\nA shader that samples the main color texture and the blurred emissive texture, and additively blends them to produce the final output.\n\n### 3. Implement Bloom in WebGL2Executor\n\n**File**: `site/js/webgl2-executor.js`\n\n- Load the new post-processing shaders in `PROGRAMS` and compile them during `create()`.\n- Add an MRT Framebuffer (main scene color + emissive color) and two ping-pong framebuffers for the blur passes.\n- In `execute(words)`, intercept the `viewport` command to resize the framebuffers if the dimensions change.\n- Before replaying the commands, bind the MRT Framebuffer so the scene renders offscreen.\n- After replaying the commands, unbind the MRT Framebuffer. Bind the ping-pong FBOs and draw the fullscreen quad using `blur.frag` for a few iterations.\n- Finally, bind the default framebuffer (canvas) and draw the fullscreen quad using `composite.frag`.\n\n## Reused existing code\n\n- `WebGL2Executor` from `site/js/webgl2-executor.js` (glossary entry: `WebGL2Executor`)",
+  "description": "Implemented a bloom effect for 3D circuits using WebGL2 Multiple Render Targets (MRT). Added custom post-processing shaders for blur and composition, and updated material shaders to output emissive colors. All planned deliverables for this feature were successfully delivered; no deliverables were deferred.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/dependency-graph/index.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/dependency-graph/shards/site%2Fdemos%2Fanalogies.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/dependency-graph/shards/site%2Fdemos%2Fcircuit-3d.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/dependency-graph/shards/site%2Fdemos%2Fcircuit-lab.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/dependency-graph/shards/site%2Fdemos%2Fphysics.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/dependency-graph/shards/site%2Fjs.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/add-bloom-effect-to-3d-circuits.md",
+      "status": "deleted"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/glow.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/instanced.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/lit.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/unlit.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/blur.frag",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/composite.frag",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/fullscreen.vert",
+      "status": "added"
+    }
+  ],
+  "scenarioScreenshots": [
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Ball pit settled",
+      "screenshotPath": "ball-pit-settled--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown",
+      "screenshotPath": "circuit-3d-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Warming Up",
+      "screenshotPath": "circuit-3d-warming-up--desktop.png"
+    },
+    {
+      "name": "Cloth",
+      "screenshotPath": "cloth--desktop.png"
+    },
+    {
+      "name": "Corrupted share link",
+      "screenshotPath": "corrupted-share-link--desktop.png"
+    },
+    {
+      "name": "Cradle mid-swing",
+      "screenshotPath": "cradle-mid-swing--desktop.png"
+    },
+    {
+      "name": "Double pendulum diverged",
+      "screenshotPath": "double-pendulum-diverged--desktop.png"
+    },
+    {
+      "name": "Euler orbit spiral",
+      "screenshotPath": "euler-orbit-spiral--desktop.png"
+    },
+    {
+      "name": "Figure eight",
+      "screenshotPath": "figure-eight--desktop.png"
+    },
+    {
+      "name": "Level select with progress",
+      "screenshotPath": "level-select-with-progress--desktop.png"
+    },
+    {
+      "name": "Mid-build with live current flow",
+      "screenshotPath": "mid-build-with-live-current-flow--desktop.png"
+    },
+    {
+      "name": "RC Charging Demo",
+      "screenshotPath": "rc-charging-demo--desktop.png"
+    },
+    {
+      "name": "Sandbox - Lit 9 V Bulb with Inspector",
+      "screenshotPath": "sandbox-lit-9-v-bulb-with-inspector--desktop.png"
+    },
+    {
+      "name": "Sandbox - Resistor and Scope",
+      "screenshotPath": "sandbox-resistor-and-scope--desktop.png"
+    },
+    {
+      "name": "Sandbox - Short Circuit",
+      "screenshotPath": "sandbox-short-circuit--desktop.png"
+    },
+    {
+      "name": "Short-circuit feedback",
+      "screenshotPath": "short-circuit-feedback--desktop.png"
+    }
+  ],
+  "scenarioScreenshotsOmitted": 3,
+  "testResults": {
+    "total": 190,
+    "passed": 182,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 9,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 189,
+        "passed": 182
+      }
+    ]
+  }
+}

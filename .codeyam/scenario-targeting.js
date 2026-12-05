@@ -1,10 +1,16 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 4540a41108f9deb8dcd0974fb5e7626e1336e8ce  source-sha256: 2f359d5c35d68f9c4fb1ab94f25db7484e85e95b3cce741556d020a1a7ae420d
+// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: 14a250f722e7192c7df90694f94fe0672e49aab984500486d461de1cd4a88d98
 // Interaction targeting for the capture harness: turn a step's visible-text or
 // CSS-selector target into the one element to act on, explain a miss in terms
 // the author can act on, and measure where a pointer step lands inside its
 // target. Split out of scenario-playwright.js, which drives the interactions
 // themselves; everything here reads the page and never acts on it.
+
+const {
+  receivableSize,
+  canvasBackingScaleOf,
+  canvasBackingScaleNote,
+} = require("./scenario-canvas-backing");
 
 // The CSS selector for "clickable / interactive" elements — buttons, links,
 // role=button, form controls, <summary>, and anything with an onclick. Shared
@@ -71,7 +77,9 @@ async function candidateLabelSummary(frame) {
 // A text miss on a canvas-dominated page is not a spelling problem: the label
 // is painted into the canvas and is not page text at all, so an empty
 // candidate list would only send the author hunting a typo. That branch names
-// the canvas and the position form instead.
+// the canvas and the position form instead, plus the accessibility tree that
+// would let the text form work (a text target also searches `aria-label`s —
+// see `resolveTextTarget`).
 function noMatchGuidance({ targetDesc, matchedByText, candidateLabels, canvasDominated = false }) {
   const queryParamHint =
     `Many filter/status/sort states are also reachable directly via a ` +
@@ -80,12 +88,14 @@ function noMatchGuidance({ targetDesc, matchedByText, candidateLabels, canvasDom
   if (matchedByText && canvasDominated) {
     return (
       `preview-interact: no element matched ${targetDesc}, and this page is ` +
-      `canvas-dominated (it paints into a canvas with no visible page text), ` +
-      `so the label is painted on the canvas and cannot be matched as text. ` +
-      `Target the canvas by position instead: ` +
+      `canvas-dominated (it paints its UI into a canvas covering most of the ` +
+      `viewport), so the label is painted on the canvas and cannot be matched ` +
+      `as text. Target the canvas by position instead: ` +
       `{"selector":"canvas","position":{"x":120,"y":40}} — a point in CSS ` +
       `pixels from the canvas's top-left corner, read off the frame captured ` +
-      `just before this step.`
+      `just before this step. Or have the app expose an accessibility tree ` +
+      `(DOM nodes carrying aria-label, e.g. an AccessKit or semantics ` +
+      `overlay): a text target also matches an aria-label.`
     );
   }
   if (matchedByText) {
@@ -203,6 +213,17 @@ async function resolveTextTarget(frame, text, action) {
     tiers.push(substrBase);
   }
 
+  // Accessible-name tiers, tried only after every text tier missed, so a page
+  // whose label is real text resolves exactly as before. A canvas-drawn UI
+  // (egui, Flutter web) has no text to find, but a semantics layer it
+  // publishes names its controls with `aria-label` on positioned DOM nodes;
+  // matching that name lets the click land on the node's centre instead of a
+  // guessed pixel. An icon button labelled only by `aria-label` benefits too.
+  if (typeof frame.getByLabel === "function") {
+    tiers.push(frame.getByLabel(text, { exact: true }));
+    tiers.push(frame.getByLabel(text, { exact: false }));
+  }
+
   for (const loc of tiers) {
     const count = await loc.count();
     if (count > 0) {
@@ -261,10 +282,14 @@ async function targetBox(locator, targetDesc) {
 // a point measured off a device-pixel screenshot overshoots the box and would
 // drive whatever sits beside the target; `inside` lets the caller refuse it.
 // No point means the centre, which is always inside.
-function pointIn(box, point) {
+//
+// `backingScale` (from `canvasBackingScaleOf`) below 1 shrinks the area the
+// app can receive input in to the box's top-left `backingScale` fraction, so a
+// point past it counts as outside too.
+function pointIn(box, point, backingScale = null) {
   if (point && typeof point.x === "number" && typeof point.y === "number") {
-    const inside =
-      point.x >= 0 && point.y >= 0 && point.x < box.width && point.y < box.height;
+    const { width, height } = receivableSize(box, backingScale);
+    const inside = point.x >= 0 && point.y >= 0 && point.x < width && point.y < height;
     return { x: box.x + point.x, y: box.y + point.y, inside };
   }
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, inside: true };
@@ -284,7 +309,20 @@ async function devicePixelRatioOf(frame) {
 // Why a point is not where its author thought: name the target's real CSS size
 // and, when screenshots are scaled, the divisor that converts a coordinate
 // measured off one into the CSS pixels a position is written in.
-function outsideTargetMessage(label, point, targetDesc, box, devicePixelRatio) {
+//
+// A point inside the box but past a mismatched canvas's receivable area
+// (`backingScale` below 1) is named as such: the target is the right size, the
+// app just cannot hear input there.
+function outsideTargetMessage(label, point, targetDesc, box, devicePixelRatio, backingScale) {
+  if (typeof backingScale === "number" && backingScale < 1 && pointIn(box, point).inside) {
+    const { width, height } = receivableSize(box, backingScale);
+    return (
+      `${label} (${point.x},${point.y}) is outside the area ${targetDesc} receives input in ` +
+      `(${Math.round(width)}×${Math.round(height)} CSS px of ${Math.round(box.width)}×${Math.round(box.height)}; ` +
+      `${canvasBackingScaleNote(box, backingScale)}, so the capture browser's device scale ` +
+      `does not match what the canvas sized itself for)`
+    );
+  }
   const scale =
     devicePixelRatio && devicePixelRatio !== 1
       ? `screenshots are ${devicePixelRatio}× device pixels — divide screenshot coordinates by ${devicePixelRatio}`
@@ -297,10 +335,17 @@ function outsideTargetMessage(label, point, targetDesc, box, devicePixelRatio) {
 // loudly, like a target that matches nothing. Flagged so `performInteraction`
 // rethrows it without the candidate-labels hint, which is about a missing
 // target, not a misplaced point.
-async function outsideTargetError(frame, action, label, point, targetDesc, box) {
+async function outsideTargetError(frame, action, label, point, targetDesc, box, backingScale) {
   const error = new Error(
     `preview-interact: action "${action}" refused: ` +
-      outsideTargetMessage(label, point, targetDesc, box, await devicePixelRatioOf(frame)),
+      outsideTargetMessage(
+        label,
+        point,
+        targetDesc,
+        box,
+        await devicePixelRatioOf(frame),
+        backingScale,
+      ),
   );
   error.outsideTarget = true;
   return error;
@@ -309,13 +354,21 @@ async function outsideTargetError(frame, action, label, point, targetDesc, box) 
 // Where a pointer step landed, in the target's own CSS-pixel frame, beside the
 // target's size — what a report needs to answer "where did the pointer go?"
 // without opening a captured frame. `end` is a drag's release point.
-function pointerGeometry(box, start, end) {
+//
+// A mismatched canvas target (`backingScale` non-null) also carries
+// `canvasBackingScale` and its `canvasBackingNote`, so the step line says why
+// a step past the receivable area did nothing.
+function pointerGeometry(box, start, end, backingScale = null) {
   const relative = (p) => ({ x: Math.round(p.x - box.x), y: Math.round(p.y - box.y) });
   const geometry = {
     targetBox: { width: Math.round(box.width), height: Math.round(box.height) },
     landedAt: relative(start),
   };
   if (end) geometry.landedTo = relative(end);
+  if (typeof backingScale === "number") {
+    geometry.canvasBackingScale = backingScale;
+    geometry.canvasBackingNote = canvasBackingScaleNote(box, backingScale);
+  }
   return geometry;
 }
 
@@ -327,14 +380,24 @@ async function locatorPointGeometry(frame, locator, targetDesc, action, position
   if (!position) {
     if (typeof locator.boundingBox !== "function") return undefined;
     const box = await locator.boundingBox().catch(() => null);
-    return box ? pointerGeometry(box, pointIn(box)) : undefined;
+    if (!box) return undefined;
+    return pointerGeometry(box, pointIn(box), null, await canvasBackingScaleOf(locator));
   }
   const box = await targetBox(locator, targetDesc);
-  const at = pointIn(box, position);
+  const backingScale = await canvasBackingScaleOf(locator);
+  const at = pointIn(box, position, backingScale);
   if (!at.inside) {
-    throw await outsideTargetError(frame, action, "position", position, targetDesc, box);
+    throw await outsideTargetError(
+      frame,
+      action,
+      "position",
+      position,
+      targetDesc,
+      box,
+      backingScale,
+    );
   }
-  return pointerGeometry(box, at);
+  return pointerGeometry(box, at, null, backingScale);
 }
 
 // A step's own `timeoutMs` when it sets a positive one, else the caller's

@@ -39,6 +39,40 @@ lockstep on one clock.
 Interactive demos live in [`site/`](site/) and are published to GitHub Pages. They
 double as the reference for how your own project can embed the engines.
 
+- [Hello, circuit](site/demos/hello-circuit/) — a battery, a switch and a bulb, solved
+  live by `simbiguity-circuits` through the hand-written bridge in
+  [`crates/simbiguity-circuits-wasm`](crates/simbiguity-circuits-wasm) and the
+  ~150-line loader [`site/js/simbiguity.js`](site/js/simbiguity.js).
+- [Circuit in 3D](site/demos/circuit-3d/) — the same circuit on a board you can orbit,
+  with charge flowing as fast as the solved current and a bulb that warms up on a spring.
+  `simbiguity-anim`, `simbiguity-render` and `simbiguity-circuits-view` build every frame
+  as draw commands in Rust (bridge: [`crates/simbiguity-render-wasm`](crates/simbiguity-render-wasm));
+  [`site/js/webgl2-executor.js`](site/js/webgl2-executor.js) only replays them with WebGL2.
+
+To run them locally you need the `wasm32-unknown-unknown` target
+(`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:
+
+```sh
+sh scripts/build-site.sh            # builds the .wasm into site/pkg/
+python3 -m http.server -d site 8000 # then open http://localhost:8000
+```
+
+The demo pages' logic has its own tests, run with Node 22 or newer (no npm install needed):
+`node --test "site/**/*.test.js"`.
+
+### Engine status page
+
+[`site/status/`](site/status/) lists everything the engines can do, each with its live
+demo and the tests that prove it, plus every test in the workspace with the comment written
+above it. Its data, `site/status/report.json`, is generated on deploy and not committed. To
+build it locally:
+
+```sh
+cargo run -p xtask -- site-report   # runs every crate's tests, writes site/status/report.json
+```
+
+Capabilities are declared next to the code in each crate's `capabilities.toml`.
+
 ## License
 
 Licensed under either of
@@ -47,3 +81,74 @@ Licensed under either of
 - MIT license ([LICENSE-MIT](LICENSE-MIT))
 
 at your option.
+
+<!-- codeyam:run-and-edit:start d=e0ed0650698f -->
+## Develop this project with codeyam-editor
+
+This project is built with [codeyam-editor](https://codeyam.com) — code and runnable data scenarios are authored side by side against a live preview.
+
+```bash
+# Clone the repo
+git clone https://github.com/jaredcosulich/simbiguity && cd simbiguity
+
+# Install codeyam-editor
+npm install -g @codeyam-editor/codeyam-editor@latest
+
+# Launch the editor (split-screen terminal + live preview)
+codeyam-editor start
+```
+<!-- codeyam:run-and-edit:end -->
+
+<!-- codeyam:scenario-gallery:start d=5a7179eb8c64 -->
+## Scenario gallery
+
+States captured as runnable scenarios with codeyam-editor:
+
+### Analogies - Heavily Damped
+
+<img src=".codeyam/scenarios/screenshots/analogies-heavily-damped--desktop.png" alt="Analogies - Heavily Damped" width="280">
+
+Analogies demo heavily damped (c = 5).
+
+### Circuit 3D Parallel - Working
+
+<img src=".codeyam/scenarios/screenshots/circuit-3d-parallel-working.png" alt="Circuit 3D Parallel - Working" width="280">
+
+Parallel branches with current visibly splitting.
+
+### Ball pit settled
+
+<img src=".codeyam/scenarios/screenshots/ball-pit-settled--desktop.png" alt="Ball pit settled" width="280">
+
+Ball pit settled.
+
+### Physics Engine Demo
+
+<img src=".codeyam/scenarios/screenshots/physics-engine-demo.png" alt="Physics Engine Demo" width="280">
+
+Demonstrates physics features
+
+### Circuit 3D - Bulb Blown
+
+<img src=".codeyam/scenarios/screenshots/circuit-3d-bulb-blown--desktop.png" alt="Circuit 3D - Bulb Blown" width="280">
+
+Far too much voltage burns the filament through: the glass goes smoky, the broken filament shows, the charges stop, and the panel offers to replace the bulb.
+
+### Circuit Lab Demo
+
+<img src=".codeyam/scenarios/screenshots/circuit-lab-demo--desktop.png" alt="Circuit Lab Demo" width="280">
+
+Circuit Lab Demo.
+
+### Cloth
+
+<img src=".codeyam/scenarios/screenshots/cloth--desktop.png" alt="Cloth" width="280">
+
+Cloth.
+
+### Corrupted share link
+
+<img src=".codeyam/scenarios/screenshots/corrupted-share-link--desktop.png" alt="Corrupted share link" width="280">
+
+Corrupted share link.
+<!-- codeyam:scenario-gallery:end -->

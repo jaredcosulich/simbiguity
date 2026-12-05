@@ -1,0 +1,335 @@
+// codeyam-generated — DO NOT EDIT.
+// codeyam-editor: 0.1.7  protocol: 1  build: 57107334e5a1182db70a98ea5ac704be5ced83b2  source-sha256: 0875d3a3ab0461ef06dfebbebb9745275a5591da310ffe0a21fb16eaf4b7c9f6
+// npm/scenario-capture-clock.js — deterministic time for a browser capture.
+//
+// A page that animates (a running simulation, a clock, a live chart) used to
+// be shot at whatever moment the screenshot landed, so every recapture of the
+// same scenario produced different pixels. This module gives the capture one
+// defined instant instead:
+//
+//   1. Before the first navigation the context's clock is installed and held
+//      at a fixed epoch (`installCaptureClock`), and a lockstep driver in each
+//      frame (`captureClockDriverInit`) advances it one 16 ms step per real
+//      16 ms, firing every timer and animation frame in order. Time keeps
+//      moving, so the app's own timers (debounces, polling, a query library's
+//      setTimeout(0)) behave as they do today while the page settles — but no
+//      animation frame is ever skipped, so frames-run-per-virtual-instant is
+//      the same on every capture.
+//   2. Right before the shot each frame's driver is stopped and the clock run
+//      forward to the next multiple of `CAPTURE_CLOCK_QUANTUM_MS` of that
+//      frame's own time (`freezeCaptureClock`). Two captures that settled at
+//      different real moments inside the same quantum land on the same virtual
+//      instant, with the same number of animation frames run.
+//   3. What the clock cannot reach (a CSS animation, a loop driven by
+//      something other than timers) still moves. `chooseCapturedFrame` takes a
+//      second shot when the new frame differs from the committed one, and a
+//      frame that changes between two shots of a paused clock is reported as
+//      non-deterministic, with the committed frame kept, not recommitted.
+//
+// Stack assumption: browser-captured stacks only (Playwright's `clock` API).
+// Native-simulator and TUI captures have their own deterministic paths and
+// never load this module.
+
+const fs = require("fs");
+const path = require("path");
+
+// The instant every frozen capture starts from. Fixed, so a page that prints
+// the date or "N minutes ago" renders the same text on every capture.
+const CAPTURE_CLOCK_EPOCH_MS = Date.UTC(2026, 0, 1, 12, 0, 0);
+
+// The virtual-time grid a frozen frame is shot on. A capture settles in a few
+// real seconds, so most captures of a scenario fall inside one quantum and
+// share its boundary; a larger quantum makes that likelier but runs more of
+// the page's animation frames before each shot.
+const CAPTURE_CLOCK_QUANTUM_MS = 5000;
+
+// Virtual milliseconds the lockstep driver advances per real step — one
+// animation frame of Playwright's 16 ms frame grid.
+const CAPTURE_CLOCK_STEP_MS = 16;
+
+// How long the non-determinism check waits between its two shots. Long enough
+// for a CSS animation or a free-running loop to move a visible amount.
+const NONDETERMINISM_RESHOOT_DELAY_MS = 300;
+
+// Whether `.codeyam/stack.json` opts the whole project out of the frozen clock
+// (`capture.realClock: true`), for an app that genuinely depends on real time.
+// Never throws: an unreadable stack.json opts nothing out.
+function readStackRealClock() {
+  try {
+    const raw = fs.readFileSync(path.join(".codeyam", "stack.json"), "utf8");
+    const stack = JSON.parse(raw);
+    return !!(stack && stack.capture && stack.capture.realClock === true);
+  } catch (_) {
+    return false;
+  }
+}
+
+// Whether this capture freezes time: on by default, off when the scenario
+// (`config.realClock`, the per-scenario allowance) or the stack opts out.
+function resolveCaptureClock(config, readStack = readStackRealClock) {
+  const optedOut = !!(config && config.realClock === true) || readStack();
+  return { frozen: !optedOut };
+}
+
+// Install the fixed clock on `target` — a fresh capture context — before its
+// first navigation, with the lockstep driver ahead of it (see
+// `captureClockDriverInit`). A target with no `clock` (a mock, or the
+// page-scoped warm target, whose clock would outlive this capture on the
+// persistent context) installs nothing. Returns whether a clock was installed.
+async function installCaptureClock(target, plan) {
+  if (!plan.frozen || !target || !target.clock) return false;
+  if (typeof target.clock.install !== "function") return false;
+  // Order matters: the driver must save the browser's real timer before the
+  // clock's own init script replaces it.
+  await target.addInitScript(captureClockDriverInit, CAPTURE_CLOCK_STEP_MS);
+  await target.clock.install({ time: CAPTURE_CLOCK_EPOCH_MS });
+  // Held at the epoch until the driver's first step, so every document's
+  // scripts start at the same virtual instant — a real-time gap here would
+  // shift the page's animation-frame grid by a capture-dependent amount.
+  await target.clock.pauseAt(CAPTURE_CLOCK_EPOCH_MS);
+  return true;
+}
+
+// Init script (page function): drive this frame's installed clock in lockstep,
+// `stepMs` of virtual time per `stepMs` of real time, from the first macrotask
+// after the clock installs until the freeze stops it.
+//
+// Why not leave the clock on Playwright's real-time sync: that sync moves the
+// clock to the present BEFORE it fires the timers that fell due, so a late
+// animation frame asks for its successor on the grid slot after "now" and the
+// slots in between are skipped. How many are skipped depends on how busy the
+// main thread was, so a page that counts its frames rendered a different count
+// on every capture. `runFor` fires every due timer at its own instant, in
+// order, so under the driver the frames run per virtual millisecond are fixed.
+// Virtual time keeps moving the whole while, so a `setTimeout(0)` still fires
+// (a clock paused from navigation would stall it). Virtual time may lag real
+// time on a busy page — the frame count per virtual instant is what must hold.
+//
+// Stack assumption: same Playwright internal as `freezeFrameClockInPage`; when
+// it is absent the driver stops at once and the page keeps the real-time sync.
+function captureClockDriverInit(stepMs) {
+  const realSetTimeout = globalThis.setTimeout.bind(globalThis);
+  const driver = { started: false, running: true, idle: Promise.resolve() };
+  globalThis.__codeyamClockDriver = driver;
+  realSetTimeout(async () => {
+    const clock = globalThis.__pwClock && globalThis.__pwClock.controller;
+    if (!clock || !driver.running) {
+      driver.running = false;
+      return;
+    }
+    // No pause here: `installCaptureClock` already holds the clock at the
+    // epoch. A `pauseAt(Date.now())` would floor the clock's fractional time to
+    // a whole millisecond without moving its ticks, shifting the date against
+    // the frame grid by a capture-dependent fraction.
+    driver.started = true;
+    while (driver.running) {
+      driver.idle = clock.runFor(stepMs);
+      await driver.idle;
+      await new Promise((resolve) => realSetTimeout(resolve, stepMs));
+    }
+  }, 0);
+}
+
+// Page function: stop this frame's installed clock where it stands, then run
+// it — every due timer and animation frame, in order — to the next multiple of
+// `quantumMs` of the frame's own time. A running lockstep driver is stopped and
+// its in-flight step awaited (between steps the clock is already paused);
+// without one, the real-time sync is paused. Stopping and reading the time in
+// the page is what makes it exact: a pause sent from outside would land a few
+// milliseconds late and skip the frames in between. Returns false when no
+// Playwright clock is installed in this frame.
+//
+// Before the run, the wall clock is re-anchored to `epochMs` plus the frame's
+// ticks. Playwright keeps the two apart, and the offset between them picks up
+// a capture-dependent fraction of a millisecond before the page's scripts run,
+// so a page printing the time read 09.999 on one capture and 10.000 on the
+// next. Re-anchored, the date at the boundary is exactly `epochMs + boundary`.
+// Setting the wall clock moves no timer: timers are keyed on ticks.
+//
+// Stack assumption: reaches `globalThis.__pwClock.controller`, the in-page half
+// of Playwright's clock (pinned at 1.58.2). Its absence is a no-op, never an
+// error, so a Playwright that renames it degrades to today's behavior.
+async function freezeFrameClockInPage({ quantumMs, epochMs }) {
+  const clock = globalThis.__pwClock && globalThis.__pwClock.controller;
+  if (!clock) return false;
+  const driver = globalThis.__codeyamClockDriver;
+  if (driver) driver.running = false;
+  if (driver && driver.started) await driver.idle;
+  else await clock.pauseAt(Date.now());
+  const ticks = performance.now();
+  clock.setSystemTime(epochMs + ticks);
+  await clock.runFor(Math.ceil((ticks + 1) / quantumMs) * quantumMs - ticks);
+  return true;
+}
+
+// Page function: let this frame's clock run in real time again.
+function resumeFrameClockInPage() {
+  const clock = globalThis.__pwClock && globalThis.__pwClock.controller;
+  if (!clock) return false;
+  clock.resume();
+  return true;
+}
+
+// Run `fn` in every frame of `page`, counting the frames where it returned
+// true. A frame that cannot be evaluated (detached, mid-navigation) is skipped:
+// a missed freeze costs determinism, never the capture.
+async function inEveryFrame(page, fn, arg) {
+  let count = 0;
+  for (const frame of page.frames()) {
+    try {
+      if (await frame.evaluate(fn, arg)) count += 1;
+    } catch (_) {
+      /* skipped — see above */
+    }
+  }
+  return count;
+}
+
+// Freeze every frame's clock on the quantum grid. Returns how many froze.
+function freezeCaptureClock(page, quantumMs = CAPTURE_CLOCK_QUANTUM_MS) {
+  return inEveryFrame(page, freezeFrameClockInPage, {
+    quantumMs,
+    epochMs: CAPTURE_CLOCK_EPOCH_MS,
+  });
+}
+
+// Hand every frame its real-time clock back after the shot, so anything that
+// runs afterwards (a flow's next step, a post-shot probe) sees a live page.
+function resumeCaptureClock(page) {
+  return inEveryFrame(page, resumeFrameClockInPage);
+}
+
+// Whether the RGBA pixel starting at byte offset `i` differs between two
+// decoded frames of the same size. Alpha counts: a fade is a visible change.
+function pixelDiffers(left, right, i) {
+  return (
+    left.data[i] !== right.data[i] ||
+    left.data[i + 1] !== right.data[i + 1] ||
+    left.data[i + 2] !== right.data[i + 2] ||
+    left.data[i + 3] !== right.data[i + 3]
+  );
+}
+
+// The bounding box of the pixels that differ between two decoded frames, or
+// null when they cannot be compared (undecodable, or different sizes — then
+// the whole frame is the region).
+function differingRegion(a, b, decode) {
+  const left = decode(a);
+  const right = decode(b);
+  if (!left || !right) return null;
+  if (left.width !== right.width || left.height !== right.height) {
+    return { x: 0, y: 0, width: right.width, height: right.height, differingPixels: null };
+  }
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -1;
+  let maxY = -1;
+  let differingPixels = 0;
+  for (let y = 0; y < left.height; y++) {
+    for (let x = 0; x < left.width; x++) {
+      if (pixelDiffers(left, right, (y * left.width + x) * 4)) {
+        differingPixels += 1;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (differingPixels === 0) return null;
+  return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1, differingPixels };
+}
+
+// Decide which bytes this capture keeps. `shoot()` takes one screenshot and
+// returns its PNG buffer; `committed` is the frame on disk before the capture
+// (null for a first capture).
+//
+// A shot equal to the committed frame, or a first capture, is kept as is. A
+// shot that differs gets a second one `delayMs` later: equal means the change
+// is real and the new frame is kept; different means the page is still moving
+// with its clock paused, so the change is noise — the committed bytes are kept
+// and the verdict names the region that moved.
+async function chooseCapturedFrame({
+  shoot,
+  committed,
+  decode,
+  delayMs = NONDETERMINISM_RESHOOT_DELAY_MS,
+  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+}) {
+  const first = await shoot();
+  if (!committed || first.equals(committed)) return { bytes: first, nondeterministic: null };
+  await wait(delayMs);
+  const second = await shoot();
+  if (first.equals(second)) return { bytes: first, nondeterministic: null };
+  return {
+    bytes: committed,
+    nondeterministic: { region: differingRegion(first, second, decode) },
+  };
+}
+
+// The record beside a screenshot saying its last capture was non-deterministic
+// and the committed frame was kept. The editor reads it after the capture to
+// keep the frame's sidecar as it was and report the scenario.
+function nondeterministicRecordPath(outputPath) {
+  return `${outputPath}.nondeterministic.json`;
+}
+
+// The committed frame at `outputPath` before this capture overwrites it, or
+// null for a first capture.
+function readCommittedFrame(outputPath, fsApi = fs) {
+  return fsApi.existsSync(outputPath) ? fsApi.readFileSync(outputPath) : null;
+}
+
+// The capture warning for a frame that would not hold still, naming the
+// region that moved and the two ways out.
+function nondeterministicWarning(region) {
+  return (
+    `nondeterministic: the frame kept changing with the capture clock stopped ` +
+    `(region ${JSON.stringify(region)}); the committed screenshot was kept. ` +
+    `A CSS animation or a loop not driven by timers keeps moving — pause it ` +
+    `under capture, or set \`realClock\` if the scenario depends on real time.`
+  );
+}
+
+// Persist `chosen` (from `chooseCapturedFrame`) for the screenshot at
+// `outputPath`. A deterministic frame is written as the screenshot; a
+// non-deterministic one leaves the committed PNG untouched and writes the
+// record beside it instead. Returns the warning to report, or null.
+function commitChosenFrame(outputPath, chosen, fsApi = fs) {
+  if (!chosen.nondeterministic) {
+    fsApi.writeFileSync(outputPath, chosen.bytes);
+    return null;
+  }
+  fsApi.writeFileSync(
+    nondeterministicRecordPath(outputPath),
+    JSON.stringify(chosen.nondeterministic),
+  );
+  return nondeterministicWarning(chosen.nondeterministic.region);
+}
+
+module.exports = {
+  CAPTURE_CLOCK_EPOCH_MS,
+  CAPTURE_CLOCK_QUANTUM_MS,
+  CAPTURE_CLOCK_STEP_MS,
+  NONDETERMINISM_RESHOOT_DELAY_MS,
+  readStackRealClock,
+  resolveCaptureClock,
+  installCaptureClock,
+  captureClockDriverInit,
+  freezeFrameClockInPage,
+  resumeFrameClockInPage,
+  freezeCaptureClock,
+  resumeCaptureClock,
+  pixelDiffers,
+  differingRegion,
+  chooseCapturedFrame,
+  nondeterministicRecordPath,
+  readCommittedFrame,
+  nondeterministicWarning,
+  commitChosenFrame,
+};
+
+// Pixel-path script: its code and this number both feed the capture pipeline
+// id. Bump the number for a change that alters pixels without changing code.
+const CAPTURE_VISUAL_CONTRACT = 1;
+module.exports.CAPTURE_VISUAL_CONTRACT = CAPTURE_VISUAL_CONTRACT;

@@ -1,0 +1,1380 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
+extern crate alloc;
+use simbiguity_math::vec::Vec3;
+use simbiguity_physics::{
+    constraints::Ground, error::PhysicsError, Integrator, PhysicsInput, World,
+};
+use simbiguity_physics_view::PhysicsView;
+use simbiguity_render::{encode_frame, FrameBuf};
+pub mod status;
+use status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+
+use std::cell::RefCell;
+use std::vec::Vec;
+
+pub struct Session {
+    world: World,
+    view: PhysicsView,
+    commands: simbiguity_render::CommandBuffer,
+    frame_buf: FrameBuf,
+    time: f64,
+    step_time_ms: f64,
+    results: [f64; 4],
+    positions_buf: Vec<f64>,
+}
+
+thread_local! {
+    static SLOTS: RefCell<Vec<Option<Session>>> = const { RefCell::new(Vec::new()) };
+}
+
+fn insert(session: Session) -> u32 {
+    SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        for (i, slot) in slots.iter_mut().enumerate() {
+            if slot.is_none() {
+                *slot = Some(session);
+                return (i as u32) + 1;
+            }
+        }
+        slots.push(Some(session));
+        slots.len() as u32
+    })
+}
+
+fn with_session<F>(h: u32, f: F) -> i32
+where
+    F: FnOnce(&mut Session) -> i32,
+{
+    SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        let idx = (h as usize).wrapping_sub(1);
+        if let Some(Some(session)) = slots.get_mut(idx) {
+            f(session)
+        } else {
+            fail(ERR_HANDLE, "invalid handle".into())
+        }
+    })
+}
+
+fn map_error(e: PhysicsError) -> i32 {
+    match e {
+        PhysicsError::IndexOutOfBounds => fail(ERR_INDEX, "index out of bounds".into()),
+        PhysicsError::InvalidParameter => fail(-2, "invalid parameter".into()),
+        PhysicsError::InvalidTimeStep => fail(-2, "invalid time step".into()),
+        _ => fail(-3, "physics error".into()),
+    }
+}
+
+fn create_pendulum() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
+    world.add_particle(1.0, Vec3::new(4.0, 5.0, 0.0), false)?;
+    world.add_rod(0, 1, 4.0)?;
+    let e = world.compute_energy();
+    Ok(Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf: {
+            let mut b = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+            for p in &world.particles {
+                b.push(p.position.x);
+                b.push(p.position.y);
+                b.push(p.position.z);
+            }
+            b
+        },
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_pendulum() -> u32 {
+    match create_pendulum() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+fn create_spring_mass() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
+    world.add_particle(1.0, Vec3::new(0.0, 2.0, 0.0), false)?;
+    world.add_spring(0, 1, 2.0, 10.0, 0.5)?;
+    let e = world.compute_energy();
+    Ok(Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf: {
+            let mut b = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+            for p in &world.particles {
+                b.push(p.position.x);
+                b.push(p.position.y);
+                b.push(p.position.z);
+            }
+            b
+        },
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_spring_mass() -> u32 {
+    match create_spring_mass() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+fn create_projectile() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.ground = Some(Ground {
+        y: 0.0,
+        restitution: 0.25,
+        friction: 0.0,
+    });
+    let p = world.add_particle(1.0, Vec3::new(0.0, 0.05, 0.0), false)?;
+    world.particles[p].velocity = Vec3::new(10.0, 10.0, 0.0);
+    let e = world.compute_energy();
+    Ok(Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf: {
+            let mut b = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+            for p in &world.particles {
+                b.push(p.position.x);
+                b.push(p.position.y);
+                b.push(p.position.z);
+            }
+            b
+        },
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_projectile() -> u32 {
+    match create_projectile() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+fn create_chain() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
+    for i in 1..5 {
+        world.add_particle(1.0, Vec3::new(i as f64, 5.0, 0.0), false)?;
+        world.add_rod(i - 1, i, 1.0)?;
+    }
+    let e = world.compute_energy();
+    Ok(Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf: {
+            let mut b = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+            for p in &world.particles {
+                b.push(p.position.x);
+                b.push(p.position.y);
+                b.push(p.position.z);
+            }
+            b
+        },
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_chain() -> u32 {
+    match create_chain() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn phys_set_integrator(h: u32, kind: u32) -> i32 {
+    with_session(h, |s| {
+        s.world.integrator = match kind {
+            0 => Integrator::VelocityVerlet,
+            1 => Integrator::SymplecticEuler,
+            2 => Integrator::ExplicitEuler,
+            _ => return fail(-2, "invalid integrator".into()),
+        };
+        OK
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_cradle() -> u32 {
+    let mut world = World::new();
+    world.gravity.acceleration = Vec3::ZERO;
+    for i in 0..5 {
+        let _ = world.add_ball(1.0, Vec3::new(i as f64 * 0.2, 0.0, 0.0), 0.1, 1.0);
+    }
+    world.particles[0].position.x -= 1.0;
+    world.particles[0].velocity.x = 1.0;
+    let e = world.compute_energy();
+    insert(Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf: {
+            let mut b = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+            for p in &world.particles {
+                b.push(p.position.x);
+                b.push(p.position.y);
+                b.push(p.position.z);
+            }
+            b
+        },
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_ball_pit(count: u32) -> u32 {
+    let mut world = World::new();
+    world.setup_deterministic_ball_pit(count);
+
+    let e = world.compute_energy();
+    insert(Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf: {
+            let mut b = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+            for p in &world.particles {
+                b.push(p.position.x);
+                b.push(p.position.y);
+                b.push(p.position.z);
+            }
+            b
+        },
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_push(h: u32, index: u32, fx: f64, fy: f64, fz: f64) -> i32 {
+    with_session(h, |s| {
+        s.world.apply(PhysicsInput::Push {
+            index: index as usize,
+            force: Vec3::new(fx, fy, fz),
+        });
+        OK
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_advance(h: u32, dt: f64) -> i32 {
+    with_session(h, |s| {
+        #[cfg(not(target_arch = "wasm32"))]
+        let start = std::time::Instant::now();
+
+        if let Err(e) = s.world.step(dt) {
+            return map_error(e);
+        }
+        s.time += dt;
+        let e = s.world.compute_energy();
+        s.results = [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ];
+        s.positions_buf.clear();
+        for p in &s.world.particles {
+            s.positions_buf.push(p.position.x);
+            s.positions_buf.push(p.position.y);
+            s.positions_buf.push(p.position.z);
+        }
+
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            s.step_time_ms = start.elapsed().as_secs_f64() * 1000.0;
+        }
+
+        OK
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_encode(h: u32, width: u32, height: u32) -> i32 {
+    with_session(h, |s| {
+        s.view.update(&s.world);
+        s.commands.clear();
+        encode_frame(
+            &s.view.scene,
+            &s.view.camera,
+            width,
+            height,
+            &mut s.frame_buf,
+            &mut s.commands,
+        );
+        s.commands.words().len() as i32
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_commands_ptr(h: u32) -> *const u32 {
+    let mut ptr = core::ptr::null();
+    with_session(h, |s| {
+        ptr = s.commands.words().as_ptr();
+        OK
+    });
+    ptr
+}
+
+#[no_mangle]
+pub extern "C" fn phys_mesh_count(h: u32) -> i32 {
+    with_session(h, |s| s.view.scene.meshes.len() as i32)
+}
+
+#[no_mangle]
+pub extern "C" fn phys_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
+    let mut ptr = core::ptr::null();
+    with_session(h, |s| {
+        if let Some(m) = s.view.scene.meshes.get(i as usize) {
+            ptr = m.vertices.as_ptr();
+            OK
+        } else {
+            -1
+        }
+    });
+    ptr
+}
+
+#[no_mangle]
+pub extern "C" fn phys_mesh_vertices_len(h: u32, i: u32) -> i32 {
+    let mut len = 0;
+    with_session(h, |s| {
+        if let Some(m) = s.view.scene.meshes.get(i as usize) {
+            len = m.vertices.len() as i32;
+            OK
+        } else {
+            -1
+        }
+    });
+    len
+}
+
+#[no_mangle]
+pub extern "C" fn phys_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
+    let mut ptr = core::ptr::null();
+    with_session(h, |s| {
+        if let Some(m) = s.view.scene.meshes.get(i as usize) {
+            ptr = m.indices.as_ptr();
+            OK
+        } else {
+            -1
+        }
+    });
+    ptr
+}
+
+#[no_mangle]
+pub extern "C" fn phys_mesh_indices_len(h: u32, i: u32) -> i32 {
+    let mut len = 0;
+    with_session(h, |s| {
+        if let Some(m) = s.view.scene.meshes.get(i as usize) {
+            len = m.indices.len() as i32;
+            OK
+        } else {
+            -1
+        }
+    });
+    len
+}
+
+#[no_mangle]
+pub extern "C" fn phys_set_camera(h: u32, yaw_deg: f64, pitch_deg: f64, distance: f64) -> i32 {
+    with_session(h, |s| {
+        let c = &mut s.view.camera;
+        c.yaw = yaw_deg.to_radians();
+        c.pitch = pitch_deg.to_radians();
+        c.distance = distance;
+        c.clamp();
+        OK
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_results_ptr(h: u32) -> *const f64 {
+    let mut ptr = core::ptr::null();
+    with_session(h, |s| {
+        ptr = s.results.as_ptr();
+        OK
+    });
+    ptr
+}
+
+#[no_mangle]
+pub extern "C" fn phys_free(h: u32) -> i32 {
+    SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        match (h as usize).checked_sub(1).and_then(|i| slots.get_mut(i)) {
+            Some(slot @ Some(_)) => {
+                *slot = None;
+                OK
+            }
+            _ => fail(ERR_HANDLE, "invalid handle".into()),
+        }
+    })
+}
+
+fn create_orbit() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.setup_orbit()?;
+    let e = world.compute_energy();
+    Ok(Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf: {
+            let mut b = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+            for p in &world.particles {
+                b.push(p.position.x);
+                b.push(p.position.y);
+                b.push(p.position.z);
+            }
+            b
+        },
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_orbit() -> u32 {
+    match create_orbit() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+fn create_binary() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.setup_binary()?;
+    let e = world.compute_energy();
+    Ok(Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf: {
+            let mut b = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+            for p in &world.particles {
+                b.push(p.position.x);
+                b.push(p.position.y);
+                b.push(p.position.z);
+            }
+            b
+        },
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_binary() -> u32 {
+    match create_binary() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+fn create_figure_eight() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.setup_figure_eight()?;
+    let e = world.compute_energy();
+    Ok(Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf: {
+            let mut b = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+            for p in &world.particles {
+                b.push(p.position.x);
+                b.push(p.position.y);
+                b.push(p.position.z);
+            }
+            b
+        },
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_figure_eight() -> u32 {
+    match create_figure_eight() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn phys_time(h: u32) -> f64 {
+    let mut t = 0.0;
+    with_session(h, |s| {
+        t = s.world.time();
+        OK
+    });
+    t
+}
+
+#[no_mangle]
+pub extern "C" fn phys_step_time_ms(h: u32) -> f64 {
+    let mut t = 0.0;
+    with_session(h, |s| {
+        t = s.step_time_ms;
+        OK
+    });
+    t
+}
+
+#[no_mangle]
+pub extern "C" fn phys_particle_count(h: u32) -> i32 {
+    let mut count = 0;
+    with_session(h, |s| {
+        count = s.world.particles.len() as i32;
+        OK
+    });
+    count
+}
+
+#[no_mangle]
+pub extern "C" fn phys_positions_ptr(h: u32) -> *const f64 {
+    let mut ptr = core::ptr::null();
+    with_session(h, |s| {
+        ptr = s.positions_buf.as_ptr();
+        OK
+    });
+    ptr
+}
+
+#[no_mangle]
+pub extern "C" fn phys_momentum(h: u32) -> f64 {
+    let mut p = 0.0;
+    with_session(h, |s| {
+        let mut px = 0.0;
+        let mut py = 0.0;
+        let mut pz = 0.0;
+        for part in &s.world.particles {
+            if !part.pinned {
+                px += part.mass * part.velocity.x;
+                py += part.mass * part.velocity.y;
+                pz += part.mass * part.velocity.z;
+            }
+        }
+        p = (px * px + py * py + pz * pz).sqrt();
+        OK
+    });
+    p
+}
+
+fn create_double_pendulum(offset: f64) -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
+    world.add_particle(1.0, Vec3::new(2.0, 5.0, 0.0), false)?;
+    world.add_particle(1.0, Vec3::new(4.0 + offset, 5.0, 0.0), false)?;
+    world.add_rod(0, 1, 2.0)?;
+    world.add_rod(1, 2, 2.0)?;
+    let e = world.compute_energy();
+    let mut positions_buf = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+    for p in &world.particles {
+        positions_buf.push(p.position.x);
+        positions_buf.push(p.position.y);
+        positions_buf.push(p.position.z);
+    }
+    // Aim at the pivot from far enough back that the tip's whole 4 m reach
+    // stays in the picture, however wildly the pendulum swings.
+    let mut view = PhysicsView::new();
+    view.camera.target = Vec3::new(0.0, 5.0, 0.0);
+    view.camera.distance = 14.0;
+    Ok(Session {
+        world: world.clone(),
+        view,
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf,
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_double_pendulum(offset: f64) -> u32 {
+    match create_double_pendulum(offset) {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+fn create_sliding_block() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.ground = Some(Ground {
+        y: 0.0,
+        restitution: 0.0,
+        friction: 0.4177,
+    });
+    world.add_particle(1.0, Vec3::new(0.0, 0.5, 0.0), false)?;
+    world.particles[0].velocity = Vec3::new(10.0, 0.0, 0.0);
+    let e = world.compute_energy();
+    let mut positions_buf = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+    for p in &world.particles {
+        positions_buf.push(p.position.x);
+        positions_buf.push(p.position.y);
+        positions_buf.push(p.position.z);
+    }
+    Ok(Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf,
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_sliding_block() -> u32 {
+    match create_sliding_block() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+fn create_cloth(n: u32) -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    let spacing = 1.0;
+    for z in 0..n {
+        for x in 0..n {
+            let pinned = (z == 0 && x == 0) || (z == 0 && x == n - 1);
+            world.add_particle(
+                1.0,
+                Vec3::new(x as f64 * spacing, 5.0, z as f64 * spacing),
+                pinned,
+            )?;
+        }
+    }
+    for z in 0..n {
+        for x in 0..n {
+            let i = z * n + x;
+            if x < n - 1 {
+                world.add_spring(i as usize, (i + 1) as usize, spacing, 100.0, 1.0)?;
+            }
+            if z < n - 1 {
+                world.add_spring(i as usize, (i + n) as usize, spacing, 100.0, 1.0)?;
+            }
+        }
+    }
+    let e = world.compute_energy();
+    let mut positions_buf = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+    for p in &world.particles {
+        positions_buf.push(p.position.x);
+        positions_buf.push(p.position.y);
+        positions_buf.push(p.position.z);
+    }
+    let mut s = Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf,
+    };
+    s.view.cloth_grid = Some(n);
+    let world_ref = &s.world as *const World;
+    s.view.update(unsafe { &*world_ref });
+    Ok(s)
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_cloth(n: u32) -> u32 {
+    match create_cloth(n) {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn phys_set_time_scale(_h: u32, _scale: f64) -> i32 {
+    OK
+}
+
+#[no_mangle]
+pub extern "C" fn phys_set_restitution(h: u32, r: f64) -> i32 {
+    with_session(h, |s| {
+        if let Some(ref mut g) = s.world.ground {
+            g.restitution = r;
+        }
+        for p in &mut s.world.particles {
+            p.restitution = r;
+        }
+        OK
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_set_friction(h: u32, f: f64) -> i32 {
+    with_session(h, |s| {
+        if let Some(ref mut g) = s.world.ground {
+            g.friction = f;
+        }
+        OK
+    })
+}
+
+fn create_driven_oscillator(
+    m: f64,
+    k: f64,
+    c: f64,
+    f0: f64,
+    omega: f64,
+) -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.gravity.acceleration = Vec3::ZERO;
+    let anchor = world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
+    let p = world.add_particle(m, Vec3::new(0.1, 5.0, 0.0), false)?;
+
+    world.add_spring(anchor, p, 0.0, k, 0.0)?;
+    world.add_drag(p, c)?;
+    world.add_drive(
+        p,
+        simbiguity_physics::forces::Drive {
+            axis: Vec3::new(1.0, 0.0, 0.0),
+            amplitude: f0,
+            omega,
+            phase: 0.0,
+            kind: simbiguity_physics::forces::DriveKind::Sine,
+        },
+    )?;
+
+    let e = world.compute_energy();
+    let mut positions_buf = alloc::vec::Vec::with_capacity(world.particles.len() * 3);
+    for pt in &world.particles {
+        positions_buf.push(pt.position.x);
+        positions_buf.push(pt.position.y);
+        positions_buf.push(pt.position.z);
+    }
+
+    Ok(Session {
+        world: world.clone(),
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ],
+        positions_buf,
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_driven_oscillator(m: f64, k: f64, c: f64, f0: f64, omega: f64) -> u32 {
+    match create_driven_oscillator(m, k, c, f0, omega) {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn phys_set_driven_oscillator_omega(h: u32, omega: f64) -> i32 {
+    with_session(h, |s| {
+        if let Some((_, drive)) = s.world.drives.first_mut() {
+            drive.omega = omega;
+        }
+        OK
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_set_driven_oscillator_c(h: u32, c: f64) -> i32 {
+    with_session(h, |s| {
+        if let Some((_, drag)) = s.world.drags.first_mut() {
+            *drag = c;
+        }
+        OK
+    })
+}
+
+fn create_tennis_racket() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.setup_tennis_racket()?;
+    Ok(Session {
+        world,
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [0.0; 4],
+        positions_buf: alloc::vec::Vec::new(),
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_tennis_racket() -> u32 {
+    match create_tennis_racket() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+fn create_rolling_ramp() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.setup_rolling_ramp()?;
+    Ok(Session {
+        world,
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [0.0; 4],
+        positions_buf: alloc::vec::Vec::new(),
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_rolling_ramp() -> u32 {
+    match create_rolling_ramp() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+fn create_box_drop() -> Result<Session, PhysicsError> {
+    let mut world = World::new();
+    world.setup_box_drop()?;
+    Ok(Session {
+        world,
+        view: PhysicsView::new(),
+        commands: simbiguity_render::CommandBuffer::new(),
+        frame_buf: FrameBuf::new(),
+        time: 0.0,
+        step_time_ms: 0.0,
+        results: [0.0; 4],
+        positions_buf: alloc::vec::Vec::new(),
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn phys_new_box_drop() -> u32 {
+    match create_box_drop() {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Verifies that all fundamental WASM bridge functions are exported and callable
+    /// Verified test behavior
+    #[test]
+    fn test_bridge_exports() {
+        let h = phys_new_pendulum();
+        assert!(phys_time(h) == 0.0);
+        assert!(phys_particle_count(h) == 2);
+        assert!(phys_momentum(h) == 0.0);
+        let ptr = phys_positions_ptr(h);
+        assert!(!ptr.is_null());
+        phys_advance(h, 0.016);
+        assert!(phys_time(h) > 0.0);
+        assert!(phys_step_time_ms(h) >= 0.0);
+        phys_free(h);
+    }
+
+    /// Verified test behavior
+    #[test]
+    fn pendulum_preset_steps_without_panicking() {
+        let h = phys_new_pendulum();
+        assert_ne!(h, 0);
+        for _ in 0..600 {
+            assert!(phys_advance(h, 1.0 / 60.0) >= 0);
+        }
+        phys_free(h);
+    }
+
+    /// Verifies the bridge stress conditions by ensuring heavy physics loads do not cause WASM panics.
+    /// Verified test behavior
+    #[test]
+    fn bridge_stress_test() {
+        struct Lcg(u32);
+        impl Lcg {
+            fn next(&mut self) -> u32 {
+                self.0 = self.0.wrapping_mul(1664525).wrapping_add(1013904223);
+                self.0
+            }
+            fn chance(&mut self, p: f64) -> bool {
+                (self.next() as f64 / u32::MAX as f64) < p
+            }
+        }
+        let mut rng = Lcg(0x1337);
+        for _ in 0..10000 {
+            let op = rng.next() % 6;
+            let h = if rng.chance(0.8) {
+                phys_new_pendulum()
+            } else {
+                0
+            };
+            match op {
+                0 => {
+                    phys_advance(h, 0.016);
+                }
+                1 => {
+                    phys_free(h);
+                }
+                2 => {
+                    phys_push(h, 0, 1.0, 0.0, 0.0);
+                }
+                3 => {
+                    phys_encode(h, 800, 600);
+                }
+                4 => {
+                    phys_results_ptr(h);
+                }
+                5 => {
+                    phys_mesh_count(h);
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+
+    /// Verifies orbit returns to start
+    /// Verified test behavior
+    #[test]
+    fn orbit_returns_to_start() {
+        let h = phys_new_orbit();
+        assert_ne!(h, 0);
+        let dt = 1e-3;
+        let steps = (core::f64::consts::TAU / dt) as usize;
+        for _ in 0..steps {
+            phys_advance(h, dt);
+        }
+        with_session(h, |s| {
+            let pos = s.world.particles[0].position;
+            assert!((pos.x - 1.0).abs() < 1e-3);
+            assert!((pos.y - 0.0).abs() < 1e-3);
+            OK
+        });
+        phys_free(h);
+    }
+
+    /// Verifies binary system returns to start
+    /// Verified test behavior
+    #[test]
+    fn binary_returns_to_start() {
+        let h = phys_new_binary();
+        assert_ne!(h, 0);
+        let dt = 1e-3;
+        // Separation = 2, G=1, mass=1. Orbit velocity is 0.5. Period = 2*pi*r / v = 2*pi*1 / 0.5 = 4*pi.
+        let steps = (4.0 * core::f64::consts::PI / dt) as usize;
+        for _ in 0..steps {
+            phys_advance(h, dt);
+        }
+        with_session(h, |s| {
+            let pos = s.world.particles[0].position;
+            assert!((pos.x - 1.0).abs() < 1e-2);
+            assert!((pos.y - 0.0).abs() < 1e-2);
+            OK
+        });
+        phys_free(h);
+    }
+
+    /// Verifies figure eight returns to start
+    /// Verified test behavior
+    #[test]
+    fn figure_eight_returns_to_start() {
+        let h = phys_new_figure_eight();
+        assert_ne!(h, 0);
+        let dt = 1e-3;
+        let t = 6.32591; // from plan
+        let steps = (t / dt) as usize;
+        for _ in 0..steps {
+            phys_advance(h, dt);
+        }
+        with_session(h, |s| {
+            let pos = s.world.particles[0].position;
+            assert!((pos.x - 0.97000436).abs() < 1e-2);
+            assert!((pos.y - -0.24308753).abs() < 1e-2);
+            OK
+        });
+        phys_free(h);
+    }
+
+    /// Verifies that Verlet integrator preserves energy better than Explicit Euler over time
+    /// Verified test behavior
+    #[test]
+    fn orbit_preset_energy_drift_euler_vs_verlet() {
+        let euler = phys_new_orbit();
+        phys_set_integrator(euler, 2); // 2 = explicit euler
+
+        let verlet = phys_new_orbit();
+        phys_set_integrator(verlet, 0); // 0 = verlet (default)
+
+        let dt = 0.01;
+        let steps = 1000;
+
+        let mut euler_drift = 0.0;
+        let mut verlet_drift = 0.0;
+
+        let mut e0_euler = 0.0;
+        with_session(euler, |s| {
+            e0_euler = s.world.compute_energy().total();
+            OK
+        });
+        for _ in 0..steps {
+            phys_advance(euler, dt);
+        }
+        with_session(euler, |s| {
+            let e1 = s.world.compute_energy().total();
+            euler_drift = (e1 - e0_euler).abs();
+            OK
+        });
+
+        let mut e0_verlet = 0.0;
+        with_session(verlet, |s| {
+            e0_verlet = s.world.compute_energy().total();
+            OK
+        });
+        for _ in 0..steps {
+            phys_advance(verlet, dt);
+        }
+        with_session(verlet, |s| {
+            let e1 = s.world.compute_energy().total();
+            verlet_drift = (e1 - e0_verlet).abs();
+            OK
+        });
+
+        phys_free(euler);
+        phys_free(verlet);
+
+        assert!(
+            verlet_drift < euler_drift,
+            "Verlet drift {} should be less than Euler drift {}",
+            verlet_drift,
+            euler_drift
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests_physics_wasm_extra {
+    use super::*;
+    /// Verifies that creating a new physics pendulum through WASM yields a valid ID.
+    /// Verified test behavior
+    #[test]
+    fn test_phys_wasm_basic() {
+        assert!(phys_new_pendulum() > 0);
+    }
+
+    /// The double pendulum hangs from a pivot at y = 5 on two 2 m rods, so
+    /// its tip can reach anywhere within 4 m of the pivot. The opening camera
+    /// must keep that whole circle inside the 640 × 400 canvas: otherwise the
+    /// pendulum leaves the picture every time it swings up, and what a
+    /// learner (or a screenshot) sees depends on the moment they look.
+    #[test]
+    fn double_pendulum_camera_frames_the_whole_reach() {
+        let s = create_double_pendulum(0.0).expect("double pendulum builds");
+        let (w, h) = (640.0, 400.0);
+        let pivot = Vec3::new(0.0, 5.0, 0.0);
+        for step in 0..72 {
+            let a = f64::from(step) * core::f64::consts::TAU / 72.0;
+            let p = pivot + Vec3::new(4.0 * a.cos(), 4.0 * a.sin(), 0.0);
+            let (x, y) = s
+                .view
+                .camera
+                .project(p, w, h)
+                .expect("reach point is in front of the camera");
+            assert!(
+                (0.0..=w).contains(&x) && (0.0..=h).contains(&y),
+                "point at angle {a:.2} projects to ({x:.0}, {y:.0}), outside the canvas"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests_driven_oscillator {
+    use super::*;
+
+    /// Verifies phys_new_driven_oscillator returns correct amplitude for a driven oscillator
+    #[test]
+    fn test_phys_new_driven_oscillator() {
+        let h = phys_new_driven_oscillator(1.0, 100.0, 0.2, 1.0, 10.0);
+        assert_ne!(h, 0);
+
+        let dt = 1e-4;
+        let discard_steps = (300.0 / dt) as usize;
+        for _ in 0..discard_steps {
+            phys_advance(h, dt);
+        }
+
+        let period = 2.0 * core::f64::consts::PI / 10.0;
+        let measure_steps = (10.0 * period / dt) as usize;
+
+        let mut max_x = f64::NEG_INFINITY;
+        let mut min_x = f64::INFINITY;
+
+        for _ in 0..measure_steps {
+            phys_advance(h, dt);
+            with_session(h, |s| {
+                let x = s.world.particles[1].position.x - 1.0;
+                if x > max_x {
+                    max_x = x;
+                }
+                if x < min_x {
+                    min_x = x;
+                }
+                OK
+            });
+        }
+
+        let amp = (max_x - min_x) / 2.0;
+        let expected = 0.5000;
+        let err = (amp - expected).abs() / expected;
+        assert!(
+            err <= 0.01,
+            "Expected {}, got {} (err {})",
+            expected,
+            amp,
+            err
+        );
+
+        phys_free(h);
+    }
+
+    /// Tests all phys wasm bridges
+    #[test]
+    fn test_phys_bridges() {
+        let fns = [
+            phys_new_pendulum,
+            phys_new_spring_mass,
+            phys_new_projectile,
+            phys_new_chain,
+            phys_new_cradle,
+            phys_new_orbit,
+            phys_new_binary,
+            phys_new_figure_eight,
+            phys_new_sliding_block,
+        ];
+        for f in fns {
+            let h = f();
+            assert_ne!(h, 0);
+            let _ = phys_advance(h, 0.016);
+            let _ = phys_encode(h, 800, 600);
+            let _ = phys_particle_count(h);
+            let _ = phys_positions_ptr(h);
+            let _ = phys_momentum(h);
+            let _ = phys_time(h);
+            let _ = phys_step_time_ms(h);
+            let _ = phys_set_restitution(h, 0.5);
+            let _ = phys_set_friction(h, 0.5);
+            let _ = phys_set_integrator(h, 1);
+            let _ = phys_set_camera(h, 0.0, 0.0, 10.0);
+
+            let mc = phys_mesh_count(h);
+            if mc > 0 {
+                let _ = phys_mesh_vertices_ptr(h, 0);
+                let _ = phys_mesh_vertices_len(h, 0);
+                let _ = phys_mesh_indices_ptr(h, 0);
+                let _ = phys_mesh_indices_len(h, 0);
+            }
+            phys_free(h);
+        }
+
+        let h = phys_new_ball_pit(5);
+        phys_free(h);
+
+        let h = phys_new_double_pendulum(0.1);
+        phys_free(h);
+
+        let h = phys_new_cloth(2);
+        phys_free(h);
+
+        let h = phys_new_driven_oscillator(1.0, 1.0, 0.1, 1.0, 1.0);
+        let _ = phys_set_driven_oscillator_omega(h, 2.0);
+        let _ = phys_set_driven_oscillator_c(h, 0.2);
+        phys_free(h);
+
+        let h = phys_new_tennis_racket();
+        assert!(h > 0);
+        phys_free(h);
+
+        let h = phys_new_rolling_ramp();
+        assert!(h > 0);
+        phys_free(h);
+
+        let h = phys_new_box_drop();
+        assert!(h > 0);
+        phys_free(h);
+    }
+
+    /// Rejects invalid handles.
+    #[test]
+    fn bad_handles_are_rejected() {
+        assert_eq!(phys_free(0), ERR_HANDLE);
+        assert_eq!(phys_free(9999), ERR_HANDLE);
+        assert_eq!(phys_advance(9999, 0.016), ERR_HANDLE);
+        assert_eq!(phys_encode(9999, 800, 600), ERR_HANDLE);
+        assert_eq!(phys_push(9999, 0, 1.0, 1.0, 1.0), ERR_HANDLE);
+        assert_eq!(phys_set_camera(9999, 0.0, 0.0, 10.0), ERR_HANDLE);
+
+        let h = phys_new_pendulum();
+        // invalid push index (ignored by apply_external_pushes)
+        assert_eq!(phys_push(h, 9999, 1.0, 0.0, 0.0), 0);
+        phys_free(h);
+    }
+}

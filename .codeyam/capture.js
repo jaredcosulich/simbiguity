@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 4540a41108f9deb8dcd0974fb5e7626e1336e8ce  source-sha256: a5f9e0af45213397dc57161ad06a1cca2d14f58fd95acd59755b4ed338389a0a
+// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: 41339d5934c15c0bc0edf3841b0a72a95a58fa4e2500d21fc4d5075928df578b
 
 // Render environment (colorScheme, deviceScaleFactor, userAgent, locale,
 // timezoneId, reduceMotion, forcedColors) is read from config when present
@@ -15,6 +15,7 @@ const fs = require("fs");
 const path = require("path");
 const {
   launchChromiumWithSelfHeal,
+  launchScaleOf,
   createWarmContext,
   pageScopedCaptureTarget,
 } = require("./scenario-launch");
@@ -40,33 +41,30 @@ const {
   wasmCompileTimingInit,
   readWasmLoadTimings,
 } = require("./scenario-check-run");
+const {
+  resolveCaptureClock,
+  installCaptureClock,
+  freezeCaptureClock,
+  resumeCaptureClock,
+  chooseCapturedFrame,
+  nondeterministicRecordPath,
+  readCommittedFrame,
+  commitChosenFrame,
+} = require("./scenario-capture-clock");
 
 const {
-  isCanvasDominated,
-  frameHasVisualContent,
-  frameContentStats,
   buildSettleAdvisory,
   stripStateSelector,
   collectCssRuleMatches,
 } = require("./scenario-metrics");
 
-// Decode a PNG screenshot buffer to `{ width, height, data }` (RGBA) with the
-// pngjs codec Playwright already bundles, resolved through the same
-// `playwright` install capture launches — so the uniform-frame check adds no
-// dependency. Returns null when the codec or the frame cannot be read; the
-// caller then skips the pixel check rather than failing a capture on a
-// decoder problem.
-function decodeScreenshotPng(buffer) {
-  try {
-    const playwrightDir = path.dirname(require.resolve("playwright/package.json"));
-    const { PNG } = require(
-      require.resolve("playwright-core/lib/utilsBundle", { paths: [playwrightDir] }),
-    );
-    return PNG.sync.read(buffer);
-  } catch (_) {
-    return null;
-  }
-}
+const {
+  canvasBlankIssue,
+  canvasRegionBlankIssues,
+  decodeScreenshotPng,
+  memoizedDecode,
+  pageErrorMessages,
+} = require("./scenario-content-probe");
 
 const {
   createIssue,
@@ -82,11 +80,11 @@ const { resolveRenderHubFiles } = require("./scenario-check-hub-functions");
 const {
   resolveRenderedSourcesAttribution,
   armRenderedSourcesAttribution,
-  retryUnarmedOnReadyTimeout,
   renderedSourcesRecordPath,
   recordRenderedSources,
   renderedSourcesFromOutcome,
 } = require("./scenario-check-attribution");
+const { runArmedWithDeadline } = require("./scenario-check-attribution-retry");
 
 const {
   assertAppPortReachable,
@@ -94,6 +92,9 @@ const {
   loadScenarioInIframe,
   loadScenarioTopLevel,
   resolveHarnessOrigin,
+} = require("./scenario-navigation");
+const { logCaptureTiming } = require("./scenario-capture-timing");
+const {
   waitForStablePage,
   waitForReadySignal,
   watchNavigationAfterReady,
@@ -110,7 +111,6 @@ const {
   waitForPredicate,
   performInteractionSequence,
   assertIsolatedComponentResolved,
-  logCaptureTiming,
 } = require("./scenario-playwright");
 const { devicePixelRatioOf } = require("./scenario-targeting");
 
@@ -455,51 +455,6 @@ function readySignalTimeoutIssue(readiness, url) {
   return createIssue(
     "ready-signal",
     `App never signalled ready: \`${readiness.signal}\` was still falsy after ${readiness.timeoutMs}ms. Your app never set its ready signal — set it once the first frame is painted, or fix capture.readySignal / capture.readyTimeoutMs in .codeyam/stack.json`,
-    { url },
-  );
-}
-
-// The largest share of the frame a painted region may cover and still read as
-// a small widget rather than a frame that painted broadly but flatly.
-const MINIMAL_RENDER_MAX_PAINTED_FRACTION = 0.05;
-
-// A blank issue for a canvas-dominated capture whose frame is one flat color,
-// or null. A canvas-dominated page passes the DOM blank gate on its canvas's
-// bounding box alone, so the pixels it actually painted are checked here.
-// DOM-rendered pages never reach the pixel check, `allowMinimalRender` is the
-// deliberate opt-out for a scenario whose intended frame is empty, and a frame
-// that cannot be decoded is not judged (null) rather than failed.
-//
-// A flat-looking frame is not always an unpainted one: a small, pale widget
-// averages away in the luma grid. So the failure measures what was painted and
-// names `allowMinimalRender` first when a small region was — the widget drew,
-// and waiting longer for a first paint (readySignal) would fail the same way.
-function canvasBlankIssue(
-  shot,
-  contentState,
-  { allowMinimalRender = false, url = null, decode = decodeScreenshotPng } = {},
-) {
-  if (allowMinimalRender || !isCanvasDominated(contentState)) return null;
-  const decoded = decode(shot);
-  if (!decoded || frameHasVisualContent(decoded)) return null;
-  const { paintedPixels, bbox } = frameContentStats(decoded);
-  const region = bbox
-    ? `${paintedPixels} px painted in a ${bbox.width}×${bbox.height} region`
-    : null;
-  if (
-    region &&
-    paintedPixels <= decoded.width * decoded.height * MINIMAL_RENDER_MAX_PAINTED_FRACTION
-  ) {
-    return createIssue(
-      "blank",
-      `Minimal render detected: ${region} at low contrast — this looks like a small widget, not a blank canvas; set "allowMinimalRender": true on the scenario.`,
-      { url },
-    );
-  }
-  const stats = region ? ` (${region} at low contrast.)` : "";
-  return createIssue(
-    "blank",
-    `Canvas painted nothing: the page is a canvas with no visible text, and the captured frame is a single flat color. The app has not drawn its first frame (or drew it to a buffer that was never presented). Declare capture.readySignal in .codeyam/stack.json so capture waits for the first paint; if this scenario is meant to be empty, set allowMinimalRender.${stats}`,
     { url },
   );
 }
@@ -1669,16 +1624,17 @@ async function runFlowSteps(page, initialFrame, steps, ctx) {
   return frame;
 }
 
-// One capture, retried once if a dev server's live reload interrupted it (see
-// `retryOnLiveReload`).
-// A capture that missed its ready signal with rendered-source attribution armed
-// is retried once unarmed (see `retryUnarmedOnReadyTimeout`).
+// One capture, retried once on a dev server's live reload (`retryOnLiveReload`),
+// and unarmed when attribution cost it ready (`runArmedWithDeadline`).
 async function runScenarioCheck(config, options = {}) {
-  const attempt = (cfg) =>
-    retryOnLiveReload(() => runScenarioCheckOnce(cfg, options), {
+  const attempt = (cfg, extra) =>
+    retryOnLiveReload(() => runScenarioCheckOnce(cfg, { ...options, ...extra }), {
       onRetry: (firstError) => logCaptureTiming("live-reload-retry", { firstError }),
     });
-  return retryUnarmedOnReadyTimeout(await attempt(config), config, attempt);
+  return runArmedWithDeadline(attempt, config, {
+    graceMs: options.armedGraceMs,
+    readyTimeoutMs: resolveCaptureReadiness(config).timeoutMs,
+  });
 }
 
 // Ready a fresh capture context before its first navigation: authenticate it
@@ -1743,6 +1699,30 @@ async function prepareCaptureContext(context, config, resolvedHarnessOrigin) {
   await context.addInitScript(getInitScript(scenarioScriptsLiveSocket(config)));
   // Times the page's wasm compiles for the per-capture phase breakdown.
   await context.addInitScript(wasmCompileTimingInit);
+  // Time starts from one fixed instant, before any page script runs, so the
+  // frame is shot at a defined moment (see scenario-capture-clock.js).
+  await installCaptureClock(context, resolveCaptureClock(config));
+}
+
+// Where the capture frame sits in the page screenshot, in CSS px: the origin
+// for the main frame, the iframe element's box for an app loaded in the
+// harness iframe. Best-effort — an unmeasurable frame reads as the origin.
+async function captureFrameOffset(page, frame) {
+  try {
+    if (!frame || frame === page || frame === page.mainFrame()) return { x: 0, y: 0 };
+    const element = await frame.frameElement();
+    const box = element && (await element.boundingBox());
+    return box ? { x: box.x, y: box.y } : { x: 0, y: 0 };
+  } catch (_) {
+    return { x: 0, y: 0 };
+  }
+}
+
+// The page screenshot's width in CSS px — the page viewport's — or null when
+// the page cannot say, so the caller falls back to the frame's own viewport.
+function screenshotCssWidth(page) {
+  if (!page || typeof page.viewportSize !== "function") return null;
+  return (page.viewportSize() || {}).width || null;
 }
 
 // Write the capture's screenshot to `outputPath` with the records that
@@ -1771,9 +1751,23 @@ async function writeCaptureScreenshot(
   // A record left by an earlier capture describes an earlier frame, so it
   // goes before this shot; the one written after always describes THIS one.
   fs.rmSync(cssRuleMatchesPath(outputPath), { force: true });
+  fs.rmSync(nondeterministicRecordPath(outputPath), { force: true });
   const screenshotStartedAt = Date.now();
   timings.settleMs = screenshotStartedAt - settleStartedAt;
-  const shot = await page.screenshot({ path: outputPath, fullPage: false });
+  // Stop time on its grid instant, then shoot. A shot that still moves with
+  // the clock stopped is noise: the committed frame stays, and the record
+  // beside it tells the editor not to count it as a visual change.
+  const frozenFrames = await freezeCaptureClock(page);
+  timings.clockFreezeMs = Date.now() - screenshotStartedAt;
+  const chosen = await chooseCapturedFrame({
+    shoot: () => page.screenshot({ fullPage: false }),
+    committed: readCommittedFrame(outputPath),
+    decode: decodeScreenshotPng,
+  });
+  const shot = chosen.bytes;
+  const clockWarning = commitChosenFrame(outputPath, chosen);
+  if (clockWarning) warnings.push(clockWarning);
+  if (frozenFrames > 0) await resumeCaptureClock(page);
   timings.screenshotMs = Date.now() - screenshotStartedAt;
   await recordCssRuleMatches(frame, outputPath);
   // Ask the app which widget sources it drew in THIS frame, and record the
@@ -1801,13 +1795,30 @@ async function writeCaptureScreenshot(
   // that is one flat color is an unpainted (or cleared-to-black) canvas.
   // DOM-rendered pages skip this entirely, and `allowMinimalRender` is the
   // deliberate opt-out for a scenario whose intended frame is empty.
+  // A canvas inside a DOM page passed on the page's text, so each sizeable
+  // canvas's own region is checked next; the frame is decoded once for both.
   if (hasContent) {
+    const decodeOnce = memoizedDecode(shot);
+    const issueUrl = page.url() || url;
     const canvasIssue = canvasBlankIssue(shot, contentState, {
       allowMinimalRender,
-      url: page.url() || url,
+      url: issueUrl,
+      decode: decodeOnce,
     });
     if (canvasIssue) {
       pushIssue(issues, canvasIssue);
+      return false;
+    }
+    const regionIssues = canvasRegionBlankIssues(shot, contentState, {
+      allowMinimalRender,
+      url: issueUrl,
+      decode: decodeOnce,
+      offset: await captureFrameOffset(page, frame),
+      screenshotCssWidth: screenshotCssWidth(page),
+      pageErrors: pageErrorMessages(issues),
+    });
+    if (regionIssues.length > 0) {
+      for (const issue of regionIssues) pushIssue(issues, issue);
       return false;
     }
   }
@@ -1840,6 +1851,8 @@ async function runScenarioCheckOnce(
     harnessOrigin,
     browser: sharedBrowser,
     warmContext = null,
+    armedDeadline = null,
+    attributionSeams = {},
   } = {},
 ) {
   const { url, outputPath, height, httpMocks = {} } = config;
@@ -1892,7 +1905,10 @@ async function runScenarioCheckOnce(
     /* malformed capture URL — the guard no-ops and failures stay fatal */
   }
   const warm = config.contextReuse === "persistent" && warmContext ? warmContext : null;
-  const browser = warm ? null : sharedBrowser || (await launchChromiumWithSelfHeal());
+  const browser = warm
+    ? null
+    : sharedBrowser ||
+      (await launchChromiumWithSelfHeal({ deviceScaleFactor: config.deviceScaleFactor }));
   // Per-phase wall-clock, reported on the result so a run can say where its
   // capture time went instead of leaving it to be estimated.
   const timings = { browserStartMs: Date.now() - captureStartedAt };
@@ -1916,7 +1932,7 @@ async function runScenarioCheckOnce(
     context,
     page,
     attributionChoice.strategy,
-    { warnings: interactionWarnings, hubs: resolveRenderHubFiles(config) },
+    { warnings: interactionWarnings, hubs: resolveRenderHubFiles(config), armedDeadline, ...attributionSeams },
   );
   // Attach the network tracker BEFORE navigation so every request (the document
   // and every client-side data fetch) is counted. Used after DOM stability to
@@ -1927,7 +1943,12 @@ async function runScenarioCheckOnce(
   // every request the page made, grouped by origin. `appOrigin` lets it split
   // same-origin from cross-origin — a third-party host the scenario has no
   // opinion about becomes visible rather than inferred.
-  const mockObserver = await attachHttpMocks(page, httpMocks, { appOrigin });
+  // The harness page on the editor's control port is the capture's own
+  // infrastructure, not app traffic, so it is excluded from the inventory.
+  const mockObserver = await attachHttpMocks(page, httpMocks, {
+    appOrigin,
+    internalOrigins: [resolvedHarnessOrigin],
+  });
   attachCaptureCollectors(page, {
     issues,
     unmockedRoutes,
@@ -2002,6 +2023,7 @@ async function runScenarioCheckOnce(
       readiness.signal,
       readiness.timeoutMs,
     );
+    if (armedDeadline) armedDeadline.passed();
     // A sub-phase of settle: how long the app took to say its first frame is
     // down, which on a wasm app is where the module's compile shows up.
     timings.readyMs = Date.now() - settleStartedAt;
@@ -2336,23 +2358,39 @@ async function releaseCaptureScope({ warm, sharedBrowser, browser, context, page
   }
 }
 
+// Whether the worker's shared browser cannot serve a capture launched at
+// `scale` (a `launchScaleOf` value): it disconnected, it kept a context a
+// previous capture could not close, or it was launched at another device scale
+// factor. A missing `shared.scale` reads as the default 1× browser. False when
+// there is no browser — that is a launch, not a replacement.
+function sharedBrowserUnusable(shared, scale) {
+  if (!shared.browser) return false;
+  return (
+    !shared.browser.isConnected() ||
+    shared.browser.contexts().length > 0 ||
+    (shared.scale ?? null) !== scale
+  );
+}
+
 // One fresh-context capture on the worker's shared browser, `shared.browser`:
 // replace a browser that disconnected or kept a context a previous capture
 // could not close, launch one when there is none, and charge that launch to
 // this capture. `shared` is mutated rather than returned so a capture that
 // throws still leaves the browser it launched on record for the next one.
+//
+// A browser is launched at one device scale factor (`deviceScaleFactorArg`), so
+// a capture at a different factor than the shared browser's relaunches it.
 async function captureOnSharedBrowser(shared, config, { launch, capture }) {
-  if (
-    shared.browser &&
-    (!shared.browser.isConnected() || shared.browser.contexts().length > 0)
-  ) {
+  const scale = launchScaleOf(config.deviceScaleFactor);
+  if (sharedBrowserUnusable(shared, scale)) {
     await closeBrowserBounded(shared.browser);
     shared.browser = null;
   }
   let launchMs = 0;
   if (!shared.browser) {
     const launchStartedAt = Date.now();
-    shared.browser = await launch();
+    shared.browser = await launch(scale);
+    shared.scale = scale;
     launchMs = Date.now() - launchStartedAt;
   }
   const result = await capture(config, { browser: shared.browser });
@@ -2387,14 +2425,14 @@ const WORKER_REPLY_PREFIX = "CODEYAM_CAPTURE_REPLY ";
 async function runCaptureWorker({
   input = process.stdin,
   output = process.stdout,
-  launch = () => launchChromiumWithSelfHeal(),
+  launch = (deviceScaleFactor) => launchChromiumWithSelfHeal({ deviceScaleFactor }),
   capture = runScenarioCheck,
   maxCaptures = WORKER_MAX_CAPTURES,
   makeWarmContext = () => createWarmContext(),
 } = {}) {
   const readline = require("readline");
   const lines = readline.createInterface({ input, crlfDelay: Infinity });
-  const shared = { browser: null };
+  const shared = { browser: null, scale: null };
   let warmContext = null;
   let served = 0;
   const reply = (body) => output.write(`${WORKER_REPLY_PREFIX}${JSON.stringify(body)}\n`);
@@ -2466,6 +2504,7 @@ module.exports = {
   openCaptureContext,
   releaseCaptureScope,
   captureOnSharedBrowser,
+  sharedBrowserUnusable,
   WORKER_REPLY_PREFIX,
   revealSettleNeeded,
   revealScrollGatedContent,
@@ -2520,8 +2559,8 @@ module.exports = {
   recordRenderedSources,
   renderedSourcesFromOutcome,
   readySignalTimeoutIssue,
-  canvasBlankIssue,
-  decodeScreenshotPng,
+  captureFrameOffset,
+  screenshotCssWidth,
 };
 
 if (require.main === module) {

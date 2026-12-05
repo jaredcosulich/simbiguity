@@ -1,0 +1,50 @@
+---
+title: "Room acoustics and spatial audio computed from the room"
+mode: ui
+createdAt: "2026-12-05T20:13:29Z"
+source: manual
+dependsOn: ["render-a-whole-house-first-person-camera-frustum-and-portal-culling-level-of-detail"]
+---
+
+## Summary
+
+Sound sells a place: footsteps that change from wood to stone, a clock ticking in the next room, a hall that echoes and a library that doesn't. This plan adds spatial audio and room acoustics computed from the room itself: reverberation time from volume and surface materials (Sabine and Eyring), occlusion through walls and doorways, and distance attenuation. Physics drives the sound, so it is both realistic and teachable.
+
+## Key Decisions
+
+- **Reverb from physics:** RT60 = 0.161·V / A (Sabine), with Eyring for absorptive rooms; material absorption coefficients by octave band from published tables (cited).
+- **Rooms and portals from the whole-house rendering plan** decide occlusion: sound reaches you through open doorways, muffled through closed doors (transmission loss by material).
+- **Synthesis in Rust, playback in WebAudio.** Rust produces the parameters (and impulse responses for convolution); JS only wires nodes. No audio files needed for reverb.
+- **Sources from the simulations:** the waves engine's strings and pipes, pendulum clock ticks, contact impulses from rigid bodies (a book hitting the floor is as loud as its impact).
+
+## Implementation
+
+### 1. Acoustics
+
+**New crate**: `crates/simbiguity-audio/src/lib.rs` (`acoustics.rs`, `materials.rs`, `spatial.rs`, `impulse.rs`)
+
+### 2. Bridge and demo
+
+**New file**: `crates/simbiguity-audio-wasm/src/lib.rs`
+**New file**: `site/demos/acoustics/index.html` (change a room's size and materials; hear and see RT60 change)
+
+## Reused existing code
+
+- Rooms and portals from the whole-house rendering plan
+- Contact impulses from the rigid-body contacts plan
+- Audio sample output from the waves engine plan
+
+## Acceptance Values
+
+| Test | Expected | Tolerance | Level | Note |
+|---|---|---|---|---|
+| `sabine_rt60_example_room` | 1.27 s | ±1% | required | 10×8×4 m room, A = 40.6 m² sabins: 0.161·320/40.6 |
+| `inverse_square_level_drop` | 6.02 dB | ±0.01 | required | doubling distance |
+| `closed_door_attenuates_more_than_open` | 1 | — | required | |
+| `impulse_response_decay_matches_rt60` | 1.27 s | ±5% | target | measured from the generated response |
+
+## Scenarios to Demonstrate
+
+- Walk from the stone hall into the carpeted library: the echo drops away
+- A clock ticking behind a door that you hear more clearly when the door opens
+- A book dropped on wood vs on carpet

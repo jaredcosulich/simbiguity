@@ -32,6 +32,13 @@ pub const SCENE_TARGET: u32 = 0;
 /// The scene target's depth image, as a [`Command::BindTexture`] attachment.
 pub const DEPTH_ATTACHMENT: u32 = 2;
 
+/// The half-resolution target [`Program::Air`] writes: in-scattered light
+/// (rgb) and transmittance (a) per pixel.
+pub const AIR_TARGET: u32 = 24;
+
+/// The full-resolution target holding the scene with its air applied.
+pub const AIR_LIT_TARGET: u32 = 25;
+
 /// The target holding bloom level `level` on the way down (`1..=5`, level
 /// 1 is half the viewport).
 pub fn down_target(level: usize) -> u32 {
@@ -194,6 +201,70 @@ impl HdrPipeline {
         bloom: bool,
         out: &mut CommandBuffer,
     ) {
+        self.finish_from(post, taa, bloom, SCENE_TARGET, out);
+    }
+
+    /// The light in the air ([`crate::media`]), in two full-screen passes:
+    ///
+    /// 1. [`Program::Air`] at half resolution, into [`AIR_TARGET`]: each
+    ///    pixel marches its ray through the froxel slices up to the
+    ///    scene's depth, writing in-scattered light and transmittance.
+    /// 2. [`Program::AirApply`] at full resolution, into [`AIR_LIT_TARGET`]:
+    ///    `scene · T + in-scatter`.
+    ///
+    /// Call [`Self::air_begin`], then bind [`Program::Air`] with its
+    /// per-frame uniforms (lights, shadow maps, medium), then
+    /// [`Self::air_passes`].
+    pub fn air_begin(&self, out: &mut CommandBuffer) {
+        let (hw, hh) = self.level_size(1);
+        let (w, h) = self.level_size(0);
+        out.push(&Command::CreateTarget {
+            id: AIR_TARGET,
+            width: hw,
+            height: hh,
+            format: TargetFormat::Color,
+        });
+        out.push(&Command::CreateTarget {
+            id: AIR_LIT_TARGET,
+            width: w,
+            height: h,
+            format: TargetFormat::Color,
+        });
+        out.push(&Command::SetDepth {
+            test: false,
+            write: false,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+    }
+
+    /// The two air passes (see [`Self::air_begin`]), with [`Program::Air`]
+    /// already bound. Returns the target now holding the scene's light, to
+    /// hand to [`Self::finish_from`].
+    pub fn air_passes(&self, out: &mut CommandBuffer) -> u32 {
+        self.pass_into(Some(AIR_TARGET), 1, out);
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push(&self.params(1, [0.0, 0.0]));
+        out.push(&Command::FullscreenPass(Program::Air));
+
+        out.push(&Command::SetProgram(Program::AirApply));
+        self.pass_into(Some(AIR_LIT_TARGET), 0, out);
+        out.push(&texture(0, SCENE_TARGET, 0));
+        out.push(&texture(1, AIR_TARGET, 0));
+        out.push(&self.params(0, [0.0, 0.0]));
+        out.push(&Command::FullscreenPass(Program::AirApply));
+        AIR_LIT_TARGET
+    }
+
+    /// [`Self::finish_with`] reading the scene's light from target `source`
+    /// (the scene target, or [`AIR_LIT_TARGET`] after [`Self::air_passes`]).
+    pub fn finish_from(
+        &self,
+        post: &Post,
+        taa: Option<&TaaFrame>,
+        bloom: bool,
+        source: u32,
+        out: &mut CommandBuffer,
+    ) {
         out.push(&Command::SetDepth {
             test: false,
             write: false,
@@ -202,10 +273,10 @@ impl HdrPipeline {
 
         let light = match taa {
             Some(t) => {
-                self.resolve_taa(t, out);
+                self.resolve_taa(t, source, out);
                 t.write
             }
-            None => SCENE_TARGET,
+            None => source,
         };
         if bloom {
             self.bloom_chain(post, light, out);
@@ -270,7 +341,7 @@ impl HdrPipeline {
     /// The TAA pass: makes both history targets (full size), then blends
     /// the scene (unit 0) with last frame's result (unit 1), reprojected
     /// through the scene's depth (unit 2), into `taa.write`.
-    fn resolve_taa(&self, taa: &TaaFrame, out: &mut CommandBuffer) {
+    fn resolve_taa(&self, taa: &TaaFrame, source: u32, out: &mut CommandBuffer) {
         let (width, height) = self.level_size(0);
         for id in HISTORY_TARGETS {
             out.push(&Command::CreateTarget {
@@ -282,7 +353,7 @@ impl HdrPipeline {
         }
         out.push(&Command::SetProgram(Program::Taa));
         self.pass_into(Some(taa.write), 0, out);
-        out.push(&texture(0, SCENE_TARGET, 0));
+        out.push(&texture(0, source, 0));
         out.push(&texture(1, taa.read, 0));
         out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
         let mut m = [0.0f32; 16];
@@ -561,5 +632,92 @@ mod tests {
         let on = Post::filmic().with_taa(true);
         assert!(on.taa);
         assert_eq!(on.with_taa(false), Post::filmic());
+    }
+
+    /// The whole air-lit frame: the march into the half-size air target,
+    /// the apply into the full-size lit target, then TAA, bloom and the tone
+    /// map, all reading the lit scene, in that order.
+    fn air_frame() -> Vec<Command> {
+        let taa = taa_frame();
+        commands(|o| {
+            let p = HdrPipeline::new(640, 400);
+            p.air_begin(o);
+            o.push(&Command::SetProgram(Program::Air));
+            let lit = p.air_passes(o);
+            p.finish_from(&Post::filmic(), Some(&taa), true, lit, o);
+        })
+    }
+
+    /// The air is marched at half resolution (a quarter of the pixels,
+    /// since it changes slowly across the screen), then applied at full
+    /// size; both passes run before TAA, so the steadied image already
+    /// has its haze.
+    #[test]
+    fn air_passes_run_half_size_then_full_before_taa() {
+        let cmds = air_frame();
+        let sizes: Vec<(u32, u32, u32)> = cmds
+            .iter()
+            .filter_map(|c| match c {
+                Command::CreateTarget {
+                    id, width, height, ..
+                } if *id == AIR_TARGET || *id == AIR_LIT_TARGET => Some((*id, *width, *height)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            sizes,
+            alloc::vec![(AIR_TARGET, 320, 200), (AIR_LIT_TARGET, 640, 400)]
+        );
+        let p = passes(&cmds);
+        assert_eq!(&p[..3], &[Program::Air, Program::AirApply, Program::Taa]);
+        assert_eq!(p.last(), Some(&Program::Tonemap));
+    }
+
+    /// The air passes never read what they write: the march reads only the
+    /// scene's depth, the apply reads the scene and the air target, and TAA
+    /// then reads the lit target in place of the bare scene.
+    #[test]
+    fn air_passes_read_without_feedback_and_feed_taa() {
+        let cmds = air_frame();
+        let mut bound = None;
+        let mut program = None;
+        let mut reads = Vec::new();
+        for c in &cmds {
+            match c {
+                Command::SetProgram(p) => program = Some(*p),
+                Command::BindTarget(t) => bound = *t,
+                Command::BindTexture {
+                    unit,
+                    target,
+                    attachment,
+                } => {
+                    assert_ne!(Some(*target), bound);
+                    reads.push((program, *unit, *target, *attachment));
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(
+            &reads[..4],
+            &[
+                (Some(Program::Air), 2, SCENE_TARGET, DEPTH_ATTACHMENT),
+                (Some(Program::AirApply), 0, SCENE_TARGET, 0),
+                (Some(Program::AirApply), 1, AIR_TARGET, 0),
+                (Some(Program::Taa), 0, AIR_LIT_TARGET, 0),
+            ]
+        );
+    }
+
+    /// `finish_with` is `finish_from` the bare scene target: frames without
+    /// air encode exactly as they did before the air existed.
+    #[test]
+    fn finish_with_reads_the_bare_scene() {
+        let taa = taa_frame();
+        let post = Post::filmic();
+        let a = commands(|o| HdrPipeline::new(64, 40).finish_with(&post, Some(&taa), true, o));
+        let b = commands(|o| {
+            HdrPipeline::new(64, 40).finish_from(&post, Some(&taa), true, SCENE_TARGET, o)
+        });
+        assert_eq!(a, b);
     }
 }

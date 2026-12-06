@@ -90,6 +90,22 @@
     }
   },
   {
+    "description": "The light-in-the-air demo page: a dusty sunbeam, a smoky study and a foggy hallway, with the air switchable off and live Beer-Lambert readouts.",
+    "filePath": "site/demos/air/index.html",
+    "name": "AirPage",
+    "scenarios": [
+      "light-in-the-air-sunbeam-through-dusty-air",
+      "light-in-the-air-sunbeam-in-clear-air",
+      "light-in-the-air-smoky-study",
+      "light-in-the-air-foggy-hallway",
+      "light-in-the-air-no-float-render-targets"
+    ],
+    "tags": [
+      "3d-rendering",
+      "air"
+    ]
+  },
+  {
     "description": "Helper for BoardView",
     "filePath": "site/demos/circuit-lab/components/board-view.js",
     "name": "BoardView",
@@ -834,6 +850,66 @@
     "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
   },
   {
+    "description": "The Air class over the air_* bridge exports: rooms, meshes, frames, mote stepping, readouts, orbit and zoom.",
+    "filePath": "site/js/air-bridge.js",
+    "name": "airClass",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "site/js/air-bridge.test.js"
+  },
+  {
+    "description": "Names the slots of the air readouts buffer: room, air on, extinction, light through 10 m, visibility, motes and seconds; rejects a short buffer.",
+    "filePath": "site/js/air-bridge.js",
+    "name": "airReadoutsFromArray",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "site/js/air-bridge.test.js"
+  },
+  {
+    "description": "Advances an air view's dust motes by wall-clock seconds in fixed 1/60 s steps, capping long pauses at one second.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_advance",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Where an air view's last encoded frame starts in linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_commands_ptr",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Encodes one frame of an air view into its command buffer and returns the word count.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_encode",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Frees an air view; a second free or an unknown handle returns ERR_HANDLE.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_free",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
     "description": "Kasten-Young air mass: how many atmospheres sunlight crosses at a given elevation, 1 overhead and about 38 at the horizon.",
     "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
     "name": "air_mass",
@@ -841,6 +917,116 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
+    "description": "How many meshes an air view's room has.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_mesh_count",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "How many indices mesh i of an air view has, or ERR_INDEX past the end.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_mesh_indices_len",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Where mesh i's indices start, for the page to copy and upload.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_mesh_indices_ptr",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "How many vertex floats mesh i of an air view has, or ERR_INDEX past the end.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_mesh_vertices_len",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Where mesh i's vertex floats start, for the page to copy and upload.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_mesh_vertices_ptr",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Creates a light-in-the-air view for a room (0 sunbeam, 1 study, 2 hallway) with its air on or off; returns its handle or ERR_INDEX for an unknown room.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_new",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Orbits an air view's camera by yaw and pitch in degrees.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_orbit",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Fills an air view's readouts buffer (room, air on, extinction, light through 10 m, visibility, motes, seconds) and returns its length.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_readouts",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Where an air view's readouts buffer starts in linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_readouts_ptr",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Builds one of the light-in-the-air rooms (dusty sunbeam, smoky study, foggy hallway) with its lights, shadows, medium and dust motes.",
+    "filePath": "crates/simbiguity-render-wasm/src/air_scene.rs",
+    "name": "air_scene",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
+  },
+  {
+    "description": "Zooms an air view's camera by a factor, below 1 moving closer.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_zoom",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
   },
   {
     "description": "Every material in the shared catalog, in a stable order.",
@@ -870,6 +1056,16 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "The sky's ambient light scattered by the air, the even glow that keeps shadowed haze from going black.",
+    "filePath": "crates/simbiguity-render/src/media.rs",
+    "name": "ambient_source_term",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render/src/media.rs"
   },
   {
     "description": "Measures how much of one frequency a recording holds with a Hann-windowed Goertzel filter.",
@@ -1174,6 +1370,16 @@
     ]
   },
   {
+    "description": "Turns each room or air button click into a state change for the light-in-the-air demo.",
+    "filePath": "site/demos/air/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "site/demos/air/controls.test.js"
+  },
+  {
     "description": "Wires the camera demo's dials, preset and day buttons and bloom checkbox to call go with the state change each asks for.",
     "filePath": "site/demos/camera/controls.js",
     "name": "bindControls",
@@ -1282,6 +1488,16 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-render/src/blackbody.rs"
+  },
+  {
+    "description": "Adds a scaled box node to an air room: the walls, floor and furniture are all boxes.",
+    "filePath": "crates/simbiguity-render-wasm/src/air_scene.rs",
+    "name": "block",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
   },
   {
     "description": "Adds one box-shaped slab (floor, wall, leg, bar) of the given centre and size to a shadows scene.",
@@ -4522,6 +4738,16 @@
     "testFile": "crates/simbiguity-render/src/bloom.rs"
   },
   {
+    "description": "Builds the long foggy hallway whose far end fades away with distance.",
+    "filePath": "crates/simbiguity-render-wasm/src/air_scene.rs",
+    "name": "hallway",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
+  },
+  {
     "description": "Element index of the Halton low-discrepancy sequence in a base: the index's digits mirrored about the point.",
     "filePath": "crates/simbiguity-render/src/taa.rs",
     "name": "halton",
@@ -4566,6 +4792,16 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render/src/rain.rs"
+  },
+  {
+    "description": "Writes the light-in-the-air demo state into a URL hash, leaving defaults out.",
+    "filePath": "site/demos/air/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "site/demos/air/state.test.js"
   },
   {
     "description": "The camera demo's URL hash for a state, leaving defaults out, so every view is a shareable link.",
@@ -4721,6 +4957,16 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "The Henyey-Greenstein phase function: how scattered light is shared out by angle, from back-scattering through even fog to forward-scattering dust, normalised to one over the sphere.",
+    "filePath": "crates/simbiguity-render/src/media.rs",
+    "name": "henyey_greenstein",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render/src/media.rs"
   },
   {
     "description": "Joins a 64-bit hash sent as two 32-bit halves into 16 hex digits.",
@@ -5364,6 +5610,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
+    "description": "In-scattered light from one light at a point in the air: its irradiance, the shadow-map visibility and the phase function; zero for air in shadow.",
+    "filePath": "crates/simbiguity-render/src/media.rs",
+    "name": "light_source_term",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render/src/media.rs"
+  },
+  {
     "description": "Helper for limit_bjt_voltages",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "limit_bjt_voltages",
@@ -5675,6 +5931,22 @@
     }
   },
   {
+    "description": "Boots the light-in-the-air page: loads the render bridge, builds the view, binds controls and runs the frame loop.",
+    "filePath": "site/demos/air/demo.js",
+    "name": "main",
+    "scenarios": [
+      "light-in-the-air-sunbeam-through-dusty-air",
+      "light-in-the-air-sunbeam-in-clear-air",
+      "light-in-the-air-smoky-study",
+      "light-in-the-air-foggy-hallway",
+      "light-in-the-air-no-float-render-targets"
+    ],
+    "tags": [
+      "3d-rendering",
+      "air"
+    ]
+  },
+  {
     "description": "Helper for main",
     "filePath": "site/demos/analogies/analogies.js",
     "name": "main",
@@ -5951,6 +6223,16 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Ray-marches a pixel's line of sight through froxel slices, accumulating in-scattered light and transmittance; the CPU reference for air.frag.",
+    "filePath": "crates/simbiguity-render/src/media.rs",
+    "name": "march",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render/src/media.rs"
   },
   {
     "description": "Marks the model button for the shown model pressed and the others not.",
@@ -7646,6 +7928,16 @@
     "testFile": "site/demos/rc-charging/torch.test.js"
   },
   {
+    "description": "Which room and air buttons of the light-in-the-air demo read as pressed for a state.",
+    "filePath": "site/demos/air/controls.js",
+    "name": "pressedStates",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "site/demos/air/controls.test.js"
+  },
+  {
     "description": "Which camera-demo toggle buttons read as pressed for a state, keyed by preset name and day value.",
     "filePath": "site/demos/camera/controls.js",
     "name": "pressedStates",
@@ -8050,6 +8342,16 @@
       "smoothness"
     ],
     "testFile": "site/demos/smoothness/readouts.test.js"
+  },
+  {
+    "description": "The light-in-the-air readout lines: what the air is, its extinction, the light left after 10 m, visibility and mote count, or clear-air values when the air is off.",
+    "filePath": "site/demos/air/readouts.js",
+    "name": "readoutText",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "site/demos/air/readouts.test.js"
   },
   {
     "description": "The text for every camera-demo readout row, from the bridge readouts and the dials.",
@@ -8727,6 +9029,16 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
+    "description": "The participating medium each air room is filled with: dust for the sunbeam, smoke pooling under the study ceiling, fog down the hallway.",
+    "filePath": "crates/simbiguity-render-wasm/src/air_scene.rs",
+    "name": "room_medium",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
   },
   {
     "description": "Turns the sun's compass bearing and elevation into a direction in room coordinates, with +x out through the window.",
@@ -10275,6 +10587,16 @@
     ]
   },
   {
+    "description": "Reads the light-in-the-air demo state (room, air on/off, held time, no-float) from the URL hash, falling back to defaults for bad values.",
+    "filePath": "site/demos/air/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "site/demos/air/state.test.js"
+  },
+  {
     "description": "Reads the camera demo state from the URL hash: dials, daylight, no bloom and simulated missing float targets.",
     "filePath": "site/demos/camera/state.js",
     "name": "stateFromHash",
@@ -10516,6 +10838,16 @@
       "engine-status"
     ],
     "testFile": "xtask/src/test_descriptions_tests.rs"
+  },
+  {
+    "description": "Builds the smoky study: a desk lamp as the only light, smoke thickest under the ceiling.",
+    "filePath": "crates/simbiguity-render-wasm/src/air_scene.rs",
+    "name": "study",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
   },
   {
     "description": "Sun bridge export: where the last encoded frame's command words start in linear memory.",
@@ -10762,6 +11094,16 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/readouts.test.js"
+  },
+  {
+    "description": "Sets aria-pressed on every room and air button of the light-in-the-air demo.",
+    "filePath": "site/demos/air/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "site/demos/air/controls.test.js"
   },
   {
     "description": "Makes every camera-demo control show the state: select values, pressed preset and day buttons, bloom checkbox.",
@@ -11025,6 +11367,16 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Beer-Lambert law: the fraction of light that survives d metres of a medium with extinction sigma_t, e to the minus sigma_t d.",
+    "filePath": "crates/simbiguity-render/src/media.rs",
+    "name": "transmittance",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render/src/media.rs"
   },
   {
     "description": "Rounds toward zero exactly; large and non-finite values pass through.",
@@ -11458,6 +11810,16 @@
     "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
   },
   {
+    "description": "Runs a closure on the air view behind a handle and its readouts buffer, or fails with ERR_HANDLE.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "with",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
     "description": "Runs a closure on the camera view and readouts for handle h, or reports ERR_HANDLE for an unknown or freed handle.",
     "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
     "name": "with",
@@ -11550,6 +11912,16 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Runs a closure on mesh i of an air view, or fails with ERR_INDEX for a mesh past the end.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "with_mesh",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
   },
   {
     "description": "Runs a closure on mesh i of camera view h, or reports ERR_INDEX when there is no such mesh.",
@@ -11723,6 +12095,16 @@
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
   },
   {
+    "description": "Wraps a dust mote's coordinate back into its box so drifting motes reappear on the other side.",
+    "filePath": "crates/simbiguity-render/src/motes.rs",
+    "name": "wrap",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render/src/motes.rs"
+  },
+  {
     "description": "Folds an angle in degrees into 0..360.",
     "filePath": "crates/simbiguity-sky/src/sun.rs",
     "name": "wrap_360",
@@ -11730,6 +12112,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "Writes each light-in-the-air readout line into its r-key element.",
+    "filePath": "site/demos/air/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "site/demos/air/readouts.test.js"
   },
   {
     "description": "Writes each camera readout text into its r- element of the page.",

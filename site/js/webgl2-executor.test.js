@@ -84,8 +84,12 @@ describe("UNIFORMS", () => {
   // then the shadow slots: four matrices, four parameter sets, and the
   // light a depth pass measures from; the last is the TAA pass's
   // reprojection matrix.
-  it("lists the twenty-four slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 24);
+  // After it come the air pass's slots: clip → world, the medium, the
+  // froxel grid and two density boxes.
+  it("lists the thirty-one slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 31);
+    assert.equal(UNIFORMS[24], "u_invViewProj");
+    assert.equal(UNIFORMS[30], "u_airVolume1Max");
     assert.equal(UNIFORMS[14], "u_shadowMat[0]");
     assert.equal(UNIFORMS[18], "u_shadowParams[0]");
     assert.equal(UNIFORMS[22], "u_shadowLight");
@@ -549,16 +553,21 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   // Program ids are positions in PROGRAMS, matching Rust's Program enum:
   // the tenth, id 9, is the TAA resolve, a full-screen pass, after the
   // shadow depth program at 8.
-  it("puts the TAA resolve at program 9", () => {
-    assert.equal(PROGRAMS.length, 10);
+  // After it, 10 and 11 are the air march and the pass that lays the air
+  // over the picture, and 12 the instanced dust motes.
+  it("puts the TAA resolve at program 9 and the air after it", () => {
+    assert.equal(PROGRAMS.length, 13);
     assert.deepEqual(PROGRAMS[9], ["fullscreen.vert", "taa.frag"]);
+    assert.deepEqual(PROGRAMS[10], ["fullscreen.vert", "air.frag"]);
+    assert.deepEqual(PROGRAMS[11], ["fullscreen.vert", "air_apply.frag"]);
+    assert.deepEqual(PROGRAMS[12], ["instanced.vert", "motes.frag"]);
   });
 
   // Full-screen passes are the programs drawn with fullscreen.vert: bloom
-  // down and up, the tone map and TAA. The depth program between them
-  // draws meshes, so a pass of it is refused.
+  // down and up, the tone map, TAA and the two air passes. The depth
+  // program and the motes draw meshes, so a pass of either is refused.
   it("treats exactly the fullscreen.vert programs as passes", () => {
-    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9]);
+    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9, 10, 11]);
   });
 
   // A full-screen pass can read three images: TAA needs the scene, last

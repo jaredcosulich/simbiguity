@@ -14,6 +14,8 @@ export const UNIFORMS = Object.freeze([
   "u_shadowMat[0]", "u_shadowMat[1]", "u_shadowMat[2]", "u_shadowMat[3]",
   "u_shadowParams[0]", "u_shadowParams[1]", "u_shadowParams[2]", "u_shadowParams[3]", "u_shadowLight",
   "u_reproject",
+  "u_invViewProj", "u_airMedium", "u_airGrid",
+  "u_airVolume0Min", "u_airVolume0Max", "u_airVolume1Min", "u_airVolume1Max",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */

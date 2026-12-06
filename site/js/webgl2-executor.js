@@ -71,12 +71,16 @@ export const PROGRAMS = Object.freeze([
   ["fullscreen.vert", "composite.frag"],
   ["mesh.vert", "depth.frag"],
   ["fullscreen.vert", "taa.frag"],
+  ["fullscreen.vert", "air.frag"],
+  ["fullscreen.vert", "air_apply.frag"],
+  ["instanced.vert", "motes.frag"],
 ]);
 
 /**
  * The full-screen program ids: every program drawn with fullscreen.vert
- * (bloom down/up, tone map and the TAA resolve — 5, 6, 7 and 9; the
- * shadow depth program 8 between them draws meshes).
+ * (bloom down/up, tone map, the TAA resolve and the two air passes — 5,
+ * 6, 7, 9, 10 and 11; the shadow depth program 8 and the dust motes 12
+ * draw meshes).
  */
 export const PASS_PROGRAMS = Object.freeze(
   new Set(PROGRAMS.flatMap(([vs], id) => (vs === "fullscreen.vert" ? [id] : []))),

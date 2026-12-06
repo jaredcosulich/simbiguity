@@ -4,7 +4,9 @@ use alloc::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 
+use crate::media::Medium;
 use crate::mesh::Mesh;
+use crate::motes::Motes;
 use crate::pick::{Aabb, Hit, Ray};
 use crate::pipeline::Post;
 use crate::shadow::Shadow;
@@ -466,6 +468,14 @@ pub struct Scene {
     /// Nodes out in the weather, each with its dry material, so
     /// [`Scene::set_rain`] can wet them and dry them again.
     pub outdoor: Vec<(NodeId, Material)>,
+    /// The air between the surfaces: fog, haze, smoke or dust that
+    /// scatters and absorbs light ([`crate::media`]). Clear by default,
+    /// which draws nothing extra. A medium is drawn under the physical
+    /// camera ([`Post::filmic`]), where light has real units.
+    pub medium: Medium,
+    /// Dust motes drifting in the room, lit only where a beam catches them
+    /// ([`crate::motes`]). `None` for none.
+    pub motes: Option<Motes>,
 }
 
 impl Default for Scene {
@@ -485,6 +495,8 @@ impl Default for Scene {
             dynamic_meshes: Vec::new(),
             rain_mm_per_h: 0.0,
             outdoor: Vec::new(),
+            medium: Medium::default(),
+            motes: None,
         }
     }
 }

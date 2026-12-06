@@ -266,6 +266,9 @@ fn program(v: u32) -> Option<Program> {
         7 => Program::Tonemap,
         8 => Program::Depth,
         9 => Program::Taa,
+        10 => Program::Air,
+        11 => Program::AirApply,
+        12 => Program::Motes,
         _ => return None,
     })
 }
@@ -297,6 +300,13 @@ fn uniform(v: u32) -> Option<Uniform> {
         ShadowParams3,
         ShadowLight,
         Reproject,
+        InvViewProj,
+        AirMedium,
+        AirGrid,
+        AirVolume0Min,
+        AirVolume0Max,
+        AirVolume1Min,
+        AirVolume1Max,
     ]
     .get(v as usize)
     .copied()
@@ -514,16 +524,16 @@ mod tests {
     }
 
     /// Out-of-range program, uniform and blend values are rejected.
-    /// Program 9 is the TAA resolve, the last one; 10 does not exist.
+    /// Program 12 is the dust motes, the last one; 13 does not exist.
     #[test]
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 9]),
-            Ok(alloc::vec![Command::SetProgram(Program::Taa)])
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 12]),
+            Ok(alloc::vec![Command::SetProgram(Program::Motes)])
         );
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 10]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 13]),
             bad
         );
         assert_eq!(
@@ -643,8 +653,7 @@ mod tests {
 
     /// The shadow uniforms follow: four matrices (14–17), four parameter
     /// sets (18–21), one per shadow slot, then the light a depth pass
-    /// measures from (22). TAA's reprojection matrix is 23, and slot 24
-    /// does not exist.
+    /// measures from (22). TAA's reprojection matrix is 23.
     #[test]
     fn shadow_uniforms_are_fourteen_to_twenty_two() {
         assert_eq!(uniform(14), Some(Uniform::shadow_mat(0)));
@@ -653,7 +662,21 @@ mod tests {
         assert_eq!(uniform(21), Some(Uniform::shadow_params(3)));
         assert_eq!(uniform(22), Some(Uniform::ShadowLight));
         assert_eq!(uniform(23), Some(Uniform::Reproject));
-        assert_eq!(uniform(24), None);
+    }
+
+    /// The light-in-the-air uniforms come last: the clip-to-world matrix
+    /// the air pass turns pixels into rays with (24), the medium (25), the
+    /// froxel grid (26), then two density boxes as min/max pairs (27–30).
+    /// Slot 31 does not exist, so the JS table must stop at 30 too.
+    #[test]
+    fn air_uniforms_are_twenty_four_to_thirty() {
+        assert_eq!(uniform(24), Some(Uniform::InvViewProj));
+        assert_eq!(uniform(25), Some(Uniform::AirMedium));
+        assert_eq!(uniform(26), Some(Uniform::AirGrid));
+        assert_eq!(uniform(27), Some(Uniform::AirVolume0Min));
+        assert_eq!(uniform(30), Some(Uniform::AirVolume1Max));
+        assert_eq!(uniform(31), None);
+        assert_eq!(Uniform::COUNT, 31);
     }
 
     /// A cube map has six faces and a frame has four shadow slots: face 6

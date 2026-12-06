@@ -107,6 +107,13 @@ double as the reference for how your own project can embed the engines.
   ([`crates/simbiguity-render/src/rain.rs`](crates/simbiguity-render/src/rain.rs)), and a
   cloth curtain from `simbiguity-physics` billows in the gusts. Needs a browser that can
   render into floating-point images.
+- [Light in the air](site/demos/air/) — sun through a dusty window, a desk lamp in a
+  smoky study and fog down a long hallway. Each pixel's line of sight is marched through
+  the air, checking the shadow maps, so beams have edges; Beer–Lambert extinction and the
+  Henyey–Greenstein phase function say how much light is lost and scattered toward you,
+  and seeded dust motes sparkle only inside the beam
+  ([`crates/simbiguity-render/src/media.rs`](crates/simbiguity-render/src/media.rs)).
+  Switch the air off to compare. Needs a browser that can render into floating-point images.
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

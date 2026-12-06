@@ -50,6 +50,10 @@
 //!   light cameras, the depth bias, and soft penumbrae sized by the light.
 //! - [`shadow_pass`] — a frame's shadow passes: which lights get a map,
 //!   drawing every caster into it, and binding the maps for shading.
+//! - [`media`] — light in the air: fog, smoke and dust that scatter and
+//!   absorb light (Beer–Lambert, Henyey–Greenstein), marched through a
+//!   froxel grid so sunbeams are carved by the shadow maps.
+//! - [`motes`] — seeded, drifting dust motes that sparkle only in a beam.
 //! - [`taa`] — temporal anti-aliasing: Halton sub-pixel jitter, depth
 //!   reprojection and neighbourhood clamping, so thin edges stop shimmering.
 //!
@@ -73,7 +77,9 @@ pub mod commands;
 pub mod cull;
 pub mod decode;
 pub mod frame;
+pub mod media;
 pub mod mesh;
+pub mod motes;
 pub mod path;
 pub mod pick;
 pub mod pipeline;
@@ -91,7 +97,9 @@ pub use commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform
 pub use cull::{Frustum, Plane};
 pub use decode::DecodeError;
 pub use frame::{encode_frame, encode_frame_culled, FrameBuf};
+pub use media::{DensityVolume, Medium};
 pub use mesh::Mesh;
+pub use motes::Motes;
 pub use pick::{Aabb, Hit, Ray};
 pub use pipeline::{HdrPipeline, Post, Tone};
 pub use portals::{Cell, CellId, Level, Portal, Visibility};

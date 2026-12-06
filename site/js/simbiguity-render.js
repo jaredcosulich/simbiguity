@@ -6,7 +6,7 @@
 //   - Circuit3D (c3d_*, plus the puzzle_* / sandbox_* boards): the 3D
 //     circuit bridge, pkg/simbiguity_circuits_view_wasm.wasm
 //     (crates/simbiguity-circuits-view-wasm).
-//   - Materials, Model, Camera, Gallery, Shadows, Sun: the renderer's
+//   - Materials, Model, Camera, Gallery, Shadows, Sun, Air: the renderer's
 //     bridge, pkg/simbiguity_render_wasm.wasm (crates/simbiguity-render-wasm).
 //
 //   import { loadCircuit3D } from "./simbiguity-render.js";
@@ -15,6 +15,7 @@
 //   for (const m of view.meshes()) executor.uploadMesh(m.id, m.vertices, m.indices);
 //   executor.execute(view.frame(width, height));
 
+import { airClass } from "./air-bridge.js";
 import { cameraClass } from "./camera-bridge.js";
 import { galleryClass } from "./gallery-bridge.js";
 import { modelClass } from "./model-bridge.js";
@@ -215,6 +216,7 @@ export async function loadCircuit3D(url) {
     Shadows: shadowsClass(w, check),
     Sun: sunClass(w, check),
     Weather: weatherClass(w, check),
+    Air: airClass(w, check),
     exports: w,
   };
 }

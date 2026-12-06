@@ -20,6 +20,7 @@ use simbiguity_math::{Mat4, Vec3};
 use crate::brdf::exposure;
 use crate::camera::Camera;
 use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform};
+use crate::media::Froxels;
 use crate::pipeline::{HdrPipeline, Tone};
 use crate::portals::Visibility;
 use crate::scene::{MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS};
@@ -141,12 +142,17 @@ fn encode(
     };
     let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
     let glows = !buf.glows.is_empty() || has_particles;
+    // Light in the air needs real units, so only the physical camera
+    // draws a medium; clear air draws nothing extra.
+    let air = scene.post.tone == Tone::Filmic && scene.medium.is_active();
     // A physical camera always needs the HDR pipeline; the display look
     // only when something glows, so a frame without glows draws straight
     // to the screen and pays nothing.
     // TAA blends frames in an off-screen history, so it needs the pipeline too.
     let hdr =
         (scene.post.tone == Tone::Filmic || glows || taa.is_some()).then(|| HdrPipeline::new(w, h));
+    let drawn_vp = taa.as_ref().map_or(&camera_vp, |t| &t.view_proj);
+    let inv_view_proj = drawn_vp.inverse().map(|m| mat(&m));
     match &hdr {
         Some(p) => p.begin(enc.out),
         None => enc.out.push(&Command::Viewport(w, h)),
@@ -204,11 +210,54 @@ fn encode(
         );
         enc.out.push_draw_instanced(count, &buf.offsets);
     }
+    if let Some(m) = scene.motes.as_ref().filter(|m| !m.positions().is_empty()) {
+        // Motes add the light they scatter; they hide behind walls but do
+        // not hide each other.
+        enc.out.push(&Command::SetDepth {
+            test: true,
+            write: false,
+        });
+        enc.out.push(&Command::SetBlend(Blend::Additive));
+        enc.use_program(Program::Motes);
+        enc.out.push(&Command::SetUniformVec4(
+            Uniform::Color,
+            [m.albedo[0], m.albedo[1], m.albedo[2], m.g as f32],
+        ));
+        enc.out
+            .push(&Command::SetUniformF32(Uniform::Scale, m.radius as f32));
+        enc.out.push(&Command::BindMesh(m.mesh.0));
+        let count = scene
+            .meshes
+            .get(m.mesh.0 as usize)
+            .map_or(0, |mesh| mesh.indices.len() as u32);
+        buf.offsets.clear();
+        buf.offsets.extend(
+            m.positions()
+                .iter()
+                .map(|p| [p.x as f32, p.y as f32, p.z as f32]),
+        );
+        enc.out.push_draw_instanced(count, &buf.offsets);
+    }
     enc.out.push(&Command::SetBlend(Blend::Off));
     match &hdr {
         Some(p) => {
             let bloom = scene.post.tone == Tone::Filmic || glows;
-            p.finish_with(&scene.post, taa.as_ref(), bloom, enc.out)
+            let mut source = crate::pipeline::SCENE_TARGET;
+            if let (true, Some(inv)) = (air, inv_view_proj) {
+                p.air_begin(enc.out);
+                enc.use_program(Program::Air);
+                let froxels = Froxels::new(w, h, scene.medium.far);
+                enc.out
+                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+                for (slot, v) in Uniform::AIR
+                    .iter()
+                    .zip(scene.medium.uniforms(&froxels).iter())
+                {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                source = p.air_passes(enc.out);
+            }
+            p.finish_from(&scene.post, taa.as_ref(), bloom, source, enc.out)
         }
         None => enc.out.push(&Command::SetDepth {
             test: true,
@@ -290,7 +339,9 @@ impl Encoder<'_> {
             Uniform::Eye,
             [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
         ));
-        if p == Program::Pbr {
+        // The air and the motes are lit by the same lights, through the
+        // same shadow maps, as the surfaces.
+        if matches!(p, Program::Pbr | Program::Air | Program::Motes) {
             let s = self.scene;
             o.push(&Command::SetUniformF32(
                 Uniform::Exposure,
@@ -1071,5 +1122,80 @@ mod tests {
             }
             _ => unreachable!(),
         }
+    }
+
+    fn marches_air(cmds: &[Command]) -> bool {
+        cmds.contains(&Command::FullscreenPass(Program::Air))
+    }
+
+    /// The air is marched only when there is air to march and real light
+    /// units to march it in: the physical camera with a hazy medium. Clear
+    /// air, or the display look, which has no units for scattered light,
+    /// draws no air passes and costs nothing.
+    #[test]
+    fn air_passes_run_only_for_filmic_frames_with_a_medium() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        assert!(!marches_air(&encode(&s)));
+        s.medium = crate::media::Medium::fog(0.1);
+        let cs = encode(&s);
+        assert!(marches_air(&cs));
+        assert!(cs.contains(&Command::FullscreenPass(Program::AirApply)));
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformMat4(Uniform::InvViewProj, _))));
+        s.post = crate::Post::default();
+        assert!(!marches_air(&encode(&s)));
+    }
+
+    /// The air is lit by the same lights as the surfaces: binding the air
+    /// program sends the exposure, so the beam and the floor it lands on are
+    /// measured in the same units.
+    #[test]
+    fn air_program_is_sent_the_lights() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        s.medium = crate::media::Medium::fog(0.1);
+        let cs = encode(&s);
+        let bind = cs
+            .iter()
+            .position(|c| *c == Command::SetProgram(Program::Air))
+            .unwrap();
+        let pass = cs
+            .iter()
+            .position(|c| *c == Command::FullscreenPass(Program::Air))
+            .unwrap();
+        assert!(cs[bind..pass]
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformF32(Uniform::Exposure, _))));
+    }
+
+    /// Dust motes draw in one instanced call, one offset per mote, adding
+    /// the light they scatter on top of the room; a room without motes binds
+    /// no mote program at all.
+    #[test]
+    fn motes_draw_additively_in_one_call() {
+        let mut s = pbr_scene(1);
+        let sphere = s.add_mesh(Mesh::sphere(1.0, 4, 6));
+        assert!(!encode(&s).contains(&Command::SetProgram(Program::Motes)));
+        s.motes = Some(crate::motes::Motes::new(
+            sphere,
+            5,
+            Vec3::new(-1.0, 0.0, -1.0),
+            Vec3::new(1.0, 2.0, 1.0),
+            0.004,
+            7,
+        ));
+        let cs = encode(&s);
+        let bind = cs
+            .iter()
+            .position(|c| *c == Command::SetProgram(Program::Motes))
+            .unwrap();
+        assert!(cs[..bind].contains(&Command::SetBlend(Blend::Additive)));
+        let offsets = cs[bind..].iter().find_map(|c| match c {
+            Command::DrawInstanced { offsets, .. } => Some(offsets.len()),
+            _ => None,
+        });
+        assert_eq!(offsets, Some(5));
     }
 }

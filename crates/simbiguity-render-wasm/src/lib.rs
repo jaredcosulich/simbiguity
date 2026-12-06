@@ -10,7 +10,7 @@
 //! # simbiguity-render-wasm
 //!
 //! A hand-written bridge from JavaScript to simbiguity's renderer: the 3D
-//! scene demos (materials, gallery, imported models, camera, shadows, sun).
+//! scene demos (materials, gallery, imported models, camera, shadows, sun, light in the air).
 //! Same style as `simbiguity-circuits-wasm`: plain `extern "C"` functions
 //! over numbers, opaque `u32` handles, status codes, and shared linear
 //! memory for bulk data.
@@ -21,7 +21,7 @@
 //! so the renderer never depends on what it draws.
 //!
 //! **The contract.**
-//! - Each demo has a prefix (`mat_`, `gal_`, `mdl_`, `cam_`, `sh_`, `su_`):
+//! - Each demo has a prefix (`mat_`, `gal_`, `mdl_`, `cam_`, `sh_`, `su_`, `air_`):
 //!   `*_new` returns a handle (never `0`), `*_encode(h, w, h)` returns the
 //!   word count of a draw-command buffer at `*_commands_ptr` (layout:
 //!   `simbiguity_render::commands`), which `site/js/webgl2-executor.js`
@@ -29,6 +29,8 @@
 //! - Calls that can fail return `i32 < 0` with a message at
 //!   `sb_last_error_ptr()/sb_last_error_len()`.
 
+pub mod air;
+pub mod air_scene;
 pub mod camera;
 pub mod camera_scene;
 pub mod gallery;

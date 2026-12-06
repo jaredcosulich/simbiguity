@@ -77,6 +77,17 @@ pub enum Program {
     /// jittered image into the reprojected history, clamped to this
     /// frame's neighbourhood ([`crate::taa`]).
     Taa = 9,
+    /// Full-screen pass: march every pixel's ray through the scene's
+    /// participating medium ([`crate::media`]), gathering the light the
+    /// air scatters toward the eye and how much it dims what is behind.
+    /// Writes in-scattered light (rgb) and transmittance (a).
+    Air = 10,
+    /// Full-screen pass: put the air on the picture, `scene · T + in-scatter`
+    /// ([`crate::media::Scatter::apply`]).
+    AirApply = 11,
+    /// Instanced dust motes ([`crate::motes`]) lit by the scene's lights
+    /// through the shadow maps, so they shine only inside a beam.
+    Motes = 12,
 }
 
 impl Program {
@@ -85,7 +96,12 @@ impl Program {
     pub fn is_fullscreen(self) -> bool {
         matches!(
             self,
-            Program::BloomDown | Program::BloomUp | Program::Tonemap | Program::Taa
+            Program::BloomDown
+                | Program::BloomUp
+                | Program::Tonemap
+                | Program::Taa
+                | Program::Air
+                | Program::AirApply
         )
     }
 }
@@ -154,11 +170,38 @@ pub enum Uniform {
     /// motion vector field in one matrix: every pixel's depth plus this
     /// matrix says where that point was on screen a frame ago.
     Reproject = 23,
+    /// `mat4 u_invViewProj`: clip → world, for [`Program::Air`] to turn a
+    /// pixel and its depth back into a point in the room.
+    InvViewProj = 24,
+    /// `vec4 u_airMedium`: σs, σa (per metre at density 1), phase `g`, and
+    /// how far to march into empty sky ([`crate::media::Medium::uniforms`]).
+    AirMedium = 25,
+    /// `vec4 u_airGrid`: everywhere-density, froxel slices, nearest slice.
+    AirGrid = 26,
+    /// `vec4 u_airVolume0Min`: density box 0's low corner and density.
+    AirVolume0Min = 27,
+    /// `vec4 u_airVolume0Max`: density box 0's high corner.
+    AirVolume0Max = 28,
+    /// `vec4 u_airVolume1Min`: density box 1's low corner and density.
+    AirVolume1Min = 29,
+    /// `vec4 u_airVolume1Max`: density box 1's high corner.
+    AirVolume1Max = 30,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 24;
+    pub const COUNT: u32 = 31;
+
+    /// The medium's uniform slots, in [`crate::media::Medium::uniforms`]
+    /// order.
+    pub const AIR: [Uniform; 6] = [
+        Uniform::AirMedium,
+        Uniform::AirGrid,
+        Uniform::AirVolume0Min,
+        Uniform::AirVolume0Max,
+        Uniform::AirVolume1Min,
+        Uniform::AirVolume1Max,
+    ];
 
     /// The `ShadowMat` slot of shadow slot `s` (`0..4`).
     pub fn shadow_mat(s: usize) -> Uniform {
@@ -582,8 +625,9 @@ mod tests {
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Reproject as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::AirVolume1Max as u32 + 1);
         assert_eq!(Uniform::Reproject as u32, Uniform::ShadowLight as u32 + 1);
+        assert_eq!(Uniform::InvViewProj as u32, Uniform::Reproject as u32 + 1);
     }
 
     /// Shadow slot `s` has its own matrix and parameter uniforms, numbered

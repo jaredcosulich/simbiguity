@@ -40,6 +40,7 @@ mod tests {
         ("simbiguity-math", Layer::Foundation),
         ("simbiguity-materials", Layer::Foundation),
         ("simbiguity-core", Layer::Runtime),
+        ("simbiguity-audio", Layer::Engine),
         ("simbiguity-circuits", Layer::Engine),
         ("simbiguity-physics", Layer::Engine),
         ("simbiguity-puzzle", Layer::Engine),

@@ -10,6 +10,123 @@
       "runner": "cargo"
     },
     {
+      "description": "Doubling a room's size in every direction makes the volume 8× and the surface 4×, so Sabine's T60 doubles: bigger rooms ring longer.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::a_bigger_room_rings_longer",
+      "line": 313,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A room that absorbs nothing would ring for ever, so its T60 is undefined. Both formulas refuse rather than return infinity.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::a_room_that_absorbs_nothing_is_refused",
+      "line": 285,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Swapping a slate floor for wool carpet soaks up far more sound, so the same hall rings for a shorter time. The numbers come from the shared material catalog, so what the room looks like is what it sounds like.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::carpet_makes_a_room_drier",
+      "line": 334,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A room with every surface fully absorbing (all windows open) has no echoes at all. Eyring gets this right, 0 s; Sabine would still give 0.161·V/S, which is why Eyring is preferred for very dead rooms.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::eyring_gives_zero_for_total_absorption",
+      "line": 277,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Eyring's formula on the same classroom: S = 304 m², ᾱ = 40.6/304 = 0.1336, −ln(1 − ᾱ) = 0.1434, so T60 = 51.52 / (304 × 0.1434) = 1.182 s. Eyring is always a little shorter than Sabine, because Sabine assumes each bounce loses less than it really does.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::eyring_is_a_little_shorter_than_sabine",
+      "line": 257,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "When the walls absorb almost nothing, `−ln(1 − ᾱ) ≈ ᾱ`, so Eyring and Sabine agree. Here ᾱ = 0.01 and the two differ by only half a percent.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::eyring_matches_sabine_in_a_live_room",
+      "line": 267,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The mean absorption ᾱ = A/S is the classroom's 40.6 sabins spread over its 304 m² of surface: 0.1336, so on average a bounce loses about an eighth of the sound. A room with no surfaces has ᾱ = 0, not NaN.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::mean_absorption_spreads_sabins_over_the_surface",
+      "line": 368,
+      "registeredAt": "2026-12-06T22:07:52.768903680+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The room constant R = S·ᾱ/(1 − ᾱ). For the classroom: 304 × 0.13355 / 0.86645 = 46.86 m². A fully absorbing room has R = ∞: no reverberant sound at all.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::room_constant_of_the_classroom",
+      "line": 357,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Sabine's formula on the 10 × 8 × 4 m classroom: T60 = 0.161 × 320 / 40.6 = 1.269 s. This is the plan's required acceptance value (±1%), worked by hand so a learner can check every digit.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::sabine_rt60_example_room",
+      "line": 244,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A shoebox room has a floor and a ceiling of L·W each and four walls of 2(L + W)·H. For 10 × 8 × 4 m that is 80 + 80 + 144 = 304 m².",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::shoebox_adds_up_its_surfaces",
+      "line": 323,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An unknown material id is refused instead of quietly using zero.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::unknown_material_is_refused",
+      "line": 379,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Volumes, areas and coefficients must be physical: a negative volume, a NaN area or an α above 1 (a wall cannot absorb more than arrives) are all refused with the parameter named.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::unphysical_inputs_are_refused",
+      "line": 297,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Adding a 20 m² patch with α = 1 (an open window) adds exactly 20 sabins at every band.",
+      "file": "crates/simbiguity-audio/src/acoustics.rs",
+      "format": "cargo",
+      "key": "acoustics::tests::with_adds_a_patch_of_absorption",
+      "line": 343,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that an active low pass filter correctly attenuates high frequency AC signals by 3dB at its cutoff frequency.",
       "file": "crates/simbiguity-circuits/tests/opamp.rs",
       "format": "cargo",
@@ -104,7 +221,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_bridge_depending_on_another_bridge_fails",
-      "line": 323,
+      "line": 324,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -113,7 +230,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_crate_missing_from_the_layer_table_fails",
-      "line": 348,
+      "line": 349,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -122,7 +239,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_view_may_combine_an_engine_with_render",
-      "line": 380,
+      "line": 381,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -131,7 +248,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_well_behaved_engine_passes",
-      "line": 289,
+      "line": 290,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -140,7 +257,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_depending_on_another_engine_fails",
-      "line": 312,
+      "line": 313,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -149,7 +266,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_depending_on_render_fails",
-      "line": 301,
+      "line": 302,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -158,7 +275,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_missing_from_the_umbrella_fails",
-      "line": 357,
+      "line": 358,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -167,7 +284,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_external_dependency_fails",
-      "line": 337,
+      "line": 338,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -176,7 +293,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::architecture_md_names_every_crate",
-      "line": 413,
+      "line": 414,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -185,7 +302,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::manifest_helpers_read_names_features_and_no_std",
-      "line": 396,
+      "line": 397,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -194,7 +311,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::missing_no_std_or_capabilities_fails",
-      "line": 367,
+      "line": 368,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -203,7 +320,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::the_real_crate_graph_obeys_the_architecture",
-      "line": 272,
+      "line": 273,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -1419,8 +1536,17 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::albedos_are_physically_plausible",
-      "line": 750,
+      "line": 751,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Carpet gives way far more than oak under a dropped book, so its stiffness is lower; anything unlisted counts as a hard floor.",
+      "file": "crates/simbiguity-audio-wasm/src/catalog.rs",
+      "format": "cargo",
+      "key": "catalog::tests::carpet_is_softer_than_a_hard_floor",
+      "line": 66,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -1437,7 +1563,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::every_value_is_in_its_physical_range",
-      "line": 764,
+      "line": 765,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -1446,7 +1572,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::find_by_id",
-      "line": 788,
+      "line": 789,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -1460,11 +1586,29 @@
       "runner": "cargo"
     },
     {
+      "description": "`material_index` finds a material's place in the list, and falls back to the first entry for an unknown id rather than failing.",
+      "file": "crates/simbiguity-audio-wasm/src/catalog.rs",
+      "format": "cargo",
+      "key": "catalog::tests::material_index_finds_ids_and_falls_back_to_zero",
+      "line": 57,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The demo's pickers list only materials with sound absorption data: brick, oak and wool carpet are there; air (not a surface) is not.",
+      "file": "crates/simbiguity-audio-wasm/src/catalog.rs",
+      "format": "cargo",
+      "key": "catalog::tests::materials_lists_only_surfaces_with_sound_data",
+      "line": 46,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Every source key is unique and every source is actually cited, so the list a reviewer checks has no duplicates and no dead entries.",
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::sources_are_unique_and_used",
-      "line": 797,
+      "line": 798,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -1473,7 +1617,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::texture_recipes_name_real_presets",
-      "line": 818,
+      "line": 819,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -3104,6 +3248,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`positive` accepts any finite number above zero and refuses zero, negatives, NaN and infinity.",
+      "file": "crates/simbiguity-audio/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::positive_accepts_only_finite_positive_numbers",
+      "line": 83,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`positive` accepts 2.5 but turns away zero, a negative number, NaN and infinity, naming the parameter it was checking.",
       "file": "crates/simbiguity-waves/src/error.rs",
       "format": "cargo",
@@ -3119,6 +3272,15 @@
       "key": "error::tests::test_physics_error_eq",
       "line": 17,
       "registeredAt": "2026-12-01T03:46:12.355068434+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`within` includes both ends of its range: α = 0 and α = 1 are both legal absorption coefficients.",
+      "file": "crates/simbiguity-audio/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::within_includes_both_ends",
+      "line": 93,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -4347,6 +4509,69 @@
       "runner": "cargo"
     },
     {
+      "description": "Even a contact far shorter than one sample is drawn with four samples, so it still clicks instead of vanishing.",
+      "file": "crates/simbiguity-audio/src/impact.rs",
+      "format": "cargo",
+      "key": "impact::tests::a_very_stiff_hit_still_makes_a_click",
+      "line": 165,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "τ = π·√(m/k). A 1 kg book on a 10⁷ N/m surface: √(10⁻⁷) = 3.162 × 10⁻⁴, times π is 0.993 ms, about a millisecond as the docs promise.",
+      "file": "crates/simbiguity-audio/src/impact.rs",
+      "format": "cargo",
+      "key": "impact::tests::contact_time_of_a_book_on_a_hard_floor",
+      "line": 110,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Halving τ doubles F₀ and halves the time it changes over, so the force rate (the loudness of the click) goes up four times: 12 dB.",
+      "file": "crates/simbiguity-audio/src/impact.rs",
+      "format": "cargo",
+      "key": "impact::tests::halving_the_contact_time_makes_the_click_four_times_louder",
+      "line": 141,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The same book is a sharp crack on a hard floor and a soft thud on carpet: the loudest sample on the hard floor is much bigger, and the soft hit lasts longer. Both end with 5 ms of silence for the reverb.",
+      "file": "crates/simbiguity-audio/src/impact.rs",
+      "format": "cargo",
+      "key": "impact::tests::hard_floors_crack_and_soft_ones_thud",
+      "line": 151,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The push must remove all the book's momentum m·v. A half-sine of peak F₀ over τ has area 2·F₀·τ/π, so F₀ = π·m·v/(2τ): about 7000 N here.",
+      "file": "crates/simbiguity-audio/src/impact.rs",
+      "format": "cargo",
+      "key": "impact::tests::peak_force_takes_away_all_the_momentum",
+      "line": 129,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Four times the stiffness halves the contact time (τ ∝ 1/√k), and zero or negative inputs are refused.",
+      "file": "crates/simbiguity-audio/src/impact.rs",
+      "format": "cargo",
+      "key": "impact::tests::stiffer_surfaces_shorten_the_contact",
+      "line": 118,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A book that is not moving makes no impact: zero speed is refused.",
+      "file": "crates/simbiguity-audio/src/impact.rs",
+      "format": "cargo",
+      "key": "impact::tests::zero_speed_is_refused",
+      "line": 172,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A node that is its own child would loop forever; the importer stops with an error instead.",
       "file": "xtask/src/import_mesh_tests.rs",
       "format": "cargo",
@@ -4641,6 +4866,69 @@
       "key": "import_prim::tests::texture_v_is_flipped",
       "line": 62,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The plan's target check: build the classroom's impulse response from its T60 of 1.27 s, then measure it back the way an acoustician would (Schroeder decay, T30 fit). The measurement lands within 5%, so the noise really does fade as fast as Sabine predicted.",
+      "file": "crates/simbiguity-audio/src/impulse.rs",
+      "format": "cargo",
+      "key": "impulse::tests::impulse_response_decay_matches_rt60",
+      "line": 178,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The response lasts as long as the slowest band's T60 (here 0.8 s at 125 Hz), capped at `max_seconds`, and its loudest sample is exactly 1.",
+      "file": "crates/simbiguity-audio/src/impulse.rs",
+      "format": "cargo",
+      "key": "impulse::tests::length_follows_the_slowest_band_and_the_cap",
+      "line": 200,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A pure exponential whose energy halves every sample-step ratio of 10^(−60/(10·T60·sr)) has an exact T60; the measurement reads it back to within a tenth of a percent.",
+      "file": "crates/simbiguity-audio/src/impulse.rs",
+      "format": "cargo",
+      "key": "impulse::tests::measure_rt60_reads_back_an_exact_exponential",
+      "line": 220,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A reverberation time of zero or less is not a room, and is refused.",
+      "file": "crates/simbiguity-audio/src/impulse.rs",
+      "format": "cargo",
+      "key": "impulse::tests::non_positive_reverberation_is_refused",
+      "line": 211,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Schroeder's curve starts at 0 dB (all the energy is still to come) and only ever falls.",
+      "file": "crates/simbiguity-audio/src/impulse.rs",
+      "format": "cargo",
+      "key": "impulse::tests::schroeder_curve_starts_at_zero_and_falls",
+      "line": 232,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Determinism: the same room and the same seed give bit-identical samples, so replays and tests always hear exactly the same reverb. A different seed gives different noise.",
+      "file": "crates/simbiguity-audio/src/impulse.rs",
+      "format": "cargo",
+      "key": "impulse::tests::the_same_seed_gives_the_same_response",
+      "line": 188,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A response too short to fade by 35 dB cannot be measured, and a flat one does not decay at all; both are refused rather than guessed.",
+      "file": "crates/simbiguity-audio/src/impulse.rs",
+      "format": "cargo",
+      "key": "impulse::tests::unmeasurable_responses_are_refused",
+      "line": 242,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -5706,6 +5994,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Brick reflects almost everything: the catalog gives α = 0.03 at 125 Hz rising to 0.07 at 4 kHz. Reading it here must give exactly the catalog's numbers, because this crate keeps no table of its own.",
+      "file": "crates/simbiguity-audio/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::brick_absorption_comes_from_the_catalog",
+      "line": 57,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The bridge round trip: make a view, encode a frame, read its readouts and meshes, then free it. A freed or never-issued handle is refused with `ERR_HANDLE` instead of touching memory.",
       "format": "cargo",
       "key": "materials::tests::bridge_round_trip_and_bad_handles",
@@ -5713,10 +6010,37 @@
       "runner": "cargo"
     },
     {
+      "description": "Wool carpet absorbs far more than brick at every band above the lowest: soft, porous materials turn sound into a little heat.",
+      "file": "crates/simbiguity-audio/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::carpet_absorbs_more_than_brick",
+      "line": 67,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Eight lights fit in one PBR draw, so the check accepts them.",
       "format": "cargo",
       "key": "materials::tests::eight_lights_are_accepted",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A heavier wall blocks more sound than a lighter one: brick beats oak at 500 Hz.",
+      "file": "crates/simbiguity-audio/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::heavier_walls_block_more",
+      "line": 87,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Air has no absorption table (it is not a surface), so asking for one is refused with a message that says what is missing.",
+      "file": "crates/simbiguity-audio/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::materials_without_sound_data_are_refused",
+      "line": 104,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -5745,6 +6069,24 @@
       "format": "cargo",
       "key": "materials::tests::readouts_at_two_metres_are_a_quarter",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The mass law: every octave up, a panel blocks more. So an oak door's transmission loss must rise (or hold) from 125 Hz to 4 kHz, and is never negative.",
+      "file": "crates/simbiguity-audio/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::transmission_loss_rises_with_pitch",
+      "line": 77,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An id the catalog has never heard of is an error, not silence.",
+      "file": "crates/simbiguity-audio/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::unknown_ids_are_refused",
+      "line": 93,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -6469,7 +6811,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::half_wet_is_halfway",
-      "line": 333,
+      "line": 358,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -7815,6 +8157,24 @@
       "runner": "cargo"
     },
     {
+      "description": "A disc of radius 1 is the pixels with x² + y² ≤ 1: the centre and its four neighbours, a plus sign of 5 pixels. The corners (x² + y² = 2) are outside.",
+      "file": "crates/simbiguity-audio-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::a_radius_one_disc_is_a_plus_sign",
+      "line": 194,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ring of radius 2 keeps only the pixels with 1 < x² + y² ≤ 4: the four at distance 2 and the four diagonals at √2, 8 in all. Its middle stays empty, so the clock's sound rings do not cover the clock.",
+      "file": "crates/simbiguity-audio-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::a_ring_leaves_its_middle_empty",
+      "line": 207,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Clearing a 3 × 2 canvas gives 24 bytes (4 per pixel), every pixel the fill colour and fully opaque: the browser's `ImageData` layout.",
       "file": "crates/simbiguity-waves-wasm/src/raster.rs",
       "format": "cargo",
@@ -7941,12 +8301,39 @@
       "runner": "cargo"
     },
     {
+      "description": "A floor's colour is the catalog albedo, gamma-encoded by a square root. An unknown material counts as linear 0.5 grey: √0.5 = 0.707 of full brightness, 0.707 × 255 = 180.3, so byte 180.",
+      "file": "crates/simbiguity-audio-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::floor_colour_comes_from_the_catalog",
+      "line": 153,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Absurd sizes are clamped to 16–4096 pixels instead of allocating nothing or gigabytes.",
       "file": "crates/simbiguity-waves-wasm/src/render.rs",
       "format": "cargo",
       "key": "render::tests::picture_sizes_are_clamped",
       "line": 257,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The plan fills the requested size, and the hall's middle is painted in its slate floor's colour, so what you see is what the room is made of.",
+      "file": "crates/simbiguity-audio-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::plan_paints_each_room_in_its_floor_colour",
+      "line": 161,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The chart's top rounds the longest T60 up to a whole second: the default hall rings for about 4.5 s at its slowest band, so the top is at least 5 s, and the tallest bar is hall orange.",
+      "file": "crates/simbiguity-audio-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::rt60_chart_top_is_the_longest_time_rounded_up",
+      "line": 172,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -7965,6 +8352,15 @@
       "key": "render::tests::the_tank_picture_shows_the_barrier_and_screen",
       "line": 293,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Tiny sizes are raised to 8 × 8 so the canvas never has zero pixels.",
+      "file": "crates/simbiguity-audio-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::tiny_canvases_are_raised_to_eight_pixels",
+      "line": 184,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -8535,6 +8931,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Through a closed door the high notes lose more than the low (the mass law), so the clock sounds muffled: the cutoff drops below 20 kHz. Open the door and nothing is filtered: 20 kHz.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::a_closed_door_muffles_the_sound",
+      "line": 249,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A ray that misses everything picks nothing.",
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
@@ -8544,12 +8949,48 @@
       "runner": "cargo"
     },
     {
+      "description": "The plan's required check: standing in the library, the hall's clock is quieter with the door shut than with it open, at every band. With the door open the sound pours through the doorway; shut, only what passes through 5 cm of oak gets through.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::closed_door_attenuates_more_than_open",
+      "line": 229,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The cutoff sits between the last band that kept up and the first that fell more than 9 dB behind 125 Hz: here at 1 kHz, so the edge is √(500·1000) ≈ 707 Hz. No extra loss anywhere gives 20 kHz.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::cutoff_lands_between_octave_bands",
+      "line": 381,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The default light points up and toward the viewer, at unit length.",
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::default_light_is_unit_and_overhead",
       "line": 687,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Standing right on top of a source is treated as 10 cm away, so the level stays finite.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::distance_never_reaches_zero",
+      "line": 391,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The listener's room's reverberation time comes along with what they hear: the stone hall rings longer than the carpeted library.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::heard_carries_the_rooms_reverberation_time",
+      "line": 318,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -8607,6 +9048,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Facing +x, a sound at +y is on the listener's left, so it pans to −1; one at −y pans to +1. Straight ahead pans to the centre.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::pan_follows_the_direction_of_the_sound",
+      "line": 302,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The nearest pickable node along the ray wins.",
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
@@ -8620,6 +9070,24 @@
       "format": "cargo",
       "key": "scene::tests::point_packs_candela_and_range",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "In the clock's own room the reverberant level is Lw + 10·log10(4/R): the source's power spread by the room constant. Next door it is lower at every band, and lower still with the door shut than open.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::reverberant_levels_fall_room_by_room",
+      "line": 338,
+      "registeredAt": "2026-12-06T22:07:52.768903680+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`room_at` finds which room a point on the plan is in, or none.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::room_at_finds_the_room_on_the_plan",
+      "line": 370,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -8650,6 +9118,15 @@
       "runner": "cargo"
     },
     {
+      "description": "In the same room, close to the clock, most of what you hear comes straight from it; the sound seems to come from the clock itself. Next door, it seems to come from the doorway.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::sound_comes_from_the_source_or_the_doorway",
+      "line": 263,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A spot packs as kind 2 with its axis and the cosines of its outer and inner half-angles (60° → 0.5, 0° → 1), which is what the shader compares against to fade the edge of the beam.",
       "format": "cargo",
       "key": "scene::tests::spot_packs_axis_and_cone_cosines",
@@ -8670,6 +9147,24 @@
       "key": "scene::tests::textures_are_numbered_in_order",
       "line": 756,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Room indices are checked: a portal or a listener naming a room that does not exist is refused.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::unknown_rooms_are_refused",
+      "line": 356,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Walking away from the clock in the same room, the level falls (but by less than 6 dB per doubling, because the room's echoes stay).",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::walking_away_gets_quieter_but_the_room_keeps_some_sound",
+      "line": 284,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -9447,6 +9942,69 @@
       "runner": "cargo"
     },
     {
+      "description": "A source made with `Source::new` sits against a surface, so it has directivity Q = 2 and the same power in every band.",
+      "file": "crates/simbiguity-audio/src/spatial.rs",
+      "format": "cargo",
+      "key": "spatial::tests::a_new_source_sits_on_a_surface",
+      "line": 327,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A closed oak door in a brick wall blocks far more than the same doorway open: the partition's composite loss rises by tens of dB when the door shuts. This is the plan's required \"closed door attenuates more than open\" check, at the partition level.",
+      "file": "crates/simbiguity-audio/src/spatial.rs",
+      "format": "cargo",
+      "key": "spatial::tests::closing_the_door_raises_the_partition_loss",
+      "line": 289,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Decibels and energy ratios are inverses: 10 dB is ×10, 3.01 dB is ×2, and `undb(db(x))` gives `x` back. Zero energy maps to a very quiet −400 dB rather than −∞.",
+      "file": "crates/simbiguity-audio/src/spatial.rs",
+      "format": "cargo",
+      "key": "spatial::tests::db_and_undb_round_trip",
+      "line": 277,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Ten times the distance is 100× less intensity, exactly 20 dB, and moving closer gives a negative drop (it gets louder).",
+      "file": "crates/simbiguity-audio/src/spatial.rs",
+      "format": "cargo",
+      "key": "spatial::tests::inverse_square_at_ten_times_the_distance",
+      "line": 267,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Doubling the distance spreads the same energy over four times the sphere, so the direct sound is 10·log10 4 = 6.02 dB quieter. This is the plan's required acceptance value (±0.01 dB).",
+      "file": "crates/simbiguity-audio/src/spatial.rs",
+      "format": "cargo",
+      "key": "spatial::tests::inverse_square_level_drop",
+      "line": 259,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A placed room's rectangle includes its edges, so a listener standing exactly on the line between two rooms is in the first one found.",
+      "file": "crates/simbiguity-audio/src/spatial.rs",
+      "format": "cargo",
+      "key": "spatial::tests::placed_room_contains_its_edges",
+      "line": 312,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A doorway cannot be bigger than the wall it is in, and a door cannot be more than fully open.",
+      "file": "crates/simbiguity-audio/src/spatial.rs",
+      "format": "cargo",
+      "key": "spatial::tests::portal_inputs_are_checked",
+      "line": 302,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A critically damped spring never crosses its target.",
       "file": "crates/simbiguity-anim/src/spring.rs",
       "format": "cargo",
@@ -9534,6 +10092,60 @@
       "key": "square_wave_into_rc",
       "line": 209,
       "registeredAt": "2026-11-28T14:18:48.021848396+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`hear` fills the shared array: the listener's room, a level that makes sense for a 60 dB clock, and the room's six T60s.",
+      "file": "crates/simbiguity-audio-wasm/src/state.rs",
+      "format": "cargo",
+      "key": "state::tests::hear_fills_the_shared_array",
+      "line": 256,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A listener outside both rooms cannot hear anything, and says so.",
+      "file": "crates/simbiguity-audio-wasm/src/state.rs",
+      "format": "cargo",
+      "key": "state::tests::hearing_from_outside_the_house_is_refused",
+      "line": 266,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`room_of` says which room a point is in, and none outside the house.",
+      "file": "crates/simbiguity-audio-wasm/src/state.rs",
+      "format": "cargo",
+      "key": "state::tests::room_of_finds_the_room_on_the_plan",
+      "line": 231,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The library starts where the hall ends: a 10 m hall puts the library from x = 10 to x = 18. The door sits in that shared wall, halfway up the narrower room.",
+      "file": "crates/simbiguity-audio-wasm/src/state.rs",
+      "format": "cargo",
+      "key": "state::tests::rooms_sit_side_by_side_with_the_door_between",
+      "line": 222,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The default hall (slate floor, brick walls, oak ceiling, 10 × 8 × 5 m) rings for several seconds at 500 Hz; the carpeted library rings for about a second and a half. The page's chart shows exactly these.",
+      "file": "crates/simbiguity-audio-wasm/src/state.rs",
+      "format": "cargo",
+      "key": "state::tests::the_default_hall_rings_far_longer_than_the_library",
+      "line": 242,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An out-of-range material index falls back to the wall material instead of panicking.",
+      "file": "crates/simbiguity-audio-wasm/src/state.rs",
+      "format": "cargo",
+      "key": "state::tests::unknown_material_index_falls_back_to_brick",
+      "line": 277,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -14344,6 +14956,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Making the hall bigger makes it ring longer, as Sabine says: the exported T60 at 500 Hz goes up. A room or band that does not exist gives NaN.",
+      "file": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::a_bigger_hall_rings_longer_through_the_exports",
+      "line": 357,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A book dropped on the hall's slate makes a shorter, sharper click than the same book on the library's carpet.",
+      "file": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::a_book_cracks_on_slate_and_thuds_on_carpet",
+      "line": 386,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A 3-4-5 wind has mean speed 5; a gust to 10 m/s doubles it along the same direction. Still air has no gust direction at all.",
       "file": "crates/simbiguity-weather/src/lib.rs",
       "format": "cargo",
@@ -14413,6 +15043,15 @@
       "key": "tests::bad_handles_are_rejected",
       "line": 53,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A bad room index, material index, zero size or door past fully open are refused with a negative code and the room keeps its old settings.",
+      "file": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::bad_settings_are_refused_and_change_nothing",
+      "line": 341,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -14722,6 +15361,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The impulse response is as long as the room's slowest band rings (capped at 5 s), and the same seed gives the same samples.",
+      "file": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::impulse_response_through_the_exports",
+      "line": 373,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The range check accepts both ends and refuses anything outside or not a number, naming what was wrong.",
       "file": "crates/simbiguity-materials/src/lib.rs",
       "format": "cargo",
@@ -14812,6 +15460,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The material list is published as id strings through pointer and length pairs; past the end there is a null pointer and length 0.",
+      "file": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::materials_are_published_by_index",
+      "line": 330,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Mesh exports describe every mesh, and an index past the end is an error.",
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
@@ -14863,6 +15520,15 @@
       "key": "tests::open_switch_carries_no_current",
       "line": 144,
       "registeredAt": "2026-11-26T17:56:23.091449930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The demo's opening numbers, through the same exports the page calls: standing in the library with the door shut, the hall's 60 dB clock is a muffled ~22 dB; open the door and it jumps to ~51 dB.",
+      "file": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::opening_the_door_lets_the_clock_through",
+      "line": 313,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -14971,6 +15637,15 @@
       "key": "tests::renders_fill_an_rgba_buffer_of_the_asked_size",
       "line": 636,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Rendering fills the shared image at the size asked for, and the chart reports its top in whole seconds.",
+      "file": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::renders_fill_the_shared_image",
+      "line": 401,
+      "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
     {
@@ -15113,7 +15788,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_simbiguity",
-      "line": 93,
+      "line": 99,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -15158,7 +15833,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::version_matches_the_crate_manifest",
-      "line": 102,
+      "line": 108,
       "registeredAt": "2026-11-26T12:57:45.925589+00:00",
       "runner": "cargo"
     },

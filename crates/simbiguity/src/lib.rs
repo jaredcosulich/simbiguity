@@ -42,6 +42,12 @@ pub use simbiguity_plot as plot;
 #[cfg(feature = "waves")]
 pub use simbiguity_waves as waves;
 
+/// Room acoustics and spatial audio computed from the room: Sabine and
+/// Eyring reverberation, sound through walls and doorways, distance, and
+/// impulse responses (`simbiguity-audio`).
+#[cfg(feature = "audio")]
+pub use simbiguity_audio as audio;
+
 /// The sun and sky: solar position from date, time and place, sunlight
 /// through the atmosphere, and clear-sky colour (`simbiguity-sky`).
 #[cfg(feature = "sky")]

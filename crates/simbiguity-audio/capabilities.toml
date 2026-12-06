@@ -1,0 +1,73 @@
+# What simbiguity-audio can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Reverberation time from the room (Sabine and Eyring)"
+description = "How long a room rings follows from its volume and its surfaces: a 10 × 8 × 4 m room with 40.6 m² of absorption rings for 0.161 × 320 / 40.6 = 1.27 s, and swapping a stone floor for carpet cuts the treble's ring time several-fold."
+demo = "demos/acoustics/"
+model = "Diffuse-field statistical room acoustics: T60 = 0.161·V/A (Sabine) or 0.161·V/(−S·ln(1−ᾱ)) (Eyring), per octave band, with absorption coefficients from the shared material catalog."
+assumptions = [
+    "The sound field is diffuse: echoes arrive equally from every direction, which holds best in rooms that are neither very long nor very flat.",
+    "Absorption is spread evenly enough for one mean coefficient to describe the room.",
+    "Absorption by the air itself is ignored, which overstates T60 at 4 kHz in large rooms.",
+    "Air at 20 °C, c = 343 m/s.",
+]
+valid_range = "Rooms whose longest side is under about three times their shortest, with mean absorption under 1 (Sabine is best below ᾱ ≈ 0.2)."
+references = [
+    { title = "Sabine, Collected Papers on Acoustics (Harvard University Press, 1922)", url = "https://archive.org/details/collectedpaperso00sabi" },
+    { title = "Eyring, Reverberation Time in \"Dead\" Rooms, J. Acoust. Soc. Am. 1, 217 (1930)", url = "https://doi.org/10.1121/1.1915175" },
+    { title = "Kuttruff, Room Acoustics, 6th ed. (CRC Press, 2016), ch. 5", url = "https://doi.org/10.1201/9781315372150" },
+]
+proves = ["acoustics::tests"]
+
+[[capability]]
+name = "Distance: the inverse-square law and the reverberant field"
+description = "Double your distance from a source and its direct sound drops 20·log10 2 = 6.02 dB; far enough away the room's echoes take over and the level stops falling."
+demo = "demos/acoustics/"
+model = "Lp = Lw + 10·log10(Q/(4πr²) + 4/R): a point source's direct field plus the diffuse reverberant field set by the room constant R."
+assumptions = [
+    "The source is small compared with the distance to it.",
+    "Directivity is one number Q (2 for a source on a floor or wall).",
+    "The listener is never treated as closer than 10 cm.",
+]
+valid_range = "Distances from 10 cm to the size of the room."
+references = [
+    { title = "Long, Architectural Acoustics, 2nd ed. (Academic Press, 2014), ch. 2 and 8", url = "https://doi.org/10.1016/C2009-0-64452-4" },
+]
+proves = ["spatial::tests"]
+
+[[capability]]
+name = "Sound through walls and doorways"
+description = "A clock in the next room is quieter and duller behind a closed oak door than through an open doorway: the shut door costs tens of decibels, most of all at high notes."
+demo = "demos/acoustics/#x=13&door=closed"
+model = "Each wall's transmission loss comes from the mass law in the material catalog; a doorway is part of the partition with τ = 1 when open, and the partition radiates Lw₂ = Lp₁ − 6 + 10·log10(S·τ̄) into the next room from the doorway."
+assumptions = [
+    "Both rooms are diffuse fields; sound passes from one to the next only through the shared partition.",
+    "The mass law is an upper estimate: real walls do worse near their coincidence frequency and wherever air leaks round a door.",
+    "A partly open door lets through that fraction of the doorway's area.",
+    "Sound never comes out of a wall louder than the room it came from.",
+]
+valid_range = "Rooms joined by one shared wall each; chains of rooms are reached hop by hop."
+references = [
+    { title = "Long, Architectural Acoustics, 2nd ed. (Academic Press, 2014), ch. 9–10", url = "https://doi.org/10.1016/C2009-0-64452-4" },
+    { title = "Bies, Hansen & Howard, Engineering Noise Control, 5th ed. (CRC Press, 2017), ch. 7", url = "https://doi.org/10.1201/9781351228152" },
+]
+proves = ["spatial::tests", "materials::tests"]
+
+[[capability]]
+name = "Impulse responses and impact sounds"
+description = "Each room gets a convolution reverb built from its own band reverberation times, and measuring the response back with Schroeder's method gives the same T60; a book dropped on oak cracks, the same book on carpet thuds."
+demo = "demos/acoustics/"
+model = "Late reverberation as octave-band filtered, seeded noise with envelope e^(−6.91·t/T60) per band, read back by Schroeder backward integration and a T30 fit (ISO 3382); impacts as the time derivative of a half-sine contact force lasting τ = π·√(m/k)."
+assumptions = [
+    "Only the late, diffuse part of the response is modelled; individual early reflections are not.",
+    "A floor's stiffness under a falling object is an estimate (hard floors 10⁷ N/m, carpet 6 × 10⁵ N/m).",
+    "The impact radiates in proportion to how fast the contact force changes.",
+]
+valid_range = "Reverberation times from 0.1 s to the 5 s the demo's responses are capped at."
+references = [
+    { title = "Schroeder, New Method of Measuring Reverberation Time, J. Acoust. Soc. Am. 37, 409 (1965)", url = "https://doi.org/10.1121/1.1909343" },
+    { title = "ISO 3382-2:2008, Measurement of room acoustic parameters, Part 2", url = "https://www.iso.org/standard/36201.html" },
+    { title = "Bristow-Johnson, Audio EQ Cookbook (W3C note)", url = "https://www.w3.org/TR/audio-eq-cookbook/" },
+]
+proves = ["impulse::tests", "impact::tests"]

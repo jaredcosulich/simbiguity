@@ -20,6 +20,7 @@ lockstep on one clock.
 | `simbiguity-circuits` | Circuit solver: DC, then transient and AC |
 | `simbiguity-physics` | Particles, springs, pendulums, orbits, collisions |
 | `simbiguity-waves` | Vibrating strings, organ pipes and a 2D ripple tank, with audio out |
+| `simbiguity-audio` | Room acoustics: Sabine/Eyring reverberation, sound through walls and doors, impulse responses |
 | `simbiguity-markets` | Order books, agent-based traders, price models |
 | `simbiguity-anim` | Easing, tweens, timelines, keyframes, spring motion |
 | `simbiguity-render` | Renderer-agnostic scene and draw-command data |
@@ -73,6 +74,11 @@ double as the reference for how your own project can embed the engines.
   fringes form in a ripple tank at Young's λL/d. `simbiguity-waves` computes every sample
   and every pixel (bridge: [`crates/simbiguity-waves-wasm`](crates/simbiguity-waves-wasm)),
   and a time step past the CFL limit is refused with an explanation instead of blowing up.
+- [Room acoustics](site/demos/acoustics/) — a stone hall and a carpeted library joined by
+  an oak door. How long each room rings (Sabine's 0.161·V/A), how loud a ticking clock is
+  where you stand, and how muffled it sounds through the shut door all come from the rooms'
+  sizes and the shared material catalog; the reverb you hear is the room's own computed
+  impulse response (bridge: [`crates/simbiguity-audio-wasm`](crates/simbiguity-audio-wasm)).
 - [A camera in a dark room](site/demos/camera/) — one bulb and a sunlit window, seen
   through a camera's aperture, shutter and ISO. The scene is drawn in high dynamic range,
   then a filmic tone curve

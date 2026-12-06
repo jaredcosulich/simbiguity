@@ -50,6 +50,14 @@ A rain-rate input that drives a streaks-on-glass material and darkening plus hig
 
 A window demo over a seeded day: sun, cloud, rain and wind, with the curtain and the room's temperature responding.
 
+### 6. Register the new crate in the architecture
+
+**File**: `crates/simbiguity/Cargo.toml`
+
+- `simbiguity-weather` is an engine (layer 3: may depend only on `simbiguity-math` and `simbiguity-core`, never on another engine or on rendering; it shares results with other engines as plain numbers passed by the caller). Add an umbrella feature `weather` (with its `std` pass-through) and a re-export in `crates/simbiguity/src/lib.rs`, and give it a `capabilities.toml`.
+
+If the architecture plan (`architecture-that-stays-modular-documented-crate-layers-enforced-by-a-test`) has already landed, also add each crate to the layer table in `xtask/src/architecture_tests.rs` and to the diagram in `ARCHITECTURE.md`; the layering test fails until you do. If it hasn't landed yet, that plan registers the crate when it runs.
+
 ## Reused existing code
 
 - `Rng` in `crates/simbiguity-core/src/rng.rs`

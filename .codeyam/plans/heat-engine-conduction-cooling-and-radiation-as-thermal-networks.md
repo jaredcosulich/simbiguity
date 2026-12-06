@@ -43,6 +43,14 @@ The material table with sources, and helpers such as "a wall of this material, a
 
 A cooling-cup and room-heating demo with a time-acceleration control, plus a status-page entry for the new crate.
 
+### 5. Register the new crate in the architecture
+
+**File**: `crates/simbiguity/Cargo.toml`
+
+- `simbiguity-thermal` is an engine (layer 3: may depend only on `simbiguity-math` and `simbiguity-core`, never on another engine or on rendering; it shares results with other engines as plain numbers passed by the caller). Add an umbrella feature `thermal` (with its `std` pass-through) and a re-export in `crates/simbiguity/src/lib.rs`, and give it a `capabilities.toml`.
+
+If the architecture plan (`architecture-that-stays-modular-documented-crate-layers-enforced-by-a-test`) has already landed, also add each crate to the layer table in `xtask/src/architecture_tests.rs` and to the diagram in `ARCHITECTURE.md`; the layering test fails until you do. If it hasn't landed yet, that plan registers the crate when it runs.
+
 ## Reused existing code
 
 - `lu_solve` in `crates/simbiguity-math/src/linsolve.rs` and `SparseLu` in `crates/simbiguity-math/src/sparse.rs`

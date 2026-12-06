@@ -44,6 +44,14 @@ Periodic value and gradient noise, fBm, domain warping; material generators retu
 
 **New file**: `site/demos/materials/index.html`
 
+### 6. Register the new crate in the architecture
+
+**File**: `crates/simbiguity/Cargo.toml`
+
+- `simbiguity-texture` is an presentation (layer 4: may depend on `simbiguity-math` and other presentation crates, never on an engine). Add an umbrella feature `texture` (with its `std` pass-through) and a re-export in `crates/simbiguity/src/lib.rs`, and give it a `capabilities.toml`.
+
+If the architecture plan (`architecture-that-stays-modular-documented-crate-layers-enforced-by-a-test`) has already landed, also add each crate to the layer table in `xtask/src/architecture_tests.rs` and to the diagram in `ARCHITECTURE.md`; the layering test fails until you do. If it hasn't landed yet, that plan registers the crate when it runs.
+
 ## Reused existing code
 
 - `Rng` from `crates/simbiguity-core/src/rng.rs` (seeded randomness)

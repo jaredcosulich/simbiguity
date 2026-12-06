@@ -2,6 +2,7 @@
 title: "Walkable worlds: triangle-mesh colliders and a first-person character controller"
 mode: ui
 createdAt: "2026-12-05T20:11:27Z"
+dependsOn: ["shared-geometry-and-conventions-one-mesh-every-engine-and-the-renderer-accept"]
 source: manual
 ---
 
@@ -11,6 +12,7 @@ The House of Ambiguity is moving from fixed, framed views to free first-person m
 
 ## Key Decisions
 
+- **Mesh colliders use the shared geometry crate.** Build the static collider on `simbiguity-geometry`'s `TriMesh` and BVH instead of a physics-only mesh and BVH, so an outside program loads a room once and hands the same mesh to the renderer and to physics. The physics crate keeps only the collision response.
 - **Static colliders are triangle meshes**, built once from level geometry (the same meshes the renderer draws, or simplified collision meshes from the glb importer), and indexed by an AABB tree for fast queries.
 - **Kinematic, not dynamic, player.** The standard choice for first-person games: a capsule moved by sweep tests ("collide and slide") rather than forces, so walking feels precise and never jitters. It still pushes dynamic bodies it touches (via the rigid-body contacts plan) with a bounded force.
 - **Real units, real gravity.** Eye height 1.6 m, capsule radius 0.3 m, walking 1.4 m/s (average human walking speed), step height 0.2 m (a typical stair riser), maximum walkable slope 45°. Each is a documented parameter with its source.

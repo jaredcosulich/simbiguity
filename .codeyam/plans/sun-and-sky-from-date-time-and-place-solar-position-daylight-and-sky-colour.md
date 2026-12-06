@@ -50,6 +50,14 @@ Sky radiance and colour for any view direction, given the sun's position and tur
 
 Add a way to set the scene's sun light and sky background from `simbiguity-sky` output, without the render crate depending on it: the bridge or demo passes the plain numbers through. Add a demo with a place and time-of-day slider, and a capabilities manifest for the new crate.
 
+### 6. Register the new crate in the architecture
+
+**File**: `crates/simbiguity/Cargo.toml`
+
+- `simbiguity-sky` is an engine (layer 3: may depend only on `simbiguity-math`, `simbiguity-core` and foundation data such as `simbiguity-materials`, never on another engine or on rendering; it shares results with other engines as plain numbers passed by the caller). Add an umbrella feature `sky` (with its `std` pass-through) and a re-export in `crates/simbiguity/src/lib.rs`, and give it a `capabilities.toml`.
+
+If the architecture plan (`architecture-that-stays-modular-documented-crate-layers-enforced-by-a-test`) has already landed, also add each crate to the layer table in `xtask/src/architecture_tests.rs` and to the diagram in `ARCHITECTURE.md`; the layering test fails until you do. If it hasn't landed yet, that plan registers the crate when it runs.
+
 ## Reused existing code
 
 - `sin_cos`, `asin`, `acos`, `atan2` and `exp` in `crates/simbiguity-math/src/float.rs`

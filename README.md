@@ -81,6 +81,12 @@ double as the reference for how your own project can embed the engines.
   first-person camera. Each frame draws only the rooms (and lamps) you could see through
   open doorways, and swaps far objects for simpler shapes; a map view shows the decision
   from above (bridge: [`crates/simbiguity-house-wasm`](crates/simbiguity-house-wasm)).
+- [Soft shadows](site/demos/shadows/) — a chair under a bare bulb, sunlight through a
+  window frame and a bulb inside a lattice. Each light draws the scene from where it
+  stands into a shadow map (a cube of six for a bulb), and the shadow's soft edge widens
+  with the light's size, by similar triangles
+  ([`crates/simbiguity-render/src/shadow.rs`](crates/simbiguity-render/src/shadow.rs)).
+  Needs a browser that can render into floating-point images.
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

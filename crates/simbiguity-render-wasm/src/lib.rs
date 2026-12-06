@@ -38,6 +38,8 @@ pub mod puzzle;
 pub mod readouts;
 #[cfg(feature = "puzzle")]
 pub mod sandbox;
+pub mod shadows;
+pub mod shadows_scene;
 mod slot;
 pub mod status;
 #[cfg(test)]

@@ -11,6 +11,8 @@ export const VERSION = 1;
 export const UNIFORMS = Object.freeze([
   "u_viewProj", "u_model", "u_color", "u_lightDir", "u_lightColor", "u_eye", "u_emissive", "u_scale",
   "u_surface", "u_exposure", "u_ambient", "u_uvScale", "u_pass", "u_linearOut",
+  "u_shadowMat[0]", "u_shadowMat[1]", "u_shadowMat[2]", "u_shadowMat[3]",
+  "u_shadowParams[0]", "u_shadowParams[1]", "u_shadowParams[2]", "u_shadowParams[3]", "u_shadowLight",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -19,9 +21,18 @@ export const NO_TEXTURE = 0xffffffff;
 /** The BindTarget word meaning "the screen" (u32::MAX). */
 export const SCREEN = 0xffffffff;
 
-/** CreateTarget formats: a scene target (light + glow + depth) or one colour image. */
+/**
+ * CreateTarget formats: a scene target (light + glow + depth), one colour
+ * image, a shadow map (one float image of distances + depth) or a cube of
+ * six of them for a point light.
+ */
 export const TARGET_SCENE = 0;
 export const TARGET_COLOR = 1;
+export const TARGET_SHADOW = 2;
+export const TARGET_SHADOW_CUBE = 3;
+
+/** The most shadow-casting lights a frame may bind (BindShadow slots). */
+export const MAX_SHADOWS = 4;
 
 /** Floats per light in a SetLights command, and the most one frame may carry. */
 export const LIGHT_STRIDE = 16;
@@ -29,7 +40,7 @@ export const MAX_LIGHTS = 8;
 
 /** Payload sizes in words for fixed-size opcodes (9 and 13 are variable). */
 const FIXED = Object.freeze({
-  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1,
+  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2,
 });
 
 /** `true` when `len` is a valid payload length for a variable-size opcode. */
@@ -89,12 +100,20 @@ export function decodeCommands(words) {
       case 13: out.push({ op: "lights", count: len / LIGHT_STRIDE, value: f32.slice(p, p + len) }); break;
       case 14: out.push({ op: "textures", ids: [words[p], words[p + 1], words[p + 2]] }); break;
       case 15:
-        if (words[p + 3] > TARGET_COLOR) throw new CommandBufferError(`unknown target format ${words[p + 3]} at word ${i}`);
+        if (words[p + 3] > TARGET_SHADOW_CUBE) throw new CommandBufferError(`unknown target format ${words[p + 3]} at word ${i}`);
         out.push({ op: "target", id: words[p], width: words[p + 1], height: words[p + 2], format: words[p + 3] });
         break;
       case 16: out.push({ op: "bindTarget", id: words[p] === SCREEN ? null : words[p] }); break;
       case 17: out.push({ op: "bindTexture", unit: words[p], target: words[p + 1], attachment: words[p + 2] }); break;
       case 18: out.push({ op: "pass", id: words[p] }); break;
+      case 19:
+        if (words[p + 1] >= 6) throw new CommandBufferError(`cube face ${words[p + 1]} at word ${i}; faces are 0..5`);
+        out.push({ op: "cubeFace", target: words[p], face: words[p + 1] });
+        break;
+      case 20:
+        if (words[p] >= MAX_SHADOWS) throw new CommandBufferError(`shadow slot ${words[p]} at word ${i}; at most ${MAX_SHADOWS}`);
+        out.push({ op: "shadow", slot: words[p], target: words[p + 1] });
+        break;
     }
     i = p + len;
   }

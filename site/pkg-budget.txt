@@ -10,12 +10,14 @@ simbiguity_circuits_wasm.wasm 159000
 # then the tungsten filament solver path it links via the circuit view, +3.1 KB;
 # then the .sbmesh decoder and the mdl_* imported-model exports, +13 KB;
 # then the HDR pipeline (target/pass commands, bloom chain) and the cam_* camera demo exports, +11.9 KB;
-# reason: level of detail and culled-light selection in the shared frame encoder (measured 364.9 KB), +2.5 KB (0.7%)
-simbiguity_render_wasm.wasm 366500
+# then level of detail and culled-light selection in the shared frame encoder, +2.5 KB;
+# reason: then shadow maps (light cameras, shadow passes, cube faces) and the sh_* shadows demo exports, +18 KB
+simbiguity_render_wasm.wasm 386500
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
-# reason: the shared frame encoder's HDR pipeline plus level of detail and culled lights (measured 125.7 KB), +2.5 KB (2.0%)
-simbiguity_physics_wasm.wasm 126500
+# then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
+# reason: then shadow maps in every frame it encodes, and the render bridge's sh_* exports it links, +7.4 KB
+simbiguity_physics_wasm.wasm 134500
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB)
 simbiguity_waves_wasm.wasm 85000

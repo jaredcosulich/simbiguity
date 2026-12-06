@@ -46,6 +46,10 @@
 //! - [`portals`] — rooms joined by doorways: draw only the rooms (and the
 //!   lights) you could see through open doors. Nodes can carry levels of
 //!   detail ([`LodLevel`]) chosen by their size on screen.
+//! - [`shadow`] — shadow maps for the sun, spot and point lights: the
+//!   light cameras, the depth bias, and soft penumbrae sized by the light.
+//! - [`shadow_pass`] — a frame's shadow passes: which lights get a map,
+//!   drawing every caster into it, and binding the maps for shading.
 //!
 //! Geometry and transforms are `f64` (from `simbiguity-math`) until the
 //! command buffer, which is `f32` — the GPU's native width.
@@ -74,6 +78,8 @@ pub mod pipeline;
 pub mod portals;
 pub mod sbmesh;
 pub mod scene;
+pub mod shadow;
+pub mod shadow_pass;
 pub mod tonemap;
 
 pub use camera::{Camera, FirstPersonCamera, OrbitCamera};
@@ -90,3 +96,4 @@ pub use scene::{
     Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading,
     Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
 };
+pub use shadow::{Shadow, MAX_SHADOWS};

@@ -11,6 +11,7 @@
 import { cameraClass } from "./camera-bridge.js";
 import { galleryClass } from "./gallery-bridge.js";
 import { modelClass } from "./model-bridge.js";
+import { shadowsClass } from "./shadows-bridge.js";
 import { SimbiguityError } from "./simbiguity.js";
 
 /** What `pick` can return. */
@@ -201,6 +202,7 @@ export async function loadCircuit3D(url) {
     Model: modelClass(w, check),
     Camera: cameraClass(w, check),
     Gallery: galleryClass(w, check),
+    Shadows: shadowsClass(w, check),
     exports: w,
   };
 }

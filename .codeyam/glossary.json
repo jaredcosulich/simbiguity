@@ -489,6 +489,23 @@
     }
   },
   {
+    "description": "The soft shadows demo page: a chair under a bulb, sunlight through a window, or a bulb inside a lattice, with the light's size as the dial and a live penumbra readout.",
+    "filePath": "site/demos/shadows/index.html",
+    "name": "ShadowsPage",
+    "scenarios": [
+      "shadows-chair-under-a-medium-bulb",
+      "shadows-chair-under-a-pinpoint-bulb",
+      "shadows-chair-under-a-large-bulb",
+      "shadows-sunlight-through-a-window",
+      "shadows-bulb-inside-a-lattice",
+      "shadows-no-float-render-targets"
+    ],
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ]
+  },
+  {
     "description": "Helper for SimbiguityError",
     "filePath": "site/js/simbiguity.js",
     "name": "SimbiguityError",
@@ -1029,6 +1046,16 @@
     }
   },
   {
+    "description": "Turns clicks on the shadows demo buttons into room or size state changes.",
+    "filePath": "site/demos/shadows/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "site/demos/shadows/controls.test.js"
+  },
+  {
     "description": "Helper for bindLevelSelect",
     "filePath": "site/demos/circuit-puzzles/components/level-select.js",
     "name": "bindLevelSelect",
@@ -1082,6 +1109,16 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-render/src/blackbody.rs"
+  },
+  {
+    "description": "Adds one box-shaped slab (floor, wall, leg, bar) of the given centre and size to a shadows scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
+    "name": "block",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
   },
   {
     "description": "CPU reference of the bloom chain: scatters a fraction of all light through a downsample and upsample pyramid and mixes it back, preserving total energy.",
@@ -1753,6 +1790,26 @@
     "testFile": "site/demos/material-library/state.test.js"
   },
   {
+    "description": "The box around every shadow caster in a frame, which shadow cameras are fitted to.",
+    "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
+    "name": "caster_bounds",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
+    "description": "Whether a node casts shadows: visible, opaque and not glowing.",
+    "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
+    "name": "casts_shadow",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
     "description": "The wrapped lattice indices of a noise cell, so noise repeats every period.",
     "filePath": "crates/simbiguity-texture/src/noise.rs",
     "name": "cell",
@@ -1769,6 +1826,16 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-render/src/cull.rs"
+  },
+  {
+    "description": "Adds a plain wooden chair (seat, four legs, back) at the origin of a shadows scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
+    "name": "chair",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
   },
   {
     "description": "Sample .glb document: a dining chair as a node hierarchy with a shared leg mesh, an 8 degree tilted back and oak, fabric and brass materials.",
@@ -2287,6 +2354,16 @@
     "testFile": "site/demos/circuit-3d/pointer.test.js"
   },
   {
+    "description": "Caps a shadow camera's far distance at the light's range when it has a finite one.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "clip_far",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
     "description": "Joins the comment block above a test's attribute group into one line.",
     "filePath": "xtask/src/test_descriptions.rs",
     "name": "comment_above",
@@ -2440,6 +2517,16 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Allocates a shadow-map render target, or a point light's cube of them, with a float distance image and a depth buffer.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "createShadowTarget",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
+  },
+  {
     "description": "Allocates a render target for CreateTarget: one half-float image, or two plus depth for a scene; frees and throws if the framebuffer is incomplete.",
     "filePath": "site/js/gl-setup.js",
     "name": "createTarget",
@@ -2586,6 +2673,16 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "One of a point light's six 90-degree cube-face shadow cameras, in the GPU's cube-map convention.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "cube_face_view_projection",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
     "description": "The cursor over a picked part: pointer where a click acts, otherwise grab.",
     "filePath": "site/demos/circuit-3d/pointer.js",
     "name": "cursorFor",
@@ -2718,6 +2815,16 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "The slope-scaled depth bias in metres that stops shadow acne without detaching shadows.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "depth_bias",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
     "description": "Determinant of a transform's 3x3 part; negative means the transform mirrors and the winding must flip.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "det3",
@@ -2814,6 +2921,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/unsupported.test.js"
+  },
+  {
+    "description": "Emits one depth draw per shadow caster into the current shadow map or cube face.",
+    "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
+    "name": "draw_casters",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
     "description": "Paints a string's displacement or a pipe's pressure as a trace, with end posts or pipe walls and cap.",
@@ -3057,6 +3174,16 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Narrows four f64 values to the f32 array a vec4 uniform takes.",
+    "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
+    "name": "f32x4",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
     "description": "Perlin's quintic fade curve, flat at both ends so noise and its slope are continuous across grid lines.",
     "filePath": "crates/simbiguity-texture/src/noise.rs",
     "name": "fade",
@@ -3135,6 +3262,16 @@
       "demo"
     ],
     "testFile": "site/demos/imported-model/state.test.js"
+  },
+  {
+    "description": "How far a positional light's shadow camera must see to reach every caster.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "far_from",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
     "description": "Fetches a shader source file next to the executor module.",
@@ -3810,6 +3947,16 @@
     }
   },
   {
+    "description": "Adds a glowing bulb and its point light; the glass is emissive so it never shadows its own light.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
+    "name": "hang_bulb",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
+  },
+  {
     "description": "The Hann window weight for a sample: zero at the ends of a recording, one in the middle.",
     "filePath": "crates/simbiguity-waves/src/audio.rs",
     "name": "hann",
@@ -3891,6 +4038,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Writes the shadows demo state to a URL hash, leaving defaults out.",
+    "filePath": "site/demos/shadows/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "site/demos/shadows/state.test.js"
   },
   {
     "description": "Writes the waves demo's settings into a URL hash, leaving out anything at its default.",
@@ -4201,6 +4358,16 @@
     "testFile": "crates/simbiguity-render/src/portals.rs"
   },
   {
+    "description": "The exact CPU answer to whether a point is shadowed from a light by box occluders, used to check the shadow maps.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "in_shadow",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
     "description": "Newton starting voltage per part: rated voltage for a filament, 0.6 V for silicon junctions.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "initial_junction_guess",
@@ -4429,6 +4596,16 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
+  },
+  {
+    "description": "Adds an open cube of bars around a bulb so it casts patterns in every direction.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
+    "name": "lattice",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
   },
   {
     "description": "Linear interpolation between two numbers, used to blend lattice corners.",
@@ -4874,6 +5051,19 @@
     "untestabilityReason": {
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "Boots the shadows demo page: loads the render bridge and executor, builds the room from the URL hash and composes the controls and readouts.",
+    "filePath": "site/demos/shadows/demo.js",
+    "name": "main",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "untestabilityReason": {
+      "justification": "page entry wiring the DOM, WebGL2 and wasm; its parts are tested in controls, readouts and state, and the page is covered by scenarios",
+      "kind": "platform-glue"
     }
   },
   {
@@ -5636,6 +5826,16 @@
     "testFile": "site/js/orbit-input.test.js"
   },
   {
+    "description": "An orthographic projection squeezing a box into the clip cube with no perspective; the sun's shadow camera uses it.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "orthographic",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
     "description": "Creates an orthographic projection matrix.",
     "filePath": "crates/simbiguity-render/src/camera.rs",
     "name": "orthographic_projection",
@@ -5885,6 +6085,16 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves/src/audio.rs"
+  },
+  {
+    "description": "The width of a shadow's soft edge by similar triangles, for a bulb or for the sun.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "penumbra_width",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
     "description": "Writes a fraction as a whole percentage, or a dash.",
@@ -6256,6 +6466,16 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Plans the shadow map for one light: its kind, size, cameras, light position and the shader's sampling parameters.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "plan",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
     "description": "Planck's law spectral radiance at a wavelength and temperature, up to a constant factor.",
     "filePath": "crates/simbiguity-render/src/blackbody.rs",
     "name": "planck_relative",
@@ -6393,6 +6613,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/controls.test.js"
+  },
+  {
+    "description": "Which room and light-size buttons read as pressed for the shadows demo state.",
+    "filePath": "site/demos/shadows/controls.js",
+    "name": "pressedStates",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "site/demos/shadows/controls.test.js"
   },
   {
     "description": "Maps a program id word to its built-in shader Program, or None.",
@@ -6706,6 +6936,16 @@
     "testFile": "site/demos/materials/readouts.test.js"
   },
   {
+    "description": "The shadows demo readout lines: which light, its size, and the seat penumbra under the bulb.",
+    "filePath": "site/demos/shadows/readouts.js",
+    "name": "readoutText",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "site/demos/shadows/readouts.test.js"
+  },
+  {
     "description": "The readouts panel's text for each element id, from the named house readouts.",
     "filePath": "site/demos/house/state.js",
     "name": "readoutTexts",
@@ -6731,6 +6971,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/simbiguity-render.test.js"
+  },
+  {
+    "description": "The receiving surface's distance from the light at an offset across the rays, so soft filtering follows tilted surfaces.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "receiver_depth_at",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
     "description": "Cody-Waite reduction of an angle to about plus or minus pi/4 plus a quadrant mod 4.",
@@ -7713,6 +7963,16 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "The width of the chair seat's shadow edge on the floor for a bulb of the given radius, by similar triangles.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
+    "name": "seat_penumbra",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
+  },
+  {
     "description": "Writes the first few resonances rounded to whole hertz as a series, or a dash.",
     "filePath": "site/demos/waves/format.js",
     "name": "series",
@@ -7812,6 +8072,176 @@
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "setup_tennis_racket",
     "testFile": "crates/simbiguity-physics/src/world_tests.rs"
+  },
+  {
+    "description": "Where the last encoded shadows frame's command words start in linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_commands_ptr",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Encodes one frame of a shadows view, shadow passes first, and returns its word count.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_encode",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Frees a shadows view; a second free or an unknown handle reports ERR_HANDLE.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_free",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "How many meshes a shadows view's scene holds, for upload.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_mesh_count",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "How many indices mesh i has; ERR_INDEX past the last mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_mesh_indices_len",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Where mesh i's indices start, or null for a bad handle or index.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_mesh_indices_ptr",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "How many vertex floats mesh i has; ERR_INDEX past the last mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_mesh_vertices_len",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Where mesh i's vertex floats start, or null for a bad handle or index.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_mesh_vertices_ptr",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Creates a shadows-demo view for a room (0 bulb, 1 window, 2 lattice) and light-size step; returns its handle or ERR_INDEX for an unknown room.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_new",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Orbits a shadows view's camera by yaw and pitch in degrees.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_orbit",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Fills a shadows view's readouts buffer (room, light size, seat penumbra, seat drop) and returns its length.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_readouts",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Where a shadows view's readouts buffer starts in linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_readouts_ptr",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Zooms a shadows view's camera by a factor (below 1 moves closer).",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "sh_zoom",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Creates the R32F distance texture (2D or cube) a shadow target draws into, read texel by texel.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "shadowTexture",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "The Shadows class over the sh_* bridge exports: rooms, meshes, frames, readouts, orbit and zoom.",
+    "filePath": "site/js/shadows-bridge.js",
+    "name": "shadowsClass",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "site/js/shadows-bridge.test.js"
+  },
+  {
+    "description": "Names the slots of the shadows readouts buffer, refusing a short one.",
+    "filePath": "site/js/shadows-bridge.js",
+    "name": "shadowsReadoutsFromArray",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "site/js/shadows-bridge.test.js"
+  },
+  {
+    "description": "Builds one of the shadows demo rooms (chair under a bulb, sunlit window, bulb in a lattice) with its one shadow-casting light at the chosen size.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
+    "name": "shadows_scene",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
   },
   {
     "description": "Writes a length setting in metres to the centimetre, or a dash.",
@@ -8038,6 +8468,16 @@
     }
   },
   {
+    "description": "tan of a surface's tilt from the light, capped at MAX_SLOPE for grazing surfaces.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "slope",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
     "description": "Height-correlated Smith masking-shadowing G for GGX.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "smith_g",
@@ -8148,6 +8588,26 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "The field of view a spot lamp's shadow camera needs for its cone, capped below 180 degrees.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "spot_fov",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "A spot lamp's perspective shadow camera, looking down its axis.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "spot_view_projection",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
     "description": "Pure-Rust square root within 1 ulp; handles subnormals, NaN, negatives, zero and infinity.",
@@ -8313,6 +8773,16 @@
     }
   },
   {
+    "description": "Reads the shadows demo state (room, light size, no-float) from the URL hash, falling back to defaults.",
+    "filePath": "site/demos/shadows/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "site/demos/shadows/state.test.js"
+  },
+  {
     "description": "Reads the waves demo's view and settings from a URL hash, inferring the view from the settings given.",
     "filePath": "site/demos/waves/state.js",
     "name": "stateFromHash",
@@ -8445,6 +8915,26 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "The width of the sun's shadow box; one map texel is this over the map size.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "sun_extent",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "The sun's shadow camera: orthographic along its rays, fitted around the sphere holding every caster.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "sun_view_projection",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
     "description": "Sunlight through the window as a spot light whose flux makes the patch where it lands receive SUNBEAM_LUX.",
     "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
     "name": "sunbeam",
@@ -8471,6 +8961,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/controls.test.js"
+  },
+  {
+    "description": "Sets aria-pressed on every shadows demo room and size button.",
+    "filePath": "site/demos/shadows/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "site/demos/shadows/controls.test.js"
   },
   {
     "description": "Writes the material library state and readouts into the page: hashes, caption, pressed view button, material picker and bulb button.",
@@ -8692,6 +9192,16 @@
     "testFile": "site/demos/camera/unsupported.test.js"
   },
   {
+    "description": "Picks an up vector for a camera looking along a direction, avoiding one parallel to the view.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "up_for",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
     "description": "Target id of bloom upsample level n in the HDR frame graph.",
     "filePath": "crates/simbiguity-render/src/pipeline.rs",
     "name": "up_target",
@@ -8838,6 +9348,16 @@
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
   },
   {
+    "description": "Adds the window room: walls with a framed window opening the sun shines through onto the floor.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
+    "name": "window_room",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
+  },
+  {
     "description": "Fills in wire and closed-switch currents from Kirchhoff's current law by walking the spanning forest from leaves to root.",
     "filePath": "crates/simbiguity-circuits/src/wires.rs",
     "name": "wire_currents",
@@ -8901,6 +9421,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/models.rs"
   },
   {
+    "description": "Runs a closure on the shadows view and readouts for handle h, or reports ERR_HANDLE for an unknown or freed handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "with",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
     "description": "Runs a closure on a string or pipe session, or returns ERR_HANDLE with a message for a missing or tank handle.",
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "with_line",
@@ -8956,6 +9486,16 @@
       "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Runs a closure on mesh i of a shadows view, or reports ERR_INDEX when there is no such mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "with_mesh",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
   },
   {
     "description": "Runs a closure on one mesh of a 3D view, or reports a mesh index out of range.",
@@ -9078,6 +9618,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/readouts.test.js"
+  },
+  {
+    "description": "Writes each shadows readout line into its r-key element.",
+    "filePath": "site/demos/shadows/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "site/demos/shadows/readouts.test.js"
   },
   {
     "description": "Helper for writeState",

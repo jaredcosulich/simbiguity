@@ -38,18 +38,19 @@
       "filePath": "site/js/boot.js",
       "importedBy": [
         "site/demos/analogies/analogies.js::__file_root__",
+        "site/demos/camera/demo.js::__file_root__",
         "site/demos/circuit-3d/demo.js::__file_root__",
         "site/demos/circuit-3d-parallel/demo.js::__file_root__",
         "site/demos/circuit-lab/lab.js::__file_root__",
         "site/demos/circuit-puzzles/game.js::__file_root__",
         "site/demos/hello-circuit/demo.js::__file_root__",
-        "site/demos/house/demo.js::__file_root__",
         "site/demos/imported-model/demo.js::__file_root__",
         "site/demos/material-library/demo.js::__file_root__",
         "site/demos/materials/demo.js::__file_root__",
         "site/demos/physics/demo.js::__file_root__",
         "site/demos/rc-charging/demo.js::__file_root__",
-        "site/demos/sandbox/sandbox.js::__file_root__"
+        "site/demos/sandbox/sandbox.js::__file_root__",
+        "site/demos/shadows/demo.js::__file_root__"
       ],
       "imports": [],
       "name": "boot"
@@ -125,6 +126,8 @@
       "filePath": "site/js/command-decode.js",
       "importedBy": [
         "site/js/command-decode.test.js::__file_root__",
+        "site/js/gl-setup.js::__file_root__",
+        "site/js/gl-setup.test.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/webgl2-executor.js::__file_root__"
       ],
@@ -320,8 +323,8 @@
     "site/js/gl-setup.js::createTarget": {
       "filePath": "site/js/gl-setup.js",
       "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/gl-setup.test.js::__file_root__"
+        "site/js/gl-setup.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "imports": [],
       "name": "createTarget"
@@ -329,8 +332,8 @@
     "site/js/gl-setup.js::deleteTarget": {
       "filePath": "site/js/gl-setup.js",
       "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/gl-setup.test.js::__file_root__"
+        "site/js/gl-setup.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "imports": [],
       "name": "deleteTarget"
@@ -349,10 +352,7 @@
     },
     "site/js/gl-setup.js::sizeRenderTargets": {
       "filePath": "site/js/gl-setup.js",
-      "importedBy": [
-        "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "sizeRenderTargets"
     },
@@ -361,8 +361,10 @@
       "importedBy": [],
       "imports": [
         "site/js/command-decode.js::UNIFORMS",
-        "site/js/gl-setup.js::linkProgram",
-        "site/js/gl-setup.js::sizeRenderTargets"
+        "site/js/command-decode.js::__file_root__",
+        "site/js/gl-setup.js::createTarget",
+        "site/js/gl-setup.js::deleteTarget",
+        "site/js/gl-setup.js::linkProgram"
       ],
       "name": "__file_root__"
     },
@@ -429,6 +431,7 @@
     "site/js/model-bridge.js::modelClass": {
       "filePath": "site/js/model-bridge.js",
       "importedBy": [
+        "site/js/simbiguity-render.js::loadCircuit3D",
         "site/js/model-bridge.test.js::__file_root__",
         "site/js/simbiguity-render.js::loadCircuit3D"
       ],
@@ -475,9 +478,11 @@
     "site/js/orbit-input.js::bindOrbitZoom": {
       "filePath": "site/js/orbit-input.js",
       "importedBy": [
+        "site/demos/camera/demo.js::main",
         "site/demos/imported-model/demo.js::main",
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
+        "site/demos/shadows/demo.js::main",
         "site/js/orbit-input.test.js::__file_root__"
       ],
       "imports": [
@@ -532,6 +537,60 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/shadows-bridge.js::ROOMS": {
+      "filePath": "site/js/shadows-bridge.js",
+      "importedBy": [
+        "site/demos/shadows/demo.js::main",
+        "site/demos/shadows/state.js::stateFromHash",
+        "site/js/shadows-bridge.js::shadowsClass",
+        "site/js/shadows-bridge.js::shadowsReadoutsFromArray",
+        "site/js/shadows-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "ROOMS"
+    },
+    "site/js/shadows-bridge.js::__file_root__": {
+      "filePath": "site/js/shadows-bridge.js",
+      "importedBy": [
+        "site/js/shadows-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/shadows-bridge.js::shadowsClass": {
+      "filePath": "site/js/shadows-bridge.js",
+      "importedBy": [
+        "site/js/shadows-bridge.test.js::__file_root__",
+        "site/js/simbiguity-render.js::loadCircuit3D"
+      ],
+      "imports": [
+        "site/js/shadows-bridge.js::ROOMS",
+        "site/js/shadows-bridge.js::shadowsReadoutsFromArray"
+      ],
+      "name": "shadowsClass"
+    },
+    "site/js/shadows-bridge.js::shadowsReadoutsFromArray": {
+      "filePath": "site/js/shadows-bridge.js",
+      "importedBy": [
+        "site/js/shadows-bridge.js::shadowsClass",
+        "site/js/shadows-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/shadows-bridge.js::ROOMS"
+      ],
+      "name": "shadowsReadoutsFromArray"
+    },
+    "site/js/shadows-bridge.test.js::__file_root__": {
+      "filePath": "site/js/shadows-bridge.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/shadows-bridge.js::ROOMS",
+        "site/js/shadows-bridge.js::__file_root__",
+        "site/js/shadows-bridge.js::shadowsClass",
+        "site/js/shadows-bridge.js::shadowsReadoutsFromArray"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/simbiguity-render.js::Pick": {
       "filePath": "site/js/simbiguity-render.js",
       "importedBy": [
@@ -557,6 +616,7 @@
       "filePath": "site/js/simbiguity-render.js",
       "importedBy": [
         "site/demos/analogies/analogies.js::main",
+        "site/demos/camera/demo.js::main",
         "site/demos/circuit-3d/demo.js::main",
         "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
@@ -565,11 +625,14 @@
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
-        "site/demos/sandbox/sandbox-api.js::Sandbox"
+        "site/demos/sandbox/sandbox-api.js::Sandbox",
+        "site/demos/shadows/demo.js::main"
       ],
       "imports": [
+        "site/js/camera-bridge.js::cameraClass",
         "site/js/gallery-bridge.js::galleryClass",
         "site/js/model-bridge.js::modelClass",
+        "site/js/shadows-bridge.js::shadowsClass",
         "site/js/simbiguity-render.js::Pick",
         "site/js/simbiguity-render.js::readoutsFromArray",
         "site/js/simbiguity.js::SimbiguityError"
@@ -627,9 +690,9 @@
     "site/js/simbiguity-waves.js::WavesError": {
       "filePath": "site/js/simbiguity-waves.js",
       "importedBy": [
-        "site/js/simbiguity-waves.js::Waves",
         "site/demos/waves/components/components.test.js::__file_root__",
         "site/demos/waves/components/tank-panel.js::TankPanel",
+        "site/js/simbiguity-waves.js::Waves",
         "site/js/simbiguity-waves.test.js::__file_root__"
       ],
       "imports": [],
@@ -688,10 +751,8 @@
     "site/js/simbiguity.js::SimbiguityError": {
       "filePath": "site/js/simbiguity.js",
       "importedBy": [
-        "site/js/house-bridge.js::loadHouse",
         "site/js/simbiguity-render.js::loadCircuit3D",
-        "site/js/simbiguity.js::Circuit",
-        "site/js/house-bridge.test.js::__file_root__"
+        "site/js/simbiguity.js::Circuit"
       ],
       "imports": [],
       "name": "SimbiguityError"
@@ -747,6 +808,22 @@
       "imports": [],
       "name": "PROGRAMS"
     },
+    "site/js/webgl2-executor.js::SHADOW_CUBE_SLOTS": {
+      "filePath": "site/js/webgl2-executor.js",
+      "importedBy": [
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [],
+      "name": "SHADOW_CUBE_SLOTS"
+    },
+    "site/js/webgl2-executor.js::SHADOW_SLOTS": {
+      "filePath": "site/js/webgl2-executor.js",
+      "importedBy": [
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [],
+      "name": "SHADOW_SLOTS"
+    },
     "site/js/webgl2-executor.js::TEXTURE_SLOTS": {
       "filePath": "site/js/webgl2-executor.js",
       "importedBy": [
@@ -760,21 +837,21 @@
       "filePath": "site/js/webgl2-executor.js",
       "importedBy": [
         "site/demos/analogies/analogies.js::main",
+        "site/demos/camera/demo.js::main",
         "site/demos/circuit-3d/demo.js::main",
         "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/circuit-puzzles/game.js::main",
-        "site/demos/house/demo.js::main",
         "site/demos/imported-model/demo.js::main",
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
         "site/demos/physics/ui-controller.js::setupUI",
         "site/demos/rc-charging/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
+        "site/demos/shadows/demo.js::main",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/bloom-pass.js::runBloomPass",
         "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::__file_root__",
         "site/js/command-decode.js::decodeCommands",
@@ -784,11 +861,15 @@
         "site/js/gl-ops.js::setBlend",
         "site/js/gl-ops.js::setDepth",
         "site/js/gl-ops.js::setSurfaceDefaults",
+        "site/js/gl-setup.js::HdrUnsupportedError",
+        "site/js/gl-setup.js::createTarget",
+        "site/js/gl-setup.js::deleteTarget",
         "site/js/gl-setup.js::linkProgram",
-        "site/js/gl-setup.js::sizeRenderTargets",
         "site/js/webgl2-executor.js::NEUTRAL",
-        "site/js/webgl2-executor.js::POST",
+        "site/js/webgl2-executor.js::PASS_SLOTS",
         "site/js/webgl2-executor.js::PROGRAMS",
+        "site/js/webgl2-executor.js::SHADOW_CUBE_SLOTS",
+        "site/js/webgl2-executor.js::SHADOW_SLOTS",
         "site/js/webgl2-executor.js::TEXTURE_SLOTS",
         "site/js/webgl2-executor.js::fetchText"
       ],
@@ -800,7 +881,8 @@
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/command-decode.js::__file_root__"
+        "site/js/command-decode.js::__file_root__",
+        "site/js/gl-setup.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -819,6 +901,7 @@
         "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::UNIFORMS",
         "site/js/command-decode.js::decodeCommands",
+        "site/js/gl-setup.js::HdrUnsupportedError",
         "site/js/webgl2-executor.js::TEXTURE_SLOTS",
         "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/webgl2-executor.js::__file_root__"
@@ -844,18 +927,19 @@
       "importedBy": [
         "site/boot.test.js",
         "site/demos/analogies/analogies.js",
+        "site/demos/camera/demo.js",
         "site/demos/circuit-3d/demo.js",
         "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-lab/lab.js",
         "site/demos/circuit-puzzles/game.js",
         "site/demos/hello-circuit/demo.js",
-        "site/demos/house/demo.js",
         "site/demos/imported-model/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/physics/demo.js",
         "site/demos/rc-charging/demo.js",
-        "site/demos/sandbox/sandbox.js"
+        "site/demos/sandbox/sandbox.js",
+        "site/demos/shadows/demo.js"
       ],
       "imports": []
     },
@@ -923,8 +1007,12 @@
     },
     "site/js/gl-setup.js": {
       "importedBy": [
+        "site/demos/camera/unsupported.js",
+        "site/demos/camera/unsupported.test.js",
         "site/js/gl-setup.test.js",
-        "site/js/webgl2-executor.js"
+        "site/js/webgl2-executor.js",
+        "site/js/webgl2-executor.js",
+        "site/js/webgl2-executor.test.js"
       ],
       "imports": [
         "site/js/command-decode.js"
@@ -955,6 +1043,7 @@
     },
     "site/js/model-bridge.js": {
       "importedBy": [
+        "site/js/simbiguity-render.js",
         "site/js/model-bridge.test.js",
         "site/js/simbiguity-render.js"
       ],
@@ -974,9 +1063,11 @@
     },
     "site/js/orbit-input.js": {
       "importedBy": [
+        "site/demos/camera/demo.js",
         "site/demos/imported-model/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
+        "site/demos/shadows/demo.js",
         "site/js/orbit-input.test.js"
       ],
       "imports": []
@@ -1000,9 +1091,25 @@
         "site/js/plot-labels.js"
       ]
     },
+    "site/js/shadows-bridge.js": {
+      "importedBy": [
+        "site/demos/shadows/demo.js",
+        "site/demos/shadows/state.js",
+        "site/js/shadows-bridge.test.js",
+        "site/js/simbiguity-render.js"
+      ],
+      "imports": []
+    },
+    "site/js/shadows-bridge.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/shadows-bridge.js"
+      ]
+    },
     "site/js/simbiguity-render.js": {
       "importedBy": [
         "site/demos/analogies/analogies.js",
+        "site/demos/camera/demo.js",
         "site/demos/circuit-3d/demo.js",
         "site/demos/circuit-3d/pointer.js",
         "site/demos/circuit-3d/pointer.test.js",
@@ -1014,11 +1121,14 @@
         "site/demos/materials/demo.js",
         "site/demos/sandbox/components/board-area.js",
         "site/demos/sandbox/sandbox-api.js",
+        "site/demos/shadows/demo.js",
         "site/js/simbiguity-render.test.js"
       ],
       "imports": [
+        "site/js/camera-bridge.js",
         "site/js/gallery-bridge.js",
         "site/js/model-bridge.js",
+        "site/js/shadows-bridge.js",
         "site/js/simbiguity.js"
       ]
     },
@@ -1053,43 +1163,43 @@
         "site/demos/hello-circuit/demo.js",
         "site/demos/rc-charging/demo.js",
         "site/js/determinism.test.js",
-        "site/js/house-bridge.js",
         "site/js/nonlinear.test.js",
         "site/js/simbiguity-render.js",
-        "site/test/ac.test.js",
-        "site/js/house-bridge.test.js"
+        "site/test/ac.test.js"
       ],
       "imports": []
     },
     "site/js/webgl2-executor.js": {
       "importedBy": [
         "site/demos/analogies/analogies.js",
+        "site/demos/camera/demo.js",
         "site/demos/circuit-3d/demo.js",
         "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-lab/components/board-view.js",
         "site/demos/circuit-puzzles/game.js",
-        "site/demos/house/demo.js",
         "site/demos/imported-model/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/physics/ui-controller.js",
         "site/demos/rc-charging/demo.js",
         "site/demos/sandbox/components/board-area.js",
+        "site/demos/shadows/demo.js",
         "site/js/webgl2-executor.test.js"
       ],
       "imports": [
-        "site/js/bloom-pass.js",
         "site/js/command-decode.js",
         "site/js/gl-ops.js",
         "site/js/gl-setup.js",
-        "site/js/command-decode.js"
+        "site/js/command-decode.js",
+        "site/js/gl-setup.js"
       ]
     },
     "site/js/webgl2-executor.test.js": {
       "importedBy": [],
       "imports": [
         "site/js/webgl2-executor.js",
-        "site/js/command-decode.js"
+        "site/js/command-decode.js",
+        "site/js/gl-setup.js"
       ]
     }
   }

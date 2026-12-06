@@ -38,6 +38,36 @@ uniform sampler2D u_albedoMap;
 uniform sampler2D u_metalRoughMap;
 uniform sampler2D u_normalMap;
 uniform vec4 u_uvScale;     // xy repeats, z normal-map strength
+// Shadows (crates/simbiguity-render/src/shadow.rs). A light whose packed
+// word [3].z is s + 1 reads shadow slot s: a flat map of distances
+// (u_shadowS, through u_shadowMat[s]) for the sun and spot lamps, or a cube
+// of them (u_shadowCubeS, by direction) for a point bulb. Per slot:
+// u_shadowParams = texel size (m; at 1 m for perspective maps), light size
+// (m; tan of angular radius for the sun), kind (0 sun, 1 spot, 2 point),
+// pixels across.
+uniform mat4 u_shadowMat[4];
+uniform vec4 u_shadowParams[4];
+uniform sampler2D u_shadow0;
+uniform sampler2D u_shadow1;
+uniform sampler2D u_shadow2;
+uniform sampler2D u_shadow3;
+uniform samplerCube u_shadowCube0;
+uniform samplerCube u_shadowCube1;
+uniform samplerCube u_shadowCube2;
+uniform samplerCube u_shadowCube3;
+
+// shadow.rs constants.
+const float MAX_FILTER_TEXELS = 24.0;
+const float BIAS_CONSTANT = 0.5;
+const float BIAS_SLOPE = 1.0;
+const float MAX_SLOPE = 4.0;
+const float NEAR = 0.02;
+const float NOTHING = 1.0e30;
+const vec2 POISSON[16] = vec2[16](
+  vec2(-0.942016, -0.399062), vec2(0.945586, -0.768907), vec2(-0.094184, -0.929389), vec2(0.344959, 0.293878),
+  vec2(-0.915886, 0.457714), vec2(-0.815442, -0.879125), vec2(-0.382775, 0.276768), vec2(0.974844, 0.756484),
+  vec2(0.443233, -0.975116), vec2(0.537430, -0.473734), vec2(-0.264969, -0.418930), vec2(0.791975, 0.190909),
+  vec2(-0.241888, 0.997065), vec2(-0.814100, 0.914376), vec2(0.199841, 0.786414), vec2(0.143832, -0.141008));
 
 in vec3 v_world;
 in vec3 v_normal;
@@ -112,6 +142,95 @@ vec3 mapped_normal(vec3 n, vec2 uv) {
   return normalize(t * ts.x + b * ts.y + n * ts.z);
 }
 
+// The distance slot s's map stores in the direction of world point q from
+// a light at (or, for the sun, toward) lp; NOTHING when q is off the map.
+// Samplers cannot be indexed by a variable in GLSL ES 3.00, hence the ifs.
+float stored(int s, int kind, vec3 q, vec3 lp) {
+  if (kind == 2) {
+    vec3 d = q - lp;
+    if (s == 0) return textureLod(u_shadowCube0, d, 0.0).r;
+    if (s == 1) return textureLod(u_shadowCube1, d, 0.0).r;
+    if (s == 2) return textureLod(u_shadowCube2, d, 0.0).r;
+    return textureLod(u_shadowCube3, d, 0.0).r;
+  }
+  vec4 c = u_shadowMat[s] * vec4(q, 1.0);
+  if (c.w <= 0.0) return NOTHING;
+  vec2 uv = c.xy / c.w * 0.5 + 0.5;
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return NOTHING;
+  if (s == 0) return textureLod(u_shadow0, uv, 0.0).r;
+  if (s == 1) return textureLod(u_shadow1, uv, 0.0).r;
+  if (s == 2) return textureLod(u_shadow2, uv, 0.0).r;
+  return textureLod(u_shadow3, uv, 0.0).r;
+}
+
+// shadow.rs `slope` and `depth_bias`.
+float slope_of(float nl) {
+  float c = clamp(nl, 0.05, 1.0);
+  return min(sqrt(1.0 - c * c) / c, MAX_SLOPE);
+}
+
+// shadow.rs `penumbra_width`.
+float penumbra_width(float size, float receiver, float blocker, bool sun) {
+  float gap = max(receiver - blocker, 0.0);
+  return sun ? size * gap : size * gap / max(blocker, NEAR);
+}
+
+// How much of light lp (kind from the slot) reaches world point x with
+// normal n, from 0 (shadowed) to 1 (lit), through shadow slot s.
+// 1. Blocker search: average the distances of whatever lies nearer the
+//    light than the surface, over a disc as wide as the softest penumbra.
+// 2. Percentage-closer filtering: the fraction of comparisons that pass,
+//    over a disc as wide as the penumbra those blockers cast.
+// Each sample follows the tilted surface (shadow.rs `receiver_depth_at`)
+// rather than comparing against one flat depth.
+float shadow_factor(int s, vec3 x, vec3 n, vec3 l, vec3 lp) {
+  vec4 prm = u_shadowParams[s];
+  int kind = int(prm.z + 0.5);
+  bool sun = kind == 0;
+  if (sun) lp = normalize(lp);
+  float texel = sun ? prm.x : prm.x * length(lp - x);
+  float nl = clamp(dot(n, l), 0.0, 1.0);
+  // Normal offset: look the point up one texel off its surface, so the
+  // surface's own texel cannot shadow it.
+  vec3 p = x + n * texel;
+  float dr = sun ? -dot(p, lp) : length(p - lp);
+  float bias = texel * (BIAS_CONSTANT + BIAS_SLOPE * slope_of(nl));
+  float follow = 1.0 / max(nl, 1.0 / sqrt(1.0 + MAX_SLOPE * MAX_SLOPE));
+  // Two directions across the light's rays.
+  vec3 ray = -l;
+  vec3 ta = normalize(cross(ray, abs(ray.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 tb = cross(ray, ta);
+  // Turn the disc by a per-pixel angle so neighbours sample differently;
+  // the eye averages the grain into a smooth edge rather than bands.
+  float ang = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+
+  float size = prm.y;
+  float limit = MAX_FILTER_TEXELS * texel;
+  float search = clamp(sun ? size * 4.0 : size * 3.0, texel, limit);
+  float sum = 0.0;
+  float found = 0.0;
+  for (int i = 0; i < 16; i++) {
+    vec2 o = rot * POISSON[i] * search;
+    vec3 off = ta * o.x + tb * o.y;
+    float d = stored(s, kind, p + off, lp);
+    if (d < dr + dot(off, n) * follow - bias) {
+      sum += d;
+      found += 1.0;
+    }
+  }
+  if (found == 0.0) return 1.0;
+  float radius = clamp(penumbra_width(size, dr, sum / found, sun), texel, limit);
+  float lit = 0.0;
+  for (int i = 0; i < 16; i++) {
+    vec2 o = rot * POISSON[i] * radius;
+    vec3 off = ta * o.x + tb * o.y;
+    float d = stored(s, kind, p + off, lp);
+    lit += d < dr + dot(off, n) * follow - bias ? 0.0 : 1.0;
+  }
+  return lit / 16.0;
+}
+
 void main() {
   vec3 n = normalize(v_normal);
   vec3 v = normalize(u_eye.xyz - v_world);
@@ -150,6 +269,8 @@ void main() {
       e = c.w * max(dot(n, l), 0.0) / d2 * range_window(d, s.w);
       if (p.w > 1.5) e *= spot_cone(dot(-l, s.xyz), k.x, k.y);
     }
+    int slot = int(k.z + 0.5) - 1;
+    if (slot >= 0 && e > 0.0) e *= shadow_factor(slot, v_world, n, l, p.xyz);
     nits += brdf(n, v, l, color, a, metallic) * e * c.rgb;
   }
 

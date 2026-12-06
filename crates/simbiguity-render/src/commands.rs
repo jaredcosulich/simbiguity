@@ -32,6 +32,8 @@
 //! | 16 | `BindTarget`     | target id (`u32`, `0xFFFF_FFFF` = the screen) |
 //! | 17 | `BindTexture`    | unit, target id, attachment (`u32`)       |
 //! | 18 | `FullscreenPass` | program (`u32`, see [`Program`])          |
+//! | 19 | `BindCubeFace`   | target id, face `0..6` (`u32`)            |
+//! | 20 | `BindShadow`     | slot `0..4`, target id (`u32`)            |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -68,6 +70,9 @@ pub enum Program {
     /// Full-screen pass to the screen: add the bloom back, then tone-map
     /// and encode for the screen ([`crate::tonemap`]).
     Tonemap = 7,
+    /// Draws a shadow map: each fragment writes its distance from the
+    /// light in metres ([`crate::shadow`]), nothing else.
+    Depth = 8,
 }
 
 impl Program {
@@ -119,11 +124,52 @@ pub enum Uniform {
     /// exposed light for the tone-map pass; `0` (the default) encodes it
     /// for the screen directly.
     LinearOut = 13,
+    /// `mat4 u_shadowMat[0]`: world → clip of shadow slot 0's map (sun and
+    /// spot maps; a cube map is looked up by direction instead).
+    ShadowMat0 = 14,
+    /// `mat4 u_shadowMat[1]`.
+    ShadowMat1 = 15,
+    /// `mat4 u_shadowMat[2]`.
+    ShadowMat2 = 16,
+    /// `mat4 u_shadowMat[3]`.
+    ShadowMat3 = 17,
+    /// `vec4 u_shadowParams[0]`: shadow slot 0's texel size, light size,
+    /// map kind and resolution ([`crate::shadow::ShadowMap::params`]).
+    ShadowParams0 = 18,
+    /// `vec4 u_shadowParams[1]`.
+    ShadowParams1 = 19,
+    /// `vec4 u_shadowParams[2]`.
+    ShadowParams2 = 20,
+    /// `vec4 u_shadowParams[3]`.
+    ShadowParams3 = 21,
+    /// `vec4 u_shadowLight`: for [`Program::Depth`], the light's position
+    /// and `1`, or the direction toward the sun and `0`.
+    ShadowLight = 22,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 14;
+    pub const COUNT: u32 = 23;
+
+    /// The `ShadowMat` slot of shadow slot `s` (`0..4`).
+    pub fn shadow_mat(s: usize) -> Uniform {
+        [
+            Uniform::ShadowMat0,
+            Uniform::ShadowMat1,
+            Uniform::ShadowMat2,
+            Uniform::ShadowMat3,
+        ][s.min(3)]
+    }
+
+    /// The `ShadowParams` slot of shadow slot `s` (`0..4`).
+    pub fn shadow_params(s: usize) -> Uniform {
+        [
+            Uniform::ShadowParams0,
+            Uniform::ShadowParams1,
+            Uniform::ShadowParams2,
+            Uniform::ShadowParams3,
+        ][s.min(3)]
+    }
 }
 
 /// What a render target holds.
@@ -136,6 +182,13 @@ pub enum TargetFormat {
     Scene = 0,
     /// One half-float RGBA image, for full-screen passes.
     Color = 1,
+    /// A shadow map: one 32-bit float image of distances (metres) and a
+    /// depth buffer, sampled without filtering.
+    ShadowMap = 2,
+    /// A point light's shadow map: six 32-bit float images on the faces
+    /// of a cube, and one depth buffer they share. Drawn one face at a time
+    /// ([`Command::BindCubeFace`]).
+    ShadowCube = 3,
 }
 
 /// The [`Command::BindTarget`] word that means "the screen".
@@ -205,7 +258,7 @@ pub enum Command {
     /// 0  position.xyz (sun: direction toward it)   kind (0 sun, 1 point, 2 spot)
     /// 4  colour.rgb                                intensity (sun: lux, else candela)
     /// 8  spot axis.xyz (away from the lamp)        range (0 = none)
-    /// 12 cos(outer)  cos(inner)  0  0
+    /// 12 cos(outer)  cos(inner)  shadow slot + 1 (0 = casts none)  0
     /// ```
     SetLights(Vec<[f32; LIGHT_STRIDE]>),
     /// Binds the textures the [`Program::Pbr`] shader samples: albedo,
@@ -247,6 +300,23 @@ pub enum Command {
     /// `p` (see [`Program::is_fullscreen`]). It must already be the bound
     /// program: its uniforms are set first, then the pass is drawn.
     FullscreenPass(Program),
+    /// Draws from now on go into face `face` (`0..6`: +x, −x, +y, −y, +z,
+    /// −z) of [`TargetFormat::ShadowCube`] target `target`.
+    BindCubeFace {
+        /// The cube target.
+        target: u32,
+        /// Which face.
+        face: u32,
+    },
+    /// Lets [`Program::Pbr`] read shadow map target `target` as shadow
+    /// slot `slot` (`0..4`, [`crate::shadow::MAX_SHADOWS`]). A light whose
+    /// packed slot word names this slot is tested against it.
+    BindShadow {
+        /// The shadow slot.
+        slot: u32,
+        /// A [`TargetFormat::ShadowMap`] or [`TargetFormat::ShadowCube`] target.
+        target: u32,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -369,6 +439,14 @@ impl CommandBuffer {
                 w.push(*p as u32);
                 18
             }
+            Command::BindCubeFace { target, face } => {
+                w.extend([*target, *face]);
+                19
+            }
+            Command::BindShadow { slot, target } => {
+                w.extend([*slot, *target]);
+                20
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -456,14 +534,28 @@ mod tests {
         assert_eq!(&b.words()[2..], &[6 | (2 << 8), 6, 1.5f32.to_bits()]);
     }
 
-    /// clear drops every command but keeps the header, and Default equals new.
+    /// clear drops every command but keeps the header, and Default equals
+    /// new. Uniform::COUNT is one past the last slot (the shadow light, 22).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::LinearOut as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::ShadowLight as u32 + 1);
+    }
+
+    /// Shadow slot `s` has its own matrix and parameter uniforms, numbered
+    /// in a row so the shader can index them as arrays; slots past the last
+    /// clamp to it rather than naming a uniform that does not exist.
+    #[test]
+    fn shadow_uniforms_are_numbered_by_slot() {
+        assert_eq!(Uniform::shadow_mat(0) as u32, 14);
+        assert_eq!(Uniform::shadow_mat(3) as u32, 17);
+        assert_eq!(Uniform::shadow_params(0) as u32, 18);
+        assert_eq!(Uniform::shadow_params(3) as u32, 21);
+        assert_eq!(Uniform::shadow_mat(9), Uniform::ShadowMat3);
+        assert_eq!(Uniform::shadow_params(9), Uniform::ShadowParams3);
     }
 
     /// Both forms of DrawInstanced encode identically.

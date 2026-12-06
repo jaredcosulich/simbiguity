@@ -13,7 +13,9 @@
 // The byte layout is documented in crates/simbiguity-render/src/commands.rs;
 // decoding lives in command-decode.js and GL setup in gl-setup.js.
 
-import { CommandBufferError, NO_TEXTURE, TARGET_SCENE, decodeCommands } from "./command-decode.js";
+import {
+  CommandBufferError, NO_TEXTURE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, decodeCommands,
+} from "./command-decode.js";
 import { createMeshVao, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults } from "./gl-ops.js";
 import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
 
@@ -32,6 +34,17 @@ export const TEXTURE_SLOTS = Object.freeze(["u_albedoMap", "u_metalRoughMap", "u
 export const PASS_SLOTS = Object.freeze(["u_src0", "u_src1"]);
 
 /**
+ * The samplers the PBR shader reads shadow slot `s` through: a flat map
+ * (sun, spot) on unit `SHADOW_UNIT + s`, or a point light's cube on unit
+ * `SHADOW_CUBE_UNIT + s`. Separate units, because one unit cannot serve a
+ * 2D sampler and a cube sampler in the same draw.
+ */
+export const SHADOW_SLOTS = Object.freeze(["u_shadow0", "u_shadow1", "u_shadow2", "u_shadow3"]);
+export const SHADOW_CUBE_SLOTS = Object.freeze(["u_shadowCube0", "u_shadowCube1", "u_shadowCube2", "u_shadowCube3"]);
+export const SHADOW_UNIT = 3;
+export const SHADOW_CUBE_UNIT = 7;
+
+/**
  * What an empty slot samples: white for colour and metal/rough (so the
  * material's own values pass through unchanged) and a flat normal
  * (128, 128, 255) = (0, 0, 1) for the normal map.
@@ -48,10 +61,12 @@ export const PROGRAMS = Object.freeze([
   ["fullscreen.vert", "bloom_down.frag"],
   ["fullscreen.vert", "bloom_up.frag"],
   ["fullscreen.vert", "composite.frag"],
+  ["mesh.vert", "depth.frag"],
 ]);
 
-/** The first full-screen program id; every id from here on is a pass. */
+/** The full-screen program ids: FIRST_PASS through LAST_PASS. */
 const FIRST_PASS = 5;
+const LAST_PASS = 7;
 
 async function fetchText(name) {
   const res = await fetch(new URL(`./shaders/${name}`, import.meta.url));
@@ -98,6 +113,12 @@ export class WebGL2Executor {
         const loc = gl.getUniformLocation(prog, name);
         if (loc) gl.uniform1i(loc, k < TEXTURE_SLOTS.length ? k : k - TEXTURE_SLOTS.length);
       });
+      for (const [names, first] of [[SHADOW_SLOTS, SHADOW_UNIT], [SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT]]) {
+        names.forEach((name, s) => {
+          const loc = gl.getUniformLocation(prog, name);
+          if (loc) gl.uniform1i(loc, first + s);
+        });
+      }
     }
     gl.useProgram(null);
   }
@@ -131,6 +152,12 @@ export class WebGL2Executor {
     for (const unit of [0, 1]) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, null);
+    }
+    for (let s = 0; s < SHADOW_SLOTS.length; s++) {
+      gl.activeTexture(gl.TEXTURE0 + SHADOW_UNIT + s);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.activeTexture(gl.TEXTURE0 + SHADOW_CUBE_UNIT + s);
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP, null);
     }
     gl.activeTexture(gl.TEXTURE0);
     gl.depthMask(true);
@@ -191,8 +218,25 @@ export class WebGL2Executor {
           gl.activeTexture(gl.TEXTURE0);
           break;
         }
+        case "cubeFace": {
+          const t = this.#target(c.target);
+          if (!t.cube) throw new CommandBufferError(`target ${c.target} is not a cube`);
+          this.#bindTarget(t);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + c.face, t.textures[0], 0);
+          break;
+        }
+        case "shadow": {
+          const t = this.#target(c.target);
+          if (t.format !== TARGET_SHADOW && t.format !== TARGET_SHADOW_CUBE) {
+            throw new CommandBufferError(`target ${c.target} is not a shadow map`);
+          }
+          gl.activeTexture(gl.TEXTURE0 + (t.cube ? SHADOW_CUBE_UNIT : SHADOW_UNIT) + c.slot);
+          gl.bindTexture(t.cube ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D, t.textures[0]);
+          gl.activeTexture(gl.TEXTURE0);
+          break;
+        }
         case "pass":
-          if (c.id < FIRST_PASS || c.id >= this.programs.length) {
+          if (c.id < FIRST_PASS || c.id > LAST_PASS) {
             throw new CommandBufferError(`program ${c.id} is not a full-screen pass`);
           }
           if (c.id !== this.currentId) throw new CommandBufferError(`pass ${c.id} drawn while program ${this.currentId} is bound`);

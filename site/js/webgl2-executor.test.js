@@ -79,9 +79,14 @@ describe("decodeCommands", () => {
 describe("UNIFORMS", () => {
   // Uniform names are in the slot order Rust writes
   // (crates/simbiguity-render/src/commands.rs); the last two are a
-  // full-screen pass's parameters and the PBR "write linear light" switch.
-  it("lists the fourteen slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 14);
+  // full-screen pass's parameters and the PBR "write linear light" switch,
+  // then the shadow slots: four matrices, four parameter sets, and the
+  // light a depth pass measures from.
+  it("lists the twenty-three slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 23);
+    assert.equal(UNIFORMS[14], "u_shadowMat[0]");
+    assert.equal(UNIFORMS[18], "u_shadowParams[0]");
+    assert.equal(UNIFORMS[22], "u_shadowLight");
     assert.equal(UNIFORMS[0], "u_viewProj");
     assert.equal(UNIFORMS[7], "u_scale");
     assert.equal(UNIFORMS[8], "u_surface");
@@ -290,7 +295,24 @@ describe("WebGL2Executor", () => {
       { op: "bindTexture", unit: 1, target: 2, attachment: 0 },
       { op: "pass", id: 7 },
     ]);
-    assert.throws(() => decodeCommands(words([head(15, 4), 0, 1, 1, 2])), /unknown target format 2/);
+    assert.throws(() => decodeCommands(words([head(15, 4), 0, 1, 1, 4])), /unknown target format 4/);
+  });
+
+  // Shadows add two opcodes: 19 draws into one face (0..5) of a cube
+  // target, 20 binds a finished map to a shadow slot (0..3). A face or slot
+  // past the end is refused, matching Rust's decoder.
+  it("decodes the cube-face and shadow opcodes", () => {
+    assert.deepEqual(decodeCommands(words(
+      [head(15, 4), 16, 512, 512, 3],
+      [head(19, 2), 16, 5],
+      [head(20, 2), 3, 16],
+    )), [
+      { op: "target", id: 16, width: 512, height: 512, format: 3 },
+      { op: "cubeFace", target: 16, face: 5 },
+      { op: "shadow", slot: 3, target: 16 },
+    ]);
+    assert.throws(() => decodeCommands(words([head(19, 2), 16, 6])), /cube face 6/);
+    assert.throws(() => decodeCommands(words([head(20, 2), 4, 16])), /shadow slot 4/);
   });
 
   // The HDR frame renders off-screen, draws one full-screen triangle per
@@ -445,5 +467,77 @@ describe("WebGL2Executor textures", () => {
     const { gl } = textureGl();
     const exec = await WebGL2Executor.create(gl);
     assert.throws(() => exec.execute(words([head(14, 3), 9, NO_TEXTURE, NO_TEXTURE])), /texture 9 was never uploaded/);
+  }));
+});
+
+describe("WebGL2Executor shadows", () => {
+  /** A fake GL that records which texture each unit holds, and how. */
+  const shadowGl = () => {
+    const log = { units: {}, faces: [], samplers: {} };
+    let next = 0;
+    let unit = 0;
+    const noop = () => {};
+    const gl = new Proxy({
+      TEXTURE0: 33984, TEXTURE_2D: "2D", TEXTURE_CUBE_MAP: "CUBE", TEXTURE_CUBE_MAP_POSITIVE_X: 34069,
+      COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 36053,
+      checkFramebufferStatus: () => 36053,
+      createTexture: () => ({ tex: next++ }),
+      activeTexture: (u) => { unit = u - 33984; },
+      bindTexture: (target, t) => { if (t) log.units[unit] = [target, t.tex]; },
+      framebufferTexture2D: (_fb, _att, face) => log.faces.push(face),
+      getUniformLocation: (_prog, name) => name,
+      uniform1i: (loc, v) => { if (String(loc).startsWith("u_shadow")) log.samplers[loc] = v; },
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    return { gl, log };
+  };
+
+  const withShaders = async (fn) => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      await fn();
+    } finally {
+      global.fetch = originalFetch;
+    }
+  };
+
+  // A sun map (target 16) and a bulb's cube (target 17) are drawn, the
+  // cube face by face, then bound for the PBR pass: flat maps from unit 3,
+  // cubes from unit 7, each slot on its own unit, so a 2D sampler and a
+  // cube sampler never share one.
+  it("draws cube faces and binds maps to their slots' units", () => withShaders(async () => {
+    const { gl, log } = shadowGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.equal(log.samplers.u_shadow0, 3);
+    assert.equal(log.samplers.u_shadowCube1, 8);
+    exec.execute(words(
+      [head(15, 4), 16, 64, 64, 2],
+      [head(15, 4), 17, 32, 32, 3],
+      [head(19, 2), 17, 4],
+      [head(16, 1), 0xffffffff],
+      [head(20, 2), 0, 16],
+      [head(20, 2), 1, 17],
+    ));
+    assert.equal(log.faces.at(-1), 34069 + 4);
+    assert.equal(log.units[3][0], "2D");
+    assert.equal(log.units[8][0], "CUBE");
+  }));
+
+  // Drawing into a cube face of a flat target, or binding a colour image
+  // as a shadow map, is a malformed frame and refused by name.
+  it("refuses cube faces of flat targets and non-shadow maps", () => withShaders(async () => {
+    const { gl } = shadowGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.throws(() => exec.execute(words([head(15, 4), 16, 64, 64, 2], [head(19, 2), 16, 0])), /target 16 is not a cube/);
+    assert.throws(() => exec.execute(words([head(15, 4), 1, 64, 64, 1], [head(20, 2), 0, 1])), /target 1 is not a shadow map/);
+  }));
+
+  // The depth program (id 8) draws meshes, so it is not a full-screen pass.
+  it("refuses the depth program as a pass", () => withShaders(async () => {
+    const { gl } = shadowGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.throws(() => exec.execute(words([head(3, 1), 8], [head(18, 1), 8])), /program 8 is not a full-screen pass/);
   }));
 });

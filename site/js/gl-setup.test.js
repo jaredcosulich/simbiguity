@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { TARGET_COLOR, TARGET_SCENE, UNIFORMS } from "./command-decode.js";
+import { TARGET_COLOR, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS } from "./command-decode.js";
 import { createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
 
 /**
@@ -13,6 +13,7 @@ function fakeGl({ compiles = true, links = true, complete = true } = {}) {
   const consts = {
     VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS", COMPILE_STATUS: "CS", LINK_STATUS: "LS",
     COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 0x8cd5,
+    TEXTURE_2D: "2D", TEXTURE_CUBE_MAP: "CUBE", TEXTURE_CUBE_MAP_POSITIVE_X: 34069, R32F: "R32F",
   };
   const gl = new Proxy(consts, {
     get(target, name) {
@@ -114,5 +115,30 @@ describe("createTarget", () => {
     assert.throws(() => createTarget(gl, 16, 16, TARGET_SCENE), /16×16 is incomplete \(status 0x8cd6\)/);
     assert.ok(calls.some((c) => c[0] === "deleteFramebuffer"));
     assert.equal(calls.filter((c) => c[0] === "deleteTexture").length, 2);
+  });
+
+  // A sun or spot shadow map is one 32-bit float image of distances (R32F,
+  // read texel by texel) plus a depth buffer for drawing it.
+  it("gives a shadow map one float image and a depth buffer", () => {
+    const { gl, calls } = fakeGl();
+    const t = createTarget(gl, 1024, 1024, TARGET_SHADOW);
+    const images = calls.filter((c) => c[0] === "texImage2D");
+    assert.equal(images.length, 1);
+    assert.equal(images[0][3], "R32F");
+    assert.ok(calls.some((c) => c[0] === "renderbufferStorage" && c[3] === 1024));
+    assert.equal(t.cube, false);
+    assert.notEqual(t.depth, null);
+  });
+
+  // A bulb's shadow cube allocates all six faces, +x first, and starts
+  // with the +x face attached; BindCubeFace switches faces later.
+  it("gives a shadow cube six faces", () => {
+    const { gl, calls } = fakeGl();
+    const t = createTarget(gl, 512, 512, TARGET_SHADOW_CUBE);
+    const faces = calls.filter((c) => c[0] === "texImage2D").map((c) => c[1]);
+    assert.deepEqual(faces, [0, 1, 2, 3, 4, 5].map((k) => 34069 + k));
+    assert.equal(calls.find((c) => c[0] === "framebufferTexture2D")[3], 34069);
+    assert.equal(t.cube, true);
+    assert.equal(t.textures.length, 1);
   });
 });

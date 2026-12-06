@@ -1,6 +1,9 @@
 //! Compiling a scene and a camera into one frame of draw commands.
 //!
 //! Draw order is decided here, not by the backend:
+//! 0. a shadow map for each light that casts shadows ([`crate::shadow`]):
+//!    every opaque, non-glowing node drawn from the light with
+//!    [`Program::Depth`], once (sun, spot) or once per cube face (point);
 //! 1. opaque nodes, grouped by program (depth test + write, no blending);
 //! 2. translucent nodes, back to front (alpha blending, no depth write);
 //! 3. glow halos (additive, no depth write);
@@ -20,6 +23,7 @@ use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform};
 use crate::pipeline::{HdrPipeline, Tone};
 use crate::portals::Visibility;
 use crate::scene::{MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS};
+use crate::shadow_pass::Shadows;
 
 /// Writes one frame of `scene` seen through `camera` at `width × height`
 /// pixels into `out` (which is cleared first).
@@ -98,6 +102,14 @@ fn encode(
     let (w, h) = (width.max(1), height.max(1));
     let view_proj = mat(&camera.view_projection(f64::from(w) / f64::from(h)));
     let eye = camera.eye();
+    // Shadow maps are drawn from every opaque node, before culling: a box
+    // out of view can still throw its shadow into view.
+    draw_order(scene, eye, buf);
+    let shadows = Shadows::plan(scene, &buf.opaque);
+    shadows.encode(scene, &buf.opaque, out);
+    if let Some(v) = visible {
+        draw_order_kept(scene, eye, Some(v.nodes.as_slice()), buf);
+    }
     let mut enc = Encoder {
         out,
         program: None,
@@ -106,9 +118,8 @@ fn encode(
         eye,
         lights: visible.map(|v| v.lights.as_slice()),
         lod_scale: f64::from(h) / simbiguity_math::float::tan(camera.fov_y() * 0.5),
+        shadows: &shadows,
     };
-    let keep = visible.map(|v| v.nodes.as_slice());
-    draw_order_kept(scene, eye, keep, buf);
     let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
     let glows = !buf.glows.is_empty() || has_particles;
     // A physical camera always needs the HDR pipeline; the display look
@@ -224,6 +235,7 @@ struct Encoder<'a> {
     /// Viewport height ÷ tan(half the field of view): multiply a size ÷
     /// distance by this to get pixels on screen.
     lod_scale: f64,
+    shadows: &'a Shadows,
 }
 
 impl Encoder<'_> {
@@ -274,16 +286,23 @@ impl Encoder<'_> {
             ));
             // The shader has room for MAX_LIGHTS; any more are left out
             // here so the frame stays valid.
-            // After culling, only the lights reaching a visible room.
+            // After culling, only the lights reaching a visible room. Each
+            // keeps its scene index `i`, which is how its shadow map is named.
             let pick = self.lights;
+            let sh = self.shadows;
             o.push_lights(
                 s.lights
                     .iter()
                     .enumerate()
                     .filter(|(i, _)| pick.map_or(true, |p| p.contains(i)))
                     .take(MAX_LIGHTS)
-                    .map(|(_, l)| l.pack()),
+                    .map(|(i, l)| {
+                        let mut p = l.pack();
+                        p[14] = sh.slot_word(i);
+                        p
+                    }),
             );
+            sh.push_uniforms(o);
         }
     }
 
@@ -366,7 +385,8 @@ fn depth(n: &Node, eye: Vec3) -> f64 {
     (p - eye).length_squared()
 }
 
-fn mat(m: &Mat4) -> [f32; 16] {
+/// `m` narrowed to the `f32`s the GPU takes, column-major like [`Mat4`].
+pub(crate) fn mat(m: &Mat4) -> [f32; 16] {
     let mut out = [0.0; 16];
     for (o, v) in out.iter_mut().zip(m.m.iter()) {
         *o = *v as f32;
@@ -379,8 +399,7 @@ mod tests {
     use super::*;
     use crate::camera::OrbitCamera;
     use crate::mesh::Mesh;
-    use crate::scene::LightSource;
-    use crate::scene::{Instances, Material};
+    use crate::scene::{Instances, LightSource, Material};
     use alloc::vec;
 
     /// Opaque lit and unlit boxes, two glass boxes at different depths, a lit and an unlit halo, one hidden box.
@@ -867,5 +886,84 @@ mod tests {
         );
         let cs = CommandBuffer::decode(out.words()).unwrap();
         assert_eq!(light_counts(&cs), [2]);
+    }
+
+    /// Culling and shadows together: when the visibility sends only bulb 1
+    /// of two, and bulb 1 casts shadows, the one light sent still reads
+    /// slot 0 + 1 = 1 in word 14. A light keeps its scene index through
+    /// culling, so it never reads another light's shadow map.
+    #[test]
+    fn culled_lights_keep_their_shadow_slot() {
+        use crate::portals::Visibility;
+        let mut s = pbr_scene(2);
+        s.shadows.push(crate::shadow::Shadow {
+            light: 1,
+            size: 0.03,
+        });
+        let visible = Visibility {
+            nodes: vec![true; s.nodes.len()],
+            lights: vec![1],
+            ..Visibility::default()
+        };
+        let mut out = CommandBuffer::new();
+        encode_frame_culled(
+            &s,
+            &OrbitCamera::default(),
+            640,
+            400,
+            &visible,
+            &mut FrameBuf::new(),
+            &mut out,
+        );
+        let cs = CommandBuffer::decode(out.words()).unwrap();
+        let words: Vec<f32> = cs
+            .iter()
+            .find_map(|c| match c {
+                Command::SetLights(ls) => Some(ls.iter().map(|l| l[14]).collect()),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(words, [1.0]);
+    }
+
+    /// Shadows are drawn before the picture: every shadow map is finished
+    /// and bound before the main pass sets its viewport, and in the light
+    /// array the bulb that casts shadows reads slot 0 + 1 = 1 in word 14
+    /// while the one that does not reads 0.
+    #[test]
+    fn shadow_maps_come_first_and_lights_name_their_slot() {
+        let mut s = pbr_scene(2);
+        s.shadows.push(crate::shadow::Shadow {
+            light: 1,
+            size: 0.03,
+        });
+        let cs = encode(&s);
+        let bound = cs
+            .iter()
+            .position(|c| matches!(c, Command::BindShadow { slot: 0, .. }))
+            .unwrap();
+        let main = cs
+            .iter()
+            .position(|c| *c == Command::Viewport(640, 400))
+            .unwrap();
+        assert!(bound < main);
+        let words: Vec<f32> = cs
+            .iter()
+            .find_map(|c| match c {
+                Command::SetLights(ls) => Some(ls.iter().map(|l| l[14]).collect()),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(words, [0.0, 1.0]);
+        assert!(cs.contains(&Command::SetProgram(Program::Depth)));
+    }
+
+    /// Without any shadow-casting light, a frame has no depth passes at
+    /// all, so scenes from before shadows existed cost exactly what they did.
+    #[test]
+    fn no_shadows_no_depth_program() {
+        let cs = encode(&pbr_scene(2));
+        assert!(!cs.contains(&Command::SetProgram(Program::Depth)));
+        assert!(!cs.iter().any(|c| matches!(c, Command::BindShadow { .. })));
     }
 }

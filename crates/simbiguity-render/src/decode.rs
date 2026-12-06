@@ -196,6 +196,8 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 format: match p[3] {
                     0 => TargetFormat::Scene,
                     1 => TargetFormat::Color,
+                    2 => TargetFormat::ShadowMap,
+                    3 => TargetFormat::ShadowCube,
                     _ => return Err(bad),
                 },
             }
@@ -219,6 +221,26 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 _ => return Err(bad),
             }
         }
+        19 => {
+            need(2)?;
+            if p[1] >= 6 {
+                return Err(bad);
+            }
+            Command::BindCubeFace {
+                target: p[0],
+                face: p[1],
+            }
+        }
+        20 => {
+            need(2)?;
+            if p[0] as usize >= crate::shadow::MAX_SHADOWS {
+                return Err(bad);
+            }
+            Command::BindShadow {
+                slot: p[0],
+                target: p[1],
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -233,6 +255,7 @@ fn program(v: u32) -> Option<Program> {
         5 => Program::BloomDown,
         6 => Program::BloomUp,
         7 => Program::Tonemap,
+        8 => Program::Depth,
         _ => return None,
     })
 }
@@ -240,8 +263,29 @@ fn program(v: u32) -> Option<Program> {
 fn uniform(v: u32) -> Option<Uniform> {
     use Uniform::*;
     [
-        ViewProj, Model, Color, LightDir, LightColor, Eye, Emissive, Scale, Surface, Exposure,
-        Ambient, UvScale, Pass, LinearOut,
+        ViewProj,
+        Model,
+        Color,
+        LightDir,
+        LightColor,
+        Eye,
+        Emissive,
+        Scale,
+        Surface,
+        Exposure,
+        Ambient,
+        UvScale,
+        Pass,
+        LinearOut,
+        ShadowMat0,
+        ShadowMat1,
+        ShadowMat2,
+        ShadowMat3,
+        ShadowParams0,
+        ShadowParams1,
+        ShadowParams2,
+        ShadowParams3,
+        ShadowLight,
     ]
     .get(v as usize)
     .copied()
@@ -320,6 +364,30 @@ mod tests {
             Command::FullscreenPass(Program::BloomDown),
             Command::FullscreenPass(Program::BloomUp),
             Command::FullscreenPass(Program::Tonemap),
+            Command::SetProgram(Program::Depth),
+            Command::CreateTarget {
+                id: 16,
+                width: 1024,
+                height: 1024,
+                format: TargetFormat::ShadowMap,
+            },
+            Command::CreateTarget {
+                id: 17,
+                width: 512,
+                height: 512,
+                format: TargetFormat::ShadowCube,
+            },
+            Command::BindCubeFace {
+                target: 17,
+                face: 5,
+            },
+            Command::BindShadow {
+                slot: 3,
+                target: 17,
+            },
+            Command::SetUniformMat4(Uniform::shadow_mat(2), m),
+            Command::SetUniformVec4(Uniform::shadow_params(1), [0.01, 0.03, 2.0, 512.0]),
+            Command::SetUniformVec4(Uniform::ShadowLight, [0.0, 1.6, 0.1, 1.0]),
         ]
     }
 
@@ -439,7 +507,7 @@ mod tests {
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 8]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 9]),
             bad
         );
         assert_eq!(
@@ -501,8 +569,9 @@ mod tests {
     }
 
     /// A render target's format word must name a known format (0 the
-    /// scene, 1 a colour image); format 2 is refused, and so is a
-    /// CreateTarget with only three of its four words.
+    /// scene, 1 a colour image, 2 a shadow map, 3 a shadow cube); format 4
+    /// is refused, and so is a CreateTarget with only three of its four
+    /// words.
     #[test]
     fn create_target_checks_format_and_length() {
         assert_eq!(
@@ -515,7 +584,16 @@ mod tests {
             }])
         );
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (4 << 8), 3, 64, 32, 2]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (4 << 8), 3, 64, 32, 3]),
+            Ok(vec![Command::CreateTarget {
+                id: 3,
+                width: 64,
+                height: 32,
+                format: TargetFormat::ShadowCube
+            }])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (4 << 8), 3, 64, 32, 4]),
             Err(DecodeError::BadValue { at: 2 })
         );
         assert_eq!(
@@ -540,11 +618,42 @@ mod tests {
     }
 
     /// Uniform slots 12 and 13 are the full-screen pass parameters and
-    /// the PBR shader's "write linear light" switch; 14 does not exist.
+    /// the PBR shader's "write linear light" switch.
     #[test]
     fn pass_and_linear_out_are_uniforms_twelve_and_thirteen() {
         assert_eq!(uniform(12), Some(Uniform::Pass));
         assert_eq!(uniform(13), Some(Uniform::LinearOut));
-        assert_eq!(uniform(14), None);
+    }
+
+    /// The shadow uniforms follow: four matrices (14–17), four parameter
+    /// sets (18–21), one per shadow slot, then the light a depth pass
+    /// measures from (22). Slot 23 does not exist.
+    #[test]
+    fn shadow_uniforms_are_fourteen_to_twenty_two() {
+        assert_eq!(uniform(14), Some(Uniform::shadow_mat(0)));
+        assert_eq!(uniform(17), Some(Uniform::shadow_mat(3)));
+        assert_eq!(uniform(18), Some(Uniform::shadow_params(0)));
+        assert_eq!(uniform(21), Some(Uniform::shadow_params(3)));
+        assert_eq!(uniform(22), Some(Uniform::ShadowLight));
+        assert_eq!(uniform(23), None);
+    }
+
+    /// A cube map has six faces and a frame has four shadow slots: face 6
+    /// or slot 4 would draw into, or read from, memory that is not there,
+    /// so they are refused.
+    #[test]
+    fn cube_faces_and_shadow_slots_are_range_checked() {
+        let face = |f: u32| CommandBuffer::decode(&[MAGIC, VERSION, 19 | (2 << 8), 16, f]);
+        assert_eq!(
+            face(5),
+            Ok(vec![Command::BindCubeFace {
+                target: 16,
+                face: 5
+            }])
+        );
+        assert_eq!(face(6), Err(DecodeError::BadValue { at: 2 }));
+        let slot = |s: u32| CommandBuffer::decode(&[MAGIC, VERSION, 20 | (2 << 8), s, 16]);
+        assert!(slot(3).is_ok());
+        assert_eq!(slot(4), Err(DecodeError::BadValue { at: 2 }));
     }
 }

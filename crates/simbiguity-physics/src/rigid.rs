@@ -119,11 +119,20 @@ impl RigidBody {
         w_new
     }
 
+    /// Advances the orientation by one step of the *world-frame* angular
+    /// velocity `w`, using dq/dt = ½·(0, ω)·q.
+    ///
+    /// The order matters: a world-frame ω multiplies on the **left**. The
+    /// right-multiplied form ½·q·(0, ω) is only correct when ω is measured in
+    /// the body frame. Mixing them up turns the body about the wrong axis
+    /// whenever it is already rotated, and that hides effects like the
+    /// tennis-racket flip.
     pub fn integrate_orientation(&mut self, dt: f64, w: Vec3) {
-        let dq_w = -self.orientation.x * w.x - self.orientation.y * w.y - self.orientation.z * w.z;
-        let dq_x = self.orientation.w * w.x + self.orientation.y * w.z - self.orientation.z * w.y;
-        let dq_y = self.orientation.w * w.y - self.orientation.x * w.z + self.orientation.z * w.x;
-        let dq_z = self.orientation.w * w.z + self.orientation.x * w.y - self.orientation.y * w.x;
+        let q = self.orientation;
+        let dq_w = -w.x * q.x - w.y * q.y - w.z * q.z;
+        let dq_x = w.x * q.w + w.y * q.z - w.z * q.y;
+        let dq_y = w.y * q.w + w.z * q.x - w.x * q.z;
+        let dq_z = w.z * q.w + w.x * q.y - w.y * q.x;
 
         let new_q = Quat::new(
             self.orientation.w + dq_w * dt * 0.5,

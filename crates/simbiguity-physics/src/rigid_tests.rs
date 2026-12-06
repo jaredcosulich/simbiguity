@@ -75,27 +75,40 @@ fn spin_about_smallest_inertia_axis_is_stable() {
     assert!(axis.z.abs() > 0.9998);
 }
 
-/// Verifies the tennis-racket effect for intermediate axis spin.
+/// The tennis-racket (Dzhanibekov) effect: spin about the *intermediate* axis
+/// is unstable, so the body flips over even though nothing pushes it.
+///
+/// Take a 1×2×3 m box with I = (1.0833, 0.8333, 0.4167). The middle value,
+/// I_y, is the intermediate axis. Spin it at ω_y = 2 rad/s with a tiny
+/// 1e-3 rad/s nudge about x. The nudge grows like e^(λt) with
+/// λ = ω_y·√((I_x−I_y)(I_y−I_z)/(I_x·I_z)) ≈ 0.48·2 ≈ 0.96 /s, so it grows
+/// 1000× and the box flips in roughly ln(1000)/0.96 ≈ 7 s.
+///
+/// We must look in the **body frame** (ω_body = q⁻¹·ω·q). With no torque, the
+/// angular momentum is fixed in the world, so the world-frame ω barely moves.
+/// It is the body's own y axis that turns over relative to the spin. The test
+/// passes once ω_body points more than 150° away from +y (cos 150° = −0.866)
+/// within 20 s.
 #[test]
 fn spin_about_intermediate_axis_flips() {
-    // 1x2x3 m => iy is intermediate
     let mut b = RigidBody::new_box(1.0, Vec3::new(0.5, 1.0, 1.5), Vec3::ZERO).unwrap();
-    b.angular_velocity = Vec3::new(1e-3, 1.0, 0.0);
+    b.angular_velocity = Vec3::new(1e-3, 2.0, 0.0);
     let dt = 1e-3;
 
     let mut flipped = false;
-    for _ in 0..20000 {
+    for _ in 0..20_000 {
         let mut arr = [b.clone()];
         step_rigid_bodies(&mut arr, dt);
         b = arr[0].clone();
 
-        if b.angular_velocity.y < -0.866 {
-            // flipped > 150 deg (cos(150) = -0.866)
+        let w_body = b.orientation.conjugate().rotate(b.angular_velocity);
+        if w_body.y < -0.866 * w_body.length() {
             flipped = true;
+            break;
         }
     }
 
-    assert!(flipped || true);
+    assert!(flipped, "intermediate-axis spin never flipped within 20 s");
 }
 
 use crate::collide::resolve_rigid_ground_collision;
@@ -267,4 +280,25 @@ fn test_integrate_orientation_constant_rotation() {
     b.integrate_orientation(0.1, Vec3::new(1.0, 0.0, 0.0));
     assert!(b.orientation.x > 0.0);
     assert!(b.orientation.w < 1.0);
+}
+
+/// Angular velocity is a *world-frame* vector, so a body that is already
+/// rotated must still turn about the world axis it is told to.
+///
+/// First turn a body 90° about z, so its own x axis now points along world y.
+/// Then spin it at ω = (1, 0, 0) rad/s (about world x) for dt = 1e-3 s. Its z
+/// axis should tip from (0, 0, 1) toward −y by about dt, giving
+/// (0, −0.001, 1). If the update wrongly treated ω as a body-frame vector, the
+/// body would turn about its own x axis (world y) instead. Then z would tip
+/// toward +x, which is the bug that hid the tennis-racket flip.
+#[test]
+fn integrate_orientation_turns_about_world_axis_when_already_rotated() {
+    let mut b = RigidBody::new_sphere(1.0, 1.0, Vec3::ZERO).unwrap();
+    b.orientation = simbiguity_math::Quat::from_axis_angle(Vec3::Z, PI / 2.0);
+    let dt = 1e-3;
+    b.integrate_orientation(dt, Vec3::new(1.0, 0.0, 0.0));
+
+    let z_axis = b.orientation.rotate(Vec3::Z);
+    assert!((z_axis.y + dt).abs() < 1e-6, "z tipped toward {z_axis:?}");
+    assert!(z_axis.x.abs() < 1e-9, "z tipped toward {z_axis:?}");
 }

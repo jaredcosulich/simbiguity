@@ -1,0 +1,71 @@
+{
+  "timestamp": "2026-12-06T16:50:40Z",
+  "title": "Tennis-racket test is real and passes: orientation update fixed to use world-frame angular velocity",
+  "feature": "Test spin_about_intermediate_axis_flips is written and passes",
+  "type": "fix",
+  "userRequest": "## Summary\n\nTest `spin_about_intermediate_axis_flips` is written and passes\n\nWhy it was left open: Test spin_about_intermediate_axis_flips failed in the suite and could not be fully delivered without side effects.\n\nThis was left undone by an earlier build cycle. Investigate the current code before planning the implementation.",
+  "description": "spin_about_intermediate_axis_flips ended in assert!(flipped || true) and checked the world-frame ω. It now measures ω in the body frame and asserts a flip past 150 degrees within 20 s. Making it pass exposed the real bug: RigidBody::integrate_orientation used the body-frame formula dq = 1/2 q (0,w) for a world-frame ω, so rotated bodies turned about the wrong axis. It now uses dq = 1/2 (0,w) q. A new regression test, integrate_orientation_turns_about_world_axis_when_already_rotated, pins this. prove-red shows both tests fail without the fix. All 247 tests in the affected physics and xtask crates pass. Scope: this cycle owns no project deliverables, and none were deferred. Disclosure: the plan expected the fix to be in the gyroscopic term, but the root cause was the orientation convention. Follow-up: the torque-free conservation test tolerance is still loose.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/completed/test-spin-about-intermediate-axis-flips-is-written-and-passes.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/plans/test-spin-about-intermediate-axis-flips-is-written-and-passes.md",
+      "status": "deleted"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rigid.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/test-spin-about-intermediate-axis-flips-is-written-and-passes.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 19,
+    "dependencyGraph": 19
+  },
+  "testResults": {
+    "total": 316,
+    "passed": 308,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 6,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 315,
+        "passed": 308
+      }
+    ]
+  }
+}

@@ -1,2 +1,44 @@
-["every level is verified solvable"]
-proves = "level_pack_is_solvable"
+# What simbiguity-circuits-puzzle can do, which demo shows it, and which
+# tests prove it. Read by `cargo run -p xtask -- site-report` for the
+# engine status page (site/status/). A `proves` entry is a test module, or
+# one test's full path.
+
+[[capability]]
+name = "Every level is verified solvable"
+description = "Each authored level ships with a reference solution, and that solution is run through the circuit engine to confirm it meets every one of the level's goals."
+demo = "demos/circuit-puzzles/"
+proves = [
+  "tests::every_level_reference_solution_meets_all_its_goals",
+  "tests::lit_bulb_goal_fails_when_the_bulb_is_dark",
+]
+
+[[capability]]
+name = "Undo, redo and reset"
+description = "Every wire a player places or removes can be undone and redone, and a level can be reset to its starting board."
+demo = "demos/circuit-puzzles/"
+proves = [
+  "tests::test_puzzle_session_undo_redo",
+]
+
+[[capability]]
+name = "Shareable solutions"
+description = "A player's solution encodes to a short string for a link, and decoding it rebuilds the same board or reports exactly why it cannot."
+demo = "demos/circuit-puzzles/"
+proves = [
+  "share::tests",
+]
+
+[[capability]]
+name = "Plain-text level format"
+description = "Levels are written in a small text format; the parser returns an error for every malformed line instead of panicking, which fuzzing checks."
+proves = [
+  "level_format::tests",
+]
+
+[[capability]]
+name = "Free-build sandbox"
+description = "A sandbox board where any parts can be placed and measured live; a battery and bulb reads the hand-computed one third of an amp."
+demo = "demos/sandbox/"
+proves = [
+  "tests::sandbox_build_battery_and_bulb_reads_one_third_amp",
+]

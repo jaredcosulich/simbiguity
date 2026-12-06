@@ -132,3 +132,33 @@ fn proves_matches_a_root_test_by_name() {
     assert!(proves("smoke", "", "smoke"));
     assert!(!proves("smoke", "", "other"));
 }
+
+/// Every crate's real `capabilities.toml` must parse. The engine status
+/// page is built from these files on deploy, so one malformed manifest
+/// takes the whole site down; checking them here makes `cargo test`
+/// catch it long before a push to main does.
+#[test]
+fn every_crate_manifest_in_the_repo_parses() {
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("crates");
+    let mut checked = 0;
+    for entry in std::fs::read_dir(&crates).expect("crates/ is readable") {
+        let path = entry
+            .expect("crates/ entry")
+            .path()
+            .join("capabilities.toml");
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        if let Err(e) = parse(&text) {
+            panic!("{}:{}: {}", path.display(), e.line, e.message);
+        }
+        checked += 1;
+    }
+    assert!(
+        checked > 0,
+        "found no capabilities.toml under {}",
+        crates.display()
+    );
+}

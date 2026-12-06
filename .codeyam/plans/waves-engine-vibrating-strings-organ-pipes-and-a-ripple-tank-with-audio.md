@@ -39,7 +39,7 @@ Sound, music and light-as-a-wave are missing from simbiguity. This plan adds `si
 
 **File**: `crates/simbiguity/Cargo.toml`
 
-- `simbiguity-waves` is an engine (layer 3: may depend only on `simbiguity-math` and `simbiguity-core`, never on another engine or on rendering; it shares results with other engines as plain numbers passed by the caller). Add an umbrella feature `waves` (with its `std` pass-through) and a re-export in `crates/simbiguity/src/lib.rs`, and give it a `capabilities.toml`.
+- `simbiguity-waves` is an engine (layer 3: may depend only on `simbiguity-math`, `simbiguity-core` and foundation data such as `simbiguity-materials`, never on another engine or on rendering; it shares results with other engines as plain numbers passed by the caller). Add an umbrella feature `waves` (with its `std` pass-through) and a re-export in `crates/simbiguity/src/lib.rs`, and give it a `capabilities.toml`.
 - `simbiguity-waves-wasm` is a bridge (layer 6: the top layer; nothing depends on it, including other bridges). It needs no umbrella feature.
 
 If the architecture plan (`architecture-that-stays-modular-documented-crate-layers-enforced-by-a-test`) has already landed, also add each crate to the layer table in `xtask/src/architecture_tests.rs` and to the diagram in `ARCHITECTURE.md`; the layering test fails until you do. If it hasn't landed yet, that plan registers the crate when it runs.

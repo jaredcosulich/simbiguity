@@ -3,7 +3,7 @@ title: "Textures and a procedural material library for wood, plaster, wallpaper 
 mode: ui
 createdAt: "2026-12-05T18:37:23Z"
 source: manual
-dependsOn: ["physically-based-materials-and-lights-in-real-units"]
+dependsOn: ["physically-based-materials-and-lights-in-real-units", "shared-material-catalog-one-cited-source-for-how-every-material-looks-moves-heats-and-sounds"]
 ---
 
 ## Summary
@@ -12,6 +12,7 @@ Flat colours cannot make an old house. This plan adds textures (UVs, mipmapped c
 
 ## Key Decisions
 
+- **Recipes keyed by the shared material catalog.** Each procedural recipe is named by a `simbiguity-materials` id (`oak`, `brass`), and takes its base colour, roughness and metalness from that catalog entry, so the texture and every other system agree on what oak is. Don't keep a separate look table here.
 - **Procedural first, images later.** Generators are seeded with `simbiguity-core`'s RNG, so the same seed gives bit-identical pixels. Tests pin pixel hashes.
 - **Tileable by construction.** Noise is periodic over the tile, so wallpaper and floors repeat without seams.
 - **Normal maps from height maps** with a Sobel filter, generated in Rust.

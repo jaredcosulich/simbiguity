@@ -11,6 +11,7 @@ Beautiful rooms need modelled furniture, mouldings and fittings that no one shou
 
 ## Key Decisions
 
+- **Material names map to the shared catalog.** A `.glb` material named after a `simbiguity-materials` id (`oak`, `brass`) is stored as that id in the `.sbmesh`, so imported models take their look, friction, heat and sound from the catalog. Unknown names are reported, with the nearest known id, and keep their glTF factors as a fallback.
 - **Import offline, not at runtime.** `cargo run -p xtask -- import-mesh in.glb out.sbmesh` does the parsing. The browser only loads a simple binary format, so the game stays small and fast.
 - **A minimal glTF subset.** Binary `.glb`, triangle meshes, positions, normals, UV0, indices, node transforms, and PBR metallic-roughness material factors. Anything else is reported clearly and skipped.
 - **A hand-written JSON reader** in the xtask, small and tested, keeping the zero-dependency rule.

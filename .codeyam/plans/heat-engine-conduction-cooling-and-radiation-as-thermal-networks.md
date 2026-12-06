@@ -2,6 +2,7 @@
 title: "Heat engine: conduction, cooling and radiation as thermal networks"
 mode: backend
 createdAt: "2026-12-06T13:20:54Z"
+dependsOn: ["shared-material-catalog-one-cited-source-for-how-every-material-looks-moves-heats-and-sounds"]
 source: manual
 ---
 
@@ -11,6 +12,7 @@ Simbiguity has no notion of heat. Nothing warms up, cools down or conducts, so a
 
 ## Key Decisions
 
+- **Material properties come from the shared catalog.** Conductivity, specific heat and emissivity are read from `simbiguity-materials` rather than a table in this crate. `materials.rs` below becomes thin helpers (such as building a wall from a catalog id, area and thickness), with no numbers of its own.
 - **Lumped thermal networks, not a 3D heat solver.** A house needs "this cup, this wall, this room's air" to warm and cool correctly, not temperature fields inside every object. A network of nodes (heat capacity) and links (thermal resistance) captures that, runs fast, and maps one-to-one onto RC circuits. A fine-grained grid for one object can come later if a puzzle needs it.
 - **Three kinds of link.** Conduction (`kA/L`), convection (`hA`, Newton's law of cooling), and radiation (Stefan–Boltzmann, `εσA(T₁⁴ − T₂⁴)`, linearised each step). Plus heat sources (a fire, a bulb's wasted power) and fixed-temperature boundaries (outdoors).
 - **Backward Euler with the shared linear solver.** Unconditionally stable for stiff networks (thin metal next to a thick wall), using `lu_solve` / `SparseLu` from `simbiguity-math`, the same solvers the circuits engine uses. Deterministic and bit-identical on replay.
@@ -47,9 +49,11 @@ A cooling-cup and room-heating demo with a time-acceleration control, plus a sta
 
 **File**: `crates/simbiguity/Cargo.toml`
 
-- `simbiguity-thermal` is an engine (layer 3: may depend only on `simbiguity-math` and `simbiguity-core`, never on another engine or on rendering; it shares results with other engines as plain numbers passed by the caller). Add an umbrella feature `thermal` (with its `std` pass-through) and a re-export in `crates/simbiguity/src/lib.rs`, and give it a `capabilities.toml`.
+- `simbiguity-thermal` is an engine (layer 3: may depend only on `simbiguity-math`, `simbiguity-core` and foundation data such as `simbiguity-materials`, never on another engine or on rendering; it shares results with other engines as plain numbers passed by the caller). Add an umbrella feature `thermal` (with its `std` pass-through) and a re-export in `crates/simbiguity/src/lib.rs`, and give it a `capabilities.toml`.
 
 If the architecture plan (`architecture-that-stays-modular-documented-crate-layers-enforced-by-a-test`) has already landed, also add each crate to the layer table in `xtask/src/architecture_tests.rs` and to the diagram in `ARCHITECTURE.md`; the layering test fails until you do. If it hasn't landed yet, that plan registers the crate when it runs.
+
+If the world builder (`simbiguity-world`) has landed, also add this engine's world adapter behind a feature, following the adapter guide in that crate's docs, so worlds built from material descriptions drive it automatically. If it hasn't landed, the world builder plan leaves the slot ready.
 
 ## Reused existing code
 

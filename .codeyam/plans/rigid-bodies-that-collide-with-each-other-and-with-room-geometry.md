@@ -3,7 +3,7 @@ title: "Rigid bodies that collide with each other and with room geometry"
 mode: ui
 createdAt: "2026-12-05T20:11:27Z"
 source: manual
-dependsOn: ["walkable-worlds-triangle-mesh-colliders-and-a-first-person-character-controller"]
+dependsOn: ["walkable-worlds-triangle-mesh-colliders-and-a-first-person-character-controller", "shared-material-catalog-one-cited-source-for-how-every-material-looks-moves-heats-and-sounds"]
 ---
 
 ## Summary
@@ -12,6 +12,7 @@ Rigid bodies in simbiguity collide only with a flat ground (`resolve_rigid_groun
 
 ## Key Decisions
 
+- **Friction, bounciness and density come from the shared catalog.** Contact friction uses `simbiguity-materials`' measured pairs, its combining rule and its finish and wetness modifiers; masses use catalog density. Bodies still accept raw numbers for tests and textbook examples.
 - **Shapes: sphere, box, capsule, convex hull** (convex hulls for imported props). Narrow phase via GJK + EPA for convex pairs, with fast paths for sphere and box pairs.
 - **Body vs static mesh** uses the BVH from the walkable-worlds plan.
 - **Sequential impulses with warm starting**, Coulomb friction (pyramid or cone), restitution, and a sleeping threshold so a room full of still objects costs nothing.

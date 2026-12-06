@@ -34,6 +34,12 @@
 //! - [`sbmesh`] — the compact binary `.sbmesh` model format: meshes plus
 //!   PBR material factors, imported offline from Blender's `.glb`.
 //! - [`frame`] — compiles a scene + camera into one frame's commands.
+//! - [`tonemap`] — a physical camera's exposure (aperture, shutter, ISO →
+//!   EV₁₀₀) and the filmic tone curve that fits bright light onto a screen.
+//! - [`bloom`] — the energy-preserving, threshold-free glow around bright
+//!   light, as a tested CPU reference of the GPU's dual-filter chain.
+//! - [`pipeline`] — the HDR frame graph: half-float targets, the bloom
+//!   chain and the tone-map pass, emitted as commands.
 //!
 //! Geometry and transforms are `f64` (from `simbiguity-math`) until the
 //! command buffer, which is `f32` — the GPU's native width.
@@ -48,6 +54,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod blackbody;
+pub mod bloom;
 pub mod brdf;
 pub mod camera;
 pub mod commands;
@@ -56,15 +63,18 @@ pub mod frame;
 pub mod mesh;
 pub mod path;
 pub mod pick;
+pub mod pipeline;
 pub mod sbmesh;
 pub mod scene;
+pub mod tonemap;
 
 pub use camera::OrbitCamera;
-pub use commands::{Blend, Command, CommandBuffer, Program, Uniform};
+pub use commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
 pub use decode::DecodeError;
 pub use frame::{encode_frame, FrameBuf};
 pub use mesh::Mesh;
 pub use pick::{Aabb, Hit, Ray};
+pub use pipeline::{HdrPipeline, Post, Tone};
 pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
 pub use scene::{
     Instances, Light, LightSource, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Texture,

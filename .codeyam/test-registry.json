@@ -332,6 +332,60 @@
       "runner": "cargo"
     },
     {
+      "description": "Threshold-free means linear: a bulb ten times dimmer makes a halo exactly ten times dimmer, rather than no halo at all.",
+      "file": "crates/simbiguity-render/src/bloom.rs",
+      "format": "cargo",
+      "key": "bloom::tests::bloom_is_linear_in_light",
+      "line": 229,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bloom moves light around but makes none: the total light in the picture after the whole five-level chain matches the total before, to within 2 %.",
+      "file": "crates/simbiguity-render/src/bloom.rs",
+      "format": "cargo",
+      "key": "bloom::tests::bloom_preserves_energy",
+      "line": 207,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A bright bulb's light reaches pixels well away from it (here 12 pixels out, where the image was black), and the halo fades with distance.",
+      "file": "crates/simbiguity-render/src/bloom.rs",
+      "format": "cargo",
+      "key": "bloom::tests::bloom_spreads_light_into_the_dark",
+      "line": 218,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each step on its own keeps the average brightness: halving a 4×4 image of a single bright pixel gives a 2×2 image whose total is a quarter of the original's (same average over a quarter of the pixels), and the tent of a flat image is that same flat value.",
+      "file": "crates/simbiguity-render/src/bloom.rs",
+      "format": "cargo",
+      "key": "bloom::tests::steps_keep_the_average",
+      "line": 246,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "One step up the chain is a weighted mix: over a flat level of 4 and a flat level of 1, a spread of 0.25 gives 1·0.75 + 4·0.25 = 1.75 everywhere, at the larger level's size. Spread 0 keeps the larger level untouched; spread 1 is the smaller level alone.",
+      "file": "crates/simbiguity-render/src/bloom.rs",
+      "format": "cargo",
+      "key": "bloom::tests::upsample_mix_weights_the_two_levels",
+      "line": 273,
+      "registeredAt": "2026-12-06T16:38:02.476070985+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With no strength, bloom leaves the image exactly as it was.",
+      "file": "crates/simbiguity-render/src/bloom.rs",
+      "format": "cargo",
+      "key": "bloom::tests::zero_strength_is_identity",
+      "line": 263,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A blown bulb stays blown in a CircuitSim until replaced, even once the voltage that blew it is lowered.",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -616,12 +670,48 @@
       "runner": "cargo"
     },
     {
+      "description": "A camera frame is drawn in HDR: it decodes cleanly and ends with the tone-map pass to the screen.",
+      "file": "crates/simbiguity-render-wasm/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::a_camera_frame_ends_with_the_tone_map",
+      "line": 361,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "\"Sunny 16\": f/16 at 1/100 s and ISO 100 is EV₁₀₀ = log₂(16²·100) = log₂ 25 600 ≈ 14.64. The dials hand their three numbers to the engine's `ev100` unchanged.",
+      "file": "crates/simbiguity-render-wasm/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::dials_make_sunny_sixteen",
+      "line": 310,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The exports round trip through a handle: a new view's readouts fill seven numbers, its meshes are all reachable and one past the end is an index error, and once freed the handle is refused.",
+      "file": "crates/simbiguity-render-wasm/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::exports_work_through_a_handle",
+      "line": 375,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "With zero yaw and pitch the eye sits on +Z at the orbit distance.",
       "file": "crates/simbiguity-render/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::eye_sits_on_the_orbit_sphere",
       "line": 179,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The honest camera: by day, exposed for the room, the window's sky is far above white (blown out) while the plaster wall sits in range; exposed for the window, the sky is in range and the wall falls far below it. No one exposure keeps both.",
+      "file": "crates/simbiguity-render-wasm/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::no_single_exposure_holds_the_window_and_the_room",
+      "line": 333,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
     {
@@ -670,6 +760,24 @@
       "runner": "cargo"
     },
     {
+      "description": "The readouts are `[EV, k, bulb nits, bulb·k, window nits, window·k, wall·k]`: each \"value\" is its luminance times the same exposure k.",
+      "file": "crates/simbiguity-render-wasm/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::readouts_are_luminance_times_exposure",
+      "line": 349,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page's two presets differ by log₂((8²/2²)·(250/30)·(800/100)) = 4 + 3.06 + 3 ≈ 10 stops: the window preset keeps about 1/1 000 of the light the room preset does.",
+      "file": "crates/simbiguity-render-wasm/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::the_two_presets_are_about_ten_stops_apart",
+      "line": 323,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The view-projection is the projection times the view.",
       "file": "crates/simbiguity-render/src/camera.rs",
       "format": "cargo",
@@ -685,6 +793,51 @@
       "key": "camera::tests::zoom_scales_within_limits",
       "line": 229,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The bulb's luminance falls with the square of its size: the same light from a bulb twice as wide is spread over four times the area.",
+      "file": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+      "format": "cargo",
+      "key": "camera_scene::tests::a_wider_bulb_is_dimmer_by_the_square",
+      "line": 212,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An 800 lumen bulb with a glass 4 cm in radius. Spread evenly, 800 lm is 800 / 4π ≈ 63.66 candela; the bulb shows a disc of π·0.04² ≈ 0.005027 m², so its luminance is 63.66 / 0.005027 ≈ 12 665 cd/m², the \"about 12 700\" the demo's page quotes.",
+      "file": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+      "format": "cargo",
+      "key": "camera_scene::tests::an_800_lumen_bulb_glows_at_about_12_700_nits",
+      "line": 204,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The room is always drawn with the filmic look at the camera's EV; switching the bloom off sets the scattered fraction to zero and leaves the tone curve alone.",
+      "file": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+      "format": "cargo",
+      "key": "camera_scene::tests::bloom_switch_only_changes_the_scatter",
+      "line": 248,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Opening the window to daylight adds the sun as a second light and raises the bounced light from 3 to 80 lux; at night only the bulb lights the room.",
+      "file": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+      "format": "cargo",
+      "key": "camera_scene::tests::daylight_adds_the_sun",
+      "line": 235,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The sunbeam's flux is chosen so the patch where it lands receives exactly `SUNBEAM_LUX` on a surface facing it: intensity E·d² over distance d² gives back E.",
+      "file": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+      "format": "cargo",
+      "key": "camera_scene::tests::the_sunbeam_lands_with_its_stated_lux",
+      "line": 221,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
     {
@@ -1145,6 +1298,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The screen is not a target with an id: binding it writes the reserved word `0xFFFF_FFFF`, and that decodes back to `None`.",
+      "file": "crates/simbiguity-render/src/commands.rs",
+      "format": "cargo",
+      "key": "commands::tests::binding_the_screen_uses_the_reserved_word",
+      "line": 428,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Bloom is a bare flag with no payload: its header is opcode 12 with a payload length of zero, and it decodes back to itself.",
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
@@ -1158,7 +1320,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::clear_keeps_only_the_header",
-      "line": 351,
+      "line": 461,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1167,8 +1329,17 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::floats_are_stored_as_bits",
-      "line": 343,
+      "line": 453,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Only the three post-process programs are full-screen passes; the mesh programs are not.",
+      "file": "crates/simbiguity-render/src/commands.rs",
+      "format": "cargo",
+      "key": "commands::tests::fullscreen_programs_are_the_post_passes",
+      "line": 445,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
     {
@@ -1176,7 +1347,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::headers_pack_opcode_and_length",
-      "line": 318,
+      "line": 415,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1185,7 +1356,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_draw_instanced_matches_enum",
-      "line": 361,
+      "line": 471,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
       "runner": "cargo"
     },
@@ -1194,7 +1365,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_lights_matches_set_lights",
-      "line": 379,
+      "line": 489,
       "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
       "runner": "cargo"
     },
@@ -1339,7 +1510,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bad_headers_are_rejected",
-      "line": 327,
+      "line": 384,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1348,8 +1519,17 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bind_textures_carries_three_ids",
-      "line": 415,
+      "line": 472,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A render target's format word must name a known format (0 the scene, 1 a colour image); format 2 is refused, and so is a CreateTarget with only three of its four words.",
+      "file": "crates/simbiguity-render/src/decode.rs",
+      "format": "cargo",
+      "key": "decode::tests::create_target_checks_format_and_length",
+      "line": 507,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
     {
@@ -1357,7 +1537,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::depth_flags_treat_nonzero_as_true",
-      "line": 400,
+      "line": 457,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1373,8 +1553,17 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::every_command_round_trips",
-      "line": 312,
+      "line": 369,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A full-screen pass may only name a full-screen program. Asking for the PBR mesh shader as a full-screen pass would draw nonsense, so the decoder refuses it; the tone-map program (7) is accepted.",
+      "file": "crates/simbiguity-render/src/decode.rs",
+      "format": "cargo",
+      "key": "decode::tests::fullscreen_pass_refuses_mesh_programs",
+      "line": 531,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
     {
@@ -1382,7 +1571,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::header_is_magic_then_version",
-      "line": 319,
+      "line": 376,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1391,7 +1580,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::out_of_range_enum_values_are_rejected",
-      "line": 382,
+      "line": 439,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1403,11 +1592,29 @@
       "runner": "cargo"
     },
     {
+      "description": "Uniform slots 12 and 13 are the full-screen pass parameters and the PBR shader's \"write linear light\" switch; 14 does not exist.",
+      "file": "crates/simbiguity-render/src/decode.rs",
+      "format": "cargo",
+      "key": "decode::tests::pass_and_linear_out_are_uniforms_twelve_and_thirteen",
+      "line": 545,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Opcode 12 used to be a bare `Bloom` flag. Post-processing is now a sequence of real passes, so 12 is retired: an old buffer that still carries it is refused loudly instead of silently drawing no bloom.",
+      "file": "crates/simbiguity-render/src/decode.rs",
+      "format": "cargo",
+      "key": "decode::tests::retired_bloom_opcode_is_unknown",
+      "line": 496,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A payload that runs past the end of the buffer is truncated.",
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::truncated_payload_is_rejected",
-      "line": 372,
+      "line": 429,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1416,7 +1623,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::unknown_opcode_is_rejected",
-      "line": 344,
+      "line": 401,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1425,7 +1632,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::uv_scale_is_uniform_eleven",
-      "line": 430,
+      "line": 487,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -1434,7 +1641,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::wrong_payload_length_is_rejected",
-      "line": 353,
+      "line": 410,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1965,7 +2172,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::bloom_is_requested_only_when_something_glows",
-      "line": 411,
+      "line": 452,
       "registeredAt": "2026-12-05T21:12:07.618376+00:00",
       "runner": "cargo"
     },
@@ -1981,7 +2188,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_brackets_its_passes",
-      "line": 339,
+      "line": 370,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1990,7 +2197,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_buf_reuses_allocations",
-      "line": 454,
+      "line": 503,
       "registeredAt": "2026-11-26T20:57:55.560044318+00:00",
       "runner": "cargo"
     },
@@ -1999,7 +2206,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::glass_is_sorted_back_to_front",
-      "line": 308,
+      "line": 337,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2008,7 +2215,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::instances_draw_in_one_call",
-      "line": 378,
+      "line": 418,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2031,7 +2238,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::opaque_nodes_group_by_program",
-      "line": 294,
+      "line": 323,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2047,7 +2254,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::pbr_nodes_bind_their_textures",
-      "line": 574,
+      "line": 623,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -2056,7 +2263,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::programs_are_bound_only_on_change",
-      "line": 363,
+      "line": 403,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2065,7 +2272,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::unlit_glows_are_skipped",
-      "line": 322,
+      "line": 351,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2074,7 +2281,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::zero_viewport_is_clamped",
-      "line": 435,
+      "line": 484,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -4899,6 +5106,51 @@
       "runner": "cargo"
     },
     {
+      "description": "The tone-map pass is told which curve to use and how much light the bloom took, and the first down pass takes exactly that much from the scene: what the bloom adds back is what it took out.",
+      "file": "crates/simbiguity-render/src/pipeline.rs",
+      "format": "cargo",
+      "key": "pipeline::tests::bloom_weights_match_on_the_way_in_and_out",
+      "line": 339,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The finishing passes run in order: five downs, four ups, one tone map. Only the very last pass draws to the screen.",
+      "file": "crates/simbiguity-render/src/pipeline.rs",
+      "format": "cargo",
+      "key": "pipeline::tests::finish_runs_down_up_then_tonemap",
+      "line": 299,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The bloom levels halve the viewport five times, rounding down: a 1440p screen's smallest level is 80 × 45 pixels, and a tiny canvas never goes below one pixel.",
+      "file": "crates/simbiguity-render/src/pipeline.rs",
+      "format": "cargo",
+      "key": "pipeline::tests::levels_halve_the_viewport",
+      "line": 254,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "No pass ever reads the target it is drawing into (a GPU refuses that feedback loop): every texture a pass binds belongs to some other target.",
+      "file": "crates/simbiguity-render/src/pipeline.rs",
+      "format": "cargo",
+      "key": "pipeline::tests::no_pass_reads_its_own_target",
+      "line": 323,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`begin` declares all ten targets at their sizes (the scene target with depth and a glow image, five down levels, four up levels) and points drawing at the scene; a new viewport size gives new sizes, which is all a backend needs to resize them.",
+      "file": "crates/simbiguity-render/src/pipeline.rs",
+      "format": "cargo",
+      "key": "pipeline::tests::pipeline_resizes_targets_with_viewport",
+      "line": 267,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Ensures package budgets are documented and tight",
       "file": "xtask/src/pkg_budget_tests.rs",
       "format": "cargo",
@@ -5668,7 +5920,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_miss_is_none",
-      "line": 541,
+      "line": 547,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5677,7 +5929,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::default_light_is_unit_and_overhead",
-      "line": 578,
+      "line": 584,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5686,7 +5938,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::hidden_and_untagged_nodes_are_not_picked",
-      "line": 531,
+      "line": 537,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5695,7 +5947,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::ids_and_world_bounds",
-      "line": 551,
+      "line": 557,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5704,7 +5956,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::maps_become_bind_words",
-      "line": 664,
+      "line": 670,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -5713,7 +5965,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::materials_know_when_they_blend",
-      "line": 561,
+      "line": 567,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5722,7 +5974,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pick_returns_the_nearest_hit",
-      "line": 523,
+      "line": 529,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5752,7 +6004,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::textures_are_numbered_in_order",
-      "line": 647,
+      "line": 653,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -5761,7 +6013,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::with_maps_keeps_the_material",
-      "line": 678,
+      "line": 684,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -6443,14 +6695,6 @@
       "runner": "node"
     },
     {
-      "description": "",
-      "file": "site/js/gl-setup.test.js",
-      "format": "junit-xml",
-      "key": "test › allocates every target at the new size",
-      "registeredAt": "2026-12-06T13:50:29Z",
-      "runner": "node"
-    },
-    {
       "description": "Tests test › appends nodes and spreads an array of children",
       "file": "site/status/dom.test.js",
       "format": "junit-xml",
@@ -6493,21 +6737,21 @@
       "runner": "node"
     },
     {
+      "description": "Afterwards the screen is bound again, so creating a target mid-frame never redirects later draws by accident.",
+      "file": "site/js/gl-setup.test.js",
+      "format": "junit-xml",
+      "key": "test › binds the screen again afterwards",
+      "line": 85,
+      "registeredAt": "2026-12-06T16:33:14.463795938+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A textures command binds each uploaded texture to its slot's unit, and NO_TEXTURE binds that slot's own neutral 1×1 texture (white for colour and metal/rough, flat for normals).",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › binds uploaded and neutral textures by slot",
       "line": 373,
       "registeredAt": "2026-12-06T14:32:41.484620876+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "A frame that asks for bloom renders off-screen, blurs the emissive light in six passes and composites it back: seven full-screen draws, ending on the screen.",
-      "file": "site/js/webgl2-executor.test.js",
-      "format": "junit-xml",
-      "key": "test › blooms a frame that asks for it",
-      "line": 267,
-      "registeredAt": "2026-12-05T21:12:21.406285+00:00",
       "runner": "node"
     },
     {
@@ -6578,14 +6822,6 @@
       "key": "test › composes the model line and the details",
       "line": 138,
       "registeredAt": "2026-12-06T15:02:04.099898429+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "",
-      "file": "site/js/bloom-pass.test.js",
-      "format": "junit-xml",
-      "key": "test › composites to the screen",
-      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -6706,12 +6942,12 @@
       "runner": "node"
     },
     {
-      "description": "Opcode 12 is the Bloom flag Rust writes when something in the frame glows; it carries no payload, and a payload on it is rejected.",
+      "description": "The four new opcodes decode to target, bindTarget (0xFFFFFFFF is the screen, null), bindTexture and pass; an unknown target format is refused.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
-      "key": "test › decodes the bloom flag",
-      "line": 239,
-      "registeredAt": "2026-12-05T21:12:20.672744+00:00",
+      "key": "test › decodes the target and pass opcodes",
+      "line": 279,
+      "registeredAt": "2026-12-06T16:33:14.463858142+00:00",
       "runner": "node"
     },
     {
@@ -6812,14 +7048,6 @@
       "format": "junit-xml",
       "key": "test › does nothing elsewhere",
       "registeredAt": "2026-11-28T17:30:25Z",
-      "runner": "node"
-    },
-    {
-      "description": "",
-      "file": "site/js/bloom-pass.test.js",
-      "format": "junit-xml",
-      "key": "test › draws each blur pass then the composite",
-      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -7015,6 +7243,15 @@
       "runner": "node"
     },
     {
+      "description": "Each of the three selects is filled with one option per dial value, labelled for the reader, and returned keyed by dial.",
+      "file": "site/demos/camera/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › fills the aperture, shutter and ISO selects",
+      "line": 9,
+      "registeredAt": "2026-12-06T16:38:01.994051964+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A silent pluck fills the readouts from the engine but plays nothing.",
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
@@ -7123,11 +7360,56 @@
       "runner": "node"
     },
     {
+      "description": "Orbit and zoom forward to the bridge with the handle; an error status (here from free) is thrown by check instead of ignored.",
+      "file": "site/js/camera-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › forwards orbit and zoom and throws on error status",
+      "line": 99,
+      "registeredAt": "2026-12-06T16:33:14.463980146+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "An incomplete framebuffer is freed and reported, instead of leaving the frame to draw into nothing.",
+      "file": "site/js/gl-setup.test.js",
+      "format": "junit-xml",
+      "key": "test › frees and throws on an incomplete framebuffer",
+      "line": 94,
+      "registeredAt": "2026-12-06T16:33:14.463814987+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Freeing a scene target releases both of its images, its depth buffer and its framebuffer, so a resize never leaks GPU memory.",
+      "file": "site/js/gl-setup.test.js",
+      "format": "junit-xml",
+      "key": "test › frees every image, the depth buffer and the framebuffer",
+      "line": 61,
+      "registeredAt": "2026-12-06T16:38:01.994015048+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › game_state_solving_level_1_produces_a_share_code",
       "file": "site/demos/circuit-puzzles/game-state.test.js",
       "format": "junit-xml",
       "key": "test › game_state_solving_level_1_produces_a_share_code",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A colour target for a full-screen pass is one image and no depth.",
+      "file": "site/js/gl-setup.test.js",
+      "format": "junit-xml",
+      "key": "test › gives a colour target one image and no depth",
+      "line": 75,
+      "registeredAt": "2026-12-06T16:33:14.463828577+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A scene target holds two half-float images at the requested size, the light and the glow, both drawn into at once, plus a depth buffer.",
+      "file": "site/js/gl-setup.test.js",
+      "format": "junit-xml",
+      "key": "test › gives a scene target two images and a depth buffer",
+      "line": 61,
+      "registeredAt": "2026-12-06T16:33:14.463841287+00:00",
       "runner": "node"
     },
     {
@@ -7330,12 +7612,12 @@
       "runner": "node"
     },
     {
-      "description": "After a clear the executor resets the emissive (bloom) target to black, so the background colour never glows and washes out the scene.",
+      "description": "A frame's clear colour is background, not light. In a scene target the glow image feeds the bloom, so after a clear it is reset to black, otherwise the background glows and washes the scene out.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
-      "key": "test › keeps the background out of the bloom target",
-      "line": 194,
-      "registeredAt": "2026-12-05T19:34:26.804697+00:00",
+      "key": "test › keeps the background out of the glow image",
+      "line": 262,
+      "registeredAt": "2026-12-06T16:33:14.463872283+00:00",
       "runner": "node"
     },
     {
@@ -7450,19 +7732,20 @@
       "runner": "node"
     },
     {
+      "description": "Uniform names are in the slot order Rust writes; the last two are a full-screen pass's parameters and the PBR write-linear-light switch.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › lists the fourteen slots in Rust order",
+      "line": 83,
+      "registeredAt": "2026-12-06T16:33:14.463885523+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › lists the three outcomes in filter order",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › lists the three outcomes in filter order",
       "registeredAt": "2026-11-28T17:30:25Z",
-      "runner": "node"
-    },
-    {
-      "description": "",
-      "file": "site/js/webgl2-executor.test.js",
-      "format": "junit-xml",
-      "key": "test › lists the twelve slots in Rust order",
-      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -8022,12 +8305,48 @@
       "runner": "node"
     },
     {
+      "description": "Without float render targets there is no honest way to keep light brighter than white, so an HDR frame is refused with a named error the page can explain.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses HDR frames without float targets",
+      "line": 323,
+      "registeredAt": "2026-12-06T16:33:14.463898763+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A pass must be drawn with its own program bound, and only full-screen programs are passes; anything else is a malformed frame.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses a pass with the wrong program",
+      "line": 333,
+      "registeredAt": "2026-12-06T16:33:14.463912084+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Binding an id that was never uploaded is a bug in the caller, reported by name rather than drawn with whatever texture happened to be bound.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › refuses a texture that was never uploaded",
       "line": 397,
       "registeredAt": "2026-12-06T14:32:41.484646765+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Reading a target that no CreateTarget made is refused by name.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses an unknown target",
+      "line": 341,
+      "registeredAt": "2026-12-06T16:33:14.463925684+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Opcode 12 was the old Bloom flag. Bloom is now a chain of real passes, so the executor refuses 12 like any unknown opcode, matching Rust.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses the retired bloom opcode",
+      "line": 273,
+      "registeredAt": "2026-12-06T16:33:14.463938904+00:00",
       "runner": "node"
     },
     {
@@ -8279,6 +8598,15 @@
       "runner": "node"
     },
     {
+      "description": "The HDR frame renders off-screen, draws one full-screen triangle per pass (here the bloom pass and the tone map) and ends on the screen.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › replays the pass chain and ends on the screen",
+      "line": 298,
+      "registeredAt": "2026-12-06T16:33:14.463951974+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/demos/materials/readouts.test.js",
       "format": "junit-xml",
@@ -8499,6 +8827,15 @@
       "format": "junit-xml",
       "key": "test › returns zeros for an empty report",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Targets are declared every frame; one of the same size is reused, and a resized viewport reallocates them.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › reuses targets until the size changes",
+      "line": 310,
+      "registeredAt": "2026-12-06T16:33:14.463965374+00:00",
       "runner": "node"
     },
     {
@@ -8914,6 +9251,15 @@
       "runner": "node"
     },
     {
+      "description": "A colour target has no depth buffer; nothing is deleted in its place.",
+      "file": "site/js/gl-setup.test.js",
+      "format": "junit-xml",
+      "key": "test › skips the depth buffer a colour target lacks",
+      "line": 69,
+      "registeredAt": "2026-12-06T16:38:01.994035489+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Smoke test all demos resolve their imports",
       "file": "site/smoke.test.js",
       "format": "junit-xml",
@@ -8929,14 +9275,6 @@
       "key": "test › splits warnings from plain lines",
       "line": 41,
       "registeredAt": "2026-12-06T15:49:52.138026524+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "",
-      "file": "site/js/bloom-pass.test.js",
-      "format": "junit-xml",
-      "key": "test › starts from the emissive buffer and alternates direction",
-      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -9591,7 +9929,7 @@
       "file": "crates/simbiguity-render-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::encode_writes_a_decodable_frame",
-      "line": 103,
+      "line": 105,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -9690,7 +10028,7 @@
       "file": "crates/simbiguity-render-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::layout_bridge_exports",
-      "line": 149,
+      "line": 159,
       "registeredAt": "2026-11-27T17:20:09.756943591+00:00",
       "runner": "cargo"
     },
@@ -9699,7 +10037,7 @@
       "file": "crates/simbiguity-render-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::layout_bridge_rejects_malformed_buffer",
-      "line": 172,
+      "line": 182,
       "registeredAt": "2026-11-27T17:20:09.756943591+00:00",
       "runner": "cargo"
     },
@@ -9735,7 +10073,7 @@
       "file": "crates/simbiguity-render-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::mesh_exports_cover_every_mesh",
-      "line": 127,
+      "line": 137,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -9825,7 +10163,7 @@
       "file": "crates/simbiguity-render-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::pick_hits_the_switch_and_misses_the_sky",
-      "line": 115,
+      "line": 125,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -9852,7 +10190,7 @@
       "file": "crates/simbiguity-render-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::puzzle_bridge_tests",
-      "line": 230,
+      "line": 240,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -9888,7 +10226,7 @@
       "file": "crates/simbiguity-render-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::sandbox_bridge_tests",
-      "line": 294,
+      "line": 304,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -10205,6 +10543,87 @@
       "key": "timeline::tests::zero_length_clips_jump",
       "line": 154,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Why AgX and not the ACES fit: saturated orange, blue, pink and green lights are brightened from dim to well past white point, and the hue each comes out with is compared with its true hue. The ACES fit, bending R, G and B separately, drifts by up to ~16°; the AgX-style curve drifts by roughly half as much for every colour.",
+      "file": "crates/simbiguity-render/src/tonemap.rs",
+      "format": "cargo",
+      "key": "tonemap::tests::agx_drifts_less_in_hue_than_aces_fit",
+      "line": 274,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A grey stays grey: the inset matrix's rows sum to one, so equal R, G and B stay equal through it, and the outset matrix undoes the inset (their product is the identity to six decimal places).",
+      "file": "crates/simbiguity-render/src/tonemap.rs",
+      "format": "cargo",
+      "key": "tonemap::tests::agx_matrices_keep_grey_and_invert",
+      "line": 253,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The pivot is where the curve reaches one half, chosen so middle grey stays put: k = 0.18 · (1/0.18 − 1)^(1/1.5) = 0.18 · 4.556^0.667 ≈ 0.18 · 2.748 ≈ 0.4946. At k the curve is exactly ½, and 0.18 in gives 0.18 out.",
+      "file": "crates/simbiguity-render/src/tonemap.rs",
+      "format": "cargo",
+      "key": "tonemap::tests::curve_pivot_keeps_middle_grey",
+      "line": 311,
+      "registeredAt": "2026-12-06T16:38:02.476070985+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every dial moves exposure by whole stops: doubling the shutter time or the ISO lets in twice the light (one EV lower), and closing the aperture by a factor of √2 halves it (one EV higher).",
+      "file": "crates/simbiguity-render/src/tonemap.rs",
+      "format": "cargo",
+      "key": "tonemap::tests::each_dial_is_worth_one_stop",
+      "line": 197,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The photographer's \"sunny 16\" rule as a worked example: f/16 at 1/100 s and ISO 100 is EV₁₀₀ = log₂(16² · 100) = log₂(25 600) ≈ 14.644.",
+      "file": "crates/simbiguity-render/src/tonemap.rs",
+      "format": "cargo",
+      "key": "tonemap::tests::ev100_sunny_sixteen",
+      "line": 188,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The curve is pinned at middle grey (18 % in, 18 % out, so a correctly exposed scene keeps its mid-tones), compresses everything brighter, and is still below 1 at 100× middle grey.",
+      "file": "crates/simbiguity-render/src/tonemap.rs",
+      "format": "cargo",
+      "key": "tonemap::tests::filmic_curve_keeps_middle_grey",
+      "line": 241,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The sRGB encoding's textbook values: 0 → 0, 1 → 1, and half the light encodes to about 0.735 (code 188 of 255), because eyes see half the light as much brighter than half-way.",
+      "file": "crates/simbiguity-render/src/tonemap.rs",
+      "format": "cargo",
+      "key": "tonemap::tests::srgb_encode_worked_example",
+      "line": 299,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "No light in, no light out: black stays exactly black, through the tone curve and the sRGB encoding both.",
+      "file": "crates/simbiguity-render/src/tonemap.rs",
+      "format": "cargo",
+      "key": "tonemap::tests::tonemap_black_stays_black",
+      "line": 229,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The tone curve never makes a brighter input darker: sampled from 0 to 10 000 (from black to far past a sunlit window), each grey comes out strictly brighter than the one before, on every channel. A curve that clipped to a flat 1 would fail here.",
+      "file": "crates/simbiguity-render/src/tonemap.rs",
+      "format": "cargo",
+      "key": "tonemap::tests::tonemap_is_monotonic",
+      "line": 210,
+      "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
     {

@@ -8,6 +8,7 @@
 //   for (const m of view.meshes()) executor.uploadMesh(m.id, m.vertices, m.indices);
 //   executor.execute(view.frame(width, height));
 
+import { cameraClass } from "./camera-bridge.js";
 import { galleryClass } from "./gallery-bridge.js";
 import { modelClass } from "./model-bridge.js";
 import { SimbiguityError } from "./simbiguity.js";
@@ -194,5 +195,12 @@ export async function loadCircuit3D(url) {
     }
   }
 
-  return { Circuit3D, Materials, Model: modelClass(w, check), Gallery: galleryClass(w, check), exports: w };
+  return {
+    Circuit3D,
+    Materials,
+    Model: modelClass(w, check),
+    Camera: cameraClass(w, check),
+    Gallery: galleryClass(w, check),
+    exports: w,
+  };
 }

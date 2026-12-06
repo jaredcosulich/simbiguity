@@ -4,7 +4,11 @@
 //! 1. opaque nodes, grouped by program (depth test + write, no blending);
 //! 2. translucent nodes, back to front (alpha blending, no depth write);
 //! 3. glow halos (additive, no depth write);
-//! 4. instanced particles (additive, no depth write).
+//! 4. instanced particles (additive, no depth write);
+//! 5. when the frame needs it, the HDR pipeline's bloom and tone-map passes
+//!    ([`crate::pipeline`]): always under the physical camera
+//!    ([`crate::pipeline::Tone::Filmic`]), otherwise only when something
+//!    glows.
 
 use alloc::vec::Vec;
 
@@ -13,6 +17,7 @@ use simbiguity_math::{Mat4, Vec3};
 use crate::brdf::exposure;
 use crate::camera::OrbitCamera;
 use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform};
+use crate::pipeline::{HdrPipeline, Tone};
 use crate::scene::{LightSource, Node, Scene, Shading, MAX_LIGHTS};
 
 /// Writes one frame of `scene` seen through `camera` at `width × height`
@@ -72,7 +77,17 @@ pub fn encode_frame(
         scene,
         eye,
     };
-    enc.out.push(&Command::Viewport(w, h));
+    draw_order(scene, eye, buf);
+    let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
+    let glows = !buf.glows.is_empty() || has_particles;
+    // A physical camera always needs the HDR pipeline; the display look
+    // only when something glows, so a frame without glows draws straight
+    // to the screen and pays nothing.
+    let hdr = (scene.post.tone == Tone::Filmic || glows).then(|| HdrPipeline::new(w, h));
+    match &hdr {
+        Some(p) => p.begin(enc.out),
+        None => enc.out.push(&Command::Viewport(w, h)),
+    }
     enc.out.push(&Command::Clear(scene.clear));
     enc.out.push(&Command::SetDepth {
         test: true,
@@ -80,7 +95,6 @@ pub fn encode_frame(
     });
     enc.out.push(&Command::SetBlend(Blend::Off));
 
-    draw_order(scene, eye, buf);
     for &i in &buf.opaque {
         enc.draw(&scene.nodes[i]);
     }
@@ -96,10 +110,7 @@ pub fn encode_frame(
         }
     }
 
-    let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
-    if !buf.glows.is_empty() || has_particles {
-        // Only glowing things bloom, so only a frame that has some pays for it.
-        enc.out.push(&Command::Bloom);
+    if glows {
         enc.out.push(&Command::SetDepth {
             test: true,
             write: false,
@@ -130,11 +141,14 @@ pub fn encode_frame(
         );
         enc.out.push_draw_instanced(count, &buf.offsets);
     }
-    enc.out.push(&Command::SetDepth {
-        test: true,
-        write: true,
-    });
     enc.out.push(&Command::SetBlend(Blend::Off));
+    match &hdr {
+        Some(p) => p.finish(&scene.post, enc.out),
+        None => enc.out.push(&Command::SetDepth {
+            test: true,
+            write: true,
+        }),
+    }
 }
 
 /// Sorts the visible nodes of `scene` into the three node passes of a frame
@@ -201,6 +215,14 @@ impl Encoder<'_> {
                 Uniform::Exposure,
                 exposure(s.ev100) as f32,
             ));
+            // Set every frame: a program keeps its uniforms between frames,
+            // and the next scene drawn with it may want the other output.
+            let linear = if s.post.tone == Tone::Filmic {
+                1.0
+            } else {
+                0.0
+            };
+            o.push(&Command::SetUniformF32(Uniform::LinearOut, linear));
             o.push(&Command::SetUniformF32(
                 Uniform::Ambient,
                 s.ambient_lux as f32,
@@ -221,7 +243,14 @@ impl Encoder<'_> {
             Uniform::Color,
             [m.color[0], m.color[1], m.color[2], m.alpha],
         ));
-        o.push(&Command::SetUniformF32(Uniform::Emissive, m.emissive));
+        // Under the physical camera a PBR surface's glow is a luminance in
+        // cd/m², exposed by the same camera as the light it reflects.
+        let emissive = if m.shading == Shading::Pbr && self.scene.post.tone == Tone::Filmic {
+            m.emissive * exposure(self.scene.ev100) as f32
+        } else {
+            m.emissive
+        };
+        o.push(&Command::SetUniformF32(Uniform::Emissive, emissive));
         if m.shading == Shading::Pbr {
             o.push(&Command::SetUniformVec4(
                 Uniform::Surface,
@@ -334,21 +363,32 @@ mod tests {
         CommandBuffer::decode(out.words()).unwrap()
     }
 
-    /// A frame starts with viewport, clear and opaque state, ends restoring it, and draws every visible lit node.
+    /// A frame's scene pass starts with the viewport and a clear (after
+    /// any render targets it declares), the frame ends with blending off
+    /// and depth writes back on, and every visible lit node is drawn.
     #[test]
     fn frame_brackets_its_passes() {
         let cs = encode(&scene());
-        assert_eq!(cs[0], Command::Viewport(640, 400));
-        assert!(matches!(cs[1], Command::Clear(_)));
-        let n = cs.len();
-        assert_eq!(cs[n - 1], Command::SetBlend(Blend::Off));
-        assert_eq!(
-            cs[n - 2],
-            Command::SetDepth {
-                test: true,
-                write: true
-            }
-        );
+        let vp = cs
+            .iter()
+            .position(|c| *c == Command::Viewport(640, 400))
+            .unwrap();
+        assert!(cs[..vp]
+            .iter()
+            .all(|c| matches!(c, Command::CreateTarget { .. } | Command::BindTarget(_))));
+        assert!(matches!(cs[vp + 1], Command::Clear(_)));
+        let blend_off = cs
+            .iter()
+            .rposition(|c| *c == Command::SetBlend(Blend::Off))
+            .unwrap();
+        let depth_on = Command::SetDepth {
+            test: true,
+            write: true,
+        };
+        assert_eq!(cs.last(), Some(&depth_on));
+        assert!(!cs[blend_off..]
+            .iter()
+            .any(|c| matches!(c, Command::SetBlend(b) if *b != Blend::Off)));
         let draws = cs
             .iter()
             .filter(|c| matches!(c, Command::DrawIndexed { .. }))
@@ -403,19 +443,28 @@ mod tests {
     }
 
     /// Bloom spreads the light of glowing things into their surroundings, and
-    /// it costs several full-screen passes per frame. A frame with nothing
-    /// glowing would blur an all-black emissive buffer — paying for an effect
-    /// that cannot change a pixel — so the frame only asks for bloom when a lit
-    /// halo or a particle is actually drawn, and then asks exactly once.
+    /// it costs several full-screen passes per frame. In the display look, a
+    /// frame with nothing glowing would pay for an effect that barely changes
+    /// a pixel, so it only runs the HDR pipeline (ending in one tone-map pass)
+    /// when a lit halo or a particle is actually drawn, and then exactly once.
+    /// The physical camera always runs it: its tone curve is not optional.
     #[test]
     fn bloom_is_requested_only_when_something_glows() {
-        let blooms = |s: &Scene| encode(s).iter().filter(|c| **c == Command::Bloom).count();
+        let blooms = |s: &Scene| {
+            encode(s)
+                .iter()
+                .filter(|c| **c == Command::FullscreenPass(Program::Tonemap))
+                .count()
+        };
 
         let mut plain = Scene::new();
         let m = plain.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
         plain.add_node(m, Mat4::IDENTITY, Material::lit([1.0; 3]));
         plain.add_node(m, Mat4::IDENTITY, Material::glow([1.0; 3], 0.0));
         assert_eq!(blooms(&plain), 0, "an unlit halo gives off no light");
+        let mut camera = plain.clone();
+        camera.post = crate::pipeline::Post::filmic();
+        assert_eq!(blooms(&camera), 1, "a physical camera always tone-maps");
 
         assert_eq!(blooms(&scene()), 1, "one lit halo asks for bloom once");
 

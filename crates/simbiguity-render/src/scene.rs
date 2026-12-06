@@ -6,6 +6,7 @@ use simbiguity_math::{Mat4, Vec3};
 
 use crate::mesh::Mesh;
 use crate::pick::{Aabb, Hit, Ray};
+use crate::pipeline::Post;
 
 /// A mesh registered with a [`Scene`]. Backends upload meshes once, by id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -409,6 +410,10 @@ pub struct Scene {
     pub ev100: f64,
     /// Background colour, RGBA.
     pub clear: [f32; 4],
+    /// How the frame's light becomes pixels: the tone curve and the bloom
+    /// ([`crate::pipeline`]). The default draws straight to the screen
+    /// unless something glows; [`Post::filmic`] is the physical camera.
+    pub post: Post,
 }
 
 impl Default for Scene {
@@ -423,6 +428,7 @@ impl Default for Scene {
             ambient_lux: 0.0,
             ev100: 4.0,
             clear: [0.09, 0.1, 0.12, 1.0],
+            post: Post::default(),
         }
     }
 }

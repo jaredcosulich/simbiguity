@@ -2,7 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, MAGIC, NO_TEXTURE, TEXTURE_SLOTS, UNIFORMS, VERSION, decodeCommands, WebGL2Executor,
+  CommandBufferError, HdrUnsupportedError, MAGIC, NO_TEXTURE, TEXTURE_SLOTS, UNIFORMS, VERSION, decodeCommands,
+  WebGL2Executor,
 } from "./webgl2-executor.js";
 
 const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
@@ -76,14 +77,18 @@ describe("decodeCommands", () => {
 });
 
 describe("UNIFORMS", () => {
-  // Uniform names are in the slot order Rust writes (crates/simbiguity-render/src/commands.rs).
-  it("lists the twelve slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 12);
+  // Uniform names are in the slot order Rust writes
+  // (crates/simbiguity-render/src/commands.rs); the last two are a
+  // full-screen pass's parameters and the PBR "write linear light" switch.
+  it("lists the fourteen slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 14);
     assert.equal(UNIFORMS[0], "u_viewProj");
     assert.equal(UNIFORMS[7], "u_scale");
     assert.equal(UNIFORMS[8], "u_surface");
     assert.equal(UNIFORMS[10], "u_ambient");
     assert.equal(UNIFORMS[11], "u_uvScale");
+    assert.equal(UNIFORMS[12], "u_pass");
+    assert.equal(UNIFORMS[13], "u_linearOut");
   });
 });
 
@@ -177,78 +182,25 @@ describe("WebGL2Executor", () => {
     }
   });
 
-  // WebGL only clears the depth buffer while depth writes are on. The bloom
-  // post-pass turns them off at the end of every frame, so a clear on the
-  // NEXT frame must turn them back on first — otherwise the old frame's depth
-  // survives and every new fragment fails the depth test (a blank canvas).
-  it("clears depth on every frame, even after the post-pass", async () => {
-    const originalFetch = global.fetch;
-    global.fetch = async () => new Response("fake shader text");
-    try {
-      let mask = true;
-      const clearsWithMaskOff = [];
-      const noop = () => {};
-      const gl = new Proxy({
-        COLOR_BUFFER_BIT: 1, DEPTH_BUFFER_BIT: 2,
-        depthMask: (on) => { mask = on; },
-        clear: (bits) => { if (bits & 2 && !mask) clearsWithMaskOff.push(bits); },
-        getShaderParameter: () => true, getProgramParameter: () => true,
-        getUniformLocation: () => ({}), createShader: () => ({}), createProgram: () => ({}),
-      }, { get: (t, k) => (k in t ? t[k] : noop) });
-
-      const exec = await WebGL2Executor.create(gl);
-      const frame = words(
-        [head(2, 2), 640, 400],
-        [head(1, 4), f(0), f(0), f(0), f(1)],
-        [head(11, 2), 1, 1],
-        [head(12, 0)],
-      );
-      exec.execute(frame);
-      exec.execute(frame);
-      assert.deepEqual(clearsWithMaskOff, [], "a depth clear ran while depth writes were off");
-    } finally {
-      global.fetch = originalFetch;
-    }
-  });
-
-  // Bloom adds the blurred emissive target on top of the scene. A frame's
-  // clear colour is background, not light, so after a clear the emissive
-  // target (draw buffer 1) must be reset to black — otherwise the background
-  // glows and the whole scene is washed out roughly twice as bright.
-  it("keeps the background out of the bloom target", async () => {
-    const originalFetch = global.fetch;
-    global.fetch = async () => new Response("fake shader text");
-    try {
-      const calls = [];
-      const noop = () => {};
-      const gl = new Proxy({
-        COLOR: 6144,
-        clear: () => calls.push("clear"),
-        clearBufferfv: (buffer, index, value) => calls.push(`clearBufferfv ${buffer} ${index} ${Array.from(value)}`),
-        getShaderParameter: () => true, getProgramParameter: () => true,
-        getUniformLocation: () => ({}), createShader: () => ({}), createProgram: () => ({}),
-      }, { get: (t, k) => (k in t ? t[k] : noop) });
-
-      const exec = await WebGL2Executor.create(gl);
-      exec.execute(words([head(2, 2), 640, 400], [head(1, 4), f(0.1), f(0.1), f(0.12), f(1)], [head(12, 0)]));
-      const lastClear = calls.lastIndexOf("clear");
-      assert.ok(lastClear >= 0, "the frame's clear ran");
-      assert.equal(calls[lastClear + 1], "clearBufferfv 6144 1 0,0,0,0");
-    } finally {
-      global.fetch = originalFetch;
-    }
-  });
-
-  /** A fake GL that records framebuffer binds, full-screen draws and uniform lookups. */
+  /** A fake GL that records framebuffer binds, full-screen draws, clears and uniform lookups. */
   const recordingGl = () => {
-    const log = { binds: [], fullscreen: 0, lookups: 0, clearBuffers: 0 };
+    const log = { binds: [], fullscreen: 0, lookups: 0, clearBuffers: [], framebuffers: 0, calls: [] };
     const noop = () => {};
-    let fbo = 0;
+    let mask = true;
+    log.clearsWithMaskOff = 0;
     const gl = new Proxy({
-      createFramebuffer: () => ({ fbo: ++fbo }),
+      COLOR: 6144, COLOR_BUFFER_BIT: 1, DEPTH_BUFFER_BIT: 2, COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 36053,
+      checkFramebufferStatus: () => 36053,
+      createTexture: () => ({}),
+      createFramebuffer: () => ({ fbo: ++log.framebuffers }),
       bindFramebuffer: (_target, fb) => log.binds.push(fb),
       drawArrays: () => { log.fullscreen += 1; },
-      clearBufferfv: () => { log.clearBuffers += 1; },
+      depthMask: (on) => { mask = on; },
+      clear: (bits) => { log.calls.push("clear"); if (bits & 2 && !mask) log.clearsWithMaskOff += 1; },
+      clearBufferfv: (buffer, index, value) => {
+        log.calls.push(`clearBufferfv ${buffer} ${index} ${Array.from(value)}`);
+        log.clearBuffers.push(index);
+      },
       getUniformLocation: () => { log.lookups += 1; return {}; },
       getShaderParameter: () => true, getProgramParameter: () => true,
       createShader: () => ({}), createProgram: () => ({}),
@@ -256,72 +208,167 @@ describe("WebGL2Executor", () => {
     return { gl, log };
   };
 
+  /** Runs `body` with shader fetches answered by placeholder text. */
+  const withFakeShaders = async (body) => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      await body();
+    } finally {
+      global.fetch = originalFetch;
+    }
+  };
+
   const plainFrame = () => words([head(2, 2), 640, 400], [head(1, 4), f(0), f(0), f(0), f(1)]);
 
-  // Opcode 12 is the Bloom flag Rust writes when something in the frame glows.
-  it("decodes the bloom flag", () => {
-    assert.deepEqual(decodeCommands(words([head(12, 0)])), [{ op: "bloom" }]);
-    assert.throws(() => decodeCommands(words([head(12, 1), 0])), /bad length 1 for opcode 12/);
+  /**
+   * The shape of a small HDR frame as pipeline.rs writes it: a scene target
+   * and a half-size colour target, the scene drawn into the first, one bloom
+   * pass into the second, then the tone-map pass to the screen.
+   */
+  const hdrFrame = (width = 640, height = 400) => words(
+    [head(15, 4), 0, width, height, 0],
+    [head(15, 4), 1, width / 2, height / 2, 1],
+    [head(16, 1), 0],
+    [head(2, 2), width, height],
+    [head(1, 4), f(0.1), f(0.1), f(0.12), f(1)],
+    [head(16, 1), 1],
+    [head(17, 3), 0, 0, 0],
+    [head(3, 1), 5],
+    [head(18, 1), 5],
+    [head(16, 1), 0xffffffff],
+    [head(17, 3), 1, 1, 0],
+    [head(3, 1), 7],
+    [head(11, 2), 0, 0],
+    [head(18, 1), 7],
+  );
+
+  // WebGL only clears the depth buffer while depth writes are on. The
+  // tone-map pass turns them off at the end of an HDR frame, so a clear on
+  // the NEXT frame must turn them back on first — otherwise the old frame's
+  // depth survives and every new fragment fails the depth test (a blank
+  // canvas).
+  it("clears depth on every frame, even after the post-pass", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(hdrFrame());
+    exec.execute(hdrFrame());
+    assert.equal(log.clearsWithMaskOff, 0, "a depth clear ran while depth writes were off");
+  }));
+
+  // A frame's clear colour is background, not light. In a scene target the
+  // glow image (draw buffer 1) feeds the bloom, so after a clear it is reset
+  // to black — otherwise the background glows and washes the scene out.
+  it("keeps the background out of the glow image", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(hdrFrame());
+    const clear = log.calls.indexOf("clear");
+    assert.ok(clear >= 0, "the frame's clear ran");
+    assert.equal(log.calls[clear + 1], "clearBufferfv 6144 1 0,0,0,0");
+  }));
+
+  // Opcode 12 was the old Bloom flag. Bloom is now a chain of real passes,
+  // so the executor refuses 12 like any unknown opcode, matching Rust.
+  it("refuses the retired bloom opcode", () => {
+    assert.throws(() => decodeCommands(words([head(12, 0)])), /unknown opcode 12 at word 2/);
   });
 
-  // A frame where nothing glows has nothing to bloom, so it is drawn straight
-  // to the screen: no off-screen framebuffer, no blur, no composite. That is
-  // what keeps a scene like the physics pendulum as fast as it was before
-  // bloom existed, and the picture is identical.
-  it("draws straight to the screen when nothing glows", async () => {
-    const originalFetch = global.fetch;
-    global.fetch = async () => new Response("fake shader text");
-    try {
-      const { gl, log } = recordingGl();
-      const exec = await WebGL2Executor.create(gl);
-      log.binds.length = 0;
-      exec.execute(plainFrame());
-      assert.ok(log.binds.every((fb) => fb === null), "bound an off-screen framebuffer");
-      assert.equal(log.fullscreen, 0, "ran a full-screen post-pass");
-      assert.equal(log.clearBuffers, 0, "the screen has no bloom target to reset");
-    } finally {
-      global.fetch = originalFetch;
-    }
+  // The four new opcodes decode to target, bindTarget (0xFFFFFFFF is the
+  // screen, null), bindTexture and pass.
+  it("decodes the target and pass opcodes", () => {
+    assert.deepEqual(decodeCommands(words(
+      [head(15, 4), 2, 320, 200, 1],
+      [head(16, 1), 0xffffffff],
+      [head(16, 1), 2],
+      [head(17, 3), 1, 2, 0],
+      [head(18, 1), 7],
+    )), [
+      { op: "target", id: 2, width: 320, height: 200, format: 1 },
+      { op: "bindTarget", id: null },
+      { op: "bindTarget", id: 2 },
+      { op: "bindTexture", unit: 1, target: 2, attachment: 0 },
+      { op: "pass", id: 7 },
+    ]);
+    assert.throws(() => decodeCommands(words([head(15, 4), 0, 1, 1, 2])), /unknown target format 2/);
   });
 
-  // A frame that asks for bloom renders off-screen, blurs the emissive light
-  // in six passes and composites it back: seven full-screen draws, ending on
-  // the screen.
-  it("blooms a frame that asks for it", async () => {
-    const originalFetch = global.fetch;
-    global.fetch = async () => new Response("fake shader text");
-    try {
-      const { gl, log } = recordingGl();
-      const exec = await WebGL2Executor.create(gl);
-      log.binds.length = 0;
-      exec.execute(words([head(2, 2), 640, 400], [head(1, 4), f(0), f(0), f(0), f(1)], [head(12, 0)]));
-      assert.ok(log.binds.some((fb) => fb !== null), "never rendered off-screen");
-      assert.equal(log.fullscreen, 7);
-      assert.equal(log.binds.at(-1), null, "the composite must land on the screen");
-    } finally {
-      global.fetch = originalFetch;
-    }
-  });
+  // The HDR frame renders off-screen, draws one full-screen triangle per
+  // pass (here the bloom pass and the tone map) and ends on the screen.
+  it("replays the pass chain and ends on the screen", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    log.binds.length = 0;
+    exec.execute(hdrFrame());
+    assert.ok(log.binds.some((fb) => fb !== null), "never rendered off-screen");
+    assert.equal(log.fullscreen, 2);
+    assert.equal(log.binds.at(-1), null, "the tone map must land on the screen");
+  }));
 
-  // Asking GL for a uniform's location is a round trip to the driver. The
-  // post-pass uniforms never move, so they are looked up once when the
-  // executor is built, not again on every frame.
-  it("looks up post-pass uniforms once, not every frame", async () => {
-    const originalFetch = global.fetch;
-    global.fetch = async () => new Response("fake shader text");
-    try {
-      const { gl, log } = recordingGl();
-      const exec = await WebGL2Executor.create(gl);
-      const bloomFrame = words([head(2, 2), 640, 400], [head(12, 0)]);
-      exec.execute(bloomFrame);
-      const afterFirst = log.lookups;
-      exec.execute(bloomFrame);
-      exec.execute(bloomFrame);
-      assert.equal(log.lookups, afterFirst);
-    } finally {
-      global.fetch = originalFetch;
-    }
-  });
+  // Targets are declared every frame; one of the same size is reused, and
+  // a resized viewport reallocates them.
+  it("reuses targets until the size changes", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(hdrFrame());
+    exec.execute(hdrFrame());
+    assert.equal(log.framebuffers, 2);
+    exec.execute(hdrFrame(800, 600));
+    assert.equal(log.framebuffers, 4);
+  }));
+
+  // Without float render targets there is no honest way to keep light
+  // brighter than white, so an HDR frame is refused with a named error
+  // the page can explain.
+  it("refuses HDR frames without float targets", () => withFakeShaders(async () => {
+    const { gl } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: false });
+    assert.equal(exec.supportsHdr, false);
+    assert.throws(() => exec.execute(hdrFrame()), HdrUnsupportedError);
+    exec.execute(plainFrame());
+  }));
+
+  // A pass must be drawn with its own program bound, and only full-screen
+  // programs are passes; anything else is a malformed frame.
+  it("refuses a pass with the wrong program", () => withFakeShaders(async () => {
+    const { gl } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.throws(() => exec.execute(words([head(3, 1), 5], [head(18, 1), 7])), /pass 7 drawn while program 5 is bound/);
+    assert.throws(() => exec.execute(words([head(3, 1), 4], [head(18, 1), 4])), /program 4 is not a full-screen pass/);
+  }));
+
+  // Reading a target that no CreateTarget made is refused by name.
+  it("refuses an unknown target", () => withFakeShaders(async () => {
+    const { gl } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.throws(() => exec.execute(words([head(16, 1), 9])), /render target 9 was never created/);
+  }));
+
+  // A frame with no targets (nothing glows, display look) is drawn straight
+  // to the screen: no off-screen framebuffer, no passes. That is what keeps
+  // a scene like the physics pendulum as fast as it was before HDR existed.
+  it("draws straight to the screen when nothing glows", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl);
+    log.binds.length = 0;
+    exec.execute(plainFrame());
+    assert.ok(log.binds.every((fb) => fb === null), "bound an off-screen framebuffer");
+    assert.equal(log.fullscreen, 0, "ran a full-screen post-pass");
+    assert.deepEqual(log.clearBuffers, [], "the screen has no glow image to reset");
+  }));
+
+  // Asking GL for a uniform's location is a round trip to the driver. Every
+  // program's uniforms are looked up once when the executor is built, not
+  // again on every frame.
+  it("looks up post-pass uniforms once, not every frame", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(hdrFrame());
+    const afterFirst = log.lookups;
+    exec.execute(hdrFrame());
+    exec.execute(hdrFrame());
+    assert.equal(log.lookups, afterFirst);
+  }));
 });
 
 describe("WebGL2Executor textures", () => {

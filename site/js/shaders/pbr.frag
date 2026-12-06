@@ -22,6 +22,7 @@ uniform vec4 u_eye;
 uniform float u_emissive;
 uniform float u_exposure;   // nits -> pixel value
 uniform float u_ambient;    // even all-around light, lux
+uniform float u_linearOut;  // 1: write linear light for the tone-map pass; 0: encode for the screen
 // Per light, four vec4s (see Command::SetLights in commands.rs):
 //   [0] position.xyz (sun: direction toward it), kind 0 sun / 1 point / 2 spot
 //   [1] colour.rgb, intensity (sun: lux, else candela)
@@ -153,6 +154,7 @@ void main() {
   }
 
   vec3 glow = color * u_emissive;
-  o_color = vec4(srgb(nits * u_exposure + glow), u_color.a);
+  vec3 light = nits * u_exposure + glow;
+  o_color = vec4(u_linearOut > 0.5 ? light : srgb(light), u_color.a);
   o_emissive = vec4(glow, 1.0);
 }

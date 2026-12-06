@@ -10,18 +10,27 @@ export const VERSION = 1;
 /** Uniform names, indexed by the slot numbers Rust writes. */
 export const UNIFORMS = Object.freeze([
   "u_viewProj", "u_model", "u_color", "u_lightDir", "u_lightColor", "u_eye", "u_emissive", "u_scale",
-  "u_surface", "u_exposure", "u_ambient", "u_uvScale",
+  "u_surface", "u_exposure", "u_ambient", "u_uvScale", "u_pass", "u_linearOut",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
 export const NO_TEXTURE = 0xffffffff;
+
+/** The BindTarget word meaning "the screen" (u32::MAX). */
+export const SCREEN = 0xffffffff;
+
+/** CreateTarget formats: a scene target (light + glow + depth) or one colour image. */
+export const TARGET_SCENE = 0;
+export const TARGET_COLOR = 1;
 
 /** Floats per light in a SetLights command, and the most one frame may carry. */
 export const LIGHT_STRIDE = 16;
 export const MAX_LIGHTS = 8;
 
 /** Payload sizes in words for fixed-size opcodes (9 and 13 are variable). */
-const FIXED = Object.freeze({ 1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 12: 0, 14: 3 });
+const FIXED = Object.freeze({
+  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1,
+});
 
 /** `true` when `len` is a valid payload length for a variable-size opcode. */
 function variableLengthOk(op, len) {
@@ -77,9 +86,15 @@ export function decodeCommands(words) {
       case 9: out.push({ op: "instanced", count: words[p], offsets: f32.slice(p + 1, p + len) }); break;
       case 10: out.push({ op: "blend", mode: words[p] }); break;
       case 11: out.push({ op: "depth", test: words[p] !== 0, write: words[p + 1] !== 0 }); break;
-      case 12: out.push({ op: "bloom" }); break;
       case 13: out.push({ op: "lights", count: len / LIGHT_STRIDE, value: f32.slice(p, p + len) }); break;
       case 14: out.push({ op: "textures", ids: [words[p], words[p + 1], words[p + 2]] }); break;
+      case 15:
+        if (words[p + 3] > TARGET_COLOR) throw new CommandBufferError(`unknown target format ${words[p + 3]} at word ${i}`);
+        out.push({ op: "target", id: words[p], width: words[p + 1], height: words[p + 2], format: words[p + 3] });
+        break;
+      case 16: out.push({ op: "bindTarget", id: words[p] === SCREEN ? null : words[p] }); break;
+      case 17: out.push({ op: "bindTexture", unit: words[p], target: words[p + 1], attachment: words[p + 2] }); break;
+      case 18: out.push({ op: "pass", id: words[p] }); break;
     }
     i = p + len;
   }

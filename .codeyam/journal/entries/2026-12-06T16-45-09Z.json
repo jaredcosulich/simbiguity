@@ -1,0 +1,302 @@
+{
+  "timestamp": "2026-12-06T16:45:09Z",
+  "title": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+  "feature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+  "type": "feature",
+  "userRequest": "## Summary\n\nWith real light units (previous plan), a room lit by one 60 W bulb and a sunlit window differ in brightness by thousands of times. Showing that needs high dynamic range: render to a floating-point target, expose it like a camera, tone-map it, and let bright sources bloom. This plan adds that pipeline.\n\nIt builds on the bloom added in `7b732cb` (\"Add bloom effect to 3D circuits\"). That work already renders to RGBA16F targets with two attachments (scene colour and an emissive buffer) and blurs the emissive buffer with ping-pong passes (`site/js/shaders/blur.frag`, `site/js/shaders/composite.frag`). But the passes are wired up inside `site/js/webgl2-executor.js`, against the rule that logic stays in Rust; only emissive surfaces bloom; and there is no exposure or tone curve. It is what makes a dark hall with one glowing lamp look like a photograph rather than a diagram.\n\n## Key Decisions\n\n- **Move the existing passes into Rust as commands.** New commands create and bind render targets and draw a full-screen pass. The current JS-side bloom setup becomes a replay of these commands, and the 3D circuit demo keeps its look (its screenshot scenarios are the regression check).\n- **Keep RGBA16F targets**, as the existing bloom does (WebGL2 + `EXT_color_buffer_float`). If the extension is missing, report it clearly; quality comes first, so there is no low-precision fallback for now.\n- **Physical camera exposure.** EV100 from aperture N, shutter t and ISO S: EV100 = log₂(N²/t · 100/S); exposure = 1 / (1.2 · 2^EV100). The same numbers a photographer uses, so the \"camera\" in a scene can be taught.\n- **Tone mapping: AgX** (or ACES fitted, chosen by a test of hue stability on saturated lights). Implemented in Rust (`tonemap.rs`) and mirrored in GLSL, like the BRDF.\n- **Bloom of the whole HDR image, not just emissive surfaces:** a dual-filter downsample/upsample chain (5 levels), energy-preserving and threshold-free (physically, all bright light scatters a little in a lens or eye). It replaces the emissive-only ping-pong blur.\n\n## Implementation\n\n### 1. Targets and passes\n\n**Files**: `crates/simbiguity-render/src/commands.rs`, `crates/simbiguity-render/src/decode.rs`, `crates/simbiguity-render/src/frame.rs`\n\nAdd `Command::CreateTarget { id, width, height, format }`, `Command::BindTarget(Option<id>)`, `Command::BindTexture { unit, target }` and `Command::FullscreenPass(Program)`, plus programs `BloomDown`, `BloomUp`, `Tonemap`.\n\n### 2. Exposure and tone mapping in Rust\n\n**New file**: `crates/simbiguity-render/src/tonemap.rs`\n\n`ev100(aperture, shutter, iso)`, `exposure(ev100)`, and the tone curve, with sRGB encoding. Unit-tested against photographic rules of thumb.\n\n### 3. A frame graph\n\n**New file**: `crates/simbiguity-render/src/pipeline.rs`\n\n`HdrPipeline` emits scene → HDR target → bloom chain → tone map → screen as commands, resizing targets on viewport change.\n\n### 4. Executor and shaders\n\n**File**: `site/js/webgl2-executor.js`\n**Files**: `site/js/shaders/fullscreen.vert`, `site/js/shaders/composite.frag` (becomes the tone-map pass)\n**New files**: `site/js/shaders/bloom_down.frag`, `site/js/shaders/bloom_up.frag` (replacing the emissive-only `site/js/shaders/blur.frag`)\n\nThe executor's hard-coded bloom setup is removed; it only replays target and pass commands.\n\n## Reused existing code\n\n- `CommandBuffer` and decoding from `crates/simbiguity-render/src/commands.rs` and `crates/simbiguity-render/src/decode.rs`\n- PBR materials and light units from the previous plan\n- The RGBA16F render targets, fullscreen triangle and composite shader from `7b732cb` in `site/js/webgl2-executor.js` and `site/js/shaders/`\n- `xtask/src/screenshot_tests.rs` for pixel goldens\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `ev100_sunny_sixteen` | 14.644 | ±1e-3 | required | f/16, 1/100 s, ISO 100 |\n| `tonemap_is_monotonic` | 1 | — | required | 1 = strictly increasing over 0..1e4 |\n| `tonemap_black_stays_black` | 0 | ±1e-6 | required | |\n| `bloom_preserves_energy` | 1.0 | ±0.02 | target | total light before vs after the chain |\n| `hdr_frame_time_1440p` | ≤ 4 ms | — | advisory | reference machine (Apple M2 Pro-class or RTX 3060-class) |\n\n## Scenarios to Demonstrate\n\n- A dark room with one bulb: the bulb blooms, the corners stay dark but readable\n- The same room with a sunlit window: exposure set for the room blows the window out, exposure set for the window crushes the room (an honest camera)\n- Missing float-target support reported clearly (no degraded path for now)\n- The 3D circuit demo looks the same as after `7b732cb` (or better), now driven by Rust commands",
+  "description": "Frames can now be drawn in high dynamic range: Rust emits render targets and full-screen passes (opcodes 15-18), lights are exposed through a physical camera (EV100 from aperture, shutter and ISO), a filmic AgX-style tone curve maps them to the screen, and an energy-preserving dual-filter bloom chain replaces the old emissive-only blur. A new demo, A camera in a dark room, shows an honest camera: exposed for the room the sunny window blows out, exposed for the window the room goes black, and a browser without float render targets gets a clear explanation. Scope verdict: delivered all four plan sections (targets and passes, exposure and tone mapping, the frame graph, executor and shaders), both new files, and the tests ev100_sunny_sixteen, tonemap_is_monotonic, tonemap_black_stays_black and bloom_preserves_energy. Not delivered (decided by agent): the advisory hdr_frame_time_1440p measurement, which needs a GPU reference machine this host lacks. Disclosures: the AgX outset rows are normalised so bright greys are not clamped flat (found by tonemap_is_monotonic, mirrored in the shader); display-look scenes like the 3D circuit keep a glow weight so halos still bloom, with no visible change in the before/after captures.\n\nIndependent review: plan review (claude): 10 delivered, 0 partly, 1 missing — 12s, 99048 tokens\n  - `plan-1-2d4e-targets-and-passes`: delivered (crates/simbiguity-render/src/commands.rs:217)\n  - `plan-2-2d4e-exposure-and-tone-mapping-in-rust`: delivered (crates/simbiguity-render/src/tonemap.rs:38)\n  - `plan-3-2d4e-a-frame-graph`: delivered (crates/simbiguity-render/src/pipeline.rs:133)\n  - `plan-4-2d4e-executor-and-shaders`: delivered (site/js/webgl2-executor.js:183)\n  - `plan-file-2d4e-crates-simbiguity-render-src`: delivered (crates/simbiguity-render/src/tonemap.rs:1)\n  - `plan-file-2d4e-crates-simbiguity-render-src-2`: delivered (crates/simbiguity-render/src/pipeline.rs:1)\n  - `plan-value-2d4e-ev100-sunny-sixteen`: delivered (crates/simbiguity-render/src/tonemap.rs:188)\n  - `plan-value-2d4e-tonemap-is-monotonic`: delivered (crates/simbiguity-render/src/tonemap.rs:210)\n  - `plan-value-2d4e-tonemap-black-stays-black`: delivered (crates/simbiguity-render/src/tonemap.rs:229)\n  - `plan-value-2d4e-bloom-preserves-energy`: delivered (crates/simbiguity-render/src/bloom.rs:207)\n  - `plan-value-2d4e-hdr-frame-time-1440p`: missing (absent) — no hdr_frame_time_1440p test or benchmark exists; site/bench.json has no HDR frame-time entry",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom.md\t.codeyam/plans/completed/hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/demo.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/bloom-pass.js",
+      "status": "deleted"
+    },
+    {
+      "path": "site/js/bloom-pass.test.js",
+      "status": "deleted"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-setup.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-setup.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/blur.frag",
+      "status": "deleted"
+    },
+    {
+      "path": "site/js/shaders/composite.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-day-exposed-for-the-room.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-day-exposed-for-the-window.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-night-room.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-no-float-render-targets.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-camera-demo-js.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/camera.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/bloom.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/tonemap.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/unsupported.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/unsupported.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/camera-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/camera-bridge.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/bloom_down.frag",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/bloom_up.frag",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 21,
+    "testCache": 56,
+    "dependencyGraph": 20
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Warming Up",
+      "screenshotPath": "circuit-3d-warming-up--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 317,
+    "passed": 309,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 316,
+        "passed": 309
+      }
+    ]
+  }
+}

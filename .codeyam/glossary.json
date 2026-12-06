@@ -99,6 +99,20 @@
     }
   },
   {
+    "description": "The camera demo page: a dark room with one bulb and a window seen through a camera with aperture, shutter and ISO dials, drawn in HDR with a filmic tone curve and bloom, with live exposure readouts.",
+    "filePath": "site/demos/camera/index.html",
+    "name": "CameraPage",
+    "scenarios": [
+      "camera-night-room",
+      "camera-day-exposed-for-the-room",
+      "camera-day-exposed-for-the-window",
+      "camera-no-float-render-targets"
+    ],
+    "tags": [
+      "3d-rendering"
+    ]
+  },
+  {
     "description": "The red box under the ripple tank that shows the engine's explanation when a time step breaks the CFL limit.",
     "filePath": "site/demos/waves/components/cfl-error.js",
     "name": "CflError",
@@ -197,6 +211,15 @@
     "filePath": "crates/simbiguity-puzzle/src/lib.rs",
     "name": "Goal",
     "testFile": "crates/simbiguity-puzzle/src/lib.rs"
+  },
+  {
+    "description": "Thrown when WebGL2 cannot render into floating-point images (EXT_color_buffer_float missing): HDR frames have no lower-quality fallback.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "HdrUnsupportedError",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/js/webgl2-executor.test.js"
   },
   {
     "description": "The Hello, circuit demo page: SVG circuit, readouts panel, voltage slider and explanation panel.",
@@ -571,6 +594,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Narkowicz's per-channel ACES fit, kept only as the comparison that chose the AgX-style curve because it bends hues about twice as much.",
+    "filePath": "crates/simbiguity-render/src/tonemap.rs",
+    "name": "aces_fitted",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
     "description": "Deterministic arccosine on the closed unit interval; NaN outside.",
@@ -979,6 +1011,15 @@
     ]
   },
   {
+    "description": "Wires the camera demo's dials, preset and day buttons and bloom checkbox to call go with the state change each asks for.",
+    "filePath": "site/demos/camera/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/controls.test.js"
+  },
+  {
     "description": "Helper for bindControls",
     "filePath": "site/demos/circuit-puzzles/components/controls.js",
     "name": "bindControls",
@@ -1041,6 +1082,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-render/src/blackbody.rs"
+  },
+  {
+    "description": "CPU reference of the bloom chain: scatters a fraction of all light through a downsample and upsample pyramid and mixes it back, preserving total energy.",
+    "filePath": "crates/simbiguity-render/src/bloom.rs",
+    "name": "bloom",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/bloom.rs"
   },
   {
     "description": "Burn-out temperature: where the filament would radiate twice its rated power, about 3330 K.",
@@ -1227,6 +1277,15 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/bulb_light.rs"
+  },
+  {
+    "description": "Luminance of a sphere giving off lumens evenly: intensity lumens/4pi candela over the disc it shows, pi r squared. 800 lm at 4 cm is about 12 665 cd/m2.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+    "name": "bulb_nits",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera_scene.rs"
   },
   {
     "description": "Where the single bulb hangs: distance metres above the sphere centres, never closer than 5 cm.",
@@ -1503,6 +1562,150 @@
     "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
     "name": "calculate_brightness",
     "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
+  },
+  {
+    "description": "Where the camera view's last encoded frame starts in linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_commands_ptr",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Encodes one HDR frame of the camera room at width by height; returns its word count.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_encode",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Frees camera view h; a second free or an unknown handle is ERR_HANDLE.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_free",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "How many meshes the camera room scene has.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_mesh_count",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "How many indices camera-scene mesh i has; ERR_INDEX past the end.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_mesh_indices_len",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Where camera-scene mesh i's indices start.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_mesh_indices_ptr",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "How many vertex floats camera-scene mesh i has; ERR_INDEX past the end.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_mesh_vertices_len",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Where camera-scene mesh i's vertex floats start.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_mesh_vertices_ptr",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Builds a camera-demo view from aperture f-number, shutter seconds, ISO, daylight and bloom flags; returns its handle (never 0).",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_new",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Orbits the camera view's orbit camera by yaw and pitch in degrees.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_orbit",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Fills the camera readouts buffer: EV100, exposure, bulb and window luminance and what each exposes to, and the plaster wall's exposed value.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_readouts",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Where the camera readouts buffer starts in linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_readouts_ptr",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Zooms the camera view's orbit camera by a factor; below 1 moves closer.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "cam_zoom",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Builds the Camera class over the render bridge exports: dials in, meshes, frames and readouts copied out of linear memory.",
+    "filePath": "site/js/camera-bridge.js",
+    "name": "cameraClass",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/js/camera-bridge.test.js"
+  },
+  {
+    "description": "Names the seven slots of the camera readouts buffer; a short buffer is a RangeError.",
+    "filePath": "site/js/camera-bridge.js",
+    "name": "cameraReadoutsFromArray",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/js/camera-bridge.test.js"
+  },
+  {
+    "description": "Builds the camera demo room in real units: plaster walls, oak floor and cabinet, brass and plaster balls, an 800 lm bulb and a window that can let in daylight and a sunbeam, exposed at an EV100 with the filmic look.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+    "name": "camera_scene",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera_scene.rs"
   },
   {
     "description": "Maps a pointer client position to canvas backing-store pixels.",
@@ -2228,6 +2431,15 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Allocates a render target for CreateTarget: one half-float image, or two plus depth for a scene; frees and throws if the framebuffer is incomplete.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "createTarget",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
+  },
+  {
     "description": "Uploads an RGBA8 texture, sRGB for colour or plain for data, with GPU mipmaps and repeat wrapping.",
     "filePath": "site/js/gl-ops.js",
     "name": "createTexture",
@@ -2374,6 +2586,15 @@
     "testFile": "site/demos/circuit-3d/pointer.test.js"
   },
   {
+    "description": "The tone curve's half point k, chosen so 18 percent middle grey maps to itself: k = g (1/g - 1)^(1/c).",
+    "filePath": "crates/simbiguity-render/src/tonemap.rs",
+    "name": "curve_pivot",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
     "description": "Bakes a tile of green and gold damask wallpaper: a mirrored medallion on a half-drop lattice, raised satin print on matte ground.",
     "filePath": "crates/simbiguity-texture/src/wallpaper.rs",
     "name": "damask",
@@ -2443,6 +2664,15 @@
     "testFile": "crates/simbiguity-circuits-view/src/view_tests.rs"
   },
   {
+    "description": "Frees every texture, depth buffer and framebuffer a render target holds.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "deleteTarget",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
+  },
+  {
     "description": "The same demo link in embed mode, keeping any query and hash.",
     "filePath": "site/status/report-view.js",
     "name": "demoEmbedUrl",
@@ -2489,6 +2719,15 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
+    "description": "The options of one camera dial select as text and value strings.",
+    "filePath": "site/demos/camera/controls.js",
+    "name": "dialOptions",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/controls.test.js"
+  },
+  {
     "description": "Names a doc-test by its item and file:line with a generated description.",
     "filePath": "xtask/src/report.rs",
     "name": "doc_test",
@@ -2496,6 +2735,24 @@
       "engine-status"
     ],
     "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Target id of bloom downsample level n in the HDR frame graph.",
+    "filePath": "crates/simbiguity-render/src/pipeline.rs",
+    "name": "down_target",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/pipeline.rs"
+  },
+  {
+    "description": "Halves an HDR image with a small blur, the dual-filter downsample step of the bloom chain.",
+    "filePath": "crates/simbiguity-render/src/bloom.rs",
+    "name": "downsample",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/bloom.rs"
   },
   {
     "description": "Writes the readouts view onto the SVG circuit and the control panel.",
@@ -2521,6 +2778,15 @@
       "pbr-lighting"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Replays a frame, or shows the unsupported-HDR overlay with the reason when the browser lacks float targets; returns whether it drew.",
+    "filePath": "site/demos/camera/unsupported.js",
+    "name": "drawOrExplain",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/unsupported.test.js"
   },
   {
     "description": "Paints a string's displacement or a pipe's pressure as a trace, with end posts or pipe walls and cap.",
@@ -2653,6 +2919,15 @@
       "engine-status"
     ],
     "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Exposure value at ISO 100 from aperture, shutter and ISO: log2(N squared / t times 100 / S). Sunny 16 is about 14.64.",
+    "filePath": "crates/simbiguity-render/src/tonemap.rs",
+    "name": "ev100",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
     "description": "Closed-form evolution of a damped spring error and velocity over a time step, for critical, under- and over-damping.",
@@ -2843,6 +3118,24 @@
     "testFile": "crates/simbiguity-circuits/tests/tungsten.rs"
   },
   {
+    "description": "Fills the aperture, shutter and ISO selects of the camera demo and returns them keyed by dial.",
+    "filePath": "site/demos/camera/controls.js",
+    "name": "fillDials",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/controls.test.js"
+  },
+  {
+    "description": "The film-like S-curve x^c / (x^c + k^c): strictly increasing, 0 stays 0, approaches 1 without reaching it.",
+    "filePath": "crates/simbiguity-render/src/tonemap.rs",
+    "name": "filmic_curve",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
     "description": "Keeps the tests matching every active filter; search matches description or Rust path, ignoring case.",
     "filePath": "site/status/report-view.js",
     "name": "filterTests",
@@ -2905,6 +3198,15 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
+    "description": "One half-float RGBA texture, linearly filtered and clamped at the edges, for a render target.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "floatTexture",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
+  },
+  {
     "description": "Reports one FloatingNode per connected island that has components but no battery or ground, naming its lowest node.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "floating_islands",
@@ -2930,6 +3232,15 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/wood.rs"
+  },
+  {
+    "description": "Formats a camera readout number: thousands grouped with spaces from 10 up, fixed decimals below, a dash for non-finite.",
+    "filePath": "site/demos/camera/readouts.js",
+    "name": "fmt",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/readouts.test.js"
   },
   {
     "description": "Formats a number with fixed decimals and thousands separators for the materials readouts.",
@@ -3391,6 +3702,15 @@
     "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
   {
+    "description": "The size of the next smaller bloom level: half of each side, at least one pixel.",
+    "filePath": "crates/simbiguity-render/src/bloom.rs",
+    "name": "half",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/bloom.rs"
+  },
+  {
     "description": "Browser history helper",
     "filePath": "site/demos/circuit-puzzles/components/url-state.js",
     "name": "handleHash",
@@ -3407,6 +3727,15 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves/src/audio.rs"
+  },
+  {
+    "description": "The camera demo's URL hash for a state, leaving defaults out, so every view is a shareable link.",
+    "filePath": "site/demos/camera/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/state.test.js"
   },
   {
     "description": "Writes the 3D demo state as a URL hash that stateFromHash reads back.",
@@ -3994,6 +4323,15 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "Base-2 logarithm from the natural logarithm, for EV arithmetic without libm.",
+    "filePath": "crates/simbiguity-render/src/tonemap.rs",
+    "name": "log2",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
     "description": "Splits the importer's .import.txt into list items, flagging lines that start with warning: and dropping blanks.",
     "filePath": "site/demos/imported-model/state.js",
     "name": "logLines",
@@ -4056,6 +4394,18 @@
     "untestabilityReason": {
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "Boots the camera demo page: loads the render bridge and executor, builds the camera view from the URL hash and composes the controls, readouts and unsupported overlay.",
+    "filePath": "site/demos/camera/demo.js",
+    "name": "main",
+    "tags": [
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "page entry wiring the DOM, WebGL2 and wasm; its parts are tested in controls, readouts, state and unsupported, and the page is covered by scenarios",
+      "kind": "platform-glue"
     }
   },
   {
@@ -4702,6 +5052,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/mesh.rs"
+  },
+  {
+    "description": "Multiplies a 3x3 matrix by an RGB vector, used for the AgX inset and outset.",
+    "filePath": "crates/simbiguity-render/src/tonemap.rs",
+    "name": "mul",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
     "description": "Converts a nanosecond count held as f64 into Seconds; shared by FixedClock step and elapsed.",
@@ -5510,6 +5869,15 @@
     }
   },
   {
+    "description": "Returns a hash value if it is one of the dial values the page offers, else the fallback.",
+    "filePath": "site/demos/camera/state.js",
+    "name": "pick",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/state.test.js"
+  },
+  {
     "description": "Tags a scene node so picking under the cursor reports it.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "pickable",
@@ -5592,6 +5960,15 @@
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
+    "description": "x to the power a for x above 0 and 0 otherwise, built from exp and ln.",
+    "filePath": "crates/simbiguity-render/src/tonemap.rs",
+    "name": "pow",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
     "description": "Builds the normal f64 power of two 2^k from exponent bits; nested helper of scale_pow2.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "pow2",
@@ -5620,6 +5997,24 @@
       "justification": "A one-call scheduler hint to the operating system; its effect is core placement, which a unit test cannot observe.",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Which camera-demo preset the dials match, room or window, or null.",
+    "filePath": "site/demos/camera/state.js",
+    "name": "presetOf",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/state.test.js"
+  },
+  {
+    "description": "Which camera-demo toggle buttons read as pressed for a state, keyed by preset name and day value.",
+    "filePath": "site/demos/camera/controls.js",
+    "name": "pressedStates",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/controls.test.js"
   },
   {
     "description": "Maps a program id word to its built-in shader Program, or None.",
@@ -5893,6 +6288,15 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
+    "description": "The text for every camera-demo readout row, from the bridge readouts and the dials.",
+    "filePath": "site/demos/camera/readouts.js",
+    "name": "readoutText",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/readouts.test.js"
   },
   {
     "description": "Model readouts as display strings: counts with thousands separators, size as w x h x d metres to the centimetre.",
@@ -6470,16 +6874,6 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
-  },
-  {
-    "description": "Runs the bloom blur passes over the emissive buffer and composites the result onto the screen.",
-    "filePath": "site/js/bloom-pass.js",
-    "name": "runBloomPass",
-    "tags": [
-      "3d-rendering",
-      "pbr-lighting"
-    ],
-    "testFile": "site/js/bloom-pass.test.js"
   },
   {
     "description": "Helper to run a single benchmark iteration and measure elapsed time",
@@ -7142,16 +7536,6 @@
     "testFile": "xtask/src/main_tests.rs"
   },
   {
-    "description": "Reallocates the bloom render targets and depth buffer at a new size.",
-    "filePath": "site/js/gl-setup.js",
-    "name": "sizeRenderTargets",
-    "tags": [
-      "3d-rendering",
-      "pbr-lighting"
-    ],
-    "testFile": "site/js/gl-setup.test.js"
-  },
-  {
     "description": "Sample .glb document: the cube rigged to one bone with JOINTS_0, WEIGHTS_0 and a skin, which the importer must warn about and import at rest.",
     "filePath": "xtask/src/glb_write.rs",
     "name": "skinned_cube",
@@ -7319,6 +7703,15 @@
     "testFile": "crates/simbiguity-texture/src/image.rs"
   },
   {
+    "description": "Linear light 0..1 to the sRGB-encoded value a screen expects: a short linear segment, then a 1/2.4 power curve.",
+    "filePath": "crates/simbiguity-render/src/tonemap.rs",
+    "name": "srgb_encode",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
     "description": "Decodes an sRGB-encoded value back to linear light, the inverse of the sRGB curve.",
     "filePath": "crates/simbiguity-texture/src/image.rs",
     "name": "srgb_to_linear",
@@ -7370,6 +7763,15 @@
     "scenarios": [
       "physics-engine-demo"
     ]
+  },
+  {
+    "description": "Reads the camera demo state from the URL hash: dials, daylight, no bloom and simulated missing float targets.",
+    "filePath": "site/demos/camera/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/state.test.js"
   },
   {
     "description": "Reads the 3D demo state from the URL hash: switch, volts, frozen time and camera.",
@@ -7560,6 +7962,15 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Sunlight through the window as a spot light whose flux makes the patch where it lands receive SUNBEAM_LUX.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+    "name": "sunbeam",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera_scene.rs"
+  },
+  {
     "description": "UV and tangent floats per vertex: flips v to 1 - v, moves given tangents into world space with a corrected sign, or computes them from the UVs.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "surface_stream",
@@ -7568,6 +7979,15 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
+    "description": "Makes every camera-demo control show the state: select values, pressed preset and day buttons, bloom checkbox.",
+    "filePath": "site/demos/camera/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/controls.test.js"
   },
   {
     "description": "Writes the material library state and readouts into the page: hashes, caption, pressed view button, material picker and bulb button.",
@@ -7604,6 +8024,15 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Samples an image with a 3x3 tent filter, the blur used when the bloom chain upsamples.",
+    "filePath": "crates/simbiguity-render/src/bloom.rs",
+    "name": "tent",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/bloom.rs"
+  },
+  {
     "description": "Reads one libtest result line into a test path and status, stripping the should-panic suffix.",
     "filePath": "xtask/src/libtest_output.rs",
     "name": "test_line",
@@ -7621,6 +8050,15 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
+  },
+  {
+    "description": "A BindTexture command reading one attachment of a target through a texture unit.",
+    "filePath": "crates/simbiguity-render/src/pipeline.rs",
+    "name": "texture",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/pipeline.rs"
   },
   {
     "description": "A white PBR material reading a baked material's maps, repeated so one tile covers its real size on a face; metals are metallic.",
@@ -7658,6 +8096,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-core/src/clock.rs"
+  },
+  {
+    "description": "Tone-maps an exposed linear RGB colour to display-linear 0..1: AgX inset, filmic curve per channel, outset normalised by row sums so greys stay exactly on the curve, clamp.",
+    "filePath": "crates/simbiguity-render/src/tonemap.rs",
+    "name": "tonemap",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
     "description": "Warns about skins, animations, cameras and texture images in the file, each with a count.",
@@ -7744,6 +8191,24 @@
     "testFile": "crates/simbiguity-texture/src/image.rs"
   },
   {
+    "description": "The overlay text for an error thrown while drawing: the explanation for HdrUnsupportedError, null for none; any other error is rethrown.",
+    "filePath": "site/demos/camera/unsupported.js",
+    "name": "unsupportedMessage",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/unsupported.test.js"
+  },
+  {
+    "description": "Target id of bloom upsample level n in the HDR frame graph.",
+    "filePath": "crates/simbiguity-render/src/pipeline.rs",
+    "name": "up_target",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/pipeline.rs"
+  },
+  {
     "description": "Pure DOM mutation helper",
     "filePath": "site/demos/circuit-puzzles/components/explanation-ui.js",
     "name": "updateExplanationUI",
@@ -7798,6 +8263,15 @@
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
+    "description": "Doubles a bloom level with a tent filter and mixes it with the level of the same size by a spread weight.",
+    "filePath": "crates/simbiguity-render/src/bloom.rs",
+    "name": "upsample_mix",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/bloom.rs"
+  },
+  {
     "description": "Whether a payload length is valid for a variable-size opcode: instanced offsets or whole lights.",
     "filePath": "site/js/command-decode.js",
     "name": "variableLengthOk",
@@ -7818,6 +8292,15 @@
     "filePath": "crates/simbiguity-physics/src/integrate.rs",
     "name": "velocity_verlet_step_v_half",
     "testFile": "crates/simbiguity-physics/src/integrate.rs"
+  },
+  {
+    "description": "What a camera makes of an exposed value: blown out from 4, lost in black below 0.005, otherwise within range.",
+    "filePath": "site/demos/camera/readouts.js",
+    "name": "verdict",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/readouts.test.js"
   },
   {
     "description": "The simbiguity version this build was compiled from (the crate's `Cargo.toml` version), for embedding projects and the status page to report.",
@@ -7869,6 +8352,15 @@
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
   },
   {
+    "description": "Runs a closure on the camera view and readouts for handle h, or reports ERR_HANDLE for an unknown or freed handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "with",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
     "description": "Looks up a live gallery view by handle and runs a closure on it, failing with ERR_HANDLE otherwise.",
     "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
     "name": "with",
@@ -7906,6 +8398,15 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs a closure on mesh i of camera view h, or reports ERR_INDEX when there is no such mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "with_mesh",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
   },
   {
     "description": "Runs a closure on mesh i of a gallery view, failing with ERR_INDEX when there is no such mesh.",
@@ -8040,6 +8541,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
+  },
+  {
+    "description": "Writes each camera readout text into its r- element of the page.",
+    "filePath": "site/demos/camera/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/camera/readouts.test.js"
   },
   {
     "description": "Helper for writeState",

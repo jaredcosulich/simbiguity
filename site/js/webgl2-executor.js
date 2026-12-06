@@ -1,31 +1,35 @@
 // webgl2-executor.js — replays a simbiguity draw-command buffer with WebGL2.
 //
 // Rust (crates/simbiguity-render) decides everything about a frame: draw
-// order, matrices, colours, blend state. This file only turns those words
-// into GL calls. It has no scene, no camera and no logic of its own.
+// order, matrices, colours, blend state, and for HDR frames the render
+// targets, their sizes, the bloom chain and the tone-map pass
+// (crates/simbiguity-render/src/pipeline.rs). This file only turns those
+// words into GL calls. It has no scene, no camera and no logic of its own.
 //
 //   const exec = await WebGL2Executor.create(canvas.getContext("webgl2"));
 //   exec.uploadMesh(0, vertices /* Float32Array */, indices /* Uint32Array */);
 //   exec.execute(words /* Uint32Array from c3d_encode */);
 //
 // The byte layout is documented in crates/simbiguity-render/src/commands.rs;
-// decoding lives in command-decode.js, GL setup in gl-setup.js and the
-// bloom post-pass in bloom-pass.js.
+// decoding lives in command-decode.js and GL setup in gl-setup.js.
 
-import { runBloomPass } from "./bloom-pass.js";
-import { CommandBufferError, NO_TEXTURE, decodeCommands } from "./command-decode.js";
+import { CommandBufferError, NO_TEXTURE, TARGET_SCENE, decodeCommands } from "./command-decode.js";
 import { createMeshVao, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults } from "./gl-ops.js";
-import { linkProgram, sizeRenderTargets } from "./gl-setup.js";
+import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
 
 export {
-  CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, UNIFORMS, VERSION, decodeCommands,
+  CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
 } from "./command-decode.js";
+export { HdrUnsupportedError } from "./gl-setup.js";
 
 /**
  * The sampler each BindTextures slot feeds, in slot order. Texture unit
  * `k` serves slot `k`.
  */
 export const TEXTURE_SLOTS = Object.freeze(["u_albedoMap", "u_metalRoughMap", "u_normalMap"]);
+
+/** The samplers a full-screen pass reads: BindTexture unit 0 and unit 1. */
+export const PASS_SLOTS = Object.freeze(["u_src0", "u_src1"]);
 
 /**
  * What an empty slot samples: white for colour and metal/rough (so the
@@ -34,22 +38,20 @@ export const TEXTURE_SLOTS = Object.freeze(["u_albedoMap", "u_metalRoughMap", "u
  */
 const NEUTRAL = Object.freeze([[255, 255, 255, 255], [255, 255, 255, 255], [128, 128, 255, 255]]);
 
-/** Shader sources per program id, relative to this module. */
-const PROGRAMS = Object.freeze([
+/** Shader sources per program id (Rust's `Program`), relative to this module. */
+export const PROGRAMS = Object.freeze([
   ["mesh.vert", "unlit.frag"],
   ["mesh.vert", "lit.frag"],
   ["mesh.vert", "glow.frag"],
   ["instanced.vert", "instanced.frag"],
   ["mesh.vert", "pbr.frag"],
-]);
-
-/** The post-pass programs, linked after the ones Rust can name. */
-const BLUR = PROGRAMS.length;
-const COMPOSITE = PROGRAMS.length + 1;
-const POST = Object.freeze([
-  ["fullscreen.vert", "blur.frag"],
+  ["fullscreen.vert", "bloom_down.frag"],
+  ["fullscreen.vert", "bloom_up.frag"],
   ["fullscreen.vert", "composite.frag"],
 ]);
+
+/** The first full-screen program id; every id from here on is a pass. */
+const FIRST_PASS = 5;
 
 async function fetchText(name) {
   const res = await fetch(new URL(`./shaders/${name}`, import.meta.url));
@@ -60,24 +62,31 @@ async function fetchText(name) {
 export class WebGL2Executor {
   /**
    * Compiles the built-in programs and returns a ready executor.
+   * `options.floatTargets = false` behaves as if the browser lacked
+   * EXT_color_buffer_float (to show what such a browser would see).
    * @param {WebGL2RenderingContext} gl
+   * @param {{ floatTargets?: boolean }} [options]
    */
-  static async create(gl) {
+  static async create(gl, options = {}) {
     if (!gl) throw new Error("WebGL2 is not available in this browser");
-    const names = [...new Set([...PROGRAMS, ...POST].flat())];
+    const names = [...new Set(PROGRAMS.flat())];
     const sources = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await fetchText(n)])));
-    return new WebGL2Executor(gl, sources);
+    return new WebGL2Executor(gl, sources, options);
   }
 
-  constructor(gl, sources) {
+  constructor(gl, sources, options = {}) {
     this.gl = gl;
-    this.programs = [...PROGRAMS, ...POST].map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`));
-    this.drawPrograms = PROGRAMS.length;
+    this.programs = PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`));
     this.meshes = new Map();
     this.textures = new Map();
+    this.targets = new Map();
     this.instanceBuffer = gl.createBuffer();
     this.current = null;
-    gl.getExtension("EXT_color_buffer_float");
+    this.currentId = -1;
+    this.bound = null;
+    const ext = gl.getExtension("EXT_color_buffer_float");
+    /** `true` when this browser can render HDR frames (half-float targets). */
+    this.supportsHdr = options.floatTargets ?? Boolean(ext);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
     setSurfaceDefaults(gl);
@@ -85,40 +94,12 @@ export class WebGL2Executor {
     // Point each program's samplers at their texture units, once.
     for (const { prog } of this.programs) {
       gl.useProgram(prog);
-      TEXTURE_SLOTS.forEach((name, unit) => {
+      [...TEXTURE_SLOTS, ...PASS_SLOTS].forEach((name, k) => {
         const loc = gl.getUniformLocation(prog, name);
-        if (loc) gl.uniform1i(loc, unit);
+        if (loc) gl.uniform1i(loc, k < TEXTURE_SLOTS.length ? k : k - TEXTURE_SLOTS.length);
       });
     }
     gl.useProgram(null);
-
-    this.width = 0;
-    this.height = 0;
-
-    this.mrtFbo = gl.createFramebuffer();
-    this.mainTex = gl.createTexture();
-    this.emissiveTex = gl.createTexture();
-    this.depthRenderbuffer = gl.createRenderbuffer();
-
-    this.pingpongFbos = [gl.createFramebuffer(), gl.createFramebuffer()];
-    this.pingpongTexs = [gl.createTexture(), gl.createTexture()];
-
-    // The post-pass uniforms never move, so look them up once here.
-    const blur = this.programs[BLUR].prog;
-    const composite = this.programs[COMPOSITE].prog;
-    this.post = {
-      image: gl.getUniformLocation(blur, "u_image"),
-      dir: gl.getUniformLocation(blur, "u_dir"),
-      main: gl.getUniformLocation(composite, "u_main"),
-      bloom: gl.getUniformLocation(composite, "u_bloom"),
-    };
-  }
-
-  #resize(width, height) {
-    if (this.width === width && this.height === height) return;
-    this.width = width;
-    this.height = height;
-    sizeRenderTargets(this.gl, this, width, height);
   }
 
   /**
@@ -139,29 +120,20 @@ export class WebGL2Executor {
     this.textures.set(id, createTexture(this.gl, width, height, pixels, srgb));
   }
 
-  /**
-   * Replays one frame. Rust decides whether the frame blooms (the `bloom`
-   * flag); without it the frame is drawn straight to the screen.
-   */
+  /** Replays one frame. */
   execute(words) {
     const gl = this.gl;
     const cmds = decodeCommands(words);
-    const bloom = cmds.some((c) => c.op === "bloom");
 
-    if (bloom) {
-      const vp = cmds.find((c) => c.op === "viewport");
-      if (vp) this.#resize(vp.width, vp.height);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.mrtFbo);
-    } else {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // Every frame starts on the screen with nothing bound for a pass to
+    // read, so no target can be both drawn into and sampled.
+    this.#bindTarget(null);
+    for (const unit of [0, 1]) {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, null);
     }
-    // A clear skips the depth buffer while depth writes are off, and the
-    // post-pass below leaves them off, so turn them back on before clearing.
+    gl.activeTexture(gl.TEXTURE0);
     gl.depthMask(true);
-    if (bloom) {
-      gl.clearColor(0.0, 0.0, 0.0, 1.0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    }
 
     for (const c of cmds) {
       switch (c.op) {
@@ -169,13 +141,14 @@ export class WebGL2Executor {
           gl.depthMask(true);
           gl.clearColor(...c.rgba);
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-          // The background is not light: keep it out of the bloom target.
-          if (bloom) gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
+          // The background is not light: keep it out of a scene's glow image.
+          if (this.bound?.format === TARGET_SCENE) gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
           break;
         case "viewport": gl.viewport(0, 0, c.width, c.height); break;
         case "program":
-          this.current = c.id < this.drawPrograms ? this.programs[c.id] : undefined;
+          this.current = this.programs[c.id];
           if (!this.current) throw new CommandBufferError(`unknown program ${c.id}`);
+          this.currentId = c.id;
           gl.useProgram(this.current.prog);
           break;
         case "mat4": gl.uniformMatrix4fv(this.#loc(c.slot), false, c.value); break;
@@ -207,19 +180,49 @@ export class WebGL2Executor {
         case "instanced": drawInstanced(gl, this.instanceBuffer, c); break;
         case "blend": setBlend(gl, c.mode); break;
         case "depth": setDepth(gl, c.test, c.write); break;
+        case "target": this.#ensureTarget(c); break;
+        case "bindTarget": this.#bindTarget(c.id === null ? null : this.#target(c.id)); break;
+        case "bindTexture": {
+          const t = this.#target(c.target);
+          const tex = t.textures[c.attachment];
+          if (!tex) throw new CommandBufferError(`target ${c.target} has no image ${c.attachment}`);
+          gl.activeTexture(gl.TEXTURE0 + c.unit);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.activeTexture(gl.TEXTURE0);
+          break;
+        }
+        case "pass":
+          if (c.id < FIRST_PASS || c.id >= this.programs.length) {
+            throw new CommandBufferError(`program ${c.id} is not a full-screen pass`);
+          }
+          if (c.id !== this.currentId) throw new CommandBufferError(`pass ${c.id} drawn while program ${this.currentId} is bound`);
+          gl.bindVertexArray(null);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          break;
       }
     }
     gl.bindVertexArray(null);
-    if (!bloom) return;
-    runBloomPass(gl, {
-      blur: this.programs[BLUR].prog,
-      composite: this.programs[COMPOSITE].prog,
-      post: this.post,
-      mainTex: this.mainTex,
-      emissiveTex: this.emissiveTex,
-      pingpongFbos: this.pingpongFbos,
-      pingpongTexs: this.pingpongTexs,
-    });
+    this.#bindTarget(null);
+  }
+
+  /** Allocates target `c.id`, or reallocates it if its size or format changed. */
+  #ensureTarget(c) {
+    if (!this.supportsHdr) throw new HdrUnsupportedError();
+    const old = this.targets.get(c.id);
+    if (old && old.width === c.width && old.height === c.height && old.format === c.format) return;
+    if (old) deleteTarget(this.gl, old);
+    this.targets.set(c.id, createTarget(this.gl, c.width, c.height, c.format));
+  }
+
+  #target(id) {
+    const t = this.targets.get(id);
+    if (!t) throw new CommandBufferError(`render target ${id} was never created`);
+    return t;
+  }
+
+  #bindTarget(t) {
+    this.bound = t;
+    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, t ? t.fbo : null);
   }
 
   #loc(slot) {

@@ -1,8 +1,25 @@
 // gl-setup.js — the one-off WebGL2 plumbing the executor needs: compiling
-// and linking shader programs, and sizing the off-screen render targets the
-// bloom pass draws into. No frame logic lives here.
+// and linking shader programs, and (re)allocating the off-screen render
+// targets Rust's CreateTarget commands ask for. No frame logic lives here:
+// which targets exist, their sizes and what reads them are all decided in
+// crates/simbiguity-render/src/pipeline.rs.
 
-import { UNIFORMS } from "./command-decode.js";
+import { TARGET_SCENE, UNIFORMS } from "./command-decode.js";
+
+/**
+ * Thrown when this browser cannot draw HDR frames: its WebGL2 lacks
+ * EXT_color_buffer_float, so it cannot render into half-float targets.
+ * There is deliberately no lower-precision fallback.
+ */
+export class HdrUnsupportedError extends Error {
+  constructor() {
+    super(
+      "This browser's WebGL2 cannot render into floating-point images (EXT_color_buffer_float is missing), " +
+      "so it cannot draw light brighter than white. HDR scenes need it; there is no lower-quality fallback.",
+    );
+    this.name = "HdrUnsupportedError";
+  }
+}
 
 /** Compiles one shader stage, throwing the driver's log on failure. */
 function compileShader(gl, type, src, label) {
@@ -37,42 +54,55 @@ export function linkProgram(gl, vs, fs, label) {
   };
 }
 
+/** One half-float RGBA texture, linearly filtered and clamped at the edges. */
+function floatTexture(gl, width, height) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+}
+
+/** Frees everything a target holds. */
+export function deleteTarget(gl, t) {
+  t.textures.forEach((tex) => gl.deleteTexture(tex));
+  if (t.depth) gl.deleteRenderbuffer(t.depth);
+  gl.deleteFramebuffer(t.fbo);
+}
+
 /**
- * (Re)allocates the half-float render targets at `width × height`: the
- * main + emissive pair the scene draws into (with a depth buffer) and the
- * two ping-pong textures the blur alternates between.
- * @param {WebGL2RenderingContext} gl
- * @param {{ mrtFbo, mainTex, emissiveTex, depthRenderbuffer, pingpongFbos, pingpongTexs }} t
+ * Allocates a render target for a CreateTarget command: a framebuffer with
+ * one half-float image (format 1), or two plus a depth buffer for a scene
+ * (format 0: attachment 0 the light, 1 the glow). Throws if the driver
+ * reports the framebuffer incomplete, rather than drawing nothing silently.
+ * @returns {{ fbo, textures: WebGLTexture[], depth: WebGLRenderbuffer|null, width, height, format }}
  */
-export function sizeRenderTargets(gl, t, width, height) {
-  const setupTex = (tex) => {
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  };
-
-  setupTex(t.mainTex);
-  setupTex(t.emissiveTex);
-  setupTex(t.pingpongTexs[0]);
-  setupTex(t.pingpongTexs[1]);
-
-  gl.bindFramebuffer(gl.FRAMEBUFFER, t.mrtFbo);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.mainTex, 0);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, t.emissiveTex, 0);
-
-  gl.bindRenderbuffer(gl.RENDERBUFFER, t.depthRenderbuffer);
-  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, width, height);
-  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, t.depthRenderbuffer);
-
-  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
-
-  for (let i = 0; i < 2; i++) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, t.pingpongFbos[i]);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.pingpongTexs[i], 0);
+export function createTarget(gl, width, height, format) {
+  const scene = format === TARGET_SCENE;
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  const textures = (scene ? [0, 1] : [0]).map((k) => {
+    const tex = floatTexture(gl, width, height);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + k, gl.TEXTURE_2D, tex, 0);
+    return tex;
+  });
+  let depth = null;
+  if (scene) {
+    depth = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
   }
-
+  gl.drawBuffers(scene ? [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT0 + 1] : [gl.COLOR_ATTACHMENT0]);
+  const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const t = { fbo, textures, depth, width, height, format };
+  if (status !== gl.FRAMEBUFFER_COMPLETE) {
+    deleteTarget(gl, t);
+    throw new Error(`render target ${width}×${height} is incomplete (status 0x${status.toString(16)})`);
+  }
+  return t;
 }

@@ -820,16 +820,23 @@
     {
       "id": "plan-file-site-js-shaders-blur-frag",
       "text": "New file `site/js/shaders/blur.frag` exists",
-      "status": "delivered",
-      "resolvedAt": "2026-12-03T16:33:14.170010386+00:00",
-      "resolvedInFeature": "Add bloom effect to 3D circuits",
+      "status": "dropped",
+      "resolvedAt": "2026-12-06T16:34:09.755938932+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
       "planSlug": null,
-      "note": null,
+      "note": "Superseded: the emissive-only ping-pong blur (blur.frag) was replaced by the dual-filter bloom chain in bloom_down.frag and bloom_up.frag.",
       "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "add-bloom-effect-to-3d-circuits"
-      }
+      },
+      "evidence": [
+        {
+          "kind": "superseded-by",
+          "value": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom"
+        }
+      ],
+      "unkeptReason": "not-needed"
     },
     {
       "id": "plan-file-site-js-shaders-composite-frag",
@@ -1979,6 +1986,249 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-waves/src/string.rs:246"
+    },
+    {
+      "id": "plan-1-2d4e-targets-and-passes",
+      "text": "1. Targets and passes",
+      "status": "delivered",
+      "resolvedAt": "2026-12-06T16:45:03.167202633+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/commands.rs:217",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "create_target_checks_format_and_length"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-2d4e-exposure-and-tone-mapping-in-rust",
+      "text": "2. Exposure and tone mapping in Rust",
+      "status": "delivered",
+      "resolvedAt": "2026-12-06T16:45:03.201218147+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/tonemap.rs:38",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "ev100_sunny_sixteen"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-2d4e-a-frame-graph",
+      "text": "3. A frame graph",
+      "status": "delivered",
+      "resolvedAt": "2026-12-06T16:45:03.216100186+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/pipeline.rs:133",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/pipeline.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-2d4e-executor-and-shaders",
+      "text": "4. Executor and shaders",
+      "status": "delivered",
+      "resolvedAt": "2026-12-06T16:45:03.248625170+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/webgl2-executor.js:183",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › replays the pass chain and ends on the screen"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-2d4e-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/tonemap.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-06T16:45:03.263315165+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/tonemap.rs:1",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/tonemap.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-2d4e-crates-simbiguity-render-src-2",
+      "text": "New file `crates/simbiguity-render/src/pipeline.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-06T16:45:03.277384705+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/pipeline.rs:1",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/pipeline.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-2d4e-ev100-sunny-sixteen",
+      "text": "Test `ev100_sunny_sixteen` pins 14.644 ± 0.001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-06T16:45:03.332539324+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom",
+        "test": "ev100_sunny_sixteen"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/tonemap.rs:188",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "ev100_sunny_sixteen"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-2d4e-tonemap-is-monotonic",
+      "text": "Test `tonemap_is_monotonic` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-06T16:45:03.387900509+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom",
+        "test": "tonemap_is_monotonic"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/tonemap.rs:210",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tonemap_is_monotonic"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-2d4e-tonemap-black-stays-black",
+      "text": "Test `tonemap_black_stays_black` pins 0 ± 0.000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-06T16:45:03.442604494+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom",
+        "test": "tonemap_black_stays_black"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/tonemap.rs:229",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tonemap_black_stays_black"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-2d4e-bloom-preserves-energy",
+      "text": "Test `bloom_preserves_energy` pins 1 ± 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-06T16:45:03.497517907+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom",
+        "test": "bloom_preserves_energy"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/bloom.rs:207",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "bloom_preserves_energy"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-2d4e-hdr-frame-time-1440p",
+      "text": "Test `hdr_frame_time_1440p` pins ≤ 4",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-06T16:44:48.059750152+00:00",
+      "resolvedInFeature": "HDR rendering with physical camera exposure, filmic tone mapping and bloom",
+      "planSlug": null,
+      "note": "Advisory target (at most 4 ms per HDR frame at 1440p on an M2 Pro or RTX 3060-class GPU). No GPU timing harness exists and this headless host has no reference GPU; it needs a timed WebGL2 run on real hardware.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom",
+        "test": "hdr_frame_time_1440p"
+      },
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "no hdr_frame_time_1440p test or benchmark exists; site/bench.json has no HDR frame-time entry",
+      "unkeptReason": "blocked"
     }
   ]
 }

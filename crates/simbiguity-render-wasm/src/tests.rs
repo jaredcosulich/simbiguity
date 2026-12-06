@@ -98,12 +98,22 @@ fn camera_exports_use_degrees_and_clamp() {
     c3d_free(h);
 }
 
-/// An encoded frame is a valid command buffer that sets the requested viewport.
+/// An encoded frame is a valid command buffer that sets the requested
+/// viewport. The lit bulb glows, so the frame is drawn in HDR: it first
+/// declares a scene target of the full canvas size.
 #[test]
 fn encode_writes_a_decodable_frame() {
     let h = c3d_new(12.0, 1);
     let cmds = CommandBuffer::decode(&frame(h)).unwrap();
-    assert_eq!(cmds[0], Command::Viewport(W, H));
+    assert!(matches!(
+        cmds[0],
+        Command::CreateTarget {
+            width: W,
+            height: H,
+            ..
+        }
+    ));
+    assert!(cmds.contains(&Command::Viewport(W, H)));
     assert!(cmds
         .iter()
         .any(|c| matches!(c, Command::DrawInstanced { .. })));

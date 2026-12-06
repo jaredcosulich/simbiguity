@@ -69,6 +69,14 @@ double as the reference for how your own project can embed the engines.
   fringes form in a ripple tank at Young's λL/d. `simbiguity-waves` computes every sample
   and every pixel (bridge: [`crates/simbiguity-waves-wasm`](crates/simbiguity-waves-wasm)),
   and a time step past the CFL limit is refused with an explanation instead of blowing up.
+- [A camera in a dark room](site/demos/camera/) — one bulb and a sunlit window, seen
+  through a camera's aperture, shutter and ISO. The scene is drawn in high dynamic range,
+  then a filmic tone curve
+  ([`crates/simbiguity-render/src/tonemap.rs`](crates/simbiguity-render/src/tonemap.rs))
+  and an energy-preserving bloom
+  ([`crates/simbiguity-render/src/bloom.rs`](crates/simbiguity-render/src/bloom.rs)) map
+  it to the screen. Expose for the room and the window blows out; expose for the window
+  and the room goes black. Needs a browser that can render into floating-point images.
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

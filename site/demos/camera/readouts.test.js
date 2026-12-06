@@ -1,0 +1,62 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { fmt, readoutText, verdict, writeReadouts } from "./readouts.js";
+
+describe("writeReadouts", () => {
+  // Each entry lands in the element whose id is `r-` plus its key.
+  it("writes each text into its r- element", () => {
+    const els = { "r-ev": {}, "r-wall": {} };
+    writeReadouts({ getElementById: (id) => els[id] }, { ev: "EV 6.2", wall: "0.050 (within range)" });
+    assert.equal(els["r-ev"].textContent, "EV 6.2");
+    assert.equal(els["r-wall"].textContent, "0.050 (within range)");
+  });
+});
+
+describe("fmt", () => {
+  // Numbers of 10 and up are rounded and grouped with a thin space, the
+  // way the page writes 12 665 cd/m².
+  it("groups large numbers with spaces", () => {
+    assert.equal(fmt(12665.15), "12 665");
+    assert.equal(fmt(6000), "6 000");
+    assert.equal(fmt(10), "10");
+  });
+
+  // Below 10 the requested number of decimals is kept.
+  it("keeps decimals below ten", () => {
+    assert.equal(fmt(0.02, 2), "0.02");
+    assert.equal(fmt(3.14159), "3.1");
+  });
+
+  // Infinity or NaN is shown as a dash, not as "NaN".
+  it("shows a dash for non-finite numbers", () => {
+    assert.equal(fmt(Number.NaN), "–");
+    assert.equal(fmt(Infinity), "–");
+  });
+});
+
+describe("verdict", () => {
+  // Four times white and above is blown out; below 0.005 is lost in
+  // black; everything between is kept.
+  it("names the three outcomes at their edges", () => {
+    assert.equal(verdict(4), "blown out");
+    assert.equal(verdict(3.99), "within range");
+    assert.equal(verdict(0.005), "within range");
+    assert.equal(verdict(0.0049), "lost in black");
+  });
+});
+
+describe("readoutText", () => {
+  // Every readout row gets its text from the readouts and the dials.
+  it("writes every readout row", () => {
+    const r = { ev100: 6.2, bulbNits: 12665, bulbValue: 165, windowNits: 0.02, windowValue: 0.0003, wallValue: 0.05 };
+    const t = readoutText(r, { aperture: 2, shutter: 30, iso: 800 });
+    assert.deepEqual(t, {
+      dials: "f/2 · 1/30 s · ISO 800",
+      ev: "EV 6.2",
+      bulb: "12 665 cd/m² → 165 (blown out)",
+      window: "0.02 cd/m² → 0.00 (lost in black)",
+      wall: "0.050 (within range)",
+    });
+  });
+});

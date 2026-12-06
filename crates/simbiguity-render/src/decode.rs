@@ -6,7 +6,8 @@
 use alloc::vec::Vec;
 
 use crate::commands::{
-    Blend, Command, CommandBuffer, Program, Uniform, LIGHT_STRIDE, MAGIC, VERSION,
+    Blend, Command, CommandBuffer, Program, TargetFormat, Uniform, LIGHT_STRIDE, MAGIC, SCREEN,
+    VERSION,
 };
 use crate::scene::MAX_LIGHTS;
 
@@ -162,10 +163,6 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 write: p[1] != 0,
             }
         }
-        12 => {
-            need(0)?;
-            Command::Bloom
-        }
         13 => {
             if p.len() % LIGHT_STRIDE != 0 {
                 return Err(DecodeError::BadLength { op, at });
@@ -190,6 +187,38 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             need(3)?;
             Command::BindTextures([p[0], p[1], p[2]])
         }
+        15 => {
+            need(4)?;
+            Command::CreateTarget {
+                id: p[0],
+                width: p[1],
+                height: p[2],
+                format: match p[3] {
+                    0 => TargetFormat::Scene,
+                    1 => TargetFormat::Color,
+                    _ => return Err(bad),
+                },
+            }
+        }
+        16 => {
+            need(1)?;
+            Command::BindTarget((p[0] != SCREEN).then_some(p[0]))
+        }
+        17 => {
+            need(3)?;
+            Command::BindTexture {
+                unit: p[0],
+                target: p[1],
+                attachment: p[2],
+            }
+        }
+        18 => {
+            need(1)?;
+            match program(p[0]) {
+                Some(prog) if prog.is_fullscreen() => Command::FullscreenPass(prog),
+                _ => return Err(bad),
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -201,6 +230,9 @@ fn program(v: u32) -> Option<Program> {
         2 => Program::Glow,
         3 => Program::Instanced,
         4 => Program::Pbr,
+        5 => Program::BloomDown,
+        6 => Program::BloomUp,
+        7 => Program::Tonemap,
         _ => return None,
     })
 }
@@ -209,7 +241,7 @@ fn uniform(v: u32) -> Option<Uniform> {
     use Uniform::*;
     [
         ViewProj, Model, Color, LightDir, LightColor, Eye, Emissive, Scale, Surface, Exposure,
-        Ambient, UvScale,
+        Ambient, UvScale, Pass, LinearOut,
     ]
     .get(v as usize)
     .copied()
@@ -263,6 +295,31 @@ mod tests {
             Command::SetLights(vec![[1.5; LIGHT_STRIDE], [-2.0; LIGHT_STRIDE]]),
             Command::SetUniformVec4(Uniform::UvScale, [4.0, 2.0, 0.5, 0.0]),
             Command::BindTextures([0, 7, crate::NO_TEXTURE]),
+            Command::CreateTarget {
+                id: 0,
+                width: 1280,
+                height: 800,
+                format: TargetFormat::Scene,
+            },
+            Command::CreateTarget {
+                id: 1,
+                width: 640,
+                height: 400,
+                format: TargetFormat::Color,
+            },
+            Command::BindTarget(Some(1)),
+            Command::BindTarget(None),
+            Command::BindTexture {
+                unit: 1,
+                target: 0,
+                attachment: 1,
+            },
+            Command::SetProgram(Program::BloomDown),
+            Command::SetUniformVec4(Uniform::Pass, [0.5, 1.0, 1.0 / 640.0, 1.0 / 400.0]),
+            Command::SetUniformF32(Uniform::LinearOut, 1.0),
+            Command::FullscreenPass(Program::BloomDown),
+            Command::FullscreenPass(Program::BloomUp),
+            Command::FullscreenPass(Program::Tonemap),
         ]
     }
 
@@ -382,7 +439,7 @@ mod tests {
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 5]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 8]),
             bad
         );
         assert_eq!(
@@ -430,5 +487,64 @@ mod tests {
     fn uv_scale_is_uniform_eleven() {
         assert_eq!(uniform(11), Some(Uniform::UvScale));
         assert_eq!(uniform(Uniform::COUNT), None);
+    }
+
+    /// Opcode 12 used to be a bare `Bloom` flag. Post-processing is now a
+    /// sequence of real passes, so 12 is retired: an old buffer that still
+    /// carries it is refused loudly instead of silently drawing no bloom.
+    #[test]
+    fn retired_bloom_opcode_is_unknown() {
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 12]),
+            Err(DecodeError::UnknownOp { op: 12, at: 2 })
+        );
+    }
+
+    /// A render target's format word must name a known format (0 the
+    /// scene, 1 a colour image); format 2 is refused, and so is a
+    /// CreateTarget with only three of its four words.
+    #[test]
+    fn create_target_checks_format_and_length() {
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (4 << 8), 3, 64, 32, 1]),
+            Ok(vec![Command::CreateTarget {
+                id: 3,
+                width: 64,
+                height: 32,
+                format: TargetFormat::Color
+            }])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (4 << 8), 3, 64, 32, 2]),
+            Err(DecodeError::BadValue { at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (3 << 8), 3, 64, 32]),
+            Err(DecodeError::BadLength { op: 15, at: 2 })
+        );
+    }
+
+    /// A full-screen pass may only name a full-screen program. Asking for
+    /// the PBR mesh shader as a full-screen pass would draw nonsense, so
+    /// the decoder refuses it; the tone-map program (7) is accepted.
+    #[test]
+    fn fullscreen_pass_refuses_mesh_programs() {
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 18 | (1 << 8), 7]),
+            Ok(vec![Command::FullscreenPass(Program::Tonemap)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 18 | (1 << 8), 4]),
+            Err(DecodeError::BadValue { at: 2 })
+        );
+    }
+
+    /// Uniform slots 12 and 13 are the full-screen pass parameters and
+    /// the PBR shader's "write linear light" switch; 14 does not exist.
+    #[test]
+    fn pass_and_linear_out_are_uniforms_twelve_and_thirteen() {
+        assert_eq!(uniform(12), Some(Uniform::Pass));
+        assert_eq!(uniform(13), Some(Uniform::LinearOut));
+        assert_eq!(uniform(14), None);
     }
 }

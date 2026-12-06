@@ -1,13 +1,19 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { UNIFORMS } from "./command-decode.js";
-import { linkProgram, sizeRenderTargets } from "./gl-setup.js";
+import { TARGET_COLOR, TARGET_SCENE, UNIFORMS } from "./command-decode.js";
+import { createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
 
-/** A fake WebGL2 context; `compiles` and `links` decide whether the driver reports success. */
-function fakeGl({ compiles = true, links = true } = {}) {
+/**
+ * A fake WebGL2 context; `compiles` and `links` decide whether the driver
+ * reports success, `complete` whether framebuffers are complete.
+ */
+function fakeGl({ compiles = true, links = true, complete = true } = {}) {
   const calls = [];
-  const consts = { VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS", COMPILE_STATUS: "CS", LINK_STATUS: "LS" };
+  const consts = {
+    VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS", COMPILE_STATUS: "CS", LINK_STATUS: "LS",
+    COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 0x8cd5,
+  };
   const gl = new Proxy(consts, {
     get(target, name) {
       if (name in target) return target[name];
@@ -17,6 +23,7 @@ function fakeGl({ compiles = true, links = true } = {}) {
         if (name === "getProgramParameter") return links;
         if (name === "getShaderInfoLog" || name === "getProgramInfoLog") return "driver says no";
         if (name === "getUniformLocation") return `loc:${args[1]}`;
+        if (name === "checkFramebufferStatus") return complete ? 0x8cd5 : 0x8cd6;
         return {};
       };
     },
@@ -48,18 +55,64 @@ describe("linkProgram", () => {
   });
 });
 
-describe("sizeRenderTargets", () => {
-  // All four textures are reallocated at the new size and the depth buffer follows, so bloom never samples a stale-sized image.
-  it("allocates every target at the new size", () => {
+describe("deleteTarget", () => {
+  // Freeing a scene target releases both of its images, its depth buffer
+  // and its framebuffer, so a resize never leaks GPU memory.
+  it("frees every image, the depth buffer and the framebuffer", () => {
     const { gl, calls } = fakeGl();
-    const t = { mrtFbo: {}, mainTex: {}, emissiveTex: {}, depthRenderbuffer: {}, pingpongFbos: [{}, {}], pingpongTexs: [{}, {}] };
-    sizeRenderTargets(gl, t, 320, 200);
+    const t = { fbo: "fb", textures: ["light", "glow"], depth: "depth" };
+    deleteTarget(gl, t);
+    assert.deepEqual(calls, [["deleteTexture", "light"], ["deleteTexture", "glow"], ["deleteRenderbuffer", "depth"], ["deleteFramebuffer", "fb"]]);
+  });
+
+  // A colour target has no depth buffer; nothing is deleted in its place.
+  it("skips the depth buffer a colour target lacks", () => {
+    const { gl, calls } = fakeGl();
+    deleteTarget(gl, { fbo: "fb", textures: ["img"], depth: null });
+    assert.deepEqual(calls.map((c) => c[0]), ["deleteTexture", "deleteFramebuffer"]);
+  });
+});
+
+describe("createTarget", () => {
+  // A scene target holds two half-float images at the requested size (the
+  // light and the glow), both drawn into at once, plus a depth buffer.
+  it("gives a scene target two images and a depth buffer", () => {
+    const { gl, calls } = fakeGl();
+    const t = createTarget(gl, 320, 200, TARGET_SCENE);
     const images = calls.filter((c) => c[0] === "texImage2D");
-    assert.equal(images.length, 4);
+    assert.equal(images.length, 2);
     assert.ok(images.every((c) => c[4] === 320 && c[5] === 200));
     assert.ok(calls.some((c) => c[0] === "renderbufferStorage" && c[3] === 320 && c[4] === 200));
-    const last = calls.at(-1);
-    assert.equal(last[0], "bindFramebuffer");
-    assert.equal(last[2], null, "the screen is bound again afterwards");
+    assert.deepEqual(calls.find((c) => c[0] === "drawBuffers")[1], [0x8ce0, 0x8ce1]);
+    assert.equal(t.textures.length, 2);
+    assert.notEqual(t.depth, null);
+    assert.deepEqual([t.width, t.height, t.format], [320, 200, TARGET_SCENE]);
+  });
+
+  // A colour target for a full-screen pass is one image and no depth.
+  it("gives a colour target one image and no depth", () => {
+    const { gl, calls } = fakeGl();
+    const t = createTarget(gl, 80, 50, TARGET_COLOR);
+    assert.equal(calls.filter((c) => c[0] === "texImage2D").length, 1);
+    assert.ok(!calls.some((c) => c[0] === "renderbufferStorage"));
+    assert.equal(t.depth, null);
+  });
+
+  // Afterwards the screen is bound again, so creating a target mid-frame
+  // never redirects later draws by accident.
+  it("binds the screen again afterwards", () => {
+    const { gl, calls } = fakeGl();
+    createTarget(gl, 16, 16, TARGET_COLOR);
+    const last = calls.filter((c) => c[0] === "bindFramebuffer").at(-1);
+    assert.equal(last[2], null);
+  });
+
+  // An incomplete framebuffer is freed and reported, instead of leaving
+  // the frame to draw into nothing.
+  it("frees and throws on an incomplete framebuffer", () => {
+    const { gl, calls } = fakeGl({ complete: false });
+    assert.throws(() => createTarget(gl, 16, 16, TARGET_SCENE), /16×16 is incomplete \(status 0x8cd6\)/);
+    assert.ok(calls.some((c) => c[0] === "deleteFramebuffer"));
+    assert.equal(calls.filter((c) => c[0] === "deleteTexture").length, 2);
   });
 });

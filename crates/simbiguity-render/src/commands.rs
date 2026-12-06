@@ -25,9 +25,13 @@
 //! | 9  | `DrawInstanced`  | index count (`u32`), then 3 × `f32` per instance offset |
 //! | 10 | `SetBlend`       | mode (`u32`, see [`Blend`])               |
 //! | 11 | `SetDepth`       | test (`0`/`1`), write (`0`/`1`)           |
-//! | 12 | `Bloom`          | none: this frame's glow spreads into its surroundings |
+//! | 12 | —                | retired (was `Bloom`; post-processing is now [`crate::pipeline`]) |
 //! | 13 | `SetLights`      | `n × 16` `f32`, `n ≤ 8`: one packed light each (see [`Command::SetLights`]) |
 //! | 14 | `BindTextures`   | albedo, metal/rough, normal texture ids (`u32`, `0xFFFF_FFFF` = none) |
+//! | 15 | `CreateTarget`   | id, width, height, format (`u32`, see [`TargetFormat`]) |
+//! | 16 | `BindTarget`     | target id (`u32`, `0xFFFF_FFFF` = the screen) |
+//! | 17 | `BindTexture`    | unit, target id, attachment (`u32`)       |
+//! | 18 | `FullscreenPass` | program (`u32`, see [`Program`])          |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -55,6 +59,26 @@ pub enum Program {
     /// Physically based: GGX specular + Lambert diffuse under real-unit
     /// lights ([`crate::brdf`]).
     Pbr = 4,
+    /// Full-screen pass: halve an image with a small blur
+    /// ([`crate::bloom::downsample`]).
+    BloomDown = 5,
+    /// Full-screen pass: double an image with a tent filter and mix it with
+    /// the level of the same size ([`crate::bloom::upsample_mix`]).
+    BloomUp = 6,
+    /// Full-screen pass to the screen: add the bloom back, then tone-map
+    /// and encode for the screen ([`crate::tonemap`]).
+    Tonemap = 7,
+}
+
+impl Program {
+    /// `true` for the programs [`Command::FullscreenPass`] draws: they read
+    /// render targets and cover the whole viewport instead of drawing meshes.
+    pub fn is_fullscreen(self) -> bool {
+        matches!(
+            self,
+            Program::BloomDown | Program::BloomUp | Program::Tonemap
+        )
+    }
 }
 
 /// Uniform slots. A backend maps each slot to a named uniform
@@ -87,12 +111,35 @@ pub enum Uniform {
     /// `vec4 u_uvScale`: texture repeats along u and v, normal-map
     /// strength (w unused).
     UvScale = 11,
+    /// `vec4 u_pass`: a full-screen pass's parameters. `x`, `y` are its
+    /// weights (see [`crate::pipeline`]); `z`, `w` the size of one pixel of
+    /// the target being drawn, `1/width` and `1/height`.
+    Pass = 12,
+    /// `float u_linearOut`: `1` makes [`Program::Pbr`] write linear,
+    /// exposed light for the tone-map pass; `0` (the default) encodes it
+    /// for the screen directly.
+    LinearOut = 13,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 12;
+    pub const COUNT: u32 = 14;
 }
+
+/// What a render target holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum TargetFormat {
+    /// What a scene is drawn into: two half-float RGBA images (attachment
+    /// 0 the light, attachment 1 the glow of glowing surfaces) and a depth
+    /// buffer.
+    Scene = 0,
+    /// One half-float RGBA image, for full-screen passes.
+    Color = 1,
+}
+
+/// The [`Command::BindTarget`] word that means "the screen".
+pub const SCREEN: u32 = u32::MAX;
 
 /// `f32`s per light in [`Command::SetLights`].
 pub const LIGHT_STRIDE: usize = 16;
@@ -149,13 +196,6 @@ pub enum Command {
         /// Depth writes on.
         write: bool,
     },
-    /// Render this whole frame with bloom: the light of glowing surfaces is
-    /// blurred and added back on top, the way a bright bulb seems to spill
-    /// light into the air around it. A frame-level flag, not a draw step: the
-    /// backend reads it before drawing, wherever it appears in the frame. A
-    /// frame without it draws straight to the screen, which is cheaper and
-    /// looks the same when nothing glows.
-    Bloom,
     /// Sets the lights the [`Program::Pbr`] shader loops over
     /// (`vec4 u_lights[32]`, `int u_lightCount`). At most
     /// [`crate::MAX_LIGHTS`]: the decoder rejects a ninth. Each light is
@@ -174,6 +214,39 @@ pub enum Command {
     /// binds a neutral 1×1 texture (white; or a flat normal) so the
     /// material's own values come through unchanged.
     BindTextures([u32; 3]),
+    /// Makes sure render target `id` exists at `width × height` pixels in
+    /// `format`. A backend allocates it the first time, reallocates it when
+    /// the size changes and otherwise does nothing, so a frame can (and
+    /// does) carry its targets every time: each frame is complete on its
+    /// own, whatever the backend saw before. Targets hold half-float
+    /// (16-bit) colour, so light far brighter than white is kept.
+    CreateTarget {
+        /// The target's id, chosen by the frame.
+        id: u32,
+        /// Pixels across.
+        width: u32,
+        /// Pixels down.
+        height: u32,
+        /// What it holds.
+        format: TargetFormat,
+    },
+    /// Draws from now on go into target `id`, or to the screen for `None`.
+    BindTarget(Option<u32>),
+    /// Lets the next full-screen pass read image number `attachment` of
+    /// target `target` through texture unit `unit` (`u_src0` reads unit 0,
+    /// `u_src1` unit 1).
+    BindTexture {
+        /// Texture unit, 0 or 1.
+        unit: u32,
+        /// The target to read.
+        target: u32,
+        /// Which of its images: 0 the light, 1 the glow.
+        attachment: u32,
+    },
+    /// Draws one triangle covering the viewport with full-screen program
+    /// `p` (see [`Program::is_fullscreen`]). It must already be the bound
+    /// program: its uniforms are set first, then the pass is drawn.
+    FullscreenPass(Program),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -261,7 +334,6 @@ impl CommandBuffer {
                 w.extend([u32::from(*test), u32::from(*write)]);
                 11
             }
-            Command::Bloom => 12,
             Command::SetLights(lights) => {
                 for l in lights {
                     w.extend(l.iter().map(|f| f.to_bits()));
@@ -271,6 +343,31 @@ impl CommandBuffer {
             Command::BindTextures(ids) => {
                 w.extend(ids);
                 14
+            }
+            Command::CreateTarget {
+                id,
+                width,
+                height,
+                format,
+            } => {
+                w.extend([*id, *width, *height, *format as u32]);
+                15
+            }
+            Command::BindTarget(t) => {
+                w.push(t.unwrap_or(SCREEN));
+                16
+            }
+            Command::BindTexture {
+                unit,
+                target,
+                attachment,
+            } => {
+                w.extend([*unit, *target, *attachment]);
+                17
+            }
+            Command::FullscreenPass(p) => {
+                w.push(*p as u32);
+                18
             }
         };
         let payload = (w.len() - header - 1) as u32;
@@ -325,17 +422,30 @@ mod tests {
         assert_eq!(&b.words()[2..], &[2 | (2 << 8), 3, 4, 11 | (2 << 8), 1, 0]);
     }
 
-    /// Bloom is a bare flag with no payload: its header is opcode 12 with a
-    /// payload length of zero, and it decodes back to itself.
+    /// The screen is not a target with an id: binding it writes the
+    /// reserved word `0xFFFF_FFFF`, and that decodes back to `None`.
     #[test]
-    fn bloom_is_a_payload_free_flag() {
+    fn binding_the_screen_uses_the_reserved_word() {
         let mut b = CommandBuffer::new();
-        b.push(&Command::Bloom);
-        assert_eq!(&b.words()[2..], &[12]);
+        b.push(&Command::BindTarget(None));
+        b.push(&Command::BindTarget(Some(3)));
+        assert_eq!(&b.words()[2..], &[16 | (1 << 8), SCREEN, 16 | (1 << 8), 3]);
         assert_eq!(
             CommandBuffer::decode(b.words()),
-            Ok(alloc::vec![Command::Bloom])
+            Ok(alloc::vec![
+                Command::BindTarget(None),
+                Command::BindTarget(Some(3))
+            ])
         );
+    }
+
+    /// Only the three post-process programs are full-screen passes; the
+    /// mesh programs are not.
+    #[test]
+    fn fullscreen_programs_are_the_post_passes() {
+        assert!(Program::Tonemap.is_fullscreen());
+        assert!(Program::BloomDown.is_fullscreen() && Program::BloomUp.is_fullscreen());
+        assert!(!Program::Pbr.is_fullscreen() && !Program::Lit.is_fullscreen());
     }
 
     /// f32 payloads are stored as their bit patterns.
@@ -353,7 +463,7 @@ mod tests {
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::UvScale as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::LinearOut as u32 + 1);
     }
 
     /// Both forms of DrawInstanced encode identically.

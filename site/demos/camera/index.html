@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A camera in a dark room — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+      --warn: #d9480f;
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .frame { position: relative; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; cursor: grab; touch-action: none; }
+    .unsupported { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; border-radius: 0.75rem;
+      background: #111; color: #eee; text-align: center; }
+    .unsupported h2 { margin: 0 0 0.5rem; color: #ffa94d; font-size: 1.1rem; }
+    .unsupported p { margin: 0; max-width: 34rem; }
+    .unsupported[hidden] { display: none; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .row { display: flex; gap: 0.5rem; }
+    .controls button, .controls select { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; min-width: 0; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .controls label { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+    .dials { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 0.5rem; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>A camera in a dark room</h1>
+  <p class="lede">
+    One 800&nbsp;lumen bulb lights a plaster room. Open the window to daylight and the brightest thing in view
+    becomes thousands of times brighter than the darkest. No single exposure can hold all of it. Set the camera's
+    aperture, shutter and ISO and see what it keeps and what it loses.
+  </p>
+
+  <div class="stage">
+    <div>
+      <div class="frame">
+        <canvas id="view" aria-label="A dim room with plaster walls, a wooden cabinet with a brass and a plaster ball, a hanging bulb and a window in the left wall."></canvas>
+        <div class="unsupported" id="unsupported" hidden>
+          <div>
+            <h2>This browser cannot draw HDR frames</h2>
+            <p></p>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Drag to orbit, scroll to zoom.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Camera</dt><dd id="r-dials">–</dd>
+        <dt>Exposure</dt><dd id="r-ev">–</dd>
+        <dt>Bulb</dt><dd id="r-bulb">–</dd>
+        <dt>Window</dt><dd id="r-window">–</dd>
+        <dt>Back wall</dt><dd id="r-wall">–</dd>
+      </dl>
+      <div class="controls">
+        <h2>Expose for…</h2>
+        <div class="row">
+          <button type="button" data-preset="room" aria-pressed="false">The room</button>
+          <button type="button" data-preset="window" aria-pressed="false">The window</button>
+        </div>
+        <h2>Dials</h2>
+        <div class="dials">
+          <select id="aperture" aria-label="Aperture"></select>
+          <select id="shutter" aria-label="Shutter time"></select>
+          <select id="iso" aria-label="ISO"></select>
+        </div>
+        <h2>Outside</h2>
+        <div class="row">
+          <button type="button" data-day="0" aria-pressed="false">Night</button>
+          <button type="button" data-day="1" aria-pressed="false">Sunny day</button>
+        </div>
+        <label><input type="checkbox" id="bloom" checked> Bloom (light scattered by the lens)</label>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Three dials, one number</h2>
+    <p>
+      The <strong>aperture</strong> N is how wide the lens opens (f/2 is wide, f/16 narrow), the <strong>shutter</strong>
+      t is how long it stays open, and the <strong>ISO</strong> S is how sensitive the sensor is. Together they make the
+      exposure value EV<sub>100</sub>&nbsp;=&nbsp;log₂(N²/t&nbsp;·&nbsp;100/S). Each step of one EV halves the light the
+      picture keeps. The photographer's "sunny 16" rule (f/16, 1/100&nbsp;s, ISO&nbsp;100) is EV&nbsp;14.6.
+    </p>
+    <h2>Too much range for one picture</h2>
+    <p>
+      The bulb's glass glows at about 12&nbsp;700&nbsp;cd/m², the sky in the window at 6&nbsp;000, and the plaster in a
+      corner at less than one. Exposed for the room, the window and the patch of sunlight blow out to white. Exposed for the
+      window, the room sinks into black. That is not a flaw of the renderer. Any honest camera does the same.
+    </p>
+    <h2>Film's curve, and a little scatter</h2>
+    <p>
+      The light is drawn into half-float images that keep values far above white. A <strong>filmic tone curve</strong>
+      then squeezes them onto the screen. Shadows roll off gently and highlights approach white without clipping hard. Every
+      lens scatters a few percent of all the light it lets in, and that scatter is the <strong>bloom</strong> around the
+      bulb. It only moves light around: the picture as a whole gets no brighter. All of this, the passes and every weight,
+      is decided in Rust; the browser only replays it.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-render/src/tonemap.rs</code>,
+    <code>crates/simbiguity-render/src/bloom.rs</code>, <code>crates/simbiguity-render/src/pipeline.rs</code>,
+    <code>crates/simbiguity-render-wasm/src/camera_scene.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

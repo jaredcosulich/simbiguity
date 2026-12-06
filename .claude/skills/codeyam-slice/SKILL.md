@@ -46,8 +46,8 @@ Relevant fields:
 - `recommendedAction` — `adopt-vertical-slice` means a high-fan-in, under-tested file is the highest-leverage first slice. Other values still work: this skill is the explicit "I want a slice" entry point even when assess steers elsewhere.
 - `blastRadius[]` — `{file, fanIn}`: high-fan-in files that also carry an untested entity. The top entry is the strongest slice candidate ("change this and nothing guards it").
 - `hotspots[]` — `{file, lines}`: oversized (≥300-line) files — deconstruction targets.
-- `untestedSample[]` — exported entities lacking tests.
-- `shape` / `visualCaptureViable` — drive the stack-aware loop choice in Step 4.
+- `untestedSample[]` — exported entities lacking tests. When `untestedSource` is `estimated` (no glossary yet), these are source FILE paths that no test reaches, and the counts are an estimate — say so when you cite them.
+- `shape` / `visualCaptureViable` — drive the stack-aware loop choice in Step 4. When `visualCaptureSource` is `unknown`, the stack was not identified: ask the user what kind of app it is before choosing a loop, rather than treating `false` as non-visual.
 
 ### Step 3 — Propose the slice + confirm scope (HARD GATE)
 

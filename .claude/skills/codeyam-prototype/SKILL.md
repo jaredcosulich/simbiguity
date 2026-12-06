@@ -188,6 +188,30 @@ When you receive that message:
 5. Do **NOT** commit the plan. The editor's feature-commit step at the
    end of the workflow will sweep it in alongside the source changes.
 
+## Outside the editor
+
+When `CODEYAM_EDITOR_ACTIVE` is unset (a plain terminal session, e.g. on a
+laptop), there is no Live Preview, no button, and no Build cycle on this
+machine. The sections above still apply except:
+
+- **Showing your work:** skip `preview-nav`. Start the app with the dev
+  command `codeyam-editor editor project-info` reports and give the user the
+  URL; for an app with no visual output (CLI, library), run it and show the
+  output. `codeyam-editor editor register` still works for scenarios.
+- **Ending:** when the user says to finish, formalize, or hand off:
+  1. Write the plan body and run `plan-create … --source prototype --step 11`
+     (backend: `--mode backend --step 8`), exactly as above.
+  2. Run `codeyam-editor editor prototype-handoff <slug> --dry-run` and show
+     the user the path list and gate verdicts. Leave unrelated edits out with
+     `--exclude <path>`.
+  3. On their go-ahead, run it without `--dry-run`. It commits the plan and
+     code together and pushes them, so a VM working this branch starts the
+     plan at Deconstruct. On a `BLOCKED:` refusal, follow its
+     `Next valid action:` line.
+  4. Do **NOT** run `launch-plan` — there is no editor to switch.
+- **Committing:** the `git add` / `git commit` rule still holds.
+  `prototype-handoff` is the only way out-of-editor prototype work is committed.
+
 ## Allowed tools
 
 - Reading, editing, and creating files — for any file the prototype needs.

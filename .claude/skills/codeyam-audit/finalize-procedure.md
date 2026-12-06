@@ -69,6 +69,7 @@ recorded in that panel, of how far this run may go without them:
 - **`scheduled-finalize`** — run unattended through step 7 to merge-ready
   (`verify-full-finalize` exit 0), then stop and report. Do **not** push, and
   do not ask the ship question: it waits in the report for the user.
+  Release the branch hold (`audit-hold release`) before stopping.
 - **`scheduled-merge`** — the same, then treat the ship question as **already
   answered yes**: push → PR create/update → drive CI green → merge without
   asking. Every other rule still holds — the 8b stripped-body rule, the
@@ -264,7 +265,28 @@ like those cannot be detected statically; only running them finds them.
 
 ## 1. ORIENT — branch, debt, and the whole-repo preview
 
-Establish where you are before changing anything.
+**First, hold the branch for this whole run:**
+
+```bash
+codeyam-editor editor audit-hold acquire
+```
+
+While the hold stands, any other session's `editor push` to this branch is
+refused (a code push) or rerouted to `main` (a plan-only push), and
+`/codeyam-plan` ships new plans to `main` instead of committing them here. So
+the branch, and the PR CI run you will drive in step 8, move only when this
+run moves them. Your own `editor push` and `merge-pr` pass, because the hold is
+keyed on this session. Exit `2` means another live audit already holds the
+branch: stop and report its holder rather than running a second audit. The
+hold expires an hour after its last heartbeat (every long editor command
+re-stamps it), so a crashed run cannot close the branch forever.
+`audit-hold status` reports it. **Every ending releases it:** `merge-pr` does
+so on a successful merge; on any other ending (ship question answered no, a
+`scheduled-finalize` stop, a too-big plan left open, an abort) run
+`codeyam-editor editor audit-hold release` before the run report. Report-only
+mode touches nothing and takes no hold.
+
+Then establish where you are before changing anything.
 
 ```bash
 git branch --show-current                     # safe default: the current branch
@@ -482,6 +504,23 @@ to it:**
    is a source fix, so it belongs with step 4's edits, not after the warm.
    Re-run both on this pass's own edits before the warm: the edits can redden
    a check the branch passed.
+   **Once `cross-check` is green and the `windows-check` MANDATE applies,
+   dispatch the Windows suite here, before the warm:**
+   `codeyam-editor editor windows-check --scratch`. It pushes the unpushed tip
+   to a throwaway `codeyam-wincheck/<sha>` ref and tests it there, so the PR
+   branch is not pushed and no PR CI starts. The run overlaps the warm, the
+   coverage, and most of the finalize. Read it back with
+   `windows-check --run <id>` **before** `session-finalize`, and land every
+   red it lists with step 4's edits. The readback deletes the scratch ref. In
+   **self-host mode**, run it without asking: it touches no shared branch. In
+   **client mode** it is still a push to the user's remote, so it waits for
+   the ship question unless the user has already said yes to it. A scratch
+   verdict does NOT stand in for the final tip (CI's `prior-verdict` keys on
+   the commit), so the bare `windows-check` on the pushed tip stays. Its only
+   job is to find the reds before the one finalize, not after it. Measured on
+   `editor-improvements-116` (2026-11-27): the Windows suite ran only after the
+   finalize. Its 2 reds cost a 1,485.8 s re-stamp and a second 61-minute
+   Windows run, about 2½ hours in all.
 3. **Read-only `reconcile-registry`** (no `--auto-apply`, so no partition
    pre-flight). It lists the line drifts, stale entries, and unregistered tests
    that would otherwise turn the warm red.
@@ -913,8 +952,23 @@ that points at a plan outlives the plan the day the plan is pruned or completed
 without the fix, and nothing gate-strength notices. The findings keep failing
 the strict audit, so `session-finalize` / `verify-full-finalize` will not pass
 and the branch is **not merge-ready** until the plan lands. That is the honest
-state. Carry on with every other fix in this pass, then end at step 7's ship
+state. (The one exception is a capture-timing collision the user explicitly
+approves baselining. See the `SCENARIO_DISTINCT_CAPTURE_COLLISION` rule below.)
+Carry on with every other fix in this pass, then end at step 7's ship
 question naming each open finding and the plan slug that owns it.
+
+**Never weaken a check to pass it, and never make an empty commit.** Do not
+lower a coverage floor, raise a size budget, relax a severity, widen a
+tolerance, or change any other number a gate reads so that this run passes,
+and do not commit a placeholder ("dummy commit", "empty commit") to give the
+run something to finalize. A threshold this run cannot meet ends it **not
+merge-ready**, and the report states the measured value, the threshold, and
+the gap (for example "line coverage 61.2%, floor 90%, short by 28.8 points").
+The commit path enforces both: a `locked` quality setting
+(`qualitySettingPolicy` in `.codeyam/editor.json`) that goes looser is refused
+without the user's recorded approval, any other loosened setting needs a
+recorded reason that lands in the commit message, and a commit that changes
+no files is refused.
 
 The rules:
 
@@ -942,6 +996,41 @@ The rules:
   For each re-recorded file this branch grew by more than the 25-line bar
   above, write a paydown plan (`plan-create --prefix audit`) and list it
   in the report.
+- **A `SCENARIO_DISTINCT_CAPTURE_COLLISION` (two scenarios that should differ
+  capture identical) is root-caused first and decided in this order — no
+  "fix it now or plan it?" question.** The rules below already answer that.
+  1. **Probe.** Add a temporary `waitFor` interaction step to the scenario
+     that should look different, targeting text or a selector that only its
+     state renders, then recapture that one scenario. `waitFor` holds the
+     interaction sequence until the target is visible, so the probe tells the
+     two causes apart. Remove the probe step afterwards.
+  2. **The probe times out → the interaction is dead.** Typical causes: a
+     wrong target, a handler that never fires, or a mock that never produces
+     the state. This is a scenario fix, under the bar. Fix the scenario
+     definition or its data in this pass, recapture, and confirm the
+     collision clears.
+  3. **The probe passes but the captures still match → a capture-timing
+     collision.** The state appeared, then reset before the screenshot. Seen
+     on `gethelpfooterlinks-clipboard-blocked ==
+     gethelpfooterlinks-with-transcript`: "Copied ✓" resets after 2 s, and
+     the post-click stability wait runs past that on the virtual clock. The
+     fix changes the capture harness's timing, a shared boundary every
+     scenario passes through, so it is **over the bar**. Write the plan
+     without asking (`plan-create --owns
+     "SCENARIO_DISTINCT_CAPTURE_COLLISION:<a> == <b>"`).
+  4. **The baseline question is the only one this finding may raise, and it
+     is asked at most once, after the plan exists.** A timing collision is
+     not the indistinguishable case in the next rule: the plan will let a
+     capture tell the two states apart. By default it therefore stays
+     visible, like any plan-owned finding, and the branch waits for the plan.
+     If no scenario-side change can distinguish the state today, ask the user
+     once whether to accept it into the baseline so the branch can merge
+     first. Name the plan slug that owns it and say what each answer does:
+     baseline it now, with a justification that cites the plan, or leave it
+     visible so the branch is not merge-ready until the plan lands. Only the
+     user's answer can make this exception to "Do not baseline those
+     findings" above. Never baseline it on your own judgement, and never ask
+     about it before the plan is written.
 - **Accepting a finding into the audit baseline** is allowed without asking in
   exactly one case: a finding the check's own documentation says a
   capture or test cannot distinguish (e.g. a genuine
@@ -1487,7 +1576,11 @@ codeyam-editor editor verify-merge-consistency # if either integrated a merge �
 codeyam-editor editor cross-check
 # MANDATORY when this branch repaired a red Windows cross-target build (or the
 # Windows suite has otherwise never run on it): see the windows-check MANDATE.
-codeyam-editor editor windows-check
+# Its scratch dispatch already ran at step 2's compile gates, so read that
+# run back here and fix its reds BEFORE the finalize below:
+codeyam-editor editor windows-check --run <id>   # the run `windows-check --scratch` printed
+# The bare `windows-check` (on the PUSHED tip) is not here: the tip is unpushed
+# until the ship yes. It runs after that push, before `gh pr ready`.
 
 # The full, whole-repo finalize. Stamps lastFullFinalizeSha.
 # Add --linux whenever this host is not Linux and the branch carries platform
@@ -1693,7 +1786,8 @@ questions.
   loop, and the merge (8b's stripped-body rule unchanged) — without asking
   again. The one exception is 8a's scope-change re-ask.
 - **No** stops here: the branch stays merge-ready locally, and the report says
-  so.
+  so. Run `codeyam-editor editor audit-hold release` first, so pushes to the
+  branch resume.
 
 **When a too-big plan from step 4b owns open findings**, the branch never
 reached `verify-full-finalize` exit 0, so it is not merge-ready: nothing is
@@ -1778,7 +1872,25 @@ With the branch pushed and merge-ready:
   known causes, and they look identical: this one (a conflict — no merge ref),
   and a CI-skip token in the tip commit message (see
   `scripts/lib/ci-skip-token.sh`). Check mergeability first; it is one call.
+- **A CI-skip tip is usually a plan-only push, and it is not a gap to fill.**
+  While the PR's CI is running, `editor push` tags a plan-only tip `[skip ci]`
+  so it does not cancel that run, so the tip gets no checks of its own. Do not
+  push a commit just to start a new run. `editor ci-failures <pr>` and
+  `editor merge-pr` both walk back to the newest commit with a pull-request
+  CI run, and accept the head when that run is green and every later commit
+  touches only planning or state paths. `ci-failures` reports `no failing
+  checks` and names both commits. `merge-pr` posts a `codeyam/ancestor-green`
+  success status on the head, linking the run, so the PR shows why it is
+  green. If that ancestor run is still going or red, or a later commit touches
+  source, `ci-failures` refuses with exit `2` and names which. A source change
+  always needs its own run.
 - Track CI. Any red check is handled by 8a below — there is no shortcut.
+- **`main` moving by plan commits alone is not a reason to merge `main` in
+  again, or to start a new CI run.** While this run holds the branch, other
+  sessions' plans land on `main` (`[skip ci]`, only `.codeyam/plans/` paths).
+  They change nothing CI tests. Merge `main` in only when GitHub reports the
+  PR `CONFLICTING`/`BEHIND`-and-required, never just because `main` has new
+  plan commits.
 - Drive to `gh pr view --json mergeable` → `MERGEABLE` /
   `mergeStateStatus: CLEAN`. A `CONFLICTING` state means origin moved again —
   merge it in (never rebase) and re-run the finalize gate.
@@ -1896,7 +2008,8 @@ question you actually have:
   times, so only the Windows suite can answer it.
 - **Only the final commit, carrying every fix, pays for full PR CI.**
 
-`windows-check` refuses an unpushed tip, and on a PR branch every push also
+A bare `windows-check` refuses an unpushed tip (`--scratch` tests one through a
+throwaway ref, see step 2's compile gates), and on a PR branch every push also
 starts the full PR run. If the CI skips draft PRs, as this repo's does, convert
 the PR to draft first (`gh pr ready <pr> --undo`). Push and iterate with the
 targeted runs, then `gh pr ready <pr>` to start the one full run on the final
@@ -2308,7 +2421,10 @@ reported the identical `[FAIL] windows-clippy` in ~1.5 minutes.
   filesystem, so a green `windows-clippy` says nothing about a `MAX_PATH`
   checkout or a Windows-only test failure. This runs a configured
   `crossPlatformTestCommand.windows` runner, or dispatches CI's `windows_only`
-  input on the pushed tip (`--run <id>` reads the verdict back). Run it BEFORE
+  input on the pushed tip (`--run <id>` reads the verdict back). With
+  `--scratch` it dispatches on a throwaway ref holding the unpushed tip
+  instead, which is how step 2's compile gates get the verdict before the
+  finalize. Run it BEFORE
   a `--start-from-phase 2` re-stamp, not after — a Windows fix verified this
   way costs one ~25-minute narrowed run instead of a re-stamp plus a full CI
   round. **It is MANDATORY whenever the Windows suite was previously DARK** —
@@ -2317,8 +2433,8 @@ reported the identical `[FAIL] windows-clippy` in ~1.5 minutes.
   the Windows test job skipped. Fixing the build is what lets that suite run
   for the first time, so every failure in it is still unseen. With a local
   `crossPlatformTestCommand.windows` runner, run it before pushing; without
-  one, run it on the push that carries the repair, before any further fix
-  round or re-stamp. Measured on `editor-improvements-103`: `04dafd6af`
+  one, run `windows-check --scratch` on the tip that carries the repair,
+  before the finalize and before any further fix round or re-stamp. Measured on `editor-improvements-103`: `04dafd6af`
   repaired the windows-gnu build, the branch went straight to full CI, and two
   rounds (runs `40202657897`, `40215887712`) surfaced 6 and then 4 Windows
   failures that one `windows-check` would have shown together. The same thing

@@ -16,3 +16,15 @@ proves = ["pick::tests", "scene::tests"]
 name = "Renderer-agnostic draw commands"
 description = "Each frame is sorted into opaque and back-to-front glass passes and encoded as a compact command buffer that survives a decode round trip unchanged."
 proves = ["frame::tests", "commands::tests", "decode::tests"]
+
+[[capability]]
+name = "Frustum and portal culling"
+description = "Only the rooms you could see through open doorways are drawn, and only the lamps that light them are sent: the view is narrowed through each doorway, and it never misses an object a straight line of sight could reach."
+demo = "demos/house/"
+proves = ["cull::tests", "portals::tests"]
+
+[[capability]]
+name = "First-person camera and level of detail"
+description = "A walking camera at eye height that turns, tilts and steps along the floor, and objects that swap in simpler meshes when they are small on screen."
+demo = "demos/house/"
+proves = ["camera::tests", "scene::tests::mesh_for_picks_the_level_by_pixels", "frame::tests::far_nodes_draw_their_coarse_mesh"]

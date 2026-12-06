@@ -679,6 +679,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Both cameras answer the `Camera` trait the same way their own methods do, so the frame compiler can draw through either.",
+      "file": "crates/simbiguity-render/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::camera_trait_matches_each_camera",
+      "line": 543,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "\"Sunny 16\": f/16 at 1/100 s and ISO 100 is EV₁₀₀ = log₂(16²·100) = log₂ 25 600 ≈ 14.64. The dials hand their three numbers to the engine's `ev100` unchanged.",
       "file": "crates/simbiguity-render-wasm/src/camera.rs",
       "format": "cargo",
@@ -701,8 +710,62 @@
       "file": "crates/simbiguity-render/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::eye_sits_on_the_orbit_sphere",
-      "line": 179,
+      "line": 367,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "You cannot look past straight up: the tilt stops at the 85° limit, and a NaN turn is ignored rather than poisoning the camera.",
+      "file": "crates/simbiguity-render/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::first_person_pitch_is_clamped",
+      "line": 483,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A point straight ahead lands in the middle of the screen; one behind the camera is not on screen at all.",
+      "file": "crates/simbiguity-render/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::first_person_projects_ahead_to_the_centre",
+      "line": 533,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A walker starts at eye height (1.6 m) looking toward −z, with \"right\" toward +x, and head-bob off.",
+      "file": "crates/simbiguity-render/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::first_person_starts_level_looking_down_minus_z",
+      "line": 460,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Turning 90° (a positive yaw turns left) faces −x; tilting up 30° lifts the gaze, so forward rises by sin 30° = 0.5 but the walking heading stays flat on the floor.",
+      "file": "crates/simbiguity-render/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::first_person_turns_left_and_looks_up",
+      "line": 472,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Walking follows the heading and never changes height, even while looking up: 2 m forward and 1 m right from the origin lands at (1, 1.6, −2).",
+      "file": "crates/simbiguity-render/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::first_person_walks_on_the_floor",
+      "line": 495,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Head-bob rises and falls once per 0.7 m step: a quarter step in, the eye is at the top of its bob, 3 cm up.",
+      "file": "crates/simbiguity-render/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::head_bob_peaks_a_quarter_step_in",
+      "line": 520,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
     {
@@ -719,7 +782,7 @@
       "file": "crates/simbiguity-render/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::orbit_clamps_pitch",
-      "line": 218,
+      "line": 406,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -728,7 +791,7 @@
       "file": "crates/simbiguity-render/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::orthographic_works",
-      "line": 252,
+      "line": 440,
       "registeredAt": "2026-11-26T23:28:02.297088049+00:00",
       "runner": "cargo"
     },
@@ -737,7 +800,7 @@
       "file": "crates/simbiguity-render/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::points_behind_the_camera_do_not_project",
-      "line": 200,
+      "line": 388,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -746,7 +809,7 @@
       "file": "crates/simbiguity-render/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::project_lands_known_points_on_known_pixels",
-      "line": 187,
+      "line": 375,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -755,7 +818,7 @@
       "file": "crates/simbiguity-render/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::ray_inverts_project",
-      "line": 206,
+      "line": 394,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -766,6 +829,15 @@
       "key": "camera::tests::readouts_are_luminance_times_exposure",
       "line": 349,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`step_target` previews a step without taking it (so collision can check it first); `move_to` then takes it, keeping eye height even if asked to go up, and ignoring a nonsense (NaN) target.",
+      "file": "crates/simbiguity-render/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::step_target_previews_and_move_to_takes_the_step",
+      "line": 506,
+      "registeredAt": "2026-12-06T16:35:58.720248135+00:00",
       "runner": "cargo"
     },
     {
@@ -782,7 +854,7 @@
       "file": "crates/simbiguity-render/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::view_projection_composes",
-      "line": 245,
+      "line": 433,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -791,7 +863,7 @@
       "file": "crates/simbiguity-render/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::zoom_scales_within_limits",
-      "line": 229,
+      "line": 417,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1506,6 +1578,105 @@
       "runner": "cargo"
     },
     {
+      "description": "Read out of a camera's matrix, the frustum has six planes. A camera at the origin looking down −z sees a box 5 m ahead and not one 5 m behind, far to the side, or past the far plane.",
+      "file": "crates/simbiguity-render/src/cull.rs",
+      "format": "cargo",
+      "key": "cull::tests::camera_frustum_keeps_what_is_ahead",
+      "line": 292,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The centroid of the doorway is its middle, and Newell's normal of a square in z = −5 points along ±z; three corners in a line have no normal.",
+      "file": "crates/simbiguity-render/src/cull.rs",
+      "format": "cargo",
+      "key": "cull::tests::centroid_and_normal_of_a_square",
+      "line": 379,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A polygon wholly inside comes back unchanged; wholly outside, empty.",
+      "file": "crates/simbiguity-render/src/cull.rs",
+      "format": "cargo",
+      "key": "cull::tests::clip_polygon_all_or_nothing",
+      "line": 366,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Sutherland–Hodgman: the 2 × 2 doorway clipped by the half-space x ≥ 0 is its right half, still a quadrilateral, running from x = 0 to x = 1. The cut lands [`CULL_EPSILON`] on the outside of the plane, never inside: clipping leans toward keeping.",
+      "file": "crates/simbiguity-render/src/cull.rs",
+      "format": "cargo",
+      "key": "cull::tests::clip_polygon_keeps_the_inside_part",
+      "line": 352,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An empty box is nothing, so nothing to draw.",
+      "file": "crates/simbiguity-render/src/cull.rs",
+      "format": "cargo",
+      "key": "cull::tests::empty_box_is_never_inside",
+      "line": 307,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Looking through a 2 m doorway 5 m away: a point straight beyond it is seen; a point beyond the wall beside it is not; and a point between you and the doorway is not \"through\" it either.",
+      "file": "crates/simbiguity-render/src/cull.rs",
+      "format": "cargo",
+      "key": "cull::tests::frustum_through_a_doorway",
+      "line": 317,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The floor plane y = 0 facing up: a point 3 m above it is +3 away, a point 2 m below is −2. Signed distance tells you the side and how far.",
+      "file": "crates/simbiguity-render/src/cull.rs",
+      "format": "cargo",
+      "key": "cull::tests::plane_distance_is_signed",
+      "line": 265,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The positive-vertex test: a box straddling the floor, or above it, is kept; a box wholly below it is not.",
+      "file": "crates/simbiguity-render/src/cull.rs",
+      "format": "cargo",
+      "key": "cull::tests::plane_keeps_boxes_on_its_side",
+      "line": 281,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A plane needs a direction to face; a zero-length normal has none.",
+      "file": "crates/simbiguity-render/src/cull.rs",
+      "format": "cargo",
+      "key": "cull::tests::plane_without_a_normal_is_refused",
+      "line": 274,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The winding of the doorway's corners does not matter.",
+      "file": "crates/simbiguity-render/src/cull.rs",
+      "format": "cargo",
+      "key": "cull::tests::through_polygon_ignores_winding",
+      "line": 329,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Standing in the doorway's own plane there is no pyramid to build, and fewer than three corners is no opening at all.",
+      "file": "crates/simbiguity-render/src/cull.rs",
+      "format": "cargo",
+      "key": "cull::tests::through_polygon_refuses_degenerate_cases",
+      "line": 342,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A short buffer, wrong magic or unknown version is rejected.",
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
@@ -2177,10 +2348,55 @@
       "runner": "cargo"
     },
     {
+      "description": "Acceptance: a box 5 m behind the camera is wholly outside the near plane, so frustum culling drops it: zero draws are emitted.",
+      "file": "crates/simbiguity-render/src/frame.rs",
+      "format": "cargo",
+      "key": "frame::tests::box_behind_camera_is_culled",
+      "line": 724,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The control for the test above: the same box 5 m in front is drawn once, so the zero there is culling, not a broken frame.",
+      "file": "crates/simbiguity-render/src/frame.rs",
+      "format": "cargo",
+      "key": "frame::tests::box_in_front_of_camera_is_drawn",
+      "line": 732,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "After culling, only the lights the visibility picked are sent: of ten bulbs, picking bulbs 2 and 7 sends exactly two.",
+      "file": "crates/simbiguity-render/src/frame.rs",
+      "format": "cargo",
+      "key": "frame::tests::culled_frames_send_only_the_picked_lights",
+      "line": 801,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`draw_order_kept` with no mask is `draw_order`; with a mask it keeps only the marked nodes, and nodes past the end of a short mask are dropped (an out-of-date mask never draws by accident).",
+      "file": "crates/simbiguity-render/src/frame.rs",
+      "format": "cargo",
+      "key": "frame::tests::draw_order_kept_applies_the_mask",
+      "line": 741,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Every PBR object carries its own roughness and metalness in the `Surface` uniform, so a rough wooden box and a polished metal box can share one program.",
       "format": "cargo",
       "key": "frame::tests::each_pbr_node_sends_its_surface",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A far node with levels of detail binds its coarse mesh, not the full one: level of detail happens inside the frame compiler.",
+      "file": "crates/simbiguity-render/src/frame.rs",
+      "format": "cargo",
+      "key": "frame::tests::far_nodes_draw_their_coarse_mesh",
+      "line": 774,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
     {
@@ -2265,6 +2481,15 @@
       "key": "frame::tests::programs_are_bound_only_on_change",
       "line": 403,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A box with half-diagonal r = √3 / 2 ≈ 0.866 m, 10 m away, on a screen whose scale (height ÷ tan(fov/2)) is 1000 px, is about 0.866 / 10 × 1000 ≈ 86.6 px tall. From inside it, it fills the screen.",
+      "file": "crates/simbiguity-render/src/frame.rs",
+      "format": "cargo",
+      "key": "frame::tests::screen_pixels_by_size_over_distance",
+      "line": 758,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
     {
@@ -2553,6 +2778,204 @@
       "key": "half_wave_rectifier",
       "line": 175,
       "registeredAt": "2026-11-28T14:18:48.021848396+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Walking straight at a wall goes nowhere: the step would leave the body (0.25 m around the eye) inside the wall, so it is refused.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::a_wall_stops_the_walk",
+      "line": 727,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An open doorway lets you through to the next room; the same step with the door closed is blocked.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::an_open_doorway_lets_you_through",
+      "line": 739,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A freed or never-issued handle is refused with ERR_HANDLE and a readable message, never a crash.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::bad_handles_are_refused",
+      "line": 852,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Asking for a door or mesh that does not exist is ERR_INDEX.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::bad_indices_are_refused",
+      "line": 864,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Through the bridge, turning is in degrees: 90° left from the start (facing +x) faces −z. A 1 m walk from room 1's centre that way heads through the cross doorway, and the bridge reports `1`, moved.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::bridge_look_and_walk",
+      "line": 877,
+      "registeredAt": "2026-12-06T16:31:10.579688792+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The whole bridge, as the page drives it: build a house, draw a frame, read the pose back, free it. Every frame starts with a viewport and draws something.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::bridge_round_trip",
+      "line": 815,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The collision rule on its own. The body reaches 0.25 m past the eye in the direction of travel. From room 1's centre (2, −2), stepping toward the doorway (which spans z = −2.45 to −1.55 in the wall at x = 4) is clear even 0.2 m from the wall, because the body pokes into the doorway, not the wall. Stepping to (3.8, −3), beside the doorway, would push the body into solid wall, so it is refused. Leaving the house is refused too, and standing still is always allowed.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::can_stand_keeps_the_body_clear_of_walls",
+      "line": 714,
+      "registeredAt": "2026-12-06T16:35:58.720248135+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Closing the door ahead (room 1 → room 2) cuts the view down to the player's own room: the side door to room 6 is outside the camera's field of view, so it opens onto nothing either.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::closing_the_door_ahead_leaves_one_room_drawn",
+      "line": 683,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A closed door is solid: its leaf is shown while closed, hidden while open, and a door that does not exist is refused.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::doors_show_their_leaf_only_when_closed",
+      "line": 695,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Head-bob is a comfort setting: it is capped at 10 cm, and nonsense (NaN) turns it off rather than flinging the camera.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::head_bob_is_clamped",
+      "line": 896,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The map view draws what the player's camera kept, but takes the ceilings away (to see in from above) and adds the grey floor tiles, the player marker and the doorway markers. The player's own culling result is left untouched.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::map_keep_lifts_the_ceilings_and_adds_the_map_extras",
+      "line": 770,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The map view adds the floor tiles and markers, so it issues more draws than the walk view from the same spot.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::map_view_draws_the_map_extras",
+      "line": 838,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for portal culling. Portal culling is a shortcut: it never traces a single line of sight, it only narrows frustums through doorways. So we check it against the slow, obvious answer. From 1,000 random spots and gazes in the house, with random doors shut, every object whose centre is on screen AND joined to the eye by a straight line through open doorways (no wall in between) must be on the draw list. Culling may draw extra; it may never miss one.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::portal_culling_matches_brute_force_visibility",
+      "line": 586,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Level of detail is by size on screen. Scale the screen up hugely and every ball is drawn in full; scale it down to almost nothing and every ball still on the draw list uses a simpler mesh.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::reduced_detail_count_follows_screen_size",
+      "line": 787,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Advisory budget: culling plus building one frame's commands for the whole ten-room house at 2560 × 1440 takes well under 10 ms (about 0.03 ms in a release build), leaving the rest of a 60 fps frame for the GPU. Timed over 30 frames while turning, so the culling result changes every frame.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::ten_room_house_frame_time",
+      "line": 652,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The player starts in room 1 looking down the front row of doorways: the page shows ten rooms, ten lamps, no doors closed, and fewer rooms drawn than exist.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::the_walk_starts_in_room_one_looking_down_the_row",
+      "line": 668,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Walking diagonally into a wall slides along it: the part of the step along the wall still happens, as in most first-person games.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::walking_into_a_wall_at_an_angle_slides_along_it",
+      "line": 754,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page counts real objects only: ten tiles, the two player-marker pieces and the eleven doorway markers belong to the map, not the house.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::world_object_count_leaves_out_map_extras",
+      "line": 803,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each room has three brass balls with two simpler stand-ins each, switching at 120 px and 40 px tall: thirty level-of-detail objects.",
+      "file": "crates/simbiguity-house-wasm/src/house_scene.rs",
+      "format": "cargo",
+      "key": "house_scene::tests::every_room_has_three_balls_with_levels_of_detail",
+      "line": 508,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The map-only extras start hidden in the walk view: door leaves (doors start open), doorway markers and the player marker.",
+      "file": "crates/simbiguity-house-wasm/src/house_scene.rs",
+      "format": "cargo",
+      "key": "house_scene::tests::map_extras_start_hidden",
+      "line": 519,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Rooms are numbered along the front row, then the back row, and each room's box is 4 m square and 2.6 m tall, the back row behind (−z) the front.",
+      "file": "crates/simbiguity-house-wasm/src/house_scene.rs",
+      "format": "cargo",
+      "key": "house_scene::tests::rooms_tile_the_floor_plan",
+      "line": 495,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The test house is a 5 × 2 grid: ten rooms, one lamp each. Four doorways along each row (eight) plus three across the middle make eleven, each with its own door.",
+      "file": "crates/simbiguity-house-wasm/src/house_scene.rs",
+      "format": "cargo",
+      "key": "house_scene::tests::the_house_has_ten_rooms_and_eleven_doorways",
+      "line": 482,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
     {
@@ -5187,6 +5610,105 @@
       "runner": "cargo"
     },
     {
+      "description": "`cell_at` finds the room a point is in, or none outside the house.",
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "format": "cargo",
+      "key": "portals::tests::cell_at_finds_the_room",
+      "line": 673,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The frame's lights are those reaching a visible room, nearest the eye first, and never more than the shader's eight.",
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "format": "cargo",
+      "key": "portals::tests::frame_lights_are_nearest_first_and_capped",
+      "line": 728,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A hall lamp (10 m range) lights the study through the open door; with the door shut, or a range too short to reach the doorway 3 m away, it lights only the hall. The sun lights everywhere.",
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "format": "cargo",
+      "key": "portals::tests::light_reach_follows_open_doorways",
+      "line": 707,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Standing outside every room (in the garden), there is no portal graph to walk, so the camera's frustum alone decides.",
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "format": "cargo",
+      "key": "portals::tests::outside_every_room_the_frustum_alone_decides",
+      "line": 648,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A portal joins exactly two rooms; from either side `other` names the far one, and from an unrelated room it names none.",
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "format": "cargo",
+      "key": "portals::tests::portal_other_side",
+      "line": 663,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance: shut the door and the room behind it is not drawn at all, even though the box is straight ahead and inside the camera's view.",
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "format": "cargo",
+      "key": "portals::tests::room_behind_closed_door_is_not_drawn",
+      "line": 586,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Walking through a doorway puts the eye closer to the opening than the camera's near plane (5 cm), so the opening itself is clipped away. The room beyond must still be drawn: 2 cm short of the doorway, and exactly in its plane, the box ahead is drawn once.",
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "format": "cargo",
+      "key": "portals::tests::room_beyond_is_drawn_while_standing_in_the_doorway",
+      "line": 611,
+      "registeredAt": "2026-12-06T16:34:41.549012913+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance: through an open doorway you see into the next room, so the box lined up with the doorway is drawn, exactly once.",
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "format": "cargo",
+      "key": "portals::tests::room_seen_through_doorway_is_drawn",
+      "line": 578,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The brute-force line of sight: straight through the doorway is clear, through the wall beside it is not, and a shut door blocks it.",
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "format": "cargo",
+      "key": "portals::tests::segment_clear_only_through_open_doorways",
+      "line": 683,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Visibility reports both rooms reached and one doorway looked through; with the door shut, only the hall and no doorways.",
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "format": "cargo",
+      "key": "portals::tests::visibility_counts_rooms_and_doorways",
+      "line": 628,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The doorway narrows the view: a box in the next room that is in the camera's frustum but hidden behind the wall beside the doorway (the line to it crosses z = −4 at x ≈ 0.83, outside the ±0.5 m opening) is not drawn.",
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "format": "cargo",
+      "key": "portals::tests::wall_beside_the_doorway_hides_what_is_behind_it",
+      "line": 597,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that the correct number of puzzle levels are available.",
       "file": "crates/simbiguity-render-wasm/src/puzzle.rs",
       "format": "cargo",
@@ -5976,6 +6498,24 @@
       "key": "scene::tests::materials_know_when_they_blend",
       "line": 567,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Level of detail by size on screen: 200 px tall draws the full mesh, 100 px the medium one, 30 px the coarse one. Exactly at a threshold is not \"under\" it.",
+      "file": "crates/simbiguity-render/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::mesh_for_picks_the_level_by_pixels",
+      "line": 753,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A node without levels always draws its one mesh, however small.",
+      "file": "crates/simbiguity-render/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::mesh_for_without_levels_is_the_mesh",
+      "line": 764,
+      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
     {

@@ -1,0 +1,40 @@
+{
+  "provenAt": "2026-12-06T16:34:00Z",
+  "slug": "render-a-whole-house-first-person-camera-frustum-and-portal-culling-level-of-detail",
+  "paths": [],
+  "runScope": [
+    "crates/simbiguity-render/src/portals.rs",
+    "crates/simbiguity-house-wasm/src/house.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity-render/src/portals.rs",
+      "find": "<= DOORWAY_REACH {",
+      "replace": "< -1.0 {"
+    }
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "portal_culling_matches_brute_force_visibility": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "room_beyond_is_drawn_while_standing_in_the_doorway": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "room_beyond_is_drawn_while_standing_in_the_doorway",
+      "portal_culling_matches_brute_force_visibility"
+    ]
+  }
+}

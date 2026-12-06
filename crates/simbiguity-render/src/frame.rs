@@ -15,10 +15,11 @@ use alloc::vec::Vec;
 use simbiguity_math::{Mat4, Vec3};
 
 use crate::brdf::exposure;
-use crate::camera::OrbitCamera;
+use crate::camera::Camera;
 use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform};
 use crate::pipeline::{HdrPipeline, Tone};
-use crate::scene::{LightSource, Node, Scene, Shading, MAX_LIGHTS};
+use crate::portals::Visibility;
+use crate::scene::{MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS};
 
 /// Writes one frame of `scene` seen through `camera` at `width × height`
 /// pixels into `out` (which is cleared first).
@@ -60,9 +61,36 @@ impl FrameBuf {
 /// pixels into `out` (which is cleared first).
 pub fn encode_frame(
     scene: &Scene,
-    camera: &OrbitCamera,
+    camera: &impl Camera,
     width: u32,
     height: u32,
+    buf: &mut FrameBuf,
+    out: &mut CommandBuffer,
+) {
+    encode(scene, camera, width, height, None, buf, out);
+}
+
+/// Like [`encode_frame`], but draws only the nodes `visible` keeps and
+/// sends only its lights: the frame after frustum and portal culling
+/// ([`crate::portals::Level::visibility`]).
+pub fn encode_frame_culled(
+    scene: &Scene,
+    camera: &impl Camera,
+    width: u32,
+    height: u32,
+    visible: &Visibility,
+    buf: &mut FrameBuf,
+    out: &mut CommandBuffer,
+) {
+    encode(scene, camera, width, height, Some(visible), buf, out);
+}
+
+fn encode(
+    scene: &Scene,
+    camera: &impl Camera,
+    width: u32,
+    height: u32,
+    visible: Option<&Visibility>,
     buf: &mut FrameBuf,
     out: &mut CommandBuffer,
 ) {
@@ -76,8 +104,11 @@ pub fn encode_frame(
         view_proj,
         scene,
         eye,
+        lights: visible.map(|v| v.lights.as_slice()),
+        lod_scale: f64::from(h) / simbiguity_math::float::tan(camera.fov_y() * 0.5),
     };
-    draw_order(scene, eye, buf);
+    let keep = visible.map(|v| v.nodes.as_slice());
+    draw_order_kept(scene, eye, keep, buf);
     let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
     let glows = !buf.glows.is_empty() || has_particles;
     // A physical camera always needs the HDR pipeline; the display look
@@ -96,7 +127,7 @@ pub fn encode_frame(
     enc.out.push(&Command::SetBlend(Blend::Off));
 
     for &i in &buf.opaque {
-        enc.draw(&scene.nodes[i]);
+        enc.draw(NodeId(i));
     }
 
     if !buf.glass.is_empty() {
@@ -106,7 +137,7 @@ pub fn encode_frame(
         });
         enc.out.push(&Command::SetBlend(Blend::Alpha));
         for &i in &buf.glass {
-            enc.draw(&scene.nodes[i]);
+            enc.draw(NodeId(i));
         }
     }
 
@@ -118,7 +149,7 @@ pub fn encode_frame(
         enc.out.push(&Command::SetBlend(Blend::Additive));
     }
     for &i in &buf.glows {
-        enc.draw(&scene.nodes[i]);
+        enc.draw(NodeId(i));
     }
     for inst in scene.instances.iter().filter(|i| !i.offsets.is_empty()) {
         enc.use_program(Program::Instanced);
@@ -154,8 +185,17 @@ pub fn encode_frame(
 /// Sorts the visible nodes of `scene` into the three node passes of a frame
 /// seen from `eye`. Hidden nodes and unlit glows are left out.
 pub fn draw_order(scene: &Scene, eye: Vec3, buf: &mut FrameBuf) {
+    draw_order_kept(scene, eye, None, buf);
+}
+
+/// [`draw_order`] for only the nodes `keep` marks `true` (all, if `None`):
+/// what is left after culling.
+pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mut FrameBuf) {
     buf.clear();
-    let visible = scene.nodes.iter().enumerate().filter(|(_, n)| n.visible);
+    let visible =
+        scene.nodes.iter().enumerate().filter(|(i, n)| {
+            n.visible && keep.map_or(true, |k| k.get(*i).copied().unwrap_or(false))
+        });
     for (i, n) in visible {
         if !n.material.is_blended() {
             buf.opaque.push(i);
@@ -179,6 +219,11 @@ struct Encoder<'a> {
     view_proj: [f32; 16],
     scene: &'a Scene,
     eye: Vec3,
+    /// Which of the scene's lights to send; `None` = the first eight.
+    lights: Option<&'a [usize]>,
+    /// Viewport height ÷ tan(half the field of view): multiply a size ÷
+    /// distance by this to get pixels on screen.
+    lod_scale: f64,
 }
 
 impl Encoder<'_> {
@@ -229,14 +274,38 @@ impl Encoder<'_> {
             ));
             // The shader has room for MAX_LIGHTS; any more are left out
             // here so the frame stays valid.
-            o.push_lights(s.lights.iter().take(MAX_LIGHTS).map(LightSource::pack));
+            // After culling, only the lights reaching a visible room.
+            let pick = self.lights;
+            o.push_lights(
+                s.lights
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| pick.map_or(true, |p| p.contains(i)))
+                    .take(MAX_LIGHTS)
+                    .map(|(_, l)| l.pack()),
+            );
         }
     }
 
-    fn draw(&mut self, n: &Node) {
+    /// The mesh to draw for node `id` this frame, by its size on screen.
+    fn lod_mesh(&self, id: NodeId) -> MeshId {
+        let n = &self.scene.nodes[id.0];
+        if n.lod.is_empty() {
+            return n.mesh;
+        }
+        n.mesh_for(screen_pixels(
+            &self.scene.world_bounds(id),
+            self.eye,
+            self.lod_scale,
+        ))
+    }
+
+    fn draw(&mut self, id: NodeId) {
+        let mesh = self.lod_mesh(id);
+        let n = &self.scene.nodes[id.0];
         self.use_program(program_of(n.material.shading));
         let m = &n.material;
-        let count = self.scene.meshes[n.mesh.0 as usize].indices.len() as u32;
+        let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
         let o = &mut *self.out;
         o.push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
         o.push(&Command::SetUniformVec4(
@@ -263,9 +332,23 @@ impl Encoder<'_> {
             ));
             o.push(&Command::BindTextures(t.words()));
         }
-        o.push(&Command::BindMesh(n.mesh.0));
+        o.push(&Command::BindMesh(mesh.0));
         o.push(&Command::DrawIndexed { count, first: 0 });
     }
+}
+
+/// About how many pixels tall a box looks from `eye`: the sphere around
+/// it, of radius `r` at distance `d`, spans `r / (d · tan(fov/2))` of the
+/// viewport height. `scale` is height ÷ tan(fov/2). Inside the sphere it
+/// fills the screen (infinite).
+pub fn screen_pixels(bounds: &crate::pick::Aabb, eye: Vec3, scale: f64) -> f64 {
+    let centre = (bounds.min + bounds.max) * 0.5;
+    let r = (bounds.max - bounds.min).length() * 0.5;
+    let d = (centre - eye).length();
+    if d <= r {
+        return f64::INFINITY;
+    }
+    r / d * scale
 }
 
 fn program_of(s: Shading) -> Program {
@@ -294,7 +377,9 @@ fn mat(m: &Mat4) -> [f32; 16] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::camera::OrbitCamera;
     use crate::mesh::Mesh;
+    use crate::scene::LightSource;
     use crate::scene::{Instances, Material};
     use alloc::vec;
 
@@ -658,5 +743,129 @@ mod tests {
             .iter()
             .position(|c| matches!(c, Command::DrawIndexed { .. }));
         assert!(bind < draw);
+    }
+
+    /// One unit box at `at`, seen by a walker at the origin (eye 1.6 m up)
+    /// looking toward −z, culled by the walker's frustum alone; the frame's
+    /// commands.
+    fn culled_frame_with_box_at(at: Vec3) -> Vec<Command> {
+        use crate::camera::FirstPersonCamera;
+        use crate::portals::{view_frustum, Visibility};
+        let mut s = Scene::new();
+        let m = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.add_node(m, Mat4::translation(at), Material::lit([1.0; 3]));
+        let cam = FirstPersonCamera::default();
+        let visible = Visibility::frustum_only(&s, &view_frustum(&cam.view_projection(1.6)));
+        let mut out = CommandBuffer::new();
+        encode_frame_culled(&s, &cam, 640, 400, &visible, &mut FrameBuf::new(), &mut out);
+        CommandBuffer::decode(out.words()).unwrap()
+    }
+
+    fn draw_count(cs: &[Command]) -> usize {
+        cs.iter()
+            .filter(|c| matches!(c, Command::DrawIndexed { .. }))
+            .count()
+    }
+
+    /// Acceptance: a box 5 m behind the camera is wholly outside the near
+    /// plane, so frustum culling drops it: zero draws are emitted.
+    #[test]
+    fn box_behind_camera_is_culled() {
+        let cs = culled_frame_with_box_at(Vec3::new(0.0, 1.6, 5.0));
+        assert_eq!(draw_count(&cs), 0);
+    }
+
+    /// The control for the test above: the same box 5 m in front is drawn
+    /// once, so the zero there is culling, not a broken frame.
+    #[test]
+    fn box_in_front_of_camera_is_drawn() {
+        let cs = culled_frame_with_box_at(Vec3::new(0.0, 1.6, -5.0));
+        assert_eq!(draw_count(&cs), 1);
+    }
+
+    /// `draw_order_kept` with no mask is `draw_order`; with a mask it keeps
+    /// only the marked nodes, and nodes past the end of a short mask are
+    /// dropped (an out-of-date mask never draws by accident).
+    #[test]
+    fn draw_order_kept_applies_the_mask() {
+        let s = scene();
+        let (mut all, mut none) = (FrameBuf::new(), FrameBuf::new());
+        draw_order(&s, eye(), &mut all);
+        draw_order_kept(&s, eye(), None, &mut none);
+        assert_eq!((&all.opaque, &all.glass), (&none.opaque, &none.glass));
+        let mut kept = FrameBuf::new();
+        draw_order_kept(&s, eye(), Some(&[false, true]), &mut kept);
+        assert_eq!(kept.opaque, [1]);
+        assert!(kept.glass.is_empty() && kept.glows.is_empty());
+    }
+
+    /// A box with half-diagonal r = √3 / 2 ≈ 0.866 m, 10 m away, on a
+    /// screen whose scale (height ÷ tan(fov/2)) is 1000 px, is about
+    /// 0.866 / 10 × 1000 ≈ 86.6 px tall. From inside it, it fills the
+    /// screen.
+    #[test]
+    fn screen_pixels_by_size_over_distance() {
+        let b = crate::pick::Aabb {
+            min: Vec3::new(-0.5, -0.5, -10.5),
+            max: Vec3::new(0.5, 0.5, -9.5),
+        };
+        let px = screen_pixels(&b, Vec3::ZERO, 1000.0);
+        assert!((px - 3f64.sqrt() / 2.0 * 100.0).abs() < 1e-9);
+        assert_eq!(
+            screen_pixels(&b, Vec3::new(0.0, 0.0, -10.0), 1000.0),
+            f64::INFINITY
+        );
+    }
+
+    /// A far node with levels of detail binds its coarse mesh, not the full
+    /// one: level of detail happens inside the frame compiler.
+    #[test]
+    fn far_nodes_draw_their_coarse_mesh() {
+        let mut s = Scene::new();
+        let full = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let coarse = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let n = s.add_node(
+            full,
+            Mat4::translation(Vec3::new(0.0, 0.0, -80.0)),
+            Material::lit([1.0; 3]),
+        );
+        s.node_mut(n).lod = vec![crate::scene::LodLevel {
+            mesh: coarse,
+            below_pixels: 40.0,
+        }];
+        let cam = OrbitCamera {
+            distance: 10.0,
+            ..OrbitCamera::default()
+        };
+        let mut out = CommandBuffer::new();
+        encode_frame(&s, &cam, 640, 400, &mut FrameBuf::new(), &mut out);
+        let cs = CommandBuffer::decode(out.words()).unwrap();
+        assert!(cs.contains(&Command::BindMesh(coarse.0)));
+        assert!(!cs.contains(&Command::BindMesh(full.0)));
+    }
+
+    /// After culling, only the lights the visibility picked are sent: of
+    /// ten bulbs, picking bulbs 2 and 7 sends exactly two.
+    #[test]
+    fn culled_frames_send_only_the_picked_lights() {
+        use crate::portals::Visibility;
+        let s = pbr_scene(10);
+        let visible = Visibility {
+            nodes: vec![true; s.nodes.len()],
+            lights: vec![2, 7],
+            ..Visibility::default()
+        };
+        let mut out = CommandBuffer::new();
+        encode_frame_culled(
+            &s,
+            &OrbitCamera::default(),
+            640,
+            400,
+            &visible,
+            &mut FrameBuf::new(),
+            &mut out,
+        );
+        let cs = CommandBuffer::decode(out.words()).unwrap();
+        assert_eq!(light_counts(&cs), [2]);
     }
 }

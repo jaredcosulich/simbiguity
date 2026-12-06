@@ -1,0 +1,141 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { HOUSE_READOUT_COUNT, houseClass, houseReadoutsFromArray, loadHouse } from "./house-bridge.js";
+import { SimbiguityError } from "./simbiguity.js";
+
+describe("loadHouse", () => {
+  /** Runs `fn` with fetch and WebAssembly.instantiate replaced by fakes serving exports `w`. */
+  async function withFakeWasm(w, fn) {
+    const realFetch = globalThis.fetch;
+    const realInstantiate = WebAssembly.instantiate;
+    const fetched = [];
+    globalThis.fetch = async (url) => { fetched.push(String(url)); return { arrayBuffer: async () => new ArrayBuffer(8) }; };
+    WebAssembly.instantiate = async () => ({ instance: { exports: w } });
+    try {
+      return await fn(fetched);
+    } finally {
+      globalThis.fetch = realFetch;
+      WebAssembly.instantiate = realInstantiate;
+    }
+  }
+
+  // Loading fetches the wasm from the given URL and returns a House class bound to its exports.
+  it("fetches the bridge and returns a House class", async () => {
+    const { w } = fakeExports();
+    await withFakeWasm(w, async (fetched) => {
+      const { House, exports } = await loadHouse("pkg/simbiguity_house_wasm.wasm");
+      assert.deepEqual(fetched, ["pkg/simbiguity_house_wasm.wasm"]);
+      assert.equal(exports, w);
+      assert.equal(new House().doorCount(), 11);
+    });
+  });
+
+  // A failing call throws a SimbiguityError carrying the bridge's status code and its readable message from linear memory.
+  it("turns a negative status into a SimbiguityError with the bridge's message", async () => {
+    const { w } = fakeExports();
+    const msg = new TextEncoder().encode("no door 99");
+    new Uint8Array(w.memory.buffer, 1024, msg.length).set(msg);
+    w.sb_last_error_ptr = () => 1024;
+    w.sb_last_error_len = () => msg.length;
+    w.house_set_door = () => -5;
+    await withFakeWasm(w, async () => {
+      const { House } = await loadHouse("x.wasm");
+      assert.throws(() => new House().setDoor(99, true), (e) => e instanceof SimbiguityError && e.code === -5 && e.message === "no door 99");
+    });
+  });
+});
+
+describe("houseReadoutsFromArray", () => {
+  // Every slot gets its name, in the order house.rs writes them.
+  it("names every house readout slot", () => {
+    const r = houseReadoutsFromArray([3, 10, 40, 200, 2, 3, 10, 1, 2, 1, 4, 30]);
+    assert.deepEqual(r, {
+      roomsDrawn: 3, rooms: 10, objectsDrawn: 40, objects: 200, portals: 2, lightsInFrame: 3, lights: 10,
+      room: 1, lightsHere: 2, doorsClosed: 1, reducedDetail: 4, lodObjects: 30,
+    });
+  });
+
+  // A short buffer means the page and the bridge disagree; it is reported instead of read as zeros.
+  it("rejects a short house readout buffer", () => {
+    assert.throws(() => houseReadoutsFromArray(new Float64Array(HOUSE_READOUT_COUNT - 1)), /need 12 numbers, got 11/);
+  });
+});
+
+/** Fake bridge exports: one 3-vertex mesh, readouts, a two-word frame, and a log of calls. */
+function fakeExports() {
+  const memory = { buffer: new ArrayBuffer(2048) };
+  new Float32Array(memory.buffer, 0, 18).set(Array.from({ length: 18 }, (_, i) => i));
+  new Uint32Array(memory.buffer, 128, 3).set([0, 1, 2]);
+  new Float64Array(memory.buffer, 256, 12).set([3, 10, 40, 200, 2, 3, 10, 1, 2, 0, 4, 30]);
+  new Uint32Array(memory.buffer, 512, 2).set([7, 8]);
+  const calls = [];
+  const log = (name, ret = 0) => (...args) => { calls.push([name, ...args]); return ret; };
+  const w = {
+    memory,
+    house_new: () => 4,
+    house_mesh_count: () => 1,
+    house_mesh_vertices_ptr: () => 0, house_mesh_vertices_len: () => 18,
+    house_mesh_indices_ptr: () => 128, house_mesh_indices_len: () => 3,
+    house_encode: log("encode", 2), house_commands_ptr: () => 512,
+    house_readouts: () => 12, house_readouts_ptr: () => 256,
+    house_pose: () => 4,
+    house_look: log("look"), house_walk: log("walk", 1), house_set_pose: log("pose"),
+    house_set_door: log("door"), house_door_count: () => 11, house_set_view: log("view"),
+    house_set_head_bob: log("bob"), house_free: log("free"),
+  };
+  return { w, calls };
+}
+
+const check = (s) => {
+  if (s < 0) throw new Error(`status ${s}`);
+  return s;
+};
+
+describe("houseClass", () => {
+  // Meshes are copied out of linear memory so they survive the memory growing.
+  it("copies meshes out", () => {
+    const { w } = fakeExports();
+    const [m] = new (houseClass(w, check))().meshes();
+    assert.equal(m.id, 0);
+    assert.equal(m.vertices[17], 17);
+    assert.deepEqual(Array.from(m.indices), [0, 1, 2]);
+    assert.notEqual(m.vertices.buffer, w.memory.buffer);
+  });
+
+  // A frame is the encoded command words, copied out; readouts come back named; the pose reads the first four readout numbers.
+  it("reads the frame, readouts and pose", () => {
+    const { w } = fakeExports();
+    const h = new (houseClass(w, check))();
+    assert.deepEqual(Array.from(h.frame(640, 400)), [7, 8]);
+    assert.equal(h.readouts().roomsDrawn, 3);
+    assert.deepEqual(h.pose(), { x: 3, z: 10, yaw: 40, pitch: 200 });
+    assert.equal(h.doorCount(), 11);
+  });
+
+  // Every control reaches the bridge with the view's handle; booleans and view names become the numbers the bridge expects.
+  it("forwards controls with its handle", () => {
+    const { w, calls } = fakeExports();
+    const h = new (houseClass(w, check))();
+    assert.equal(h.walk(1, 0), true);
+    h.look(10, -5);
+    h.setPose(1, -2, -90, 0);
+    h.setDoor(1, false);
+    h.setView("map");
+    h.setView("walk");
+    h.setHeadBob(0.03);
+    h.free();
+    assert.deepEqual(calls, [
+      ["walk", 4, 1, 0], ["look", 4, 10, -5], ["pose", 4, 1, -2, -90, 0], ["door", 4, 1, 0],
+      ["view", 4, 1], ["view", 4, 0], ["bob", 4, 0.03], ["free", 4],
+    ]);
+  });
+
+  // A negative status from the bridge is thrown, not ignored.
+  it("throws on a failing status", () => {
+    const { w } = fakeExports();
+    w.house_set_door = () => -5;
+    const h = new (houseClass(w, check))();
+    assert.throws(() => h.setDoor(99, true), /status -5/);
+  });
+});

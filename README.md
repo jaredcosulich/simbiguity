@@ -77,6 +77,10 @@ double as the reference for how your own project can embed the engines.
   ([`crates/simbiguity-render/src/bloom.rs`](crates/simbiguity-render/src/bloom.rs)) map
   it to the screen. Expose for the room and the window blows out; expose for the window
   and the room goes black. Needs a browser that can render into floating-point images.
+- [Walk through a house](site/demos/house/) — ten rooms joined by doorways, walked with a
+  first-person camera. Each frame draws only the rooms (and lamps) you could see through
+  open doorways, and swaps far objects for simpler shapes; a map view shows the decision
+  from above (bridge: [`crates/simbiguity-house-wasm`](crates/simbiguity-house-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

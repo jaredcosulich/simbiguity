@@ -40,6 +40,12 @@
 //!   light, as a tested CPU reference of the GPU's dual-filter chain.
 //! - [`pipeline`] — the HDR frame graph: half-float targets, the bloom
 //!   chain and the tone-map pass, emitted as commands.
+//! - [`camera`] also has a [`FirstPersonCamera`] for walking around.
+//! - [`cull`] — frustum culling: planes, frustums, clipping a doorway to
+//!   the view.
+//! - [`portals`] — rooms joined by doorways: draw only the rooms (and the
+//!   lights) you could see through open doors. Nodes can carry levels of
+//!   detail ([`LodLevel`]) chosen by their size on screen.
 //!
 //! Geometry and transforms are `f64` (from `simbiguity-math`) until the
 //! command buffer, which is `f32` — the GPU's native width.
@@ -58,25 +64,29 @@ pub mod bloom;
 pub mod brdf;
 pub mod camera;
 pub mod commands;
+pub mod cull;
 pub mod decode;
 pub mod frame;
 pub mod mesh;
 pub mod path;
 pub mod pick;
 pub mod pipeline;
+pub mod portals;
 pub mod sbmesh;
 pub mod scene;
 pub mod tonemap;
 
-pub use camera::OrbitCamera;
+pub use camera::{Camera, FirstPersonCamera, OrbitCamera};
 pub use commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
+pub use cull::{Frustum, Plane};
 pub use decode::DecodeError;
-pub use frame::{encode_frame, FrameBuf};
+pub use frame::{encode_frame, encode_frame_culled, FrameBuf};
 pub use mesh::Mesh;
 pub use pick::{Aabb, Hit, Ray};
 pub use pipeline::{HdrPipeline, Post, Tone};
+pub use portals::{Cell, CellId, Level, Portal, Visibility};
 pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
 pub use scene::{
-    Instances, Light, LightSource, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Texture,
-    TextureId, MAX_LIGHTS, NO_TEXTURE,
+    Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading,
+    Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
 };

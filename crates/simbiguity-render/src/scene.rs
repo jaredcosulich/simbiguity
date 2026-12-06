@@ -217,6 +217,39 @@ pub struct Node {
     pub visible: bool,
     /// A tag returned by [`Scene::pick`] when this node is hit; `None` = not pickable.
     pub pick: Option<u32>,
+    /// Coarser stand-ins for `mesh`, for when the node is small on screen
+    /// (see [`LodLevel`]). Empty: always draw `mesh`.
+    pub lod: Vec<LodLevel>,
+}
+
+/// One **level of detail**: a simpler version of a node's mesh, used once
+/// the node covers fewer than `below_pixels` pixels of screen height.
+///
+/// A sofa across the room is a few dozen pixels tall; its thousands of
+/// stitched-cushion triangles would land several to a pixel and be wasted.
+/// Swapping in a 200-triangle version there looks the same and costs a
+/// fraction. Measuring by *screen size*, not distance, means a wider field
+/// of view or a smaller window switch sooner, exactly when detail is lost.
+///
+/// List levels coarsest last, with `below_pixels` falling.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LodLevel {
+    /// The simpler mesh.
+    pub mesh: MeshId,
+    /// Use it when the node's projected height is under this many pixels.
+    pub below_pixels: f64,
+}
+
+impl Node {
+    /// The mesh to draw when the node is `pixels` tall on screen: the
+    /// coarsest level whose threshold it is under, else the full mesh.
+    pub fn mesh_for(&self, pixels: f64) -> MeshId {
+        self.lod
+            .iter()
+            .rev()
+            .find(|l| pixels < l.below_pixels)
+            .map_or(self.mesh, |l| l.mesh)
+    }
 }
 
 /// Many copies of one small mesh at different positions, drawn in a single
@@ -459,6 +492,7 @@ impl Scene {
             material,
             visible: true,
             pick: None,
+            lod: Vec::new(),
         });
         NodeId(self.nodes.len() - 1)
     }
@@ -696,5 +730,46 @@ mod tests {
             (m.color, m.roughness, m.metallic),
             (base.color, base.roughness, base.metallic)
         );
+    }
+
+    /// A node with the house's brass-ball levels: full detail, a medium
+    /// mesh under 120 px tall, a coarse one under 40 px.
+    fn ball() -> Node {
+        let mut s = Scene::new();
+        let full = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let n = s.add_node(full, Mat4::IDENTITY, Material::lit([1.0; 3]));
+        let mut node = s.node(n).clone();
+        node.lod = alloc::vec![
+            LodLevel {
+                mesh: MeshId(1),
+                below_pixels: 120.0,
+            },
+            LodLevel {
+                mesh: MeshId(2),
+                below_pixels: 40.0,
+            },
+        ];
+        node
+    }
+
+    /// Level of detail by size on screen: 200 px tall draws the full mesh,
+    /// 100 px the medium one, 30 px the coarse one. Exactly at a threshold
+    /// is not "under" it.
+    #[test]
+    fn mesh_for_picks_the_level_by_pixels() {
+        let b = ball();
+        assert_eq!(b.mesh_for(200.0), b.mesh);
+        assert_eq!(b.mesh_for(100.0), MeshId(1));
+        assert_eq!(b.mesh_for(30.0), MeshId(2));
+        assert_eq!(b.mesh_for(120.0), b.mesh);
+        assert_eq!(b.mesh_for(f64::INFINITY), b.mesh);
+    }
+
+    /// A node without levels always draws its one mesh, however small.
+    #[test]
+    fn mesh_for_without_levels_is_the_mesh() {
+        let mut b = ball();
+        b.lod.clear();
+        assert_eq!(b.mesh_for(0.5), b.mesh);
     }
 }

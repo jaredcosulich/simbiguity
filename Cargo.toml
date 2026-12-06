@@ -16,3 +16,8 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# The wave engine's tests step large grids (a two-slit tank is ~10⁸ cell
+# updates); optimise just this crate in test/dev builds so they stay quick.
+[profile.dev.package.simbiguity-waves]
+opt-level = 3

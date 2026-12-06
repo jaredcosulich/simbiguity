@@ -11,11 +11,12 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
 
         let budget_path = dir.join("pkg-budget.txt");
-        fs::write(&budget_path, "simbiguity_circuits_wasm.wasm 10\nsimbiguity_render_wasm.wasm 20\nsimbiguity_physics_wasm.wasm 30\n").unwrap();
+        fs::write(&budget_path, "simbiguity_circuits_wasm.wasm 10\nsimbiguity_render_wasm.wasm 20\nsimbiguity_physics_wasm.wasm 30\nsimbiguity_waves_wasm.wasm 40\n").unwrap();
 
         fs::write(dir.join("simbiguity_circuits_wasm.wasm"), "12345").unwrap();
         fs::write(dir.join("simbiguity_render_wasm.wasm"), "123456789012345").unwrap();
         fs::write(dir.join("simbiguity_physics_wasm.wasm"), "1").unwrap();
+        fs::write(dir.join("simbiguity_waves_wasm.wasm"), "12").unwrap();
 
         let script = std::env::current_dir()
             .unwrap()

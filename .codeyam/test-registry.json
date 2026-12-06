@@ -19,6 +19,78 @@
       "runner": "cargo"
     },
     {
+      "description": "The same 440 Hz tone holds almost no 660 Hz. The Hann window keeps a note from leaking into frequencies far from it, which is what lets the pipe tests say \"this harmonic is missing\".",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::amplitude_at_finds_nothing_at_an_absent_frequency",
+      "line": 148,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An empty recording or a nonsense sample rate measures zero rather than dividing by zero.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::amplitude_at_is_zero_for_nothing_to_measure",
+      "line": 168,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A pure 440 Hz tone (concert A) of height 0.5 should measure as an amplitude of about 0.5 at 440 Hz. This is the Goertzel algorithm doing one bin of a Fourier transform: it asks \"how much 440 Hz is in here?\".",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::amplitude_at_reads_back_a_pure_tone",
+      "line": 139,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two notes mixed together are measured separately: 220 Hz at 1.0 and 330 Hz at 0.25 read back as 1.0 and 0.25. Sound adds linearly, so a spectrum can pull a chord apart into its notes.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::amplitude_at_separates_a_chord",
+      "line": 157,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Normalising [0.5, −2, 1] to a peak of 0.8 scales by 0.4, giving [0.2, −0.8, 0.4]: the loudest sample just reaches the peak. Silence stays silent instead of dividing by zero.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::normalized_scales_the_loudest_sample_to_the_peak",
+      "line": 206,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The loudest frequency between 400 and 500 Hz in a 437.3 Hz tone is found to within 0.05 Hz, far finer than the recording's 2 Hz bins, because the search narrows in between bins.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::peak_frequency_finds_a_tone_between_bins",
+      "line": 177,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Asking for a peak in an empty recording, or in a band whose top is below its bottom, has no answer.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::peak_frequency_refuses_an_empty_band",
+      "line": 186,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 100-bin spectrum up to 1000 Hz has bins every 10 Hz, so a 300 Hz tone lights up bin 30 and nothing far from it.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::spectrum_puts_a_tone_in_its_bin",
+      "line": 194,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "the corners map exactly.",
       "file": "crates/simbiguity-plot/src/axes.rs",
       "format": "cargo",
@@ -1535,6 +1607,33 @@
       "key": "energy::tests::test_energy_total",
       "line": 19,
       "registeredAt": "2026-12-01T03:46:12.355068434+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The CFL message tells a learner what went wrong in plain numbers: a Courant number of 1.2 against a limit of 0.866 reads \"cross 1.200 grid cells per step … only stable up to 0.866\".",
+      "file": "crates/simbiguity-waves/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::cfl_message_names_both_numbers",
+      "line": 82,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`non_negative` lets zero through (no damping is a fine choice) but still refuses negatives and NaN.",
+      "file": "crates/simbiguity-waves/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::non_negative_allows_zero",
+      "line": 108,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`positive` accepts 2.5 but turns away zero, a negative number, NaN and infinity, naming the parameter it was checking.",
+      "file": "crates/simbiguity-waves/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::positive_rejects_zero_negative_and_non_finite",
+      "line": 95,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
     {
@@ -3213,6 +3312,60 @@
       "runner": "cargo"
     },
     {
+      "description": "A bump released from rest splits into two halves running apart at c (d'Alembert's solution). At C = 1 the scheme moves a wave exactly one cell per step, so after 20 steps each half has moved 20 cells: the peaks sit at nodes 30 and 70, each half as tall as the original bump (to a few billionths, the small error of starting from rest).",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::a_pulse_splits_and_travels_at_the_wave_speed",
+      "line": 498,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The Courant number is c·dt/dx = 100 × 0.0001 / 0.01 = 1: one cell per step.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::courant_number_is_cells_per_step",
+      "line": 438,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With damping σ = 5 /s, amplitudes fall as e^(−σt), so energy (which goes as amplitude squared) falls as e^(−2σt). After 0.1 s that is e^(−1) ≈ 0.368 of the starting energy.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::damping_drains_energy_exponentially",
+      "line": 544,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Fewer than two segments, or a zero length, cannot make a wave.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::degenerate_lines_are_refused",
+      "line": 483,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A wave hitting a fixed end (a string tied to a wall) bounces back upside down; at a free end it bounces back the right way up. Here a bump starts 20 cells from the right end and travels 40 steps, there and back.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::fixed_ends_invert_reflections_and_free_ends_do_not",
+      "line": 523,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Doubling the time step to 0.2 ms asks a wave to cross two cells per step. That breaks the CFL condition, so `Line::new` refuses with `CflViolated { courant: 2, limit: 1 }` instead of building a line that would explode.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::line_refuses_a_step_past_the_cfl_limit",
+      "line": 449,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "the mitre is clamped at a sharp turn.",
       "file": "crates/simbiguity-plot/src/line.rs",
       "format": "cargo",
@@ -3222,12 +3375,66 @@
       "runner": "cargo"
     },
     {
+      "description": "`sample` interpolates between nodes: halfway between a node at 0.02 and one at 0.0 reads 0.01. Outside the line is an error.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::sample_interpolates_and_checks_bounds",
+      "line": 565,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "a horizontal, vertical and diagonal segment each have a pixel width equal to the requested width.",
       "file": "crates/simbiguity-plot/src/line.rs",
       "format": "cargo",
       "key": "line::tests::segment_width_is_requested_width",
       "line": 121,
       "registeredAt": "2026-11-27T15:42:25.533583684+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Silence` brings the whole line to rest with no energy left.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::silence_stills_the_line",
+      "line": 613,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Restoring a snapshot and replaying the same steps gives the same bits: the determinism that undo, replay and puzzle checking rely on.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::snapshot_replay_is_bit_identical",
+      "line": 593,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Simulation::step` spends real time in whole fixed steps: 0.25 ms is two 0.1 ms steps with 0.05 ms banked, and the next 0.05 ms makes up a third step.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::step_banks_leftover_time",
+      "line": 582,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stiffness adds its own limit: C² + 4μ² ≤ 1. With C = 0.9 and μ = κ·dt/dx² = 0.25, the stability number is √(0.81 + 0.25) ≈ 1.03, just over, so the line is refused even though C alone is fine.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::stiffness_tightens_the_cfl_limit",
+      "line": 465,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The bending model here assumes both ends are clamped, so asking for stiffness with a free end is an error, not a silent wrong answer.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::stiffness_with_a_free_end_is_refused",
+      "line": 475,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
     {
@@ -3654,6 +3861,60 @@
       "format": "cargo",
       "key": "materials_scene::tests::scene_has_room_spheres_and_one_bulb_per_light",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A recording shorter than the fade is faded over its whole length, and an empty one is left alone instead of dividing by zero.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::fade_out_handles_short_recordings",
+      "line": 108,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The fade leaves the start alone and ramps the last 50 ms (2205 samples) from full volume down toward zero, so playback ends without a click.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::fade_out_ramps_the_last_fifty_milliseconds",
+      "line": 96,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 196 Hz tone (the G below middle C) is measured as 196 Hz when the textbook expects 200 Hz: the search looks half an octave either side, about 141 to 283 Hz, so a slightly flat note is still found.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::measured_fundamental_finds_a_note_near_the_expected_one",
+      "line": 73,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Nothing recorded means nothing to measure.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::measured_fundamental_of_silence_is_none",
+      "line": 80,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Before the ripples have reached the screen and settled there is no fringe spacing to report: the demo shows \"waves on their way\" instead of a misleading number.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::no_fringe_spacing_before_the_pattern_settles",
+      "line": 119,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The spectrum looks at the first quarter second: 11 025 samples of a 1 s recording, and all of a shorter one.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::spectrum_window_is_a_quarter_second",
+      "line": 87,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
     {
@@ -4575,6 +4836,69 @@
       "runner": "cargo"
     },
     {
+      "description": "Closing one end of a pipe drops it an octave: a 60 cm stopped pipe's fundamental c/4L is half the open pipe's c/2L (ignoring the ends' corrections, which here have radius zero).",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::a_stopped_pipe_sounds_an_octave_lower",
+      "line": 318,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for stopped pipes. Close one end of a 60 cm pipe and it fits quarter-wavelengths, so only odd multiples of its fundamental can ring: f, 3f, 5f, … We record the simulated pipe and measure the 2nd harmonic (2f), which must be under 2% of the fundamental, while the 3rd harmonic is clearly there.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::closed_pipe_has_only_odd_harmonics",
+      "line": 280,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The end correction counts open ends: 0.61·r for each. A 2 cm pipe gains 2.44 cm open at both ends, 1.22 cm with one closed, and nothing closed at both.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::effective_length_adds_a_correction_per_open_end",
+      "line": 331,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A frequency so high that the pipe would be shorter than its own end correction has no real pipe, and zero hertz has none either.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::length_for_refuses_impossible_notes",
+      "line": 356,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Counting ends: an open pipe has two open ends, a stopped pipe one, a pipe closed at both ends none. Only the pipe with exactly one closed end is \"stopped\" (the quarter-wave, odd-harmonic case): closed at both ends, it fits half-wavelengths again, like an open pipe.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::open_ends_and_stopped_pipes",
+      "line": 343,
+      "registeredAt": "2026-12-06T16:38:00.568026473+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for the end correction. Middle C (C4) is 261.6 Hz. An open pipe of radius 2 cm needs an acoustic length of c/2f = 343 / 523.2 = 0.6556 m, but each open end adds 0.61·r = 1.22 cm, so the pipe maker cuts it 2.44 cm shorter, to 0.6312 m. Simulating that pipe must sound 261.6 Hz within 1%. Without the correction it would sound 3.9% sharp.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::open_pipe_with_end_correction",
+      "line": 303,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A pipe too short to hold two grid cells at the audio rate (1 mm) is refused, as is a negative radius.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::unbuildable_pipes_are_refused",
+      "line": 365,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Ensures package budgets are documented and tight",
       "file": "xtask/src/pkg_budget_tests.rs",
       "format": "cargo",
@@ -4692,6 +5016,51 @@
       "runner": "cargo"
     },
     {
+      "description": "Bresenham's diagonal from (0, 0) to (3, 3) lights exactly the four pixels on the diagonal and nothing else.",
+      "file": "crates/simbiguity-waves-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::a_one_pixel_diagonal_line",
+      "line": 145,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Clearing a 3 × 2 canvas gives 24 bytes (4 per pixel), every pixel the fill colour and fully opaque: the browser's `ImageData` layout.",
+      "file": "crates/simbiguity-waves-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::clear_fills_every_pixel_opaque",
+      "line": 109,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Halfway from black to white is mid-grey (128 after rounding), and a blend fraction outside 0–1 is clamped to the nearer end.",
+      "file": "crates/simbiguity-waves-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::mix_blends_and_clamps",
+      "line": 159,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A rectangle includes both corners, whichever order they are given in.",
+      "file": "crates/simbiguity-waves-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::rect_is_inclusive_in_either_order",
+      "line": 132,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Setting a pixel off the edge is ignored rather than writing into the next row or past the buffer.",
+      "file": "crates/simbiguity-waves-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::set_ignores_points_off_the_canvas",
+      "line": 119,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "An RC circuit charging from a battery: 10 V, 5 Ω, 0.2 F. Time constant τ = R * C = 5 * 0.2 = 1.0 s. Exact V_c(t) = 10 * (1 - exp(-t/τ)).",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -4752,6 +5121,69 @@
       "key": "real_battery_short_reports_emf_over_r",
       "line": 201,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A displacement equal to `scale` lifts the trace 38% of the picture above the middle: in a 100-pixel-tall picture, from row 50 to row 12.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::a_full_scale_bump_reaches_38_percent_up",
+      "line": 220,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A string at rest draws as a flat trace along the middle row, between the two end posts.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::a_still_string_is_a_flat_line",
+      "line": 208,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A stopped pipe gets a wall cap at its left end; an open pipe has none.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::a_stopped_pipe_is_capped_on_the_left",
+      "line": 231,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Absurd sizes are clamped to 16–4096 pixels instead of allocating nothing or gigabytes.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::picture_sizes_are_clamped",
+      "line": 257,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "In a 100-bin spectrum up to 1000 Hz drawn 100 pixels wide, a peak in bin 11 (110 Hz) is the tallest bar, reaching the top, and the harmonic marks at 110, 220, … Hz land at x = 11, 22, ….",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::the_loudest_bin_is_the_tallest_bar",
+      "line": 267,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A freshly built double-slit tank draws its open water (the sponge trimmed off) plus the 24-pixel strip, with the slit barrier in wall grey and the screen line in yellow.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::the_tank_picture_shows_the_barrier_and_screen",
+      "line": 293,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Crests are lighter than still water and troughs darker; heights past ±0.4 saturate to the full crest or trough colour.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::water_is_light_at_crests_and_dark_in_troughs",
+      "line": 282,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
     {
@@ -5667,6 +6099,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`fail` hands back the code it was given and leaves the message where the page can read it: as UTF-8 bytes at `sb_last_error_ptr` with length `sb_last_error_len` (\"π ≈ 3.14\" is 11 bytes: π and ≈ take two and three each).",
+      "file": "crates/simbiguity-waves-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::fail_records_the_message_for_the_page",
+      "line": 55,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that render failure updates the last error and pointers.",
       "file": "crates/simbiguity-render-wasm/src/status.rs",
       "format": "cargo",
@@ -5694,6 +6135,69 @@
       "runner": "cargo"
     },
     {
+      "description": "`for_audio` picks the finest grid the CFL limit allows: ⌊L·rate/c⌋ = ⌊0.65 × 44 100 / 143⌋ = 200 segments, a Courant number just under 1. A string too short to hold two segments is refused.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::for_audio_chooses_the_finest_stable_grid",
+      "line": 299,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pluck a string exactly in the middle and every even harmonic, which has a node there, is missing: 220 Hz is far quieter than 110 Hz and 330 Hz. Pluck at a fifth of the way along and 220 Hz is back.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::plucking_the_middle_silences_even_harmonics",
+      "line": 222,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The same holds for a stiff (piano-like) string: the bending term has its own energy, and the total is still conserved over a second.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::stiff_string_energy_is_conserved",
+      "line": 252,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stiffness stretches harmonics sharp by √(1 + B·n²): each harmonic is a little more than n times the fundamental, and the gap grows with n. A perfectly flexible string has them at exactly n·110 Hz.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::stiffness_makes_high_harmonics_sharp",
+      "line": 271,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for the solver. With no damping, the scheme's discrete energy must stay put: after 10 seconds (441 000 steps) of a plucked string ringing, it has drifted by less than one part in a million. A leak here would mean the solver is quietly adding or losing energy, and every sound would slowly swell or fade for no reason.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::string_energy_without_damping",
+      "line": 237,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for strings. A 65 cm string with waves at 143 m/s should sound c/2L = 143 / 1.3 = 110 Hz, the A two octaves below concert pitch. We pluck the simulated string, record what a pickup hears for half a second, and find the loudest frequency near 110 Hz. It must be within 0.5% of the textbook.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::string_fundamental_frequency",
+      "line": 210,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Mersenne's law: a string at 100 N with 0.01 kg per metre carries waves at √(T/ρ) = √10 000 = 100 m/s. Zero tension has no answer.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::wave_speed_from_tension_is_root_t_over_rho",
+      "line": 287,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Flipping a switch through the Simulation API completes the circuit at the next step.",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -5709,6 +6213,96 @@
       "key": "switch_lights_a_bulb",
       "line": 114,
       "registeredAt": "2026-11-26T17:33:52.512695894+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A barrier with one slit is wall everywhere along its column except the gap: at 5 cm cells, a 10 cm slit centred on y = 0.5 opens the three cells at 0.45, 0.50 and 0.55.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::a_barrier_leaves_its_slit_open",
+      "line": 738,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "√3/2 is the limit because a checkerboard (+1, −1, +1, …) is the pattern that changes fastest from cell to cell. Just under the limit a checkerboard keeps its size; that is what \"stable\" means here.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::a_checkerboard_stays_bounded_at_the_limit",
+      "line": 683,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A line source drives every open cell of its column except the border rows, so in a 21-cell-tall tank with no walls it adds 19 sources, all at x = 0.25 m (column 5).",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::a_line_source_fills_its_column",
+      "line": 715,
+      "registeredAt": "2026-12-06T16:38:00.568026473+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Calm` stops every source and stills the water, but walls stay.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::calm_stills_the_tank",
+      "line": 780,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Grid sizes come from width/spacing + 1: a 1 m tank with 5 cm cells is 21 × 21. The point (0.5, 0.25) lies in cell (10, 5); a point outside the tank has no cell.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::cells_are_found_from_positions",
+      "line": 704,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for stability. The tank's nine-point scheme is stable up to a Courant number of √3/2 ≈ 0.866. Asking for 0.9 must return a `CflViolated` error naming both numbers, never a tank whose water explodes into noise. Exactly at the limit is still allowed.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::cfl_violation_is_an_error",
+      "line": 665,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for interference. Young's formula says bright fringes are λL/d = 0.02 × 1 / 0.1 = 0.20 m apart. We run the ripple tank until the ripples have settled into a steady pattern, average the brightness on the screen for two wave periods, and measure the gap between bright fringes. It must be within 3% of 0.20 m.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::double_slit_fringe_spacing",
+      "line": 642,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The double-slit layout: the barrier sits behind a sponge five wavelengths deep plus 2.5 wavelengths of room for the source, so with λ = 2 cm it is at 0.10 + 0.05 = 0.15 m, and the screen L = 1 m beyond.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::double_slit_layout_puts_the_barrier_after_the_sponge",
+      "line": 728,
+      "registeredAt": "2026-12-06T16:38:00.568026473+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`fringe_spacing` on a hand-made screen: bright peaks at samples 2, 6 and 10 of a profile sampled every 0.05 m are 4 samples = 0.2 m apart. With only two peaks there is no middle fringe to measure around.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::fringe_spacing_on_a_hand_made_profile",
+      "line": 768,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Wall cells hold the water still: even with a source driving right beside it, a wall cell stays exactly zero.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::walls_hold_the_water_still",
+      "line": 751,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
     {
@@ -5949,6 +6543,15 @@
       "format": "junit-xml",
       "key": "test › clamps or ignores bad volts",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Out-of-range numbers are clamped to the slider's range; nonsense falls back to the default.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps out-of-range values and ignores nonsense",
+      "line": 35,
+      "registeredAt": "2026-12-06T16:28:39.460946058+00:00",
       "runner": "node"
     },
     {
@@ -6394,12 +6997,30 @@
       "runner": "node"
     },
     {
+      "description": "The loader fetches the .wasm file, instantiates it and wraps its exports in a Waves object.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › fetches and instantiates the bridge",
+      "line": 98,
+      "registeredAt": "2026-12-06T16:38:00.764317952+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A loaded model's readouts fill every slot, formatted for reading.",
       "file": "site/demos/imported-model/readouts-panel.test.js",
       "format": "junit-xml",
       "key": "test › fills every readout slot",
       "line": 14,
       "registeredAt": "2026-12-06T15:53:52.242146983+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A silent pluck fills the readouts from the engine but plays nothing.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › fills the readouts without sound on a silent pluck",
+      "line": 144,
+      "registeredAt": "2026-12-06T16:35:10.142407010+00:00",
       "runner": "node"
     },
     {
@@ -6510,6 +7131,15 @@
       "runner": "node"
     },
     {
+      "description": "An empty hash opens the plucked string with every default.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › gives the defaults for an empty hash",
+      "line": 8,
+      "registeredAt": "2026-12-06T16:28:39.460908852+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › groups by crate in manifest order",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -6579,6 +7209,15 @@
       "runner": "node"
     },
     {
+      "description": "An unknown view name is ignored; any pipe value other than \"closed\" is open.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › ignores an unknown view and pipe type",
+      "line": 44,
+      "registeredAt": "2026-12-06T16:28:39.460958237+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › ignores anything after a question mark",
       "file": "site/demos/circuit-3d/state.test.js",
       "format": "junit-xml",
@@ -6601,6 +7240,15 @@
       "format": "junit-xml",
       "key": "test › ignores unknown tokens",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Without a view, a link that sets a tank setting opens the tank, and one that sets a pipe setting opens the pipes.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › infers the view from the settings in the link",
+      "line": 26,
+      "registeredAt": "2026-12-06T16:28:39.460933769+00:00",
       "runner": "node"
     },
     {
@@ -6627,6 +7275,15 @@
       "key": "test › is empty for an empty log",
       "line": 57,
       "registeredAt": "2026-12-06T15:49:52.138051662+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The default state needs no hash at all, so the plain URL stays clean.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › is empty for the defaults",
+      "line": 54,
+      "registeredAt": "2026-12-06T16:28:39.460970165+00:00",
       "runner": "node"
     },
     {
@@ -7046,6 +7703,15 @@
       "runner": "node"
     },
     {
+      "description": "A pipe's open/closed choice crosses the bridge as 1 for closed, 0 for open.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › passes a closed pipe as 1 and an open one as 0",
+      "line": 54,
+      "registeredAt": "2026-12-06T16:31:13.068882721+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › passes an unknown status through",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -7080,6 +7746,15 @@
       "runner": "node"
     },
     {
+      "description": "The Pluck button records 2.5 s of sound and hands it to the speaker.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › plays the recording when the button is pressed",
+      "line": 154,
+      "registeredAt": "2026-12-06T16:35:10.142420149+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Each texture slot reads its own texture unit: albedo on unit 0, metal/rough on 1, normal on 2. The executor points every program's samplers at those units once, when it is built.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
@@ -7097,12 +7772,30 @@
       "runner": "node"
     },
     {
+      "description": "A stable tank shows Young's prediction and waits for the waves, then reports the measured spacing once the engine has one.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › predicts, waits, then measures",
+      "line": 204,
+      "registeredAt": "2026-12-06T16:35:10.142472699+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Exactly the shown model's button reads as pressed to screen readers and the stylesheet; the others read as not pressed.",
       "file": "site/demos/imported-model/model-picker.test.js",
       "format": "junit-xml",
       "key": "test › presses only the shown model",
       "line": 21,
       "registeredAt": "2026-12-06T15:53:52.242214434+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "If the engine cannot load, a banner saying why goes at the top of the page.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › puts a banner at the top of the page",
+      "line": 239,
+      "registeredAt": "2026-12-06T16:35:10.142511348+00:00",
       "runner": "node"
     },
     {
@@ -7131,6 +7824,15 @@
       "runner": "node"
     },
     {
+      "description": "The samples go into a one-channel buffer at the recording's rate, wired to the speakers and started.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › queues the samples in a mono buffer and starts it",
+      "line": 97,
+      "registeredAt": "2026-12-06T16:31:13.068933298+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The decoder's sentence is quoted with exactly one full stop at the end.",
       "file": "site/demos/imported-model/state.test.js",
       "format": "junit-xml",
@@ -7146,6 +7848,15 @@
       "key": "test › rc at 159.15 Hz",
       "line": 86,
       "registeredAt": "2026-12-01T05:10:44.916740706+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Moving the pluck point saves it in the state and re-plucks there.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › re-plucks where the slider says",
+      "line": 164,
+      "registeredAt": "2026-12-06T16:35:10.142433470+00:00",
       "runner": "node"
     },
     {
@@ -7232,6 +7943,15 @@
       "runner": "node"
     },
     {
+      "description": "A link can choose a view and settings directly.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads every setting",
+      "line": 13,
+      "registeredAt": "2026-12-06T16:28:39.460921271+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › reads every token",
       "file": "site/demos/circuit-3d/state.test.js",
       "format": "junit-xml",
@@ -7263,6 +7983,33 @@
       "key": "test › reads readouts and forwards calls",
       "line": 103,
       "registeredAt": "2026-12-06T14:32:41.446887415+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The length slider writes the length to the centimetre and rebuilds.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › rebuilds at a new length",
+      "line": 191,
+      "registeredAt": "2026-12-06T16:35:10.142459659+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Recording one second at the fake 4 Hz rate asks for 4 samples and returns a copy, so later WASM writes cannot change audio already queued.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › records the right number of samples and copies them out",
+      "line": 75,
+      "registeredAt": "2026-12-06T16:31:13.068908480+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Bringing the time step back under the limit restores the water.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › recovers when the step is made stable again",
+      "line": 226,
+      "registeredAt": "2026-12-06T16:35:10.142498528+00:00",
       "runner": "node"
     },
     {
@@ -7540,6 +8287,15 @@
       "runner": "node"
     },
     {
+      "description": "Moving the slider updates the readout and reports the new number.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › reports and shows each new value",
+      "line": 102,
+      "registeredAt": "2026-12-06T16:35:10.142351956+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Clicking a button reports that button's model name.",
       "file": "site/demos/imported-model/model-picker.test.js",
       "format": "junit-xml",
@@ -7790,6 +8546,15 @@
       "runner": "node"
     },
     {
+      "description": "Writing a state and reading it back gives the same state, so every view of the demo can be shared as a link.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips a waves link through stateFromHash",
+      "line": 65,
+      "registeredAt": "2026-12-06T16:28:39.460994842+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Any other model round-trips through the hash.",
       "file": "site/demos/imported-model/state.test.js",
       "format": "junit-xml",
@@ -7815,11 +8580,29 @@
       "runner": "node"
     },
     {
+      "description": "A stopped pipe's resonances run 1, 3, 5, 7 times its fundamental.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › rounds and joins the first few resonances",
+      "line": 64,
+      "registeredAt": "2026-12-06T16:28:39.460882542+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › rounds brightness to a whole percent",
       "file": "site/demos/circuit-3d/readouts.test.js",
       "format": "junit-xml",
       "key": "test › rounds brightness to a whole percent",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The pluck point is a fraction of the string: 0.2 is 20% of the way along.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › rounds to a whole percent",
+      "line": 42,
+      "registeredAt": "2026-12-06T16:28:39.460845155+00:00",
       "runner": "node"
     },
     {
@@ -7904,6 +8687,33 @@
       "runner": "node"
     },
     {
+      "description": "Before anything is recorded the engine answers NaN, which shows as a dash.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows a dash for NaN or infinity",
+      "line": 14,
+      "registeredAt": "2026-12-06T16:28:39.460791875+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "No measured spacing yet shows as a dash.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows a dash for a missing distance",
+      "line": 27,
+      "registeredAt": "2026-12-06T16:28:39.460819036+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Nothing to show is a dash, not \"NaN%\".",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows a dash for a missing percentage",
+      "line": 48,
+      "registeredAt": "2026-12-06T16:28:39.460857895+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/demos/materials/readouts.test.js",
       "format": "junit-xml",
@@ -7929,6 +8739,15 @@
       "runner": "node"
     },
     {
+      "description": "Slider settings like the pipe length show to the centimetre.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows centimetres",
+      "line": 34,
+      "registeredAt": "2026-12-06T16:28:39.460832166+00:00",
+      "runner": "node"
+    },
+    {
       "description": "With no model (a damaged file) every slot shows a dash rather than the previous model's numbers.",
       "file": "site/demos/imported-model/readouts-panel.test.js",
       "format": "junit-xml",
@@ -7946,11 +8765,47 @@
       "runner": "node"
     },
     {
+      "description": "The slider starts at the given value with its readout formatted beside it.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › shows its starting value",
+      "line": 95,
+      "registeredAt": "2026-12-06T16:35:10.142332937+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A fringe spacing of 0.18 m shows to the millimetre.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows millimetres",
+      "line": 22,
+      "registeredAt": "2026-12-06T16:28:39.460805786+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The guitar string's 110 Hz shows with one decimal, enough to see 0.5% errors.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows one decimal place",
+      "line": 8,
+      "registeredAt": "2026-12-06T16:28:39.460772155+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › shows replace only for a blown bulb",
       "file": "site/demos/circuit-3d/readouts.test.js",
       "format": "junit-xml",
       "key": "test › shows replace only for a blown bulb",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A refused time step hides the water and shows the CFL box with the engine's reason; ticking then does nothing.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the CFL box for an unstable step",
+      "line": 215,
+      "registeredAt": "2026-12-06T16:35:10.142485779+00:00",
       "runner": "node"
     },
     {
@@ -7960,6 +8815,15 @@
       "key": "test › shows the card in place of the canvas",
       "line": 19,
       "registeredAt": "2026-12-06T15:53:52.242186912+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Showing the box writes the engine's explanation and makes it visible; hiding it removes the visible class again.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the engine's message and hides again",
+      "line": 114,
+      "registeredAt": "2026-12-06T16:35:10.142366308+00:00",
       "runner": "node"
     },
     {
@@ -7989,6 +8853,24 @@
       "runner": "node"
     },
     {
+      "description": "Only the chosen panel's section shows, and only its tab is selected.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the starting view only",
+      "line": 126,
+      "registeredAt": "2026-12-06T16:35:10.142380049+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The time-step slider shows c·dt/h to two places, so 0.85 and 0.90 either side of the 0.866 stability limit read differently.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows two decimal places",
+      "line": 56,
+      "registeredAt": "2026-12-06T16:28:39.460870293+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A 480 × 300 CSS canvas on a 2× screen needs a 960 × 600 backing store.",
       "file": "site/demos/imported-model/fit-canvas.test.js",
       "format": "junit-xml",
@@ -7998,11 +8880,29 @@
       "runner": "node"
     },
     {
+      "description": "Nothing is drawn before the bridge has rendered a picture.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › skips blitting an image that has no size yet",
+      "line": 86,
+      "registeredAt": "2026-12-06T16:31:13.068920999+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › skips ids the report does not contain",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › skips ids the report does not contain",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Bad values are skipped, and an empty series is a dash.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › skips non-numbers and shows a dash for nothing",
+      "line": 69,
+      "registeredAt": "2026-12-06T16:28:39.460895442+00:00",
       "runner": "node"
     },
     {
@@ -8082,11 +8982,38 @@
       "runner": "node"
     },
     {
+      "description": "Choosing the stopped pipe rebuilds it closed and shows the odd series.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › switches to a stopped pipe with odd harmonics",
+      "line": 178,
+      "registeredAt": "2026-12-06T16:35:10.142446600+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Clicking a tab switches the visible section and reports the choice.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › switches view on click",
+      "line": 133,
+      "registeredAt": "2026-12-06T16:35:10.142393469+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › throws CommandBufferError",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › throws CommandBufferError",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A negative status from any call is an error, not a number to display.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › throws on a negative status",
+      "line": 66,
+      "registeredAt": "2026-12-06T16:31:13.068896081+00:00",
       "runner": "node"
     },
     {
@@ -8154,6 +9081,15 @@
       "format": "junit-xml",
       "key": "test › trims the search",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A refused build (handle 0) becomes a WavesError carrying the engine's own explanation, read out of WASM memory as UTF-8.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › turns a refused build into a WavesError with the engine's message",
+      "line": 44,
+      "registeredAt": "2026-12-06T16:31:13.068863021+00:00",
       "runner": "node"
     },
     {
@@ -8283,6 +9219,15 @@
       "runner": "node"
     },
     {
+      "description": "Only settings that differ from the defaults are written.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › writes only what changed",
+      "line": 59,
+      "registeredAt": "2026-12-06T16:28:39.460982123+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The material is only written for the normals view (the other views ignore it), and the time only when the bulb is held still.",
       "file": "site/demos/material-library/state.test.js",
       "format": "junit-xml",
@@ -8405,6 +9350,42 @@
       "key": "test_descriptions::tests::uncommented_test_has_no_description",
       "line": 58,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A spectrum needs a positive top frequency and a sensible bin count; anything else is a parameter error, not a crash.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::a_nonsense_spectrum_is_refused",
+      "line": 651,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The whole round trip the demo makes for its string: build it, pluck it, record half a second, and read back the note. The measured note is the textbook 110 Hz to within 0.5%, and the recording is ready for the sound card at 44 100 samples a second.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::a_plucked_string_records_110_hz",
+      "line": 557,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A stable tank reports Young's prediction λL/d = 0.04 × 0.9 / 0.2 = 0.18 m straight away, but no measured spacing until the ripples have had time to reach the screen.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::a_tank_predicts_at_once_and_measures_later",
+      "line": 622,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The tank's CFL refusal reaches the page intact: asking for a Courant number of 1.0 returns handle 0, and the last error is the engine's explanation, which the demo shows in its red box.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::an_unstable_tank_is_refused_with_the_cfl_explanation",
+      "line": 611,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
     {
@@ -8642,6 +9623,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Handles are checked: a freed handle, a handle never issued, and a tank handle passed to a string call are all `ERR_HANDLE`, with a message saying which mistake it was. A freed slot is reused by the next build.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::handles_are_checked_and_reused",
+      "line": 663,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Nodes and components are numbered from 0 in creation order.",
       "file": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "format": "cargo",
@@ -8768,6 +9758,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Before anything is recorded there is no note to measure, so the bridge answers NaN, which the page shows as a dash.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::no_recording_means_no_measured_note",
+      "line": 588,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The timestamp is in the ISO 8601 UTC shape the page parses.",
       "file": "xtask/src/main_tests.rs",
       "format": "cargo",
@@ -8831,6 +9830,15 @@
       "runner": "cargo"
     },
     {
+      "description": "A stopped pipe is built with its left end closed and sounds c/4L (with one end correction); the same pipe open at both ends sounds c/2L (with two).",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::pipes_report_their_textbook_resonances",
+      "line": 598,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Placing a part on a node that does not exist is ERR_NODE.",
       "file": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "format": "cargo",
@@ -8846,6 +9854,24 @@
       "key": "tests::puzzle_bridge_tests",
       "line": 230,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Recorded sound is normalised for playback: the loudest sample is 0.8, leaving headroom so the speaker never clips.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::recordings_are_normalised_with_headroom",
+      "line": 573,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Rendering fills a width × height RGBA buffer the page copies straight into an `ImageData`: a 720 × 150 picture is 432 000 bytes.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::renders_fill_an_rgba_buffer_of_the_asked_size",
+      "line": 636,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
     {
@@ -8979,7 +10005,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_simbiguity",
-      "line": 52,
+      "line": 57,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -9015,7 +10041,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::version_matches_the_crate_manifest",
-      "line": 61,
+      "line": 66,
       "registeredAt": "2026-11-26T12:57:45.925589+00:00",
       "runner": "cargo"
     },

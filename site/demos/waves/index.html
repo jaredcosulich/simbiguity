@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waves: strings, pipes and a ripple tank · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #5b6170; }
+    html { background: #f6f5f2; }
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.45; color: #1b1f27; }
+    section { background: #ffffff; }
+    section[hidden] { display: none; }
+    .tabs { display: flex; gap: 0.4rem; margin-top: 1rem; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] { background: #1b1f27; color: #fff; border-color: #1b1f27; }
+    .tank-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1rem; align-items: start; }
+    .tank-wrap canvas { max-height: 470px; object-fit: contain; }
+    .tank-wrap .controls label { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem; }
+    .tank-wrap .controls label input { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+    canvas[hidden] { display: none; }
+    h1 { margin-bottom: 0.2rem; }
+    .lede { color: var(--muted); margin-top: 0; }
+    section { border: 1px solid color-mix(in srgb, CanvasText 15%, Canvas); border-radius: 10px; padding: 1rem 1.2rem; margin: 1.2rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.2rem; }
+    section > p { margin: 0 0 0.8rem; color: var(--muted); }
+    canvas { display: block; width: 100%; border-radius: 6px; background: #101622; }
+    .shape { aspect-ratio: 720 / 150; }
+    .spectrum { aspect-ratio: 720 / 110; margin-top: 6px; }
+    .tank { aspect-ratio: auto; image-rendering: auto; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; margin: 0.8rem 0; }
+    .controls label { display: flex; gap: 0.4rem; align-items: center; }
+    button { font: inherit; padding: 0.35rem 0.9rem; border-radius: 6px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; cursor: pointer; }
+    button.primary { background: #ffc457; color: #1a1408; border-color: #d9a030; font-weight: 600; }
+    .readouts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; font-variant-numeric: tabular-nums; }
+    .readouts b { font-weight: 600; }
+    .caption { font-size: 0.85rem; color: var(--muted); margin: 0.3rem 0 0; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .cfl-error { display: none; border-left: 4px solid #d9480f; padding: 0.6rem 0.9rem; background: color-mix(in srgb, #d9480f 10%, Canvas); border-radius: 4px; margin-top: 0.6rem; }
+    .cfl-error.visible { display: block; }
+    .cfl-error h3 { margin: 0 0 0.3rem; font-size: 1rem; color: #d9480f; }
+    .cfl-error p { margin: 0.2rem 0; }
+  </style>
+</head>
+<body>
+  <h1>Waves</h1>
+  <p class="lede">A string, an organ pipe and a ripple tank, each solved as the wave equation on a grid.
+    Every sound here is computed one sample at a time by the simulation, and every number is checked against the textbook.</p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-view="string">Plucked string</button>
+    <button role="tab" data-view="pipe">Organ pipes</button>
+    <button role="tab" data-view="tank">Two-slit ripple tank</button>
+  </nav>
+
+  <section id="string-section" data-view="string">
+    <h2>A plucked string</h2>
+    <p>A 65 cm guitar string with waves at 143 m/s. Held at both ends it can only ring at <i>n</i>·c/2L: 110 Hz and its harmonics.
+      Where you pluck decides which harmonics you hear. Pluck in the middle and the even ones vanish.</p>
+    <canvas id="string-shape" class="shape" width="720" height="150"></canvas>
+    <canvas id="string-spectrum" class="spectrum" width="720" height="110"></canvas>
+    <p class="caption">Top: the string in slow motion (1/50 speed). Bottom: the spectrum of its sound, 0–1500 Hz; blue lines mark the textbook harmonics.</p>
+    <div class="controls">
+      <button id="pluck" class="primary">Pluck and listen</button>
+      <label>Pluck point <input id="pluck-pos" type="range" min="0.05" max="0.5" step="0.01"> <span id="pluck-pos-out"></span></label>
+    </div>
+    <div class="readouts">
+      <span>Textbook c/2L: <b id="string-predicted">–</b></span>
+      <span>Measured from the sound: <b id="string-measured">–</b></span>
+    </div>
+  </section>
+
+  <section id="pipe-section" data-view="pipe" hidden>
+    <h2>Open and closed organ pipes</h2>
+    <p>Close one end of a pipe and the air can only fit quarter-wavelengths: it sounds an octave lower,
+      and only the odd harmonics survive, which is what makes a stopped pipe sound hollow.
+      The pressure node at an open end sits 0.61·r beyond the end, so the pipe sounds slightly longer than it is.</p>
+    <canvas id="pipe-shape" class="shape" width="720" height="150"></canvas>
+    <canvas id="pipe-spectrum" class="spectrum" width="720" height="110"></canvas>
+    <p class="caption">Top: pressure inside the pipe in slow motion. Bottom: the spectrum of the sound, 0–2000 Hz.</p>
+    <div class="controls">
+      <button id="play-pipe" class="primary">Blow and listen</button>
+      <label><input type="radio" name="pipe" value="open"> Open–open</label>
+      <label><input type="radio" name="pipe" value="closed"> Closed–open (stopped)</label>
+      <label>Length <input id="pipe-length" type="range" min="0.2" max="1.5" step="0.05"> <span id="pipe-length-out"></span></label>
+    </div>
+    <div class="readouts">
+      <span>Textbook fundamental: <b id="pipe-predicted">–</b></span>
+      <span>Measured: <b id="pipe-measured">–</b></span>
+      <span>Harmonics: <b id="pipe-series">–</b></span>
+    </div>
+  </section>
+
+  <section id="tank-section" data-view="tank" hidden>
+    <h2>Two-slit ripple tank</h2>
+    <p>Straight ripples (λ = 4 cm) pass two narrow slits. Behind them the two new sets of circular ripples overlap:
+      where crest meets crest the water is bright, where crest meets trough it is still.
+      On the screen (yellow line, 0.9 m back) the bright fringes are λL/d apart. Move the slits closer and the fringes spread.</p>
+    <div class="tank-wrap">
+      <div>
+        <canvas id="tank" class="tank" width="260" height="226"></canvas>
+        <div id="cfl-error" class="cfl-error" role="alert">
+          <h3>That time step is too large to be stable</h3>
+          <p id="cfl-message"></p>
+          <p>An explicit scheme like this one only passes information to neighbouring cells, one step at a time.
+            If a real ripple would cross more than about one cell in a step, the numbers cannot keep up:
+            small errors double every step and the water explodes into noise. This limit is the
+            Courant–Friedrichs–Lewy (CFL) condition. Here it is c·dt/h ≤ √3/2 ≈ 0.866.
+            The engine refuses the step instead of blowing up. Slide the time step back under the limit to bring the water back.</p>
+        </div>
+        <p class="caption">Light is a crest, dark a trough. Waves enter from the left. The strip on the right is the screen's average brightness.</p>
+      </div>
+      <div>
+        <div class="controls" style="flex-direction: column; align-items: stretch;">
+          <label>Slit separation d <input id="slit-d" type="range" min="0.08" max="0.4" step="0.01"> <span id="slit-d-out"></span></label>
+          <label>Time step c·dt/h <input id="courant" type="range" min="0.1" max="1.2" step="0.05"> <span id="courant-out"></span></label>
+        </div>
+        <div class="readouts" style="flex-direction: column;">
+          <span>Young's λL/d: <b id="tank-predicted">–</b></span>
+          <span>Measured on the screen: <b id="tank-measured">waves on their way…</b></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

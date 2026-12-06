@@ -1,0 +1,71 @@
+# What simbiguity-waves can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Vibrating strings and their harmonics"
+description = "A plucked string rings at n·c/2L and you can hear it: a 65 cm string at 143 m/s measures 110 Hz from its own sound, and plucking the middle silences the even harmonics."
+demo = "demos/waves/"
+model = "The 1D wave equation with optional damping and bending stiffness, stepped once per audio sample by the explicit second-order leapfrog finite-difference scheme."
+assumptions = [
+    "Small displacements: the string's tension does not change as it moves, so the equation stays linear.",
+    "Both ends are held perfectly still; the bridge and nut do not move or absorb energy.",
+    "Losses are one uniform damping rate, so every harmonic dies away at the same rate (real strings lose high harmonics faster).",
+    "Stiffness is the Euler–Bernoulli bending term, which makes harmonic n sharp by √(1 + B·n²).",
+]
+valid_range = "Strings long enough for at least two grid cells at the audio sample rate; any wave speed, with the grid chosen so the Courant number stays at or below 1."
+references = [
+    { title = "Fletcher & Rossing, The Physics of Musical Instruments, 2nd ed. (Springer, 1998), ch. 2", url = "https://doi.org/10.1007/978-0-387-21603-4" },
+    { title = "Bilbao, Numerical Sound Synthesis (Wiley, 2009), ch. 6–7", url = "https://doi.org/10.1002/9780470749012" },
+]
+proves = ["string::tests", "line::tests", "audio::tests"]
+
+[[capability]]
+name = "Organ pipes: open, stopped and end-corrected"
+description = "An air column whose ends decide its notes: a stopped pipe sounds an octave lower with only odd harmonics, and a C4 pipe cut with the 0.61·r end correction measures 261.6 Hz."
+demo = "demos/waves/#view=pipe&pipe=closed"
+model = "Plane pressure waves in a pipe obey the same 1D wave equation as a string. An open end is a pressure node placed 0.61·r beyond the physical end; a closed end is a pressure antinode."
+assumptions = [
+    "Plane waves only: the pipe is much narrower than the wavelengths it plays.",
+    "The end correction is Levine and Schwinger's value for an unflanged pipe, 0.61 times the radius per open end.",
+    "Air at 20 °C, c = 343 m/s; losses to the walls and by radiation are one uniform damping rate.",
+    "How the pipe is blown is not modelled; it is struck with a single pressure pulse.",
+]
+valid_range = "Pipes whose radius is well under a wavelength of the highest harmonic of interest, and long enough for two grid cells at the audio sample rate."
+references = [
+    { title = "Levine & Schwinger, On the Radiation of Sound from an Unflanged Circular Pipe, Phys. Rev. 73, 383 (1948)", url = "https://doi.org/10.1103/PhysRev.73.383" },
+    { title = "Fletcher & Rossing, The Physics of Musical Instruments, 2nd ed. (Springer, 1998), ch. 8", url = "https://doi.org/10.1007/978-0-387-21603-4" },
+]
+proves = ["pipe::tests"]
+
+[[capability]]
+name = "Ripple tank interference"
+description = "Plane ripples through two slits make Young's fringes; with λ = 2 cm, d = 10 cm and L = 1 m the measured spacing is λL/d = 0.20 m, and the fringes spread as the slits close in."
+demo = "demos/waves/#view=tank"
+model = "The 2D wave equation on a square grid, stepped by leapfrog with the nine-point isotropic Laplacian, walls held at zero, and a graded absorbing sponge at the edges."
+assumptions = [
+    "Small ripples at one depth, so every wavelength travels at the same speed (no dispersion).",
+    "Slits narrower than a wavelength, so each acts as a near-point source.",
+    "The sponge is a graded damping layer, not a perfectly matched layer; it reflects well under a percent at five wavelengths deep.",
+    "Eight or more grid cells per wavelength; coarser grids slow short waves down.",
+]
+valid_range = "Courant numbers up to √3/2 and at least eight cells per wavelength."
+references = [
+    { title = "Young, The Bakerian Lecture: On the Theory of Light and Colours, Phil. Trans. R. Soc. 92, 12 (1802)", url = "https://doi.org/10.1098/rstl.1802.0004" },
+    { title = "Patra & Karttunen, Stencils with isotropic discretization error for differential operators, Numer. Methods PDE 22, 936 (2006)", url = "https://doi.org/10.1002/num.20129" },
+]
+proves = ["tank::tests"]
+
+[[capability]]
+name = "Refusing unstable time steps (CFL)"
+description = "Ask for a time step past the Courant–Friedrichs–Lewy limit and the engine returns an error naming the Courant number and the limit (1 for lines, √3/2 for the tank) instead of blowing up."
+demo = "demos/waves/#view=tank&courant=1"
+model = "An explicit scheme is stable only while a wave crosses at most one cell per step: c·dt/dx ≤ 1 in 1D (C² + 4μ² ≤ 1 with stiffness) and c·dt/h ≤ √3/2 for the nine-point 2D stencil."
+assumptions = [
+    "The limits come from von Neumann analysis of the scheme on an infinite grid; boundaries do not tighten them here.",
+    "A rounding slack of 1e-12 lets an exact Courant number of 1 through.",
+]
+valid_range = "Every line, string, pipe and tank the crate builds."
+references = [
+    { title = "Courant, Friedrichs & Lewy, On the Partial Difference Equations of Mathematical Physics, IBM J. Res. Dev. 11, 215 (1967; English translation of the 1928 paper)", url = "https://doi.org/10.1147/rd.112.0215" },
+]
+proves = ["tank::tests::cfl_violation_is_an_error", "line::tests", "error::tests"]

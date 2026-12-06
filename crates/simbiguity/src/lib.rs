@@ -37,6 +37,11 @@ pub use simbiguity_physics as physics;
 #[cfg(feature = "plot")]
 pub use simbiguity_plot as plot;
 
+/// The wave engine: vibrating strings, organ pipes and a 2D ripple tank,
+/// with audio out (`simbiguity-waves`).
+#[cfg(feature = "waves")]
+pub use simbiguity_waves as waves;
+
 /// The simbiguity version this build was compiled from (the crate's
 /// `Cargo.toml` version), for embedding projects and the status page to report.
 pub fn version() -> &'static str {

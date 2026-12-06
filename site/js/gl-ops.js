@@ -5,9 +5,13 @@
 /**
  * Uploads a mesh into a new vertex array: interleaved position + normal
  * floats (24-byte stride, attributes 0 and 1) and u32 triangle indices.
+ * `surface`, when given, is the mesh's UV + tangent floats (24-byte
+ * stride: attribute 3 = uv, attribute 4 = tangent with its sign in w).
+ * Without it attributes 3 and 4 stay disabled and read the constant
+ * defaults `setSurfaceDefaults` sets.
  * @returns {WebGLVertexArrayObject}
  */
-export function createMeshVao(gl, vertices, indices) {
+export function createMeshVao(gl, vertices, indices, surface = null) {
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   const vbo = gl.createBuffer();
@@ -17,11 +21,53 @@ export function createMeshVao(gl, vertices, indices) {
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
   gl.enableVertexAttribArray(1);
   gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+  if (surface && surface.length > 0) {
+    const sbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, sbo);
+    gl.bufferData(gl.ARRAY_BUFFER, surface, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(4);
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 24, 8);
+  }
   const ibo = gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   gl.bindVertexArray(null);
   return vao;
+}
+
+/**
+ * The values a mesh without UVs and tangents reads: uv (0, 0) and a
+ * tangent along +x. Constant attribute values are context state, so this
+ * runs once.
+ */
+export function setSurfaceDefaults(gl) {
+  gl.vertexAttrib2f(3, 0, 0);
+  gl.vertexAttrib4f(4, 1, 0, 0, 1);
+}
+
+/**
+ * Uploads an RGBA8 texture and builds its mipmaps on the GPU. `srgb`
+ * textures (colour) are stored as SRGB8_ALPHA8 so sampling returns linear
+ * light; data textures (normals, roughness) as plain RGBA8. Rows run from
+ * v = 0, the way Rust wrote them, so no flip. Repeats in both directions.
+ * @returns {WebGLTexture}
+ */
+export function createTexture(gl, width, height, pixels, srgb) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  return tex;
 }
 
 /**

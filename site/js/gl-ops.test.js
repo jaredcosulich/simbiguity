@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { createMeshVao, drawInstanced, setBlend, setDepth } from "./gl-ops.js";
+import { createMeshVao, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults } from "./gl-ops.js";
 
 /** A fake WebGL2 context that records every call as [name, ...args]. */
 function recordingGl() {
@@ -10,6 +10,10 @@ function recordingGl() {
     BLEND: "BLEND", DEPTH_TEST: "DEPTH_TEST", SRC_ALPHA: "SRC_ALPHA", ONE_MINUS_SRC_ALPHA: "1-SRC_ALPHA", ONE: "ONE",
     ARRAY_BUFFER: "ARRAY", ELEMENT_ARRAY_BUFFER: "ELEMENTS", STATIC_DRAW: "STATIC", DYNAMIC_DRAW: "DYNAMIC",
     FLOAT: "FLOAT", TRIANGLES: "TRIANGLES", UNSIGNED_INT: "U32",
+    TEXTURE_2D: "TEXTURE_2D", SRGB8_ALPHA8: "SRGB8_ALPHA8", RGBA8: "RGBA8", RGBA: "RGBA", UNSIGNED_BYTE: "U8",
+    UNPACK_ALIGNMENT: "UNPACK_ALIGNMENT", TEXTURE_MIN_FILTER: "MIN", TEXTURE_MAG_FILTER: "MAG",
+    LINEAR_MIPMAP_LINEAR: "LINEAR_MIPMAP_LINEAR", LINEAR: "LINEAR",
+    TEXTURE_WRAP_S: "WRAP_S", TEXTURE_WRAP_T: "WRAP_T", REPEAT: "REPEAT",
   };
   const gl = new Proxy(consts, {
     get(target, name) {
@@ -81,5 +85,67 @@ describe("drawInstanced", () => {
     drawInstanced(gl, {}, { count: 36, offsets: Float32Array.of(1, 0, 0, 0, 1, 0) });
     assert.ok(calls.some((c) => c[0] === "drawElementsInstanced" && c[1] === "TRIANGLES" && c[2] === 36 && c[5] === 2));
     assert.deepEqual(calls.at(-1), ["disableVertexAttribArray", 2]);
+  });
+});
+
+describe("createMeshVao surface", () => {
+  // A mesh with UVs and tangents gets a second buffer feeding attribute 3
+  // (uv: 2 floats at byte 0) and 4 (tangent: 4 floats at byte 8), both with
+  // the 24-byte stride of six floats per vertex.
+  it("wires uv and tangent attributes when given a surface", () => {
+    const { gl, calls } = recordingGl();
+    createMeshVao(gl, new Float32Array(18), Uint32Array.of(0, 1, 2), new Float32Array(18));
+    const pointers = calls.filter((c) => c[0] === "vertexAttribPointer");
+    assert.deepEqual(pointers.slice(2), [
+      ["vertexAttribPointer", 3, 2, "FLOAT", false, 24, 0],
+      ["vertexAttribPointer", 4, 4, "FLOAT", false, 24, 8],
+    ]);
+    assert.equal(calls.filter((c) => c[0] === "createBuffer").length, 3);
+  });
+
+  // Without a surface (or with an empty one) attributes 3 and 4 stay off,
+  // so the mesh reads the constant defaults instead.
+  it("leaves uv and tangent off without a surface", () => {
+    for (const surface of [undefined, new Float32Array(0)]) {
+      const { gl, calls } = recordingGl();
+      createMeshVao(gl, new Float32Array(18), Uint32Array.of(0, 1, 2), surface);
+      assert.ok(!calls.some((c) => c[0] === "enableVertexAttribArray" && (c[1] === 3 || c[1] === 4)));
+      assert.equal(calls.filter((c) => c[0] === "createBuffer").length, 2);
+    }
+  });
+});
+
+describe("setSurfaceDefaults", () => {
+  // A mesh with no UVs reads uv (0, 0) and a tangent along +x with sign +1.
+  it("sets the constant uv and tangent", () => {
+    const { gl, calls } = recordingGl();
+    setSurfaceDefaults(gl);
+    assert.deepEqual(calls, [["vertexAttrib2f", 3, 0, 0], ["vertexAttrib4f", 4, 1, 0, 0, 1]]);
+  });
+});
+
+describe("createTexture", () => {
+  // Colour textures are stored as SRGB8_ALPHA8, so the GPU converts them to
+  // linear light when the shader samples them; data textures (normals,
+  // roughness) are plain RGBA8 and must not be converted.
+  it("picks sRGB storage only for colour", () => {
+    for (const [srgb, format] of [[true, "SRGB8_ALPHA8"], [false, "RGBA8"]]) {
+      const { gl, calls } = recordingGl();
+      createTexture(gl, 2, 1, new Uint8Array(8), srgb);
+      const upload = calls.find((c) => c[0] === "texImage2D");
+      assert.equal(upload[3], format);
+      assert.deepEqual([upload[4], upload[5]], [2, 1]);
+    }
+  });
+
+  // Textures repeat both ways (so tiles tile) and get mipmaps (so a floor
+  // seen at a grazing angle does not shimmer); the binding is left clear.
+  it("repeats, builds mipmaps and unbinds", () => {
+    const { gl, calls } = recordingGl();
+    createTexture(gl, 1, 1, new Uint8Array(4), false);
+    assert.ok(calls.some((c) => c[0] === "generateMipmap"));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "REPEAT").length, 2);
+    assert.ok(calls.some((c) => c[0] === "texParameteri" && c[3] === "LINEAR_MIPMAP_LINEAR"));
+    assert.deepEqual(calls.at(-1), ["bindTexture", "TEXTURE_2D", null]);
   });
 });

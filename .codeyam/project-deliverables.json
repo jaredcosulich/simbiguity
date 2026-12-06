@@ -1114,6 +1114,209 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-render/src/brdf.rs:524"
+    },
+    {
+      "id": "plan-1-6d87-texture-crate",
+      "text": "1. Texture crate",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/lib.rs:43"
+    },
+    {
+      "id": "plan-2-6d87-uvs-and-tangents",
+      "text": "2. UVs and tangents",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/mesh.rs:122"
+    },
+    {
+      "id": "plan-3-6d87-texture-commands-and-material-slots",
+      "text": "3. Texture commands and material slots",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-06T14:37:58.728924362+00:00",
+      "resolvedInFeature": "Textures and a procedural material library for wood, plaster, wallpaper and brass",
+      "planSlug": null,
+      "note": "No per-frame UploadTexture command: textures are uploaded once out of band like meshes (WebGL2Executor.uploadTexture), and frames carry only BindTextures (opcode 14) plus the u_uvScale uniform, so pixel data never rides in every frame.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/commands.rs:176",
+      "reviewReason": "Material gets map slots and there is a BindTextures command, but the plan's Command::UploadTexture is never added; uploads go only through demo-specific gal_* exports",
+      "unkeptReason": "not-needed"
+    },
+    {
+      "id": "plan-4-6d87-shader-and-executor",
+      "text": "4. Shader and executor",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/pbr.frag:100"
+    },
+    {
+      "id": "plan-5-6d87-a-material-gallery-demo",
+      "text": "5. A material gallery demo",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/material-library/index.html:1"
+    },
+    {
+      "id": "plan-file-6d87-crates-simbiguity-texture-src",
+      "text": "New file `crates/simbiguity-texture/src/lib.rs` exists",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/lib.rs:1"
+    },
+    {
+      "id": "plan-file-6d87-site-demos-materials-index-html",
+      "text": "New file `site/demos/materials/index.html` exists",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-06T14:37:58.739688318+00:00",
+      "resolvedInFeature": "Textures and a procedural material library for wood, plaster, wallpaper and brass",
+      "planSlug": null,
+      "note": "site/demos/materials/ already holds the earlier materials-and-light demo; the gallery lives at site/demos/material-library/index.html instead, with its own manifest entry and three scenarios.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/material-library/index.html:1",
+      "reviewReason": "The gallery page was created at site/demos/material-library/index.html instead; site/demos/materials/ is the earlier PBR demo and is not this gallery",
+      "unkeptReason": "not-needed"
+    },
+    {
+      "id": "plan-value-6d87-noise-tiles-seamlessly",
+      "text": "Test `noise_tiles_seamlessly` pins 0 ± 0.000000000001",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass",
+        "test": "noise_tiles_seamlessly"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/noise.rs:178"
+    },
+    {
+      "id": "plan-value-6d87-flat-height-gives-up-normal",
+      "text": "Test `flat_height_gives_up_normal` pins 1 ± 0.000000001",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass",
+        "test": "flat_height_gives_up_normal"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/normal.rs:94"
+    },
+    {
+      "id": "plan-value-6d87-same-seed-same-pixels",
+      "text": "Test `same_seed_same_pixels` pins 1",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass",
+        "test": "same_seed_same_pixels"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/library.rs:97"
+    },
+    {
+      "id": "plan-value-6d87-sphere-uv-tangents-are",
+      "text": "Test `sphere_uv_tangents_are_orthonormal` pins 0 ± 0.000001",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass",
+        "test": "sphere_uv_tangents_are_orthonormal"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/mesh.rs:531"
+    },
+    {
+      "id": "plan-value-6d87-wood-512-generation-time",
+      "text": "Test `wood_512_generation_time` pins ≤ 30",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-06T14:37:58.751462710+00:00",
+      "resolvedInFeature": "Textures and a procedural material library for wood, plaster, wallpaper and brass",
+      "planSlug": null,
+      "note": "Aimed for 30 ms or less per 512 x 512 oak tile; measured about 80 ms natively in release (bench fixture median about 112 ms). The demo bakes 256 texels (about 17 ms). Speeding up the bake is a follow-up.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass",
+        "test": "wood_512_generation_time"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/bench.json:15",
+      "reviewReason": "The bench records a median of about 112 ms, well over the 30 ms target, and the test of that name only checks image sizes, not time",
+      "unkeptReason": "unfinished"
     }
   ]
 }

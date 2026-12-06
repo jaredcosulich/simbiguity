@@ -1,4 +1,5 @@
 import { boot } from "../../js/boot.js";
+import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadCircuit3D } from "../../js/simbiguity-render.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
@@ -66,16 +67,7 @@ async function main() {
   }
   document.getElementById("ninth").addEventListener("click", () => go({ ninth: true }));
 
-  let drag = null;
-  canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener("pointerup", () => { drag = null; });
-  canvas.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    view.orbit(-(e.clientX - drag.x) * 0.4, (e.clientY - drag.y) * 0.4);
-    drag = { x: e.clientX, y: e.clientY };
-    draw();
-  });
-  canvas.addEventListener("wheel", (e) => { e.preventDefault(); view.zoom(e.deltaY > 0 ? 1.1 : 1 / 1.1); draw(); }, { passive: false });
+  bindOrbitZoom(canvas, () => view, draw);
   new ResizeObserver(draw).observe(canvas);
   window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); rebuild(); });
 

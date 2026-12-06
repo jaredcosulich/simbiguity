@@ -39,7 +39,9 @@ test("demo.js history.replaceState hash write", async () => {
                         useProgram: () => {}, uniformMatrix4fv: () => {},
                         uniform4fv: () => {}, uniform1f: () => {}, uniform1i: () => {}, uniform2f: () => {},
                         disable: () => {}, blendFunc: () => {}, depthMask: () => {},
-                        activeTexture: () => {}, drawArrays: () => {}
+                        activeTexture: () => {}, drawArrays: () => {},
+                        vertexAttrib2f: () => {}, vertexAttrib4f: () => {},
+                        pixelStorei: () => {}, generateMipmap: () => {}
                     }),
                     clientWidth: 100, clientHeight: 100, value: '',
                     style: {}, addEventListener: () => {}, replaceChildren: () => {},

@@ -10,15 +10,18 @@ export const VERSION = 1;
 /** Uniform names, indexed by the slot numbers Rust writes. */
 export const UNIFORMS = Object.freeze([
   "u_viewProj", "u_model", "u_color", "u_lightDir", "u_lightColor", "u_eye", "u_emissive", "u_scale",
-  "u_surface", "u_exposure", "u_ambient",
+  "u_surface", "u_exposure", "u_ambient", "u_uvScale",
 ]);
+
+/** The texture-id word meaning "no texture in this slot" (u32::MAX). */
+export const NO_TEXTURE = 0xffffffff;
 
 /** Floats per light in a SetLights command, and the most one frame may carry. */
 export const LIGHT_STRIDE = 16;
 export const MAX_LIGHTS = 8;
 
 /** Payload sizes in words for fixed-size opcodes (9 and 13 are variable). */
-const FIXED = Object.freeze({ 1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 12: 0 });
+const FIXED = Object.freeze({ 1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 12: 0, 14: 3 });
 
 /** `true` when `len` is a valid payload length for a variable-size opcode. */
 function variableLengthOk(op, len) {
@@ -76,6 +79,7 @@ export function decodeCommands(words) {
       case 11: out.push({ op: "depth", test: words[p] !== 0, write: words[p + 1] !== 0 }); break;
       case 12: out.push({ op: "bloom" }); break;
       case 13: out.push({ op: "lights", count: len / LIGHT_STRIDE, value: f32.slice(p, p + len) }); break;
+      case 14: out.push({ op: "textures", ids: [words[p], words[p + 1], words[p + 2]] }); break;
     }
     i = p + len;
   }

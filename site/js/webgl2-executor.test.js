@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { CommandBufferError, MAGIC, UNIFORMS, VERSION, decodeCommands, WebGL2Executor } from "./webgl2-executor.js";
+import {
+  CommandBufferError, MAGIC, NO_TEXTURE, TEXTURE_SLOTS, UNIFORMS, VERSION, decodeCommands, WebGL2Executor,
+} from "./webgl2-executor.js";
 
 const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
 const head = (op, len) => op | (len << 8);
@@ -75,12 +77,29 @@ describe("decodeCommands", () => {
 
 describe("UNIFORMS", () => {
   // Uniform names are in the slot order Rust writes (crates/simbiguity-render/src/commands.rs).
-  it("lists the eleven slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 11);
+  it("lists the twelve slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 12);
     assert.equal(UNIFORMS[0], "u_viewProj");
     assert.equal(UNIFORMS[7], "u_scale");
     assert.equal(UNIFORMS[8], "u_surface");
     assert.equal(UNIFORMS[10], "u_ambient");
+    assert.equal(UNIFORMS[11], "u_uvScale");
+  });
+});
+
+describe("decodeCommands textures", () => {
+  // Opcode 14 binds three textures (albedo, metal/rough, normal) by id;
+  // 0xFFFFFFFF is NO_TEXTURE, "use the neutral texture in this slot".
+  it("decodes the three texture ids", () => {
+    assert.deepEqual(decodeCommands(words([head(14, 3), 4, NO_TEXTURE, 0])), [
+      { op: "textures", ids: [4, NO_TEXTURE, 0] },
+    ]);
+    assert.equal(NO_TEXTURE, 0xffffffff);
+  });
+
+  // Two ids is not a whole BindTextures: refused, like Rust's decoder.
+  it("rejects a short texture bind", () => {
+    assert.throws(() => decodeCommands(words([head(14, 2), 1, 2])), /bad length 2 for opcode 14/);
   });
 });
 
@@ -131,7 +150,9 @@ describe("WebGL2Executor", () => {
         useProgram: () => {}, uniformMatrix4fv: () => {},
         uniform4fv: () => {}, uniform1f: () => {}, uniform1i: () => {}, uniform2f: () => {},
         disable: () => {}, blendFunc: () => {}, depthMask: () => {},
-        activeTexture: () => {}, drawArrays: () => {}
+        activeTexture: () => {}, drawArrays: () => {},
+        vertexAttrib2f: () => {}, vertexAttrib4f: () => {},
+        pixelStorei: () => {}, generateMipmap: () => {}
       };
       
       const exec = await WebGL2Executor.create(gl);
@@ -301,4 +322,81 @@ describe("WebGL2Executor", () => {
       global.fetch = originalFetch;
     }
   });
+});
+
+describe("WebGL2Executor textures", () => {
+  /** A fake GL that hands out numbered textures and records texture calls. */
+  const textureGl = () => {
+    const log = { binds: [], deleted: [], samplers: [] };
+    let next = 0;
+    let unit = 0;
+    const noop = () => {};
+    const gl = new Proxy({
+      TEXTURE0: 33984,
+      createTexture: () => ({ tex: next++ }),
+      deleteTexture: (t) => log.deleted.push(t.tex),
+      activeTexture: (u) => { unit = u - 33984; },
+      bindTexture: (_target, t) => { if (t) log.binds.push([unit, t.tex]); },
+      getUniformLocation: (_prog, name) => name,
+      uniform1i: (loc, v) => { if (TEXTURE_SLOTS.includes(loc)) log.samplers.push([loc, v]); },
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    return { gl, log };
+  };
+
+  const withShaders = async (fn) => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      await fn();
+    } finally {
+      global.fetch = originalFetch;
+    }
+  };
+
+  // Each texture slot reads its own texture unit: albedo on unit 0,
+  // metal/rough on 1, normal on 2. The executor points every program's
+  // samplers at those units once, when it is built.
+  it("points the samplers at units 0, 1 and 2", () => withShaders(async () => {
+    const { gl, log } = textureGl();
+    await WebGL2Executor.create(gl);
+    assert.deepEqual(TEXTURE_SLOTS, ["u_albedoMap", "u_metalRoughMap", "u_normalMap"]);
+    for (const [k, name] of TEXTURE_SLOTS.entries()) {
+      assert.ok(log.samplers.some(([n, v]) => n === name && v === k), `${name} → unit ${k}`);
+    }
+  }));
+
+  // A textures command binds each uploaded texture to its slot's unit, and
+  // NO_TEXTURE binds that slot's own neutral 1×1 texture (white for colour
+  // and metal/rough, flat for normals).
+  it("binds uploaded and neutral textures by slot", () => withShaders(async () => {
+    const { gl, log } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    exec.uploadTexture(5, 1, 1, new Uint8Array(4), true);
+    log.binds.length = 0;
+    exec.execute(words([head(14, 3), 5, NO_TEXTURE, NO_TEXTURE]));
+    assert.deepEqual(log.binds, [[0, exec.textures.get(5).tex], [1, exec.neutral[1].tex], [2, exec.neutral[2].tex]]);
+    assert.notEqual(exec.neutral[1].tex, exec.neutral[2].tex);
+  }));
+
+  // Uploading a texture under an id that is already taken replaces it and
+  // frees the old one on the GPU, so rebuilding a scene does not leak.
+  it("replaces a texture and frees the old one", () => withShaders(async () => {
+    const { gl, log } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    exec.uploadTexture(0, 1, 1, new Uint8Array(4), false);
+    const first = exec.textures.get(0).tex;
+    exec.uploadTexture(0, 1, 1, new Uint8Array(4), false);
+    assert.deepEqual(log.deleted, [first]);
+    assert.notEqual(exec.textures.get(0).tex, first);
+  }));
+
+  // Binding an id that was never uploaded is a bug in the caller, reported
+  // by name rather than drawn with whatever texture happened to be bound.
+  it("refuses a texture that was never uploaded", () => withShaders(async () => {
+    const { gl } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    assert.throws(() => exec.execute(words([head(14, 3), 9, NO_TEXTURE, NO_TEXTURE])), /texture 9 was never uploaded/);
+  }));
 });

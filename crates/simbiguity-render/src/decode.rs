@@ -186,6 +186,10 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 .collect();
             Command::SetLights(lights)
         }
+        14 => {
+            need(3)?;
+            Command::BindTextures([p[0], p[1], p[2]])
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -205,7 +209,7 @@ fn uniform(v: u32) -> Option<Uniform> {
     use Uniform::*;
     [
         ViewProj, Model, Color, LightDir, LightColor, Eye, Emissive, Scale, Surface, Exposure,
-        Ambient,
+        Ambient, UvScale,
     ]
     .get(v as usize)
     .copied()
@@ -257,6 +261,8 @@ mod tests {
             Command::SetUniformF32(Uniform::Ambient, 3.0),
             Command::SetLights(vec![]),
             Command::SetLights(vec![[1.5; LIGHT_STRIDE], [-2.0; LIGHT_STRIDE]]),
+            Command::SetUniformVec4(Uniform::UvScale, [4.0, 2.0, 0.5, 0.0]),
+            Command::BindTextures([0, 7, crate::NO_TEXTURE]),
         ]
     }
 
@@ -380,7 +386,7 @@ mod tests {
             bad
         );
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 6 | (2 << 8), 11, 0]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 6 | (2 << 8), Uniform::COUNT, 0]),
             bad
         );
         assert_eq!(
@@ -399,5 +405,30 @@ mod tests {
                 write: false
             }])
         );
+    }
+
+    /// BindTextures (opcode 14) carries exactly three texture ids: albedo,
+    /// metal/rough, normal. The words decode back in that order, with
+    /// 0xFFFF_FFFF meaning "no texture"; a payload of two words is a length
+    /// error, not a guess at the missing slot.
+    #[test]
+    fn bind_textures_carries_three_ids() {
+        let words = [MAGIC, VERSION, 14 | (3 << 8), 2, 0xFFFF_FFFF, 5];
+        assert_eq!(
+            CommandBuffer::decode(&words),
+            Ok(vec![Command::BindTextures([2, 0xFFFF_FFFF, 5])])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 14 | (2 << 8), 2, 3]),
+            Err(DecodeError::BadLength { op: 14, at: 2 })
+        );
+    }
+
+    /// Uniform slot 11 is the texture repeat `u_uvScale`; slot 12 does not
+    /// exist and is refused.
+    #[test]
+    fn uv_scale_is_uniform_eleven() {
+        assert_eq!(uniform(11), Some(Uniform::UvScale));
+        assert_eq!(uniform(Uniform::COUNT), None);
     }
 }

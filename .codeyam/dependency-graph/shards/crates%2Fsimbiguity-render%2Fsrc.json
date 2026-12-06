@@ -258,20 +258,23 @@
     "crates/simbiguity-render/src/camera.rs::OrbitCamera": {
       "filePath": "crates/simbiguity-render/src/camera.rs",
       "importedBy": [
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::camera",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera::default",
-        "crates/simbiguity-render-wasm/src/readouts.rs::pack_readouts",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::camera",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::sim",
         "crates/simbiguity-circuits-view/src/lib.rs::default_camera",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::camera",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera::default",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render-wasm/src/gallery.rs::GalleryView",
+        "crates/simbiguity-render-wasm/src/gallery.rs::GalleryView::camera",
+        "crates/simbiguity-render-wasm/src/gallery.rs::GalleryView::new",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::camera",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new"
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/readouts.rs::pack_readouts"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sin_cos",
@@ -734,6 +737,7 @@
       "imports": [
         "crates/simbiguity-render/src/commands.rs::Blend",
         "crates/simbiguity-render/src/commands.rs::Command::BindMesh",
+        "crates/simbiguity-render/src/commands.rs::Command::BindTextures",
         "crates/simbiguity-render/src/commands.rs::Command::Bloom",
         "crates/simbiguity-render/src/commands.rs::Command::Clear",
         "crates/simbiguity-render/src/commands.rs::Command::DrawIndexed",
@@ -761,6 +765,16 @@
       ],
       "imports": [],
       "name": "Command::BindMesh"
+    },
+    "crates/simbiguity-render/src/commands.rs::Command::BindTextures": {
+      "filePath": "crates/simbiguity-render/src/commands.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/commands.rs::Command",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer::push"
+      ],
+      "imports": [],
+      "name": "Command::BindTextures"
     },
     "crates/simbiguity-render/src/commands.rs::Command::Bloom": {
       "filePath": "crates/simbiguity-render/src/commands.rs",
@@ -926,6 +940,9 @@
         "crates/simbiguity-render/src/frame.rs::Encoder::out",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render-wasm/src/gallery.rs::GalleryView",
+        "crates/simbiguity-render-wasm/src/gallery.rs::GalleryView::new",
+        "crates/simbiguity-render-wasm/src/gallery.rs::GalleryView::out",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::out",
@@ -935,6 +952,7 @@
       "imports": [
         "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::Command::BindMesh",
+        "crates/simbiguity-render/src/commands.rs::Command::BindTextures",
         "crates/simbiguity-render/src/commands.rs::Command::Bloom",
         "crates/simbiguity-render/src/commands.rs::Command::Clear",
         "crates/simbiguity-render/src/commands.rs::Command::DrawIndexed",
@@ -1055,6 +1073,7 @@
       "imports": [
         "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::Command::BindMesh",
+        "crates/simbiguity-render/src/commands.rs::Command::BindTextures",
         "crates/simbiguity-render/src/commands.rs::Command::Bloom",
         "crates/simbiguity-render/src/commands.rs::Command::Clear",
         "crates/simbiguity-render/src/commands.rs::Command::DrawIndexed",
@@ -1264,6 +1283,7 @@
         "crates/simbiguity-render/src/commands.rs::Uniform::Model",
         "crates/simbiguity-render/src/commands.rs::Uniform::Scale",
         "crates/simbiguity-render/src/commands.rs::Uniform::Surface",
+        "crates/simbiguity-render/src/commands.rs::Uniform::UvScale",
         "crates/simbiguity-render/src/commands.rs::Uniform::ViewProj"
       ],
       "name": "Uniform"
@@ -1347,6 +1367,14 @@
       ],
       "imports": [],
       "name": "Uniform::Surface"
+    },
+    "crates/simbiguity-render/src/commands.rs::Uniform::UvScale": {
+      "filePath": "crates/simbiguity-render/src/commands.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/commands.rs::Uniform"
+      ],
+      "imports": [],
+      "name": "Uniform::UvScale"
     },
     "crates/simbiguity-render/src/commands.rs::Uniform::ViewProj": {
       "filePath": "crates/simbiguity-render/src/commands.rs",
@@ -1694,7 +1722,8 @@
       "namedMethods": [
         "len",
         "push",
-        "use_program"
+        "use_program",
+        "words"
       ]
     },
     "crates/simbiguity-render/src/frame.rs::Encoder<'_>::use_program": {
@@ -1752,6 +1781,9 @@
         "crates/simbiguity-render/src/frame.rs::draw_order",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render-wasm/src/gallery.rs::GalleryView",
+        "crates/simbiguity-render-wasm/src/gallery.rs::GalleryView::buf",
+        "crates/simbiguity-render-wasm/src/gallery.rs::GalleryView::new",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::buf",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new"
@@ -1926,6 +1958,8 @@
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::encode",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_encode",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render-wasm/src/gallery.rs::GalleryView",
+        "crates/simbiguity-render-wasm/src/gallery.rs::GalleryView::encode",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::encode"
       ],
@@ -2024,12 +2058,16 @@
         "crates/simbiguity-render/src/scene.rs::Light",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::MAX_LIGHTS",
+        "crates/simbiguity-render/src/scene.rs::Maps",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::NO_TEXTURE",
         "crates/simbiguity-render/src/scene.rs::Node",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Shading"
+        "crates/simbiguity-render/src/scene.rs::Shading",
+        "crates/simbiguity-render/src/scene.rs::Texture",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
       "name": "__file_root__"
     },
@@ -2051,31 +2089,38 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
+        "crates/simbiguity-plot/src/chart.rs::Chart<'a>::draw",
         "crates/simbiguity-plot/src/line.rs::build_line_mesh",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::append",
         "crates/simbiguity-render/src/mesh.rs::Mesh::capsule",
         "crates/simbiguity-render/src/mesh.rs::Mesh::cuboid",
         "crates/simbiguity-render/src/mesh.rs::Mesh::cylinder",
         "crates/simbiguity-render/src/mesh.rs::Mesh::sphere",
         "crates/simbiguity-render/src/mesh.rs::Mesh::tube",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
-        "crates/simbiguity-plot/src/chart.rs::Chart<'a>::draw",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::add_mesh",
         "crates/simbiguity-render/src/scene.rs::Scene::meshes",
-        "crates/simbiguity-render-wasm/src/materials.rs::with_mesh"
+        "crates/simbiguity-render-wasm/src/gallery.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/materials.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::gallery_scene"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::cos",
         "crates/simbiguity-math/src/float.rs::sin_cos",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::append",
         "crates/simbiguity-render/src/mesh.rs::Mesh::bounds",
         "crates/simbiguity-render/src/mesh.rs::Mesh::capsule",
         "crates/simbiguity-render/src/mesh.rs::Mesh::cuboid",
         "crates/simbiguity-render/src/mesh.rs::Mesh::cylinder",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::has_surface",
         "crates/simbiguity-render/src/mesh.rs::Mesh::indices",
         "crates/simbiguity-render/src/mesh.rs::Mesh::normal",
         "crates/simbiguity-render/src/mesh.rs::Mesh::position",
@@ -2084,18 +2129,48 @@
         "crates/simbiguity-render/src/mesh.rs::Mesh::ring",
         "crates/simbiguity-render/src/mesh.rs::Mesh::sphere",
         "crates/simbiguity-render/src/mesh.rs::Mesh::stitch",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::surface",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::tangent",
         "crates/simbiguity-render/src/mesh.rs::Mesh::tri",
         "crates/simbiguity-render/src/mesh.rs::Mesh::triangle_count",
         "crates/simbiguity-render/src/mesh.rs::Mesh::tube",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::uv",
         "crates/simbiguity-render/src/mesh.rs::Mesh::vertex_count",
         "crates/simbiguity-render/src/mesh.rs::Mesh::vertices",
         "crates/simbiguity-render/src/mesh.rs::PI",
+        "crates/simbiguity-render/src/mesh.rs::SURFACE_STRIDE",
         "crates/simbiguity-render/src/mesh.rs::TAU",
         "crates/simbiguity-render/src/mesh.rs::VERTEX_STRIDE",
         "crates/simbiguity-render/src/mesh.rs::mul",
         "crates/simbiguity-render/src/pick.rs::Aabb"
       ],
       "name": "Mesh"
+    },
+    "crates/simbiguity-render/src/mesh.rs::Mesh::append": {
+      "filePath": "crates/simbiguity-render/src/mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::has_surface",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::indices",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::surface",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::vertex_count",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::vertices"
+      ],
+      "inherentMethod": true,
+      "name": "Mesh::append",
+      "namedMethods": [
+        "clear",
+        "extend",
+        "extend_from_slice",
+        "has_surface",
+        "is_empty",
+        "iter",
+        "map",
+        "vertex_count"
+      ]
     },
     "crates/simbiguity-render/src/mesh.rs::Mesh::bounds": {
       "filePath": "crates/simbiguity-render/src/mesh.rs",
@@ -2128,6 +2203,7 @@
         "crates/simbiguity-render/src/mesh.rs::Mesh"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::cos",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/mesh.rs::Mesh::ring",
         "crates/simbiguity-render/src/mesh.rs::Mesh::stitch",
@@ -2136,6 +2212,7 @@
       "inherentMethod": true,
       "name": "Mesh::capsule",
       "namedMethods": [
+        "cos",
         "default",
         "from",
         "max",
@@ -2199,10 +2276,30 @@
         "tri"
       ]
     },
+    "crates/simbiguity-render/src/mesh.rs::Mesh::has_surface": {
+      "filePath": "crates/simbiguity-render/src/mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::append"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh::surface",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::vertex_count",
+        "crates/simbiguity-render/src/mesh.rs::SURFACE_STRIDE"
+      ],
+      "inherentMethod": true,
+      "name": "Mesh::has_surface",
+      "namedMethods": [
+        "is_empty",
+        "len",
+        "vertex_count"
+      ]
+    },
     "crates/simbiguity-render/src/mesh.rs::Mesh::indices": {
       "filePath": "crates/simbiguity-render/src/mesh.rs",
       "importedBy": [
         "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::append",
         "crates/simbiguity-render/src/mesh.rs::Mesh::tri",
         "crates/simbiguity-render/src/mesh.rs::Mesh::triangle_count"
       ],
@@ -2268,6 +2365,8 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::surface",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::uv",
         "crates/simbiguity-render/src/mesh.rs::Mesh::vertex_count",
         "crates/simbiguity-render/src/mesh.rs::Mesh::vertices"
       ],
@@ -2359,6 +2458,41 @@
         "quad"
       ]
     },
+    "crates/simbiguity-render/src/mesh.rs::Mesh::surface": {
+      "filePath": "crates/simbiguity-render/src/mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::append",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::has_surface",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::push",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::tangent",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::uv"
+      ],
+      "imports": [],
+      "name": "Mesh::surface"
+    },
+    "crates/simbiguity-render/src/mesh.rs::Mesh::tangent": {
+      "filePath": "crates/simbiguity-render/src/mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::tube"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::surface",
+        "crates/simbiguity-render/src/mesh.rs::SURFACE_STRIDE"
+      ],
+      "inherentMethod": true,
+      "name": "Mesh::tangent",
+      "namedMethods": [
+        "from",
+        "new"
+      ]
+    },
     "crates/simbiguity-render/src/mesh.rs::Mesh::tri": {
       "filePath": "crates/simbiguity-render/src/mesh.rs",
       "importedBy": [
@@ -2405,6 +2539,7 @@
         "crates/simbiguity-render/src/mesh.rs::Mesh::normal",
         "crates/simbiguity-render/src/mesh.rs::Mesh::push",
         "crates/simbiguity-render/src/mesh.rs::Mesh::stitch",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::tangent",
         "crates/simbiguity-render/src/mesh.rs::TAU"
       ],
       "inherentMethod": true,
@@ -2431,11 +2566,29 @@
         "with_capacity"
       ]
     },
+    "crates/simbiguity-render/src/mesh.rs::Mesh::uv": {
+      "filePath": "crates/simbiguity-render/src/mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::push"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh::surface",
+        "crates/simbiguity-render/src/mesh.rs::SURFACE_STRIDE"
+      ],
+      "inherentMethod": true,
+      "name": "Mesh::uv",
+      "namedMethods": [
+        "from"
+      ]
+    },
     "crates/simbiguity-render/src/mesh.rs::Mesh::vertex_count": {
       "filePath": "crates/simbiguity-render/src/mesh.rs",
       "importedBy": [
         "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::append",
         "crates/simbiguity-render/src/mesh.rs::Mesh::bounds",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::has_surface",
         "crates/simbiguity-render/src/mesh.rs::Mesh::push"
       ],
       "imports": [
@@ -2452,6 +2605,7 @@
       "filePath": "crates/simbiguity-render/src/mesh.rs",
       "importedBy": [
         "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::append",
         "crates/simbiguity-render/src/mesh.rs::Mesh::normal",
         "crates/simbiguity-render/src/mesh.rs::Mesh::position",
         "crates/simbiguity-render/src/mesh.rs::Mesh::push",
@@ -2469,6 +2623,17 @@
       ],
       "imports": [],
       "name": "PI"
+    },
+    "crates/simbiguity-render/src/mesh.rs::SURFACE_STRIDE": {
+      "filePath": "crates/simbiguity-render/src/mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::has_surface",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::tangent",
+        "crates/simbiguity-render/src/mesh.rs::Mesh::uv"
+      ],
+      "imports": [],
+      "name": "SURFACE_STRIDE"
     },
     "crates/simbiguity-render/src/mesh.rs::TAU": {
       "filePath": "crates/simbiguity-render/src/mesh.rs",
@@ -2559,6 +2724,7 @@
     "crates/simbiguity-render/src/pick.rs::Aabb": {
       "filePath": "crates/simbiguity-render/src/pick.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/mesh.rs::Mesh::bounds",
         "crates/simbiguity-render/src/pick.rs::Aabb::expanded",
@@ -2566,7 +2732,6 @@
         "crates/simbiguity-render/src/pick.rs::Aabb::point",
         "crates/simbiguity-render/src/pick.rs::Aabb::transformed",
         "crates/simbiguity-render/src/pick.rs::EMPTY",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::world_bounds"
       ],
@@ -2809,9 +2974,9 @@
       "importedBy": [
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::ray",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/pick.rs::Aabb",
         "crates/simbiguity-render/src/pick.rs::Aabb::intersect",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::pick"
       ],
@@ -3067,7 +3232,6 @@
         "crates/simbiguity-circuits-view/src/board.rs::add_board",
         "crates/simbiguity-circuits-view/src/bulb_light.rs::bulb_light",
         "crates/simbiguity-circuits-view/src/view_tests.rs::bulb_light_follows_switch_and_filament",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
         "crates/simbiguity-render/src/brdf.rs::illuminance",
         "crates/simbiguity-render/src/frame.rs::Encoder<'_>::use_program",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
@@ -3075,7 +3239,11 @@
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::lights",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts"
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene::set_time",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::gallery_scene"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -3180,14 +3348,123 @@
     "crates/simbiguity-render/src/scene.rs::MAX_LIGHTS": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
         "crates/simbiguity-render/src/decode.rs::decode_one",
         "crates/simbiguity-render/src/frame.rs::Encoder<'_>::use_program",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
-        "crates/simbiguity-render-wasm/src/materials.rs::light_refusal"
+        "crates/simbiguity-render-wasm/src/materials.rs::light_refusal",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene"
       ],
       "imports": [],
       "name": "MAX_LIGHTS"
+    },
+    "crates/simbiguity-render/src/scene.rs::Maps": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Material::glow",
+        "crates/simbiguity-render/src/scene.rs::Material::lit",
+        "crates/simbiguity-render/src/scene.rs::Material::maps",
+        "crates/simbiguity-render/src/scene.rs::Material::pbr",
+        "crates/simbiguity-render/src/scene.rs::Material::unlit",
+        "crates/simbiguity-render/src/scene.rs::Material::with_maps",
+        "crates/simbiguity-render/src/scene.rs::NONE",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::Baked",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::Baked::maps",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::bake",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::textured"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Maps::albedo",
+        "crates/simbiguity-render/src/scene.rs::Maps::metal_rough",
+        "crates/simbiguity-render/src/scene.rs::Maps::normal",
+        "crates/simbiguity-render/src/scene.rs::Maps::normal_strength",
+        "crates/simbiguity-render/src/scene.rs::Maps::uv_scale",
+        "crates/simbiguity-render/src/scene.rs::Maps::words",
+        "crates/simbiguity-render/src/scene.rs::NONE",
+        "crates/simbiguity-render/src/scene.rs::NO_TEXTURE",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "name": "Maps"
+    },
+    "crates/simbiguity-render/src/scene.rs::Maps::albedo": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Maps::words",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::NONE"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "name": "Maps::albedo"
+    },
+    "crates/simbiguity-render/src/scene.rs::Maps::metal_rough": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Maps::words",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::NONE"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "name": "Maps::metal_rough"
+    },
+    "crates/simbiguity-render/src/scene.rs::Maps::normal": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Maps::words",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::NONE"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "name": "Maps::normal"
+    },
+    "crates/simbiguity-render/src/scene.rs::Maps::normal_strength": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::NONE"
+      ],
+      "imports": [],
+      "name": "Maps::normal_strength"
+    },
+    "crates/simbiguity-render/src/scene.rs::Maps::uv_scale": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::NONE"
+      ],
+      "imports": [],
+      "name": "Maps::uv_scale"
+    },
+    "crates/simbiguity-render/src/scene.rs::Maps::words": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Maps::albedo",
+        "crates/simbiguity-render/src/scene.rs::Maps::metal_rough",
+        "crates/simbiguity-render/src/scene.rs::Maps::normal",
+        "crates/simbiguity-render/src/scene.rs::NO_TEXTURE",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "inherentMethod": true,
+      "name": "Maps::words",
+      "namedMethods": [
+        "map_or"
+      ]
     },
     "crates/simbiguity-render/src/scene.rs::Material": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
@@ -3203,13 +3480,12 @@
         "crates/simbiguity-circuits-view/src/board.rs::add_signal_source",
         "crates/simbiguity-circuits-view/src/board.rs::add_switch",
         "crates/simbiguity-circuits-view/src/board.rs::add_wires",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::add_line",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::sync_scene",
         "crates/simbiguity-circuits-view/src/lib.rs::paint",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::add_line",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
         "crates/simbiguity-render/src/brdf.rs::ambient",
         "crates/simbiguity-render/src/brdf.rs::brdf",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
@@ -3221,19 +3497,33 @@
         "crates/simbiguity-render/src/scene.rs::Material::unlit",
         "crates/simbiguity-render/src/scene.rs::Material::with_alpha",
         "crates/simbiguity-render/src/scene.rs::Material::with_emissive",
+        "crates/simbiguity-render/src/scene.rs::Material::with_maps",
         "crates/simbiguity-render/src/scene.rs::Node",
         "crates/simbiguity-render/src/scene.rs::Node::material",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::add_node"
+        "crates/simbiguity-render/src/scene.rs::Scene::add_node",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::gallery_scene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::panels",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::textured"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Light::color",
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Maps::albedo",
+        "crates/simbiguity-render/src/scene.rs::Maps::metal_rough",
+        "crates/simbiguity-render/src/scene.rs::Maps::normal",
+        "crates/simbiguity-render/src/scene.rs::Maps::normal_strength",
+        "crates/simbiguity-render/src/scene.rs::Maps::uv_scale",
+        "crates/simbiguity-render/src/scene.rs::Maps::words",
         "crates/simbiguity-render/src/scene.rs::Material::alpha",
         "crates/simbiguity-render/src/scene.rs::Material::color",
         "crates/simbiguity-render/src/scene.rs::Material::emissive",
         "crates/simbiguity-render/src/scene.rs::Material::glow",
         "crates/simbiguity-render/src/scene.rs::Material::is_blended",
         "crates/simbiguity-render/src/scene.rs::Material::lit",
+        "crates/simbiguity-render/src/scene.rs::Material::maps",
         "crates/simbiguity-render/src/scene.rs::Material::metallic",
         "crates/simbiguity-render/src/scene.rs::Material::pbr",
         "crates/simbiguity-render/src/scene.rs::Material::roughness",
@@ -3241,11 +3531,20 @@
         "crates/simbiguity-render/src/scene.rs::Material::unlit",
         "crates/simbiguity-render/src/scene.rs::Material::with_alpha",
         "crates/simbiguity-render/src/scene.rs::Material::with_emissive",
+        "crates/simbiguity-render/src/scene.rs::Material::with_maps",
+        "crates/simbiguity-render/src/scene.rs::NONE",
+        "crates/simbiguity-render/src/scene.rs::NO_TEXTURE",
         "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/scene.rs::Shading::Glow",
         "crates/simbiguity-render/src/scene.rs::Shading::Lit",
         "crates/simbiguity-render/src/scene.rs::Shading::Pbr",
-        "crates/simbiguity-render/src/scene.rs::Shading::Unlit"
+        "crates/simbiguity-render/src/scene.rs::Shading::Unlit",
+        "crates/simbiguity-render/src/scene.rs::Texture",
+        "crates/simbiguity-render/src/scene.rs::Texture::height",
+        "crates/simbiguity-render/src/scene.rs::Texture::pixels",
+        "crates/simbiguity-render/src/scene.rs::Texture::srgb",
+        "crates/simbiguity-render/src/scene.rs::Texture::width",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
       "name": "Material"
     },
@@ -3306,13 +3605,16 @@
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Light::color",
+        "crates/simbiguity-render/src/scene.rs::Maps",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Material::alpha",
         "crates/simbiguity-render/src/scene.rs::Material::color",
         "crates/simbiguity-render/src/scene.rs::Material::emissive",
+        "crates/simbiguity-render/src/scene.rs::Material::maps",
         "crates/simbiguity-render/src/scene.rs::Material::metallic",
         "crates/simbiguity-render/src/scene.rs::Material::roughness",
         "crates/simbiguity-render/src/scene.rs::Material::shading",
+        "crates/simbiguity-render/src/scene.rs::NONE",
         "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/scene.rs::Shading::Glow"
       ],
@@ -3341,18 +3643,36 @@
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Light::color",
+        "crates/simbiguity-render/src/scene.rs::Maps",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Material::alpha",
         "crates/simbiguity-render/src/scene.rs::Material::color",
         "crates/simbiguity-render/src/scene.rs::Material::emissive",
+        "crates/simbiguity-render/src/scene.rs::Material::maps",
         "crates/simbiguity-render/src/scene.rs::Material::metallic",
         "crates/simbiguity-render/src/scene.rs::Material::roughness",
         "crates/simbiguity-render/src/scene.rs::Material::shading",
+        "crates/simbiguity-render/src/scene.rs::NONE",
         "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/scene.rs::Shading::Lit"
       ],
       "inherentMethod": true,
       "name": "Material::lit"
+    },
+    "crates/simbiguity-render/src/scene.rs::Material::maps": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Material::glow",
+        "crates/simbiguity-render/src/scene.rs::Material::lit",
+        "crates/simbiguity-render/src/scene.rs::Material::pbr",
+        "crates/simbiguity-render/src/scene.rs::Material::unlit",
+        "crates/simbiguity-render/src/scene.rs::Material::with_maps"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Maps"
+      ],
+      "name": "Material::maps"
     },
     "crates/simbiguity-render/src/scene.rs::Material::metallic": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
@@ -3373,13 +3693,16 @@
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Light::color",
+        "crates/simbiguity-render/src/scene.rs::Maps",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Material::alpha",
         "crates/simbiguity-render/src/scene.rs::Material::color",
         "crates/simbiguity-render/src/scene.rs::Material::emissive",
+        "crates/simbiguity-render/src/scene.rs::Material::maps",
         "crates/simbiguity-render/src/scene.rs::Material::metallic",
         "crates/simbiguity-render/src/scene.rs::Material::roughness",
         "crates/simbiguity-render/src/scene.rs::Material::shading",
+        "crates/simbiguity-render/src/scene.rs::NONE",
         "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/scene.rs::Shading::Pbr"
       ],
@@ -3423,13 +3746,16 @@
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Light::color",
+        "crates/simbiguity-render/src/scene.rs::Maps",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Material::alpha",
         "crates/simbiguity-render/src/scene.rs::Material::color",
         "crates/simbiguity-render/src/scene.rs::Material::emissive",
+        "crates/simbiguity-render/src/scene.rs::Material::maps",
         "crates/simbiguity-render/src/scene.rs::Material::metallic",
         "crates/simbiguity-render/src/scene.rs::Material::roughness",
         "crates/simbiguity-render/src/scene.rs::Material::shading",
+        "crates/simbiguity-render/src/scene.rs::NONE",
         "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/scene.rs::Shading::Unlit"
       ],
@@ -3460,6 +3786,19 @@
       "inherentMethod": true,
       "name": "Material::with_emissive"
     },
+    "crates/simbiguity-render/src/scene.rs::Material::with_maps": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Material::maps"
+      ],
+      "inherentMethod": true,
+      "name": "Material::with_maps"
+    },
     "crates/simbiguity-render/src/scene.rs::MeshId": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
       "importedBy": [
@@ -3480,10 +3819,43 @@
         "crates/simbiguity-render/src/scene.rs::Node::mesh",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::add_mesh",
-        "crates/simbiguity-render/src/scene.rs::Scene::add_node"
+        "crates/simbiguity-render/src/scene.rs::Scene::add_node",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::panels"
       ],
       "imports": [],
       "name": "MeshId"
+    },
+    "crates/simbiguity-render/src/scene.rs::NONE": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Material::glow",
+        "crates/simbiguity-render/src/scene.rs::Material::lit",
+        "crates/simbiguity-render/src/scene.rs::Material::pbr",
+        "crates/simbiguity-render/src/scene.rs::Material::unlit"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Maps::albedo",
+        "crates/simbiguity-render/src/scene.rs::Maps::metal_rough",
+        "crates/simbiguity-render/src/scene.rs::Maps::normal",
+        "crates/simbiguity-render/src/scene.rs::Maps::normal_strength",
+        "crates/simbiguity-render/src/scene.rs::Maps::uv_scale"
+      ],
+      "name": "NONE"
+    },
+    "crates/simbiguity-render/src/scene.rs::NO_TEXTURE": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Maps::words",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "imports": [],
+      "name": "NO_TEXTURE"
     },
     "crates/simbiguity-render/src/scene.rs::Node": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
@@ -3602,7 +3974,9 @@
         "crates/simbiguity-render/src/scene.rs::Scene::node",
         "crates/simbiguity-render/src/scene.rs::Scene::node_mut",
         "crates/simbiguity-render/src/scene.rs::Scene::pick",
-        "crates/simbiguity-render/src/scene.rs::Scene::world_bounds"
+        "crates/simbiguity-render/src/scene.rs::Scene::world_bounds",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene::bulb"
       ],
       "imports": [],
       "name": "NodeId"
@@ -3623,13 +3997,12 @@
         "crates/simbiguity-circuits-view/src/board.rs::add_wires",
         "crates/simbiguity-circuits-view/src/board.rs::build_scene",
         "crates/simbiguity-circuits-view/src/board.rs::pickable",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::sim",
         "crates/simbiguity-circuits-view/src/lib.rs::scene",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene",
         "crates/simbiguity-render/src/frame.rs::Encoder",
         "crates/simbiguity-render/src/frame.rs::Encoder::scene",
         "crates/simbiguity-render/src/frame.rs::draw_order",
@@ -3638,7 +4011,13 @@
         "crates/simbiguity-render/src/scene.rs::Scene::default",
         "crates/simbiguity-render/src/scene.rs::Scene::new",
         "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::scene"
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::scene",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene::scene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::bake",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::gallery_scene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::panels"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -3663,6 +4042,7 @@
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene::add_mesh",
         "crates/simbiguity-render/src/scene.rs::Scene::add_node",
+        "crates/simbiguity-render/src/scene.rs::Scene::add_texture",
         "crates/simbiguity-render/src/scene.rs::Scene::ambient_lux",
         "crates/simbiguity-render/src/scene.rs::Scene::clear",
         "crates/simbiguity-render/src/scene.rs::Scene::default",
@@ -3676,7 +4056,10 @@
         "crates/simbiguity-render/src/scene.rs::Scene::node_mut",
         "crates/simbiguity-render/src/scene.rs::Scene::nodes",
         "crates/simbiguity-render/src/scene.rs::Scene::pick",
-        "crates/simbiguity-render/src/scene.rs::Scene::world_bounds"
+        "crates/simbiguity-render/src/scene.rs::Scene::textures",
+        "crates/simbiguity-render/src/scene.rs::Scene::world_bounds",
+        "crates/simbiguity-render/src/scene.rs::Texture",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
       "name": "Scene"
     },
@@ -3727,6 +4110,23 @@
         "push"
       ]
     },
+    "crates/simbiguity-render/src/scene.rs::Scene::add_texture": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene::textures",
+        "crates/simbiguity-render/src/scene.rs::Texture",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "inherentMethod": true,
+      "name": "Scene::add_texture",
+      "namedMethods": [
+        "len",
+        "push"
+      ]
+    },
     "crates/simbiguity-render/src/scene.rs::Scene::ambient_lux": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
       "importedBy": [
@@ -3765,7 +4165,8 @@
         "crates/simbiguity-render/src/scene.rs::Scene::lights",
         "crates/simbiguity-render/src/scene.rs::Scene::meshes",
         "crates/simbiguity-render/src/scene.rs::Scene::new",
-        "crates/simbiguity-render/src/scene.rs::Scene::nodes"
+        "crates/simbiguity-render/src/scene.rs::Scene::nodes",
+        "crates/simbiguity-render/src/scene.rs::Scene::textures"
       ],
       "name": "Scene::default",
       "namedMethods": [
@@ -3916,6 +4317,18 @@
         "world_bounds"
       ]
     },
+    "crates/simbiguity-render/src/scene.rs::Scene::textures": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Scene::add_texture",
+        "crates/simbiguity-render/src/scene.rs::Scene::default"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Texture"
+      ],
+      "name": "Scene::textures"
+    },
     "crates/simbiguity-render/src/scene.rs::Scene::world_bounds": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
       "importedBy": [
@@ -4001,6 +4414,80 @@
       ],
       "imports": [],
       "name": "Shading::Unlit"
+    },
+    "crates/simbiguity-render/src/scene.rs::Texture": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Scene::add_texture",
+        "crates/simbiguity-render/src/scene.rs::Scene::textures",
+        "crates/simbiguity-render-wasm/src/gallery.rs::with_texture",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::texture"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Texture::height",
+        "crates/simbiguity-render/src/scene.rs::Texture::pixels",
+        "crates/simbiguity-render/src/scene.rs::Texture::srgb",
+        "crates/simbiguity-render/src/scene.rs::Texture::width"
+      ],
+      "name": "Texture"
+    },
+    "crates/simbiguity-render/src/scene.rs::Texture::height": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Texture"
+      ],
+      "imports": [],
+      "name": "Texture::height"
+    },
+    "crates/simbiguity-render/src/scene.rs::Texture::pixels": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Texture"
+      ],
+      "imports": [],
+      "name": "Texture::pixels"
+    },
+    "crates/simbiguity-render/src/scene.rs::Texture::srgb": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Texture"
+      ],
+      "imports": [],
+      "name": "Texture::srgb"
+    },
+    "crates/simbiguity-render/src/scene.rs::Texture::width": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Texture"
+      ],
+      "imports": [],
+      "name": "Texture::width"
+    },
+    "crates/simbiguity-render/src/scene.rs::TextureId": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Maps::albedo",
+        "crates/simbiguity-render/src/scene.rs::Maps::metal_rough",
+        "crates/simbiguity-render/src/scene.rs::Maps::normal",
+        "crates/simbiguity-render/src/scene.rs::Maps::words",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Scene::add_texture",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::bake"
+      ],
+      "imports": [],
+      "name": "TextureId"
     }
   },
   "files": {
@@ -4028,14 +4515,15 @@
         "crates/simbiguity-render/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics-view/src/lib.rs",
-        "crates/simbiguity-render-wasm/src/readouts.rs",
         "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-plot/src/chart.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render-wasm/src/materials.rs"
+        "crates/simbiguity-render-wasm/src/gallery.rs",
+        "crates/simbiguity-render-wasm/src/materials.rs",
+        "crates/simbiguity-render-wasm/src/readouts.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -4095,6 +4583,8 @@
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery.rs",
+        "crates/simbiguity-render-wasm/src/gallery.rs",
         "crates/simbiguity-render-wasm/src/materials.rs",
         "crates/simbiguity-render-wasm/src/materials.rs",
         "crates/simbiguity-render-wasm/src/materials.rs",
@@ -4121,6 +4611,7 @@
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs"
       ]
     },
@@ -4136,6 +4627,8 @@
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/gallery.rs",
+        "crates/simbiguity-render-wasm/src/gallery.rs",
         "crates/simbiguity-render-wasm/src/materials.rs",
         "crates/simbiguity-render-wasm/src/materials.rs"
       ],
@@ -4157,7 +4650,11 @@
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/commands.rs"
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
       ]
     },
     "crates/simbiguity-render/src/lib.rs": {
@@ -4205,6 +4702,10 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs"
       ],
       "namedMethods": [
@@ -4221,15 +4722,17 @@
       "importedBy": [
         "crates/simbiguity-circuits-view/src/board.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
-        "crates/simbiguity-plot/src/line.rs",
-        "crates/simbiguity-render-wasm/src/lib.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs",
         "crates/simbiguity-plot/src/chart.rs",
+        "crates/simbiguity-plot/src/line.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render-wasm/src/materials.rs"
+        "crates/simbiguity-render-wasm/src/gallery.rs",
+        "crates/simbiguity-render-wasm/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/materials.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -4256,11 +4759,11 @@
       ],
       "importedBy": [
         "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/mesh.rs",
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs"
@@ -4283,20 +4786,17 @@
         "crates/simbiguity-circuits-view/src/board.rs",
         "crates/simbiguity-circuits-view/src/board.rs",
         "crates/simbiguity-circuits-view/src/bulb_light.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
         "crates/simbiguity-circuits-view/src/view_tests.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs",
-        "crates/simbiguity-circuits-view/src/lib.rs",
-        "crates/simbiguity-circuits-view/src/lib.rs",
-        "crates/simbiguity-circuits-view/src/lib.rs",
-        "crates/simbiguity-circuits-view/src/lib.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/decode.rs",
         "crates/simbiguity-render/src/decode.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
@@ -4305,6 +4805,10 @@
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
@@ -4316,9 +4820,26 @@
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/gallery.rs",
         "crates/simbiguity-render-wasm/src/materials.rs",
         "crates/simbiguity-render-wasm/src/materials.rs",
-        "crates/simbiguity-render-wasm/src/materials.rs"
+        "crates/simbiguity-render-wasm/src/materials.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs",

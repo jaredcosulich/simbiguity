@@ -29,9 +29,19 @@ uniform float u_ambient;    // even all-around light, lux
 //   [3] cos(outer), cos(inner)
 uniform vec4 u_lights[32];
 uniform int u_lightCount;
+// Textures (Command::BindTextures; an empty slot is a neutral 1x1):
+// colour (sRGB, decoded to linear by the GPU), metal/rough (G roughness,
+// B metalness, glTF layout) and a tangent-space normal map. Each multiplies
+// the material's own value.
+uniform sampler2D u_albedoMap;
+uniform sampler2D u_metalRoughMap;
+uniform sampler2D u_normalMap;
+uniform vec4 u_uvScale;     // xy repeats, z normal-map strength
 
 in vec3 v_world;
 in vec3 v_normal;
+in vec2 v_uv;
+in vec4 v_tangent;
 
 layout(location = 0) out vec4 o_color;
 layout(location = 1) out vec4 o_emissive;
@@ -87,15 +97,32 @@ vec3 srgb(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
 
+// Tilts the geometric normal n by the normal map at uv. The map stores a
+// direction in tangent space (x along u, y along v, z out of the surface),
+// byte b meaning (b - 128) / 127; the TBN frame turns it into world space.
+vec3 mapped_normal(vec3 n, vec2 uv) {
+  vec3 ts = (texture(u_normalMap, uv).xyz * 255.0 - 128.0) / 127.0;
+  ts.xy *= u_uvScale.z;
+  // Gram-Schmidt: make the interpolated tangent perpendicular to n again.
+  vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
+  if (dot(t, t) < 1e-12) return n;
+  t = normalize(t);
+  vec3 b = cross(n, t) * (v_tangent.w < 0.0 ? -1.0 : 1.0);
+  return normalize(t * ts.x + b * ts.y + n * ts.z);
+}
+
 void main() {
   vec3 n = normalize(v_normal);
   vec3 v = normalize(u_eye.xyz - v_world);
   // A face seen from behind (thin wall) shades as its front.
   if (dot(n, v) < 0.0) n = -n;
-  vec3 color = u_color.rgb;
-  float r = clamp(u_surface.x, MIN_ROUGHNESS, 1.0);
+  vec2 uv = v_uv * u_uvScale.xy;
+  n = mapped_normal(n, uv);
+  vec3 color = u_color.rgb * texture(u_albedoMap, uv).rgb;
+  vec4 mr = texture(u_metalRoughMap, uv);
+  float r = clamp(u_surface.x * mr.g, MIN_ROUGHNESS, 1.0);
   float a = r * r;
-  float metallic = clamp(u_surface.y, 0.0, 1.0);
+  float metallic = clamp(u_surface.y * mr.b, 0.0, 1.0);
 
   // Ambient (brdf.rs `ambient`): an even glow of radiance u_ambient / PI,
   // returned diffusely and, through Fresnel at the view angle, as a mirror.

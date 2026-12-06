@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A procedural material library — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #050506; cursor: grab; touch-action: none; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 1rem; margin: 0; font-variant-numeric: tabular-nums; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .readouts code { font-size: 0.8rem; }
+    .readouts > div { display: contents; }
+    .readouts > div[hidden] { display: none; }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .row { display: flex; gap: 0.5rem; }
+    .controls button, .controls select { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .stack { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>A procedural material library</h1>
+  <p class="lede">
+    Worn floorboards, plaster, damask wallpaper, oak, walnut and brass, none of it loaded from an image.
+    Every texel is computed in Rust from a seed: grain from bent noise, grooves from a height map, tarnish
+    from noise pushing noise around. The same seed gives the same pixels on every machine.
+  </p>
+
+  <div class="stage">
+    <div>
+      <canvas id="view" aria-label="A room corner with textured floor and walls and four textured spheres under a moving bulb."></canvas>
+      <p class="hint" id="caption"></p>
+      <p class="hint">Drag to orbit, scroll to zoom.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Textures</dt><dd id="r-textures">–</dd>
+        <dt>Seed</dt><dd id="r-seed">–</dd>
+        <dt>Colour hash</dt><dd><code id="r-hash-a">–</code></dd>
+        <div id="row-hash-b" hidden><dt>Seed + 1 hash</dt><dd><code id="r-hash-b">–</code></dd></div>
+      </dl>
+      <div class="controls">
+        <h2>View</h2>
+        <div class="stack">
+          <button type="button" data-view="gallery" aria-pressed="false">The room</button>
+          <button type="button" data-view="normals" aria-pressed="false">With and without normals</button>
+          <button type="button" data-view="seeds" aria-pressed="false">Two seeds of oak</button>
+        </div>
+        <div id="material-row" hidden>
+          <h2>Material</h2>
+          <div class="row"><select id="material" aria-label="Material to compare"></select></div>
+        </div>
+        <h2>Bake</h2>
+        <div class="stack">
+          <button type="button" id="reseed">New seed</button>
+          <button type="button" id="pause">Hold the bulb</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Noise that tiles</h2>
+    <p>
+      Each material starts from <strong>gradient noise</strong>: a random slope at every point of a grid, blended
+      smoothly in between. The grid wraps around, so the right edge of a tile carries on into its left edge and a
+      floor can repeat the tile with no visible seam. Adding finer and fainter copies (<strong>fBm</strong>) gives
+      detail at every scale; feeding noise into the coordinates of more noise (<strong>domain warping</strong>)
+      bends straight growth rings into wandering grain.
+    </p>
+    <h2>Normal maps</h2>
+    <p>
+      Each generator also gives a <strong>height</strong> in millimetres. A Sobel filter turns heights into
+      slopes, and slopes into a <strong>normal map</strong>: which way each texel faces. The floor stays one flat
+      box, yet its grooves catch the light because the shader tilts the surface texel by texel. Switch to
+      "with and without normals" and watch the bulb cross both panels.
+    </p>
+    <h2>Seeds</h2>
+    <p>
+      The shuffles behind the noise come from simbiguity's seeded random number generator. The colour hash is
+      a fingerprint of every byte of the colour map. Reload the page and it stays the same; press "New seed"
+      and you get a different tree.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-texture/</code>,
+    <code>crates/simbiguity-render-wasm/src/gallery_scene.rs</code>, <code>site/js/shaders/pbr.frag</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

@@ -227,6 +227,12 @@ impl Encoder<'_> {
                 Uniform::Surface,
                 [m.roughness, m.metallic, 0.0, 0.0],
             ));
+            let t = &m.maps;
+            o.push(&Command::SetUniformVec4(
+                Uniform::UvScale,
+                [t.uv_scale[0], t.uv_scale[1], t.normal_strength, 0.0],
+            ));
+            o.push(&Command::BindTextures(t.words()));
         }
         o.push(&Command::BindMesh(n.mesh.0));
         o.push(&Command::DrawIndexed { count, first: 0 });
@@ -557,5 +563,51 @@ mod tests {
         assert!(!cs
             .iter()
             .any(|c| matches!(c, Command::SetUniformVec4(Uniform::Surface, _))));
+        assert!(!cs.iter().any(|c| matches!(c, Command::BindTextures(_))));
+    }
+
+    /// A textured PBR object sends its texture repeats and normal strength
+    /// (`UvScale`) and binds its three textures before it is drawn; an
+    /// untextured PBR object binds "no texture" in every slot, so it never
+    /// inherits the previous object's maps.
+    #[test]
+    fn pbr_nodes_bind_their_textures() {
+        let mut s = pbr_scene(1);
+        let tex = s.add_texture(crate::Texture {
+            width: 1,
+            height: 1,
+            pixels: vec![255; 4],
+            srgb: true,
+        });
+        let maps = crate::Maps {
+            albedo: Some(tex),
+            uv_scale: [4.0, 2.0],
+            normal_strength: 0.5,
+            ..crate::Maps::NONE
+        };
+        s.nodes[0].material = s.nodes[0].material.with_maps(maps);
+        let cs = encode(&s);
+        assert!(cs.contains(&Command::SetUniformVec4(
+            Uniform::UvScale,
+            [4.0, 2.0, 0.5, 0.0]
+        )));
+        let binds: Vec<&Command> = cs
+            .iter()
+            .filter(|c| matches!(c, Command::BindTextures(_)))
+            .collect();
+        assert_eq!(
+            binds,
+            [
+                &Command::BindTextures([tex.0, crate::NO_TEXTURE, crate::NO_TEXTURE]),
+                &Command::BindTextures([crate::NO_TEXTURE; 3]),
+            ]
+        );
+        let bind = cs
+            .iter()
+            .position(|c| matches!(c, Command::BindTextures(_)));
+        let draw = cs
+            .iter()
+            .position(|c| matches!(c, Command::DrawIndexed { .. }));
+        assert!(bind < draw);
     }
 }

@@ -27,6 +27,7 @@
 //! | 11 | `SetDepth`       | test (`0`/`1`), write (`0`/`1`)           |
 //! | 12 | `Bloom`          | none: this frame's glow spreads into its surroundings |
 //! | 13 | `SetLights`      | `n × 16` `f32`, `n ≤ 8`: one packed light each (see [`Command::SetLights`]) |
+//! | 14 | `BindTextures`   | albedo, metal/rough, normal texture ids (`u32`, `0xFFFF_FFFF` = none) |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -83,11 +84,14 @@ pub enum Uniform {
     Exposure = 9,
     /// `float u_ambient`: even all-around illuminance, lux.
     Ambient = 10,
+    /// `vec4 u_uvScale`: texture repeats along u and v, normal-map
+    /// strength (w unused).
+    UvScale = 11,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 11;
+    pub const COUNT: u32 = 12;
 }
 
 /// `f32`s per light in [`Command::SetLights`].
@@ -164,6 +168,12 @@ pub enum Command {
     /// 12 cos(outer)  cos(inner)  0  0
     /// ```
     SetLights(Vec<[f32; LIGHT_STRIDE]>),
+    /// Binds the textures the [`Program::Pbr`] shader samples: albedo,
+    /// metal/roughness and normal map, by the ids the backend uploaded them
+    /// under ([`crate::TextureId`]). [`crate::scene::NO_TEXTURE`] in a slot
+    /// binds a neutral 1×1 texture (white; or a flat normal) so the
+    /// material's own values come through unchanged.
+    BindTextures([u32; 3]),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -258,6 +268,10 @@ impl CommandBuffer {
                 }
                 13
             }
+            Command::BindTextures(ids) => {
+                w.extend(ids);
+                14
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -339,7 +353,7 @@ mod tests {
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Ambient as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::UvScale as u32 + 1);
     }
 
     /// Both forms of DrawInstanced encode identically.

@@ -13,7 +13,10 @@
 //! the GPU calls.
 //!
 //! - [`mesh`] — box, cylinder, sphere, capsule and tube-along-a-path
-//!   generators, producing interleaved position + normal vertices.
+//!   generators, producing interleaved position + normal vertices, plus
+//!   texture coordinates and tangents for normal mapping.
+//! - Textures: a [`Scene`] holds RGBA8 [`Texture`]s; a PBR [`Material`]'s
+//!   [`Maps`] samples them for colour, roughness/metalness and normals.
 //! - [`scene`] — meshes, nodes with transforms and materials, instanced
 //!   particles, a directional light for simple shading, and up to
 //!   [`MAX_LIGHTS`] physically based lights in real units (lux, lumens).
@@ -59,5 +62,6 @@ pub use frame::{encode_frame, FrameBuf};
 pub use mesh::Mesh;
 pub use pick::{Aabb, Hit, Ray};
 pub use scene::{
-    Instances, Light, LightSource, Material, MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS,
+    Instances, Light, LightSource, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Texture,
+    TextureId, MAX_LIGHTS, NO_TEXTURE,
 };

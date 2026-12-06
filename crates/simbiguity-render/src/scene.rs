@@ -51,7 +51,76 @@ pub struct Material {
     /// How metallic the surface is for [`Shading::Pbr`], `0..=1`. A metal
     /// has no diffuse colour at all; its `color` tints its reflection.
     pub metallic: f32,
+    /// Textures for [`Shading::Pbr`] (none by default).
+    pub maps: Maps,
 }
+
+/// A texture registered with a [`Scene`]. Backends upload textures once, by id.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TextureId(pub u32);
+
+/// An RGBA8 picture for the GPU, rows from `v = 0` (the bottom).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Texture {
+    /// Texels across.
+    pub width: u32,
+    /// Texels down.
+    pub height: u32,
+    /// `width × height × 4` bytes.
+    pub pixels: Vec<u8>,
+    /// `true` for colour stored sRGB-encoded (an albedo map): the GPU
+    /// decodes it to linear light when sampling. `false` for data (normals,
+    /// roughness), which must not be decoded.
+    pub srgb: bool,
+}
+
+/// The textures a [`Shading::Pbr`] material samples, and how they repeat.
+///
+/// Each map *multiplies* the material's own value, so a material with no
+/// maps shades exactly as before, and a map can be tinted by the colour:
+///
+/// - `albedo`: colour × [`Material::color`];
+/// - `metal_rough`: G × [`Material::roughness`], B × [`Material::metallic`]
+///   (the glTF 2.0 layout);
+/// - `normal`: tangent-space normals, byte `b` decoding to `(b − 128) / 127`,
+///   tilted by `normal_strength` (`0` = ignore the map, `1` = as baked).
+///
+/// The surface's UVs are multiplied by `uv_scale`, so `[4.0, 4.0]` repeats
+/// a tile four times each way.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Maps {
+    /// Base colour map (sRGB).
+    pub albedo: Option<TextureId>,
+    /// Roughness (G) and metalness (B) map.
+    pub metal_rough: Option<TextureId>,
+    /// Tangent-space normal map.
+    pub normal: Option<TextureId>,
+    /// Texture repeats per UV unit, along u and v.
+    pub uv_scale: [f32; 2],
+    /// How strongly the normal map tilts the surface.
+    pub normal_strength: f32,
+}
+
+impl Maps {
+    /// No textures: the material's flat values everywhere.
+    pub const NONE: Maps = Maps {
+        albedo: None,
+        metal_rough: None,
+        normal: None,
+        uv_scale: [1.0, 1.0],
+        normal_strength: 1.0,
+    };
+
+    /// The texture ids as the words of [`crate::Command::BindTextures`]:
+    /// albedo, metal/rough, normal, [`NO_TEXTURE`] for a missing map.
+    pub fn words(&self) -> [u32; 3] {
+        let w = |t: Option<TextureId>| t.map_or(NO_TEXTURE, |t| t.0);
+        [w(self.albedo), w(self.metal_rough), w(self.normal)]
+    }
+}
+
+/// The texture-id word meaning "no texture in this slot".
+pub const NO_TEXTURE: u32 = u32::MAX;
 
 impl Material {
     /// An opaque lit material.
@@ -63,6 +132,7 @@ impl Material {
             shading: Shading::Lit,
             roughness: 0.5,
             metallic: 0.0,
+            maps: Maps::NONE,
         }
     }
 
@@ -75,6 +145,7 @@ impl Material {
             shading: Shading::Unlit,
             roughness: 0.5,
             metallic: 0.0,
+            maps: Maps::NONE,
         }
     }
 
@@ -87,6 +158,7 @@ impl Material {
             shading: Shading::Glow,
             roughness: 0.5,
             metallic: 0.0,
+            maps: Maps::NONE,
         }
     }
 
@@ -103,7 +175,14 @@ impl Material {
             shading: Shading::Pbr,
             roughness: roughness.clamp(0.0, 1.0),
             metallic: metallic.clamp(0.0, 1.0),
+            maps: Maps::NONE,
         }
+    }
+
+    /// The same material with textures `maps`.
+    pub const fn with_maps(mut self, maps: Maps) -> Material {
+        self.maps = maps;
+        self
     }
 
     /// The same material with opacity `alpha`.
@@ -309,6 +388,8 @@ impl LightSource {
 pub struct Scene {
     /// Registered meshes, indexed by [`MeshId`].
     pub meshes: Vec<Mesh>,
+    /// Registered textures, indexed by [`TextureId`].
+    pub textures: Vec<Texture>,
     /// Placed nodes, indexed by [`NodeId`].
     pub nodes: Vec<Node>,
     /// Instanced particle sets.
@@ -334,6 +415,7 @@ impl Default for Scene {
     fn default() -> Scene {
         Scene {
             meshes: Vec::new(),
+            textures: Vec::new(),
             nodes: Vec::new(),
             instances: Vec::new(),
             light: Light::default(),
@@ -355,6 +437,12 @@ impl Scene {
     pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId {
         self.meshes.push(mesh);
         MeshId(self.meshes.len() as u32 - 1)
+    }
+
+    /// Registers a texture.
+    pub fn add_texture(&mut self, texture: Texture) -> TextureId {
+        self.textures.push(texture);
+        TextureId(self.textures.len() as u32 - 1)
     }
 
     /// Places `mesh` with `transform` and `material`; visible, not pickable.
@@ -551,5 +639,56 @@ mod tests {
         assert!((p[12] - 0.5).abs() < 1e-6, "cos outer {}", p[12]);
         assert!((p[13] - 1.0).abs() < 1e-6, "cos inner {}", p[13]);
         assert!(p[7] > 0.0);
+    }
+
+    /// Textures get ids in the order they are added, starting at 0, the
+    /// same way meshes do, so a backend can upload them by index.
+    #[test]
+    fn textures_are_numbered_in_order() {
+        let mut s = Scene::new();
+        let t = |srgb| Texture {
+            width: 1,
+            height: 1,
+            pixels: alloc::vec![0; 4],
+            srgb,
+        };
+        assert_eq!(s.add_texture(t(true)), TextureId(0));
+        assert_eq!(s.add_texture(t(false)), TextureId(1));
+        assert_eq!(s.textures.len(), 2);
+        assert!(!s.textures[1].srgb);
+    }
+
+    /// The three map slots become the BindTextures words albedo,
+    /// metal/rough, normal; an empty slot is NO_TEXTURE (0xFFFF_FFFF).
+    #[test]
+    fn maps_become_bind_words() {
+        assert_eq!(Maps::NONE.words(), [NO_TEXTURE; 3]);
+        let m = Maps {
+            metal_rough: Some(TextureId(3)),
+            normal: Some(TextureId(0)),
+            ..Maps::NONE
+        };
+        assert_eq!(m.words(), [NO_TEXTURE, 3, 0]);
+    }
+
+    /// Every material starts with no maps, so older scenes shade exactly
+    /// as before; `with_maps` adds them without touching colour,
+    /// roughness or metalness.
+    #[test]
+    fn with_maps_keeps_the_material() {
+        let base = Material::pbr([0.5; 3], 0.4, 1.0);
+        assert_eq!(base.maps, Maps::NONE);
+        assert_eq!(Material::lit([1.0; 3]).maps, Maps::NONE);
+        let maps = Maps {
+            albedo: Some(TextureId(1)),
+            uv_scale: [3.0, 3.0],
+            ..Maps::NONE
+        };
+        let m = base.with_maps(maps);
+        assert_eq!(m.maps, maps);
+        assert_eq!(
+            (m.color, m.roughness, m.metallic),
+            (base.color, base.roughness, base.metallic)
+        );
     }
 }

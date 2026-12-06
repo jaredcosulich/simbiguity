@@ -3,6 +3,21 @@
 //! Vertices are interleaved `[px, py, pz, nx, ny, nz]` (`f32`, stride 24
 //! bytes); indices are `u32` triangles wound **counter-clockwise** when seen
 //! from outside, the WebGL default front face.
+//!
+//! ## Texture coordinates and tangents
+//!
+//! To wrap a picture around a shape, every vertex also gets a **UV**: the
+//! point of the texture (`u` across, `v` up, `0..1` per repeat) pinned to
+//! it. A normal map stores bumps in **tangent space**, relative to the
+//! directions in which `u` and `v` grow across the surface, so each vertex
+//! also needs a **tangent**: the unit direction of increasing `u`, plus a
+//! sign `w` such that `w · (normal × tangent)` points the way `v` grows
+//! (the *bitangent*). This is the `vec4` tangent of glTF and MikkTSpace.
+//!
+//! Those six floats per vertex (`[u, v, tx, ty, tz, tw]`) live in
+//! [`Mesh::surface`], beside the vertices rather than inside them, so
+//! meshes built by hand without textures (cloth, plot lines) keep their
+//! six-float layout. The built-in primitives fill both.
 
 use alloc::vec::Vec;
 
@@ -12,6 +27,9 @@ use crate::pick::Aabb;
 
 /// `f32`s per vertex: position then normal.
 pub const VERTEX_STRIDE: usize = 6;
+
+/// `f32`s per vertex in [`Mesh::surface`]: UV then tangent (`xyz`, sign).
+pub const SURFACE_STRIDE: usize = 6;
 
 const TAU: f64 = core::f64::consts::TAU;
 const PI: f64 = core::f64::consts::PI;
@@ -23,6 +41,9 @@ pub struct Mesh {
     pub vertices: Vec<f32>,
     /// Triangle corners, three per triangle.
     pub indices: Vec<u32>,
+    /// Interleaved texture coordinates and tangents, [`SURFACE_STRIDE`]
+    /// floats per vertex, or empty for a mesh that is never textured.
+    pub surface: Vec<f32>,
 }
 
 impl Mesh {
@@ -48,6 +69,41 @@ impl Mesh {
         Vec3::new(f64::from(v[0]), f64::from(v[1]), f64::from(v[2]))
     }
 
+    /// `true` when every vertex has a UV and tangent in [`Mesh::surface`].
+    pub fn has_surface(&self) -> bool {
+        self.surface.len() == self.vertex_count() * SURFACE_STRIDE && !self.surface.is_empty()
+    }
+
+    /// Texture coordinate `(u, v)` of vertex `i` (needs [`Mesh::has_surface`]).
+    pub fn uv(&self, i: usize) -> [f64; 2] {
+        let s = &self.surface[i * SURFACE_STRIDE..];
+        [f64::from(s[0]), f64::from(s[1])]
+    }
+
+    /// Tangent of vertex `i` and its bitangent sign `w` (needs [`Mesh::has_surface`]).
+    pub fn tangent(&self, i: usize) -> (Vec3, f64) {
+        let s = &self.surface[i * SURFACE_STRIDE + 2..];
+        (
+            Vec3::new(f64::from(s[0]), f64::from(s[1]), f64::from(s[2])),
+            f64::from(s[3]),
+        )
+    }
+
+    /// Appends `other`'s triangles. The result keeps UVs and tangents only
+    /// if both meshes had them, so [`Mesh::surface`] never goes out of step
+    /// with the vertices.
+    pub fn append(&mut self, other: &Mesh) {
+        let keep = (self.has_surface() || self.vertices.is_empty()) && other.has_surface();
+        let base = self.vertex_count() as u32;
+        self.vertices.extend_from_slice(&other.vertices);
+        self.indices.extend(other.indices.iter().map(|i| i + base));
+        if keep {
+            self.surface.extend_from_slice(&other.surface);
+        } else {
+            self.surface.clear();
+        }
+    }
+
     /// The smallest box holding every vertex (empty mesh → a point at 0).
     pub fn bounds(&self) -> Aabb {
         let mut b = Aabb::EMPTY;
@@ -61,10 +117,20 @@ impl Mesh {
         }
     }
 
-    fn push(&mut self, p: Vec3, n: Vec3) -> u32 {
+    /// Pushes a vertex with position `p`, normal `n`, texture coordinate
+    /// `uv` and tangent `t` (bitangent sign `w`).
+    fn push(&mut self, p: Vec3, n: Vec3, uv: [f64; 2], t: Vec3, w: f64) -> u32 {
         let i = self.vertex_count() as u32;
         self.vertices.extend_from_slice(&[
             p.x as f32, p.y as f32, p.z as f32, n.x as f32, n.y as f32, n.z as f32,
+        ]);
+        self.surface.extend_from_slice(&[
+            uv[0] as f32,
+            uv[1] as f32,
+            t.x as f32,
+            t.y as f32,
+            t.z as f32,
+            w as f32,
         ]);
         i
     }
@@ -96,11 +162,13 @@ impl Mesh {
     }
 
     /// An axis-aligned box of `size`, centred on the origin. Each face has
-    /// its own four vertices so its normal is flat.
+    /// its own four vertices so its normal is flat, and its own `0..1` UV
+    /// square (one texture repeat per face).
     pub fn cuboid(size: Vec3) -> Mesh {
         let h = size * 0.5;
         let mut m = Mesh::default();
-        // (normal, u axis, v axis) with u × v = normal, so the quad is CCW.
+        // (normal, u axis, v axis) with u × v = normal, so the quad is CCW
+        // and the tangent (u) and bitangent (v) are right-handed: w = +1.
         let faces = [
             (Vec3::X, Vec3::new(0.0, 0.0, -1.0), Vec3::Y),
             (-Vec3::X, Vec3::Z, Vec3::Y),
@@ -111,35 +179,54 @@ impl Mesh {
         ];
         for (n, u, v) in faces {
             let c = mul(n, h);
+            let t = u;
             let (u, v) = (mul(u, h), mul(v, h));
-            let a = m.push(c - u - v, n);
-            let b = m.push(c + u - v, n);
-            let cc = m.push(c + u + v, n);
-            let d = m.push(c - u + v, n);
+            let a = m.push(c - u - v, n, [0.0, 0.0], t, 1.0);
+            let b = m.push(c + u - v, n, [1.0, 0.0], t, 1.0);
+            let cc = m.push(c + u + v, n, [1.0, 1.0], t, 1.0);
+            let d = m.push(c - u + v, n, [0.0, 1.0], t, 1.0);
             m.quad(a, b, cc, d);
         }
         m
     }
 
-    /// A closed cylinder along +Y, centred on the origin.
+    /// A closed cylinder along +Y, centred on the origin. The side's `u`
+    /// runs once around, `v` from bottom to top; each cap is mapped flat
+    /// from above (top) or below (bottom).
     pub fn cylinder(radius: f64, height: f64, segments: u32) -> Mesh {
         let segments = segments.max(3);
         let mut m = Mesh::default();
         let hy = height * 0.5;
-        // Side: two rows of segments + 1 (the seam is duplicated for normals).
-        for y in [-hy, hy] {
+        // Side: two rows of segments + 1 (the seam is duplicated for normals
+        // and so u can run from 0 to 1).
+        for (y, v) in [(-hy, 0.0), (hy, 1.0)] {
             for i in 0..=segments {
-                let (s, c) = float::sin_cos(TAU * f64::from(i) / f64::from(segments));
-                m.push(Vec3::new(radius * s, y, radius * c), Vec3::new(s, 0.0, c));
+                let u = f64::from(i) / f64::from(segments);
+                let (s, c) = float::sin_cos(TAU * u);
+                m.push(
+                    Vec3::new(radius * s, y, radius * c),
+                    Vec3::new(s, 0.0, c),
+                    [u, v],
+                    Vec3::new(c, 0.0, -s),
+                    1.0,
+                );
             }
         }
         m.stitch(0, 2, segments + 1, true);
-        // Caps: a centre vertex and a ring, facing ±Y.
-        for (y, n) in [(hy, Vec3::Y), (-hy, -Vec3::Y)] {
-            let centre = m.push(Vec3::new(0.0, y, 0.0), n);
+        // Caps: a centre vertex and a ring, facing ±Y. u follows +X; v
+        // follows -Z on top and +Z underneath, so both are right-handed.
+        for (y, n, vz) in [(hy, Vec3::Y, -1.0), (-hy, -Vec3::Y, 1.0)] {
+            let cap_uv = |x: f64, z: f64| [0.5 + 0.5 * x, 0.5 + 0.5 * vz * z];
+            let centre = m.push(Vec3::new(0.0, y, 0.0), n, [0.5, 0.5], Vec3::X, 1.0);
             for i in 0..segments {
                 let (s, c) = float::sin_cos(TAU * f64::from(i) / f64::from(segments));
-                m.push(Vec3::new(radius * s, y, radius * c), n);
+                m.push(
+                    Vec3::new(radius * s, y, radius * c),
+                    n,
+                    cap_uv(s, c),
+                    Vec3::X,
+                    1.0,
+                );
             }
             for i in 0..segments {
                 let a = centre + 1 + i;
@@ -160,7 +247,7 @@ impl Mesh {
         let (rings, segments) = (rings.max(2), segments.max(3));
         for r in 0..=rings {
             let phi = PI * f64::from(r) / f64::from(rings);
-            m.ring(phi, radius, 0.0, segments);
+            m.ring(phi, radius, 0.0, segments, 1.0 - phi / PI);
         }
         m.stitch(0, rings + 1, segments + 1, false);
         m
@@ -173,36 +260,46 @@ impl Mesh {
         let half = rings.max(1);
         let segments = segments.max(3);
         let hy = length * 0.5;
+        // v is height over the whole capsule, bottom pole 0 to top pole 1.
+        let total = length + 2.0 * radius;
+        let v_at = |phi: f64, dy: f64| {
+            if total > 0.0 {
+                (radius * float::cos(phi) + dy + 0.5 * total) / total
+            } else {
+                0.5
+            }
+        };
         // Top hemisphere down to the equator, then the equator again (shifted
         // down) to the bottom pole: the stitch between the two equators is
         // the cylinder.
         for r in 0..=half {
-            m.ring(
-                0.5 * PI * f64::from(r) / f64::from(half),
-                radius,
-                hy,
-                segments,
-            );
+            let phi = 0.5 * PI * f64::from(r) / f64::from(half);
+            m.ring(phi, radius, hy, segments, v_at(phi, hy));
         }
         for r in 0..=half {
-            m.ring(
-                0.5 * PI * (1.0 + f64::from(r) / f64::from(half)),
-                radius,
-                -hy,
-                segments,
-            );
+            let phi = 0.5 * PI * (1.0 + f64::from(r) / f64::from(half));
+            m.ring(phi, radius, -hy, segments, v_at(phi, -hy));
         }
         m.stitch(0, 2 * (half + 1), segments + 1, false);
         m
     }
 
-    /// One latitude ring of a sphere at polar angle `phi`, lifted by `dy`.
-    fn ring(&mut self, phi: f64, radius: f64, dy: f64, segments: u32) {
+    /// One latitude ring of a sphere at polar angle `phi`, lifted by `dy`,
+    /// at texture row `v`. `u` runs once around (east), so the tangent is
+    /// the ring's own direction; `v` grows toward the north pole (`w = +1`).
+    fn ring(&mut self, phi: f64, radius: f64, dy: f64, segments: u32, v: f64) {
         let (sp, cp) = float::sin_cos(phi);
         for i in 0..=segments {
-            let (st, ct) = float::sin_cos(TAU * f64::from(i) / f64::from(segments));
+            let u = f64::from(i) / f64::from(segments);
+            let (st, ct) = float::sin_cos(TAU * u);
             let n = Vec3::new(sp * st, cp, sp * ct);
-            self.push(n * radius + Vec3::new(0.0, dy, 0.0), n);
+            self.push(
+                n * radius + Vec3::new(0.0, dy, 0.0),
+                n,
+                [u, v],
+                Vec3::new(ct, 0.0, -st),
+                1.0,
+            );
         }
     }
 
@@ -239,7 +336,14 @@ impl Mesh {
         let seed = if t0.y.abs() < 0.9 { Vec3::Y } else { Vec3::X };
         let mut normal = t0.cross(seed).normalize().unwrap_or(Vec3::Z);
         let mut prev_t = t0;
+        // u runs along the path in units of the tube's circumference, so a
+        // texture keeps square texels; v runs once around.
+        let mut along = 0.0;
+        let circumference = (TAU * radius).max(1e-12);
         for (i, &p) in pts.iter().enumerate() {
+            if i > 0 {
+                along += pts[i - 1].distance(p) / circumference;
+            }
             let t = tangent(i);
             // Parallel transport: rotate the frame by the change in tangent.
             normal = (normal - t * normal.dot(t))
@@ -258,10 +362,12 @@ impl Mesh {
                 (Vec3::ZERO, 1.0)
             };
             for k in 0..=segments {
-                let (s, c) = float::sin_cos(TAU * f64::from(k) / f64::from(segments));
+                let v = f64::from(k) / f64::from(segments);
+                let (s, c) = float::sin_cos(TAU * v);
                 let dir = normal * c + binormal * s;
                 let off = dir + bend * (dir.dot(bend) * (stretch - 1.0));
-                m.push(p + off * radius, dir);
+                // Around the ring, v grows along −(dir × t): w = −1.
+                m.push(p + off * radius, dir, [along, v], t, -1.0);
             }
         }
         m.stitch(0, n as u32, segments + 1, true);
@@ -403,5 +509,117 @@ mod tests {
         assert_eq!(Mesh::cylinder(1.0, 1.0, 0), Mesh::cylinder(1.0, 1.0, 3));
         assert_eq!(Mesh::sphere(1.0, 0, 0), Mesh::sphere(1.0, 2, 3));
         assert_eq!(Mesh::capsule(1.0, 1.0, 0, 0), Mesh::capsule(1.0, 1.0, 1, 3));
+    }
+
+    /// A normal map is read in the frame (tangent, bitangent, normal), so
+    /// the tangent must be a unit vector lying in the surface: at right
+    /// angles to the normal. The plan's acceptance value
+    /// `sphere_uv_tangents_are_orthonormal` is a largest |t·n| of 0 (±1e-6);
+    /// checked for the sphere and every other primitive, and the sign w is
+    /// always ±1.
+    #[test]
+    fn sphere_uv_tangents_are_orthonormal() {
+        for (name, m) in every_primitive() {
+            assert!(m.has_surface(), "{name}");
+            let mut worst: f64 = 0.0;
+            for i in 0..m.vertex_count() {
+                let (t, w) = m.tangent(i);
+                worst = worst.max(t.dot(m.normal(i)).abs());
+                assert!((t.length() - 1.0).abs() < 1e-6, "{name} vertex {i}");
+                assert!(w == 1.0 || w == -1.0, "{name} vertex {i}");
+            }
+            assert!(worst <= 1e-6, "{name}: max |t·n| = {worst}");
+        }
+    }
+
+    /// The stored tangent must agree with how the UVs actually run across
+    /// each triangle (what MikkTSpace computes): the direction in which u
+    /// grows points along the tangent, and the direction in which v grows
+    /// along w·(n × t). Get the sign wrong and bumps light from the wrong
+    /// side. Triangles squeezed to nothing (in UV, or in space like the
+    /// slivers at a sphere's poles, where every pole vertex is one point)
+    /// carry no direction and are skipped.
+    #[test]
+    fn tangents_follow_the_uvs() {
+        for (name, m) in every_primitive() {
+            for tri in m.indices.chunks(3) {
+                let [a, b, c] = [tri[0] as usize, tri[1] as usize, tri[2] as usize];
+                let (e1, e2) = (m.position(b) - m.position(a), m.position(c) - m.position(a));
+                let (ua, ub, uc) = (m.uv(a), m.uv(b), m.uv(c));
+                let (du1, dv1) = (ub[0] - ua[0], ub[1] - ua[1]);
+                let (du2, dv2) = (uc[0] - ua[0], uc[1] - ua[1]);
+                let r = du1 * dv2 - du2 * dv1;
+                if r.abs() < 1e-9 || e1.cross(e2).length() < 1e-9 {
+                    continue;
+                }
+                let tu = (e1 * dv2 - e2 * dv1) * (1.0 / r);
+                let tv = (e2 * du1 - e1 * du2) * (1.0 / r);
+                for i in [a, b, c] {
+                    let (t, w) = m.tangent(i);
+                    let bitangent = m.normal(i).cross(t) * w;
+                    assert!(tu.dot(t) > 0.0, "{name}: u runs against the tangent at {i}");
+                    assert!(
+                        tv.dot(bitangent) > 0.0,
+                        "{name}: v runs against the bitangent at {i}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// Texture coordinates of the closed shapes stay inside one repeat:
+    /// a sphere's u goes once around (0 at the seam, 1 back at it) and v
+    /// from 0 at the south pole to 1 at the north.
+    #[test]
+    fn sphere_uvs_cover_one_repeat() {
+        let m = Mesh::sphere(1.0, 8, 12);
+        for i in 0..m.vertex_count() {
+            let [u, v] = m.uv(i);
+            assert!((0.0..=1.0).contains(&u) && (0.0..=1.0).contains(&v));
+            let y = m.position(i).y;
+            if y > 0.999 {
+                assert!((v - 1.0).abs() < 1e-6);
+            }
+            if y < -0.999 {
+                assert!(v.abs() < 1e-6);
+            }
+        }
+        assert_eq!(m.uv(0)[0], 0.0);
+        assert_eq!(m.uv(12)[0], 1.0);
+    }
+
+    /// Each face of a box gets the whole texture once: its four corners are
+    /// (0,0), (1,0), (1,1), (0,1).
+    #[test]
+    fn cuboid_faces_get_one_repeat_each() {
+        let m = Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0));
+        for face in 0..6 {
+            let uvs: Vec<[f64; 2]> = (0..4).map(|k| m.uv(face * 4 + k)).collect();
+            assert_eq!(uvs, [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]);
+        }
+    }
+
+    /// Appending two textured meshes keeps UVs for every vertex; appending
+    /// an untextured one drops them all, so `surface` never describes the
+    /// wrong vertices. Indices of the appended mesh shift past the first.
+    #[test]
+    fn append_keeps_surface_in_step() {
+        let a = Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0));
+        let mut both = Mesh::default();
+        both.append(&a);
+        both.append(&a);
+        assert!(both.has_surface());
+        assert_eq!(both.vertex_count(), 48);
+        assert_eq!(both.indices[36], a.indices[0] + 24);
+
+        let plain = Mesh {
+            vertices: vec![0.0; VERTEX_STRIDE * 3],
+            indices: vec![0, 1, 2],
+            surface: Vec::new(),
+        };
+        assert!(!plain.has_surface());
+        both.append(&plain);
+        assert!(both.surface.is_empty());
+        assert!(!both.has_surface());
     }
 }

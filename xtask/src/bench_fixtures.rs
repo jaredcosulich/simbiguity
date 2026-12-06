@@ -26,6 +26,7 @@ pub fn run_all() -> Vec<BenchResult> {
         "Lu::decompose (n=50)",
         "Lu::decompose (n=200)",
         "ball_pit_1000_one_second",
+        "wood_512_generation_time",
     ];
     let mut results = Vec::new();
     for name in names {
@@ -137,6 +138,10 @@ pub fn run_single(name: &str) -> Option<BenchResult> {
             for _ in 0..60 {
                 world.step(1.0 / 60.0).unwrap();
             }
+        })),
+        // Plan acceptance advisory: aimed for ≤ 30 ms per 512² oak tile.
+        "wood_512_generation_time" => Some(bench(name, || {
+            let _ = simbiguity_texture::Preset::Oak.bake(1, 512);
         })),
         _ => None,
     }

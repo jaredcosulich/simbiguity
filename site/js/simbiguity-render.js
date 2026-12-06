@@ -8,6 +8,7 @@
 //   for (const m of view.meshes()) executor.uploadMesh(m.id, m.vertices, m.indices);
 //   executor.execute(view.frame(width, height));
 
+import { galleryClass } from "./gallery-bridge.js";
 import { SimbiguityError } from "./simbiguity.js";
 
 /** What `pick` can return. */
@@ -192,5 +193,5 @@ export async function loadCircuit3D(url) {
     }
   }
 
-  return { Circuit3D, Materials, exports: w };
+  return { Circuit3D, Materials, Gallery: galleryClass(w, check), exports: w };
 }

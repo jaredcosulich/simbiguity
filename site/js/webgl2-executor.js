@@ -13,13 +13,26 @@
 // bloom post-pass in bloom-pass.js.
 
 import { runBloomPass } from "./bloom-pass.js";
-import { CommandBufferError, decodeCommands } from "./command-decode.js";
-import { createMeshVao, drawInstanced, setBlend, setDepth } from "./gl-ops.js";
+import { CommandBufferError, NO_TEXTURE, decodeCommands } from "./command-decode.js";
+import { createMeshVao, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults } from "./gl-ops.js";
 import { linkProgram, sizeRenderTargets } from "./gl-setup.js";
 
 export {
-  CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, UNIFORMS, VERSION, decodeCommands,
+  CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, UNIFORMS, VERSION, decodeCommands,
 } from "./command-decode.js";
+
+/**
+ * The sampler each BindTextures slot feeds, in slot order. Texture unit
+ * `k` serves slot `k`.
+ */
+export const TEXTURE_SLOTS = Object.freeze(["u_albedoMap", "u_metalRoughMap", "u_normalMap"]);
+
+/**
+ * What an empty slot samples: white for colour and metal/rough (so the
+ * material's own values pass through unchanged) and a flat normal
+ * (128, 128, 255) = (0, 0, 1) for the normal map.
+ */
+const NEUTRAL = Object.freeze([[255, 255, 255, 255], [255, 255, 255, 255], [128, 128, 255, 255]]);
 
 /** Shader sources per program id, relative to this module. */
 const PROGRAMS = Object.freeze([
@@ -61,11 +74,23 @@ export class WebGL2Executor {
     this.programs = [...PROGRAMS, ...POST].map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`));
     this.drawPrograms = PROGRAMS.length;
     this.meshes = new Map();
+    this.textures = new Map();
     this.instanceBuffer = gl.createBuffer();
     this.current = null;
     gl.getExtension("EXT_color_buffer_float");
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
+    setSurfaceDefaults(gl);
+    this.neutral = NEUTRAL.map((rgba, k) => createTexture(gl, 1, 1, new Uint8Array(rgba), k === 0));
+    // Point each program's samplers at their texture units, once.
+    for (const { prog } of this.programs) {
+      gl.useProgram(prog);
+      TEXTURE_SLOTS.forEach((name, unit) => {
+        const loc = gl.getUniformLocation(prog, name);
+        if (loc) gl.uniform1i(loc, unit);
+      });
+    }
+    gl.useProgram(null);
 
     this.width = 0;
     this.height = 0;
@@ -100,8 +125,18 @@ export class WebGL2Executor {
    * Uploads (or replaces) mesh `id`: interleaved position+normal floats and
    * u32 triangle indices.
    */
-  uploadMesh(id, vertices, indices) {
-    this.meshes.set(id, { vao: createMeshVao(this.gl, vertices, indices) });
+  uploadMesh(id, vertices, indices, surface = null) {
+    this.meshes.set(id, { vao: createMeshVao(this.gl, vertices, indices, surface) });
+  }
+
+  /**
+   * Uploads (or replaces) texture `id`: `width × height` RGBA8 texels,
+   * rows from v = 0. `srgb` marks colour (decoded to linear on sampling).
+   */
+  uploadTexture(id, width, height, pixels, srgb) {
+    const old = this.textures.get(id);
+    if (old) this.gl.deleteTexture(old);
+    this.textures.set(id, createTexture(this.gl, width, height, pixels, srgb));
   }
 
   /**
@@ -157,6 +192,17 @@ export class WebGL2Executor {
           gl.bindVertexArray(m.vao);
           break;
         }
+        case "textures":
+          c.ids.forEach((id, unit) => {
+            if (id !== NO_TEXTURE && !this.textures.has(id)) {
+              throw new CommandBufferError(`texture ${id} was never uploaded`);
+            }
+            const tex = id === NO_TEXTURE ? this.neutral[unit] : this.textures.get(id);
+            gl.activeTexture(gl.TEXTURE0 + unit);
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+          });
+          gl.activeTexture(gl.TEXTURE0);
+          break;
         case "draw": gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, c.first * 4); break;
         case "instanced": drawInstanced(gl, this.instanceBuffer, c); break;
         case "blend": setBlend(gl, c.mode); break;

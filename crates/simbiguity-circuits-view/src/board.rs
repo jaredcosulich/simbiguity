@@ -276,9 +276,7 @@ fn add_charges(s: &mut Scene, wire_count: usize) -> MeshId {
 
 /// Appends `b`'s triangles to `a`.
 fn append(a: &mut Mesh, b: &Mesh) {
-    let base = a.vertex_count() as u32;
-    a.vertices.extend_from_slice(&b.vertices);
-    a.indices.extend(b.indices.iter().map(|i| i + base));
+    a.append(b);
 }
 
 fn add_diode(s: &mut Scene, p: &crate::board_layout::PartPlacement) {

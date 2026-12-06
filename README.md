@@ -23,6 +23,7 @@ lockstep on one clock.
 | `simbiguity-anim` | Easing, tweens, timelines, keyframes, spring motion |
 | `simbiguity-render` | Renderer-agnostic scene and draw-command data |
 | `simbiguity-plot3d` | 3D surfaces, scatter and time-series charts |
+| `simbiguity-texture` | Seeded, tileable procedural textures and normal maps |
 
 ## Design principles
 
@@ -54,6 +55,10 @@ double as the reference for how your own project can embed the engines.
   ([`crates/simbiguity-render/src/brdf.rs`](crates/simbiguity-render/src/brdf.rs)) and lit in
   lumens, candela and lux. Move the bulb twice as far and the readouts show a quarter of
   the light; ring the spheres with eight coloured bulbs, and watch a ninth get refused.
+- [A procedural material library](site/demos/material-library/) — worn floorboards,
+  damask wallpaper, plaster, oak, walnut and brass, every texel computed from a seed by
+  [`crates/simbiguity-texture`](crates/simbiguity-texture): tileable noise, normal maps
+  from height maps, and the same pixels on every machine.
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

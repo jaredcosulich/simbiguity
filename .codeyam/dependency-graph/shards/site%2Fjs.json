@@ -43,6 +43,7 @@
         "site/demos/circuit-lab/lab.js::__file_root__",
         "site/demos/circuit-puzzles/game.js::__file_root__",
         "site/demos/hello-circuit/demo.js::__file_root__",
+        "site/demos/material-library/demo.js::__file_root__",
         "site/demos/materials/demo.js::__file_root__",
         "site/demos/physics/demo.js::__file_root__",
         "site/demos/rc-charging/demo.js::__file_root__",
@@ -84,6 +85,7 @@
       "filePath": "site/js/command-decode.js",
       "importedBy": [
         "site/js/command-decode.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [],
@@ -129,6 +131,56 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/gallery-bridge.js::__file_root__": {
+      "filePath": "site/js/gallery-bridge.js",
+      "importedBy": [
+        "site/js/gallery-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/gallery-bridge.js::galleryClass": {
+      "filePath": "site/js/gallery-bridge.js",
+      "importedBy": [
+        "site/js/gallery-bridge.test.js::__file_root__",
+        "site/js/simbiguity-render.js::loadCircuit3D"
+      ],
+      "imports": [
+        "site/js/gallery-bridge.js::galleryReadoutsFromArray"
+      ],
+      "name": "galleryClass"
+    },
+    "site/js/gallery-bridge.js::galleryReadoutsFromArray": {
+      "filePath": "site/js/gallery-bridge.js",
+      "importedBy": [
+        "site/js/gallery-bridge.js::galleryClass",
+        "site/js/gallery-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gallery-bridge.js::hexHash"
+      ],
+      "name": "galleryReadoutsFromArray"
+    },
+    "site/js/gallery-bridge.js::hexHash": {
+      "filePath": "site/js/gallery-bridge.js",
+      "importedBy": [
+        "site/js/gallery-bridge.js::galleryReadoutsFromArray",
+        "site/js/gallery-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "hexHash"
+    },
+    "site/js/gallery-bridge.test.js::__file_root__": {
+      "filePath": "site/js/gallery-bridge.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/gallery-bridge.js::__file_root__",
+        "site/js/gallery-bridge.js::galleryClass",
+        "site/js/gallery-bridge.js::galleryReadoutsFromArray",
+        "site/js/gallery-bridge.js::hexHash"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/gl-ops.js::createMeshVao": {
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
@@ -137,6 +189,15 @@
       ],
       "imports": [],
       "name": "createMeshVao"
+    },
+    "site/js/gl-ops.js::createTexture": {
+      "filePath": "site/js/gl-ops.js",
+      "importedBy": [
+        "site/js/gl-ops.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [],
+      "name": "createTexture"
     },
     "site/js/gl-ops.js::drawInstanced": {
       "filePath": "site/js/gl-ops.js",
@@ -165,14 +226,25 @@
       "imports": [],
       "name": "setDepth"
     },
+    "site/js/gl-ops.js::setSurfaceDefaults": {
+      "filePath": "site/js/gl-ops.js",
+      "importedBy": [
+        "site/js/gl-ops.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [],
+      "name": "setSurfaceDefaults"
+    },
     "site/js/gl-ops.test.js::__file_root__": {
       "filePath": "site/js/gl-ops.test.js",
       "importedBy": [],
       "imports": [
         "site/js/gl-ops.js::createMeshVao",
+        "site/js/gl-ops.js::createTexture",
         "site/js/gl-ops.js::drawInstanced",
         "site/js/gl-ops.js::setBlend",
-        "site/js/gl-ops.js::setDepth"
+        "site/js/gl-ops.js::setDepth",
+        "site/js/gl-ops.js::setSurfaceDefaults"
       ],
       "name": "__file_root__"
     },
@@ -223,6 +295,56 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/orbit-input.js::__file_root__": {
+      "filePath": "site/js/orbit-input.js",
+      "importedBy": [
+        "site/js/orbit-input.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/orbit-input.js::bindOrbitZoom": {
+      "filePath": "site/js/orbit-input.js",
+      "importedBy": [
+        "site/demos/material-library/demo.js::main",
+        "site/demos/materials/demo.js::main",
+        "site/js/orbit-input.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/orbit-input.js::orbitDelta",
+        "site/js/orbit-input.js::zoomFactor"
+      ],
+      "name": "bindOrbitZoom"
+    },
+    "site/js/orbit-input.js::orbitDelta": {
+      "filePath": "site/js/orbit-input.js",
+      "importedBy": [
+        "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/orbit-input.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "orbitDelta"
+    },
+    "site/js/orbit-input.js::zoomFactor": {
+      "filePath": "site/js/orbit-input.js",
+      "importedBy": [
+        "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/orbit-input.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "zoomFactor"
+    },
+    "site/js/orbit-input.test.js::__file_root__": {
+      "filePath": "site/js/orbit-input.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/orbit-input.js::__file_root__",
+        "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/orbit-input.js::orbitDelta",
+        "site/js/orbit-input.js::zoomFactor"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/plot-labels.js::renderLabels": {
       "filePath": "site/js/plot-labels.js",
       "importedBy": [
@@ -269,11 +391,13 @@
         "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/circuit-puzzles/game.js::main",
+        "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/sandbox/sandbox-api.js::Sandbox"
       ],
       "imports": [
+        "site/js/gallery-bridge.js::galleryClass",
         "site/js/simbiguity-render.js::Pick",
         "site/js/simbiguity-render.js::readoutsFromArray",
         "site/js/simbiguity.js::SimbiguityError"
@@ -346,11 +470,13 @@
       ],
       "name": "loadCircuits"
     },
-    "site/js/webgl2-executor.js::CommandBufferError": {
+    "site/js/webgl2-executor.js::NEUTRAL": {
       "filePath": "site/js/webgl2-executor.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
       "imports": [],
-      "name": "CommandBufferError"
+      "name": "NEUTRAL"
     },
     "site/js/webgl2-executor.js::POST": {
       "filePath": "site/js/webgl2-executor.js",
@@ -368,11 +494,14 @@
       "imports": [],
       "name": "PROGRAMS"
     },
-    "site/js/webgl2-executor.js::UNIFORMS": {
+    "site/js/webgl2-executor.js::TEXTURE_SLOTS": {
       "filePath": "site/js/webgl2-executor.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/webgl2-executor.js::WebGL2Executor",
+        "site/js/webgl2-executor.test.js::__file_root__"
+      ],
       "imports": [],
-      "name": "UNIFORMS"
+      "name": "TEXTURE_SLOTS"
     },
     "site/js/webgl2-executor.js::WebGL2Executor": {
       "filePath": "site/js/webgl2-executor.js",
@@ -382,6 +511,7 @@
         "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/circuit-puzzles/game.js::main",
+        "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
         "site/demos/physics/ui-controller.js::setupUI",
         "site/demos/rc-charging/demo.js::main",
@@ -391,15 +521,20 @@
       "imports": [
         "site/js/bloom-pass.js::runBloomPass",
         "site/js/command-decode.js::CommandBufferError",
+        "site/js/command-decode.js::__file_root__",
         "site/js/command-decode.js::decodeCommands",
         "site/js/gl-ops.js::createMeshVao",
+        "site/js/gl-ops.js::createTexture",
         "site/js/gl-ops.js::drawInstanced",
         "site/js/gl-ops.js::setBlend",
         "site/js/gl-ops.js::setDepth",
+        "site/js/gl-ops.js::setSurfaceDefaults",
         "site/js/gl-setup.js::linkProgram",
         "site/js/gl-setup.js::sizeRenderTargets",
+        "site/js/webgl2-executor.js::NEUTRAL",
         "site/js/webgl2-executor.js::POST",
         "site/js/webgl2-executor.js::PROGRAMS",
+        "site/js/webgl2-executor.js::TEXTURE_SLOTS",
         "site/js/webgl2-executor.js::fetchText"
       ],
       "name": "WebGL2Executor"
@@ -413,12 +548,6 @@
         "site/js/command-decode.js::__file_root__"
       ],
       "name": "__file_root__"
-    },
-    "site/js/webgl2-executor.js::decodeCommands": {
-      "filePath": "site/js/webgl2-executor.js",
-      "importedBy": [],
-      "imports": [],
-      "name": "decodeCommands"
     },
     "site/js/webgl2-executor.js::fetchText": {
       "filePath": "site/js/webgl2-executor.js",
@@ -435,6 +564,7 @@
         "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::UNIFORMS",
         "site/js/command-decode.js::decodeCommands",
+        "site/js/webgl2-executor.js::TEXTURE_SLOTS",
         "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/webgl2-executor.js::__file_root__"
       ],
@@ -464,6 +594,7 @@
         "site/demos/circuit-lab/lab.js",
         "site/demos/circuit-puzzles/game.js",
         "site/demos/hello-circuit/demo.js",
+        "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/physics/demo.js",
         "site/demos/rc-charging/demo.js",
@@ -492,6 +623,19 @@
       "importedBy": [],
       "imports": [
         "site/js/simbiguity.js"
+      ]
+    },
+    "site/js/gallery-bridge.js": {
+      "importedBy": [
+        "site/js/gallery-bridge.test.js",
+        "site/js/simbiguity-render.js"
+      ],
+      "imports": []
+    },
+    "site/js/gallery-bridge.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/gallery-bridge.js"
       ]
     },
     "site/js/gl-ops.js": {
@@ -529,6 +673,20 @@
         "site/js/simbiguity.js"
       ]
     },
+    "site/js/orbit-input.js": {
+      "importedBy": [
+        "site/demos/material-library/demo.js",
+        "site/demos/materials/demo.js",
+        "site/js/orbit-input.test.js"
+      ],
+      "imports": []
+    },
+    "site/js/orbit-input.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/orbit-input.js"
+      ]
+    },
     "site/js/plot-labels.js": {
       "importedBy": [
         "site/demos/rc-charging/demo.js",
@@ -551,12 +709,14 @@
         "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-lab/components/board-view.js",
         "site/demos/circuit-puzzles/game.js",
+        "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/sandbox/components/board-area.js",
         "site/demos/sandbox/sandbox-api.js",
         "site/js/simbiguity-render.test.js"
       ],
       "imports": [
+        "site/js/gallery-bridge.js",
         "site/js/simbiguity.js"
       ]
     },
@@ -589,6 +749,7 @@
         "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-lab/components/board-view.js",
         "site/demos/circuit-puzzles/game.js",
+        "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/physics/ui-controller.js",
         "site/demos/rc-charging/demo.js",

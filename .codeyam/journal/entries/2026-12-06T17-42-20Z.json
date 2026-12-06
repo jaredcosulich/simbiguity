@@ -1,0 +1,91 @@
+{
+  "timestamp": "2026-12-06T17:42:20Z",
+  "title": "Replace placeholder test descriptions and reject them",
+  "feature": "audit -- Replace placeholder test descriptions and reject them",
+  "type": "feature",
+  "userRequest": "## Summary\n\nCLAUDE.md requires every `#[test]` to have a description written for a learner, because those descriptions are published on the public engine status page. Thirty tests carry the placeholder `/// Verified test behavior` instead, so the status page shows that same meaningless line thirty times. This plan rewrites each placeholder to say what the test proves and why, and adds a check to `cargo test` that rejects the placeholder and any test with no description, so placeholders can't creep back in.\n\n## Key Decisions\n\n- **Rewrite from the test body, not the name.** Several tests have generic names (`test_world_new`, `test_bridge_exports`); each description must be written by reading what the test actually asserts, with the hand-computed numbers where there are some.\n- **Enforce statically with the existing scanner.** `test_descriptions::scan` already extracts each test's comment from source. An xtask unit test that walks every crate and xtask itself, and fails on a missing description or a known placeholder, runs in milliseconds under the pre-commit hook and CI.\n- **Do not force `//` to `///` in this plan.** Some xtask tests use `//` comments, which the scanner and status page already accept. Changing that is a separate style choice and would add unrelated churn.\n- **Keep test names as they are.** Renaming `test_*` functions would change status-page paths and any `proves` entries that cite them. Only the descriptions change.\n\n## Investigation\n\nPlaceholder count on main at 2bd42aa (`grep -rn \"Verified test behavior\" crates xtask`): 30 in total.\n\n- `crates/simbiguity-circuits-puzzle/src/lib.rs`: 10 (e.g. `every_level_reference_solution_meets_all_its_goals`, `test_puzzle_session_undo_redo`, `test_build_circuit`)\n- `crates/simbiguity-physics/src/world.rs`: 9 (e.g. `test_compute_energy_partitions`, `test_mutual_gravity`, `test_setup_deterministic_ball_pit`)\n- `crates/simbiguity-physics-wasm/src/lib.rs`: 8 (e.g. `orbit_returns_to_start`, `figure_eight_returns_to_start`, `orbit_preset_energy_drift_euler_vs_verlet`)\n- `xtask/src/repo_hygiene_tests.rs`, `xtask/src/screenshot_tests.rs`, `xtask/src/pkg_budget_tests.rs`: 1 each\n\n`xtask/src/test_descriptions.rs` holds the scanner (`scan`, `scan_source`, `comment_above`). Its `TestSource.description` is `None` when a test has no comment. There is currently no check that a description exists or is meaningful.\n\n## Implementation\n\n### 1. Add the guard test first (red)\n\n**File**: `xtask/src/test_descriptions_tests.rs`\n\nAdd a test that scans every crate under `crates/` (the `src/lib.rs` root and each `tests/<file>.rs`) plus `xtask/src/main.rs`, and fails, listing file:line and test name, for any test whose description is `None` or matches a small placeholder list (start with `Verified test behavior`). Confirm it fails with the 30 entries above before rewriting anything.\n\n### 2. Rewrite the puzzle-crate descriptions\n\n**File**: `crates/simbiguity-circuits-puzzle/src/lib.rs`\n\nReplace each placeholder with a learner-facing sentence or two: what situation is set up, what the test checks, and why that matters to a player (for example, that every shipped level is solvable with its reference solution).\n\n### 3. Rewrite the physics descriptions\n\n**File**: `crates/simbiguity-physics/src/world.rs`\n\n**File**: `crates/simbiguity-physics-wasm/src/lib.rs`\n\nSame treatment, including the physics idea each test demonstrates (energy partitioning, mutual gravity, orbits returning to their start, Euler versus Verlet energy drift).\n\n### 4. Rewrite the xtask descriptions\n\n**File**: `xtask/src/repo_hygiene_tests.rs`\n\n**File**: `xtask/src/screenshot_tests.rs`\n\n**File**: `xtask/src/pkg_budget_tests.rs`\n\nOne placeholder each.\n\n## Reused existing code\n\n- `test_descriptions::scan` and `TestSource` from `xtask/src/test_descriptions.rs`\n- The repo-root walk pattern in `every_crate_manifest_in_the_repo_parses` (`xtask/src/capabilities_tests.rs`)\n\n## Scenarios to Demonstrate\n\n- Engine status page for simbiguity-circuits-puzzle: every test row shows a real description; none say \"Verified test behavior\"\n- Engine status page for simbiguity-physics and simbiguity-physics-wasm: the orbit and energy tests explain the physics they check\n- Adding a new `#[test]` with no comment, or with the placeholder, makes `cargo test -p xtask` fail and name the file and line",
+  "description": "Scope verdict: all four plan deliverables delivered, none deferred. (1) Guard test every_test_in_the_repo_has_a_real_description (xtask/src/test_descriptions_tests.rs) scans every crate and xtask and fails, naming file:line, on a missing description or the `Verified test behavior` placeholder, including when the placeholder trails a real sentence; proven fault-pinning by prove-red. (2) 10 circuits-puzzle, (3) 9 physics and 8 physics-wasm, and (4) 3 xtask placeholder descriptions were rewritten from each test body with hand-worked numbers (Ohm's law, the Level 7 dimmer maths, Hooke's law, energy partitions, orbit periods of 2 pi and 4 pi, the figure-eight orbit, Verlet versus Euler). Disclosures: two scanner fixtures became concat! single-line strings so the line-based scanner stops reading their #[test] lines as real tests; level_7_rejects_27_ohm_resistor had been carrying another test's description and now has its own. Follow-ups: the scanner still treats multi-line string fixtures as code (phantom status-page rows), and the guard's cache key covers only xtask inputs although it reads every crate.\n\nIndependent review: plan review (claude): 4 delivered, 0 partly, 0 missing — 14s, 68768 tokens\n  - `plan-1-3eb4-add-the-guard-test-first-red`: delivered (xtask/src/test_descriptions_tests.rs:250) — The diff can't show the test failed before the rewrites, but the guard walks every crate's src/lib.rs, src/main.rs and tests/*.rs plus xtask, and rejects a missing description or the placeholder, naming the file and line\n  - `plan-2-3eb4-rewrite-the-puzzle-crate`: delivered (crates/simbiguity-circuits-puzzle/src/lib.rs:674) — All 10 placeholders are replaced with descriptions taken from what each test asserts, with the numbers worked out by hand\n  - `plan-3-3eb4-rewrite-the-physics-descriptions`: delivered (crates/simbiguity-physics/src/world.rs:721) — All 9 placeholders in world.rs and all 8 in simbiguity-physics-wasm/src/lib.rs:1022 are replaced with physics explanations\n  - `plan-4-3eb4-rewrite-the-xtask-descriptions`: delivered (xtask/src/repo_hygiene_tests.rs:13) — The placeholder is replaced in each of the three files: repo_hygiene, screenshot and pkg_budget tests",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/audit--replace-placeholder-test-descriptions-and-reject-them.md\t.codeyam/plans/completed/audit--replace-placeholder-test-descriptions-and-reject-them.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/pkg_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/screenshot_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/test_descriptions_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/audit--replace-placeholder-test-descriptions-and-reject-them.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 13,
+    "dependencyGraph": 15
+  },
+  "testResults": {
+    "total": 415,
+    "passed": 407,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 4,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 414,
+        "passed": 407
+      }
+    ]
+  }
+}

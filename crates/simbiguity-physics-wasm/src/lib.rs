@@ -1019,8 +1019,10 @@ pub extern "C" fn phys_new_box_drop() -> u32 {
 mod tests {
     use super::*;
 
-    // Verifies that all fundamental WASM bridge functions are exported and callable
-    /// Verified test behavior
+    /// The browser bridge works end to end without a browser: create a
+    /// pendulum (two particles, at rest, so time 0 and momentum 0), read its
+    /// position buffer, advance one 16 ms frame and see time move forward,
+    /// then free it. Bridge functions are plain Rust, so they test natively.
     #[test]
     fn test_bridge_exports() {
         let h = phys_new_pendulum();
@@ -1035,7 +1037,9 @@ mod tests {
         phys_free(h);
     }
 
-    /// Verified test behavior
+    /// The pendulum demo can run for 10 seconds of frames (600 steps at
+    /// 60 fps) and every step reports success. A panic in WASM kills the
+    /// whole page, so the demo must never hit one in normal use.
     #[test]
     fn pendulum_preset_steps_without_panicking() {
         let h = phys_new_pendulum();
@@ -1046,8 +1050,11 @@ mod tests {
         phys_free(h);
     }
 
-    /// Verifies the bridge stress conditions by ensuring heavy physics loads do not cause WASM panics.
-    /// Verified test behavior
+    /// The bridge survives careless callers. 10,000 seeded-random calls
+    /// (advance, free, push, draw, read results) are made on fresh, freed
+    /// and invalid (0) handles in any order, and none may panic: bad
+    /// handles must return an error code, because JavaScript can pass
+    /// anything across the boundary.
     #[test]
     fn bridge_stress_test() {
         struct Lcg(u32);
@@ -1092,8 +1099,10 @@ mod tests {
         }
     }
 
-    /// Verifies orbit returns to start
-    /// Verified test behavior
+    /// A circular orbit closes on itself. The planet starts at (1, 0) around
+    /// a sun with G M = 1, so its circular speed is v = sqrt(G M / r) = 1 and
+    /// its period is T = 2 pi r / v = 2 pi. After 2 pi seconds of 1 ms steps
+    /// it must be back at (1, 0) to within 0.001.
     #[test]
     fn orbit_returns_to_start() {
         let h = phys_new_orbit();
@@ -1112,8 +1121,10 @@ mod tests {
         phys_free(h);
     }
 
-    /// Verifies binary system returns to start
-    /// Verified test behavior
+    /// Two equal stars circle their shared centre. Each 1 kg star is 1 m
+    /// from the centre, 2 m apart, so gravity gives 1 / 2^2 = 0.25 N, which
+    /// must equal m v^2 / r: v = 0.5 m/s and T = 2 pi * 1 / 0.5 = 4 pi s.
+    /// After one period the first star is back at (1, 0).
     #[test]
     fn binary_returns_to_start() {
         let h = phys_new_binary();
@@ -1133,8 +1144,11 @@ mod tests {
         phys_free(h);
     }
 
-    /// Verifies figure eight returns to start
-    /// Verified test behavior
+    /// The figure-eight three-body orbit (found by Chenciner and Montgomery
+    /// in 2000): three equal masses chase each other along one figure-eight
+    /// path. Its known period is about 6.3259, so after that long the first
+    /// body must be back near its published start (0.97000436, -0.24308753).
+    /// Three-body motion is chaotic, so this checks the integrator closely.
     #[test]
     fn figure_eight_returns_to_start() {
         let h = phys_new_figure_eight();
@@ -1154,8 +1168,10 @@ mod tests {
         phys_free(h);
     }
 
-    /// Verifies that Verlet integrator preserves energy better than Explicit Euler over time
-    /// Verified test behavior
+    /// Why the engine uses Verlet: run the same orbit for 1,000 steps of
+    /// 10 ms with explicit Euler and with Verlet. Euler steadily adds energy,
+    /// so its planet spirals outward; Verlet keeps the total energy nearly
+    /// constant. The Verlet run's energy drift must be smaller.
     #[test]
     fn orbit_preset_energy_drift_euler_vs_verlet() {
         let euler = phys_new_orbit();
@@ -1213,8 +1229,9 @@ mod tests {
 #[cfg(test)]
 mod tests_physics_wasm_extra {
     use super::*;
-    /// Verifies that creating a new physics pendulum through WASM yields a valid ID.
-    /// Verified test behavior
+    /// Creating a pendulum returns a usable handle. Handles start at 1,
+    /// because 0 is reserved to mean "failed", so JavaScript can check for
+    /// an error with a simple `if (h === 0)`.
     #[test]
     fn test_phys_wasm_basic() {
         assert!(phys_new_pendulum() > 0);

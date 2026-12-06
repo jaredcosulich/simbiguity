@@ -718,8 +718,11 @@ impl Default for World {
 mod tests {
     use super::*;
 
-    /// Verifies compute_energy returns correct total energy and partitions.
-    /// Verified test behavior
+    /// Energy is split into kinetic, spring and gravitational parts, each
+    /// worked by hand. A 1 kg ball moving at 2 m/s has KE = 1/2 m v^2 = 2 J.
+    /// The spring sits exactly at its 5 m rest length, so it stores 0 J. With
+    /// g = 10 m/s^2, balls at heights 10 m and 5 m store m g h = 100 + 50 =
+    /// 150 J, and a unit attractor at the origin adds -1/10 - 1/5 = -0.3 J.
     #[test]
     fn test_compute_energy_partitions() {
         let mut world = World::new();
@@ -742,8 +745,10 @@ mod tests {
         assert!((e.potential_gravity - (150.0 - 0.3)).abs() < 1e-6);
     }
 
-    /// Verifies mutual gravity is calculated and applied correctly.
-    /// Verified test behavior
+    /// Newton's law of gravitation between two bodies: two 1 kg balls 2 m
+    /// apart (G = 1) pull toward each other, equal and opposite, and their
+    /// potential energy is -G m1 m2 / r = -1 * 1 * 1 / 2 = -0.5 J. Negative,
+    /// because work would be needed to pull them apart.
     #[test]
     fn test_mutual_gravity() {
         let mut world = World::new();
@@ -764,8 +769,9 @@ mod tests {
         assert_eq!(e.potential_gravity, -0.5); // -G*m1*m2/r = -1.0*1.0*1.0/2.0
     }
 
-    /// Verifies attractors force
-    /// Verified test behavior
+    /// A fixed attractor pulls with an inverse-square force, like a sun on a
+    /// planet. A 1 kg ball 2 m from a unit attractor at the origin feels
+    /// F = G m M / r^2 = 1 / 4 = 0.25 N, pointing back toward the origin (-x).
     #[test]
     fn test_apply_attractors() {
         let mut world = World::new();
@@ -778,8 +784,8 @@ mod tests {
         assert_eq!(world.particles[0].force, Vec3::new(-0.25, 0.0, 0.0));
     }
 
-    /// Verifies orbit setup
-    /// Verified test behavior
+    /// The orbit preset is the smallest possible solar system: one planet
+    /// (a particle) and one sun (an attractor), and nothing else.
     #[test]
     fn test_setup_orbit() {
         let mut world = World::new();
@@ -788,15 +794,17 @@ mod tests {
         assert_eq!(world.attractors.len(), 1);
     }
 
-    /// Verified test behavior
+    /// A new world starts empty: no particles until you add them, so every
+    /// scene is built explicitly and nothing hidden affects the simulation.
     #[test]
     fn test_world_new() {
         let world = World::new();
         assert_eq!(world.particles.len(), 0);
     }
 
-    /// Verifies that gravity is correctly applied to unpinned particles.
-    /// Verified test behavior
+    /// Weight is mass times gravity: a 2 kg ball with g = 10 m/s^2 downward
+    /// feels F = m g = 20 N down. A pinned ball is held in place, so gravity
+    /// gives it no force at all.
     #[test]
     fn test_apply_gravity() {
         let mut world = World::new();
@@ -808,8 +816,9 @@ mod tests {
         assert_eq!(world.particles[1].force, Vec3::ZERO);
     }
 
-    /// Verifies that external forces map correctly by particle index.
-    /// Verified test behavior
+    /// Pushes from outside (a mouse drag, a wind gust) land on the particle
+    /// they name, and forces add up: pushes of (1, 2, 3) and (1, 0, 0) on
+    /// ball 0 total (2, 2, 3), while ball 1 is not touched.
     #[test]
     fn test_apply_external_pushes() {
         let mut world = World::new();
@@ -821,8 +830,9 @@ mod tests {
         assert_eq!(world.particles[1].force, Vec3::ZERO);
     }
 
-    /// Verifies Hooke's law forces between connected particles.
-    /// Verified test behavior
+    /// Hooke's law, F = k x: a spring with rest length 1 m and stiffness
+    /// 10 N/m, stretched to 2 m (x = 1 m), pulls its two ends together with
+    /// 10 N each, equal and opposite.
     #[test]
     fn test_apply_spring_forces() {
         let mut world = World::new();
@@ -838,8 +848,9 @@ mod tests {
         assert_eq!(world.particles[1].force, Vec3::new(-10.0, 0.0, 0.0));
     }
 
-    /// Verifies deterministic setup produces the exact correct particle count.
-    /// Verified test behavior
+    /// The ball-pit preset builds a fixed scene: 84 balls form the walls and
+    /// the 100 requested balls are dropped inside, 184 in total. Its layout
+    /// comes from a seeded generator, so every run starts from the same pit.
     #[test]
     fn test_setup_deterministic_ball_pit() {
         let mut world = World::new();

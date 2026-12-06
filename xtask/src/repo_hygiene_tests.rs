@@ -10,7 +10,10 @@ mod tests {
             .to_path_buf()
     }
 
-    /// Verified test behavior
+    /// No leftovers are committed: git tracks no merge debris (`.orig`,
+    /// `.rej`), stray patches, `scratch*` files, or loose `.rs` files at the
+    /// repo root. Those come from interrupted edits and confuse anyone who
+    /// clones the project to learn from it.
     #[test]
     fn test_no_junk_files_in_tree() {
         let root = repo_root();

@@ -671,8 +671,11 @@ impl SandboxSession {
 
 #[cfg(test)]
 mod tests {
-    /// Ensures all 8 authored levels evaluate successfully with their reference solutions.
-    /// Verified test behavior
+    /// Every shipped level is solvable, and none is solved by doing nothing.
+    /// Each of the 8 levels is built with its reference solution and run for
+    /// 0.1 s, and every goal must pass; the same level with an empty board must
+    /// fail at least one goal. A level that broke either way would be
+    /// impossible or trivial for a player.
     #[test]
     fn every_level_reference_solution_meets_all_its_goals() {
         for level_id in 1..=8 {
@@ -723,8 +726,10 @@ mod tests {
         }
     }
 
-    /// Verifies that circuit builder connects the right components.
-    /// Verified test behavior
+    /// The board becomes a real circuit: a level's fixed parts plus the
+    /// player's edits are both turned into components. One fixed 9 V battery
+    /// and one placed wire give a circuit with exactly one battery and one
+    /// wire, so nothing the player drew is lost or duplicated.
     #[test]
     fn test_build_circuit() {
         use crate::level_format::{Level, LevelFixedPart};
@@ -761,10 +766,11 @@ mod tests {
     use alloc::string::ToString;
     use simbiguity_circuits::Circuit;
 
-    /// A goal must be able to say "no". A bulb across an open switch carries no
-    /// current and stays dark, so "light this bulb" has to fail. A goal that
-    /// always passes would let every learner "solve" every level.
-    /// Verified test behavior
+    /// Level 7 ("Dimmer") wants the bulb at 40-60% brightness, and the wrong
+    /// resistor misses it. The 9 V / 3 W bulb is 9^2 / 3 = 27 ohms. The 10 ohm
+    /// reference resistor gives I = 9 / 37 A, P = I^2 * 27 = 1.6 W, about 53%.
+    /// Swapping in 27 ohms drops the current to 9 / 54 = 1/6 A, so
+    /// P = 0.75 W, only 25%, and the brightness goal must fail.
     #[test]
     fn level_7_rejects_27_ohm_resistor() {
         let level_id_str = "7";
@@ -791,7 +797,9 @@ mod tests {
         assert!(!goal.check(&sim));
     }
 
-    /// Verified test behavior
+    /// A goal must be able to say "no". A bulb across an open switch carries no
+    /// current and stays dark, so "light this bulb" has to fail. A goal that
+    /// always passes would let every learner "solve" every level.
     #[test]
     fn lit_bulb_goal_fails_when_the_bulb_is_dark() {
         let mut c = Circuit::new();
@@ -808,16 +816,18 @@ mod tests {
         assert!(!goal.check(&sim));
     }
 
-    /// Verifies calculation of brightness from power
-    /// Verified test behavior
+    /// Brightness is the power a bulb draws divided by its rated power: 10 W
+    /// into a 5 W bulb is 2.0, twice its rated glow. The sign of the power
+    /// (which way current flows) does not matter, so -10 W is also 2.0.
     #[test]
     fn test_calculate_brightness() {
         assert_eq!(calculate_brightness(10.0, 5.0), 2.0);
         assert_eq!(calculate_brightness(-10.0, 5.0), 2.0);
     }
 
-    /// Verifies part counting
-    /// Verified test behavior
+    /// Parts are counted by kind, which is how goals like "use at most two
+    /// resistors" are checked. A circuit with one battery and one switch has
+    /// one battery and zero bulbs.
     #[test]
     fn test_count_parts_by_kind() {
         let mut c = Circuit::new();
@@ -829,8 +839,10 @@ mod tests {
         assert_eq!(count_parts_by_kind(&c, PartKind::Bulb), 0);
     }
 
-    /// Verifies tolerance checking for currents
-    /// Verified test behavior
+    /// A current goal passes within a tolerance, ignoring direction. Aiming
+    /// for 1 A with +/-0.1 A: 1.0 A and -1.0 A pass, 1.05 A passes, and 1.2 A
+    /// (0.2 A off) fails. Real meters and solvers are never exact, so goals
+    /// compare with a margin instead of `==`.
     #[test]
     fn test_check_current_tolerance() {
         assert!(check_current_tolerance(1.0, 1.0, 0.1));
@@ -839,8 +851,10 @@ mod tests {
         assert!(!check_current_tolerance(1.2, 1.0, 0.1));
     }
 
-    /// Verifies undo/redo over board edits
-    /// Verified test behavior
+    /// Undo and redo walk back and forth through the player's edits. Place
+    /// three wires, undo twice (one left), redo once (two). A new edit after
+    /// an undo throws away the redo history, so a later redo does nothing.
+    /// Reset clears the board.
     #[test]
     fn test_puzzle_session_undo_redo() {
         use crate::level_format::Level;
@@ -885,8 +899,9 @@ mod tests {
         assert_eq!(session.edits.wires.len(), 0);
     }
 
-    // Verifies that a basic battery and bulb circuit produces the correct current reading in the sandbox.
-    /// Verified test behavior
+    /// Ohm's law for a bulb: a 6 V / 3 W bulb has R = 6^2 / 3 = 12 ohms, so on
+    /// a 1.5 V battery it draws I = 1.5 / 12 = 0.125 A. A bulb run below its
+    /// rated voltage draws proportionally less current.
     #[test]
     fn bare_circuit_1_5v_battery_and_6v_bulb_reads_0_125_amp() {
         let mut c = Circuit::new();
@@ -937,7 +952,9 @@ mod tests {
         assert!(check_current_tolerance(sol.current(bulb), 0.33333, 1e-5));
     }
 
-    /// Verified test behavior
+    /// Rebuilding the simulation of an empty sandbox is safe and changes
+    /// nothing: no wires appear out of thin air, and there is no crash on a
+    /// board with no parts.
     #[test]
     fn test_update_sim_is_called() {
         let mut session = SandboxSession::new();

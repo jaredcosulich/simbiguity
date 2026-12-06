@@ -5,7 +5,10 @@
 
 use alloc::vec::Vec;
 
-use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform, MAGIC, VERSION};
+use crate::commands::{
+    Blend, Command, CommandBuffer, Program, Uniform, LIGHT_STRIDE, MAGIC, VERSION,
+};
+use crate::scene::MAX_LIGHTS;
 
 /// Why a buffer could not be decoded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,6 +37,15 @@ pub enum DecodeError {
     Truncated,
     /// An enum value (program, uniform, blend) out of range, at word `at`.
     BadValue {
+        /// Word index of the command header.
+        at: usize,
+    },
+    /// A `SetLights` with more than [`MAX_LIGHTS`] lights, at word `at`.
+    /// The shader's light array has a fixed size; a ninth light would be
+    /// silently dropped on the GPU, so it is refused here instead.
+    TooManyLights {
+        /// How many lights the command carried.
+        count: usize,
         /// Word index of the command header.
         at: usize,
     },
@@ -154,6 +166,26 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             need(0)?;
             Command::Bloom
         }
+        13 => {
+            if p.len() % LIGHT_STRIDE != 0 {
+                return Err(DecodeError::BadLength { op, at });
+            }
+            let count = p.len() / LIGHT_STRIDE;
+            if count > MAX_LIGHTS {
+                return Err(DecodeError::TooManyLights { count, at });
+            }
+            let lights = p
+                .chunks(LIGHT_STRIDE)
+                .map(|c| {
+                    let mut l = [0.0f32; LIGHT_STRIDE];
+                    for (o, w) in l.iter_mut().zip(c) {
+                        *o = f32::from_bits(*w);
+                    }
+                    l
+                })
+                .collect();
+            Command::SetLights(lights)
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -164,6 +196,7 @@ fn program(v: u32) -> Option<Program> {
         1 => Program::Lit,
         2 => Program::Glow,
         3 => Program::Instanced,
+        4 => Program::Pbr,
         _ => return None,
     })
 }
@@ -171,7 +204,8 @@ fn program(v: u32) -> Option<Program> {
 fn uniform(v: u32) -> Option<Uniform> {
     use Uniform::*;
     [
-        ViewProj, Model, Color, LightDir, LightColor, Eye, Emissive, Scale,
+        ViewProj, Model, Color, LightDir, LightColor, Eye, Emissive, Scale, Surface, Exposure,
+        Ambient,
     ]
     .get(v as usize)
     .copied()
@@ -217,7 +251,46 @@ mod tests {
                 test: true,
                 write: false,
             },
+            Command::SetProgram(Program::Pbr),
+            Command::SetUniformVec4(Uniform::Surface, [0.75, 0.0, 0.0, 0.0]),
+            Command::SetUniformF32(Uniform::Exposure, 0.052),
+            Command::SetUniformF32(Uniform::Ambient, 3.0),
+            Command::SetLights(vec![]),
+            Command::SetLights(vec![[1.5; LIGHT_STRIDE], [-2.0; LIGHT_STRIDE]]),
         ]
+    }
+
+    fn lights(n: usize) -> Vec<u32> {
+        let mut b = CommandBuffer::new();
+        b.push(&Command::SetLights(vec![[0.5; LIGHT_STRIDE]; n]));
+        b.words().to_vec()
+    }
+
+    /// The PBR shader has room for exactly eight lights. Eight decode
+    /// fine; a ninth is refused with an error that says how many there
+    /// were, instead of the GPU silently dropping one and the room going
+    /// mysteriously darker.
+    #[test]
+    fn eight_lights_decode_and_a_ninth_is_rejected() {
+        let eight = CommandBuffer::decode(&lights(MAX_LIGHTS)).unwrap();
+        assert!(matches!(&eight[0], Command::SetLights(l) if l.len() == 8));
+        assert_eq!(
+            CommandBuffer::decode(&lights(MAX_LIGHTS + 1)),
+            Err(DecodeError::TooManyLights { count: 9, at: 2 })
+        );
+    }
+
+    /// A light is always 16 floats; a payload that is not a whole number
+    /// of lights is a length error.
+    #[test]
+    fn partial_light_is_a_length_error() {
+        let mut w = lights(1);
+        w.pop();
+        w[2] = 13 | (15 << 8);
+        assert_eq!(
+            CommandBuffer::decode(&w),
+            Err(DecodeError::BadLength { op: 13, at: 2 })
+        );
     }
 
     fn encode(cs: &[Command]) -> CommandBuffer {
@@ -303,11 +376,11 @@ mod tests {
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 4]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 5]),
             bad
         );
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 6 | (2 << 8), 8, 0]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 6 | (2 << 8), 11, 0]),
             bad
         );
         assert_eq!(

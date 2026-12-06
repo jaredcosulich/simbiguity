@@ -25,12 +25,18 @@ pub enum Shading {
     /// An additive halo, brightest where the surface faces the camera:
     /// light bleeding out of a glowing object.
     Glow,
+    /// Physically based: Cook-Torrance GGX specular plus Lambert diffuse,
+    /// lit by the scene's [`LightSource`]s in real units (lux, lumens,
+    /// candela). The formulas live in [`crate::brdf`]; the shader
+    /// `site/js/shaders/pbr.frag` is a line-for-line port.
+    Pbr,
 }
 
 /// Surface appearance.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Material {
-    /// Linear RGB base colour, `0..=1`.
+    /// Linear RGB base colour, `0..=1`. For [`Shading::Pbr`] this is the
+    /// albedo of a non-metal, or the reflectance at normal incidence of a metal.
     pub color: [f32; 3],
     /// Opacity. Below 1 the node is drawn after opaque ones, back to front.
     pub alpha: f32,
@@ -38,6 +44,13 @@ pub struct Material {
     pub emissive: f32,
     /// Which shader.
     pub shading: Shading,
+    /// Microsurface roughness for [`Shading::Pbr`], `0..=1`: `0` is a
+    /// mirror, `1` is chalk. It is *perceptual*: the GGX width is
+    /// `α = roughness²`, which makes the slider feel even.
+    pub roughness: f32,
+    /// How metallic the surface is for [`Shading::Pbr`], `0..=1`. A metal
+    /// has no diffuse colour at all; its `color` tints its reflection.
+    pub metallic: f32,
 }
 
 impl Material {
@@ -48,6 +61,8 @@ impl Material {
             alpha: 1.0,
             emissive: 0.0,
             shading: Shading::Lit,
+            roughness: 0.5,
+            metallic: 0.0,
         }
     }
 
@@ -58,6 +73,8 @@ impl Material {
             alpha: 1.0,
             emissive: 0.0,
             shading: Shading::Unlit,
+            roughness: 0.5,
+            metallic: 0.0,
         }
     }
 
@@ -68,6 +85,24 @@ impl Material {
             alpha: 1.0,
             emissive: strength,
             shading: Shading::Glow,
+            roughness: 0.5,
+            metallic: 0.0,
+        }
+    }
+
+    /// An opaque physically based material. `color` is the albedo of a
+    /// non-metal or the reflectance of a metal; `roughness` and `metallic`
+    /// are clamped to `0..=1`. Rough wood is about
+    /// `pbr([0.45, 0.3, 0.18], 0.75, 0.0)`, polished brass about
+    /// `pbr([0.91, 0.78, 0.42], 0.2, 1.0)`.
+    pub fn pbr(color: [f32; 3], roughness: f32, metallic: f32) -> Material {
+        Material {
+            color,
+            alpha: 1.0,
+            emissive: 0.0,
+            shading: Shading::Pbr,
+            roughness: roughness.clamp(0.0, 1.0),
+            metallic: metallic.clamp(0.0, 1.0),
         }
     }
 
@@ -139,6 +174,136 @@ impl Default for Light {
     }
 }
 
+/// The most lights one [`Shading::Pbr`] draw takes. The shader loops over a
+/// fixed-size uniform array, and the command decoder rejects a ninth.
+pub const MAX_LIGHTS: usize = 8;
+
+/// A light measured in real photometric units.
+///
+/// - **Lux** (lx) is *illuminance*: light arriving on each square metre of
+///   a surface. Direct summer sun gives about 100 000 lx, an office ~500 lx.
+/// - **Lumens** (lm) is *luminous flux*: all the light a lamp gives off.
+///   A 60 W tungsten bulb makes about 800 lm.
+/// - **Candela** (cd) is *luminous intensity*: lumens per steradian in one
+///   direction. A bulb shining evenly in every direction (4π steradians)
+///   has `I = Φ / 4π` candela.
+///
+/// A small source falls off with the inverse square of distance,
+/// `E = I · cos θ / d²` lux, where `θ` is the angle between the light and
+/// the surface normal. Scene distances are metres. [`crate::brdf::illuminance`]
+/// computes it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LightSource {
+    /// A light so far away its rays are parallel: the sun, or a bright window.
+    Sun {
+        /// Direction *toward* the light, unit length.
+        direction: Vec3,
+        /// Illuminance on a surface facing it, lux.
+        lux: f64,
+        /// Linear RGB tint; brightness comes from `lux`.
+        color: [f32; 3],
+    },
+    /// A bare bulb shining equally in every direction.
+    Point {
+        /// Where the light is, metres.
+        position: Vec3,
+        /// Total luminous flux, lumens.
+        lumens: f64,
+        /// Beyond this distance the light is smoothly cut to zero so far-off
+        /// surfaces cost nothing; `f64::INFINITY` (or `0`) means never.
+        range: f64,
+        /// Linear RGB tint; brightness comes from `lumens`.
+        color: [f32; 3],
+    },
+    /// A lamp that shines into a cone: a desk lamp, a torch.
+    Spot {
+        /// Where the light is, metres.
+        position: Vec3,
+        /// The cone's axis, pointing *away from* the lamp, unit length.
+        direction: Vec3,
+        /// Total luminous flux, lumens, all of it inside the cone.
+        lumens: f64,
+        /// Half-angle (radians) inside which the beam is at full strength.
+        inner: f64,
+        /// Half-angle (radians) outside which there is no light at all.
+        outer: f64,
+        /// Smooth cut-off distance; `f64::INFINITY` (or `0`) means never.
+        range: f64,
+        /// Linear RGB tint.
+        color: [f32; 3],
+    },
+}
+
+impl LightSource {
+    /// The light as the 16 floats the PBR shader reads (layout on
+    /// [`crate::Command::SetLights`]). Lumens become candela here
+    /// ([`crate::brdf::point_candela`], [`crate::brdf::spot_candela`]) so
+    /// the shader only has to apply `E = I · cos θ / d²`.
+    pub fn pack(&self) -> [f32; crate::commands::LIGHT_STRIDE] {
+        use crate::brdf::{point_candela, spot_candela};
+        let range_word = |r: f64| if r.is_finite() && r > 0.0 { r } else { 0.0 };
+        let (pos, kind, color, intensity, axis, range, cones) = match *self {
+            LightSource::Sun {
+                direction,
+                lux,
+                color,
+            } => (direction, 0.0, color, lux, Vec3::ZERO, 0.0, [0.0, 0.0]),
+            LightSource::Point {
+                position,
+                lumens,
+                range,
+                color,
+            } => (
+                position,
+                1.0,
+                color,
+                point_candela(lumens),
+                Vec3::ZERO,
+                range_word(range),
+                [0.0, 0.0],
+            ),
+            LightSource::Spot {
+                position,
+                direction,
+                lumens,
+                inner,
+                outer,
+                range,
+                color,
+            } => (
+                position,
+                2.0,
+                color,
+                spot_candela(lumens, outer),
+                direction,
+                range_word(range),
+                [
+                    simbiguity_math::float::cos(outer),
+                    simbiguity_math::float::cos(inner.min(outer)),
+                ],
+            ),
+        };
+        [
+            pos.x as f32,
+            pos.y as f32,
+            pos.z as f32,
+            kind,
+            color[0],
+            color[1],
+            color[2],
+            intensity as f32,
+            axis.x as f32,
+            axis.y as f32,
+            axis.z as f32,
+            range as f32,
+            cones[0] as f32,
+            cones[1] as f32,
+            0.0,
+            0.0,
+        ]
+    }
+}
+
 /// Everything to draw.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Scene {
@@ -148,8 +313,19 @@ pub struct Scene {
     pub nodes: Vec<Node>,
     /// Instanced particle sets.
     pub instances: Vec<Instances>,
-    /// The light.
+    /// The light [`Shading::Lit`] uses.
     pub light: Light,
+    /// Lights in real units for [`Shading::Pbr`]. Only the first
+    /// [`MAX_LIGHTS`] are drawn.
+    pub lights: Vec<LightSource>,
+    /// Even, all-around light (bounced off walls and sky) reaching every
+    /// [`Shading::Pbr`] surface, lux. Diffuse only.
+    pub ambient_lux: f64,
+    /// Camera exposure as EV₁₀₀, the photographer's exposure value at ISO
+    /// 100. A dim living room is about EV 3–5, an office 7–8, a sunny
+    /// street 15. A pixel's value is `luminance / (1.2 · 2^EV₁₀₀)`; see
+    /// [`crate::brdf::exposure`].
+    pub ev100: f64,
     /// Background colour, RGBA.
     pub clear: [f32; 4],
 }
@@ -161,6 +337,9 @@ impl Default for Scene {
             nodes: Vec::new(),
             instances: Vec::new(),
             light: Light::default(),
+            lights: Vec::new(),
+            ambient_lux: 0.0,
+            ev100: 4.0,
             clear: [0.09, 0.1, 0.12, 1.0],
         }
     }
@@ -312,5 +491,65 @@ mod tests {
         let l = Light::default();
         assert!((l.direction.length() - 1.0).abs() < 1e-12);
         assert!(l.direction.y > 0.0);
+    }
+
+    /// A sun packs as kind 0 with its direction in the position slots and
+    /// its illuminance (lux) as the intensity: sunlight is the same
+    /// everywhere, so it needs no position and no candela conversion.
+    #[test]
+    fn sun_packs_direction_and_lux() {
+        let p = LightSource::Sun {
+            direction: Vec3::new(0.0, 1.0, 0.0),
+            lux: 1000.0,
+            color: [1.0, 0.9, 0.8],
+        }
+        .pack();
+        assert_eq!(&p[0..4], &[0.0, 1.0, 0.0, 0.0]);
+        assert_eq!(&p[4..8], &[1.0, 0.9, 0.8, 1000.0]);
+        assert_eq!(&p[8..16], &[0.0; 8]);
+    }
+
+    /// A 1000 lm point bulb packs as kind 1 with intensity 1000 / 4π ≈
+    /// 79.577 cd, so the shader only has to divide by d². An infinite
+    /// range packs as 0, meaning "never cut off".
+    #[test]
+    fn point_packs_candela_and_range() {
+        let pack = |range| {
+            LightSource::Point {
+                position: Vec3::new(1.0, 2.0, 3.0),
+                lumens: 1000.0,
+                range,
+                color: [1.0; 3],
+            }
+            .pack()
+        };
+        let p = pack(5.0);
+        assert_eq!(&p[0..4], &[1.0, 2.0, 3.0, 1.0]);
+        assert!((p[7] - 79.577_47).abs() < 1e-3, "{} cd", p[7]);
+        assert_eq!(p[11], 5.0);
+        assert_eq!(pack(f64::INFINITY)[11], 0.0);
+    }
+
+    /// A spot packs as kind 2 with its axis and the cosines of its outer
+    /// and inner half-angles (60° → 0.5, 0° → 1), which is what the shader
+    /// compares against to fade the edge of the beam.
+    #[test]
+    fn spot_packs_axis_and_cone_cosines() {
+        let p = LightSource::Spot {
+            position: Vec3::ZERO,
+            direction: Vec3::new(0.0, -1.0, 0.0),
+            lumens: 500.0,
+            inner: 0.0,
+            outer: core::f64::consts::FRAC_PI_3,
+            range: 0.0,
+            color: [1.0; 3],
+        }
+        .pack();
+        assert_eq!(p[3], 2.0);
+        assert_eq!(&p[8..11], &[0.0, -1.0, 0.0]);
+        assert_eq!(p[11], 0.0);
+        assert!((p[12] - 0.5).abs() < 1e-6, "cos outer {}", p[12]);
+        assert!((p[13] - 1.0).abs() < 1e-6, "cos inner {}", p[13]);
+        assert!(p[7] > 0.0);
     }
 }

@@ -10,9 +10,10 @@ use alloc::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 
+use crate::brdf::exposure;
 use crate::camera::OrbitCamera;
 use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform};
-use crate::scene::{Node, Scene, Shading};
+use crate::scene::{LightSource, Node, Scene, Shading, MAX_LIGHTS};
 
 /// Writes one frame of `scene` seen through `camera` at `width × height`
 /// pixels into `out` (which is cleared first).
@@ -194,6 +195,20 @@ impl Encoder<'_> {
             Uniform::Eye,
             [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
         ));
+        if p == Program::Pbr {
+            let s = self.scene;
+            o.push(&Command::SetUniformF32(
+                Uniform::Exposure,
+                exposure(s.ev100) as f32,
+            ));
+            o.push(&Command::SetUniformF32(
+                Uniform::Ambient,
+                s.ambient_lux as f32,
+            ));
+            // The shader has room for MAX_LIGHTS; any more are left out
+            // here so the frame stays valid.
+            o.push_lights(s.lights.iter().take(MAX_LIGHTS).map(LightSource::pack));
+        }
     }
 
     fn draw(&mut self, n: &Node) {
@@ -207,6 +222,12 @@ impl Encoder<'_> {
             [m.color[0], m.color[1], m.color[2], m.alpha],
         ));
         o.push(&Command::SetUniformF32(Uniform::Emissive, m.emissive));
+        if m.shading == Shading::Pbr {
+            o.push(&Command::SetUniformVec4(
+                Uniform::Surface,
+                [m.roughness, m.metallic, 0.0, 0.0],
+            ));
+        }
         o.push(&Command::BindMesh(n.mesh.0));
         o.push(&Command::DrawIndexed { count, first: 0 });
     }
@@ -217,6 +238,7 @@ fn program_of(s: Shading) -> Program {
         Shading::Unlit => Program::Unlit,
         Shading::Lit => Program::Lit,
         Shading::Glow => Program::Glow,
+        Shading::Pbr => Program::Pbr,
     }
 }
 
@@ -439,5 +461,101 @@ mod tests {
             assert_eq!(buf.capacity(), buf_cap);
             assert_eq!(out.capacity(), out_cap);
         }
+    }
+
+    /// A PBR scene with `lights` point bulbs and two PBR boxes of
+    /// different roughness.
+    fn pbr_scene(lights: usize) -> Scene {
+        let mut s = Scene::new();
+        s.ev100 = 4.0;
+        s.ambient_lux = 18.0;
+        let m = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.add_node(m, Mat4::IDENTITY, Material::pbr([0.5; 3], 0.8, 0.0));
+        s.add_node(m, Mat4::IDENTITY, Material::pbr([0.9; 3], 0.2, 1.0));
+        for i in 0..lights {
+            s.lights.push(LightSource::Point {
+                position: Vec3::new(i as f64, 2.0, 0.0),
+                lumens: 800.0,
+                range: f64::INFINITY,
+                color: [1.0; 3],
+            });
+        }
+        s
+    }
+
+    fn light_counts(cs: &[Command]) -> Vec<usize> {
+        cs.iter()
+            .filter_map(|c| match c {
+                Command::SetLights(ls) => Some(ls.len()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Binding the PBR program also sends the camera exposure (EV₁₀₀ 4 →
+    /// 1 / (1.2 × 2⁴) = 1/19.2), the ambient lux and the light array, once
+    /// per bind rather than once per object, since they are the same for
+    /// every surface in the frame.
+    #[test]
+    fn pbr_bind_sends_exposure_ambient_and_lights_once() {
+        let cs = encode(&pbr_scene(1));
+        assert!(cs.contains(&Command::SetProgram(Program::Pbr)));
+        let exposures: Vec<&Command> = cs
+            .iter()
+            .filter(|c| matches!(c, Command::SetUniformF32(Uniform::Exposure, _)))
+            .collect();
+        assert_eq!(
+            exposures,
+            [&Command::SetUniformF32(
+                Uniform::Exposure,
+                (1.0 / 19.2_f64) as f32
+            )]
+        );
+        assert!(cs.contains(&Command::SetUniformF32(Uniform::Ambient, 18.0)));
+        assert_eq!(light_counts(&cs), [1]);
+    }
+
+    /// Every PBR object carries its own roughness and metalness in the
+    /// `Surface` uniform, so a rough wooden box and a polished metal box
+    /// can share one program.
+    #[test]
+    fn each_pbr_node_sends_its_surface() {
+        let cs = encode(&pbr_scene(1));
+        let surfaces: Vec<&Command> = cs
+            .iter()
+            .filter(|c| matches!(c, Command::SetUniformVec4(Uniform::Surface, _)))
+            .collect();
+        assert_eq!(surfaces.len(), 2);
+        assert!(cs.contains(&Command::SetUniformVec4(
+            Uniform::Surface,
+            [0.8, 0.0, 0.0, 0.0]
+        )));
+        assert!(cs.contains(&Command::SetUniformVec4(
+            Uniform::Surface,
+            [0.2, 1.0, 0.0, 0.0]
+        )));
+    }
+
+    /// The shader has room for eight lights. A scene with ten still makes a
+    /// valid frame: the first eight are sent and the rest left out, rather
+    /// than producing a frame the decoder would refuse.
+    #[test]
+    fn more_than_eight_lights_are_truncated_to_eight() {
+        assert_eq!(light_counts(&encode(&pbr_scene(8))), [MAX_LIGHTS]);
+        assert_eq!(light_counts(&encode(&pbr_scene(10))), [MAX_LIGHTS]);
+    }
+
+    /// Scenes without PBR objects send no exposure, surface or lights, so
+    /// the older Lit demos produce exactly the frames they always did.
+    #[test]
+    fn lit_scenes_send_no_pbr_uniforms() {
+        let cs = encode(&scene());
+        assert!(light_counts(&cs).is_empty());
+        assert!(!cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformF32(Uniform::Exposure, _))));
+        assert!(!cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::Surface, _))));
     }
 }

@@ -1,0 +1,50 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, VERSION, decodeCommands } from "./command-decode.js";
+
+const head = (op, len) => op | (len << 8);
+const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
+const words = (...cmds) => Uint32Array.from([MAGIC, VERSION, ...cmds.flat()]);
+
+/** A SetLights command (opcode 13) carrying `n` lights whose first float is its index. */
+const lights = (n) => {
+  const payload = [];
+  for (let i = 0; i < n; i++) payload.push(f(i), ...Array(LIGHT_STRIDE - 1).fill(0));
+  return [head(13, n * LIGHT_STRIDE), ...payload];
+};
+
+describe("decodeCommands lights", () => {
+  // One light decodes to a lights command with count 1 and its sixteen floats, as Rust packed them.
+  it("decodes one light", () => {
+    const [c] = decodeCommands(words(lights(1)));
+    assert.equal(c.op, "lights");
+    assert.equal(c.count, 1);
+    assert.equal(c.value.length, LIGHT_STRIDE);
+  });
+
+  // Eight lights, the most the PBR shader holds, decode in order.
+  it("decodes eight lights", () => {
+    const [c] = decodeCommands(words(lights(MAX_LIGHTS)));
+    assert.equal(c.count, 8);
+    assert.equal(c.value[7 * LIGHT_STRIDE], 7);
+  });
+
+  // An empty light array is valid: a PBR frame lit only by ambient light.
+  it("decodes zero lights", () => {
+    assert.deepEqual(decodeCommands(words(lights(0))).map((c) => c.count), [0]);
+  });
+
+  // A ninth light is refused rather than silently dropped on the GPU, matching the Rust decoder.
+  it("rejects a ninth light", () => {
+    assert.throws(
+      () => decodeCommands(words(lights(9))),
+      (e) => e instanceof CommandBufferError && /9 lights at word 2; at most 8/.test(e.message),
+    );
+  });
+
+  // A payload that is not a whole number of lights is refused as a bad length.
+  it("rejects a partial light", () => {
+    assert.throws(() => decodeCommands(words([head(13, 5), 0, 0, 0, 0, 0])), /bad length 5 for opcode 13/);
+  });
+});

@@ -48,6 +48,12 @@ double as the reference for how your own project can embed the engines.
   `simbiguity-anim`, `simbiguity-render` and `simbiguity-circuits-view` build every frame
   as draw commands in Rust (bridge: [`crates/simbiguity-render-wasm`](crates/simbiguity-render-wasm));
   [`site/js/webgl2-executor.js`](site/js/webgl2-executor.js) only replays them with WebGL2.
+  Each lit bulb is also a real light (watts × 15 lm/W) that brightens the wooden board.
+- [Materials and light in real units](site/demos/materials/) — rough wood, polished brass
+  and plaster under an 800 lm bulb, shaded with a physically based BRDF
+  ([`crates/simbiguity-render/src/brdf.rs`](crates/simbiguity-render/src/brdf.rs)) and lit in
+  lumens, candela and lux. Move the bulb twice as far and the readouts show a quarter of
+  the light; ring the spheres with eight coloured bulbs, and watch a ninth get refused.
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

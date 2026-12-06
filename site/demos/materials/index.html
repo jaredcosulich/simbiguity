@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Materials and light in real units — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+      --warn: #d9480f;
+      --glow: #ffd43b;
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #050506; cursor: grab; touch-action: none; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 1rem; margin: 0; font-variant-numeric: tabular-nums; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .row { display: flex; gap: 0.5rem; }
+    .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    #ninth { width: 100%; margin-top: 0.5rem; }
+    .verdict { margin: 0.5rem 0 0; font-size: 0.9rem; }
+    .error { color: var(--warn); }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Materials and light in real units</h1>
+  <p class="lede">
+    A rough wooden ball, a polished brass ball and a plaster room under one 800&nbsp;lumen bulb, about a
+    60&nbsp;W household lamp. The light is measured the way a lighting engineer measures it, and the
+    picture is exposed the way a camera would expose it. Move the bulb twice as far away and the balls get
+    a quarter of the light.
+  </p>
+
+  <div class="stage">
+    <div>
+      <canvas id="view" aria-label="A wooden ball and a brass ball on a plaster floor, lit by a bulb above them."></canvas>
+      <p class="hint">Drag to orbit, scroll to zoom.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Lights</dt><dd id="r-lights">–</dd>
+        <dt>Flux</dt><dd id="r-lumens">–</dd>
+        <dt>Intensity</dt><dd id="r-candela">–</dd>
+        <dt>Distance</dt><dd id="r-distance">–</dd>
+        <dt>Illuminance</dt><dd id="r-lux">–</dd>
+        <dt>Exposure</dt><dd id="r-ev">–</dd>
+      </dl>
+      <div class="controls">
+        <h2>Bulb height above the balls</h2>
+        <div class="row">
+          <button type="button" data-distance="1" aria-pressed="false">1 m</button>
+          <button type="button" data-distance="2" aria-pressed="false">2 m</button>
+        </div>
+        <h2>Lights</h2>
+        <div class="row">
+          <button type="button" data-lights="1" aria-pressed="false">One bulb</button>
+          <button type="button" data-lights="8" aria-pressed="false">Eight</button>
+        </div>
+        <button type="button" id="ninth">Try a ninth light</button>
+        <p class="verdict" id="ninth-verdict" hidden></p>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Lumens, candela, lux</h2>
+    <p>
+      A bulb's <strong>flux</strong> Φ is all the light it gives off, in lumens. Spread evenly over a sphere
+      (4π steradians), that is an <strong>intensity</strong> of I&nbsp;=&nbsp;Φ&nbsp;/&nbsp;4π candela in every
+      direction. A surface <em>d</em> metres away, facing the bulb, receives an <strong>illuminance</strong>
+      of E&nbsp;=&nbsp;I&nbsp;/&nbsp;d² lux. That is the inverse-square law: twice the distance, a quarter of the light.
+    </p>
+    <h2>Rough, smooth, metal</h2>
+    <p>
+      Each surface has a <strong>roughness</strong> and a <strong>metalness</strong>. The wood scatters light
+      in every direction, so it looks much the same from anywhere. The brass is a metal: it has no diffuse
+      colour, and it reflects the bulb as a tight, yellow highlight. The shading model (GGX microfacets, Smith
+      masking, Schlick Fresnel) is written in Rust and tested there. In the tests, a white surface never reflects
+      more light than it receives, and swapping the light and the eye gives the same answer. The GPU shader is a
+      line-for-line port of that code.
+    </p>
+    <h2>Why only eight?</h2>
+    <p>
+      The shader has room for eight lights per draw. A ninth is not silently dropped. The command decoder
+      refuses the frame and says why.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-render/src/brdf.rs</code>,
+    <code>crates/simbiguity-render-wasm/src/materials.rs</code>, <code>site/js/shaders/pbr.frag</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

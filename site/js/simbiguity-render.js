@@ -135,5 +135,62 @@ export async function loadCircuit3D(url) {
     free() { check(w.c3d_free(this.handle)); }
   }
 
-  return { Circuit3D, exports: w };
+  /**
+   * The materials demo scene (crates/simbiguity-render-wasm/src/materials.rs):
+   * wood, brass and plaster under real bulbs.
+   */
+  class Materials {
+    /** `distance`: metres from the bulb to the spheres; `lights`: 1 bulb, or 2..8 in a ring. */
+    constructor({ distance = 1, lights = 1 } = {}) {
+      this.handle = w.mat_new(distance, lights);
+    }
+
+    meshes() {
+      const h = this.handle;
+      const out = [];
+      const count = check(w.mat_mesh_count(h));
+      for (let i = 0; i < count; i++) {
+        const vlen = check(w.mat_mesh_vertices_len(h, i));
+        const ilen = check(w.mat_mesh_indices_len(h, i));
+        out.push({
+          id: i,
+          vertices: new Float32Array(w.memory.buffer, w.mat_mesh_vertices_ptr(h, i), vlen).slice(),
+          indices: new Uint32Array(w.memory.buffer, w.mat_mesh_indices_ptr(h, i), ilen).slice(),
+        });
+      }
+      return out;
+    }
+
+    orbit(dYawDeg, dPitchDeg) { check(w.mat_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.mat_zoom(this.handle, factor)); }
+
+    frame(width, height) {
+      const len = check(w.mat_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.mat_commands_ptr(this.handle), len).slice();
+    }
+
+    /** `{ lights, lumens, candela, lux, ev100 }` for the first light. */
+    readouts() {
+      const len = check(w.mat_readouts(this.handle));
+      const r = new Float64Array(w.memory.buffer, w.mat_readouts_ptr(this.handle), len);
+      return { lights: r[0], lumens: r[1], candela: r[2], lux: r[3], ev100: r[4] };
+    }
+
+    free() { check(w.mat_free(this.handle)); }
+
+    /**
+     * Asks the Rust decoder whether a frame may carry `n` lights. Returns
+     * `null` when it may, otherwise the decoder's reason.
+     */
+    static checkLights(n) {
+      try {
+        check(w.mat_check_lights(n));
+        return null;
+      } catch (e) {
+        return e.message;
+      }
+    }
+  }
+
+  return { Circuit3D, Materials, exports: w };
 }

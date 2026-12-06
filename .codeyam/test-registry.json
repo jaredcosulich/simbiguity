@@ -192,7 +192,7 @@
       "file": "crates/simbiguity-circuits-view/src/board.rs",
       "format": "cargo",
       "key": "board::tests::append_rebases_indices",
-      "line": 453,
+      "line": 477,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -201,7 +201,7 @@
       "file": "crates/simbiguity-circuits-view/src/board.rs",
       "format": "cargo",
       "key": "board::tests::charges_start_empty",
-      "line": 422,
+      "line": 446,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -210,7 +210,7 @@
       "file": "crates/simbiguity-circuits-view/src/board.rs",
       "format": "cargo",
       "key": "board::tests::every_component_is_pickable",
-      "line": 367,
+      "line": 391,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -219,7 +219,7 @@
       "file": "crates/simbiguity-circuits-view/src/board.rs",
       "format": "cargo",
       "key": "board::tests::filament_paths_share_their_feet",
-      "line": 444,
+      "line": 468,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -228,7 +228,7 @@
       "file": "crates/simbiguity-circuits-view/src/board.rs",
       "format": "cargo",
       "key": "board::tests::parts_point_at_the_animated_nodes",
-      "line": 389,
+      "line": 413,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -237,7 +237,7 @@
       "file": "crates/simbiguity-circuits-view/src/board.rs",
       "format": "cargo",
       "key": "board::tests_board_view::test_filament_paths",
-      "line": 469,
+      "line": 493,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -278,12 +278,188 @@
       "runner": "cargo"
     },
     {
+      "description": "Inside an even glow of 100 lux the surroundings have a luminance of 100 / π ≈ 31.8 nits. A perfect white mirror (F₀ = 1) returns all of it; polished brass looked at head-on returns its reflectance (0.91 red); and a white non-metal returns all of it too, split between diffuse and its 4 % sheen, so no energy is made or lost.",
+      "format": "cargo",
+      "key": "brdf::tests::ambient_room_light_is_reflected_not_created",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Helmholtz reciprocity: light bouncing from l to v follows the same path backwards from v to l, so a physical BRDF must give f(l, v) = f(v, l). Checked for rough and smooth, metal and non-metal, at many pairs of directions.",
+      "format": "cargo",
+      "key": "brdf::tests::brdf_is_reciprocal",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Exposure value works in powers of two: each +1 EV halves the pixel value, and at EV 0 a 1.2 nit surface is exactly pixel 1.",
+      "format": "cargo",
+      "key": "brdf::tests::exposure_halves_per_stop",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "GGX is a proper distribution: its microfacets, projected onto the surface, cover exactly one unit of area (∫ D(h) cos θh dω = 1) for every roughness. Checked by summing D · cos θ · sin θ over a fine grid of polar angles (the azimuth contributes 2π), and at the peak, where D(n) = 1 / (π α²).",
+      "format": "cargo",
+      "key": "brdf::tests::ggx_microfacets_cover_the_surface_once",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "White furnace test for specular: a white mirror-like metal (F₀ = 1) can never reflect more light than falls on it. For every roughness from 0.05 to 1 and several viewing angles, the directional albedo ∫ f · cos θl dωl is estimated by sampling light directions where GGX puts its microfacets, on a fixed (deterministic) grid, and must stay at or below 1. Single-scatter models lose a little energy at high roughness; they must never gain it.",
+      "format": "cargo",
+      "key": "brdf::tests::ggx_white_furnace_never_gains_energy",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "White furnace test for diffuse: a perfectly white Lambert surface under uniform light reflects exactly what it receives. Summing f · cos θ over the whole hemisphere of directions (∫ (1/π) cos θ dω = 1) must give an albedo of 1, which is why the Lambert BRDF divides by π.",
+      "format": "cargo",
+      "key": "brdf::tests::lambert_white_furnace",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A metal has no diffuse colour: lit from one side and viewed from far away from the mirror direction, a rough brass ball is much darker than rough wood, while near the mirror direction brass is brighter.",
+      "format": "cargo",
+      "key": "brdf::tests::metals_reflect_instead_of_scattering",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The inverse-square law: move a bulb twice as far from the floor and the floor gets a quarter of the light, because the same light is spread over a sphere with four times the area (4π·(2d)² = 4·4πd²).",
+      "format": "cargo",
+      "key": "brdf::tests::point_light_inverse_square",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 1000 lumen bulb shines 1000 / 4π ≈ 79.577 candela in every direction, so a surface 1 m away, facing it squarely, receives E = 79.577 / 1² = 79.577 lux: about the light of a dim living room.",
+      "format": "cargo",
+      "key": "brdf::tests::point_light_lux_at_one_metre",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A light's range only trims the far tail: it is exactly 1 at the light, (1 − 0.2⁴)² = 0.99680 at a fifth of the range (within a third of a percent of the pure inverse-square law), and exactly 0 at and beyond it.",
+      "format": "cargo",
+      "key": "brdf::tests::range_window_cuts_off_smoothly",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Fresnel: a non-metal reflects 4 % looking straight on, and everything at a grazing angle. That is why a lake mirrors the far shore but lets you see the bottom at your feet.",
+      "format": "cargo",
+      "key": "brdf::tests::schlick_fresnel_from_four_percent_to_mirror",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Tilt the surface and it catches less light: a bulb 1 m away at 60° off the normal gives cos 60° = half the head-on illuminance (Lambert's cosine law).",
+      "format": "cargo",
+      "key": "brdf::tests::slanted_surface_catches_cosine_of_the_light",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Head-on light and eye see every microfacet (G = 1). With both at 60° and α = 1, G = 1 / (1 + 0.5 + 0.5) = 0.5: half the facets are hidden from the eye or the light.",
+      "file": "crates/simbiguity-render/src/brdf.rs",
+      "format": "cargo",
+      "key": "brdf::tests::smith_g_hand_values",
+      "line": 617,
+      "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Looking straight down (n·x = 1) no bump hides another, so Λ = 0. At 60° (n·x = 0.5, tan²θ = 3) with α = 1, Λ = (−1 + √4) / 2 = 0.5 worked by hand; rougher surfaces hide more at the same angle.",
+      "file": "crates/simbiguity-render/src/brdf.rs",
+      "format": "cargo",
+      "key": "brdf::tests::smith_lambda_hand_values",
+      "line": 607,
+      "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A spot with a 90° half-angle lights a whole hemisphere (2π sr), so 1000 lm gives 1000 / 2π ≈ 159.15 cd, twice a bare bulb's 79.58 cd. A 60° cone covers π sr, doubling it again; a zero cone gives nothing rather than infinity.",
+      "file": "crates/simbiguity-render/src/brdf.rs",
+      "format": "cargo",
+      "key": "brdf::tests::spot_candela_concentrates_flux",
+      "line": 638,
+      "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Inside its inner cone a spot is a point light that squeezed all its flux into the cone: I = Φ / (2π (1 − cos outer)). 500 lm in a 30° cone is 500 / (2π · 0.134) ≈ 594 cd, so 2 m straight below it gets 594 / 4 ≈ 148.5 lux, far more than the same bulb bare (500/4π/4 ≈ 9.9 lux).",
+      "format": "cargo",
+      "key": "brdf::tests::spot_concentrates_its_flux_in_the_cone",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A spot lamp throws no light at all outside its outer cone: a point 60° off the axis of a 30° spot is exactly dark.",
+      "format": "cargo",
+      "key": "brdf::tests::spot_outside_cone_is_dark",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The sun is so far away that only its angle matters: 100 000 lx of summer sun at 30° above the horizon puts sin 30° = 50 000 lx on flat ground, wherever the ground is.",
+      "format": "cargo",
+      "key": "brdf::tests::sun_lux_follows_its_elevation",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The visibility term is exactly G divided by 4 (n·v)(n·l), the closed form the shader uses agrees with the textbook one.",
+      "file": "crates/simbiguity-render/src/brdf.rs",
+      "format": "cargo",
+      "key": "brdf::tests::visibility_matches_smith_g_over_four_cosines",
+      "line": 626,
+      "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A bulb at its rated voltage glows at full brightness; at half its rated voltage it draws a quarter of the power, so a quarter of the brightness.",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
       "key": "bulb_brightness_scales_with_power",
       "line": 146,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A blown bulb gives no light even if the solver still reports power for it: the filament is broken.",
+      "format": "cargo",
+      "key": "bulb_light::tests::blown_bulb_gives_no_light",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A lit 6 W bulb becomes a 90 lm warm point light exactly where its glass sits, so the board brightens around it.",
+      "format": "cargo",
+      "key": "bulb_light::tests::lit_bulb_becomes_a_point_light_at_its_glass",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A bulb cannot give light back by absorbing negative power (a solver rounding error), so negative watts mean zero lumens.",
+      "format": "cargo",
+      "key": "bulb_light::tests::negative_power_gives_no_light",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 6 W bulb at 15 lm/W gives 6 × 15 = 90 lumens, about a tenth of a 60 W household lamp.",
+      "format": "cargo",
+      "key": "bulb_light::tests::six_watt_bulb_makes_ninety_lumens",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "With the switch open no current flows, the bulb absorbs 0 W and adds no light to the scene (rather than a zero-lumen light that would still use one of the eight slots).",
+      "format": "cargo",
+      "key": "bulb_light::tests::unpowered_bulb_adds_no_light",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "cargo"
     },
     {
@@ -374,6 +550,13 @@
       "key": "capabilities::tests::empty_manifest_is_empty",
       "line": 106,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every crate's real `capabilities.toml` must parse. The engine status page is built from these files on deploy, so one malformed manifest takes the whole site down; checking them here makes `cargo test` catch it long before a push to main does.",
+      "format": "cargo",
+      "key": "capabilities::tests::every_crate_manifest_in_the_repo_parses",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "cargo"
     },
     {
@@ -750,7 +933,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::bloom_is_a_payload_free_flag",
-      "line": 273,
+      "line": 317,
       "registeredAt": "2026-12-05T21:12:07.618376+00:00",
       "runner": "cargo"
     },
@@ -759,7 +942,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::clear_keeps_only_the_header",
-      "line": 293,
+      "line": 337,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -768,7 +951,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::floats_are_stored_as_bits",
-      "line": 285,
+      "line": 329,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -777,7 +960,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::headers_pack_opcode_and_length",
-      "line": 260,
+      "line": 304,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -786,8 +969,17 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_draw_instanced_matches_enum",
-      "line": 303,
+      "line": 347,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`push_lights` streams lights straight into the buffer so a frame allocates nothing, but the words it writes must be exactly those of an ordinary `SetLights` command, including for zero lights.",
+      "file": "crates/simbiguity-render/src/commands.rs",
+      "format": "cargo",
+      "key": "commands::tests::push_lights_matches_set_lights",
+      "line": 365,
+      "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
       "runner": "cargo"
     },
     {
@@ -895,7 +1087,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bad_headers_are_rejected",
-      "line": 248,
+      "line": 321,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -904,8 +1096,15 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::depth_flags_treat_nonzero_as_true",
-      "line": 321,
+      "line": 394,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The PBR shader has room for exactly eight lights. Eight decode fine; a ninth is refused with an error that says how many there were, instead of the GPU silently dropping one and the room going mysteriously darker.",
+      "format": "cargo",
+      "key": "decode::tests::eight_lights_decode_and_a_ninth_is_rejected",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "cargo"
     },
     {
@@ -913,7 +1112,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::every_command_round_trips",
-      "line": 233,
+      "line": 306,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -922,7 +1121,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::header_is_magic_then_version",
-      "line": 240,
+      "line": 313,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -931,8 +1130,15 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::out_of_range_enum_values_are_rejected",
-      "line": 303,
+      "line": 376,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A light is always 16 floats; a payload that is not a whole number of lights is a length error.",
+      "format": "cargo",
+      "key": "decode::tests::partial_light_is_a_length_error",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "cargo"
     },
     {
@@ -940,7 +1146,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::truncated_payload_is_rejected",
-      "line": 293,
+      "line": 366,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -949,7 +1155,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::unknown_opcode_is_rejected",
-      "line": 265,
+      "line": 338,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -958,7 +1164,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::wrong_payload_length_is_rejected",
-      "line": 274,
+      "line": 347,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1363,8 +1569,15 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::bloom_is_requested_only_when_something_glows",
-      "line": 383,
+      "line": 405,
       "registeredAt": "2026-12-05T21:12:07.618376+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every PBR object carries its own roughness and metalness in the `Surface` uniform, so a rough wooden box and a polished metal box can share one program.",
+      "format": "cargo",
+      "key": "frame::tests::each_pbr_node_sends_its_surface",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "cargo"
     },
     {
@@ -1372,7 +1585,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_brackets_its_passes",
-      "line": 311,
+      "line": 333,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1381,7 +1594,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_buf_reuses_allocations",
-      "line": 426,
+      "line": 448,
       "registeredAt": "2026-11-26T20:57:55.560044318+00:00",
       "runner": "cargo"
     },
@@ -1390,7 +1603,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::glass_is_sorted_back_to_front",
-      "line": 280,
+      "line": 302,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1399,8 +1612,22 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::instances_draw_in_one_call",
-      "line": 350,
+      "line": 372,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Scenes without PBR objects send no exposure, surface or lights, so the older Lit demos produce exactly the frames they always did.",
+      "format": "cargo",
+      "key": "frame::tests::lit_scenes_send_no_pbr_uniforms",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The shader has room for eight lights. A scene with ten still makes a valid frame: the first eight are sent and the rest left out, rather than producing a frame the decoder would refuse.",
+      "format": "cargo",
+      "key": "frame::tests::more_than_eight_lights_are_truncated_to_eight",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "cargo"
     },
     {
@@ -1408,8 +1635,15 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::opaque_nodes_group_by_program",
-      "line": 266,
+      "line": 288,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Binding the PBR program also sends the camera exposure (EV₁₀₀ 4 → 1 / (1.2 × 2⁴) = 1/19.2), the ambient lux and the light array, once per bind rather than once per object, since they are the same for every surface in the frame.",
+      "format": "cargo",
+      "key": "frame::tests::pbr_bind_sends_exposure_ambient_and_lights_once",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "cargo"
     },
     {
@@ -1417,7 +1651,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::programs_are_bound_only_on_change",
-      "line": 335,
+      "line": 357,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1426,7 +1660,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::unlit_glows_are_skipped",
-      "line": 294,
+      "line": 316,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1435,7 +1669,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::zero_viewport_is_clamped",
-      "line": 407,
+      "line": 429,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2182,7 +2416,7 @@
       "file": "crates/simbiguity-circuits-view/src/look.rs",
       "format": "cargo",
       "key": "look::tests::blown_bulb_is_smoky_and_flashes",
-      "line": 132,
+      "line": 136,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2191,7 +2425,7 @@
       "file": "crates/simbiguity-circuits-view/src/look.rs",
       "format": "cargo",
       "key": "look::tests::charges_warm_with_current",
-      "line": 150,
+      "line": 154,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2200,7 +2434,7 @@
       "file": "crates/simbiguity-circuits-view/src/look.rs",
       "format": "cargo",
       "key": "look::tests::cold_bulb_is_clear_and_dark",
-      "line": 103,
+      "line": 107,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2209,7 +2443,7 @@
       "file": "crates/simbiguity-circuits-view/src/look.rs",
       "format": "cargo",
       "key": "look::tests::glow_brightens_monotonically",
-      "line": 123,
+      "line": 127,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2218,7 +2452,7 @@
       "file": "crates/simbiguity-circuits-view/src/look.rs",
       "format": "cargo",
       "key": "look::tests::inputs_are_clamped",
-      "line": 143,
+      "line": 147,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2227,7 +2461,7 @@
       "file": "crates/simbiguity-circuits-view/src/look.rs",
       "format": "cargo",
       "key": "look::tests::lerp3_blends_channels",
-      "line": 161,
+      "line": 165,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2236,7 +2470,7 @@
       "file": "crates/simbiguity-circuits-view/src/look.rs",
       "format": "cargo",
       "key": "look::tests::lit_bulb_is_warm_and_glowing",
-      "line": 113,
+      "line": 117,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2328,6 +2562,90 @@
       "key": "mat::tests::translation_and_scale_on_points_and_vectors",
       "line": 348,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The bridge round trip: make a view, encode a frame, read its readouts and meshes, then free it. A freed or never-issued handle is refused with `ERR_HANDLE` instead of touching memory.",
+      "format": "cargo",
+      "key": "materials::tests::bridge_round_trip_and_bad_handles",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Eight lights fit in one PBR draw, so the check accepts them.",
+      "format": "cargo",
+      "key": "materials::tests::eight_lights_are_accepted",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ninth light is refused with its own error code and a sentence a learner can read, not the decoder's internal debug text.",
+      "format": "cargo",
+      "key": "materials::tests::ninth_light_is_refused_in_plain_words",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Any other decoder failure still says what went wrong, so a bug in the light encoding is never reported as \"too many lights\".",
+      "format": "cargo",
+      "key": "materials::tests::other_refusals_name_the_decoder_error",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "An 800 lm bulb shines Φ / 4π ≈ 63.66 candela in every direction, and a surface facing it 1 m away receives I / d² ≈ 63.66 lux: the two numbers the page shows under the picture.",
+      "format": "cargo",
+      "key": "materials::tests::readouts_at_one_metre_match_hand_calculation",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Moving the bulb from 1 m to 2 m keeps its candela but quarters the lux (63.66 → 15.92): the inverse-square law, read off the page.",
+      "format": "cargo",
+      "key": "materials::tests::readouts_at_two_metres_are_a_quarter",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The bulb hangs `distance` metres above the sphere centres, so moving it from 1 m to 2 m raises it by exactly one metre.",
+      "format": "cargo",
+      "key": "materials_scene::tests::bulb_hangs_distance_above_the_spheres",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A zero or negative distance would put the bulb inside the spheres (and make the inverse-square law blow up), so it is held at 5 cm.",
+      "format": "cargo",
+      "key": "materials_scene::tests::bulb_never_sits_inside_the_spheres",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The one-bulb scene carries exactly one light: an 800 lm tungsten bulb, about what a 60 W household lamp gives.",
+      "format": "cargo",
+      "key": "materials_scene::tests::one_bulb_scene_has_one_800_lumen_light",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The eight ring colours are all different, so a learner can match each coloured highlight on the brass ball to its bulb; the ninth wraps round to the first.",
+      "format": "cargo",
+      "key": "materials_scene::tests::ring_colours_are_distinct_and_wrap",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Asking for eight lights gives a ring of eight; asking for more is clamped to eight, the most one PBR draw can carry.",
+      "format": "cargo",
+      "key": "materials_scene::tests::ring_holds_eight_lights_and_never_more",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every scene has the same four solid objects (floor, wall, two spheres) plus one visible bulb per light.",
+      "format": "cargo",
+      "key": "materials_scene::tests::scene_has_room_spheres_and_one_bulb_per_light",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "cargo"
     },
     {
@@ -3460,7 +3778,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_miss_is_none",
-      "line": 274,
+      "line": 453,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -3469,7 +3787,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::default_light_is_unit_and_overhead",
-      "line": 311,
+      "line": 490,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -3478,7 +3796,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::hidden_and_untagged_nodes_are_not_picked",
-      "line": 264,
+      "line": 443,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -3487,7 +3805,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::ids_and_world_bounds",
-      "line": 284,
+      "line": 463,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -3496,7 +3814,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::materials_know_when_they_blend",
-      "line": 294,
+      "line": 473,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -3505,8 +3823,29 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pick_returns_the_nearest_hit",
-      "line": 256,
+      "line": 435,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 1000 lm point bulb packs as kind 1 with intensity 1000 / 4π ≈ 79.577 cd, so the shader only has to divide by d². An infinite range packs as 0, meaning \"never cut off\".",
+      "format": "cargo",
+      "key": "scene::tests::point_packs_candela_and_range",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A spot packs as kind 2 with its axis and the cosines of its outer and inner half-angles (60° → 0.5, 0° → 1), which is what the shader compares against to fade the edge of the beam.",
+      "format": "cargo",
+      "key": "scene::tests::spot_packs_axis_and_cone_cosines",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sun packs as kind 0 with its direction in the position slots and its illuminance (lux) as the intensity: sunlight is the same everywhere, so it needs no position and no candela conversion.",
+      "format": "cargo",
+      "key": "scene::tests::sun_packs_direction_and_lux",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "cargo"
     },
     {
@@ -4009,11 +4348,27 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › adds colours for mode 2",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › adds the embed flag",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › adds the embed flag",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/gl-setup.test.js",
+      "format": "junit-xml",
+      "key": "test › allocates every target at the new size",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -4102,6 +4457,14 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/bloom-pass.test.js",
+      "format": "junit-xml",
+      "key": "test › composites to the screen",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Auto-registered",
       "file": "site/demos/circuit-lab/scope.test.js",
       "format": "junit-xml",
@@ -4135,6 +4498,14 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/materials/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › dashes distance and lux for the ring of lights",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › decodes an empty frame",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
@@ -4151,11 +4522,27 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes eight lights",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › decodes every opcode",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › decodes every opcode",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes one light",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -4168,11 +4555,27 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes zero lights",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › defaults the ratio and never returns zero",
       "file": "site/demos/circuit-3d/pointer.test.js",
       "format": "junit-xml",
       "key": "test › defaults the ratio and never returns zero",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults to one bulb at one metre",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -4222,6 +4625,22 @@
       "format": "junit-xml",
       "key": "test › does nothing elsewhere",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/bloom-pass.test.js",
+      "format": "junit-xml",
+      "key": "test › draws each blur pass then the composite",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › draws once per offset",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -4340,6 +4759,14 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back on bad values",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › falls back to rated volts for an unreadable v token",
       "file": "site/demos/hello-circuit/state.test.js",
       "format": "junit-xml",
@@ -4390,6 +4817,14 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/materials/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › flags an unexpected acceptance",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › flags blown only for this bulb",
       "file": "site/demos/hello-circuit/readouts.test.js",
       "format": "junit-xml",
@@ -4427,6 +4862,14 @@
       "format": "junit-xml",
       "key": "test › formats every reading with its unit",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/materials/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats whole numbers with separators",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -4532,6 +4975,14 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › interleaves position and normal attributes",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › joins module and name",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -4622,11 +5073,27 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › lists the eleven slots in Rust order",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › lists the three outcomes in filter order",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › lists the three outcomes in filter order",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/gl-setup.test.js",
+      "format": "junit-xml",
+      "key": "test › looks up every uniform slot and the light array",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -4672,6 +5139,14 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › matches the hand calculation at one metre",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › names every slot",
       "file": "site/js/simbiguity-render.test.js",
       "format": "junit-xml",
@@ -4689,11 +5164,27 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › offers one and two metres",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › offers to close an open switch",
       "file": "site/demos/circuit-3d/readouts.test.js",
       "format": "junit-xml",
       "key": "test › offers to close an open switch",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › omits defaults",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -4786,6 +5277,14 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › quarters at twice the distance",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "checks rc amplitude",
       "file": "site/demos/circuit-lab/experiments.test.js",
       "format": "junit-xml",
@@ -4840,6 +5339,14 @@
       "format": "junit-xml",
       "key": "test › reads crate, status and search from the hash",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads distance, lights and the ninth flag",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -4919,6 +5426,22 @@
       "key": "test › registers sandbox-toolbar",
       "line": 12,
       "registeredAt": "2026-11-29T02:09:33.420205602+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects a ninth light",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects a partial light",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -5007,6 +5530,14 @@
       "format": "junit-xml",
       "key": "test › replaces only a blown bulb",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/materials/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › reports a refusal as an error",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -5242,7 +5773,7 @@
     },
     {
       "description": "Tests test › round-trips through stateFromHash",
-      "file": "site/demos/hello-circuit/state.test.js",
+      "file": "site/demos/materials/state.test.js",
       "format": "junit-xml",
       "key": "test › round-trips through stateFromHash",
       "registeredAt": "2026-11-28T17:30:25Z",
@@ -5254,6 +5785,14 @@
       "format": "junit-xml",
       "key": "test › rounds brightness to a whole percent",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/materials/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › rounds to one decimal by default",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -5305,11 +5844,27 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › sets test and write independently",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › sets the class name from the class attribute",
       "file": "site/status/dom.test.js",
       "format": "junit-xml",
       "key": "test › sets the class name from the class attribute",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/materials/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › shows a quarter of the light at twice the distance",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -5337,6 +5892,14 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/materials/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the single bulb in real units",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › skips ids the report does not contain",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -5359,6 +5922,14 @@
       "key": "test › smoke test all demos resolve their imports",
       "line": 48,
       "registeredAt": "2026-11-28T15:53:02.120477740+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/bloom-pass.test.js",
+      "format": "junit-xml",
+      "key": "test › starts from the emissive buffer and alternates direction",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -5412,6 +5983,22 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/gl-setup.test.js",
+      "format": "junit-xml",
+      "key": "test › throws the compile log",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/gl-setup.test.js",
+      "format": "junit-xml",
+      "key": "test › throws the link log",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › titles partial brightness as lit or dim",
       "file": "site/demos/hello-circuit/explain.test.js",
       "format": "junit-xml",
@@ -5433,6 +6020,22 @@
       "format": "junit-xml",
       "key": "test › trims the search",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › turns blending off for mode 0",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › uses alpha blending for mode 1",
+      "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "node"
     },
     {
@@ -6499,6 +7102,13 @@
       "runner": "cargo"
     },
     {
+      "description": "The bulb lights the room only while it is powered: closing the switch on the 12 V / 6 W bulb adds a 6 × 15 = 90 lm point light next to the window light, opening it again or blowing the bulb takes it away.",
+      "format": "cargo",
+      "key": "view_tests::bulb_light_follows_switch_and_filament",
+      "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
       "description": "A closed switch at rated voltage drives half an amp and moves the charges.",
       "file": "crates/simbiguity-circuits-view/src/view_tests.rs",
       "format": "cargo",
@@ -6512,7 +7122,7 @@
       "file": "crates/simbiguity-circuits-view/src/view_tests.rs",
       "format": "cargo",
       "key": "view_tests::commands_returns_the_last_frame",
-      "line": 128,
+      "line": 151,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6521,7 +7131,7 @@
       "file": "crates/simbiguity-circuits-view/src/view_tests.rs",
       "format": "cargo",
       "key": "view_tests::default_camera_is_three_quarter",
-      "line": 136,
+      "line": 159,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6530,7 +7140,7 @@
       "file": "crates/simbiguity-circuits-view/src/view_tests.rs",
       "format": "cargo",
       "key": "view_tests::each_bulb_glows_at_its_own_brightness",
-      "line": 156,
+      "line": 179,
       "registeredAt": "2026-11-27T17:20:09.756943591+00:00",
       "runner": "cargo"
     },
@@ -6557,7 +7167,7 @@
       "file": "crates/simbiguity-circuits-view/src/view_tests.rs",
       "format": "cargo",
       "key": "view_tests::parallel_bulbs_are_drawn_in_their_own_cells",
-      "line": 146,
+      "line": 169,
       "registeredAt": "2026-11-27T13:15:45.602511993+00:00",
       "runner": "cargo"
     },
@@ -6575,7 +7185,7 @@
       "file": "crates/simbiguity-circuits-view/src/view_tests.rs",
       "format": "cargo",
       "key": "view_tests::pick_finds_the_switch",
-      "line": 116,
+      "line": 139,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },

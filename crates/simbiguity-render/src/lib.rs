@@ -15,7 +15,11 @@
 //! - [`mesh`] — box, cylinder, sphere, capsule and tube-along-a-path
 //!   generators, producing interleaved position + normal vertices.
 //! - [`scene`] — meshes, nodes with transforms and materials, instanced
-//!   particles, one directional light.
+//!   particles, a directional light for simple shading, and up to
+//!   [`MAX_LIGHTS`] physically based lights in real units (lux, lumens).
+//! - [`brdf`] — the physically based reflectance model (GGX, Smith,
+//!   Schlick, Lambert) and photometry (inverse-square illuminance,
+//!   exposure), tested in `f64`; the PBR shader is a port of it.
 //! - [`camera`] — a perspective orbit camera: project points to pixels,
 //!   cast rays from pixels.
 //! - [`commands`] — the **draw-command buffer**: a versioned, documented
@@ -38,6 +42,7 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+pub mod brdf;
 pub mod camera;
 pub mod commands;
 pub mod decode;
@@ -53,4 +58,6 @@ pub use decode::DecodeError;
 pub use frame::{encode_frame, FrameBuf};
 pub use mesh::Mesh;
 pub use pick::{Aabb, Hit, Ray};
-pub use scene::{Instances, Light, Material, MeshId, Node, NodeId, Scene, Shading};
+pub use scene::{
+    Instances, Light, LightSource, Material, MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS,
+};

@@ -101,9 +101,9 @@
   },
   {
     "description": "Thrown for a buffer this executor cannot replay.",
-    "filePath": "site/js/webgl2-executor.js",
+    "filePath": "site/js/command-decode.js",
     "name": "CommandBufferError",
-    "testFile": "site/js/webgl2-executor.test.js"
+    "testFile": "site/js/command-decode.test.js"
   },
   {
     "description": "DOM container for rendering the chart",
@@ -544,6 +544,26 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "GGX roughness parameter alpha = roughness squared, clamped so a mirror stays finite.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "alpha",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Reflected uniform ambient light in lux for a material, Fresnel-weighted at n·v.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "ambient",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
     "description": "Full circuit analysis: rejects invalid values, solves, blows the most overloaded bulb and re-solves until none is over its limit, then lists blown bulbs last.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "analyze",
@@ -853,6 +873,16 @@
     "testFile": "xtask/src/test_descriptions_tests.rs"
   },
   {
+    "description": "Cook-Torrance BRDF for a material: GGX specular plus Lambert diffuse, metal-weighted, per RGB channel.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "brdf",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
     "description": "Helper for buildLayout",
     "filePath": "site/demos/circuit-lab/experiments.js",
     "name": "buildLayout",
@@ -919,6 +949,16 @@
     "testFile": "crates/simbiguity-physics/src/collide.rs"
   },
   {
+    "description": "The point light a circuit bulb adds to the scene: lumens from absorbed watts, none when blown or unpowered.",
+    "filePath": "crates/simbiguity-circuits-view/src/bulb_light.rs",
+    "name": "bulb_light",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-circuits-view/src/bulb_light.rs"
+  },
+  {
     "description": "The glass, filament and halo look of the bulb for an animated glow, flash and blown state.",
     "filePath": "crates/simbiguity-circuits-view/src/look.rs",
     "name": "bulb_look",
@@ -926,6 +966,26 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/look.rs"
+  },
+  {
+    "description": "Luminous flux of a tungsten bulb absorbing a given power: watts times 15 lm/W, never negative.",
+    "filePath": "crates/simbiguity-circuits-view/src/bulb_light.rs",
+    "name": "bulb_lumens",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-circuits-view/src/bulb_light.rs"
+  },
+  {
+    "description": "Where the single bulb hangs: distance metres above the sphere centres, never closer than 5 cm.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+    "name": "bulb_position",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
   },
   {
     "description": "Helper for c3d_add_probe",
@@ -1267,6 +1327,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Encodes and decodes a SetLights command with n lights, returning OK or a too-many-lights error.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "check_lights",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
     "description": "Helper for check_opamp_convergence",
@@ -1707,6 +1777,16 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Compiles one shader stage, throwing the driver log on failure.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "compileShader",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
+  },
+  {
     "description": "Current through one component from the voltage across it, per stamp; an ideal battery's MNA unknown is negated to read out of plus.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "component_current",
@@ -1801,6 +1881,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Uploads an interleaved position+normal mesh into a new WebGL2 vertex array.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "createMeshVao",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
   },
   {
     "description": "Helper for create_binary",
@@ -1930,12 +2020,12 @@
   },
   {
     "description": "Decodes a draw-command buffer into plain objects, rejecting bad headers, unknown opcodes and wrong lengths.",
-    "filePath": "site/js/webgl2-executor.js",
+    "filePath": "site/js/command-decode.js",
     "name": "decodeCommands",
     "tags": [
       "3d-rendering"
     ],
-    "testFile": "site/js/webgl2-executor.test.js"
+    "testFile": "site/js/command-decode.test.js"
   },
   {
     "description": "Helper for decode_b64",
@@ -2038,6 +2128,16 @@
     "tags": [
       "hello-circuit"
     ]
+  },
+  {
+    "description": "Draws the bound mesh once per xyz offset with an instanced attribute.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "drawInstanced",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
   },
   {
     "description": "Sorts the visible nodes of a scene into the opaque, translucent back-to-front and lit-glow passes of a frame.",
@@ -2181,6 +2281,16 @@
     "testFile": "crates/simbiguity-anim/src/easing.rs"
   },
   {
+    "description": "Camera exposure multiplier for an EV100 value: 1 over 1.2 times 2 to the EV.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "exposure",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
     "description": "Records the last error message and returns the given status code.",
     "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
     "name": "fail",
@@ -2289,6 +2399,16 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Formats a number with fixed decimals and thousands separators for the materials readouts.",
+    "filePath": "site/demos/materials/readouts.js",
+    "name": "fmt",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/demos/materials/readouts.test.js"
   },
   {
     "description": "Reads a function name from a fn line, allowing pub and async.",
@@ -2432,6 +2552,16 @@
     }
   },
   {
+    "description": "GGX / Trowbridge-Reitz microfacet normal distribution D for a given n·h and alpha.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "ggx_d",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
     "description": "Runs a git command and returns its trimmed output on success.",
     "filePath": "xtask/src/main.rs",
     "name": "git",
@@ -2471,6 +2601,16 @@
     "testFile": "site/demos/hello-circuit/state.test.js"
   },
   {
+    "description": "Writes the materials demo state to a URL hash, leaving defaults out.",
+    "filePath": "site/demos/materials/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/demos/materials/state.test.js"
+  },
+  {
     "description": "Helper for hashFromState",
     "filePath": "site/demos/rc-charging/state.js",
     "name": "hashFromState",
@@ -2495,6 +2635,16 @@
     "tags": [
       "3d-rendering"
     ]
+  },
+  {
+    "description": "Illuminance in lux a light source puts on a surface point with a given normal: I cos theta / d squared.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "illuminance",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
     "description": "Builds an ease-in-out curve: the in curve for the first half, its mirror for the second.",
@@ -2635,6 +2785,16 @@
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
   },
   {
+    "description": "Lambertian diffuse BRDF albedo over pi.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "lambert",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
     "description": "Returns a copy of the last error message for native callers and tests.",
     "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
     "name": "last_error",
@@ -2669,6 +2829,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
+  },
+  {
+    "description": "Words a decoder refusal of a light array for learners, e.g. at most 8 lights; this one had 9.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "light_refusal",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
     "description": "Helper for limit_bjt_voltages",
@@ -2723,6 +2893,16 @@
       "engine-status"
     ],
     "testFile": "site/status/dom.test.js"
+  },
+  {
+    "description": "Compiles and links a shader program and looks up its uniform slots and light array.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "linkProgram",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
   },
   {
     "description": "Deterministic natural log within 2 ulp via mantissa split and the atanh series.",
@@ -2800,6 +2980,16 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
+  },
+  {
+    "description": "Lux a bulb of given lumens puts on a facing surface at a distance: lumens over 4 pi d squared.",
+    "filePath": "site/demos/materials/state.js",
+    "name": "luxAt",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/demos/materials/state.test.js"
   },
   {
     "description": "Helper for main",
@@ -2897,6 +3087,20 @@
     ]
   },
   {
+    "description": "Boots the materials demo page: loads the WASM bridge, wires the distance and light buttons, pointer orbit and URL hash state to the view.",
+    "filePath": "site/demos/materials/demo.js",
+    "name": "main",
+    "scenarios": [
+      "materials-one-bulb-at-one-metre",
+      "materials-bulb-twice-as-far",
+      "materials-eight-lights-and-a-refused-ninth"
+    ],
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ]
+  },
+  {
     "description": "Helper for main",
     "filePath": "site/demos/rc-charging/demo.js",
     "name": "main",
@@ -2975,6 +3179,156 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "WASM export: Bridge export of check_lights for the page ninth-light test.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_check_lights",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Address of the last encoded materials frame.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_commands_ptr",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Encodes one frame of a materials view; returns its length in words.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_encode",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Frees a materials view handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_free",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Number of meshes in a materials scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_mesh_count",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Number of indices in a materials mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_mesh_indices_len",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Address of a materials mesh index data.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_mesh_indices_ptr",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Number of floats in a materials mesh vertex data.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_mesh_vertices_len",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Address of a materials mesh vertex data.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_mesh_vertices_ptr",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Creates a materials view and returns its handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_new",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Orbits the materials camera by degrees.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_orbit",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Fills the materials readouts: lights, lumens, candela, lux and EV100.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_readouts",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Address of the materials readouts buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_readouts_ptr",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export: Zooms the materials camera by a factor.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "mat_zoom",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Builds the materials demo scene: plaster room, wooden and brass spheres, one 800 lm bulb or a ring of up to 8 coloured bulbs.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+    "name": "materials_scene",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
+  },
+  {
     "description": "Largest absolute matrix entry; scales the singular-pivot tolerance.",
     "filePath": "crates/simbiguity-math/src/linsolve.rs",
     "name": "max_abs_entry",
@@ -3045,6 +3399,16 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Text and error flag for the ninth-light decoder test.",
+    "filePath": "site/demos/materials/readouts.js",
+    "name": "ninthVerdict",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/demos/materials/readouts.test.js"
   },
   {
     "description": "Records the unknown-handle error for a 3D view handle.",
@@ -3703,6 +4067,16 @@
     "testFile": "crates/simbiguity-render/src/path.rs"
   },
   {
+    "description": "Luminous intensity of an isotropic bulb: lumens over 4 pi.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "point_candela",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
     "description": "Builds the normal f64 power of two 2^k from exponent bits; nested helper of scale_pow2.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "pow2",
@@ -3919,6 +4293,16 @@
     }
   },
   {
+    "description": "Smooth Karis window that fades a light to zero at its range without changing inverse-square inside it.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "range_window",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
     "description": "Helper for readState",
     "filePath": "site/demos/circuit-lab/state.js",
     "name": "readState",
@@ -3926,6 +4310,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "The materials readout strings for one frame, with dashes for distance and lux in ring mode.",
+    "filePath": "site/demos/materials/readouts.js",
+    "name": "readoutText",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/demos/materials/readouts.test.js"
   },
   {
     "description": "Derives every on-screen reading and flag from one circuit solve.",
@@ -4305,6 +4699,16 @@
     "testFile": "crates/simbiguity-physics/src/collide.rs"
   },
   {
+    "description": "Colour of bulb i in the eight-light ring, a rainbow that wraps after eight.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+    "name": "ring_colour",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
+  },
+  {
     "description": "Rounds to nearest integer, halfway cases away from zero.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "round",
@@ -4330,6 +4734,16 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Runs the bloom blur passes over the emissive buffer and composites the result onto the screen.",
+    "filePath": "site/js/bloom-pass.js",
+    "name": "runBloomPass",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/js/bloom-pass.test.js"
   },
   {
     "description": "Helper to run a single benchmark iteration and measure elapsed time",
@@ -4648,6 +5062,36 @@
     "testFile": "xtask/src/test_descriptions_tests.rs"
   },
   {
+    "description": "Schlick Fresnel: reflectance rising from F0 to 1 at grazing angles.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "schlick_f",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Applies blend mode 0 off, 1 alpha or 2 additive.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "setBlend",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Sets depth testing and depth writing independently.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "setDepth",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
     "description": "Helper for set_out",
     "filePath": "crates/simbiguity-render-wasm/src/puzzle.rs",
     "name": "set_out",
@@ -4878,6 +5322,16 @@
     "testFile": "xtask/src/main_tests.rs"
   },
   {
+    "description": "Reallocates the bloom render targets and depth buffer at a new size.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "sizeRenderTargets",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
+  },
+  {
     "description": "Slerp blend weights with a lerp fallback for nearly identical rotations.",
     "filePath": "crates/simbiguity-math/src/quat.rs",
     "name": "slerp_weights",
@@ -4894,6 +5348,26 @@
       "justification": "Extracted from UI loop",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Height-correlated Smith masking-shadowing G for GGX.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "smith_g",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Smith Lambda auxiliary function for GGX masking at one direction.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "smith_lambda",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
     "description": "Solves the circuit as it stands: topology, pre-solve source checks, floating islands, MNA assembly, LU solve, results and open-circuit batteries.",
@@ -4939,6 +5413,26 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Luminous intensity of a spot light with its flux concentrated in a cone of given outer angle.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "spot_candela",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Smooth fade from full strength inside the inner cone to zero outside the outer cone.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "spot_cone",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
     "description": "Pure-Rust square root within 1 ulp; handles subnormals, NaN, negatives, zero and infinity.",
@@ -5010,6 +5504,16 @@
       "hello-circuit"
     ],
     "testFile": "site/demos/hello-circuit/state.test.js"
+  },
+  {
+    "description": "Reads the materials demo state, distance lights and ninth, from the URL hash with safe defaults.",
+    "filePath": "site/demos/materials/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/demos/materials/state.test.js"
   },
   {
     "description": "Helper for stateFromHash",
@@ -5258,6 +5762,16 @@
     }
   },
   {
+    "description": "Whether a payload length is valid for a variable-size opcode: instanced offsets or whole lights.",
+    "filePath": "site/js/command-decode.js",
+    "name": "variableLengthOk",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "site/js/command-decode.test.js"
+  },
+  {
     "description": "Final Velocity Verlet step computing v(t+dt) from v_half and F(t+dt)",
     "filePath": "crates/simbiguity-physics/src/integrate.rs",
     "name": "velocity_verlet_step_v_final",
@@ -5274,6 +5788,16 @@
     "filePath": "crates/simbiguity/src/lib.rs",
     "name": "version",
     "testFile": "crates/simbiguity/src/lib.rs"
+  },
+  {
+    "description": "GGX visibility term G divided by 4 n·v n·l, the form the shader uses.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "visibility",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
     "description": "Follows mod declarations from file to file on disk, collecting tests.",
@@ -5298,6 +5822,26 @@
     "filePath": "crates/simbiguity-circuits-view/src/layout.rs",
     "name": "wire_path",
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
+  },
+  {
+    "description": "Looks up a live materials view by handle and runs a closure on it, failing with ERR_HANDLE otherwise.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "with",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Looks up mesh i of a materials view by handle, failing with ERR_INDEX for a missing mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "with_mesh",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
     "description": "Runs a closure on one mesh of a 3D view, or reports a mesh index out of range.",

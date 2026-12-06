@@ -33,6 +33,7 @@ extern crate std;
 
 pub mod board;
 pub mod board_layout;
+pub mod bulb_light;
 pub mod layout;
 pub mod look;
 #[cfg(test)]
@@ -47,6 +48,7 @@ use simbiguity_math::Vec3;
 use simbiguity_render::{encode_frame, CommandBuffer, Material, OrbitCamera, Scene};
 
 use board::{build_scene, Parts};
+pub use bulb_light::{bulb_light, bulb_lumens, TUNGSTEN_LUMENS_PER_WATT};
 use layout::{knob_transform, lever_transform, particle_offsets, CurrentLoop};
 use look::{bulb_look, charge_look, Surface};
 
@@ -575,6 +577,32 @@ impl CircuitView {
         for (i, &knob_id) in p.knobs.iter().enumerate() {
             let angle = self.levers[i].value();
             s.node_mut(knob_id).transform = knob_transform(p.switch_bases[i], angle);
+        }
+
+        // Each bulb is also a real light: as many lumens as the power the
+        // circuit says it absorbs, times tungsten's luminous efficacy.
+        // The window light (added with the board) stays first.
+        s.lights.truncate(1);
+        let bulb_power = self
+            .layout
+            .parts
+            .iter()
+            .filter(|part| {
+                matches!(
+                    self.sim.circuit().component(part.component),
+                    Component::Bulb { .. }
+                )
+            })
+            .map(|part| {
+                self.sim
+                    .state()
+                    .solution()
+                    .map(|sol| sol.power(part.component))
+                    .unwrap_or(0.0)
+            });
+        for ((&glass_id, &blown), watts) in p.glasses.iter().zip(&blown_now).zip(bulb_power) {
+            let at = s.node(glass_id).transform.transform_point(Vec3::ZERO);
+            s.lights.extend(bulb_light(at, watts, blown));
         }
 
         for (i, &glass_id) in p.glasses.iter().enumerate() {

@@ -28,6 +28,10 @@ pub struct BulbLook {
     pub blown: bool,
 }
 
+/// The colour of the light a tungsten filament (about 2700 K) casts:
+/// warm, with less blue than daylight. Brightness comes from its lumens.
+pub const TUNGSTEN_LIGHT: [f32; 3] = [1.0, 0.8, 0.58];
+
 const CLEAR_GLASS: [f32; 3] = [0.95, 0.96, 1.0];
 const WARM_GLASS: [f32; 3] = [1.0, 0.86, 0.55];
 const SMOKY_GLASS: [f32; 3] = [0.3, 0.27, 0.25];

@@ -122,10 +122,34 @@ fn pickable(s: &mut Scene, n: NodeId, tag: u32) {
     s.node_mut(n).pick = Some(tag);
 }
 
-/// The wooden board everything sits on.
+/// Camera exposure for the board, EV₁₀₀: a very dark room (moonlight is
+/// about EV −2), so a small 12 V bulb visibly lights the wood around it.
+pub const BOARD_EV100: f64 = 0.0;
+/// Faint light from a window at dusk, lux, so the board reads with every
+/// bulb off.
+pub const WINDOW_LUX: f64 = 1.0;
+/// Light bounced around the room, lux.
+pub const ROOM_AMBIENT_LUX: f64 = 0.3;
+
+/// The wooden board everything sits on. It is the one physically based
+/// surface: the bulbs on it are real lights (see
+/// [`crate::TUNGSTEN_LUMENS_PER_WATT`]) and the wood shows where their
+/// light falls. A dim window and the room's bounced light keep it
+/// readable with the switch open.
 fn add_board(s: &mut Scene) {
     let board = s.add_mesh(Mesh::cuboid(Vec3::new(7.4, 0.2, 5.0)));
-    s.add_node(board, at(Vec3::new(0.0, -0.1, 0.0)), Material::lit(WOOD));
+    s.add_node(
+        board,
+        at(Vec3::new(0.0, -0.1, 0.0)),
+        Material::pbr(WOOD, 0.8, 0.0),
+    );
+    s.ev100 = BOARD_EV100;
+    s.ambient_lux = ROOM_AMBIENT_LUX;
+    s.lights.push(simbiguity_render::LightSource::Sun {
+        direction: s.light.direction,
+        lux: WINDOW_LUX,
+        color: [0.9, 0.95, 1.0],
+    });
 }
 
 /// The battery, lying along Z with + toward −Z.

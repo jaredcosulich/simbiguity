@@ -75,10 +75,12 @@ describe("decodeCommands", () => {
 
 describe("UNIFORMS", () => {
   // Uniform names are in the slot order Rust writes (crates/simbiguity-render/src/commands.rs).
-  it("lists the eight slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 8);
+  it("lists the eleven slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 11);
     assert.equal(UNIFORMS[0], "u_viewProj");
     assert.equal(UNIFORMS[7], "u_scale");
+    assert.equal(UNIFORMS[8], "u_surface");
+    assert.equal(UNIFORMS[10], "u_ambient");
   });
 });
 

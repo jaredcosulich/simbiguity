@@ -26,6 +26,7 @@
 //! | 10 | `SetBlend`       | mode (`u32`, see [`Blend`])               |
 //! | 11 | `SetDepth`       | test (`0`/`1`), write (`0`/`1`)           |
 //! | 12 | `Bloom`          | none: this frame's glow spreads into its surroundings |
+//! | 13 | `SetLights`      | `n × 16` `f32`, `n ≤ 8`: one packed light each (see [`Command::SetLights`]) |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -50,6 +51,9 @@ pub enum Program {
     Glow = 2,
     /// Instanced self-lit particles.
     Instanced = 3,
+    /// Physically based: GGX specular + Lambert diffuse under real-unit
+    /// lights ([`crate::brdf`]).
+    Pbr = 4,
 }
 
 /// Uniform slots. A backend maps each slot to a named uniform
@@ -73,12 +77,21 @@ pub enum Uniform {
     Emissive = 6,
     /// `float u_scale`: instance mesh scale.
     Scale = 7,
+    /// `vec4 u_surface`: PBR roughness, metallic (z, w unused).
+    Surface = 8,
+    /// `float u_exposure`: luminance (cd/m²) → pixel value multiplier.
+    Exposure = 9,
+    /// `float u_ambient`: even all-around illuminance, lux.
+    Ambient = 10,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 8;
+    pub const COUNT: u32 = 11;
 }
+
+/// `f32`s per light in [`Command::SetLights`].
+pub const LIGHT_STRIDE: usize = 16;
 
 /// How fragments combine with what is already drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,6 +152,18 @@ pub enum Command {
     /// frame without it draws straight to the screen, which is cheaper and
     /// looks the same when nothing glows.
     Bloom,
+    /// Sets the lights the [`Program::Pbr`] shader loops over
+    /// (`vec4 u_lights[32]`, `int u_lightCount`). At most
+    /// [`crate::MAX_LIGHTS`]: the decoder rejects a ninth. Each light is
+    /// [`LIGHT_STRIDE`] floats, as four `vec4`s:
+    ///
+    /// ```text
+    /// 0  position.xyz (sun: direction toward it)   kind (0 sun, 1 point, 2 spot)
+    /// 4  colour.rgb                                intensity (sun: lux, else candela)
+    /// 8  spot axis.xyz (away from the lamp)        range (0 = none)
+    /// 12 cos(outer)  cos(inner)  0  0
+    /// ```
+    SetLights(Vec<[f32; LIGHT_STRIDE]>),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -227,6 +252,12 @@ impl CommandBuffer {
                 11
             }
             Command::Bloom => 12,
+            Command::SetLights(lights) => {
+                for l in lights {
+                    w.extend(l.iter().map(|f| f.to_bits()));
+                }
+                13
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -243,6 +274,19 @@ impl CommandBuffer {
         }
         let payload = (w.len() - header - 1) as u32;
         w[header] = 9 | (payload << 8);
+    }
+
+    /// Appends a SetLights command directly from an iterator of packed
+    /// lights, without building a `Vec` first (no per-frame allocation).
+    pub fn push_lights(&mut self, lights: impl Iterator<Item = [f32; LIGHT_STRIDE]>) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.push(0);
+        for l in lights {
+            w.extend(l.iter().map(|f| f.to_bits()));
+        }
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 13 | (payload << 8);
     }
 
     /// The capacity of the underlying buffer.
@@ -295,7 +339,7 @@ mod tests {
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Scale as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Ambient as u32 + 1);
     }
 
     /// Both forms of DrawInstanced encode identically.
@@ -312,5 +356,20 @@ mod tests {
         });
 
         assert_eq!(b1.words(), b2.words());
+    }
+
+    /// `push_lights` streams lights straight into the buffer so a frame
+    /// allocates nothing, but the words it writes must be exactly those of
+    /// an ordinary `SetLights` command, including for zero lights.
+    #[test]
+    fn push_lights_matches_set_lights() {
+        let lights = [[1.0; LIGHT_STRIDE], [2.0; LIGHT_STRIDE]];
+        for n in 0..=lights.len() {
+            let mut streamed = CommandBuffer::new();
+            streamed.push_lights(lights[..n].iter().copied());
+            let mut built = CommandBuffer::new();
+            built.push(&Command::SetLights(lights[..n].to_vec()));
+            assert_eq!(streamed.words(), built.words(), "{n} lights");
+        }
     }
 }

@@ -42,6 +42,11 @@ pub use simbiguity_plot as plot;
 #[cfg(feature = "waves")]
 pub use simbiguity_waves as waves;
 
+/// The sun and sky: solar position from date, time and place, sunlight
+/// through the atmosphere, and clear-sky colour (`simbiguity-sky`).
+#[cfg(feature = "sky")]
+pub use simbiguity_sky as sky;
+
 /// The simbiguity version this build was compiled from (the crate's
 /// `Cargo.toml` version), for embedding projects and the status page to report.
 pub fn version() -> &'static str {

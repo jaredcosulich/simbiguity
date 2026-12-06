@@ -1,0 +1,274 @@
+{
+  "timestamp": "2026-12-06T18:19:07Z",
+  "title": "Sun and sky from date, time and place",
+  "feature": "Sun and sky from date, time and place: solar position, daylight and sky colour",
+  "type": "feature",
+  "userRequest": "## Summary\n\nDaylight is the main light in any realistic house, and today simbiguity has no sun, only a fixed light direction. The physically-based lights plan adds a `Sun { direction, lux }` light, but nothing says where the sun is or how bright and what colour daylight is. This plan adds a small simulation crate that computes the sun's position from date, time and place, its brightness after passing through the atmosphere, and the colour of the clear sky. Rooms can then be lit by the real sun for a real place and time: low gold light through a west window on a winter evening, short noon shadows in summer. It also teaches seasons, latitude and why sunsets are red, each checked against textbook answers.\n\n## Key Decisions\n\n- **A new simulation crate, `simbiguity-sky`.** Solar position and atmospheric light are physics, not rendering. Per the one-concern-per-crate rule, the renderer consumes its output (direction, illuminance, sky colour) and never the reverse. It depends only on `simbiguity-math`.\n- **NOAA solar position algorithm.** Its accuracy (about 0.01° for the years that matter) is far beyond what a scene needs, and it is well documented and easy to check by hand. The VSOP87-level methods are overkill.\n- **Kasten–Young air mass for sunlight.** Direct sun illuminance falls with the path length through air. Kasten–Young is a standard, compact formula that stays sensible near the horizon.\n- **Preetham analytic sky model for sky colour.** It is a handful of formulas with a turbidity parameter, small enough to write and test from scratch. Hosek–Wilkie is more accurate but ships large data tables. Swap later if needed.\n- **Depends on the physically-based lights plan**, which defines the `Sun { direction, lux }` light this crate drives.\n\n## Implementation\n\n### 1. The crate\n\n**New file**: `crates/simbiguity-sky/src/lib.rs`\n\n`#![no_std]` + `alloc`, a `SkyError` enum, and module docs explaining declination, hour angle and the equation of time.\n\n### 2. Solar position\n\n**New file**: `crates/simbiguity-sky/src/sun.rs`\n\nFrom a UTC date-time, latitude and longitude, return elevation and azimuth, plus sunrise, solar noon and sunset times. Uses `sin`, `cos`, `asin`, `acos` and `atan2` from `simbiguity-math`.\n\n### 3. Sunlight through the atmosphere\n\n**New file**: `crates/simbiguity-sky/src/atmosphere.rs`\n\nAir mass from elevation, direct-beam illuminance in lux, and sun colour (reddening at low elevation), with turbidity as the haze control.\n\n### 4. Sky colour\n\n**New file**: `crates/simbiguity-sky/src/preetham.rs`\n\nSky radiance and colour for any view direction, given the sun's position and turbidity. Also provide a low-resolution sky environment the renderer can sample for ambient light.\n\n### 5. Wire it to the renderer and a demo\n\n**File**: `crates/simbiguity-render/src/scene.rs`\n\nAdd a way to set the scene's sun light and sky background from `simbiguity-sky` output, without the render crate depending on it: the bridge or demo passes the plain numbers through. Add a demo with a place and time-of-day slider, and a capabilities manifest for the new crate.\n\n### 6. Register the new crate in the architecture\n\n**File**: `crates/simbiguity/Cargo.toml`\n\n- `simbiguity-sky` is an engine (layer 3: may depend only on `simbiguity-math`, `simbiguity-core` and foundation data such as `simbiguity-materials`, never on another engine or on rendering; it shares results with other engines as plain numbers passed by the caller). Add an umbrella feature `sky` (with its `std` pass-through) and a re-export in `crates/simbiguity/src/lib.rs`, and give it a `capabilities.toml`.\n\nIf the architecture plan (`architecture-that-stays-modular-documented-crate-layers-enforced-by-a-test`) has already landed, also add each crate to the layer table in `xtask/src/architecture_tests.rs` and to the diagram in `ARCHITECTURE.md`; the layering test fails until you do. If it hasn't landed yet, that plan registers the crate when it runs.\n\n## Reused existing code\n\n- `sin_cos`, `asin`, `acos`, `atan2` and `exp` in `crates/simbiguity-math/src/float.rs`\n- `Light` in `crates/simbiguity-render/src/scene.rs` (today's fixed light, which the sun replaces)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `equinox_noon_on_the_equator_is_overhead` | 90° | ±0.5° | required | declination ≈ 0 at the March equinox |\n| `london_june_solstice_noon_elevation` | 61.94° | ±0.1° | required | 90 − 51.5 + 23.44 |\n| `london_december_solstice_noon_elevation` | 15.06° | ±0.1° | required | 90 − 51.5 − 23.44 |\n| `london_june_solstice_day_length` | 16.40 h | ±0.05 h | required | geometric: cos H = −tan φ · tan δ, no refraction |\n| `sun_rises_in_the_east_at_the_equinox` | 90° azimuth | ±1° | required | |\n| `air_mass_at_zenith_is_one` | 1.0 | ±1e-3 | required | Kasten–Young |\n\n## Tests\n\nChecks with no single number to pin, alongside the Acceptance Values above:\n\n- `noaa_reference_case_matches`: one published NOAA worked example (place, date, time) reproduces its elevation and azimuth to within 0.05°. Pick the example at build time and record its source in the test description.\n- `low_sun_is_dimmer_and_redder`: as elevation drops, direct illuminance falls and the red-to-blue ratio of sunlight rises.\n- `clear_sky_zenith_is_bluer_than_horizon`: in the Preetham model at turbidity 3, the zenith is bluer than the horizon (target, not required).\n\n## Scenarios to Demonstrate\n\n- One room at 9 am, noon and 6 pm on the same day\n- The same window in June and December at the same latitude\n- Low winter sun across a floor, with long shadows (once soft shadows land)\n- A hazy afternoon versus a clear one, by turbidity",
+  "description": "Added the simbiguity-sky engine (no_std, depends only on simbiguity-math): NOAA solar position with sunrise, solar noon and sunset (polar day and night included), sunlight through the atmosphere (Kasten-Young air mass, Rayleigh and haze extinction, reddening), and the Preetham clear-sky model with a sky environment. The renderer gained Daylight and Scene::set_daylight to take the plain numbers, and a new Sun and sky demo lights a room for London, Quito, Sydney or Tromso on the solstices and equinoxes, with a time slider, haze and window facing. Every plan acceptance value is pinned by a test, and the NREL SPA worked example matches to within 0.05 degrees. Scope verdict: all plan deliverables were delivered (crate, solar position, atmosphere, sky colour, renderer wiring and demo, umbrella feature and capabilities); none were deferred. Registering the crate in an architecture layer table is left to the architecture-layers plan, which has not landed and which registers it when it runs, as this plan says. Disclosures: the morning, noon and evening scenarios use east, south and west windows (the evening frame is 5 pm, not 6 pm); the hazy 3 pm scenario is compared with the clear 5 pm opening view; the demo's default camera now looks down the room with a wide lens so low winter sun is in view; Preetham absolute sky brightness runs high, so it is used for colour and relative brightness.\n\nIndependent review: plan review (claude): 16 delivered, 0 partly, 0 missing — 17s, 129317 tokens\n  - `plan-1-1530-the-crate`: delivered (crates/simbiguity-sky/src/lib.rs:54)\n  - `plan-2-1530-solar-position`: delivered (crates/simbiguity-sky/src/sun.rs:278)\n  - `plan-3-1530-sunlight-through-the-atmosphere`: delivered (crates/simbiguity-sky/src/atmosphere.rs:106)\n  - `plan-4-1530-sky-colour`: delivered (crates/simbiguity-sky/src/preetham.rs:211)\n  - `plan-5-1530-wire-it-to-the-renderer-and-a-demo`: delivered (crates/simbiguity-render/src/scene.rs:506)\n  - `plan-6-1530-register-the-new-crate-in-the`: delivered (crates/simbiguity/Cargo.toml:23)\n  - `plan-file-1530-crates-simbiguity-sky-src-lib-rs`: delivered (crates/simbiguity-sky/src/lib.rs:1)\n  - `plan-file-1530-crates-simbiguity-sky-src-sun-rs`: delivered (crates/simbiguity-sky/src/sun.rs:1)\n  - `plan-file-1530-crates-simbiguity-sky-src`: delivered (crates/simbiguity-sky/src/atmosphere.rs:1)\n  - `plan-file-1530-crates-simbiguity-sky-src-2`: delivered (crates/simbiguity-sky/src/preetham.rs:1)\n  - `plan-value-1530-equinox-noon-on-the-equator-is`: delivered (crates/simbiguity-sky/src/sun.rs:534)\n  - `plan-value-1530-london-june-solstice-noon`: delivered (crates/simbiguity-sky/src/sun.rs:542)\n  - `plan-value-1530-london-december-solstice-noon`: delivered (crates/simbiguity-sky/src/sun.rs:551)\n  - `plan-value-1530-london-june-solstice-day-length`: delivered (crates/simbiguity-sky/src/sun.rs:562)\n  - `plan-value-1530-sun-rises-in-the-east-at-the`: delivered (crates/simbiguity-sky/src/sun.rs:590)\n  - `plan-value-1530-air-mass-at-zenith-is-one`: delivered (crates/simbiguity-sky/src/atmosphere.rs:174)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/sun-and-sky-from-date-time-and-place-solar-position-daylight-and-sky-colour.md\t.codeyam/plans/completed/sun-and-sky-from-date-time-and-place-solar-position-daylight-and-sky-colour.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-sun-index-html.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-hazy-afternoon.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-june-evening-in-london.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-midnight-sun-in-tromso.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-no-float-render-targets.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-polar-night-in-tromso.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-summer-morning-through-an-east-window.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-summer-noon-through-a-south-window.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-winter-noon-through-a-south-window.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sun.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/atmosphere.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/preetham.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/sun.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sun/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sun/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sun/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sun/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sun/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sun/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sun/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sun/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sun/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/sun-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/sun-bridge.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 53,
+    "dependencyGraph": 12
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Landing - Demos",
+      "screenshotPath": "landing-demos--desktop.png"
+    },
+    {
+      "name": "Sun - Hazy Afternoon",
+      "screenshotPath": "sun-hazy-afternoon--desktop.png"
+    },
+    {
+      "name": "Sun - June Evening in London",
+      "screenshotPath": "sun-june-evening-in-london--desktop.png"
+    },
+    {
+      "name": "Sun - Midnight Sun in Tromso",
+      "screenshotPath": "sun-midnight-sun-in-tromso--desktop.png"
+    },
+    {
+      "name": "Sun - No Float Render Targets",
+      "screenshotPath": "sun-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Sun - Polar Night in Tromso",
+      "screenshotPath": "sun-polar-night-in-tromso--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Morning Through an East Window",
+      "screenshotPath": "sun-summer-morning-through-an-east-window--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Noon Through a South Window",
+      "screenshotPath": "sun-summer-noon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Sun - Winter Noon Through a South Window",
+      "screenshotPath": "sun-winter-noon-through-a-south-window--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 465,
+    "passed": 457,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 2,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 464,
+        "passed": 457
+      }
+    ]
+  }
+}

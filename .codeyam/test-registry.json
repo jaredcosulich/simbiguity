@@ -19,6 +19,69 @@
       "runner": "cargo"
     },
     {
+      "description": "Straight up, sunlight crosses exactly one atmosphere: Kasten–Young gives 1 / (1 + 0.50572 · 96.08^−1.6364) = 0.9997.",
+      "file": "crates/simbiguity-sky/src/atmosphere.rs",
+      "format": "cargo",
+      "key": "atmosphere::tests::air_mass_at_zenith_is_one",
+      "line": 173,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At 30° up the flat-sky answer 1 / sin 30° = 2 is already good: Kasten–Young gives 1.994. At the horizon the flat answer would be infinite, but the curved shell of air gives about 38.",
+      "file": "crates/simbiguity-sky/src/atmosphere.rs",
+      "format": "cargo",
+      "key": "atmosphere::tests::air_mass_grows_toward_the_horizon_but_stays_finite",
+      "line": 181,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Rayleigh scattering goes as wavelength^−4: blue light (440 nm) has (680/440)^4.08 ≈ 5.9 times the optical depth of red (680 nm), which is why the sky is blue.",
+      "file": "crates/simbiguity-sky/src/atmosphere.rs",
+      "format": "cargo",
+      "key": "atmosphere::tests::air_scatters_blue_about_six_times_more_than_red",
+      "line": 192,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "More haze takes more light out of the beam, so the same sun is dimmer on a hazy day than a clear one.",
+      "file": "crates/simbiguity-sky/src/atmosphere.rs",
+      "format": "cargo",
+      "key": "atmosphere::tests::haze_dims_the_sun",
+      "line": 221,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "As the sun drops its light crosses more air, so less gets through and blue is lost faster than red: illuminance falls and the red-to-blue ratio of the light rises. That is a red sunset.",
+      "file": "crates/simbiguity-sky/src/atmosphere.rs",
+      "format": "cargo",
+      "key": "atmosphere::tests::low_sun_is_dimmer_and_redder",
+      "line": 202,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sun below the horizon sends no direct light, and haze outside 1.7..=10 or a non-finite elevation is refused.",
+      "file": "crates/simbiguity-sky/src/atmosphere.rs",
+      "format": "cargo",
+      "key": "atmosphere::tests::set_sun_gives_no_beam_and_bad_inputs_are_refused",
+      "line": 230,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Twilight fades tenfold for every 2.8° the sun sinks: all of it with the sun up, a tenth at −2.8°, a hundredth at −5.6°, and none past −18°, astronomical night.",
+      "file": "crates/simbiguity-sky/src/atmosphere.rs",
+      "format": "cargo",
+      "key": "atmosphere::tests::twilight_fades_tenfold_every_2_8_degrees",
+      "line": 244,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The same 440 Hz tone holds almost no 660 Hz. The Hann window keeps a note from leaking into frequencies far from it, which is what lets the pipe tests say \"this harmonic is missing\".",
       "file": "crates/simbiguity-waves/src/audio.rs",
       "format": "cargo",
@@ -2240,6 +2303,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Each error reads as a sentence naming what was wrong, so a learner who passes month 13 sees why it was refused.",
+      "file": "crates/simbiguity-sky/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::errors_explain_themselves",
+      "line": 49,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`in_range` passes finite values inside the bounds (ends included) and turns anything else, NaN included, into the given error.",
+      "file": "crates/simbiguity-sky/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::in_range_accepts_only_finite_values_inside_the_bounds",
+      "line": 64,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`non_negative` lets zero through (no damping is a fine choice) but still refuses negatives and NaN.",
       "file": "crates/simbiguity-waves/src/error.rs",
       "format": "cargo",
@@ -2595,7 +2676,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_behind_camera_is_culled",
-      "line": 773,
+      "line": 792,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2604,7 +2685,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_in_front_of_camera_is_drawn",
-      "line": 781,
+      "line": 800,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2613,7 +2694,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::culled_frames_send_only_the_picked_lights",
-      "line": 850,
+      "line": 869,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2631,7 +2712,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::draw_order_kept_applies_the_mask",
-      "line": 790,
+      "line": 809,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2647,7 +2728,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::far_nodes_draw_their_coarse_mesh",
-      "line": 823,
+      "line": 842,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2758,7 +2839,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::screen_pixels_by_size_over_distance",
-      "line": 807,
+      "line": 826,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -6078,6 +6159,78 @@
       "runner": "cargo"
     },
     {
+      "description": "Air scatters blue most, and looking straight up you see the least air, so on a clear day (turbidity 3) the zenith is bluer than the horizon, which looks through so much air it washes out paler.",
+      "file": "crates/simbiguity-sky/src/preetham.rs",
+      "format": "cargo",
+      "key": "preetham::tests::clear_sky_zenith_is_bluer_than_horizon",
+      "line": 303,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "D65, the standard daylight white, has chromaticity x = 0.3127, y = 0.3290; sRGB is defined so that it comes out as equal red, green and blue, each equal to the luminance.",
+      "file": "crates/simbiguity-sky/src/preetham.rs",
+      "format": "cargo",
+      "key": "preetham::tests::d65_white_is_equal_rgb",
+      "line": 291,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The environment grid has one texel per band and column, each the radiance at its centre; empty or huge grids are refused. A daytime sky lights the ground.",
+      "file": "crates/simbiguity-sky/src/preetham.rs",
+      "format": "cargo",
+      "key": "preetham::tests::environment_samples_the_sky_on_a_grid",
+      "line": 388,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sun below the horizon is held at the horizon, so the sky is the same as for a sun on it; bad haze or angles are refused.",
+      "file": "crates/simbiguity-sky/src/preetham.rs",
+      "format": "cargo",
+      "key": "preetham::tests::set_sun_is_held_at_the_horizon_and_bad_inputs_are_refused",
+      "line": 354,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The sky glows round the sun: at the same height, the direction toward the sun is brighter than the one opposite.",
+      "file": "crates/simbiguity-sky/src/preetham.rs",
+      "format": "cargo",
+      "key": "preetham::tests::sky_is_brightest_toward_the_sun",
+      "line": 331,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The sky is a mirror image either side of the sun's bearing: looking 40° left or right of the sun at the same height gives the same light.",
+      "file": "crates/simbiguity-sky/src/preetham.rs",
+      "format": "cargo",
+      "key": "preetham::tests::sky_is_symmetric_about_the_sun",
+      "line": 319,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sky of the same brightness L everywhere lights a level floor with π · L (the cosine-weighted solid angle of a hemisphere is π). The grid sum reproduces that to within half a percent.",
+      "file": "crates/simbiguity-sky/src/preetham.rs",
+      "format": "cargo",
+      "key": "preetham::tests::uniform_sky_gives_pi_times_its_luminance",
+      "line": 369,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The zenith is brighter the higher the sun, and the zenith luminance is the value Preetham's formula gives for it.",
+      "file": "crates/simbiguity-sky/src/preetham.rs",
+      "format": "cargo",
+      "key": "preetham::tests::zenith_brightens_as_the_sun_climbs",
+      "line": 341,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that the correct number of puzzle levels are available.",
       "file": "crates/simbiguity-render-wasm/src/puzzle.rs",
       "format": "cargo",
@@ -6838,7 +6991,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_miss_is_none",
-      "line": 589,
+      "line": 635,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6847,7 +7000,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::default_light_is_unit_and_overhead",
-      "line": 626,
+      "line": 672,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6856,7 +7009,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::hidden_and_untagged_nodes_are_not_picked",
-      "line": 579,
+      "line": 625,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6865,7 +7018,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::ids_and_world_bounds",
-      "line": 599,
+      "line": 645,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6874,7 +7027,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::maps_become_bind_words",
-      "line": 712,
+      "line": 758,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -6883,7 +7036,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::materials_know_when_they_blend",
-      "line": 609,
+      "line": 655,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6892,7 +7045,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_picks_the_level_by_pixels",
-      "line": 759,
+      "line": 813,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -6901,7 +7054,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_without_levels_is_the_mesh",
-      "line": 770,
+      "line": 824,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -6910,7 +7063,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pick_returns_the_nearest_hit",
-      "line": 571,
+      "line": 617,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6919,6 +7072,33 @@
       "format": "cargo",
       "key": "scene::tests::point_packs_candela_and_range",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Daylight with no sun yet in the scene adds one at the end, with its direction made unit length, and sets the sky's even ambient light. The returned index is where a shadow should look for the sun.",
+      "file": "crates/simbiguity-render/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::set_daylight_adds_a_sun_when_there_is_none",
+      "line": 843,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Calling it again (the clock moved on) replaces the same sun rather than adding a second one, so the scene always has one sun.",
+      "file": "crates/simbiguity-render/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::set_daylight_replaces_the_existing_sun",
+      "line": 867,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A zero direction cannot be made unit length, so the sun falls back to straight overhead rather than producing NaN lighting.",
+      "file": "crates/simbiguity-render/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::set_daylight_with_no_direction_points_up",
+      "line": 886,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
     {
@@ -6940,7 +7120,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::textures_are_numbered_in_order",
-      "line": 695,
+      "line": 741,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -6949,7 +7129,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::with_maps_keeps_the_material",
-      "line": 726,
+      "line": 772,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -7908,6 +8088,249 @@
       "runner": "cargo"
     },
     {
+      "description": "The page's whole life through the exports: make the room, draw a frame, move the clock, orbit and zoom, free it, and find the handle gone after.",
+      "file": "crates/simbiguity-render-wasm/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::a_view_draws_relights_and_frees",
+      "line": 326,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Counting the sun as up while its top edge shows, lifted by refraction (the almanac horizon, −0.833°), adds about 8 minutes at each end of the day, so the almanac day is longer than the geometric one.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::almanac_day_is_longer_than_geometric_day",
+      "line": 570,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Handles and mesh indices from the page are checked: there is no view 0, and a mesh past the end is an error, never a read of memory that is not a mesh.",
+      "file": "crates/simbiguity-render-wasm/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::bad_handles_and_meshes_are_refused",
+      "line": 344,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The equation of time peaks near +16 minutes in early November (the sun is fast) and dips near −14 minutes in mid-February (slow).",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::equation_of_time_has_its_textbook_extremes",
+      "line": 648,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At the March equinox the sun is overhead at the equator, so at solar noon on the equator it stands straight up: elevation 90°, within half a degree (the equinox fell at 09:01 UTC on 20 March 2025, a few hours before noon at Greenwich's longitude).",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::equinox_noon_on_the_equator_is_overhead",
+      "line": 531,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Dates that do not exist are refused: 29 February only exists in leap years (2024 yes, 2023 no, 1900 no but 2000 yes by the 400-year rule), and there is no month 13 or hour 24.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::impossible_dates_are_refused",
+      "line": 462,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Meeus's worked Example 7.a: the launch of Sputnik 1, 1957 October 4 at 19:26:24 UTC (October 4.81), is Julian day 2436116.31.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::julian_day_matches_meeus_example_7a",
+      "line": 453,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "J2000.0, the reference moment astronomers count from, is noon UTC on 1 January 2000 and has Julian day exactly 2451545.0; midnight that day is half a day earlier, 2451544.5, because Julian days start at noon.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::julian_day_of_j2000_is_2451545",
+      "line": 443,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At the December solstice the sun is 23.44° south of the equator, so London's noon sun is only 90 − 51.5 − 23.44 = 15.06° high: the long shadows of winter.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::london_december_solstice_noon_elevation",
+      "line": 549,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With no refraction, sunrise and sunset are where cos H = −tan φ · tan δ. For London in June that is cos H = −tan 51.5° · tan 23.44° = −0.545, so H = 123.0° and the day lasts 2 × 123.0 / 15 = 16.40 hours.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::london_june_solstice_day_length",
+      "line": 559,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At London (51.5° N) on the June solstice the sun is 23.44° north of the equator, so its noon height is 90 − 51.5 + 23.44 = 61.94°.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::london_june_solstice_noon_elevation",
+      "line": 540,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "NREL's Solar Position Algorithm report (Reda & Andreas, 2008, Table A4.1) works one example by hand: Golden, Colorado (39.742476° N, 105.1786° W) on 17 October 2003 at 12:30:30 local time, which is 19:30:30 UTC. Its topocentric elevation before refraction is 39.888378° (zenith angle 50.111622°) and its azimuth 194.340241°. The NOAA method used here agrees to within 0.05°.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::noaa_reference_case_matches",
+      "line": 501,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A latitude past a pole or a longitude past the date line is not a place on the Earth, so it is refused.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::places_off_the_globe_are_refused",
+      "line": 480,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "In Tromsø's polar night the sun neither rises nor sets, so sunrise and sunset read NaN (the page shows \"never rises\") and the day is 0 hours long.",
+      "file": "crates/simbiguity-render-wasm/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::polar_night_has_no_sunrise",
+      "line": 379,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "London on the June solstice: the readouts give the noon sun about 61.9° up, a 16.4-hour day (no refraction), declination +23.44°, and sunrise, noon and sunset in local mean time with noon near 12:00. The sun colour is scaled so its brightest channel is 1.",
+      "file": "crates/simbiguity-render-wasm/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::readouts_report_the_sun_in_local_time",
+      "line": 363,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Air lifts a sun on the horizon by about 29 arcminutes, roughly 0.48° (Sæmundsson: 1.02 / tan(10.3 / 5.11 degrees) arcminutes), a bit less than its own width; overhead there is almost none, and below −1° the formula is not used.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::refraction_lifts_a_horizon_sun_about_half_a_degree",
+      "line": 615,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Asking by Julian day gives exactly the same answer as asking by calendar date, since the date is first turned into that Julian day; half a day later the hour angle has turned 180°.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::solar_position_by_julian_day_matches_by_date",
+      "line": 513,
+      "registeredAt": "2026-12-06T18:18:07.040471583+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At the equinox the sun is over the equator, so it rises due east (azimuth 90°) everywhere. Here: at the equator's geometric sunrise.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::sun_rises_in_the_east_at_the_equinox",
+      "line": 581,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The direction toward the sun uses x east, y up, z south: a sun on the horizon due east is +x, one due north is −z, one overhead is +y.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::toward_points_at_the_sun",
+      "line": 628,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Tromsø is at 69.65° N, inside the Arctic Circle: in December cos H = −tan 69.65° · tan(−23.44°) = 1.17 > 1, so the sun never rises (polar night); in June the same sum is −1.17 and it never sets.",
+      "file": "crates/simbiguity-sky/src/sun.rs",
+      "format": "cargo",
+      "key": "sun::tests::tromso_has_polar_night_and_midnight_sun",
+      "line": 598,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Local mean time 12:00 is solar noon give or take the equation of time (under 2 minutes at the June solstice), so London's sun is near its 61.9° peak and due south, and the page's sunrise and noon come out in local hours.",
+      "file": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "format": "cargo",
+      "key": "sun_scene::tests::london_june_noon_is_high_and_south",
+      "line": 320,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At midnight in London the sun is down: no beam, a sky past astronomical twilight gives no light, and the camera opens up to its darkest exposure while a sunny noon stops it down.",
+      "file": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "format": "cargo",
+      "key": "sun_scene::tests::night_is_dark_and_the_camera_adapts",
+      "line": 344,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "In room coordinates +x is out through the window. A sun straight in front of a west-facing window (bearing 270°) on the horizon is +x; a sun due north is then to the right of someone looking out (+z); one behind the house is −x.",
+      "file": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "format": "cargo",
+      "key": "sun_scene::tests::room_toward_turns_bearings_into_room_directions",
+      "line": 298,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Indices past the end of each table are pulled back to the last entry, and an hour outside 0..24 (or not a number) is pulled into range, so nothing the page sends can index past a table.",
+      "file": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "format": "cargo",
+      "key": "sun_scene::tests::settings_are_clamped_into_their_tables",
+      "line": 267,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sun shining in through a south window lights the room directly; the same sun with the window facing north is behind the house, so only the sky's indirect light gets in.",
+      "file": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "format": "cargo",
+      "key": "sun_scene::tests::the_beam_only_enters_through_the_window",
+      "line": 331,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The room is closed on four sides with one glowing sky slab outside the window, and lighting it gives it exactly one sun with a shadow, the chosen exposure and the sky's colour in the window.",
+      "file": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "format": "cargo",
+      "key": "sun_scene::tests::the_lit_room_has_one_shadowed_sun_and_a_sky_window",
+      "line": 364,
+      "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Before any light is applied the room is dark and unlit: no lights, one glowing sky slab outside the window (the only emissive node), and a fourth wall behind the camera so the window is the only way in.",
+      "file": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "format": "cargo",
+      "key": "sun_scene::tests::the_unlit_room_has_a_sky_slab_and_no_lights",
+      "line": 382,
+      "registeredAt": "2026-12-06T18:18:07.040471583+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Flipping a switch through the Simulation API completes the circuit at the next step.",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -8303,6 +8726,24 @@
       "runner": "node"
     },
     {
+      "description": "Clicking a button asks for exactly the state change it names, so clicking \"E\" turns the window to face east and nothing else.",
+      "file": "site/demos/sun/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › asks for the clicked choice",
+      "line": 55,
+      "registeredAt": "2026-12-06T18:12:06.571348841+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Dragging the slider asks for its value as a number of hours, not as the string the input element holds.",
+      "file": "site/demos/sun/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › asks for the slider's hour as a number",
+      "line": 82,
+      "registeredAt": "2026-12-06T18:12:06.571376413+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Afterwards the screen is bound again, so creating a target mid-frame never redirects later draws by accident.",
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
@@ -8578,6 +9019,15 @@
       "runner": "node"
     },
     {
+      "description": "An empty hash is the page's opening view: London at 5 pm on the June solstice, clear air, the window facing west into the evening sun.",
+      "file": "site/demos/sun/state.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults to a June evening in London",
+      "line": 11,
+      "registeredAt": "2026-12-06T18:12:06.571391906+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/demos/materials/state.test.js",
       "format": "junit-xml",
@@ -8679,6 +9129,15 @@
       "runner": "node"
     },
     {
+      "description": "The class passes the page state to the bridge as indices, copies meshes, frames and readouts out of linear memory, and forwards camera moves to the view's handle.",
+      "file": "site/js/sun-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › drives the bridge exports for one view",
+      "line": 78,
+      "registeredAt": "2026-12-06T18:12:06.571673288+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › drops an unknown status",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -8701,6 +9160,15 @@
       "format": "junit-xml",
       "key": "test › drops null, undefined and false children",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Linear light is sRGB-encoded for CSS: 1 is 255, 0 is 0, and linear 0.216, only a fifth of the light, already looks half as bright (128): the eye is far more sensitive to changes in dim light. Out-of-range values are clipped.",
+      "file": "site/demos/sun/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › encodes linear colour as CSS sRGB",
+      "line": 70,
+      "registeredAt": "2026-12-06T18:12:06.571578826+00:00",
       "runner": "node"
     },
     {
@@ -8826,6 +9294,15 @@
       "key": "test › falls back on unknown models",
       "line": 19,
       "registeredAt": "2026-12-06T15:49:52.137988778+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "An unknown choice falls back to the page's default (London, June, clear, west) rather than becoming -1.",
+      "file": "site/js/sun-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back to defaults for unknown choices",
+      "line": 34,
+      "registeredAt": "2026-12-06T18:12:06.571647329+00:00",
       "runner": "node"
     },
     {
@@ -8966,6 +9443,15 @@
       "runner": "node"
     },
     {
+      "description": "A normal day: every number formatted with its unit and times as clock times.",
+      "file": "site/demos/sun/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats a normal day",
+      "line": 38,
+      "registeredAt": "2026-12-06T18:12:06.571539087+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › formats a number with its unit",
       "file": "site/demos/hello-circuit/readouts.test.js",
       "format": "junit-xml",
@@ -8996,6 +9482,15 @@
       "format": "junit-xml",
       "key": "test › formats every reading with its unit",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Fractional hours read as a 24-hour clock: 17.25 h is 17:15, and a time just short of midnight rounds to the minute.",
+      "file": "site/demos/sun/state.test.js",
+      "format": "junit-xml",
+      "key": "test › formats hours as HH:MM",
+      "line": 50,
+      "registeredAt": "2026-12-06T18:12:06.571471645+00:00",
       "runner": "node"
     },
     {
@@ -9235,6 +9730,15 @@
       "runner": "node"
     },
     {
+      "description": "Choices the page does not offer and hours outside 0..24 (or not numbers) fall back to the defaults instead of reaching the bridge.",
+      "file": "site/demos/sun/state.test.js",
+      "format": "junit-xml",
+      "key": "test › ignores values the page does not offer",
+      "line": 24,
+      "registeredAt": "2026-12-06T18:12:06.571417875+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Without a view, a link that sets a tank setting opens the tank, and one that sets a pipe setting opens the pipes.",
       "file": "site/demos/waves/state.test.js",
       "format": "junit-xml",
@@ -9267,6 +9771,15 @@
       "key": "test › is empty for an empty log",
       "line": 57,
       "registeredAt": "2026-12-06T15:49:52.138051662+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Defaults are left out, so the opening view's link is the bare page.",
+      "file": "site/demos/sun/state.test.js",
+      "format": "junit-xml",
+      "key": "test › is empty for the default view",
+      "line": 35,
+      "registeredAt": "2026-12-06T18:12:06.571430914+00:00",
       "runner": "node"
     },
     {
@@ -9370,6 +9883,15 @@
       "format": "junit-xml",
       "key": "test › labels each status",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Every choice the page offers has a label, so no button or readout ever shows a raw key.",
+      "file": "site/demos/sun/state.test.js",
+      "format": "junit-xml",
+      "key": "test › labels every choice",
+      "line": 70,
+      "registeredAt": "2026-12-06T18:12:06.571498085+00:00",
       "runner": "node"
     },
     {
@@ -9597,6 +10119,33 @@
       "runner": "node"
     },
     {
+      "description": "Every slot gets its name, in the order sun.rs writes them, with the last three gathered into the sun's colour.",
+      "file": "site/js/sun-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › names every sun readout slot",
+      "line": 9,
+      "registeredAt": "2026-12-06T18:12:06.571607589+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Inside a polar circle there is no sunrise or sunset: a 24-hour day reads \"never sets\", a 0-hour one \"never rises\".",
+      "file": "site/demos/sun/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › names the midnight sun and the polar night",
+      "line": 57,
+      "registeredAt": "2026-12-06T18:12:06.571565246+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Bearings read as degrees plus the nearest of eight compass points: 90° is east, 247° is nearer south-west than west, 359° is north.",
+      "file": "site/demos/sun/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › names the nearest compass point",
+      "line": 9,
+      "registeredAt": "2026-12-06T18:12:06.571512517+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The file slot names the .sbmesh being read.",
       "file": "site/demos/imported-model/readouts-panel.test.js",
       "format": "junit-xml",
@@ -9639,6 +10188,15 @@
       "key": "test › off_resonance_omega_20",
       "line": 71,
       "registeredAt": "2026-11-29T02:32:14.470105341+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The JS lists match the Rust tables entry for entry.",
+      "file": "site/js/sun-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › offers as many choices as the bridge tables",
+      "line": 39,
+      "registeredAt": "2026-12-06T18:12:06.571660409+00:00",
       "runner": "node"
     },
     {
@@ -9873,12 +10431,30 @@
       "runner": "node"
     },
     {
+      "description": "A state naming a choice the page does not offer presses nothing in that row, rather than pretending one is current.",
+      "file": "site/demos/sun/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › presses nothing for an unknown choice",
+      "line": 19,
+      "registeredAt": "2026-12-06T18:12:06.571320499+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Exactly the shown model's button reads as pressed to screen readers and the stylesheet; the others read as not pressed.",
       "file": "site/demos/imported-model/model-picker.test.js",
       "format": "junit-xml",
       "key": "test › presses only the shown model",
       "line": 21,
       "registeredAt": "2026-12-06T15:53:52.242214434+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Exactly one button per row reads as pressed: the one the state names.",
+      "file": "site/demos/sun/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › presses the current choice in each row only",
+      "line": 10,
+      "registeredAt": "2026-12-06T18:12:06.571300779+00:00",
       "runner": "node"
     },
     {
@@ -10050,6 +10626,15 @@
       "key": "test › reads every field",
       "line": 16,
       "registeredAt": "2026-12-06T14:32:41.446963208+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Every key is read, so a shared link reopens exactly the same view.",
+      "file": "site/demos/sun/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads every key",
+      "line": 16,
+      "registeredAt": "2026-12-06T18:12:06.571405246+00:00",
       "runner": "node"
     },
     {
@@ -10341,6 +10926,15 @@
       "key": "test › rejects a short model readout buffer",
       "line": 27,
       "registeredAt": "2026-12-06T15:49:52.137880265+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A short buffer means the page and the bridge disagree; it is reported instead of being read as undefined.",
+      "file": "site/js/sun-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects a short sun readout buffer",
+      "line": 20,
+      "registeredAt": "2026-12-06T18:12:06.571621090+00:00",
       "runner": "node"
     },
     {
@@ -10782,6 +11376,15 @@
       "runner": "node"
     },
     {
+      "description": "Any view survives a trip through its link unchanged.",
+      "file": "site/demos/sun/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips a sun view through its link",
+      "line": 40,
+      "registeredAt": "2026-12-06T18:12:10.821629095+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Writing a state and reading it back gives the same state, so every view of the demo can be shared as a link.",
       "file": "site/demos/waves/state.test.js",
       "format": "junit-xml",
@@ -10866,11 +11469,29 @@
       "runner": "node"
     },
     {
+      "description": "With the sun down there is no beam and no air mass to quote.",
+      "file": "site/demos/sun/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › says the sun has set",
+      "line": 47,
+      "registeredAt": "2026-12-06T18:12:06.571551896+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › scales by the device pixel ratio",
       "file": "site/demos/circuit-3d/pointer.test.js",
       "format": "junit-xml",
       "key": "test › scales by the device pixel ratio",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Bright light reads in thousands of lux (klx), one decimal below 10 klx; dim light in whole lux; none at all as 0 lx.",
+      "file": "site/demos/sun/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › scales to klx and rounds",
+      "line": 20,
+      "registeredAt": "2026-12-06T18:12:06.571525646+00:00",
       "runner": "node"
     },
     {
@@ -10887,6 +11508,15 @@
       "format": "junit-xml",
       "key": "test › searches the module path",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Each button's aria-pressed shows whether it is current, so screen readers and the pressed styling agree.",
+      "file": "site/demos/sun/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › sets aria-pressed on every button",
+      "line": 44,
+      "registeredAt": "2026-12-06T18:12:06.571335261+00:00",
       "runner": "node"
     },
     {
@@ -11069,6 +11699,15 @@
       "key": "test › shows the engine's message and hides again",
       "line": 114,
       "registeredAt": "2026-12-06T16:35:10.142366308+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The slider sits at the state's hour and the clock beside it reads it as a time of day: 17.25 hours is 17:15.",
+      "file": "site/demos/sun/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the hour on the slider and as a clock time",
+      "line": 70,
+      "registeredAt": "2026-12-06T18:12:06.571362872+00:00",
       "runner": "node"
     },
     {
@@ -11297,6 +11936,15 @@
       "runner": "node"
     },
     {
+      "description": "A failing status from the bridge surfaces as a thrown error, so a freed view is not silently reused.",
+      "file": "site/js/sun-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › throws when the bridge refuses",
+      "line": 97,
+      "registeredAt": "2026-12-06T18:12:06.571686237+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Handle 0 means the bridge refused to bake (a bad size): it throws with the texture-size status instead of handing back a dead view.",
       "file": "site/js/gallery-bridge.test.js",
       "format": "junit-xml",
@@ -11354,6 +12002,15 @@
       "format": "junit-xml",
       "key": "test › trims the search",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Each choice becomes its index in the bridge's tables, in the order su_new takes them: place, date, hour, haze, facing.",
+      "file": "site/js/sun-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › turns a page state into bridge indices",
+      "line": 28,
+      "registeredAt": "2026-12-06T18:12:06.571634560+00:00",
       "runner": "node"
     },
     {
@@ -11468,11 +12125,29 @@
       "runner": "node"
     },
     {
+      "description": "Sunrise can fall before midnight UTC or after it; the clock wraps into one day so -1 h reads 23:00 and 25 h reads 01:00. No number at all (a sun that never rises) reads as a dash.",
+      "file": "site/demos/sun/state.test.js",
+      "format": "junit-xml",
+      "key": "test › wraps out-of-day hours and dashes NaN",
+      "line": 60,
+      "registeredAt": "2026-12-06T18:12:06.571485176+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › writes all active filters",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › writes all active filters",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Each readout lands in the element named r-<key>.",
+      "file": "site/demos/sun/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › writes each line to its element",
+      "line": 78,
+      "registeredAt": "2026-12-06T18:12:06.571592216+00:00",
       "runner": "node"
     },
     {
@@ -12350,7 +13025,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_simbiguity",
-      "line": 57,
+      "line": 62,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -12386,7 +13061,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::version_matches_the_crate_manifest",
-      "line": 66,
+      "line": 71,
       "registeredAt": "2026-11-26T12:57:45.925589+00:00",
       "runner": "cargo"
     },

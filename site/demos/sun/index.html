@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sun and sky — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .frame { position: relative; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; cursor: grab; touch-action: none; }
+    .unsupported { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; border-radius: 0.75rem;
+      background: #111; color: #eee; text-align: center; }
+    .unsupported h2 { margin: 0 0 0.5rem; color: #ffa94d; font-size: 1.1rem; }
+    .unsupported p { margin: 0; max-width: 34rem; }
+    .unsupported[hidden] { display: none; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .time { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
+    .time input { flex: 1; }
+    .time output { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.5rem; text-align: right; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .swatch { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 50%; vertical-align: -0.1em; margin-right: 0.35em; border: 1px solid var(--line); }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; min-width: 0; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Sun and sky</h1>
+  <p class="lede">
+    One room, lit by the real sun. Pick a place, a day and a time and the sun moves to where it would really be, as
+    bright and as coloured as the air leaves it. Slide through a day and watch noon shadows shrink and the evening light
+    turn gold. Try London in June and in December, and see why the seasons happen.
+  </p>
+
+  <div class="stage">
+    <div>
+      <div class="frame">
+        <canvas id="view" aria-label="A room with one window, lit by the sun for the chosen place and time."></canvas>
+        <div class="unsupported" id="unsupported" hidden>
+          <div>
+            <h2>This browser cannot draw these frames</h2>
+            <p></p>
+          </div>
+        </div>
+      </div>
+      <label class="time">Local time
+        <input id="hour" type="range" min="0" max="23.75" step="0.25" value="17" aria-label="Local mean time">
+        <output id="time">17:00</output>
+      </label>
+      <p class="hint">Drag to orbit, scroll to zoom. Times are local mean time: 12:00 is when the sun would be due south on a circular orbit.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Sun height</dt><dd id="r-elevation">–</dd>
+        <dt>Sun bearing</dt><dd id="r-azimuth">–</dd>
+        <dt>Sunlight</dt><dd><span class="swatch" id="swatch"></span><span id="r-sun">–</span></dd>
+        <dt>Skylight</dt><dd id="r-sky">–</dd>
+        <dt>Air mass</dt><dd id="r-airmass">–</dd>
+        <dt>Sunrise</dt><dd id="r-sunrise">–</dd>
+        <dt>Solar noon</dt><dd id="r-noon">–</dd>
+        <dt>Sunset</dt><dd id="r-sunset">–</dd>
+        <dt>Day length</dt><dd id="r-day">–</dd>
+        <dt>Declination</dt><dd id="r-declination">–</dd>
+      </dl>
+      <div class="controls">
+        <h2>Place</h2>
+        <div class="row">
+          <button type="button" data-place="london">London</button>
+          <button type="button" data-place="quito">Quito</button>
+          <button type="button" data-place="sydney">Sydney</button>
+          <button type="button" data-place="tromso">Tromsø</button>
+        </div>
+        <h2>Day</h2>
+        <div class="row">
+          <button type="button" data-date="mar">20 Mar</button>
+          <button type="button" data-date="jun">21 Jun</button>
+          <button type="button" data-date="sep">22 Sep</button>
+          <button type="button" data-date="dec">21 Dec</button>
+        </div>
+        <h2>Air</h2>
+        <div class="row">
+          <button type="button" data-haze="crisp">Crisp</button>
+          <button type="button" data-haze="clear">Clear</button>
+          <button type="button" data-haze="hazy">Hazy</button>
+        </div>
+        <h2>Window faces</h2>
+        <div class="row">
+          <button type="button" data-facing="n">N</button>
+          <button type="button" data-facing="e">E</button>
+          <button type="button" data-facing="s">S</button>
+          <button type="button" data-facing="w">W</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Why the seasons happen</h2>
+    <p>
+      The Earth's axis is tilted 23.44°. In June the northern half leans toward the sun, so the sun is overhead at
+      23.44°&nbsp;N (its <strong>declination</strong>). In December it is overhead at 23.44°&nbsp;S. At noon the sun stands
+      90° − latitude + declination above the horizon: in London (51.5°&nbsp;N) that is 61.9° in June and only 15.1° in
+      December. A low sun spreads the same beam over more ground, and stays up for fewer hours.
+    </p>
+    <h2>Why sunsets are red</h2>
+    <p>
+      Air scatters blue light about five times more than red (Rayleigh scattering). Overhead, sunlight crosses one
+      atmosphere of air and loses a little blue, which becomes the blue sky. Near the horizon it crosses nearly forty, so
+      almost all the blue is gone and what is left is gold, then red. Haze scatters every colour, so it dims the sun more
+      evenly and whitens the sky.
+    </p>
+    <h2>The sky's colour</h2>
+    <p>
+      The sky seen through the window comes from the Preetham model, a handful of formulas fitted to a full simulation of
+      clear air. It says how bright and what colour the sky is in any direction, given where the sun is and how hazy the
+      air is.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-sky/src/sun.rs</code>,
+    <code>crates/simbiguity-sky/src/atmosphere.rs</code>, <code>crates/simbiguity-sky/src/preetham.rs</code>,
+    <code>crates/simbiguity-render-wasm/src/sun_scene.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

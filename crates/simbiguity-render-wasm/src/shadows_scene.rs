@@ -263,7 +263,7 @@ fn lattice(s: &mut Scene, slab: MeshId, at: Vec3, side: f64) {
 
 /// The window room: floor, ceiling, back and left walls, and the right
 /// wall (`x = 2`) with a window divided into nine panes by glazing bars.
-fn window_room(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
+pub(crate) fn window_room(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
     let (r, h, wall) = (2.0, 2.6, 0.1);
     block(
         s,

@@ -96,7 +96,7 @@ pub use pipeline::{HdrPipeline, Post, Tone};
 pub use portals::{Cell, CellId, Level, Portal, Visibility};
 pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
 pub use scene::{
-    Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading,
-    Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
+    Daylight, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene,
+    Shading, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
 };
 pub use shadow::{Shadow, MAX_SHADOWS};

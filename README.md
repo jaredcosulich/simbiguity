@@ -87,6 +87,13 @@ double as the reference for how your own project can embed the engines.
   with the light's size, by similar triangles
   ([`crates/simbiguity-render/src/shadow.rs`](crates/simbiguity-render/src/shadow.rs)).
   Needs a browser that can render into floating-point images.
+- [Sun and sky](site/demos/sun/) — one room lit by the real sun for a chosen place, day
+  and time. The new engine [`crates/simbiguity-sky`](crates/simbiguity-sky) works out where
+  the sun is (NOAA's solar calculator), how bright and what colour its beam is after the
+  atmosphere (Kasten–Young air mass, Rayleigh and haze extinction) and the colour of the
+  clear sky (the Preetham model); the renderer only receives the numbers. Compare London's
+  noon sun in June and December to see the seasons, or Tromsø for the polar night.
+  Needs a browser that can render into floating-point images.
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

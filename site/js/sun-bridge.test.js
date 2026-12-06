@@ -1,0 +1,102 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { DATES, FACINGS, HAZES, PLACES, SU_READOUT_COUNT, sunArgs, sunClass, sunReadoutsFromArray } from "./sun-bridge.js";
+
+describe("sunReadoutsFromArray", () => {
+  // Every slot gets its name, in the order sun.rs writes them, with the
+  // last three gathered into the sun's colour.
+  it("names every sun readout slot", () => {
+    const r = [61.9, 180, 95000, 18000, 3.8, 12, 20.2, 16.4, 23.44, 1.13, 1, 0.9, 0.8];
+    assert.deepEqual(sunReadoutsFromArray(r), {
+      elevation: 61.9, azimuth: 180, sunLux: 95000, skyLux: 18000,
+      sunrise: 3.8, noon: 12, sunset: 20.2, dayLength: 16.4,
+      declination: 23.44, airMass: 1.13, color: [1, 0.9, 0.8],
+    });
+  });
+
+  // A short buffer means the page and the bridge disagree; it is reported
+  // instead of being read as undefined.
+  it("rejects a short sun readout buffer", () => {
+    assert.throws(() => sunReadoutsFromArray(new Float64Array(SU_READOUT_COUNT - 1)), /need 13 numbers, got 12/);
+  });
+});
+
+describe("sunArgs", () => {
+  // Each choice becomes its index in the bridge's tables, in the order
+  // su_new takes them: place, date, hour, haze, facing.
+  it("turns a page state into bridge indices", () => {
+    assert.deepEqual(sunArgs({ place: "tromso", date: "dec", hour: 9.5, haze: "hazy", facing: "s" }), [3, 3, 9.5, 2, 2]);
+  });
+
+  // An unknown choice falls back to the page's default (London, June,
+  // clear, west) rather than becoming -1.
+  it("falls back to defaults for unknown choices", () => {
+    assert.deepEqual(sunArgs({ hour: "6" }), [0, 1, 6, 1, 3]);
+  });
+
+  // The JS lists match the Rust tables entry for entry.
+  it("offers as many choices as the bridge tables", () => {
+    assert.deepEqual([PLACES.length, DATES.length, HAZES.length, FACINGS.length], [4, 4, 3, 4]);
+  });
+});
+
+/** Fake bridge exports: one view with one 3-vertex mesh. */
+function fakeExports() {
+  const memory = { buffer: new ArrayBuffer(1024) };
+  new Float32Array(memory.buffer, 0, 9).set([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  new Uint32Array(memory.buffer, 128, 3).set([0, 1, 2]);
+  new Uint32Array(memory.buffer, 256, 4).set([1, 2, 3, 4]);
+  new Float64Array(memory.buffer, 512, 13).set([10, 250, 1, 2, 3, 12, 21, 18, 23.4, 5.6, 1, 0.5, 0.2]);
+  const calls = [];
+  const w = {
+    memory,
+    su_new: (...a) => { calls.push(["new", ...a]); return 5; },
+    su_set: (...a) => { calls.push(["set", ...a]); return 0; },
+    su_mesh_count: () => 1,
+    su_mesh_vertices_ptr: () => 0, su_mesh_vertices_len: () => 9,
+    su_mesh_indices_ptr: () => 128, su_mesh_indices_len: () => 3,
+    su_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
+    su_commands_ptr: () => 256,
+    su_readouts: () => 13, su_readouts_ptr: () => 512,
+    su_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
+    su_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
+    su_free: (h) => { calls.push(["free", h]); return -1; },
+  };
+  return { w, calls };
+}
+
+const check = (s) => {
+  if (s < 0) throw new Error(`status ${s}`);
+  return s;
+};
+
+describe("sunClass", () => {
+  // The class passes the page state to the bridge as indices, copies
+  // meshes, frames and readouts out of linear memory, and forwards camera
+  // moves to the view's handle.
+  it("drives the bridge exports for one view", () => {
+    const { w, calls } = fakeExports();
+    const Sun = sunClass(w, check);
+    const v = new Sun({ place: "quito" });
+    assert.deepEqual(calls[0], ["new", 1, 1, 17, 1, 3]);
+    v.set({ place: "sydney", date: "sep", hour: 8, haze: "crisp", facing: "n" });
+    assert.deepEqual(calls[1], ["set", 5, 2, 2, 8, 0, 0]);
+    const [m] = v.meshes();
+    assert.deepEqual([...m.vertices], [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.deepEqual([...m.indices], [0, 1, 2]);
+    assert.deepEqual([...v.frame(320, 200)], [1, 2, 3, 4]);
+    assert.equal(v.readouts().azimuth, 250);
+    v.orbit(10, 5);
+    v.zoom(0.9);
+    assert.deepEqual(calls.slice(-2), [["orbit", 5, 10, 5], ["zoom", 5, 0.9]]);
+  });
+
+  // A failing status from the bridge surfaces as a thrown error, so a
+  // freed view is not silently reused.
+  it("throws when the bridge refuses", () => {
+    const { w } = fakeExports();
+    const v = new (sunClass(w, check))();
+    assert.throws(() => v.free(), /status -1/);
+  });
+});

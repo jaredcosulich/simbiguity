@@ -42,6 +42,8 @@ pub mod shadows;
 pub mod shadows_scene;
 mod slot;
 pub mod status;
+pub mod sun;
+pub mod sun_scene;
 #[cfg(test)]
 mod tests;
 

@@ -559,6 +559,25 @@
     "testFile": "site/demos/waves/components/components.test.js"
   },
   {
+    "description": "The sun and sky demo page: one room lit by the real sun for a chosen place, day, local time, haze and window facing, with readouts for sun height, bearing, sunlight, skylight, sunrise, noon, sunset and day length.",
+    "filePath": "site/demos/sun/index.html",
+    "name": "SunPage",
+    "scenarios": [
+      "sun-june-evening-in-london",
+      "sun-summer-morning-through-an-east-window",
+      "sun-summer-noon-through-a-south-window",
+      "sun-winter-noon-through-a-south-window",
+      "sun-hazy-afternoon",
+      "sun-polar-night-in-tromso",
+      "sun-midnight-sun-in-tromso",
+      "sun-no-float-render-targets"
+    ],
+    "tags": [
+      "sun-and-sky",
+      "3d-rendering"
+    ]
+  },
+  {
     "description": "The waves demo's three tabs: shows one panel's section at a time and reports which tab was picked.",
     "filePath": "site/demos/waves/components/tabs.js",
     "name": "Tabs",
@@ -769,6 +788,24 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Aerosol optical depth straight up for a wavelength and turbidity, from Angstrom's law with Preetham's turbidity relation.",
+    "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
+    "name": "aerosol_depth",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
+    "description": "Kasten-Young air mass: how many atmospheres sunlight crosses at a given elevation, 1 overhead and about 38 at the horizon.",
+    "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
+    "name": "air_mass",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
     "description": "GGX roughness parameter alpha = roughness squared, clamped so a mirror stays finite.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "alpha",
@@ -823,6 +860,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
+    "description": "Lights the sun room from a SunSky: sets the daylight sun and ambient, its shadow, the exposure and the sky colour seen through the window.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+    "name": "apply",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
     "description": "Applies attractor forces to particles",
@@ -1007,6 +1053,15 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Formats a compass bearing as degrees plus the nearest of eight compass points.",
+    "filePath": "site/demos/sun/readouts.js",
+    "name": "bearing",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/readouts.test.js"
+  },
+  {
     "description": "Benchmark fixture runner for a ladder circuit",
     "filePath": "xtask/src/bench_fixtures.rs",
     "name": "bench_ladder",
@@ -1081,6 +1136,24 @@
       "smoothness"
     ],
     "testFile": "site/demos/smoothness/controls.test.js"
+  },
+  {
+    "description": "Wires the sun demo's place, date, haze and facing buttons to ask for their state change on click.",
+    "filePath": "site/demos/sun/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/controls.test.js"
+  },
+  {
+    "description": "Wires the sun demo's time slider to ask for its hour as a number.",
+    "filePath": "site/demos/sun/controls.js",
+    "name": "bindHour",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/controls.test.js"
   },
   {
     "description": "Helper for bindLevelSelect",
@@ -2472,6 +2545,15 @@
     "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
+    "description": "Formats fractional hours as a 24-hour HH:MM clock time, wrapping into one day; NaN reads as a dash.",
+    "filePath": "site/demos/sun/state.js",
+    "name": "clock",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/state.test.js"
+  },
+  {
     "description": "Joins the comment block above a test's attribute group into one line.",
     "filePath": "xtask/src/test_descriptions.rs",
     "name": "comment_above",
@@ -2828,6 +2910,33 @@
     "testFile": "xtask/src/capabilities_tests.rs"
   },
   {
+    "description": "Sunrise, solar noon and sunset for a date and place against a chosen horizon, or polar day / polar night.",
+    "filePath": "crates/simbiguity-sky/src/sun.rs",
+    "name": "day_times",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "Days in a Gregorian month, accounting for leap years.",
+    "filePath": "crates/simbiguity-sky/src/sun.rs",
+    "name": "days_in_month",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "The sun's declination and the equation of time at a Julian day, following NOAA's solar calculator.",
+    "filePath": "crates/simbiguity-sky/src/sun.rs",
+    "name": "declination_and_eot",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
     "description": "Decodes a draw-command buffer into plain objects, rejecting bad headers, unknown opcodes and wrong lengths.",
     "filePath": "site/js/command-decode.js",
     "name": "decodeCommands",
@@ -2969,6 +3078,15 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/controls.test.js"
+  },
+  {
+    "description": "Unit direction for an elevation and compass bearing in the x-east, y-up, z-south frame.",
+    "filePath": "crates/simbiguity-sky/src/preetham.rs",
+    "name": "direction",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/preetham.rs"
   },
   {
     "description": "Distance from a point to a polygon's box; a cheap bound that never overestimates, used for light range.",
@@ -4222,6 +4340,15 @@
     "testFile": "site/demos/smoothness/state.test.js"
   },
   {
+    "description": "The sun demo's shareable URL hash for a page state, leaving defaults out.",
+    "filePath": "site/demos/sun/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/state.test.js"
+  },
+  {
     "description": "Writes the waves demo's settings into a URL hash, leaving out anything at its default.",
     "filePath": "site/demos/waves/state.js",
     "name": "hashFromState",
@@ -4273,6 +4400,15 @@
       "textures"
     ],
     "testFile": "site/js/gallery-bridge.test.js"
+  },
+  {
+    "description": "Elevation and compass azimuth from latitude, declination and hour angle by spherical trigonometry.",
+    "filePath": "crates/simbiguity-sky/src/sun.rs",
+    "name": "horizon_coordinates",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/sun.rs"
   },
   {
     "description": "The House class over the house bridge exports: meshes, frames, walking, doors, views and readouts.",
@@ -4539,6 +4675,15 @@
     "testFile": "crates/simbiguity-render/src/portals.rs"
   },
   {
+    "description": "Returns a value if finite and within bounds, else the given SkyError.",
+    "filePath": "crates/simbiguity-sky/src/error.rs",
+    "name": "in_range",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/error.rs"
+  },
+  {
     "description": "The exact CPU answer to whether a point is shadowed from a light by box occluders, used to check the shadow maps.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "in_shadow",
@@ -4650,6 +4795,15 @@
       "simbiguity-circuits"
     ],
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
+    "description": "Gregorian leap-year rule: every 4 years, except centuries not divisible by 400.",
+    "filePath": "crates/simbiguity-sky/src/sun.rs",
+    "name": "is_leap_year",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/sun.rs"
   },
   {
     "description": "Safety net naming the node or battery behind an unexpected singular pivot in the MNA solve.",
@@ -5091,6 +5245,24 @@
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
   },
   {
+    "description": "Rec. 709 luminance of a linear RGB colour.",
+    "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
+    "name": "luminance",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
+    "description": "Formats illuminance as lux or klx.",
+    "filePath": "site/demos/sun/readouts.js",
+    "name": "lux",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/readouts.test.js"
+  },
+  {
     "description": "Lux a bulb of given lumens puts on a facing surface at a distance: lumens over 4 pi d squared.",
     "filePath": "site/demos/materials/state.js",
     "name": "luxAt",
@@ -5304,6 +5476,18 @@
     "tags": [
       "smoothness"
     ]
+  },
+  {
+    "description": "Boots the sun demo page: loads the bridge, uploads meshes, and wires controls, readouts and redraws.",
+    "filePath": "site/demos/sun/demo.js",
+    "name": "main",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "untestabilityReason": {
+      "justification": "browser entry point composing WebGL2, DOM and WASM; its logic lives in tested modules",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Entry point of the waves demo: loads the engine, reads the URL hash, builds the three panels and tabs, and runs the animation loop for the visible panel.",
@@ -6381,6 +6565,24 @@
     "testFile": "site/demos/waves/format.test.js"
   },
   {
+    "description": "The Perez sky distribution F(theta, gamma) for one set of coefficients.",
+    "filePath": "crates/simbiguity-sky/src/preetham.rs",
+    "name": "perez",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/preetham.rs"
+  },
+  {
+    "description": "Preetham's Perez coefficients A..E for luminance and chromaticity at a turbidity.",
+    "filePath": "crates/simbiguity-sky/src/preetham.rs",
+    "name": "perez_coefficients",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/preetham.rs"
+  },
+  {
     "description": "Helper for phys_advance",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "phys_advance",
@@ -6869,6 +7071,15 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
+    "description": "x raised to a power via exp and ln from simbiguity-math, for positive x.",
+    "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
+    "name": "powf",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
     "description": "On macOS, marks the current thread user-interactive so the scheduler keeps a benchmark on performance cores rather than the slower efficiency cores; a no-op elsewhere.",
     "filePath": "xtask/src/cpu_clock.rs",
     "name": "prefer_performance_cores",
@@ -6934,6 +7145,15 @@
       "shadows"
     ],
     "testFile": "site/demos/shadows/controls.test.js"
+  },
+  {
+    "description": "Which sun demo choice buttons read as pressed for a page state, per row.",
+    "filePath": "site/demos/sun/controls.js",
+    "name": "pressedStates",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/controls.test.js"
   },
   {
     "description": "Maps a program id word to its built-in shader Program, or None.",
@@ -7197,6 +7417,15 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Rayleigh optical depth of sea-level air for a wavelength, proportional to wavelength to the -4.08 (Leckner).",
+    "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
+    "name": "rayleigh_depth",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
     "description": "Helper for readState",
     "filePath": "site/demos/circuit-lab/state.js",
     "name": "readState",
@@ -7293,6 +7522,15 @@
     "testFile": "site/demos/smoothness/readouts.test.js"
   },
   {
+    "description": "Formats the sun demo's readouts, naming the set sun, the midnight sun and the polar night.",
+    "filePath": "site/demos/sun/readouts.js",
+    "name": "readoutText",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/readouts.test.js"
+  },
+  {
     "description": "The readouts panel's text for each element id, from the named house readouts.",
     "filePath": "site/demos/house/state.js",
     "name": "readoutTexts",
@@ -7355,6 +7593,15 @@
       "model-cards"
     ],
     "testFile": "xtask/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Saemundsson's atmospheric refraction: how many degrees the air lifts the sun, about 0.48 at the horizon.",
+    "filePath": "crates/simbiguity-sky/src/sun.rs",
+    "name": "refraction",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/sun.rs"
   },
   {
     "description": "Records an engine error such as a CFL violation as the last error message and returns handle 0.",
@@ -7877,6 +8124,15 @@
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
+    "description": "Turns the sun's compass bearing and elevation into a direction in room coordinates, with +x out through the window.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+    "name": "room_toward",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
     "description": "Root nodes of the default scene, or with no scenes every node that is nobody's child.",
     "filePath": "xtask/src/import_mesh.rs",
     "name": "roots",
@@ -8386,6 +8642,15 @@
     }
   },
   {
+    "description": "Builds the sun demo's SunSettings from the plain index and hour numbers the su_* exports receive.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "settings",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
     "description": "Time after which a spring released from rest stays within a tolerance of its target; infinite without stiffness or damping.",
     "filePath": "crates/simbiguity-anim/src/spring.rs",
     "name": "settling_time",
@@ -8796,6 +9061,15 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Sine and cosine of an angle in degrees.",
+    "filePath": "crates/simbiguity-sky/src/sun.rs",
+    "name": "sin_cos_deg",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
     "description": "Microseconds of thread CPU time elapsed since a reading taken by now, saturating at zero.",
     "filePath": "xtask/src/cpu_clock.rs",
     "name": "since",
@@ -9014,6 +9288,24 @@
       "batteries"
     ],
     "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
+  },
+  {
+    "description": "Sun elevation, azimuth, declination, hour angle and equation of time for a UTC moment and place.",
+    "filePath": "crates/simbiguity-sky/src/sun.rs",
+    "name": "solar_position",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "Solar position for a Julian day and place, the core of solar_position.",
+    "filePath": "crates/simbiguity-sky/src/sun.rs",
+    "name": "solar_position_jd",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/sun.rs"
   },
   {
     "description": "Solves the circuit as it stands: topology, pre-solve source checks, floating islands, MNA assembly, LU solve, results and open-circuit batteries.",
@@ -9320,6 +9612,15 @@
     "testFile": "site/demos/smoothness/state.test.js"
   },
   {
+    "description": "Reads the sun demo's page state from the URL hash, falling back to defaults for unknown values.",
+    "filePath": "site/demos/sun/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/state.test.js"
+  },
+  {
     "description": "Reads the waves demo's view and settings from a URL hash, inferring the view from the settings given.",
     "filePath": "site/demos/waves/state.js",
     "name": "stateFromHash",
@@ -9443,6 +9744,132 @@
     "testFile": "xtask/src/test_descriptions_tests.rs"
   },
   {
+    "description": "Sun bridge export: where the last encoded frame's command words start in linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_commands_ptr",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: encodes one frame of the sun room and returns its word count.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_encode",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: frees a sun view; a second free of the same handle is an error.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_free",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: how many meshes the sun room has, for upload.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_mesh_count",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: index count of one mesh, or an error past the last mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_mesh_indices_len",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: where one mesh's indices start in linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_mesh_indices_ptr",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: vertex float count of one mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_mesh_vertices_len",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: where one mesh's vertex floats start in linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_mesh_vertices_ptr",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: makes a room lit by the real sun for a place, date, local hour, haze and window facing; returns its handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_new",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: orbits the sun view's camera by degrees.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_orbit",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: fills the readouts buffer with sun height, bearing, lux, sunrise/noon/sunset, day length, declination, air mass and sun colour.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_readouts",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: where the sun readouts buffer starts.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_readouts_ptr",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: relights an existing sun view for new settings without rebuilding meshes.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_set",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Sun bridge export: zooms the sun view's camera by a factor.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "su_zoom",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
     "description": "Headline numbers for the status page: test totals, crates, and proven/failing/untested capabilities.",
     "filePath": "site/status/report-view.js",
     "name": "summarize",
@@ -9450,6 +9877,33 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Turns a sun demo page state into the bridge's place, date, hour, haze and facing indices.",
+    "filePath": "site/js/sun-bridge.js",
+    "name": "sunArgs",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/js/sun-bridge.test.js"
+  },
+  {
+    "description": "The JS Sun view class over the su_* bridge exports: meshes, frames, readouts and camera moves.",
+    "filePath": "site/js/sun-bridge.js",
+    "name": "sunClass",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/js/sun-bridge.test.js"
+  },
+  {
+    "description": "Names the slots of the sun readouts buffer, rejecting a short buffer.",
+    "filePath": "site/js/sun-bridge.js",
+    "name": "sunReadoutsFromArray",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/js/sun-bridge.test.js"
   },
   {
     "description": "The width of the sun's shadow box; one map texel is this over the map size.",
@@ -9460,6 +9914,33 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "Builds the closed window room the sun demo lights, returning it and the sky slab node outside the window.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+    "name": "sun_room",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
+    "description": "Builds the sun room and lights it for the given settings.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+    "name": "sun_scene",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
+    "description": "Works out sun position, day times, direct beam, sky light, window sky colour, daylight and auto-exposure for the sun demo's settings.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+    "name": "sun_sky",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
     "description": "The sun's shadow camera: orthographic along its rays, fitted around the sphere holding every caster.",
@@ -9481,6 +9962,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/camera_scene.rs"
   },
   {
+    "description": "Direct sunlight at the ground for a sun elevation and turbidity: lux, colour and per-channel transmittance by Beer-Lambert extinction.",
+    "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
+    "name": "sunlight",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
     "description": "UV and tangent floats per vertex: flips v to 1 - v, moves given tangents into world space with a corrected sign, or computes them from the UVs.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "surface_stream",
@@ -9489,6 +9979,15 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
+    "description": "Encodes the sun's linear colour as a CSS sRGB swatch.",
+    "filePath": "site/demos/sun/readouts.js",
+    "name": "swatch",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/readouts.test.js"
   },
   {
     "description": "Makes every camera-demo control show the state: select values, pressed preset and day buttons, bloom checkbox.",
@@ -9517,6 +10016,24 @@
       "smoothness"
     ],
     "testFile": "site/demos/smoothness/controls.test.js"
+  },
+  {
+    "description": "Sets aria-pressed on every sun demo choice button from pressedStates.",
+    "filePath": "site/demos/sun/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/controls.test.js"
+  },
+  {
+    "description": "Puts the hour on the sun demo's slider and its clock time in the time output.",
+    "filePath": "site/demos/sun/controls.js",
+    "name": "syncHour",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/controls.test.js"
   },
   {
     "description": "Writes the material library state and readouts into the page: hashes, caption, pressed view button, material picker and bulb button.",
@@ -9707,6 +10224,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Display fade for the sky after sunset: tenfold dimmer every 2.8 degrees the sun sinks, zero past -18 degrees.",
+    "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
+    "name": "twilight_fade",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
   },
   {
     "description": "Reads a little-endian u32 at an offset of a .glb, or Truncated past the end.",
@@ -10051,6 +10577,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
   },
   {
+    "description": "Runs a closure on the live sun view behind a handle, or reports a handle error.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "with",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
     "description": "Runs a closure on a string or pipe session, or returns ERR_HANDLE with a message for a missing or tank handle.",
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "with_line",
@@ -10125,6 +10660,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/tests.rs"
+  },
+  {
+    "description": "Runs a closure on one mesh of a sun view, or reports an index error.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "with_mesh",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
     "description": "Helper for with_session",
@@ -10231,6 +10775,15 @@
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
   },
   {
+    "description": "Folds an angle in degrees into 0..360.",
+    "filePath": "crates/simbiguity-sky/src/sun.rs",
+    "name": "wrap_360",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
     "description": "Writes each camera readout text into its r- element of the page.",
     "filePath": "site/demos/camera/readouts.js",
     "name": "writeReadouts",
@@ -10257,6 +10810,15 @@
       "smoothness"
     ],
     "testFile": "site/demos/smoothness/readouts.test.js"
+  },
+  {
+    "description": "Writes each sun readout line into its r-<key> element.",
+    "filePath": "site/demos/sun/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "site/demos/sun/readouts.test.js"
   },
   {
     "description": "Helper for writeState",
@@ -10487,6 +11049,15 @@
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
   {
+    "description": "Converts CIE xyY chromaticity and luminance to linear sRGB; D65 white gives equal channels.",
+    "filePath": "crates/simbiguity-sky/src/preetham.rs",
+    "name": "xyy_to_linear_srgb",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/preetham.rs"
+  },
+  {
     "description": "Converts CIE XYZ to linear sRGB with the IEC 61966-2-1 D65 matrix.",
     "filePath": "crates/simbiguity-render/src/blackbody.rs",
     "name": "xyz_to_linear_srgb",
@@ -10494,6 +11065,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-render/src/blackbody.rs"
+  },
+  {
+    "description": "Preetham's zenith chromaticity polynomial in turbidity and sun zenith angle.",
+    "filePath": "crates/simbiguity-sky/src/preetham.rs",
+    "name": "zenith_chromaticity",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/preetham.rs"
   },
   {
     "description": "The camera distance factor for a wheel turn: out on positive deltaY, in otherwise.",

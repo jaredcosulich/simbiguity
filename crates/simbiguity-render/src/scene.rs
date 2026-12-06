@@ -474,10 +474,56 @@ impl Default for Scene {
     }
 }
 
+/// Daylight from outside, as plain numbers: where the sun is, how bright
+/// and what colour its beam is, and the even light the sky sheds.
+///
+/// The renderer does not know how these are worked out. A sky model (such
+/// as `simbiguity-sky`) computes them from a date, time and place, and the
+/// bridge or demo passes them in with [`Scene::set_daylight`]. That keeps
+/// rendering a consumer of simulation output, never the other way round.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Daylight {
+    /// Unit direction *toward* the sun.
+    pub sun_toward: Vec3,
+    /// Direct sunlight on a surface facing the sun, lux (0 at night).
+    pub sun_lux: f64,
+    /// Linear RGB tint of the sunlight.
+    pub sun_color: [f32; 3],
+    /// Even light from the sky reaching every surface, lux.
+    pub ambient_lux: f64,
+}
+
 impl Scene {
     /// An empty scene.
     pub fn new() -> Scene {
         Scene::default()
+    }
+
+    /// Lights the scene with `daylight`: the first [`LightSource::Sun`] in
+    /// [`Self::lights`] becomes the sun (one is added at the end if there is
+    /// none) and [`Self::ambient_lux`] becomes the sky's light. Returns the
+    /// sun's index in [`Self::lights`], so a [`crate::Shadow`] can name it.
+    pub fn set_daylight(&mut self, daylight: &Daylight) -> usize {
+        let sun = LightSource::Sun {
+            direction: daylight.sun_toward.normalize().unwrap_or(Vec3::Y),
+            lux: daylight.sun_lux.max(0.0),
+            color: daylight.sun_color,
+        };
+        self.ambient_lux = daylight.ambient_lux.max(0.0);
+        match self
+            .lights
+            .iter()
+            .position(|l| matches!(l, LightSource::Sun { .. }))
+        {
+            Some(i) => {
+                self.lights[i] = sun;
+                i
+            }
+            None => {
+                self.lights.push(sun);
+                self.lights.len() - 1
+            }
+        }
     }
 
     /// Registers a mesh.
@@ -779,5 +825,69 @@ mod tests {
         let mut b = ball();
         b.lod.clear();
         assert_eq!(b.mesh_for(0.5), b.mesh);
+    }
+
+    fn noon() -> Daylight {
+        Daylight {
+            sun_toward: Vec3::new(0.0, 2.0, 0.0),
+            sun_lux: 90_000.0,
+            sun_color: [1.0, 0.9, 0.8],
+            ambient_lux: 15_000.0,
+        }
+    }
+
+    /// Daylight with no sun yet in the scene adds one at the end, with its
+    /// direction made unit length, and sets the sky's even ambient light.
+    /// The returned index is where a shadow should look for the sun.
+    #[test]
+    fn set_daylight_adds_a_sun_when_there_is_none() {
+        let mut s = Scene::new();
+        s.lights.push(LightSource::Point {
+            position: Vec3::ZERO,
+            lumens: 800.0,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        });
+        let i = s.set_daylight(&noon());
+        assert_eq!(i, 1);
+        assert_eq!(
+            s.lights[1],
+            LightSource::Sun {
+                direction: Vec3::Y,
+                lux: 90_000.0,
+                color: [1.0, 0.9, 0.8],
+            }
+        );
+        assert_eq!(s.ambient_lux, 15_000.0);
+    }
+
+    /// Calling it again (the clock moved on) replaces the same sun rather
+    /// than adding a second one, so the scene always has one sun.
+    #[test]
+    fn set_daylight_replaces_the_existing_sun() {
+        let mut s = Scene::new();
+        let first = s.set_daylight(&noon());
+        let dusk = Daylight {
+            sun_toward: Vec3::new(1.0, 0.0, 0.0),
+            sun_lux: -5.0,
+            sun_color: [1.0, 0.5, 0.2],
+            ambient_lux: -1.0,
+        };
+        assert_eq!(s.set_daylight(&dusk), first);
+        assert_eq!(s.lights.len(), 1);
+        // Negative light makes no sense: it is clamped to darkness.
+        assert!(matches!(s.lights[0], LightSource::Sun { lux, .. } if lux == 0.0));
+        assert_eq!(s.ambient_lux, 0.0);
+    }
+
+    /// A zero direction cannot be made unit length, so the sun falls back
+    /// to straight overhead rather than producing NaN lighting.
+    #[test]
+    fn set_daylight_with_no_direction_points_up() {
+        let mut s = Scene::new();
+        let mut d = noon();
+        d.sun_toward = Vec3::ZERO;
+        s.set_daylight(&d);
+        assert!(matches!(s.lights[0], LightSource::Sun { direction, .. } if direction == Vec3::Y));
     }
 }

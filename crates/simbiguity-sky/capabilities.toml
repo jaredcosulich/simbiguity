@@ -1,0 +1,53 @@
+# What simbiguity-sky can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Where the sun is, for any date, time and place"
+description = "Elevation, compass bearing, declination and the equation of time, plus sunrise, solar noon and sunset: London's noon sun stands 61.9° high at the June solstice and 15.1° at the December one, and its longest day is 16.4 hours."
+demo = "demos/sun/"
+model = "NOAA's solar calculator (a condensed Meeus): Julian day, the sun's apparent ecliptic longitude with the equation of centre and nutation, declination from the obliquity of the ecliptic, the equation of time, and spherical trigonometry to the local horizon."
+assumptions = [
+    "Times are UTC and the difference between UTC and Terrestrial Time (about a minute) is ignored; it moves the sun by about 0.004°.",
+    "Positions are geocentric; parallax (under 0.003°) is ignored.",
+    "Sunrise and sunset use one refined estimate of the day's declination and equation of time.",
+    "Atmospheric refraction, when asked for, is Sæmundsson's formula for air at 10 °C and 1010 hPa.",
+]
+valid_range = "Years 1901–2099, any latitude and longitude; about 0.01° accuracy."
+references = [
+    { title = "NOAA Global Monitoring Laboratory, Solar Calculation Details", url = "https://gml.noaa.gov/grad/solcalc/calcdetails.html" },
+    { title = "Reda & Andreas, Solar Position Algorithm for Solar Radiation Applications, NREL/TP-560-34302 (2008)", url = "https://doi.org/10.2172/15003974" },
+]
+proves = ["sun::tests"]
+
+[[capability]]
+name = "Sunlight through the atmosphere"
+description = "How bright and what colour direct sunlight is at the ground: about 95 klx from overhead on a clear day, falling and reddening as the sun sinks through up to 38 air masses at the horizon."
+demo = "demos/sun/#hour=19.5"
+model = "Beer–Lambert extinction exp(−m·τ) per colour channel, with Kasten–Young air mass, Rayleigh optical depth ∝ λ⁻⁴·⁰⁸ (Leckner) and aerosol depth by Ångström's law from Preetham's turbidity relation."
+assumptions = [
+    "Three wavelengths (680, 550 and 440 nm) stand in for the red, green and blue channels.",
+    "Sea-level air; ozone absorption and the ±3% yearly change in the Earth–Sun distance are left out.",
+    "Turbidity from 1.7 (very clear) to 10 (very hazy).",
+]
+valid_range = "Sun elevations from 0° to 90°; the beam is zero below the horizon."
+references = [
+    { title = "Kasten & Young, Revised optical air mass tables and approximation formula, Applied Optics 28, 4735 (1989)", url = "https://doi.org/10.1364/AO.28.004735" },
+    { title = "Leckner, The spectral distribution of solar radiation at the earth's surface, Solar Energy 20, 143 (1978)", url = "https://doi.org/10.1016/0038-092X(78)90187-1" },
+]
+proves = ["atmosphere::tests"]
+
+[[capability]]
+name = "The colour of the clear sky"
+description = "The clear sky's brightness and colour in any direction from the Preetham model: blue overhead, paler toward the horizon, glowing round the sun, and whiter as haze rises."
+demo = "demos/sun/#haze=hazy&hour=15"
+model = "Preetham, Shirley and Smits' analytic daylight model: zenith luminance and chromaticity from sun angle and turbidity, spread over the sky by the five-parameter Perez distribution, then CIE xyY to linear sRGB."
+assumptions = [
+    "A cloudless sky with the sun at or above the horizon; a sun below it is held at the horizon and faded by a display-only twilight curve.",
+    "The model's absolute brightness runs high with the sun near the zenith; it is used for colour and relative brightness.",
+]
+valid_range = "Turbidity 1.7–10; any view direction above the horizon."
+references = [
+    { title = "Preetham, Shirley & Smits, A Practical Analytic Model for Daylight, SIGGRAPH 1999", url = "https://doi.org/10.1145/311535.311545" },
+    { title = "Perez, Seals & Michalsky, All-weather model for sky luminance distribution, Solar Energy 50, 235 (1993)", url = "https://doi.org/10.1016/0038-092X(93)90017-I" },
+]
+proves = ["preetham::tests"]

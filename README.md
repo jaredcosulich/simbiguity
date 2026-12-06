@@ -26,6 +26,10 @@ lockstep on one clock.
 | `simbiguity-plot3d` | 3D surfaces, scatter and time-series charts |
 | `simbiguity-texture` | Seeded, tileable procedural textures and normal maps |
 
+How the crates fit together, which may depend on which, and how to add a new
+engine: see [ARCHITECTURE.md](ARCHITECTURE.md). Those rules are checked by
+`cargo test -p xtask`.
+
 ## Design principles
 
 - **Zero dependencies** in the engine crates — `std` only, `no_std + alloc` where possible.

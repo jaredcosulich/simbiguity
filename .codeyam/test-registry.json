@@ -19,6 +19,114 @@
       "runner": "cargo"
     },
     {
+      "description": "A browser bridge depending on another bridge is rejected: each bridge is a separate `.wasm` file, and linking one into another would duplicate its exports.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::a_bridge_depending_on_another_bridge_fails",
+      "line": 321,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A crate nobody placed in a layer fails with directions to the table, so every new crate gets a deliberate place in the architecture.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::a_crate_missing_from_the_layer_table_fails",
+      "line": 346,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Views may combine an engine with the renderer: that glue is exactly what the view layer is for, so this edge is allowed.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::a_view_may_combine_an_engine_with_render",
+      "line": 378,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A healthy engine that uses only maths and the runtime passes: the fixtures below each break exactly one rule against this baseline.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::a_well_behaved_engine_passes",
+      "line": 287,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two engines wired together are rejected, so each engine can be imported alone; code that needs both passes numbers between them.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::an_engine_depending_on_another_engine_fails",
+      "line": 310,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A simulation that imports the renderer is rejected: physics and circuits must stay usable in a headless test or a server, so rendering reads simulation output and never the other way round.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::an_engine_depending_on_render_fails",
+      "line": 299,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An engine the umbrella crate can't reach fails, so `simbiguity` with the right feature really does give access to every engine.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::an_engine_missing_from_the_umbrella_fails",
+      "line": 355,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Any outside crate is rejected, because simbiguity is meant to be read end to end by a learner with nothing hidden in a dependency.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::an_external_dependency_fails",
+      "line": 335,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "ARCHITECTURE.md names every crate under `crates/`, so the diagram a learner reads never falls behind the real crate graph.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::architecture_md_names_every_crate",
+      "line": 411,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The manifest helpers read the facts the rules need: the package name, the umbrella's `dep:` features and a real `#![no_std]` line (a doc comment that merely mentions no_std doesn't count).",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::manifest_helpers_read_names_features_and_no_std",
+      "line": 394,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An engine without `#![no_std]` or without a capabilities.toml fails: the first keeps it running in WASM and on small devices, the second keeps the public engine status page complete.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::missing_no_std_or_capabilities_fails",
+      "line": 365,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The real repository obeys every layering rule. This is the test that keeps simbiguity modular as new engines arrive: if it fails, its message names the crate, the dependency and the rule it broke.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::the_real_crate_graph_obeys_the_architecture",
+      "line": 270,
+      "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Straight up, sunlight crosses exactly one atmosphere: Kasten–Young gives 1 / (1 + 0.50572 · 96.08^−1.6364) = 0.9997.",
       "file": "crates/simbiguity-sky/src/atmosphere.rs",
       "format": "cargo",
@@ -2973,7 +3081,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_behind_camera_is_culled",
-      "line": 792,
+      "line": 816,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2982,7 +3090,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_in_front_of_camera_is_drawn",
-      "line": 800,
+      "line": 824,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2991,7 +3099,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::culled_frames_send_only_the_picked_lights",
-      "line": 869,
+      "line": 893,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -3009,7 +3117,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::draw_order_kept_applies_the_mask",
-      "line": 809,
+      "line": 833,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -3034,7 +3142,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::far_nodes_draw_their_coarse_mesh",
-      "line": 842,
+      "line": 866,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -3145,7 +3253,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::screen_pixels_by_size_over_distance",
-      "line": 826,
+      "line": 850,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -7441,7 +7549,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_miss_is_none",
-      "line": 635,
+      "line": 642,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7450,7 +7558,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::default_light_is_unit_and_overhead",
-      "line": 672,
+      "line": 679,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7459,7 +7567,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::hidden_and_untagged_nodes_are_not_picked",
-      "line": 625,
+      "line": 632,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7468,7 +7576,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::ids_and_world_bounds",
-      "line": 645,
+      "line": 652,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7477,7 +7585,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::maps_become_bind_words",
-      "line": 758,
+      "line": 765,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -7486,7 +7594,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::materials_know_when_they_blend",
-      "line": 655,
+      "line": 662,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7495,7 +7603,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_picks_the_level_by_pixels",
-      "line": 813,
+      "line": 820,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -7504,7 +7612,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_without_levels_is_the_mesh",
-      "line": 824,
+      "line": 831,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -7513,7 +7621,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pick_returns_the_nearest_hit",
-      "line": 617,
+      "line": 624,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7529,7 +7637,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_adds_a_sun_when_there_is_none",
-      "line": 843,
+      "line": 850,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -7538,7 +7646,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_replaces_the_existing_sun",
-      "line": 867,
+      "line": 874,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -7547,7 +7655,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_with_no_direction_points_up",
-      "line": 886,
+      "line": 893,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -7570,7 +7678,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::textures_are_numbered_in_order",
-      "line": 741,
+      "line": 748,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -7579,7 +7687,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::with_maps_keeps_the_material",
-      "line": 772,
+      "line": 779,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -13709,7 +13817,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_simbiguity",
-      "line": 62,
+      "line": 82,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -13754,7 +13862,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::version_matches_the_crate_manifest",
-      "line": 71,
+      "line": 91,
       "registeredAt": "2026-11-26T12:57:45.925589+00:00",
       "runner": "cargo"
     },

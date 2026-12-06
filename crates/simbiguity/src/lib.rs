@@ -47,6 +47,26 @@ pub use simbiguity_waves as waves;
 #[cfg(feature = "sky")]
 pub use simbiguity_sky as sky;
 
+/// The puzzle engine: levels, goals checked against any simulation, and
+/// undo/redo built on snapshots (`simbiguity-puzzle`).
+#[cfg(feature = "puzzle")]
+pub use simbiguity_puzzle as puzzle;
+
+/// The renderer: meshes, materials, lights and cameras compiled into a flat
+/// draw-command buffer any backend can replay (`simbiguity-render`).
+#[cfg(feature = "render")]
+pub use simbiguity_render as render;
+
+/// Animation maths: easing, tweens, keyframe tracks, timelines and springs
+/// (`simbiguity-anim`).
+#[cfg(feature = "anim")]
+pub use simbiguity_anim as anim;
+
+/// Procedural textures from a formula and a seed: noise, normal maps and a
+/// small material library (`simbiguity-texture`).
+#[cfg(feature = "texture")]
+pub use simbiguity_texture as texture;
+
 /// The simbiguity version this build was compiled from (the crate's
 /// `Cargo.toml` version), for embedding projects and the status page to report.
 pub fn version() -> &'static str {

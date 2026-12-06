@@ -10,6 +10,7 @@
 //! status page's data to `site/status/report.json`. Failing tests do not
 //! fail the command: showing them is the point of the page.
 
+mod architecture_tests;
 mod bench;
 mod bench_fixtures;
 mod capabilities;

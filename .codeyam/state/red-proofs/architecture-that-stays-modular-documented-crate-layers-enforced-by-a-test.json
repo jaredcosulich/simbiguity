@@ -1,0 +1,32 @@
+{
+  "provenAt": "2026-12-06T20:59:30Z",
+  "slug": "architecture-that-stays-modular-documented-crate-layers-enforced-by-a-test",
+  "paths": [],
+  "runScope": [
+    "crates/simbiguity/Cargo.toml",
+    "xtask/src/architecture_tests.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity/Cargo.toml",
+      "find": "puzzle = [\"dep:simbiguity-puzzle\", \"core\"]",
+      "replace": "puzzle = [\"core\"]"
+    }
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "the_real_crate_graph_obeys_the_architecture": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "the_real_crate_graph_obeys_the_architecture"
+    ]
+  }
+}

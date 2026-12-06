@@ -644,6 +644,22 @@
     }
   },
   {
+    "description": "The weather demo page: the sun demo's window room with a seeded or scripted day of weather outside, cloud dimming the light, rain wetting the stone and streaking the glass, a cloth curtain in the gusts, and readouts for sky, wind, air and the room's own temperature and heating.",
+    "filePath": "site/demos/weather/index.html",
+    "name": "WeatherPage",
+    "scenarios": [
+      "weather-seeded-clear-morning",
+      "weather-seeded-rainy-evening",
+      "weather-clear-afternoon",
+      "weather-overcast-afternoon",
+      "weather-storm-at-9-pm",
+      "weather-cold-clear-winter-morning"
+    ],
+    "tags": [
+      "weather"
+    ]
+  },
+  {
     "description": "Helper for WebGL2Executor",
     "filePath": "site/js/webgl2-executor.js",
     "name": "WebGL2Executor",
@@ -1323,6 +1339,15 @@
     "testFile": "xtask/src/test_descriptions_tests.rs"
   },
   {
+    "description": "The keyframes either side of `hours` and how far between them it is.",
+    "filePath": "crates/simbiguity-weather/src/evolve.rs",
+    "name": "bracket",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/evolve.rs"
+  },
+  {
     "description": "Bakes a tile of brushed brass, with oxide film and verdigris growing as tarnish rises from 0 to 1.",
     "filePath": "crates/simbiguity-texture/src/metal.rs",
     "name": "brass",
@@ -1994,6 +2019,15 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
+    "description": "A temperature as \"12.3 °C\". Pure.",
+    "filePath": "site/demos/weather/readouts.js",
+    "name": "celsius",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/demos/weather/readouts.test.js"
+  },
+  {
     "description": "The average of a polygon's corners; a doorway's middle.",
     "filePath": "crates/simbiguity-render/src/cull.rs",
     "name": "centroid",
@@ -2538,6 +2572,15 @@
     "testFile": "xtask/src/main_tests.rs"
   },
   {
+    "description": "`x` held to `0..=1` (NaN becomes 0).",
+    "filePath": "crates/simbiguity-weather/src/derived.rs",
+    "name": "clamp01",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
     "description": "Keeps a ranged float draw half-open below hi using float next_down, for any sign of hi.",
     "filePath": "crates/simbiguity-core/src/rng.rs",
     "name": "clamp_below",
@@ -2582,6 +2625,33 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/state.test.js"
+  },
+  {
+    "description": "A cloud cover as oktas and a word: \"3/8 scattered\". Pure.",
+    "filePath": "site/demos/weather/readouts.js",
+    "name": "cloudText",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/demos/weather/readouts.test.js"
+  },
+  {
+    "description": "Dims and greys `sky` under cloud cover `n`, returning the daylight on level ground outdoors with and without the cloud, lux.  The direct beam only gets through gaps, so it scales with `1 − n`; the total follows Kasten–Czeplak ([`split_daylight`]); the sky seen through the window fades toward the grey of an overcast sky, whose brightness near the horizon is about `0.58 · E / π` (the CIE overcast sky, three times brighter at the zenith than the horizon). The camera's exposure is metered again for the dimmer room.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "cloud_over",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
+    "description": "The fraction of clear-sky daylight (sun plus sky, on flat ground) that still arrives under cloud cover `n`, where `n` is the fraction of the sky covered, `0..=1` (meteorologists count it in eighths, *oktas*: `n = oktas / 8`).  This is the Kasten–Czeplak formula, fitted to ten years of hourly measurements at Hamburg:  `G / G_clear = 1 − 0.75 · n^3.4`  The high power means a few scattered clouds barely matter (half cover still lets through 93%) and the light only collapses as the last gaps close: a fully overcast sky lets through a quarter.  Kasten, F. & Czeplak, G. (1980), *Solar and terrestrial radiation dependent on the amount and type of cloud*, Solar Energy 24, 177–189.",
+    "filePath": "crates/simbiguity-weather/src/derived.rs",
+    "name": "cloud_transmission",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
     "description": "Joins the comment block above a test's attribute group into one line.",
@@ -2958,6 +3028,15 @@
     "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
   },
   {
+    "description": "The curtain: a 0.8 m × 1.5 m, 0.9 kg sheet of linen hung from a rail on the inside of the window, pinned along its top. A plane just inside the wall stops it blowing out through the glass.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "curtain",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
     "description": "The tone curve's half point k, chosen so 18 percent middle grey maps to itself: k = g (1/g - 1)^(1/c).",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "curve_pivot",
@@ -2993,6 +3072,15 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "The fraction of clear-sky daylight getting through the cloud.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "daylight_through",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
   },
   {
     "description": "Days in a Gregorian month, accounting for leap years.",
@@ -3147,6 +3235,15 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
+    "description": "The dew point, °C: the temperature the air would have to cool to for its water vapour to start condensing (dew on the grass, mist on a cold window). `relative_humidity` is a fraction, `0..=1`.  Inverting the Magnus formula gives `γ = ln(RH) + a·T/(b + T)`, `T_d = b·γ / (a − γ)`. At 20 °C and 50% humidity the dew point is 9.26 °C. A humidity of 0 has no dew point; it is treated as 0.1% to stay finite.",
+    "filePath": "crates/simbiguity-weather/src/derived.rs",
+    "name": "dew_point",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
     "description": "The options of one camera dial select as text and value strings.",
     "filePath": "site/demos/camera/controls.js",
     "name": "dialOptions",
@@ -3297,6 +3394,15 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
+  },
+  {
+    "description": "The numbers the page shows about the rain: the median drop size (mm) and how fast such a drop falls (m/s).",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "drops",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
   },
   {
     "description": "Creates a DOM element with attributes and text-safe children.",
@@ -3789,6 +3895,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "`floor(x / d)` for positive `d`, as an `f64`.",
+    "filePath": "crates/simbiguity-weather/src/evolve.rs",
+    "name": "floor_div",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/evolve.rs"
   },
   {
     "description": "Bakes a two-metre tile of worn oak floorboards with staggered joints, per-board tint and phase, grooves and foot-traffic wear.",
@@ -4305,6 +4420,24 @@
     "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
   {
+    "description": "How gusty the wind is in rain at `rain_mm_per_h` (as the weather engine reckons it): 0.3 in dry air, up to 0.6 in a downpour.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "gustiness",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
+    "description": "Real-time gusts for the curtain, from the page's seed.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "gusts",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
     "description": "The size of the next smaller bloom level: half of each side, at least one pixel.",
     "filePath": "crates/simbiguity-render/src/bloom.rs",
     "name": "half",
@@ -4349,6 +4482,15 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves/src/audio.rs"
+  },
+  {
+    "description": "A fraction in `0..1` from `i` and `k` (a fixed integer hash, so the drops are the same on every platform and every run).",
+    "filePath": "crates/simbiguity-render/src/rain.rs",
+    "name": "hash01",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render/src/rain.rs"
   },
   {
     "description": "The camera demo's URL hash for a state, leaving defaults out, so every view is a shareable link.",
@@ -4460,6 +4602,15 @@
       "waves"
     ],
     "testFile": "site/demos/waves/state.test.js"
+  },
+  {
+    "description": "The hash for `state` (defaults left out).",
+    "filePath": "site/demos/weather/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/demos/weather/state.test.js"
   },
   {
     "description": "Formats the 64-bit state hash as 16 hex digits from its two exact 32-bit halves.",
@@ -4788,6 +4939,15 @@
     "testFile": "crates/simbiguity-sky/src/error.rs"
   },
   {
+    "description": "`value` if it is finite and within `lo..=hi`, else `err`.",
+    "filePath": "crates/simbiguity-weather/src/error.rs",
+    "name": "in_range",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/error.rs"
+  },
+  {
     "description": "The exact CPU answer to whether a point is shadowed from a light by box occluders, used to check the shadow maps.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "in_shadow",
@@ -4989,6 +5149,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "A scripted-weather Keyframe from five plain numbers (hour, cloud, rain, wind speed, wind bearing): shorthand for the clear, overcast and storm scripts.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "key",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
   },
   {
     "description": "The knob transform at the tip of the lever lifted by an angle.",
@@ -5597,6 +5766,22 @@
     }
   },
   {
+    "description": "Boots the weather demo page: loads the wasm bridge, builds the view, binds the sky/place/date/facing buttons, slider, seed box and orbit input, and runs or holds the curtain and rain.",
+    "filePath": "site/demos/weather/demo.js",
+    "name": "main",
+    "scenarios": [
+      "weather-seeded-clear-morning",
+      "weather-seeded-rainy-evening",
+      "weather-clear-afternoon",
+      "weather-overcast-afternoon",
+      "weather-storm-at-9-pm",
+      "weather-cold-clear-winter-morning"
+    ],
+    "tags": [
+      "weather"
+    ]
+  },
+  {
     "description": "Status page entry: loads the report and composes the header, capabilities, crates and tests sections, or the load error.",
     "filePath": "site/status/status.js",
     "name": "main",
@@ -5990,6 +6175,15 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/measure.rs"
+  },
+  {
+    "description": "The median-volume raindrop diameter, mm, in rain falling at `rain_mm_per_h`: half the water arrives in drops bigger than this.  Marshall and Palmer (1948) found that drop sizes follow an exponential distribution whose slope is `Λ = 4.1 · R^−0.21` per mm. Its median volume diameter is `D₀ = 3.67 / Λ ≈ 0.895 · R^0.21`: about 1 mm in light rain and 2 mm in a downpour. Zero rain gives zero.",
+    "filePath": "crates/simbiguity-weather/src/derived.rs",
+    "name": "median_drop_diameter",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
     "description": "Which mesh ids still need uploading: those added since last time in the same session, or all of them for a new one.",
@@ -6405,6 +6599,15 @@
     "testFile": "crates/simbiguity-anim/src/easing.rs"
   },
   {
+    "description": "Works out the weather and the room for `settings` by running the day from midnight to the chosen hour, five minutes at a time. The sun's height from the sky model drives the weather's temperature, and the weather's cloud dims the sun on the room.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "outdoors",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
     "description": "Stores a string in the shared output buffer and returns its byte length.",
     "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
     "name": "output",
@@ -6695,6 +6898,15 @@
       "waves"
     ],
     "testFile": "site/demos/waves/format.test.js"
+  },
+  {
+    "description": "A 0..1 fraction as a whole percentage. Pure.",
+    "filePath": "site/demos/weather/readouts.js",
+    "name": "percent",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/demos/weather/readouts.test.js"
   },
   {
     "description": "The Perez sky distribution F(theta, gamma) for one set of coefficients.",
@@ -7167,6 +7379,15 @@
     "testFile": "crates/simbiguity-render/src/cull.rs"
   },
   {
+    "description": "How porous a surface with this `roughness` is, `0..=1`: rough surfaces (stone, wood, soil) soak water in, smooth ones (glazed, polished, metal) shed it. Lagarde treats perceptual roughness above about 0.5 as porous; metals are never porous.",
+    "filePath": "crates/simbiguity-render/src/rain.rs",
+    "name": "porosity",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render/src/rain.rs"
+  },
+  {
     "description": "Snapshot of every particle position in a World, kept as the previous step for interpolation.",
     "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
     "name": "positions",
@@ -7237,6 +7458,15 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
+    "description": "`x` raised to `p`, for `x > 0` (`0` for `x <= 0`).",
+    "filePath": "crates/simbiguity-weather/src/derived.rs",
+    "name": "powf",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
     "description": "On macOS, marks the current thread user-interactive so the scheduler keeps a benchmark on performance cores rather than the slower efficiency cores; a no-op elsewhere.",
@@ -7608,6 +7838,24 @@
     "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
+    "description": "A rain rate in words and numbers: \"dry\", \"drizzle 0.6 mm/h\", … Pure.",
+    "filePath": "site/demos/weather/readouts.js",
+    "name": "rainText",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/demos/weather/readouts.test.js"
+  },
+  {
+    "description": "How fast a raindrop of `diameter_mm` falls once air drag balances its weight, m/s, read off [`GUNN_KINZER`]'s measurements by straight-line interpolation.  Small drops fall slowly (drizzle drifts), but the speed levels off near 9 m/s: big drops flatten into a bun shape, which raises their drag, and above about 6 mm they break up. A 2 mm drop falls at 6.49 m/s. Sizes outside the table are held at its ends.",
+    "filePath": "crates/simbiguity-weather/src/derived.rs",
+    "name": "raindrop_fall_speed",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
     "description": "Smooth Karis window that fades a light to zero at its range without changing inverse-square inside it.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "range_window",
@@ -7732,6 +7980,15 @@
     "testFile": "site/demos/sun/readouts.test.js"
   },
   {
+    "description": "The readout lines for `r` (from `Weather.readouts()`). Pure.",
+    "filePath": "site/demos/weather/readouts.js",
+    "name": "readoutText",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/demos/weather/readouts.test.js"
+  },
+  {
     "description": "The readouts panel's text for each element id, from the named house readouts.",
     "filePath": "site/demos/house/state.js",
     "name": "readoutTexts",
@@ -7812,6 +8069,15 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "The relative humidity (`0..=1`) of air at `temperature_c` whose dew point is `dew_point_c`: how full the air is of the water it could hold, `e_s(T_d) / e_s(T)`. A dew point above the temperature is capped at 1 (the extra would already have condensed).",
+    "filePath": "crates/simbiguity-weather/src/derived.rs",
+    "name": "relative_humidity",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
     "description": "Frees the 3D view behind a handle, or reports an unknown handle.",
@@ -8334,6 +8600,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "The wind in the room, m/s, for an outdoor wind `wind` (east, north) through a window facing compass bearing `facing`.  Only wind blowing *at* the window comes in, slowed to 35% by the opening (the room is closed, so little air can flow through it); wind from behind the house pulls the curtain out a little.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "room_wind",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
     "description": "Root nodes of the default scene, or with no scenes every node that is nobody's child.",
     "filePath": "xtask/src/import_mesh.rs",
     "name": "roots",
@@ -8584,6 +8859,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "The most water vapour air at `temperature_c` °C can hold, as a partial pressure in hectopascals (hPa).  Uses the Magnus formula `e_s = 6.112 · exp(17.62·T / (243.12 + T))` (coefficients from Sonntag, 1990; good to 0.1% from −45 °C to 60 °C). It roughly doubles every 10 °C, which is why warm air can carry so much more rain.",
+    "filePath": "crates/simbiguity-weather/src/derived.rs",
+    "name": "saturation_vapour_pressure",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
     "description": "Helper for saveHash",
@@ -8854,6 +9138,15 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "Cloud, rain, wind speed and from-bearing from a script at `hours`.",
+    "filePath": "crates/simbiguity-weather/src/evolve.rs",
+    "name": "scripted_drivers",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/evolve.rs"
+  },
+  {
     "description": "The width of the chair seat's shadow edge on the floor for a bulb of the given radius, by similar triangles.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
     "name": "seat_penumbra",
@@ -8862,6 +9155,15 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
+  },
+  {
+    "description": "The seed typed into the box, or `null` if it is not a valid seed. Pure.",
+    "filePath": "site/demos/weather/seed.js",
+    "name": "seedFromInput",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/demos/weather/seed.test.js"
   },
   {
     "description": "Writes the first few resonances rounded to whole hertz as a series, or a dash.",
@@ -8929,6 +9231,15 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Turns the six raw numbers the page passes over the bridge (place, date, hour, facing, sky, seed) into clamped WeatherSettings.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "settings",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
     "description": "Time after which a spring released from rest stays within a tolerance of its target; infinite without stiffness or damping.",
@@ -9661,6 +9972,15 @@
     "testFile": "crates/simbiguity-waves-wasm/src/measure.rs"
   },
   {
+    "description": "Clear-sky daylight split under cloud cover `n`: the direct beam and the diffuse (sky) light, in the same units as the inputs (lux or W/m²).  The total follows [`cloud_transmission`]. The beam gets through only where the sky is clear, so on average it scales with `1 − n`. Whatever of the total is not beam arrives as diffuse light scattered by the cloud. That is why a broken-cloud sky is *brighter* all round than a clear blue one, and why an overcast day casts no shadows.",
+    "filePath": "crates/simbiguity-weather/src/derived.rs",
+    "name": "split_daylight",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
     "description": "Splits a positive normal into exponent and mantissa in the sqrt-half to sqrt-two band.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "split_mantissa",
@@ -9919,6 +10239,15 @@
     "testFile": "site/demos/waves/state.test.js"
   },
   {
+    "description": "Reads the weather demo's page state from the URL hash (sky, seed, hour, place, date, facing, t, nofloat), falling back to the default for each key that is missing or nonsense.",
+    "filePath": "site/demos/weather/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/demos/weather/state.test.js"
+  },
+  {
     "description": "Formats state for slider",
     "filePath": "site/demos/analogies/mapping.js",
     "name": "stateToSlider",
@@ -9995,6 +10324,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
+    "description": "How stormy the rain is, `0..=1`: its rate as a fraction of `max`.",
+    "filePath": "crates/simbiguity-weather/src/evolve.rs",
+    "name": "storminess",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/evolve.rs"
   },
   {
     "description": "Reads a whole quoted manifest string value, refusing trailing text.",
@@ -10424,6 +10762,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
   },
   {
+    "description": "The tick lengths that add up to `t` seconds, none longer than `slice`: `tickSlices(0.25)` is `[0.1, 0.1, 0.05]`. Pure.",
+    "filePath": "site/demos/weather/hold.js",
+    "name": "tickSlices",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/demos/weather/hold.test.js"
+  },
+  {
     "description": "Helper for toPixels",
     "filePath": "site/demos/circuit-lab/scope.js",
     "name": "toPixels",
@@ -10804,6 +11151,60 @@
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
   },
   {
+    "description": "The bridge's arguments for a page state. Pure.",
+    "filePath": "site/js/weather-bridge.js",
+    "name": "weatherArgs",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/js/weather-bridge.test.js"
+  },
+  {
+    "description": "The `Weather` class over instantiated bridge exports `w`; `check` turns a negative status into a thrown error with the bridge's message.",
+    "filePath": "site/js/weather-bridge.js",
+    "name": "weatherClass",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/js/weather-bridge.test.js"
+  },
+  {
+    "description": "Names the slots of the buffer `wx_readouts` fills. Pure.",
+    "filePath": "site/js/weather-bridge.js",
+    "name": "weatherReadoutsFromArray",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/js/weather-bridge.test.js"
+  },
+  {
+    "description": "The weather for `settings`' sky, starting at midnight.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "weather_sim",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
+    "description": "`dry` as it looks at `wetness` (`0..=1`; see [`wetness`]).  Following Lagarde (2013): - the albedo darkens toward `0.2 ×` its dry value in proportion to wetness × porosity (soaked soil is about a fifth as bright); - the roughness falls toward that of a water film (`0.1`) in proportion to wetness, so every wet surface gains a sheen.  At wetness 0 the material is returned unchanged.",
+    "filePath": "crates/simbiguity-render/src/rain.rs",
+    "name": "wet_material",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render/src/rain.rs"
+  },
+  {
+    "description": "How wet a surface is, `0..=1`, after a while in rain falling at `rain_mm_per_h`.  A surface soaks up the first fraction of a millimetre and then stays saturated, so wetness rises fast and levels off: `1 − exp(−rate / 1 mm/h)`. Drizzle at 0.5 mm/h makes it 39% wet, steady rain at 3 mm/h 95%. Zero (or negative) rain is dry.",
+    "filePath": "crates/simbiguity-render/src/rain.rs",
+    "name": "wetness",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render/src/rain.rs"
+  },
+  {
     "description": "Whether a state names its own breeze; null or undefined mean keep the preset's own wind.",
     "filePath": "site/demos/physics/components/breeze-control.js",
     "name": "windIsSet",
@@ -10820,6 +11221,24 @@
       "cloth-and-rope"
     ],
     "testFile": "site/demos/physics/components/breeze-control.test.js"
+  },
+  {
+    "description": "How cold it feels, °C, at air temperature `temperature_c` in a wind of `wind_speed` m/s measured 10 m up.  The 2001 North American wind chill index (Osczevski & Bluestein), with the speed `V` in km/h:  `WCI = 13.12 + 0.6215·T − 11.37·V^0.16 + 0.3965·T·V^0.16`  It is the still-air temperature that would chill bare skin as fast. The formula is only defined at or below 10 °C and above 4.8 km/h (1.3 m/s); outside that it returns the air temperature unchanged.",
+    "filePath": "crates/simbiguity-weather/src/derived.rs",
+    "name": "wind_chill",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
+    "description": "The wind velocity (direction of travel) for a wind of `speed` m/s blowing *from* `from_degrees`.",
+    "filePath": "crates/simbiguity-weather/src/evolve.rs",
+    "name": "wind_vector",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather/src/evolve.rs"
   },
   {
     "description": "Adds the window room: walls with a framed window opening the sun shines through onto the floor.",
@@ -10932,6 +11351,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
+    "description": "Looks up the weather view behind handle h and runs f on it and its readouts buffer, returning ERR_HANDLE for a freed or unknown handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "with",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
     "description": "Runs a closure on a string or pipe session, or returns ERR_HANDLE with a message for a missing or tank handle.",
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "with_line",
@@ -11015,6 +11443,15 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Looks up mesh i of the weather view behind handle h and runs f on it, returning ERR_HANDLE or ERR_INDEX when either is missing.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "with_mesh",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
     "description": "Helper for with_session",
@@ -11165,6 +11602,15 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/readouts.test.js"
+  },
+  {
+    "description": "Writes each `readoutText` entry into the element `r-<key>` of `doc`.",
+    "filePath": "site/demos/weather/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "site/demos/weather/readouts.test.js"
   },
   {
     "description": "Helper for writeState",
@@ -11393,6 +11839,141 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Where the last encoded frame's words start.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_commands_ptr",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Encodes a frame; returns its word count (words at `wx_commands_ptr`).",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_encode",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Frees view `h`.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_free",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "How many meshes the scene has.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_mesh_count",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "How many indices mesh `i` has.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_mesh_indices_len",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Where mesh `i`'s indices start.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_mesh_indices_ptr",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "How many vertex floats mesh `i` has.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_mesh_vertices_len",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Where mesh `i`'s vertex floats start.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_mesh_vertices_ptr",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "A new weather view: place, date, local mean time in hours, window facing, sky (an index into [`crate::weather_scene::SKIES`]) and seed. Out-of-range indices are clamped. Returns its handle (never `0`).",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_new",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Orbits the camera by degrees.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_orbit",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Fills the readouts buffer; returns its length.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_readouts",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Where the readouts buffer starts.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_readouts_ptr",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Re-runs view `h`'s day for new settings (as [`wx_new`]).",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_set",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Moves the curtain and drops on by `dt` seconds of real time.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_tick",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Zooms the camera by `factor` (below 1 moves closer).",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "wx_zoom",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
     "description": "Converts CIE xyY chromaticity and luminance to linear sRGB; D65 white gives equal channels.",

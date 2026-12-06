@@ -36,11 +36,14 @@ pub mod gallery_scene;
 pub mod materials;
 pub mod materials_scene;
 pub mod models;
+pub mod room_heat;
 pub mod shadows;
 pub mod shadows_scene;
 pub mod status;
 pub mod sun;
 pub mod sun_scene;
+pub mod weather;
+pub mod weather_scene;
 
 pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
 

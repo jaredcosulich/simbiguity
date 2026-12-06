@@ -78,6 +78,7 @@ pub mod path;
 pub mod pick;
 pub mod pipeline;
 pub mod portals;
+pub mod rain;
 pub mod sbmesh;
 pub mod scene;
 pub mod shadow;

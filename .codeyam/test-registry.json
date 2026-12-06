@@ -1460,6 +1460,51 @@
       "runner": "cargo"
     },
     {
+      "description": "Each dial is checked by name, so a mistake says which number was wrong: a cloudiness of 2 is not a fraction of the sky, and a rain threshold of 1 would mean it could never rain.",
+      "file": "crates/simbiguity-weather/src/climate.rs",
+      "format": "cargo",
+      "key": "climate::tests::a_bad_climate_dial_is_named",
+      "line": 161,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Not-a-number is never a valid dial, even where any value would do.",
+      "file": "crates/simbiguity-weather/src/climate.rs",
+      "format": "cargo",
+      "key": "climate::tests::a_climate_with_nan_is_refused",
+      "line": 178,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sensible keyframe passes; one asking for a negative rain rate or a cloud cover above the whole sky is refused by name.",
+      "file": "crates/simbiguity-weather/src/climate.rs",
+      "format": "cargo",
+      "key": "climate::tests::keyframes_are_checked_by_name",
+      "line": 190,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A keyframe may lie days ahead (hour 33 is 9 am tomorrow), but not before the day starts.",
+      "file": "crates/simbiguity-weather/src/climate.rs",
+      "format": "cargo",
+      "key": "climate::tests::keyframes_may_be_on_later_days_but_not_before_the_first",
+      "line": 209,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The built-in temperate spring passes its own checks, and it is what a `Climate::default()` gives.",
+      "file": "crates/simbiguity-weather/src/climate.rs",
+      "format": "cargo",
+      "key": "climate::tests::temperate_spring_is_a_valid_default",
+      "line": 149,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Negative and NaN frame times bank nothing; reset empties the bank.",
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
@@ -2528,6 +2573,105 @@
       "runner": "cargo"
     },
     {
+      "description": "With no cloud (n = 0) nothing is taken away: the transmission is 1.",
+      "file": "crates/simbiguity-weather/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::clear_sky_is_not_dimmed",
+      "line": 212,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Magnus formula worked example: at 20 °C and 50% humidity, γ = ln 0.5 + 17.62·20/263.12 = 0.6462 and T_d = 243.12·0.6462/(17.62 − 0.6462) = 9.26 °C.",
+      "file": "crates/simbiguity-weather/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::dew_point_at_twenty_degrees_half_humidity",
+      "line": 244,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Between measurements the speed is interpolated (1.1 mm sits halfway between 4.03 and 4.64 m/s), it never falls as drops grow, and it levels off at 9.17 m/s for the biggest drops.",
+      "file": "crates/simbiguity-weather/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::fall_speed_rises_then_levels_off",
+      "line": 286,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Marshall–Palmer: at 1 mm/h the median drop is 0.895 mm; at 25 mm/h, 0.895 · 25^0.21 = 1.76 mm. No rain, no drops.",
+      "file": "crates/simbiguity-weather/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::heavier_rain_has_bigger_drops",
+      "line": 300,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Under full cloud the beam is gone and all the light that remains is diffuse: 100 klx sun + 20 klx sky becomes 0 + 30 klx. Clear sky leaves the split untouched.",
+      "file": "crates/simbiguity-weather/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::overcast_light_is_all_diffuse",
+      "line": 230,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Kasten–Czeplak at full cover: 1 − 0.75 · 1^3.4 = 0.25. A completely overcast sky lets through a quarter of clear-sky daylight.",
+      "file": "crates/simbiguity-weather/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::overcast_sky_lets_through_a_quarter",
+      "line": 206,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Saturated air (100% humidity) is already at its dew point, and the humidity worked back from that dew point is 100% again.",
+      "file": "crates/simbiguity-weather/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::saturated_air_is_at_its_dew_point",
+      "line": 251,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The n^3.4 curve: half cover costs only 7% (1 − 0.75·0.5^3.4 = 0.9290) while three-quarters costs 28% (0.7180). Light falls fast only as the last gaps close.",
+      "file": "crates/simbiguity-weather/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::scattered_cloud_barely_dims_the_day",
+      "line": 220,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Gunn and Kinzer measured a 2 mm raindrop falling at 6.49 m/s.",
+      "file": "crates/simbiguity-weather/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::two_millimetre_raindrop_falls_at",
+      "line": 278,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Saturation vapour pressure is 6.112 hPa at 0 °C and, by Magnus, 6.112·exp(17.62·20 / 263.12) = 23.33 hPa at 20 °C: within 0.3% of the steam tables' 23.39. Warm air holds far more water.",
+      "file": "crates/simbiguity-weather/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::warm_air_holds_more_water",
+      "line": 261,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Environment Canada's wind chill table: −10 °C in a 20 km/h wind (5.556 m/s) feels like −17.9 °C. Warm or still air is unchanged.",
+      "file": "crates/simbiguity-weather/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::wind_chill_matches_the_published_table",
+      "line": 270,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Only invalid values, ideal shorts and source loops stop a solution.",
       "file": "crates/simbiguity-circuits/src/diagnostics.rs",
       "format": "cargo",
@@ -2750,6 +2894,123 @@
       "key": "error::tests::test_physics_error_eq",
       "line": 17,
       "registeredAt": "2026-12-01T03:46:12.355068434+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sky model can drive the temperature: with the sun held below the horizon all day, the afternoon never warms up.",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::a_sky_model_can_set_the_sun",
+      "line": 601,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Nonsense dials are refused: a cloudiness of 2 is not a fraction of the sky, and the start hour must be on the clock.",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::bad_climates_are_refused",
+      "line": 613,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Scripts are checked: none at all, or keyframes out of time order, are refused with an error naming the problem.",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::bad_scripts_are_refused",
+      "line": 504,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Cloud by day keeps it cool: the same afternoon under an overcast sky is cooler than under a clear one. Cloud by night keeps it warm. Worked from the settling temperature with the temperate-spring dials: a clear sky settles at `12 + 9·sun − 4`, a full overcast at `12 + 9·sun·0.25`. With the sun overhead (`sun = 1`) clear is warmer by `6.75 − 4 = 2.75 °C`, the most cloud can cool the day; at night (`sun = 0`) overcast is warmer by the full 4 °C of clear-sky cooling.",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::cloud_cools_the_day_and_warms_the_night",
+      "line": 562,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Different seeds give different days.",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::different_seeds_give_different_days",
+      "line": 426,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Humidity climbs overnight: the air carries about the same water, but cooler air is closer to full, so dawn is damper than afternoon.",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::humidity_is_highest_at_dawn",
+      "line": 589,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Rain needs cloud: across 200 seeded days, sampled every ten minutes, no rain ever falls while the cloud cover is at or below the rain threshold (0.75).",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::no_rain_without_cloud",
+      "line": 437,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A scripted storm at 9 pm (12 mm/h of rain from a fully overcast sky, a 14 m/s westerly) is exactly that at 9 pm, after nine hours of one-second steps from noon. Before the cloud thickens past the rain threshold, it stays dry.",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::scripted_storm_arrives_on_time",
+      "line": 487,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Restoring a snapshot taken at noon and running the afternoon again gives exactly the same evening as the first time.",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::snapshot_restore_replays_the_afternoon",
+      "line": 413,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The keyframe clock counts hours from midnight of day 0: starting at 6 am and running two hours reads 8, and a day and a half later it reads 44 (8 pm on day 1), not 20.",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::the_keyframe_clock_counts_from_the_first_midnight",
+      "line": 641,
+      "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The sim keeps the climate it was given, so a caller can read the dials back (here a drier, windier climate than the default).",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::the_sim_reports_its_climate",
+      "line": 629,
+      "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The air lags the sun: on a clear day the sun is highest at noon but the warmest hour is mid afternoon, and dawn is the coldest time.",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::the_warmest_hour_lags_the_sun",
+      "line": 532,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Determinism: two runs of a whole day from the same seed, a minute at a time, agree in every bit at every step. Replays, undo and puzzle checks depend on this.",
+      "file": "crates/simbiguity-weather/src/evolve.rs",
+      "format": "cargo",
+      "key": "evolve::tests::weather_day_replay_is_bit_identical",
+      "line": 394,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
     {
@@ -5907,6 +6168,15 @@
       "runner": "cargo"
     },
     {
+      "description": "A steady wind (gustiness 0) is exactly its mean: the factor is 1 however the noise underneath is moving.",
+      "file": "crates/simbiguity-weather/src/noise.rs",
+      "format": "cargo",
+      "key": "noise::tests::a_steady_wind_has_no_gusts",
+      "line": 153,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Perlin's fade curve is 0 at 0, 1 at 1 and ½ in the middle, with zero slope at both ends (checked numerically), so cells join smoothly.",
       "file": "crates/simbiguity-texture/src/noise.rs",
       "format": "cargo",
@@ -5922,6 +6192,24 @@
       "key": "noise::tests::gradient_noise_is_zero_at_grid_points",
       "line": 199,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The same seed gives the same gusts, so a curtain replays exactly.",
+      "file": "crates/simbiguity-weather/src/noise.rs",
+      "format": "cargo",
+      "key": "noise::tests::gusts_replay_from_their_seed",
+      "line": 163,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Gusts swing the wind both above and below its mean, and never make it blow backwards.",
+      "file": "crates/simbiguity-weather/src/noise.rs",
+      "format": "cargo",
+      "key": "noise::tests::gusts_rise_and_lull",
+      "line": 137,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
     {
@@ -5949,6 +6237,33 @@
       "key": "noise::tests::seed_chooses_the_noise",
       "line": 224,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The knots fall at fixed times whatever the step size: an hour taken as one step or as sixty one-minute steps lands on the same value, so a demo can step at any rate and still replay the same weather.",
+      "file": "crates/simbiguity-weather/src/noise.rs",
+      "format": "cargo",
+      "key": "noise::tests::smooth_noise_does_not_depend_on_the_step_size",
+      "line": 113,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Time cannot run backwards: a negative step leaves the noise where it was instead of rewinding it into a different past.",
+      "file": "crates/simbiguity-weather/src/noise.rs",
+      "format": "cargo",
+      "key": "noise::tests::smooth_noise_ignores_negative_steps",
+      "line": 126,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Smooth noise stays in −1..=1, passes through its knots, and never jumps: a minute's step moves it only a little.",
+      "file": "crates/simbiguity-weather/src/noise.rs",
+      "format": "cargo",
+      "key": "noise::tests::smooth_noise_wanders_without_jumping",
+      "line": 97,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
     {
@@ -6870,6 +7185,87 @@
       "runner": "cargo"
     },
     {
+      "description": "Drops slide *down*: a moment later each active drop's head is lower on the glass (or has wrapped round to the top).",
+      "file": "crates/simbiguity-render/src/rain.rs",
+      "format": "cargo",
+      "key": "rain::tests::drops_slide_down_the_glass",
+      "line": 404,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The streak mesh never changes size (so the GPU copy can be updated in place), every drop stays on the glass, and the same time always gives the same drops.",
+      "file": "crates/simbiguity-render/src/rain.rs",
+      "format": "cargo",
+      "key": "rain::tests::drops_stay_on_the_pane_and_replay_exactly",
+      "line": 385,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "No rain, no drops; harder rain, more drops, never more than the mesh has room for.",
+      "file": "crates/simbiguity-render/src/rain.rs",
+      "format": "cargo",
+      "key": "rain::tests::harder_rain_puts_more_drops_on_the_glass",
+      "line": 374,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Marking a node that does not exist does nothing, rather than remembering a material for a node that is not there.",
+      "file": "crates/simbiguity-render/src/rain.rs",
+      "format": "cargo",
+      "key": "rain::tests::marking_a_missing_node_is_ignored",
+      "line": 318,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A broken rain number (negative, or not a number at all) is treated as no rain, so a glitch upstream can never leave the stone wet.",
+      "file": "crates/simbiguity-render/src/rain.rs",
+      "format": "cargo",
+      "key": "rain::tests::nonsense_rain_rates_mean_dry",
+      "line": 305,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Rain wets only the nodes marked outdoor: a rough paving slab darkens and turns glossy while the indoor floor is untouched, and setting the rain back to 0 restores the dry slab exactly.",
+      "file": "crates/simbiguity-render/src/rain.rs",
+      "format": "cargo",
+      "key": "rain::tests::rain_wets_outdoor_nodes_and_dries_them_again",
+      "line": 289,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The dry material is remembered once: wetting, then marking again, then drying still returns the original dry stone, not the wet one.",
+      "file": "crates/simbiguity-render/src/rain.rs",
+      "format": "cargo",
+      "key": "rain::tests::remarking_a_wet_node_keeps_its_dry_material",
+      "line": 327,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Soaked rough stone darkens to a fifth of its dry albedo and turns glossy; polished metal keeps its colour (it is not porous) but still gains the water film's sheen only as far as its own smoothness.",
+      "file": "crates/simbiguity-render/src/rain.rs",
+      "format": "cargo",
+      "key": "rain::tests::rough_surfaces_darken_and_shine_when_wet",
+      "line": 359,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Dry is dry, drizzle (0.5 mm/h) wets a surface about 39%, and steady rain (3 mm/h) all but soaks it (95%).",
+      "file": "crates/simbiguity-render/src/rain.rs",
+      "format": "cargo",
+      "key": "rain::tests::wetness_rises_fast_then_levels_off",
+      "line": 349,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Bresenham's diagonal from (0, 0) to (3, 3) lights exactly the four pixels on the diagonal and nothing else.",
       "file": "crates/simbiguity-waves-wasm/src/raster.rs",
       "format": "cargo",
@@ -7407,6 +7803,60 @@
       "key": "rng::tests::seeding_and_streams_are_reproducible",
       "line": 166,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Negative \"light\" (a sensor glitch) is treated as darkness, not as a window that pulls heat out of the room.",
+      "file": "crates/simbiguity-render-wasm/src/room_heat.rs",
+      "format": "cargo",
+      "key": "room_heat::tests::negative_light_is_darkness",
+      "line": 129,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With the air outside as warm as the room and no sun, nothing leaks out, so only the 150 W of people warm it: 1000 s × 150 W over 1.5 MJ/K is 0.1 °C, and the heater stays off.",
+      "file": "crates/simbiguity-render-wasm/src/room_heat.rs",
+      "format": "cargo",
+      "key": "room_heat::tests::people_alone_warm_a_room_slowly",
+      "line": 88,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "50 000 lux of sun on 1.68 m² of glass is 0.6 × 1.68 × 50 000 / 110 ≈ 458 W of heat inside: a sunny window is like a small heater.",
+      "file": "crates/simbiguity-render-wasm/src/room_heat.rs",
+      "format": "cargo",
+      "key": "room_heat::tests::sunlight_through_the_window_becomes_heat",
+      "line": 109,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The default room is the new room: at the thermostat setting with nothing running yet.",
+      "file": "crates/simbiguity-render-wasm/src/room_heat.rs",
+      "format": "cargo",
+      "key": "room_heat::tests::the_default_room_starts_at_the_thermostat",
+      "line": 138,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The heater has a limit: at −40 °C the room loses 2.6 kW, more than the 2 kW heater can make up, so it runs flat out and the room cools.",
+      "file": "crates/simbiguity-render-wasm/src/room_heat.rs",
+      "format": "cargo",
+      "key": "room_heat::tests::the_heater_runs_flat_out_in_extreme_cold",
+      "line": 119,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "On a dark 8 °C night the room loses 45 W/K × 10 K = 450 W. People give 150 W, so the thermostat runs the heater at exactly the other 300 W and the room holds 18 °C.",
+      "file": "crates/simbiguity-render-wasm/src/room_heat.rs",
+      "format": "cargo",
+      "key": "room_heat::tests::the_thermostat_makes_up_a_cold_nights_loss",
+      "line": 99,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
     {
@@ -9235,6 +9685,15 @@
       "runner": "node"
     },
     {
+      "description": "Zero is a seed like any other, and so is the largest u32.",
+      "file": "site/demos/weather/seed.test.js",
+      "format": "junit-xml",
+      "key": "test › accepts zero and the largest seed",
+      "line": 14,
+      "registeredAt": "2026-12-06T21:01:39.775361679+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/js/gl-ops.test.js",
       "format": "junit-xml",
@@ -9248,6 +9707,15 @@
       "format": "junit-xml",
       "key": "test › adds the embed flag",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "However long the hold, the ticks add back up to it and none is longer than the bridge allows.",
+      "file": "site/demos/weather/hold.test.js",
+      "format": "junit-xml",
+      "key": "test › adds up to the hold and never exceeds the slice",
+      "line": 21,
+      "registeredAt": "2026-12-06T21:01:39.775293146+00:00",
       "runner": "node"
     },
     {
@@ -9356,12 +9824,30 @@
       "runner": "node"
     },
     {
+      "description": "No rain, or a trace below 0.05 mm/h, reads as dry.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › calls a trace of rain dry",
+      "line": 25,
+      "registeredAt": "2026-12-06T21:04:24.605931743+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Each view has its own caption; an unknown view gets the gallery's.",
       "file": "site/demos/material-library/state.test.js",
       "format": "junit-xml",
       "key": "test › captions every view",
       "line": 75,
       "registeredAt": "2026-12-06T14:32:41.447049277+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A cover outside 0..1 is clamped rather than giving 10/8.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps cover outside the sky",
+      "line": 53,
+      "registeredAt": "2026-12-06T21:04:24.605988678+00:00",
       "runner": "node"
     },
     {
@@ -9459,6 +9945,15 @@
       "key": "test › counts assumptions, the valid range and references",
       "line": 513,
       "registeredAt": "2026-12-06T14:57:30.363116123+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Forecasters count cloud in eighths of the sky (oktas): 3/8 is scattered, 6/8 broken, 8/8 overcast.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › counts cloud in oktas with a word",
+      "line": 44,
+      "registeredAt": "2026-12-06T21:04:24.605968638+00:00",
       "runner": "node"
     },
     {
@@ -9638,6 +10133,15 @@
       "runner": "node"
     },
     {
+      "description": "An empty hash is the page's opening view: the seeded day 216 in London on the June solstice at 9 am, the window facing west.",
+      "file": "site/demos/weather/state.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults to the seeded June morning in London",
+      "line": 13,
+      "registeredAt": "2026-12-06T21:04:24.606068508+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Test demo.js history replaceState hash write",
       "file": "site/demos/circuit-3d/demo.test.js",
       "format": "junit-xml",
@@ -9720,6 +10224,15 @@
       "key": "test › drives the bridge exports for one view",
       "line": 78,
       "registeredAt": "2026-12-06T18:12:06.571673288+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The class passes the page state to the bridge as indices, ticks the curtain, copies meshes, frames and readouts out of linear memory, and forwards camera moves to the view's handle.",
+      "file": "site/js/weather-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › drives the weather bridge exports for one view",
+      "line": 83,
+      "registeredAt": "2026-12-06T21:04:24.606280005+00:00",
       "runner": "node"
     },
     {
@@ -9882,6 +10395,15 @@
       "runner": "node"
     },
     {
+      "description": "Nonsense falls back to the default for that key only: an unknown sky, a negative or fractional seed, an hour off the clock, a hold over 60 s.",
+      "file": "site/demos/weather/state.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back per key on nonsense",
+      "line": 26,
+      "registeredAt": "2026-12-06T21:04:24.606107326+00:00",
+      "runner": "node"
+    },
+    {
       "description": "An unknown choice falls back to the page's default (London, June, clear, west) rather than becoming -1.",
       "file": "site/js/sun-bridge.test.js",
       "format": "junit-xml",
@@ -9896,6 +10418,15 @@
       "format": "junit-xml",
       "key": "test › falls back to rated volts for an unreadable v token",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Unknown choices fall back to the page's defaults (London, June, west, seeded) and a bad seed to the default seed, never to -1 or NaN.",
+      "file": "site/js/weather-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back to the weather defaults for unknown choices",
+      "line": 36,
+      "registeredAt": "2026-12-06T21:04:24.606241137+00:00",
       "runner": "node"
     },
     {
@@ -9922,6 +10453,15 @@
       "key": "test › fills a partial state from the defaults",
       "line": 47,
       "registeredAt": "2026-12-06T17:21:02.755587356+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Every line of the panel is filled for a rainy evening, with the drops described because it is raining.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › fills every line for a rainy evening",
+      "line": 69,
+      "registeredAt": "2026-12-06T21:04:24.606008578+00:00",
       "runner": "node"
     },
     {
@@ -10085,6 +10625,15 @@
       "key": "test › formats hours as HH:MM",
       "line": 50,
       "registeredAt": "2026-12-06T18:12:06.571471645+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Temperatures show one decimal place, negative ones with their sign.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats temperatures to a tenth of a degree",
+      "line": 8,
+      "registeredAt": "2026-12-06T21:04:24.605893556+00:00",
       "runner": "node"
     },
     {
@@ -10272,6 +10821,24 @@
       "runner": "node"
     },
     {
+      "description": "A seed past 2^32 - 1 would wrap in the bridge, so it is refused.",
+      "file": "site/demos/weather/seed.test.js",
+      "format": "junit-xml",
+      "key": "test › ignores a seed too big for the bridge",
+      "line": 33,
+      "registeredAt": "2026-12-06T21:01:39.775401208+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "An emptied box is not seed 0: it leaves the day alone.",
+      "file": "site/demos/weather/seed.test.js",
+      "format": "junit-xml",
+      "key": "test › ignores an empty box",
+      "line": 20,
+      "registeredAt": "2026-12-06T21:01:39.775374258+00:00",
+      "runner": "node"
+    },
+    {
       "description": "An unknown view name is ignored; any pipe value other than \"closed\" is open.",
       "file": "site/demos/waves/state.test.js",
       "format": "junit-xml",
@@ -10304,6 +10871,15 @@
       "key": "test › ignores extra trailing numbers",
       "line": 28,
       "registeredAt": "2026-12-06T17:21:02.755670650+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Negative numbers, fractions and words are not seeds.",
+      "file": "site/demos/weather/seed.test.js",
+      "format": "junit-xml",
+      "key": "test › ignores negatives, fractions and words",
+      "line": 26,
+      "registeredAt": "2026-12-06T21:01:39.775387387+00:00",
       "runner": "node"
     },
     {
@@ -10542,6 +11118,15 @@
       "runner": "node"
     },
     {
+      "description": "The default view has an empty hash, so the plain page URL is canonical.",
+      "file": "site/demos/weather/state.test.js",
+      "format": "junit-xml",
+      "key": "test › leaves the weather defaults out",
+      "line": 35,
+      "registeredAt": "2026-12-06T21:04:24.606126295+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Without a surface (or with an empty one) attributes 3 and 4 stay off, so the mesh reads the constant defaults instead.",
       "file": "site/js/gl-ops.test.js",
       "format": "junit-xml",
@@ -10576,6 +11161,15 @@
       "runner": "node"
     },
     {
+      "description": "The page offers the four skies and the sun demo's places, dates and window facings.",
+      "file": "site/demos/weather/state.test.js",
+      "format": "junit-xml",
+      "key": "test › lists every choice the buttons offer",
+      "line": 49,
+      "registeredAt": "2026-12-06T21:04:24.606162439+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Each assumption becomes one bullet under an Assumptions heading.",
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
@@ -10585,29 +11179,11 @@
       "runner": "node"
     },
     {
-      "description": "Uniform names follow the slot order Rust writes; the last is the TAA pass's reprojection matrix.",
-      "file": "site/js/webgl2-executor.test.js",
-      "format": "junit-xml",
-      "key": "test › lists the fifteen slots in Rust order",
-      "line": 84,
-      "registeredAt": "2026-12-06T17:42:12.027310727+00:00",
-      "runner": "node"
-    },
-    {
       "description": "Tests test › lists the three outcomes in filter order",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › lists the three outcomes in filter order",
       "registeredAt": "2026-11-28T17:30:25Z",
-      "runner": "node"
-    },
-    {
-      "description": "Uniform names are in the slot order Rust writes (crates/simbiguity-render/src/commands.rs); the last two are a full-screen pass's parameters and the PBR \"write linear light\" switch, then the shadow slots: four matrices, four parameter sets, and the light a depth pass measures from.",
-      "file": "site/js/webgl2-executor.test.js",
-      "format": "junit-xml",
-      "key": "test › lists the twenty-three slots in Rust order",
-      "line": 85,
-      "registeredAt": "2026-12-06T17:21:02.755726894+00:00",
       "runner": "node"
     },
     {
@@ -10679,11 +11255,29 @@
       "runner": "node"
     },
     {
+      "description": "The JS sky list matches the Rust SKIES table, and the default seed is the one weather_scene.rs starts with.",
+      "file": "site/js/weather-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › matches the bridge's sky table and seed",
+      "line": 42,
+      "registeredAt": "2026-12-06T21:04:24.606259585+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/demos/materials/state.test.js",
       "format": "junit-xml",
       "key": "test › matches the hand calculation at one metre",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "The words follow the usual bands: drizzle under 1 mm/h, rain to 4, heavy rain to 10, then a downpour.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › names each band of rain",
+      "line": 33,
+      "registeredAt": "2026-12-06T21:04:24.605950010+00:00",
       "runner": "node"
     },
     {
@@ -10728,6 +11322,15 @@
       "key": "test › names every sun readout slot",
       "line": 9,
       "registeredAt": "2026-12-06T18:12:06.571607589+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Every slot gets its name, in the order weather.rs writes them.",
+      "file": "site/js/weather-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › names every weather readout slot",
+      "line": 8,
+      "registeredAt": "2026-12-06T21:04:24.606184292+00:00",
       "runner": "node"
     },
     {
@@ -11123,15 +11726,6 @@
       "runner": "node"
     },
     {
-      "description": "Program ids are positions in PROGRAMS, matching Rust's Program enum: id 8 is the TAA resolve, a full-screen pass.",
-      "file": "site/js/webgl2-executor.test.js",
-      "format": "junit-xml",
-      "key": "test › puts the TAA resolve at program 8",
-      "line": 456,
-      "registeredAt": "2026-12-06T17:42:12.027324958+00:00",
-      "runner": "node"
-    },
-    {
       "description": "",
       "file": "site/demos/materials/state.test.js",
       "format": "junit-xml",
@@ -11208,6 +11802,15 @@
       "format": "junit-xml",
       "key": "test › reads a lit loop",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The page's own seed reads back as the number it shows.",
+      "file": "site/demos/weather/seed.test.js",
+      "format": "junit-xml",
+      "key": "test › reads a whole number",
+      "line": 8,
+      "registeredAt": "2026-12-06T21:01:39.775348609+00:00",
       "runner": "node"
     },
     {
@@ -11312,6 +11915,15 @@
       "runner": "node"
     },
     {
+      "description": "Every key is read, so a shared link reopens exactly the same view.",
+      "file": "site/demos/weather/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads every weather key",
+      "line": 18,
+      "registeredAt": "2026-12-06T21:04:24.606087126+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › reads flags as booleans",
       "file": "site/js/simbiguity-render.test.js",
       "format": "junit-xml",
@@ -11407,6 +12019,15 @@
       "key": "test › refuses a pass with the wrong program",
       "line": 333,
       "registeredAt": "2026-12-06T16:33:14.463912084+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A broken slice length would loop forever; it runs nothing instead.",
+      "file": "site/demos/weather/hold.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses a slice that is not positive",
+      "line": 40,
+      "registeredAt": "2026-12-06T21:01:39.775334718+00:00",
       "runner": "node"
     },
     {
@@ -11601,6 +12222,15 @@
       "key": "test › rejects a short texture bind",
       "line": 101,
       "registeredAt": "2026-12-06T14:32:41.484594677+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A short buffer means the page and the bridge disagree; it is reported instead of being read as undefined.",
+      "file": "site/js/weather-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects a short weather readout buffer",
+      "line": 19,
+      "registeredAt": "2026-12-06T21:04:24.606203540+00:00",
       "runner": "node"
     },
     {
@@ -12078,6 +12708,15 @@
       "runner": "node"
     },
     {
+      "description": "Any state survives a round trip through the hash.",
+      "file": "site/demos/weather/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips a weather view through the hash",
+      "line": 40,
+      "registeredAt": "2026-12-06T21:04:24.606144432+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Any other model round-trips through the hash.",
       "file": "site/demos/imported-model/state.test.js",
       "format": "junit-xml",
@@ -12100,6 +12739,15 @@
       "format": "junit-xml",
       "key": "test › round-trips through stateFromHash",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A fraction becomes a whole percentage: 0.93 of clear-sky daylight is 93%.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › rounds a fraction to a whole percentage",
+      "line": 16,
+      "registeredAt": "2026-12-06T21:04:24.605916260+00:00",
       "runner": "node"
     },
     {
@@ -12134,6 +12782,24 @@
       "format": "junit-xml",
       "key": "test › rounds to one decimal by default",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "A hold shorter than one slice is a single tick of exactly that length.",
+      "file": "site/demos/weather/hold.test.js",
+      "format": "junit-xml",
+      "key": "test › runs a short hold as one tick",
+      "line": 28,
+      "registeredAt": "2026-12-06T21:01:39.775307538+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A hold of zero, a negative one or a missing one runs nothing.",
+      "file": "site/demos/weather/hold.test.js",
+      "format": "junit-xml",
+      "key": "test › runs nothing for a zero, negative or missing hold",
+      "line": 33,
+      "registeredAt": "2026-12-06T21:01:39.775320968+00:00",
       "runner": "node"
     },
     {
@@ -12351,6 +13017,15 @@
       "runner": "node"
     },
     {
+      "description": "With the sun down the outdoor light reads \"night\"; with no rain there are no drops; and a heater under 1 W reads as off.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › shows night, no drops and the heating off",
+      "line": 90,
+      "registeredAt": "2026-12-06T21:04:24.606028979+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The guitar string's 110 Hz shows with one decimal, enough to see 0.5% errors.",
       "file": "site/demos/waves/format.test.js",
       "format": "junit-xml",
@@ -12515,6 +13190,15 @@
       "key": "test › smoke test all demos resolve their imports",
       "line": 48,
       "registeredAt": "2026-11-28T15:53:02.120477740+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A quarter of a second is two full 0.1 s ticks and a short one of 0.05 s, so the held moment lands exactly on t, not past it.",
+      "file": "site/demos/weather/hold.test.js",
+      "format": "junit-xml",
+      "key": "test › splits a hold into full ticks and a short last one",
+      "line": 11,
+      "registeredAt": "2026-12-06T21:01:39.775271954+00:00",
       "runner": "node"
     },
     {
@@ -12683,6 +13367,15 @@
       "runner": "node"
     },
     {
+      "description": "A failing status from the bridge surfaces as a thrown error, so a freed view is not silently reused.",
+      "file": "site/js/weather-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › throws when the weather bridge refuses",
+      "line": 104,
+      "registeredAt": "2026-12-06T21:04:24.606297752+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › titles partial brightness as lit or dim",
       "file": "site/demos/hello-circuit/explain.test.js",
       "format": "junit-xml",
@@ -12740,6 +13433,15 @@
       "format": "junit-xml",
       "key": "test › trims the search",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Each choice becomes its index in the bridge's tables, in the order wx_new takes them: place, date, hour, facing, sky, seed.",
+      "file": "site/js/weather-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › turns a page state into bridge arguments",
+      "line": 27,
+      "registeredAt": "2026-12-06T21:04:24.606221978+00:00",
       "runner": "node"
     },
     {
@@ -12913,6 +13615,15 @@
       "key": "test › writes each line to its element",
       "line": 78,
       "registeredAt": "2026-12-06T18:12:06.571592216+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Each line lands in the element with id `r-<key>`.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › writes each weather line into its element",
+      "line": 100,
+      "registeredAt": "2026-12-06T21:04:24.606047486+00:00",
       "runner": "node"
     },
     {
@@ -13090,6 +13801,15 @@
       "key": "test_descriptions::tests::uncommented_test_has_no_description",
       "line": 58,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 3-4-5 wind has mean speed 5; a gust to 10 m/s doubles it along the same direction. Still air has no gust direction at all.",
+      "file": "crates/simbiguity-weather/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::a_gust_keeps_the_wind_direction",
+      "line": 179,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
     {
@@ -13360,6 +14080,15 @@
       "key": "tests::dependencies_split_workspace_from_external",
       "line": 43,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An overcast sky passes a quarter of the daylight, and 5 °C in an 18 km/h breeze feels colder than 5 °C.",
+      "file": "crates/simbiguity-weather/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::derived_readings_come_from_the_state",
+      "line": 190,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
     {
@@ -13864,6 +14593,15 @@
       "key": "tests::version_matches_the_crate_manifest",
       "line": 91,
       "registeredAt": "2026-11-26T12:57:45.925589+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Air moving toward the east comes *from* the west: bearing 270°. Air moving north comes from the south (180°), and so on round the compass.",
+      "file": "crates/simbiguity-weather/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::wind_direction_is_quoted_as_where_it_comes_from",
+      "line": 169,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
     {
@@ -14528,6 +15266,132 @@
       "key": "wallpaper::tests::print_is_smoother_than_ground",
       "line": 138,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page's whole life through the exports: make the room, tick the curtain, draw, move the clock, orbit and zoom, free it, and find the handle gone after.",
+      "file": "crates/simbiguity-render-wasm/src/weather.rs",
+      "format": "cargo",
+      "key": "weather::tests::a_view_ticks_draws_and_frees",
+      "line": 407,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The storm script read through the exports at 9 pm: overcast, 12 mm/h of rain, a westerly, the daylight a quarter of clear, and drops of about 1.5 mm falling at about 5.5 m/s.",
+      "file": "crates/simbiguity-render-wasm/src/weather.rs",
+      "format": "cargo",
+      "key": "weather::tests::readouts_report_the_storm",
+      "line": 428,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The same settings give the same weather however the page got there: jumping straight to 4 pm matches going via 9 am.",
+      "file": "crates/simbiguity-render-wasm/src/weather.rs",
+      "format": "cargo",
+      "key": "weather::tests::the_day_is_the_same_however_you_reach_the_hour",
+      "line": 443,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "In the 9 pm storm's westerly the wind pours in through a west window and pushes the curtain into the room (−x); the same moment with the window facing east is far calmer inside, because it is on the sheltered side.",
+      "file": "crates/simbiguity-render-wasm/src/weather.rs",
+      "format": "cargo",
+      "key": "weather::tests::the_storm_blows_in_through_a_west_window",
+      "line": 386,
+      "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "No cloud leaves the light alone: what arrives is exactly the clear sky's sun plus skylight, and the direct beam is untouched.",
+      "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+      "format": "cargo",
+      "key": "weather_scene::tests::a_clear_sky_is_not_dimmed",
+      "line": 581,
+      "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The readout's share of daylight is Kasten–Czeplak's: all of it under a clear sky, 92.9% under half cover, a quarter under overcast.",
+      "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+      "format": "cargo",
+      "key": "weather_scene::tests::daylight_through_cloud_follows_kasten_czeplak",
+      "line": 604,
+      "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each sky the page offers is its own weather: the clear script starts at 5% cloud, the overcast one at full cover, and the seeded sky replays exactly from its seed.",
+      "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+      "format": "cargo",
+      "key": "weather_scene::tests::each_sky_runs_its_own_weather",
+      "line": 566,
+      "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The same moment under a clear and an overcast sky: the overcast room gets no direct sun, about a quarter of the daylight, and a darker exposure; the clear one is untouched by cloud.",
+      "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+      "format": "cargo",
+      "key": "weather_scene::tests::overcast_dims_the_same_moment",
+      "line": 479,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A full overcast passes a quarter of the clear-sky light (Kasten–Czeplak: 1 − 0.75 = 0.25), has no direct beam at all, and turns the sky in the window to the overcast grey.",
+      "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+      "format": "cargo",
+      "key": "weather_scene::tests::overcast_leaves_a_quarter_and_no_sun",
+      "line": 593,
+      "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Rain wets the outdoor stone and leaves the room alone; drops show on the glass only while it rains.",
+      "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+      "format": "cargo",
+      "key": "weather_scene::tests::rain_wets_the_stone_and_streaks_the_glass",
+      "line": 551,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The curtain hangs, then billows into the room in a strong wind, and never passes through the wall.",
+      "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+      "format": "cargo",
+      "key": "weather_scene::tests::the_curtain_billows_in_the_wind",
+      "line": 531,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The thermostat: on a cold night the heater runs to hold 18 °C; in a clear afternoon sun through a west window the room climbs above it with the heater off.",
+      "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+      "format": "cargo",
+      "key": "weather_scene::tests::the_room_warms_in_the_sun_and_is_heated_at_night",
+      "line": 501,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The scripted storm: dry at 6 pm, pouring at 9 pm, with the outdoor air cooler than in the afternoon.",
+      "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+      "format": "cargo",
+      "key": "weather_scene::tests::the_storm_arrives_in_the_evening",
+      "line": 490,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A westerly (air moving east) blows in through a west window and pushes the curtain into the room (−x); the same wind barely touches an east window's curtain, which is on the sheltered side.",
+      "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+      "format": "cargo",
+      "key": "weather_scene::tests::wind_comes_in_only_through_a_windward_window",
+      "line": 520,
+      "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
     {

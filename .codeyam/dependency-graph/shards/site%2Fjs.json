@@ -27,7 +27,8 @@
         "site/demos/sandbox/sandbox.js::__file_root__",
         "site/demos/shadows/demo.js::__file_root__",
         "site/demos/smoothness/demo.js::__file_root__",
-        "site/demos/sun/demo.js::__file_root__"
+        "site/demos/sun/demo.js::__file_root__",
+        "site/demos/weather/demo.js::__file_root__"
       ],
       "imports": [],
       "name": "boot"
@@ -257,9 +258,6 @@
       "importedBy": [
         "site/js/gl-ops.js::createMeshVao",
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/gl-ops.js::createMeshVao",
-        "site/js/gl-ops.test.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "imports": [],
@@ -323,8 +321,6 @@
     "site/js/gl-ops.js::updateMeshVertices": {
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
-        "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/gl-ops.test.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
@@ -532,6 +528,7 @@
         "site/demos/materials/demo.js::main",
         "site/demos/shadows/demo.js::main",
         "site/demos/sun/demo.js::main",
+        "site/demos/weather/demo.js::main",
         "site/js/orbit-input.test.js::__file_root__"
       ],
       "imports": [
@@ -676,7 +673,8 @@
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/sandbox/sandbox-api.js::Sandbox",
         "site/demos/shadows/demo.js::main",
-        "site/demos/sun/demo.js::main"
+        "site/demos/sun/demo.js::main",
+        "site/demos/weather/demo.js::main"
       ],
       "imports": [
         "site/js/camera-bridge.js::cameraClass",
@@ -686,7 +684,8 @@
         "site/js/simbiguity-render.js::Pick",
         "site/js/simbiguity-render.js::readoutsFromArray",
         "site/js/simbiguity.js::SimbiguityError",
-        "site/js/sun-bridge.js::sunClass"
+        "site/js/sun-bridge.js::sunClass",
+        "site/js/weather-bridge.js::weatherClass"
       ],
       "name": "loadCircuit3D"
     },
@@ -833,8 +832,10 @@
       "filePath": "site/js/sun-bridge.js",
       "importedBy": [
         "site/demos/sun/state.js::CHOICES",
+        "site/demos/weather/state.js::CHOICES",
         "site/js/sun-bridge.js::sunArgs",
-        "site/js/sun-bridge.test.js::__file_root__"
+        "site/js/sun-bridge.test.js::__file_root__",
+        "site/js/weather-bridge.js::weatherArgs"
       ],
       "imports": [],
       "name": "DATES"
@@ -843,8 +844,10 @@
       "filePath": "site/js/sun-bridge.js",
       "importedBy": [
         "site/demos/sun/state.js::CHOICES",
+        "site/demos/weather/state.js::CHOICES",
         "site/js/sun-bridge.js::sunArgs",
-        "site/js/sun-bridge.test.js::__file_root__"
+        "site/js/sun-bridge.test.js::__file_root__",
+        "site/js/weather-bridge.js::weatherArgs"
       ],
       "imports": [],
       "name": "FACINGS"
@@ -863,8 +866,10 @@
       "filePath": "site/js/sun-bridge.js",
       "importedBy": [
         "site/demos/sun/state.js::CHOICES",
+        "site/demos/weather/state.js::CHOICES",
         "site/js/sun-bridge.js::sunArgs",
-        "site/js/sun-bridge.test.js::__file_root__"
+        "site/js/sun-bridge.test.js::__file_root__",
+        "site/js/weather-bridge.js::weatherArgs"
       ],
       "imports": [],
       "name": "PLACES"
@@ -895,6 +900,7 @@
       "filePath": "site/js/sun-bridge.js",
       "importedBy": [
         "site/js/simbiguity-render.js::loadCircuit3D",
+        "site/js/simbiguity-render.js::loadCircuit3D",
         "site/js/sun-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -924,6 +930,72 @@
         "site/js/sun-bridge.js::sunArgs",
         "site/js/sun-bridge.js::sunClass",
         "site/js/sun-bridge.js::sunReadoutsFromArray"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/weather-bridge.js::SKIES": {
+      "filePath": "site/js/weather-bridge.js",
+      "importedBy": [
+        "site/demos/weather/state.js::CHOICES",
+        "site/js/weather-bridge.js::weatherArgs",
+        "site/js/weather-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "SKIES"
+    },
+    "site/js/weather-bridge.js::__file_root__": {
+      "filePath": "site/js/weather-bridge.js",
+      "importedBy": [
+        "site/demos/weather/state.js::DEFAULTS",
+        "site/js/weather-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/weather-bridge.js::weatherArgs": {
+      "filePath": "site/js/weather-bridge.js",
+      "importedBy": [
+        "site/js/weather-bridge.js::weatherClass",
+        "site/js/weather-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/sun-bridge.js::DATES",
+        "site/js/sun-bridge.js::FACINGS",
+        "site/js/sun-bridge.js::PLACES",
+        "site/js/weather-bridge.js::SKIES"
+      ],
+      "name": "weatherArgs"
+    },
+    "site/js/weather-bridge.js::weatherClass": {
+      "filePath": "site/js/weather-bridge.js",
+      "importedBy": [
+        "site/js/simbiguity-render.js::loadCircuit3D",
+        "site/js/weather-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/weather-bridge.js::weatherArgs",
+        "site/js/weather-bridge.js::weatherReadoutsFromArray"
+      ],
+      "name": "weatherClass"
+    },
+    "site/js/weather-bridge.js::weatherReadoutsFromArray": {
+      "filePath": "site/js/weather-bridge.js",
+      "importedBy": [
+        "site/js/weather-bridge.js::weatherClass",
+        "site/js/weather-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "weatherReadoutsFromArray"
+    },
+    "site/js/weather-bridge.test.js::__file_root__": {
+      "filePath": "site/js/weather-bridge.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/weather-bridge.js::SKIES",
+        "site/js/weather-bridge.js::__file_root__",
+        "site/js/weather-bridge.js::weatherArgs",
+        "site/js/weather-bridge.js::weatherClass",
+        "site/js/weather-bridge.js::weatherReadoutsFromArray"
       ],
       "name": "__file_root__"
     },
@@ -1009,6 +1081,7 @@
         "site/demos/shadows/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/demos/sun/demo.js::main",
+        "site/demos/weather/demo.js::main",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -1097,7 +1170,8 @@
         "site/demos/sandbox/sandbox.js",
         "site/demos/shadows/demo.js",
         "site/demos/smoothness/demo.js",
-        "site/demos/sun/demo.js"
+        "site/demos/sun/demo.js",
+        "site/demos/weather/demo.js"
       ],
       "imports": []
     },
@@ -1241,6 +1315,7 @@
         "site/demos/materials/demo.js",
         "site/demos/shadows/demo.js",
         "site/demos/sun/demo.js",
+        "site/demos/weather/demo.js",
         "site/js/orbit-input.test.js"
       ],
       "imports": []
@@ -1296,6 +1371,7 @@
         "site/demos/sandbox/sandbox-api.js",
         "site/demos/shadows/demo.js",
         "site/demos/sun/demo.js",
+        "site/demos/weather/demo.js",
         "site/js/simbiguity-render.test.js"
       ],
       "imports": [
@@ -1304,6 +1380,7 @@
         "site/js/model-bridge.js",
         "site/js/shadows-bridge.js",
         "site/js/sun-bridge.js",
+        "site/js/weather-bridge.js",
         "site/js/simbiguity.js"
       ]
     },
@@ -1348,9 +1425,12 @@
     },
     "site/js/sun-bridge.js": {
       "importedBy": [
-        "site/demos/sun/state.js",
         "site/js/simbiguity-render.js",
-        "site/js/sun-bridge.test.js"
+        "site/demos/sun/state.js",
+        "site/demos/weather/state.js",
+        "site/js/simbiguity-render.js",
+        "site/js/sun-bridge.test.js",
+        "site/js/weather-bridge.js"
       ],
       "imports": []
     },
@@ -1358,6 +1438,22 @@
       "importedBy": [],
       "imports": [
         "site/js/sun-bridge.js"
+      ]
+    },
+    "site/js/weather-bridge.js": {
+      "importedBy": [
+        "site/demos/weather/state.js",
+        "site/js/simbiguity-render.js",
+        "site/js/weather-bridge.test.js"
+      ],
+      "imports": [
+        "site/js/sun-bridge.js"
+      ]
+    },
+    "site/js/weather-bridge.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/weather-bridge.js"
       ]
     },
     "site/js/webgl2-executor.js": {
@@ -1378,6 +1474,7 @@
         "site/demos/shadows/demo.js",
         "site/demos/smoothness/demo.js",
         "site/demos/sun/demo.js",
+        "site/demos/weather/demo.js",
         "site/js/webgl2-executor.test.js"
       ],
       "imports": [

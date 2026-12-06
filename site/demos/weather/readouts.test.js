@@ -1,0 +1,107 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { celsius, cloudText, percent, rainText, readoutText, writeReadouts } from "./readouts.js";
+
+describe("celsius", () => {
+  // Temperatures show one decimal place, negative ones with their sign.
+  it("formats temperatures to a tenth of a degree", () => {
+    assert.equal(celsius(12.345), "12.3 °C");
+    assert.equal(celsius(-4), "-4.0 °C");
+  });
+});
+
+describe("percent", () => {
+  // A fraction becomes a whole percentage: 0.93 of clear-sky daylight is 93%.
+  it("rounds a fraction to a whole percentage", () => {
+    assert.equal(percent(0.928), "93%");
+    assert.equal(percent(0), "0%");
+    assert.equal(percent(1), "100%");
+  });
+});
+
+describe("rainText", () => {
+  // No rain, or a trace below 0.05 mm/h, reads as dry.
+  it("calls a trace of rain dry", () => {
+    assert.equal(rainText(0), "dry");
+    assert.equal(rainText(0.04), "dry");
+    assert.equal(rainText(Number.NaN), "dry");
+  });
+
+  // The words follow the usual bands: drizzle under 1 mm/h, rain to 4,
+  // heavy rain to 10, then a downpour.
+  it("names each band of rain", () => {
+    assert.equal(rainText(0.6), "drizzle 0.6 mm/h");
+    assert.equal(rainText(2.5), "rain 2.5 mm/h");
+    assert.equal(rainText(8), "heavy rain 8.0 mm/h");
+    assert.equal(rainText(12), "downpour 12.0 mm/h");
+  });
+});
+
+describe("cloudText", () => {
+  // Forecasters count cloud in eighths of the sky (oktas): 3/8 is
+  // scattered, 6/8 broken, 8/8 overcast.
+  it("counts cloud in oktas with a word", () => {
+    assert.equal(cloudText(0), "0/8 clear");
+    assert.equal(cloudText(0.25), "2/8 few");
+    assert.equal(cloudText(0.375), "3/8 scattered");
+    assert.equal(cloudText(0.75), "6/8 broken");
+    assert.equal(cloudText(1), "8/8 overcast");
+  });
+
+  // A cover outside 0..1 is clamped rather than giving 10/8.
+  it("clamps cover outside the sky", () => {
+    assert.equal(cloudText(1.4), "8/8 overcast");
+    assert.equal(cloudText(-0.2), "0/8 clear");
+  });
+});
+
+/** A rainy evening's readouts, as `Weather.readouts()` returns them. */
+const RAINY = {
+  cloud: 1, rain: 3.2, wind: 6.4, windFrom: 240, gust: 8.1, temperature: 11.26, dewPoint: 9.9,
+  humidity: 0.91, feelsLike: 9.04, room: 18.02, heating: 412.6, solar: 0.4, daylight: 0.25,
+  outdoorLux: 950, elevation: 4, dropSize: 1.12, dropSpeed: 4.43,
+};
+
+describe("readoutText", () => {
+  // Every line of the panel is filled for a rainy evening, with the drops
+  // described because it is raining.
+  it("fills every line for a rainy evening", () => {
+    assert.deepEqual(readoutText(RAINY), {
+      cloud: "8/8 overcast",
+      daylight: "25% of clear",
+      outdoor: "950 lx",
+      rain: "rain 3.2 mm/h",
+      drops: "1.1 mm at 4.4 m/s",
+      wind: "6.4 m/s from 240° SW",
+      gust: "8.1 m/s",
+      temperature: "11.3 °C",
+      feels: "9.0 °C",
+      dew: "9.9 °C",
+      humidity: "91%",
+      room: "18.0 °C",
+      heating: "413 W",
+      solar: "0 W",
+    });
+  });
+
+  // With the sun down the outdoor light reads "night"; with no rain there
+  // are no drops; and a heater under 1 W reads as off.
+  it("shows night, no drops and the heating off", () => {
+    const t = readoutText({ ...RAINY, rain: 0, elevation: -3, heating: 0.2 });
+    assert.equal(t.outdoor, "night");
+    assert.equal(t.drops, "—");
+    assert.equal(t.heating, "off");
+  });
+});
+
+describe("writeReadouts", () => {
+  // Each line lands in the element with id `r-<key>`.
+  it("writes each weather line into its element", () => {
+    const els = { "r-cloud": {}, "r-rain": {} };
+    const doc = { getElementById: (id) => els[id] };
+    writeReadouts(doc, { cloud: "3/8 scattered", rain: "dry" });
+    assert.equal(els["r-cloud"].textContent, "3/8 scattered");
+    assert.equal(els["r-rain"].textContent, "dry");
+  });
+});

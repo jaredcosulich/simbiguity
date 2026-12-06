@@ -1,0 +1,47 @@
+# What simbiguity-weather can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "A day of weather from one seed"
+description = "Cloud cover, rain, wind and gusts, temperature and dew point that change plausibly through a day and repeat bit for bit from the same seed: rain only falls from a thick sky, the warmest hour comes mid afternoon, and humidity peaks at dawn."
+demo = "demos/weather/#hour=20"
+model = "Each quantity wanders on its own smooth noise (seeded random knots joined by smoothstep curves) and the quantities are linked: rain needs cloud above a threshold, the air relaxes toward a settling temperature with a three-hour time constant (dT/dt = (T_settle − T)/τ), cloud cools the day and blankets the night, and rain brings gusts and damp."
+assumptions = [
+    "One climate dial set (a temperate maritime spring) for every place and date.",
+    "Without a sky model the sun follows a built-in equinox day that rises at 6 and sets at 18; a caller can pass the real sun height instead.",
+    "No fronts, pressure or geography: the weather is a plausible single-point day, not a forecast.",
+]
+valid_range = "Any number of days; climate dials are checked on construction (e.g. cloudiness 0–1, rain threshold below 1)."
+references = [
+    { title = "Stull, Practical Meteorology: An Algebra-based Survey of Atmospheric Science (2017), ch. 3 (heat budget and diurnal cycle)", url = "https://www.eoas.ubc.ca/books/Practical_Meteorology/" },
+]
+proves = ["evolve::tests", "noise::tests", "climate::tests"]
+
+[[capability]]
+name = "Scripted weather for puzzles and stories"
+description = "Exact weather at exact times, such as a storm at 9 pm, interpolated between keyframes, with the same links as seeded weather (no rain without cloud)."
+demo = "demos/weather/#sky=storm&hour=21"
+model = "Straight-line interpolation between keyframes of cloud, rain, wind speed and bearing, held before the first and after the last."
+assumptions = ["Keyframe hours count from midnight of day 0 and may run into later days."]
+valid_range = "Keyframes in time order with values inside the climate ranges; bad scripts are refused by name."
+references = [
+    { title = "Linear interpolation (Wikipedia)", url = "https://en.wikipedia.org/wiki/Linear_interpolation" },
+]
+proves = ["evolve::tests::scripted_storm_arrives_on_time", "climate::tests"]
+
+[[capability]]
+name = "Cloud, damp, chill and falling rain"
+description = "Textbook relations a learner can check by hand: full overcast passes a quarter of clear-sky daylight (Kasten–Czeplak), 20 °C air at 50% humidity has a 9.3 °C dew point (Magnus), −10 °C in a 20 km/h wind feels like −17.9 °C, and a 2 mm raindrop falls at 6.5 m/s (Gunn–Kinzer)."
+demo = "demos/weather/#sky=overcast&hour=15"
+model = "Kasten–Czeplak cloud transmission 1 − 0.75·N^3.4; the Magnus formula with Sonntag's coefficients; the Environment Canada / NWS wind-chill index; Gunn–Kinzer terminal velocities; Marshall–Palmer median drop size."
+assumptions = [
+    "Cloud cover is a single fraction of the sky, with no cloud type or height.",
+    "Wind chill applies below 10 °C and above 4.8 km/h, as the published index does.",
+]
+valid_range = "Magnus: −45 °C to 60 °C (within 0.1%); drop diameters 0.1–5.8 mm."
+references = [
+    { title = "Kasten & Czeplak, Solar and terrestrial radiation dependent on the amount and type of cloud, Solar Energy 24, 177 (1980)", url = "https://doi.org/10.1016/0038-092X(80)90391-6" },
+    { title = "Gunn & Kinzer, The terminal velocity of fall for water droplets in stagnant air, J. Meteorology 6, 243 (1949)", url = "https://doi.org/10.1175/1520-0469(1949)006<0243:TTVOFF>2.0.CO;2" },
+    { title = "Marshall & Palmer, The distribution of raindrops with size, J. Meteorology 5, 165 (1948)", url = "https://doi.org/10.1175/1520-0469(1948)005<0165:TDORWS>2.0.CO;2" },
+]
+proves = ["derived::tests"]

@@ -98,6 +98,15 @@ double as the reference for how your own project can embed the engines.
   clear sky (the Preetham model); the renderer only receives the numbers. Compare London's
   noon sun in June and December to see the seasons, or Tromsø for the polar night.
   Needs a browser that can render into floating-point images.
+- [Weather through the day](site/demos/weather/) — the same room with weather outside.
+  The new engine [`crates/simbiguity-weather`](crates/simbiguity-weather) runs a day of
+  cloud, rain, wind, temperature and humidity from one seed (or a script such as "a storm
+  at 9 pm"), using textbook relations: Kasten–Czeplak cloud dimming, the Magnus dew point,
+  the wind-chill index and Gunn–Kinzer raindrop speeds. The renderer wets the outdoor
+  stone and runs drops down the glass from the rain rate alone
+  ([`crates/simbiguity-render/src/rain.rs`](crates/simbiguity-render/src/rain.rs)), and a
+  cloth curtain from `simbiguity-physics` billows in the gusts. Needs a browser that can
+  render into floating-point images.
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

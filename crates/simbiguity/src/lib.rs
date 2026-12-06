@@ -67,6 +67,11 @@ pub use simbiguity_anim as anim;
 #[cfg(feature = "texture")]
 pub use simbiguity_texture as texture;
 
+/// The weather: cloud cover, rain, wind and gusts, temperature and
+/// humidity through a day, seeded or scripted (`simbiguity-weather`).
+#[cfg(feature = "weather")]
+pub use simbiguity_weather as weather;
+
 /// The simbiguity version this build was compiled from (the crate's
 /// `Cargo.toml` version), for embedding projects and the status page to report.
 pub fn version() -> &'static str {

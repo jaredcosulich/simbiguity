@@ -460,6 +460,12 @@ pub struct Scene {
     /// current vertices, so the backend only has to upload the mesh's
     /// triangles once.
     pub dynamic_meshes: Vec<MeshId>,
+    /// The rain rate the scene was last given with [`Scene::set_rain`],
+    /// mm/h (0 when dry).
+    pub rain_mm_per_h: f64,
+    /// Nodes out in the weather, each with its dry material, so
+    /// [`Scene::set_rain`] can wet them and dry them again.
+    pub outdoor: Vec<(NodeId, Material)>,
 }
 
 impl Default for Scene {
@@ -477,6 +483,8 @@ impl Default for Scene {
             post: Post::default(),
             shadows: Vec::new(),
             dynamic_meshes: Vec::new(),
+            rain_mm_per_h: 0.0,
+            outdoor: Vec::new(),
         }
     }
 }

@@ -24,7 +24,7 @@ explains why the rules exist.
        ┌─────────────────┴─────────────────┐
   3  Engines                           4  Presentation
      circuits, physics, puzzle,           render, anim, plot, texture
-     sky, waves                           (may use 1, 2 and each other)
+     sky, waves, weather                  (may use 1, 2 and each other)
      (may use 1 and 2 only;               never an engine
       never each other)
        └─────────────────┬─────────────────┘
@@ -39,7 +39,7 @@ Every crate under `crates/`, by layer:
 | --- | --- | --- |
 | 1 Foundation | `simbiguity-math` | foundation |
 | 2 Runtime | `simbiguity-core` | foundation |
-| 3 Engines | `simbiguity-circuits`, `simbiguity-physics`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-waves` | foundation, runtime |
+| 3 Engines | `simbiguity-circuits`, `simbiguity-physics`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
 | 4 Presentation | `simbiguity-render`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-texture` | foundation, runtime, presentation |
 | 5 Views & games | `simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle` | layers 1–4 |
 | 6 Bridges | `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `simbiguity-waves-wasm` | layers 1–5 |

@@ -16,6 +16,7 @@ fn capability(name: &str, proves: &[&str]) -> Capability {
         description: format!("{name} works."),
         demo: None,
         proves: proves.iter().map(|s| s.to_string()).collect(),
+        ..Capability::default()
     }
 }
 
@@ -238,6 +239,39 @@ fn to_json_writes_the_shape_the_page_reads() {
     }
     assert!(json.starts_with("{\n  \"commit\""));
     assert!(json.ends_with("}\n"));
+}
+
+/// The model card travels from the manifest to the page: its model,
+/// assumptions, valid range and each reference as `{ title, url }`, with
+/// `null` and `[]` standing in when a capability has no card.
+#[test]
+fn to_json_carries_the_model_card() {
+    let mut carded = capability("Pendulum", &[]);
+    carded.model = Some("A point mass on a rigid rod.".into());
+    carded.assumptions = vec!["No air resistance.".into()];
+    carded.valid_range = Some("Any amplitude.".into());
+    carded.references = vec![Reference {
+        title: "OpenStax 15.4".into(),
+        url: "https://openstax.org/x".into(),
+    }];
+    let report = join(&[input(vec![], vec![carded, capability("Bare", &[])])]);
+    assert_eq!(
+        report.capabilities[0].references[0].url,
+        "https://openstax.org/x"
+    );
+    let json = to_json(&report, &build());
+    for needle in [
+        "\"model\": \"A point mass on a rigid rod.\"",
+        "\"assumptions\": [\"No air resistance.\"]",
+        "\"validRange\": \"Any amplitude.\"",
+        "\"title\": \"OpenStax 15.4\"",
+        "\"url\": \"https://openstax.org/x\"",
+        "\"model\": null",
+        "\"validRange\": null",
+        "\"references\": []",
+    ] {
+        assert!(json.contains(needle), "missing {needle} in\n{json}");
+    }
 }
 
 // Empty containers close on the same line.

@@ -162,3 +162,195 @@ fn every_crate_manifest_in_the_repo_parses() {
         crates.display()
     );
 }
+
+/// A pendulum model card, used by the model-card tests below.
+const PENDULUM_CARD: &str = r#"
+[[capability]]
+name = "Pendulum"
+model = "Simple pendulum: a point mass on a massless, rigid rod."
+assumptions = [
+  "No air resistance or pivot friction.",
+  "The rod never stretches.",
+]
+valid_range = "Any amplitude; time steps up to about 1/60 s."
+references = [
+  { title = "OpenStax University Physics, 15.4 Pendulums", url = "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums" },
+  { title = "Feynman Lectures I-21", url = "https://www.feynmanlectures.caltech.edu/I_21.html" },
+]
+"#;
+
+/// A model card's four keys are read from the manifest: the one-line
+/// model, each assumption, the valid range, and every reference as a
+/// title plus a link a learner can follow.
+#[test]
+fn references_parse_as_title_and_url() {
+    let caps = parse(PENDULUM_CARD).unwrap();
+    let cap = &caps[0];
+    assert_eq!(
+        cap.model.as_deref(),
+        Some("Simple pendulum: a point mass on a massless, rigid rod.")
+    );
+    assert_eq!(
+        cap.assumptions,
+        vec![
+            "No air resistance or pivot friction.",
+            "The rod never stretches."
+        ]
+    );
+    assert_eq!(
+        cap.valid_range.as_deref(),
+        Some("Any amplitude; time steps up to about 1/60 s.")
+    );
+    assert_eq!(
+        cap.references,
+        vec![
+            Reference {
+                title: "OpenStax University Physics, 15.4 Pendulums".into(),
+                url: "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums"
+                    .into(),
+            },
+            Reference {
+                title: "Feynman Lectures I-21".into(),
+                url: "https://www.feynmanlectures.caltech.edu/I_21.html".into(),
+            },
+        ]
+    );
+    // One `{ title, url }` table on one line is exactly one reference.
+    let one = parse(
+        "[[capability]]\nname = \"x\"\nreferences = [{ title = \"NIST\", url = \"https://www.nist.gov\" }]\n",
+    )
+    .unwrap();
+    assert_eq!(one[0].references.len(), 1);
+}
+
+/// Keys inside a reference may come in either order, and an empty list
+/// is allowed by the parser (the model-card check is what demands one).
+#[test]
+fn references_accept_any_key_order_and_an_empty_list() {
+    let text =
+        "[[capability]]\nname = \"x\"\nreferences = [{ url = \"http://a.org\", title = \"A\" }]\n";
+    let caps = parse(text).unwrap();
+    assert_eq!(caps[0].references[0].title, "A");
+    assert_eq!(caps[0].references[0].url, "http://a.org");
+    let empty = parse("[[capability]]\nname = \"x\"\nreferences = []\n").unwrap();
+    assert!(empty[0].references.is_empty());
+}
+
+/// A citation nobody can follow is worse than none, so the parser refuses
+/// a reference with no title, no web link, a stray key, or a bare string
+/// where an inline `{ title, url }` table belongs — each with the line.
+#[test]
+fn malformed_references_are_errors() {
+    let bad = [
+        r#"references = [{ url = "https://a.org" }]"#,
+        r#"references = [{ title = "A" }]"#,
+        r#"references = [{ title = "A", url = "ftp://a.org" }]"#,
+        r#"references = [{ title = "A", url = "https://a.org", page = "3" }]"#,
+        r#"references = ["https://a.org"]"#,
+        r#"references = { title = "A", url = "https://a.org" }"#,
+    ];
+    for line in bad {
+        let text = format!("[[capability]]\nname = \"x\"\n{line}\n");
+        let e = parse(&text).expect_err(line);
+        assert_eq!(e.line, 3, "{line}");
+    }
+}
+
+/// Engines that compute how the world behaves need model cards; crates
+/// that only present a simulation (rendering, animation, plotting, maths
+/// helpers, puzzles, browser bridges) do not. A brand-new engine crate is
+/// covered by default, so it cannot ship without one by accident.
+#[test]
+fn simulation_crates_need_model_cards_and_presentation_crates_do_not() {
+    for engine in [
+        "simbiguity-circuits",
+        "simbiguity-physics",
+        "simbiguity-core",
+        "simbiguity-optics",
+    ] {
+        assert!(needs_model_card(engine), "{engine}");
+    }
+    for presenter in [
+        "simbiguity",
+        "simbiguity-render",
+        "simbiguity-anim",
+        "simbiguity-math",
+        "simbiguity-circuits-wasm",
+        "simbiguity-circuits-view",
+        "simbiguity-circuits-puzzle",
+        "xtask",
+    ] {
+        assert!(!needs_model_card(presenter), "{presenter}");
+    }
+}
+
+/// A complete card is missing nothing; a capability with no card is
+/// missing all three required parts, named in the order a learner reads
+/// them. `valid_range` is encouraged but not required.
+#[test]
+fn missing_card_fields_lists_what_is_absent() {
+    let full = &parse(PENDULUM_CARD).unwrap()[0];
+    assert!(missing_card_fields(full).is_empty());
+    let bare = Capability {
+        name: "Friction".into(),
+        ..Capability::default()
+    };
+    assert_eq!(
+        missing_card_fields(&bare),
+        vec!["model", "assumptions", "references"]
+    );
+    let blank_model = Capability {
+        model: Some("   ".into()),
+        ..full.clone()
+    };
+    assert_eq!(missing_card_fields(&blank_model), vec!["model"]);
+}
+
+/// A capability with no card is reported by crate and name, so the
+/// failure message tells the author exactly which manifest entry to fix.
+/// Presentation crates report nothing even without cards.
+#[test]
+fn model_card_gaps_name_the_crate_and_capability() {
+    let mut caps = parse(PENDULUM_CARD).unwrap();
+    caps.push(Capability {
+        name: "Friction".into(),
+        assumptions: vec!["Coulomb friction.".into()],
+        ..Capability::default()
+    });
+    assert_eq!(
+        model_card_gaps("simbiguity-physics", &caps),
+        vec!["simbiguity-physics › Friction: missing model, references"]
+    );
+    assert!(model_card_gaps("simbiguity-render", &caps).is_empty());
+}
+
+/// Every capability of every simulation crate in the repo states its
+/// model, its assumptions and at least one reference. This is the check
+/// that keeps the status page honest: an engine cannot claim a capability
+/// without saying which physics it trusts and where to read about it.
+#[test]
+fn every_simulation_capability_has_a_model_card() {
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("crates");
+    let mut gaps = Vec::new();
+    let mut carded = 0;
+    for entry in std::fs::read_dir(&crates).expect("crates/ is readable") {
+        let dir = entry.expect("crates/ entry").path();
+        let Ok(text) = std::fs::read_to_string(dir.join("capabilities.toml")) else {
+            continue;
+        };
+        let name = dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default()
+            .to_string();
+        let caps = parse(&text).expect("manifest parses");
+        if needs_model_card(&name) {
+            carded += caps.len();
+        }
+        gaps.extend(model_card_gaps(&name, &caps));
+    }
+    assert!(carded > 0, "no simulation capabilities found");
+    assert_eq!(gaps, Vec::<String>::new(), "capabilities missing a card");
+}

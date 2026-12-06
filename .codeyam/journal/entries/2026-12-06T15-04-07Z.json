@@ -1,0 +1,234 @@
+{
+  "timestamp": "2026-12-06T15:04:07Z",
+  "title": "Model cards: every simulation capability states its assumptions, valid range and references",
+  "feature": "Model cards: every simulation capability states its assumptions, valid range and references",
+  "type": "feature",
+  "userRequest": "## Summary\n\nSimbiguity's tests prove the engines match textbook answers, but nothing says *which* physics each engine uses, where it stops being true, or where a learner can read more. A game built on it (the House of Ambiguity) needs to say \"this circuit uses ideal batteries and ohmic bulbs\" honestly. This plan adds a model card to every capability: the model, its assumptions, its valid range, and cited references. The xtask enforces them and the status page shows them.\n\n## Key Decisions\n\n- **Model cards live in `capabilities.toml`**, next to the tests that prove them. New keys: `model`, `assumptions` (list), `valid_range`, `references` (list of `{ title, url }`).\n- **Required for simulation crates** (circuits, physics, and future engines); optional for rendering and animation.\n- **Every assumption names a test that shows its edge** where one is possible (for example, `pendulum_large_angle` shows where the small-angle model breaks).\n- **References are textbooks and primary sources** (OpenStax, Feynman Lectures, NIST, original papers) with stable URLs.\n\n## Implementation\n\n### 1. Parse the new keys\n\n**File**: `xtask/src/capabilities.rs`\n\nExtend the TOML-subset reader for `assumptions` and `references` (inline tables), and `Capability` with the new fields.\n\n### 2. Enforce them\n\n**File**: `xtask/src/capabilities_tests.rs`\n\nA test fails when a simulation crate's capability lacks `model`, `assumptions` or at least one reference.\n\n### 3. Write the cards\n\n**Files**: `crates/simbiguity-circuits/capabilities.toml`, `crates/simbiguity-physics/capabilities.toml`, `crates/simbiguity-core/capabilities.toml`\n\n### 4. Show them\n\n**File**: `xtask/src/report.rs` (adds the fields to the generated status report) and the status page under `site/status/`\n\n## Reused existing code\n\n- `Capability` and its parser in `xtask/src/capabilities.rs`\n- Report generation in `xtask/src/report.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `every_simulation_capability_has_a_model_card` | 0 | — | required | capabilities missing a card |\n| `references_parse_as_title_and_url` | 1 | — | required | |\n\n## Scenarios to Demonstrate\n\n- Status page: the pendulum capability shows \"small-angle and exact large-angle\", its assumptions, and links\n- A capability with no card fails the xtask test with its crate and name",
+  "description": "Every capability in the circuits, physics and core engines now carries a model card in capabilities.toml: the model it computes, its assumptions, its valid range and cited references. The xtask parses and enforces the cards (every_simulation_capability_has_a_model_card finds 0 gaps; presentation crates are exempt), the status report carries them, and the status page shows each card with a disclosure listing assumptions, range and linked references. Scope verdict: all four plan items delivered (parse, enforce, write the cards, show them) and both acceptance values met (0 missing cards; references_parse_as_title_and_url pins 1). Deferred: only 7 of 49 assumptions name a test showing their edge, because most have no edge-showing test yet. None of the deliverables was decided by the agent alone.\n\nIndependent review: plan review (claude): 6 delivered, 0 partly, 0 missing — 8s, 123018 tokens\n  - `plan-1-3591-parse-the-new-keys`: delivered (xtask/src/capabilities.rs:121)\n  - `plan-2-3591-enforce-them`: delivered (xtask/src/capabilities_tests.rs:334)\n  - `plan-3-3591-write-the-cards`: delivered (crates/simbiguity-physics/capabilities.toml:26)\n  - `plan-4-3591-show-them`: delivered (site/status/model-card.js:11)\n  - `plan-value-3591-every-simulation-capability-has`: delivered (xtask/src/capabilities_tests.rs:355)\n  - `plan-value-3591-references-parse-as-title-and`: delivered (xtask/src/capabilities_tests.rs:222)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/model-cards-every-simulation-capability-states-its-assumptions-valid-range-and-references.md\t.codeyam/plans/completed/model-cards-every-simulation-capability-states-its-assumptions-valid-range-and-references.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-all-green.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-filtered-tests.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-no-matching-tests.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-one-failing.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-untested-capability.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-core/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/capability-card.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/report-view.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/report-view.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/capabilities.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/capabilities_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/report.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/report_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/rendermodelcard.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-model-cards.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/model-card-model-only.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/model-card-one-of-each.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/model-card-springs-and-rods.json",
+      "status": "added"
+    },
+    {
+      "path": "site/isolated-components/ModelCard/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/status/assumption-list.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/card-section.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/model-cards.json",
+      "status": "added"
+    },
+    {
+      "path": "site/status/model-card.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/model-card.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/model-line.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/reference-list.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/valid-range.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 17,
+    "testCache": 10,
+    "dependencyGraph": 17
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Engine Status - All Green",
+      "screenshotPath": "engine-status-all-green--desktop.png"
+    },
+    {
+      "name": "Engine Status - Filtered Tests",
+      "screenshotPath": "engine-status-filtered-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - Model Cards",
+      "screenshotPath": "engine-status-model-cards--desktop.png"
+    },
+    {
+      "name": "Engine Status - No Matching Tests",
+      "screenshotPath": "engine-status-no-matching-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - One Failing",
+      "screenshotPath": "engine-status-one-failing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Report Missing",
+      "screenshotPath": "engine-status-report-missing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Untested Capability",
+      "screenshotPath": "engine-status-untested-capability--desktop.png"
+    },
+    {
+      "name": "Model Card - Model Only",
+      "screenshotPath": "model-card-model-only--desktop.png"
+    },
+    {
+      "name": "Model Card - One Of Each",
+      "screenshotPath": "model-card-one-of-each--desktop.png"
+    },
+    {
+      "name": "Model Card - Springs And Rods",
+      "screenshotPath": "model-card-springs-and-rods--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 277,
+    "passed": 269,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 7,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 276,
+        "passed": 269
+      }
+    ]
+  }
+}

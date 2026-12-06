@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Isolated ModelCard</title>
+  <style>
+    body { margin: 0; padding: 2rem; font-family: system-ui, sans-serif; color-scheme: light dark; }
+    #codeyam-capture { max-width: 34rem; }
+  </style>
+</head>
+<body>
+  <div id="codeyam-capture"></div>
+  <script type="module">
+    // Renders one model card on its own, with the status page's own styles.
+    //   ?s=full        springs and rods, details opened
+    //   ?s=model-only  a card with a model and nothing to expand
+    //   ?s=singular    one assumption, one reference, no valid range
+    import { renderModelCard } from "../../status/model-card.js";
+
+    const statusPage = await (await fetch("../../status/index.html")).text();
+    const style = new DOMParser().parseFromString(statusPage, "text/html").querySelector("style");
+    if (style) document.head.append(style);
+
+    const report = await (await fetch("../../status/fixtures/model-cards.json")).json();
+    const springs = report.capabilities.find((c) => c.name === "springs and rods");
+    const s = new URLSearchParams(window.location.search).get("s");
+    const states = {
+      "model-only": { ...springs, assumptions: [], validRange: null, references: [] },
+      singular: {
+        ...springs,
+        assumptions: springs.assumptions.slice(0, 1),
+        validRange: null,
+        references: springs.references.slice(0, 1),
+      },
+    };
+    const capability = states[s] ?? springs;
+
+    const card = renderModelCard(capability);
+    card.querySelector("details")?.setAttribute("open", "");
+    document.getElementById("codeyam-capture").append(card);
+  </script>
+</body>
+</html>

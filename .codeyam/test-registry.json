@@ -560,6 +560,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Every capability of every simulation crate in the repo states its model, its assumptions and at least one reference. This is the check that keeps the status page honest: an engine cannot claim a capability without saying which physics it trusts and where to read about it.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::every_simulation_capability_has_a_model_card",
+      "line": 326,
+      "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A hash inside a string is text, not a comment.",
       "file": "xtask/src/capabilities_tests.rs",
       "format": "cargo",
@@ -587,12 +596,39 @@
       "runner": "cargo"
     },
     {
+      "description": "A citation nobody can follow is worse than none, so the parser refuses a reference with no title, no web link, a stray key, or a bare string where an inline `{ title, url }` table belongs — each with the line.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::malformed_references_are_errors",
+      "line": 237,
+      "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Malformed strings are refused with a reason.",
       "file": "xtask/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::malformed_strings_are_errors",
       "line": 96,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A complete card is missing nothing; a capability with no card is missing all three required parts, named in the order a learner reads them. `valid_range` is encouraged but not required.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::missing_card_fields_lists_what_is_absent",
+      "line": 285,
+      "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A capability with no card is reported by crate and name, so the failure message tells the author exactly which manifest entry to fix. Presentation crates report nothing even without cards.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::model_card_gaps_name_the_crate_and_capability",
+      "line": 307,
+      "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
     {
@@ -638,6 +674,33 @@
       "key": "capabilities::tests::proves_matches_a_root_test_by_name",
       "line": 131,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Keys inside a reference may come in either order, and an empty list is allowed by the parser (the model-card check is what demands one).",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::references_accept_any_key_order_and_an_empty_list",
+      "line": 223,
+      "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A model card's four keys are read from the manifest: the one-line model, each assumption, the valid range, and every reference as a title plus a link a learner can follow.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::references_parse_as_title_and_url",
+      "line": 186,
+      "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Engines that compute how the world behaves need model cards; crates that only present a simulation (rendering, animation, plotting, maths helpers, puzzles, browser bridges) do not. A brand-new engine crate is covered by default, so it cannot ship without one by accident.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::simulation_crates_need_model_cards_and_presentation_crates_do_not",
+      "line": 258,
+      "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
     {
@@ -2335,7 +2398,7 @@
       "file": "crates/simbiguity-texture/src/library.rs",
       "format": "cargo",
       "key": "library::tests::bad_size_is_an_error",
-      "line": 113,
+      "line": 114,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -2353,7 +2416,7 @@
       "file": "crates/simbiguity-texture/src/library.rs",
       "format": "cargo",
       "key": "library::tests::preset_names_are_distinct",
-      "line": 103,
+      "line": 104,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -3868,7 +3931,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::doc_test_without_a_line_number",
-      "line": 193,
+      "line": 194,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -3877,7 +3940,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::escape_quotes_and_escapes",
-      "line": 253,
+      "line": 287,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -3886,7 +3949,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_counts_results_per_crate",
-      "line": 135,
+      "line": 136,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -3895,7 +3958,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_derives_capability_status_from_its_tests",
-      "line": 96,
+      "line": 97,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -3904,7 +3967,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_does_not_duplicate_overlapping_matches",
-      "line": 118,
+      "line": 119,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -3913,7 +3976,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_leaves_unknown_sources_empty",
-      "line": 80,
+      "line": 81,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -3922,7 +3985,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_names_doc_tests",
-      "line": 156,
+      "line": 157,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -3931,8 +3994,17 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_namespaces_tests_and_attaches_sources",
-      "line": 56,
+      "line": 57,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The model card travels from the manifest to the page: its model, assumptions, valid range and each reference as `{ title, url }`, with `null` and `[]` standing in when a capability has no card.",
+      "file": "xtask/src/report_tests.rs",
+      "format": "cargo",
+      "key": "report::tests::to_json_carries_the_model_card",
+      "line": 248,
+      "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
     {
@@ -3940,7 +4012,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::to_json_of_an_empty_report",
-      "line": 245,
+      "line": 279,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -3949,7 +4021,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::to_json_writes_the_shape_the_page_reads",
-      "line": 211,
+      "line": 212,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -4925,6 +4997,15 @@
       "runner": "node"
     },
     {
+      "description": "A full card shows the model, then a disclosure whose summary counts what is inside.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › composes the model line and the details",
+      "line": 138,
+      "registeredAt": "2026-12-06T15:02:04.099898429+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/js/bloom-pass.test.js",
       "format": "junit-xml",
@@ -4948,6 +5029,15 @@
       "key": "test › copies meshes, surfaces and textures out",
       "line": 88,
       "registeredAt": "2026-12-06T14:32:41.446875186+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A full card counts its parts so a learner knows what opening it shows.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › counts assumptions, the valid range and references",
+      "line": 513,
+      "registeredAt": "2026-12-06T14:57:30.363116123+00:00",
       "runner": "node"
     },
     {
@@ -5487,6 +5577,24 @@
       "runner": "node"
     },
     {
+      "description": "A model with nothing to expand gives no summary line, so no empty disclosure.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › is null when only the model is given",
+      "line": 536,
+      "registeredAt": "2026-12-06T14:57:30.363177334+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A capability with no model has no card at all.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › is null without a model",
+      "line": 531,
+      "registeredAt": "2026-12-06T14:57:30.363164245+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The two halves join high-then-low into 16 hex digits, zero-padded, so 0x1 and 0xabcdef read 00000001 00abcdef.",
       "file": "site/js/gallery-bridge.test.js",
       "format": "junit-xml",
@@ -5553,6 +5661,15 @@
       "runner": "node"
     },
     {
+      "description": "The model reads as a labelled line: \"Model\" then the model itself.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › labels the model",
+      "line": 81,
+      "registeredAt": "2026-12-06T15:02:04.099796706+00:00",
+      "runner": "node"
+    },
+    {
       "description": "checks ladder source current",
       "file": "site/demos/circuit-lab/experiments.test.js",
       "format": "junit-xml",
@@ -5562,12 +5679,30 @@
       "runner": "node"
     },
     {
+      "description": "Parts the card does not have are left out of the line.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › leaves out missing parts",
+      "line": 526,
+      "registeredAt": "2026-12-06T14:57:30.363151135+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Without a surface (or with an empty one) attributes 3 and 4 stay off, so the mesh reads the constant defaults instead.",
       "file": "site/js/gl-ops.test.js",
       "format": "junit-xml",
       "key": "test › leaves uv and tangent off without a surface",
       "line": 108,
       "registeredAt": "2026-12-06T14:32:41.484526705+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "References are a numbered list of links that open in a new tab safely.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › links each reference by title",
+      "line": 121,
+      "registeredAt": "2026-12-06T15:02:04.099860402+00:00",
       "runner": "node"
     },
     {
@@ -5584,6 +5719,15 @@
       "format": "junit-xml",
       "key": "test › links to the file and line at the commit",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Each assumption becomes one bullet under an Assumptions heading.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › lists one bullet per assumption",
+      "line": 91,
+      "registeredAt": "2026-12-06T15:02:04.099810317+00:00",
       "runner": "node"
     },
     {
@@ -5728,6 +5872,15 @@
       "runner": "node"
     },
     {
+      "description": "A model with nothing to expand shows no empty disclosure.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › omits the details when there is nothing to expand",
+      "line": 151,
+      "registeredAt": "2026-12-06T15:02:04.099910827+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › omits the line anchor when the line is unknown",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -5834,6 +5987,15 @@
       "format": "junit-xml",
       "key": "test › points where a click acts and grabs elsewhere",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A section is a small heading followed by the body it was given.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › puts a heading before the body",
+      "line": 71,
+      "registeredAt": "2026-12-06T15:02:04.099777557+00:00",
       "runner": "node"
     },
     {
@@ -6135,6 +6297,42 @@
       "format": "junit-xml",
       "key": "test › renders labels into a dedicated overlay without clearing siblings",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "No assumptions, or none given, renders nothing rather than an empty heading.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › renders no assumptions section when empty",
+      "line": 98,
+      "registeredAt": "2026-12-06T15:03:23.511811182+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A capability with no model gets no card at all.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › renders no card without a model",
+      "line": 158,
+      "registeredAt": "2026-12-06T15:03:23.511845343+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "No references renders nothing.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › renders no references section when empty",
+      "line": 131,
+      "registeredAt": "2026-12-06T15:03:23.511831693+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A card with no stated range leaves the section out.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › renders nothing when unstated",
+      "line": 113,
+      "registeredAt": "2026-12-06T15:02:04.099848153+00:00",
       "runner": "node"
     },
     {
@@ -6559,6 +6757,15 @@
       "runner": "node"
     },
     {
+      "description": "The valid range is a paragraph under its own heading.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the range under a heading",
+      "line": 106,
+      "registeredAt": "2026-12-06T15:02:04.099835364+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/demos/materials/readouts.test.js",
       "format": "junit-xml",
@@ -6746,6 +6953,15 @@
       "format": "junit-xml",
       "key": "test › uses the plural for several tests",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Counts of one read in the singular.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › uses the singular for one assumption",
+      "line": 518,
+      "registeredAt": "2026-12-06T14:57:30.363136593+00:00",
       "runner": "node"
     },
     {

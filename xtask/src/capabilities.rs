@@ -19,6 +19,27 @@
 //! A `proves` entry matches a test whose module is that path, any module
 //! under it, or the single test with that full name. Integration tests live
 //! under `tests/<file>` (e.g. `tests/analysis::ohms_law_single_resistor`).
+//!
+//! ## Model cards
+//!
+//! A passing test proves the engine matches a textbook answer, but not
+//! *which* textbook idea it uses or where that idea stops being true. A
+//! **model card** says so, in four more keys:
+//!
+//! ```toml
+//! model = "Simple pendulum: a point mass on a massless, rigid rod."
+//! assumptions = [
+//!   "No air resistance or pivot friction.",
+//!   "The rod never stretches.",
+//! ]
+//! valid_range = "Any amplitude; time steps up to about 1/60 s."
+//! references = [
+//!   { title = "OpenStax University Physics, 15.4 Pendulums", url = "https://openstax.org/..." },
+//! ]
+//! ```
+//!
+//! Simulation crates (see [`needs_model_card`]) must give every capability
+//! a `model`, at least one assumption and at least one reference.
 
 /// One `[[capability]]` table.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -28,6 +49,23 @@ pub struct Capability {
     /// A path relative to the site root, e.g. `demos/hello-circuit/#closed`.
     pub demo: Option<String>,
     pub proves: Vec<String>,
+    /// The idealised picture of the world the engine computes, in one line.
+    pub model: Option<String>,
+    /// What the model leaves out. Where a test shows the edge of an
+    /// assumption, the assumption names it.
+    pub assumptions: Vec<String>,
+    /// The inputs over which the model's answers can be trusted.
+    pub valid_range: Option<String>,
+    /// Where a learner can read the physics behind the model.
+    pub references: Vec<Reference>,
+}
+
+/// A citation: a textbook chapter, a primary source or a paper.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Reference {
+    pub title: String,
+    /// A stable `https://` link.
+    pub url: String,
 }
 
 /// A manifest line the reader could not understand.
@@ -80,6 +118,10 @@ pub fn parse(text: &str) -> Result<Vec<Capability>, ManifestError> {
             "description" => cap.description = string(&value).map_err(|m| err(line_no, m))?,
             "demo" => cap.demo = Some(string(&value).map_err(|m| err(line_no, m))?),
             "proves" => cap.proves = array(&value).map_err(|m| err(line_no, m))?,
+            "model" => cap.model = Some(string(&value).map_err(|m| err(line_no, m))?),
+            "assumptions" => cap.assumptions = array(&value).map_err(|m| err(line_no, m))?,
+            "valid_range" => cap.valid_range = Some(string(&value).map_err(|m| err(line_no, m))?),
+            "references" => cap.references = references(&value).map_err(|m| err(line_no, m))?,
             other => return Err(err(line_no, format!("unknown key `{other}`"))),
         }
     }
@@ -158,6 +200,110 @@ fn array(value: &str) -> Result<Vec<String>, String> {
         rest = rest.strip_prefix(',').unwrap_or(rest).trim_start();
     }
     Ok(items)
+}
+
+/// `[{ title = "t", url = "https://u" }, ...]` → one [`Reference`] each.
+/// Both keys are required and the URL must be a web link, so a typo can't
+/// ship a citation nobody can follow.
+fn references(value: &str) -> Result<Vec<Reference>, String> {
+    let inner = value
+        .trim()
+        .strip_prefix('[')
+        .and_then(|v| v.strip_suffix(']'))
+        .ok_or_else(|| format!("expected an [array], found `{value}`"))?;
+    let mut refs = Vec::new();
+    let mut rest = inner.trim();
+    while !rest.is_empty() {
+        let mut table = rest
+            .strip_prefix('{')
+            .ok_or_else(|| format!("expected an inline {{ table }}, found `{rest}`"))?
+            .trim_start();
+        let mut r = Reference::default();
+        loop {
+            if let Some(after) = table.strip_prefix('}') {
+                rest = after.trim_start();
+                break;
+            }
+            let (key, after) = table.split_once('=').ok_or_else(|| {
+                format!("expected `key = \"value\"` in reference, found `{table}`")
+            })?;
+            let (text, after) = take_string(after.trim_start())?;
+            match key.trim() {
+                "title" => r.title = text,
+                "url" => r.url = text,
+                other => return Err(format!("unknown reference key `{other}`")),
+            }
+            table = after.trim_start();
+            table = table.strip_prefix(',').unwrap_or(table).trim_start();
+            if table.is_empty() {
+                return Err("unterminated reference { table }".into());
+            }
+        }
+        if r.title.is_empty() {
+            return Err("a reference has no title".into());
+        }
+        if !(r.url.starts_with("https://") || r.url.starts_with("http://")) {
+            return Err(format!("reference `{}` needs an http(s) url", r.title));
+        }
+        refs.push(r);
+        rest = rest.strip_prefix(',').unwrap_or(rest).trim_start();
+    }
+    Ok(refs)
+}
+
+/// Must this crate's capabilities carry model cards?
+///
+/// Every crate that computes how the world behaves does: a learner (or a
+/// game built on the engine) needs to know which physics it is trusting.
+/// Rendering, animation, plotting, maths utilities, puzzles and the
+/// browser bridges only *present* a simulation, so cards are optional
+/// there. New engine crates are covered by default.
+pub fn needs_model_card(krate: &str) -> bool {
+    const PRESENTATION: [&str; 8] = [
+        "simbiguity",
+        "simbiguity-anim",
+        "simbiguity-math",
+        "simbiguity-plot",
+        "simbiguity-puzzle",
+        "simbiguity-render",
+        "simbiguity-texture",
+        "xtask",
+    ];
+    let presents = ["-view", "-wasm", "-puzzle"]
+        .iter()
+        .any(|suffix| krate.ends_with(suffix));
+    !presents && !PRESENTATION.contains(&krate)
+}
+
+/// The parts of a model card this capability is missing, e.g.
+/// `["model", "references"]`. Empty means the card is complete.
+pub fn missing_card_fields(cap: &Capability) -> Vec<&'static str> {
+    let mut missing = Vec::new();
+    if cap.model.as_deref().map_or(true, |m| m.trim().is_empty()) {
+        missing.push("model");
+    }
+    if cap.assumptions.is_empty() {
+        missing.push("assumptions");
+    }
+    if cap.references.is_empty() {
+        missing.push("references");
+    }
+    missing
+}
+
+/// One line per capability in `krate` that needs a model card and lacks
+/// one: `simbiguity-physics › friction: missing model, references`.
+pub fn model_card_gaps(krate: &str, caps: &[Capability]) -> Vec<String> {
+    if !needs_model_card(krate) {
+        return Vec::new();
+    }
+    caps.iter()
+        .filter_map(|cap| {
+            let missing = missing_card_fields(cap);
+            (!missing.is_empty())
+                .then(|| format!("{krate} › {}: missing {}", cap.name, missing.join(", ")))
+        })
+        .collect()
 }
 
 /// Does `pattern` (a `proves` entry) cover the test at `module::name`?

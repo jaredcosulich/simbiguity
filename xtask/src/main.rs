@@ -125,6 +125,11 @@ fn site_report(args: &[String]) -> Result<(), String> {
                 .map_err(|e| format!("{}:{}: {}", cap_path.display(), e.line, e.message))?,
             Err(_) => Vec::new(),
         };
+        // `cargo test` refuses a missing model card; warn here as well so a
+        // report built from a stale tree says what it is publishing without.
+        for gap in capabilities::model_card_gaps(&name, &capabilities) {
+            eprintln!("site-report: warning: no complete model card for {gap}");
+        }
 
         inputs.push(CrateInput {
             name,

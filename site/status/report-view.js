@@ -59,6 +59,22 @@ export function proofSummary(tests) {
   return `Proven by ${tests.length} ${tests.length === 1 ? "test" : "tests"}`;
 }
 
+/**
+ * The line a model card shows above its details, e.g.
+ * "4 assumptions · valid range · 2 references", or null with no card.
+ */
+export function modelCardSummary(capability) {
+  if (!capability.model) return null;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const parts = [];
+  const assumptions = capability.assumptions ?? [];
+  const references = capability.references ?? [];
+  if (assumptions.length) parts.push(plural(assumptions.length, "assumption"));
+  if (capability.validRange) parts.push("valid range");
+  if (references.length) parts.push(plural(references.length, "reference"));
+  return parts.length ? parts.join(" · ") : null;
+}
+
 /** Tests matching every active filter; `q` matches description or name. */
 export function filterTests(tests, { crate, status, q }) {
   const needle = (q || "").trim().toLowerCase();

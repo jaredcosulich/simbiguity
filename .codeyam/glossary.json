@@ -3797,6 +3797,15 @@
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
   },
   {
+    "description": "Lists which required model-card parts a capability lacks: model, assumptions, references. Empty means complete.",
+    "filePath": "xtask/src/capabilities.rs",
+    "name": "missing_card_fields",
+    "tags": [
+      "model-cards"
+    ],
+    "testFile": "xtask/src/capabilities_tests.rs"
+  },
+  {
     "description": "Linear blend of two RGB colours.",
     "filePath": "crates/simbiguity-texture/src/lib.rs",
     "name": "mix3",
@@ -3813,6 +3822,25 @@
       "engine-status"
     ],
     "testFile": "xtask/src/test_descriptions_tests.rs"
+  },
+  {
+    "description": "The one-line summary above a model card's details, e.g. '4 assumptions · valid range · 2 references'; null when there is no model or nothing to expand.",
+    "filePath": "site/status/report-view.js",
+    "name": "modelCardSummary",
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ],
+    "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "One line per capability in a simulation crate that lacks a complete model card, naming crate, capability and missing parts.",
+    "filePath": "xtask/src/capabilities.rs",
+    "name": "model_card_gaps",
+    "tags": [
+      "model-cards"
+    ],
+    "testFile": "xtask/src/capabilities_tests.rs"
   },
   {
     "description": "Splits a libtest path into module and name, putting integration tests under tests/<file>.",
@@ -3858,6 +3886,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-core/src/clock.rs"
+  },
+  {
+    "description": "Whether a crate's capabilities must carry model cards: true for simulation engines (new engines by default), false for presentation crates such as render, anim, plot, puzzles and wasm/view bridges.",
+    "filePath": "xtask/src/capabilities.rs",
+    "name": "needs_model_card",
+    "tags": [
+      "model-cards"
+    ],
+    "testFile": "xtask/src/capabilities_tests.rs"
   },
   {
     "description": "The hash to write after a filter change, or null when the URL already says the same.",
@@ -4863,6 +4900,15 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Parses a manifest's inline-table array of references into title + http(s) url citations, rejecting missing titles, non-web links and unknown keys.",
+    "filePath": "xtask/src/capabilities.rs",
+    "name": "references",
+    "tags": [
+      "model-cards"
+    ],
+    "testFile": "xtask/src/capabilities_tests.rs"
+  },
+  {
     "description": "Frees the slot behind a handle, leaving it dead forever so handles never alias.",
     "filePath": "crates/simbiguity-circuits-wasm/src/slot.rs",
     "name": "remove",
@@ -4879,6 +4925,18 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/tests.rs"
+  },
+  {
+    "description": "What a model leaves out, one assumption per bullet; nothing when there are none.",
+    "filePath": "site/status/assumption-list.js",
+    "name": "renderAssumptionList",
+    "scenarios": [
+      "model-card-springs-and-rods"
+    ],
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ]
   },
   {
     "description": "Built-from-commit line with the commit link, date, crate count and test count.",
@@ -4943,6 +5001,18 @@
     ],
     "tags": [
       "engine-status"
+    ]
+  },
+  {
+    "description": "A titled part of a card: a small uppercase heading followed by its body.",
+    "filePath": "site/status/card-section.js",
+    "name": "renderCardSection",
+    "scenarios": [
+      "model-card-springs-and-rods"
+    ],
+    "tags": [
+      "engine-status",
+      "model-cards"
     ]
   },
   {
@@ -5013,6 +5083,34 @@
     ]
   },
   {
+    "description": "A capability's model card: the one-line model, then a disclosure summarising and listing its assumptions, valid range and references. Nothing without a model.",
+    "filePath": "site/status/model-card.js",
+    "name": "renderModelCard",
+    "scenarios": [
+      "model-card-springs-and-rods",
+      "model-card-model-only",
+      "model-card-one-of-each",
+      "engine-status-model-cards"
+    ],
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ]
+  },
+  {
+    "description": "The labelled one-line idealised model a capability computes.",
+    "filePath": "site/status/model-line.js",
+    "name": "renderModelLine",
+    "scenarios": [
+      "model-card-springs-and-rods",
+      "model-card-model-only"
+    ],
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ]
+  },
+  {
     "description": "A coloured status pill for a test result or capability status.",
     "filePath": "site/status/pill.js",
     "name": "renderPill",
@@ -5047,6 +5145,18 @@
     ],
     "tags": [
       "engine-status"
+    ]
+  },
+  {
+    "description": "Numbered citations for a model, each a link that opens in a new tab; nothing when there are none.",
+    "filePath": "site/status/reference-list.js",
+    "name": "renderReferenceList",
+    "scenarios": [
+      "model-card-springs-and-rods"
+    ],
+    "tags": [
+      "engine-status",
+      "model-cards"
     ]
   },
   {
@@ -5156,6 +5266,18 @@
     ],
     "tags": [
       "engine-status"
+    ]
+  },
+  {
+    "description": "The inputs over which a model's answers can be trusted; nothing when unstated.",
+    "filePath": "site/status/valid-range.js",
+    "name": "renderValidRange",
+    "scenarios": [
+      "model-card-springs-and-rods"
+    ],
+    "tags": [
+      "engine-status",
+      "model-cards"
     ]
   },
   {

@@ -1,6 +1,17 @@
 [[capability]]
 name = "integrators"
 description = "Simulation of point masses with different integrators."
+model = "Newton's second law for point masses, F = ma, stepped forward in time by explicit Euler, symplectic Euler or velocity Verlet."
+assumptions = [
+    "Every body is a point: it has mass and position but no size or spin.",
+    "Forces are constant across one time step, so a smaller step is a better answer.",
+    "Explicit Euler adds energy on every step (undamped_spring_energy_grows_under_euler shows it); prefer symplectic Euler or Verlet for anything that oscillates or orbits.",
+]
+valid_range = "Time steps well below the fastest motion's period: the tests use 1/1000 s to 1/100 s; a non-positive or non-finite step is refused."
+references = [
+    { title = "Feynman Lectures on Physics, Vol. I, Ch. 9: Newton's Laws of Dynamics (numerical solution)", url = "https://www.feynmanlectures.caltech.edu/I_09.html" },
+    { title = "Hairer, Lubich & Wanner, Geometric numerical integration illustrated by the Störmer–Verlet method (Acta Numerica, 2003)", url = "https://doi.org/10.1017/S0962492902000144" },
+]
 proves = [
     "world_tests::determinism",
     "world_tests::pendulum_energy_is_conserved_by_verlet",
@@ -12,6 +23,18 @@ proves = [
 [[capability]]
 name = "springs and rods"
 description = "Simulation of springs and rods."
+model = "Hooke's-law springs (F = −kx, with optional damping) and rigid rods held to length by constraint projection. A pendulum on a rod is the full nonlinear one, so it matches both the small-angle period and the exact large-angle period."
+assumptions = [
+    "Springs are massless and perfectly linear at any stretch.",
+    "Rods are massless and never stretch; the solver corrects their length a little each step (rod_length checks the drift stays tiny).",
+    "The textbook period T = 2π√(L/g) holds only for small swings: pendulum_small_angle checks it at 5°, and pendulum_large_angle shows a 90° swing takes about 18% longer.",
+    "No air resistance or pivot friction unless damping is added.",
+]
+valid_range = "Any amplitude; time steps at least ten times shorter than the stiffest spring's period (the tests use 1/240 s)."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 15.1 Simple Harmonic Motion", url = "https://openstax.org/books/university-physics-volume-1/pages/15-1-simple-harmonic-motion" },
+    { title = "OpenStax University Physics Vol. 1, 15.4 Pendulums", url = "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums" },
+]
 proves = [
     "world_tests::spring_period",
     "world_tests::pendulum_small_angle",
@@ -23,6 +46,18 @@ proves = [
 [[capability]]
 name = "collisions and restitution"
 description = "Particle-particle and particle-ground collisions with restitution."
+model = "Instantaneous impulses between hard spheres: momentum is conserved and the coefficient of restitution e sets how much of the closing speed bounces back (e = 1 elastic, e = 0 perfectly inelastic)."
+assumptions = [
+    "Collisions take no time and the balls do not deform.",
+    "A pair uses the smaller of its two restitution coefficients.",
+    "Contacts are found at the end of each step, so a ball moving more than its own radius in one step can pass through another.",
+    "No spin is transferred: particles are frictionless spheres to each other.",
+]
+valid_range = "0 ≤ e ≤ 1; speeds where a ball moves less than its radius per step."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 9.4 Types of Collisions", url = "https://openstax.org/books/university-physics-volume-1/pages/9-4-types-of-collisions" },
+    { title = "OpenStax University Physics Vol. 1, 9.5 Collisions in Multiple Dimensions", url = "https://openstax.org/books/university-physics-volume-1/pages/9-5-collisions-in-multiple-dimensions" },
+]
 proves = [
     "collide_tests::elastic_collision_one_kg_into_three_kg_bounces_back_at_minus_one",
     "collide_tests::perfectly_inelastic_collision",
@@ -36,12 +71,35 @@ proves = [
 [[capability]]
 name = "friction"
 description = "Coulomb friction on the ground."
+model = "Coulomb friction: the ground pushes back along the surface with at most μ times the normal force, enough to stop sliding but never more."
+assumptions = [
+    "One coefficient μ serves as both static and kinetic friction.",
+    "Friction does not depend on speed or contact area.",
+    "Only the ground has friction; particles slide freely past each other.",
+]
+valid_range = "μ ≥ 0 on a flat, horizontal ground plane."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 6.2 Friction", url = "https://openstax.org/books/university-physics-volume-1/pages/6-2-friction" },
+]
 proves = [
     "collide_tests::ground_friction_slide"
 ]
+
 [[capability]]
 name = "Gravity and orbits (Kepler-checked)"
 description = "Inverse-square gravity and Kepler-checked orbits."
+model = "Newtonian gravity, F = GMm/r², from fixed attractors or between every pair of bodies, checked against Kepler's laws and the three-body figure-eight."
+assumptions = [
+    "Bodies are point masses; an optional softening length keeps the force finite when two pass very close.",
+    "No relativity: Mercury's perihelion does not precess.",
+    "A symplectic integrator keeps orbital energy bounded; explicit Euler spirals outward (circular_orbit_euler_explodes).",
+]
+valid_range = "Orbits where each step covers a small arc of the path; close passes need softening or a smaller step."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 13.4 Satellite Orbits and Energy", url = "https://openstax.org/books/university-physics-volume-1/pages/13-4-satellite-orbits-and-energy" },
+    { title = "OpenStax University Physics Vol. 1, 13.5 Kepler's Laws of Planetary Motion", url = "https://openstax.org/books/university-physics-volume-1/pages/13-5-keplers-laws-of-planetary-motion" },
+    { title = "Chenciner & Montgomery, A remarkable periodic solution of the three-body problem (Annals of Mathematics, 2000)", url = "https://doi.org/10.2307/2661357" },
+]
 proves = [
     "gravity_tests::circular_orbit_period_is_two_pi",
     "gravity_tests::circular_orbit_energy_drift_is_bounded",
@@ -55,6 +113,17 @@ proves = [
 [[capability]]
 name = "Damped and driven oscillators (resonance)"
 description = "Simulates damped and driven oscillators (resonance)."
+model = "A mass on a spring with linear (viscous) damping, driven by a sinusoidal or step force: m·x″ + c·x′ + k·x = F(t). At resonance the steady amplitude is F₀/(cω)."
+assumptions = [
+    "Damping is proportional to velocity (a viscous dashpot), not quadratic air drag.",
+    "The spring stays linear however far it is driven.",
+    "Amplitudes are read after the start-up transient has died away.",
+]
+valid_range = "Drive frequencies whose period spans many time steps; light to moderate damping."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 15.5 Damped Oscillations", url = "https://openstax.org/books/university-physics-volume-1/pages/15-5-damped-oscillations" },
+    { title = "OpenStax University Physics Vol. 1, 15.6 Forced Oscillations", url = "https://openstax.org/books/university-physics-volume-1/pages/15-6-forced-oscillations" },
+]
 proves = [
     "oscillator_tests::driven_oscillator_at_resonance_has_amplitude_f0_over_c_omega"
 ]
@@ -62,6 +131,19 @@ proves = [
 [[capability]]
 name = "Rigid bodies"
 description = "Simulation of rigid bodies with forces, torques, orientation, angular velocity."
+model = "Rigid spheres and boxes: Newton's law for the centre of mass, Euler's equations for rotation with the body's inertia tensor, and orientation tracked as a unit quaternion. Contacts with the ground are impulses with restitution and Coulomb friction."
+assumptions = [
+    "Bodies never bend or deform, and their mass is uniform.",
+    "Rigid bodies collide with the ground plane only, not with each other.",
+    "The intermediate-axis flip (spin_about_intermediate_axis_flips) is real physics, not a bug: it is the tennis-racket theorem.",
+    "Rolling uses the same Coulomb friction as sliding; with μ = 0.05 on a 30° ramp a sphere slips instead of rolling.",
+]
+valid_range = "Angular speeds where a body turns well under a radian per step; flat, horizontal ground."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 10.5 Calculating Moments of Inertia", url = "https://openstax.org/books/university-physics-volume-1/pages/10-5-calculating-moments-of-inertia" },
+    { title = "OpenStax University Physics Vol. 1, 11.1 Rolling Motion", url = "https://openstax.org/books/university-physics-volume-1/pages/11-1-rolling-motion" },
+    { title = "Baraff, Physically Based Modeling: Rigid Body Simulation (SIGGRAPH course notes)", url = "https://www.cs.cmu.edu/~baraff/sigcourse/notesd1.pdf" },
+]
 proves = [
     "rigid_tests::box_inertia_tensor_matches_formula",
     "rigid_tests::torque_free_box_spinning_conserves_momentum_and_energy",

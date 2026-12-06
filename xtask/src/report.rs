@@ -1,7 +1,7 @@
 //! Join test results, test sources and capability manifests into the
 //! engine status report, and serialize it as JSON for `site/status/`.
 
-use crate::capabilities::{self, Capability};
+use crate::capabilities::{self, Capability, Reference};
 use crate::libtest_output::{Status, TestResult};
 use crate::test_descriptions::TestSource;
 
@@ -54,6 +54,11 @@ pub struct CapabilityReport {
     pub tests: Vec<String>,
     /// `proves` entries that matched no test at all.
     pub unmatched: Vec<String>,
+    /// The model card, copied from the manifest.
+    pub model: Option<String>,
+    pub assumptions: Vec<String>,
+    pub valid_range: Option<String>,
+    pub references: Vec<Reference>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -194,6 +199,10 @@ pub fn join(inputs: &[CrateInput]) -> Report {
                 status,
                 tests: ids,
                 unmatched,
+                model: cap.model.clone(),
+                assumptions: cap.assumptions.clone(),
+                valid_range: cap.valid_range.clone(),
+                references: cap.references.clone(),
             });
         }
         let count = |s: Status| crate_tests.iter().filter(|t| t.status == s).count();
@@ -259,6 +268,17 @@ pub fn to_json(report: &Report, build: &Build) -> String {
         w.key("status").str(c.status);
         w.key("tests").strs(&c.tests);
         w.key("unmatched").strs(&c.unmatched);
+        w.key("model").opt_str(c.model.as_deref());
+        w.key("assumptions").strs(&c.assumptions);
+        w.key("validRange").opt_str(c.valid_range.as_deref());
+        w.key("references").open('[');
+        for r in &c.references {
+            w.item().open('{');
+            w.key("title").str(&r.title);
+            w.key("url").str(&r.url);
+            w.close('}');
+        }
+        w.close(']');
         w.close('}');
     }
     w.close(']');

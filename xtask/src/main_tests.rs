@@ -114,3 +114,82 @@ fn site_report_requires_a_path_after_out() {
     let err = site_report(&["--out".to_string()]).unwrap_err();
     assert_eq!(err, "--out needs a path");
 }
+
+/// A fresh scratch directory under the system temp dir for one test.
+fn scratch(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("xtask-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// The whole offline pipeline as an artist runs it: `sample-glb skinned`
+/// writes a `.glb`, then `import-mesh` writes the `.sbmesh` beside a
+/// `.import.txt` log whose lines start `warning: ` for what was dropped and
+/// end with a summary naming the source file. The page reads that log.
+#[test]
+fn sample_then_import_writes_model_and_log() {
+    let dir = scratch("import");
+    let glb = dir.join("skinned.glb").to_string_lossy().into_owned();
+    let out = dir.join("skinned.sbmesh").to_string_lossy().into_owned();
+    sample_glb_cmd(&["skinned".to_string(), glb.clone()]).unwrap();
+    import_mesh_cmd(&[glb, out.clone()]).unwrap();
+
+    let model = simbiguity_render::Model::decode(&fs::read(&out).unwrap()).unwrap();
+    assert_eq!(model.triangle_count(), 12);
+    let log = fs::read_to_string(dir.join("skinned.import.txt")).unwrap();
+    let lines: Vec<&str> = log.lines().collect();
+    assert!(
+        lines[0].starts_with("warning: skinning is not supported"),
+        "{log}"
+    );
+    let last = lines.last().unwrap();
+    assert!(
+        last.starts_with("1 part(s), 24 vertices, 12 triangles, "),
+        "{last}"
+    );
+    assert!(last.contains("from skinned.glb"), "{last}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// Wrong argument counts print the usage line; an unknown sample name and
+/// a missing input file are errors that name the problem.
+#[test]
+fn import_and_sample_commands_report_bad_input() {
+    assert_eq!(
+        import_mesh_cmd(&["only-one".to_string()]).unwrap_err(),
+        "usage: import-mesh <in.glb> <out.sbmesh>"
+    );
+    assert_eq!(
+        sample_glb_cmd(&[]).unwrap_err(),
+        "usage: sample-glb <cube|chair|skinned> <out.glb>"
+    );
+    assert_eq!(
+        sample_glb_cmd(&["table".to_string(), "t.glb".to_string()]).unwrap_err(),
+        "unknown sample `table`"
+    );
+    let err =
+        import_mesh_cmd(&["/no/such/file.glb".to_string(), "x.sbmesh".to_string()]).unwrap_err();
+    assert!(err.starts_with("reading /no/such/file.glb"), "{err}");
+}
+
+/// Bytes that are not a `.glb` are refused with the importer's sentence,
+/// prefixed by the file name, and no `.sbmesh` is written.
+#[test]
+fn import_refuses_a_non_glb_file() {
+    let dir = scratch("refuse");
+    let bad = dir.join("notes.glb");
+    fs::write(&bad, b"just some text").unwrap();
+    let out = dir.join("notes.sbmesh");
+    let err = import_mesh_cmd(&[
+        bad.to_string_lossy().into_owned(),
+        out.to_string_lossy().into_owned(),
+    ])
+    .unwrap_err();
+    assert!(
+        err.ends_with("not a binary glTF file (no `glTF` magic); export as .glb"),
+        "{err}"
+    );
+    assert!(!out.exists());
+    let _ = fs::remove_dir_all(&dir);
+}

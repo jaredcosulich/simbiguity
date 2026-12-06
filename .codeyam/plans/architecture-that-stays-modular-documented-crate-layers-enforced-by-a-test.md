@@ -18,7 +18,6 @@ Simbiguity's value as an education engine depends on staying modular: small crat
   3. Engines (simulation and game rules): `simbiguity-circuits`, `simbiguity-physics`, `simbiguity-puzzle`, and future engines such as sky, thermal, fluids and waves. May depend only on foundation and runtime, and never on each other. Engines exchange plain numbers through the code that uses them.
   4. Presentation: `simbiguity-render`, `simbiguity-anim`, `simbiguity-plot`. May depend on foundation and each other, never on an engine.
   5. Views and games: `*-view` crates and `simbiguity-circuits-puzzle`. May combine one engine family with presentation.
-  5b. Games and composition: `simbiguity-world`. The one layer allowed to combine several engines, each behind its own feature, so engines never need to know about each other.
   6. Bridges: `*-wasm`. The top layer; never depended on by anything, including other bridges.
   7. Umbrella: `simbiguity` re-exports engines and presentation behind features.
 - **Layer by name pattern plus a small table.** A crate's layer comes from its name (`-wasm`, `-view`) or an explicit table in the test for the rest. A new crate missing from the table fails with a message saying where to add it, so every new crate gets a deliberate place.

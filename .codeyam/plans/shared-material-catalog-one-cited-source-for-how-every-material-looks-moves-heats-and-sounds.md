@@ -7,7 +7,7 @@ source: manual
 
 ## Summary
 
-A real material is more than its look. Oak has a colour and a roughness, but also a density, a friction against other surfaces, a heat conductivity and a way of absorbing sound. Today each queued plan keeps its own table: the heat plan its own material list, the acoustics plan its own absorption values, the rigid-body plan its own friction, the texture plan its own looks. Built that way, the game would get several slightly different oaks, and a floor could look polished but sound and slide like carpet. This plan adds one shared, cited material catalog, `simbiguity-materials`, so every engine and the game's world builder read the same oak. It is data, not logic, and every number names its source, so the model-cards plan can show learners where each value comes from.
+A real material is more than its look. Oak has a colour and a roughness, but also a density, a friction against other surfaces, a heat conductivity and a way of absorbing sound. Today each queued plan keeps its own table: the heat plan its own material list, the acoustics plan its own absorption values, the rigid-body plan its own friction, the texture plan its own looks. Built that way, a program using several engines would get several slightly different oaks, and a floor could look polished but sound and slide like carpet. This plan adds one shared, cited material catalog, `simbiguity-materials`, so every engine, and any program that builds worlds from them, reads the same oak. It is data, not logic, and every number names its source, so the model-cards plan can show learners where each value comes from.
 
 ## Key Decisions
 
@@ -19,7 +19,7 @@ A real material is more than its look. Oak has a colour and a roughness, but als
   - **Sound:** absorption coefficients by octave band (125 Hz to 4 kHz) and transmission loss for walls and doors
   - **Sources:** a citation for every number
 - **Finishes and conditions as documented modifiers**, not duplicate entries. Polished, raw and worn change roughness and friction. Wet darkens colour, lowers roughness and lowers friction, so the weather plan can make a garden path slippery and glossy from one number.
-- **Stable ids for the game and for Blender.** Each material has a stable string id (`oak`, `brick`, `brass`). The Blender import plan maps a `.glb` material named `oak` to this entry, and the world builder refers to materials by id.
+- **Stable ids for programs that use the engines, and for Blender.** Each material has a stable string id (`oak`, `brick`, `brass`). The Blender import plan maps a `.glb` material named `oak` to this entry, and a program building a world can name materials by id.
 - **Start with about 25 materials** that cover an old house and garden: oak, pine, walnut, brick, lime plaster, concrete, marble, granite, slate, window glass, brass, copper, cast iron, steel, silver, wool carpet, cotton, linen, leather, paper, porcelain, rubber, water, air and soil. Adding one is a single table entry with sources.
 
 ## Implementation

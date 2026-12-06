@@ -38,6 +38,7 @@ mod tests {
     const LAYER_TABLE: &[(&str, Layer)] = &[
         ("simbiguity", Layer::Umbrella),
         ("simbiguity-math", Layer::Foundation),
+        ("simbiguity-materials", Layer::Foundation),
         ("simbiguity-core", Layer::Runtime),
         ("simbiguity-circuits", Layer::Engine),
         ("simbiguity-physics", Layer::Engine),

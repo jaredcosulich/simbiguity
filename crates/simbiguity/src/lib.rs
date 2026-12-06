@@ -72,6 +72,12 @@ pub use simbiguity_texture as texture;
 #[cfg(feature = "weather")]
 pub use simbiguity_weather as weather;
 
+/// The shared material catalog: how oak, brick, brass or wool look, slide,
+/// hold heat and soak up sound, with a source for every number
+/// (`simbiguity-materials`).
+#[cfg(feature = "materials")]
+pub use simbiguity_materials as materials;
+
 /// The simbiguity version this build was compiled from (the crate's
 /// `Cargo.toml` version), for embedding projects and the status page to report.
 pub fn version() -> &'static str {

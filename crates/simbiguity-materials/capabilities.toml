@@ -1,0 +1,49 @@
+# What simbiguity-materials can do and which tests prove it. Read by
+# `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "One cited catalog of real materials"
+description = "About 25 materials from an old house and garden (oak, brick, brass, wool carpet, water, air, …), each with its look, density, friction, heat and sound properties under a stable id, and a named source for every number."
+model = "Tabulated room-temperature properties. Where a handbook gives a range, a typical value inside it is used; numbers judged rather than measured cite an explicit 'estimate' source."
+assumptions = [
+    "Properties are at about 20 °C and do not change with temperature.",
+    "One representative value per material: real oak, brick and steel vary by sample.",
+    "Roughness and most per-material friction values are estimates, marked as such.",
+]
+valid_range = "Room temperature and pressure; dry unless a wetness is applied."
+references = [
+    { title = "Bergman, Lavine, Incropera & DeWitt, Fundamentals of Heat and Mass Transfer, 7th ed., Appendix A", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979" },
+    { title = "The Engineering ToolBox, Sound Absorption Coefficients of Common Materials", url = "https://www.engineeringtoolbox.com/accoustic-sound-absorption-d_68.html" },
+    { title = "Physically Based: a database of physically based values for CG artists", url = "https://physicallybased.info/" },
+]
+proves = ["catalog::tests"]
+
+[[capability]]
+name = "Friction pairs, finishes and wet surfaces"
+description = "Measured friction pairs such as steel on steel (0.74) override the combining rule; polishing, wear and rain change a surface's gloss, colour and grip without making a new material."
+model = "Unmeasured pairs combine as μ = √(μa·μb); wetness w scales a non-metal's albedo by 1 − 0.4w, roughness by 1 − 0.6w and friction by 1 − 0.4w."
+assumptions = [
+    "Static, dry coefficients unless wetness is applied.",
+    "Finish and wetness factors are documented modelling choices, not measurements.",
+]
+references = [
+    { title = "Lekner & Dorf, Why some things are darker when wet, Applied Optics 27 (1988)", url = "https://doi.org/10.1364/AO.27.001278" },
+    { title = "Box2D documentation (friction mixing)", url = "https://box2d.org/documentation/" },
+]
+proves = ["modifiers::tests"]
+
+[[capability]]
+name = "Derived quantities from the catalog"
+description = "Head-on reflectance from the index of refraction (glass reflects 4%, water 2%), thermal diffusivity, mass from volume, Sabine absorption and reverberation time, and mass-law sound transmission."
+model = "F0 = ((n − 1)/(n + 1))²; α = k/(ρc); m = ρV; A = Sα and T60 = 0.161·V/A; TL = 20·log10(ρ·t·f) − 47."
+assumptions = [
+    "Fresnel reflectance is for a smooth surface in air at normal incidence.",
+    "Sabine's formula assumes a diffuse sound field in a lightly damped room.",
+    "The mass law ignores coincidence dips and leaks, so it overestimates real walls.",
+]
+references = [
+    { title = "Fresnel equations (Wikipedia)", url = "https://en.wikipedia.org/wiki/Fresnel_equations" },
+    { title = "Reverberation: Sabine equation (Wikipedia)", url = "https://en.wikipedia.org/wiki/Reverberation#Sabine_equation" },
+    { title = "Soundproofing: mass law (Wikipedia)", url = "https://en.wikipedia.org/wiki/Soundproofing" },
+]
+proves = ["derived::tests"]

@@ -30,14 +30,14 @@ explains why the rules exist.
        └─────────────────┬─────────────────┘
   2  Runtime        core: Simulation contract, fixed clock, seeded RNG
                          │
-  1  Foundation     math (and plain data tables such as future materials)
+  1  Foundation     math, materials (plain cited data tables)
 ```
 
 Every crate under `crates/`, by layer:
 
 | Layer | Crates | May depend on |
 | --- | --- | --- |
-| 1 Foundation | `simbiguity-math` | foundation |
+| 1 Foundation | `simbiguity-math`, `simbiguity-materials` | foundation |
 | 2 Runtime | `simbiguity-core` | foundation |
 | 3 Engines | `simbiguity-circuits`, `simbiguity-physics`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
 | 4 Presentation | `simbiguity-render`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-texture` | foundation, runtime, presentation |

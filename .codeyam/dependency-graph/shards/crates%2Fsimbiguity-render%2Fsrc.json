@@ -1517,6 +1517,7 @@
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::camera",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::sim",
         "crates/simbiguity-circuits-view/src/lib.rs::default_camera",
+        "crates/simbiguity-circuits-view-wasm/src/readouts.rs::pack_readouts",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::map",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::new",
@@ -1543,7 +1544,6 @@
         "crates/simbiguity-render-wasm/src/models.rs::ModelView",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::camera",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::new",
-        "crates/simbiguity-render-wasm/src/readouts.rs::pack_readouts",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView::camera",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView::new",
@@ -2260,6 +2260,7 @@
     "crates/simbiguity-render/src/commands.rs::Command": {
       "filePath": "crates/simbiguity-render/src/commands.rs",
       "importedBy": [
+        "crates/simbiguity-circuits-view-wasm/src/tests.rs::encode_writes_a_decodable_frame",
         "crates/simbiguity-plot/src/chart.rs::Chart<'a>::draw",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::push",
@@ -2282,8 +2283,7 @@
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows::encode",
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows::push_uniforms",
         "crates/simbiguity-render/src/shadow_pass.rs::draw_casters",
-        "crates/simbiguity-render-wasm/src/materials.rs::check_lights",
-        "crates/simbiguity-render-wasm/src/tests.rs::encode_writes_a_decodable_frame"
+        "crates/simbiguity-render-wasm/src/materials.rs::check_lights"
       ],
       "imports": [
         "crates/simbiguity-render/src/commands.rs::Blend",
@@ -2536,6 +2536,7 @@
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::from_layout",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::sim",
+        "crates/simbiguity-circuits-view-wasm/src/tests.rs::encode_writes_a_decodable_frame",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_draw",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::new",
@@ -2602,7 +2603,6 @@
         "crates/simbiguity-render-wasm/src/sun.rs::SunView",
         "crates/simbiguity-render-wasm/src/sun.rs::SunView::new",
         "crates/simbiguity-render-wasm/src/sun.rs::SunView::out",
-        "crates/simbiguity-render-wasm/src/tests.rs::encode_writes_a_decodable_frame",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::new",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::out"
@@ -4720,7 +4720,9 @@
     },
     "crates/simbiguity-render/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-render/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
       "imports": [
         "crates/simbiguity-render/src/camera.rs::Camera",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera",
@@ -4833,6 +4835,9 @@
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::shadows_scene",
         "crates/simbiguity-render-wasm/src/sun.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room",
+        "crates/simbiguity-render-wasm/src/weather.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom::new",
         "xtask/src/glb_write.rs::Prim",
         "xtask/src/glb_write.rs::Prim::from_mesh",
         "xtask/src/glb_write.rs::chair",
@@ -4840,10 +4845,7 @@
         "xtask/src/import_mesh.rs::import_glb",
         "xtask/src/import_prim.rs::compute_tangents",
         "xtask/src/import_prim.rs::mesh_primitives",
-        "xtask/src/import_prim.rs::surface_stream",
-        "crates/simbiguity-render-wasm/src/weather.rs::with_mesh",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom::new"
+        "xtask/src/import_prim.rs::surface_stream"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::cos",
@@ -5389,6 +5391,7 @@
     "crates/simbiguity-render/src/mesh.rs::VERTEX_STRIDE": {
       "filePath": "crates/simbiguity-render/src/mesh.rs",
       "importedBy": [
+        "crates/simbiguity-circuits-view-wasm/src/meshes.rs::c3d_vertex_stride",
         "crates/simbiguity-render/src/decode.rs::decode_one",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/mesh.rs::Mesh::normal",
@@ -8625,8 +8628,6 @@
     "crates/simbiguity-render/src/scene.rs::Daylight": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
-        "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::set_daylight",
@@ -11990,6 +11991,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-circuits-view-wasm/src/readouts.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
@@ -12007,7 +12009,6 @@
         "crates/simbiguity-render-wasm/src/gallery.rs",
         "crates/simbiguity-render-wasm/src/materials.rs",
         "crates/simbiguity-render-wasm/src/models.rs",
-        "crates/simbiguity-render-wasm/src/readouts.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
         "crates/simbiguity-render-wasm/src/sun.rs",
         "crates/simbiguity-render-wasm/src/weather.rs"
@@ -12031,6 +12032,8 @@
       ],
       "importedBy": [
         "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-circuits-view-wasm/src/tests.rs",
+        "crates/simbiguity-circuits-view-wasm/src/tests.rs",
         "crates/simbiguity-circuits-wasm/src/lib.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
@@ -12109,8 +12112,6 @@
         "crates/simbiguity-render-wasm/src/shadows.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
         "crates/simbiguity-render-wasm/src/sun.rs",
-        "crates/simbiguity-render-wasm/src/tests.rs",
-        "crates/simbiguity-render-wasm/src/tests.rs",
         "crates/simbiguity-render-wasm/src/weather.rs"
       ],
       "imports": []
@@ -12266,7 +12267,9 @@
         "crates/simbiguity-render/src/taa.rs",
         "crates/simbiguity-render/src/tonemap.rs"
       ],
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs"
+      ],
       "imports": [
         "crates/simbiguity-render/src/blackbody.rs",
         "crates/simbiguity-render/src/bloom.rs",
@@ -12351,6 +12354,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-circuits-view/src/board.rs",
+        "crates/simbiguity-circuits-view-wasm/src/meshes.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-physics-view/src/cloth.rs",
@@ -12382,13 +12386,12 @@
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
         "crates/simbiguity-render-wasm/src/sun.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-render-wasm/src/weather.rs",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "xtask/src/glb_write.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/import_prim.rs",
-        "xtask/src/import_prim.rs",
-        "crates/simbiguity-render-wasm/src/lib.rs",
-        "crates/simbiguity-render-wasm/src/weather.rs",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs"
+        "xtask/src/import_prim.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",

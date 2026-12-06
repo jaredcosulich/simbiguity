@@ -1,0 +1,71 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { READOUT, SWITCH, hashHex, smoothApi } from "./smooth.js";
+
+describe("hashHex", () => {
+  // The 64-bit hash crosses the bridge as two exact 32-bit halves and is
+  // shown as 16 hex digits, zero-padded so equal states read equal.
+  it("joins the halves as sixteen hex digits", () => {
+    assert.equal(hashHex(0xdeadbeef, 0x1), "deadbeef00000001");
+    assert.equal(hashHex(0, 0), "0000000000000000");
+    assert.equal(hashHex(0xffffffff, 0xffffffff), "ffffffffffffffff");
+  });
+});
+
+/** Fake `smooth_*` exports over a tiny memory, recording calls. */
+function fakeExports({ fail = false } = {}) {
+  const memory = new WebAssembly.Memory({ initial: 1 });
+  const bytes = new Uint8Array(memory.buffer);
+  const msg = new TextEncoder().encode("bad handle");
+  bytes.set(msg, 0);
+  const calls = [];
+  const readouts = [1.5, 90, 1, 0.25, 0.1, 0.2, 0xabcdef01, 0x23456789];
+  return {
+    calls,
+    memory,
+    sb_last_error_ptr: () => 0,
+    sb_last_error_len: () => msg.length,
+    smooth_new: () => (fail ? 0 : 7),
+    smooth_frame: (h, dt) => { calls.push(["frame", h, dt]); return 1; },
+    smooth_set: (h, which, on) => { calls.push(["set", h, which, on]); return which > 4 ? -2 : 0; },
+    smooth_idle: () => 1,
+    smooth_readout: (h, i) => readouts[i],
+    smooth_free: () => -1,
+  };
+}
+
+describe("smoothApi", () => {
+  // Switch names map to the bridge's switch numbers and on/off to 1/0;
+  // frame passes seconds through and returns the steps run.
+  it("sends switches and frames to the bridge", () => {
+    const w = fakeExports();
+    const view = new (smoothApi(w))();
+    view.set("taa", false);
+    view.set("heavy", true);
+    assert.equal(view.frame(0.007), 1);
+    assert.deepEqual(w.calls, [
+      ["set", 7, SWITCH.taa, 0],
+      ["set", 7, SWITCH.heavy, 1],
+      ["frame", 7, 0.007],
+    ]);
+    assert.equal(view.idle(10, 10), true);
+  });
+
+  // Readouts come back by name, with the hash rebuilt from its halves.
+  it("reads the readouts by name", () => {
+    const view = new (smoothApi(fakeExports()))();
+    assert.deepEqual(view.readouts(), {
+      time: 1.5, steps: 90, lastSteps: 1, alpha: 0.25, bob: [0.1, 0.2], hash: "abcdef0123456789",
+    });
+    assert.equal(Object.keys(READOUT).length, 8);
+  });
+
+  // A negative status is the bridge refusing: it becomes an Error carrying
+  // the bridge's own message, as does a view that could not be made.
+  it("turns failures into errors with the bridge message", () => {
+    const view = new (smoothApi(fakeExports()))();
+    assert.throws(() => view.free(), /bad handle/);
+    assert.throws(() => new (smoothApi(fakeExports({ fail: true })))(), /Smoothness error: bad handle/);
+  });
+});

@@ -2660,6 +2660,160 @@
       "reviewVerdict": "delivered",
       "reviewEvidence": "xtask/src/repo_hygiene_tests.rs:13",
       "reviewReason": "The placeholder is replaced in each of the three files: repo_hygiene, screenshot and pkg_budget tests"
+    },
+    {
+      "id": "plan-1-c0a8-interpolation",
+      "text": "1. Interpolation",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-06T17:46:59.714568322+00:00",
+      "resolvedInFeature": "Smoothness: interpolated fixed steps, temporal anti-aliasing, frame pacing and enforced budgets",
+      "planSlug": null,
+      "note": "Interpolation is built for the Smoothness view only (previous/current physics state, lerp/slerp, core::lerp). Per-node previous/current transforms in simbiguity-render/src/scene.rs were not added because a sibling plan in flight edits scene.rs; other demos do not interpolate yet.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-physics-view/src/smooth.rs:377",
+      "reviewReason": "The plan asks for previous and current transforms per node in simbiguity-render/src/scene.rs, but that file is untouched. Only the Smoothness demo interpolates its own particles and bodies, and clock.rs gains just a lerp helper.",
+      "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-2-c0a8-taa-and-motion-vectors",
+      "text": "2. TAA and motion vectors",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-06T17:46:59.725451557+00:00",
+      "resolvedInFeature": "Smoothness: interpolated fixed steps, temporal anti-aliasing, frame pacing and enforced budgets",
+      "planSlug": null,
+      "note": "Halton jitter, depth reprojection of camera motion, neighbourhood clamp and the TAA pass are built and tested. No per-object velocity buffer: independently moving objects (pendulum, books) rely on the clamp alone.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/taa.rs:135",
+      "reviewReason": "Halton jitter, neighbourhood clamping and the TAA pass are built, but the only motion vectors are one camera reprojection matrix. There is no per-object velocity buffer, so moving objects rely on clamping alone.",
+      "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-3-c0a8-pacing-and-dynamic-resolution",
+      "text": "3. Pacing and dynamic resolution",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/frame-pacer.js:144"
+    },
+    {
+      "id": "plan-4-c0a8-budgets",
+      "text": "4. Budgets",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-06T17:46:59.736118377+00:00",
+      "resolvedInFeature": "Smoothness: interpolated fixed steps, temporal anti-aliasing, frame pacing and enforced budgets",
+      "planSlug": null,
+      "note": "walk_path_p99_frame_ratio enforces p99/median <= 1.5 on CPU cost (physics steps + command encoding) and the bench fixture reports it. Not built: GPU frame timing, a p95 check, and a calibration-workload ratio in xtask/src/bench.rs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "xtask/src/walk_path.rs:33",
+      "reviewReason": "The benchmark times only CPU physics steps and command encoding, with no GPU rendering. Only the p99/median ratio is enforced, not p95, and nothing in xtask/src/bench.rs uses a calibration workload.",
+      "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-file-c0a8-site-js-shaders-taa-frag",
+      "text": "New file `site/js/shaders/taa.frag` exists",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/taa.frag:1"
+    },
+    {
+      "id": "plan-value-c0a8-interpolated-position-is",
+      "text": "Test `interpolated_position_is_continuous` pins ≤ 0.000000001",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets",
+        "test": "interpolated_position_is_continuous"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics-view/src/smooth.rs:439"
+    },
+    {
+      "id": "plan-value-c0a8-taa-converges-on-static-scene",
+      "text": "Test `taa_converges_on_static_scene` pins ≤ 0.5",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets",
+        "test": "taa_converges_on_static_scene"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/taa.rs:390"
+    },
+    {
+      "id": "plan-value-c0a8-walk-path-p99-frame-ratio",
+      "text": "Test `walk_path_p99_frame_ratio` pins ≤ 1.5",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets",
+        "test": "walk_path_p99_frame_ratio"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/walk_path.rs:124"
+    },
+    {
+      "id": "plan-value-c0a8-simulation-identical-at-any",
+      "text": "Test `simulation_identical_at_any_quality` pins 1",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets",
+        "test": "simulation_identical_at_any_quality"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics-view/src/smooth.rs:526"
     }
   ]
 }

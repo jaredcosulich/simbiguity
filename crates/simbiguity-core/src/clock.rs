@@ -110,6 +110,19 @@ impl FixedClock {
     }
 }
 
+/// The value `alpha` of the way from `previous` to `current`: what a
+/// renderer shows between two fixed steps.
+///
+/// Written as `(1 − α)·previous + α·current` rather than
+/// `previous + α·(current − previous)` so both ends are **exact**: `α = 0`
+/// gives `previous` and `α = 1` gives `current` to the last bit. That is
+/// what makes interpolated motion continuous across a step: the last frame
+/// before a step shows (nearly) `current`, and the first frame after it
+/// shows the same `current`, now called `previous`, at `α = 0`.
+pub fn lerp(previous: f64, current: f64, alpha: f64) -> f64 {
+    (1.0 - alpha) * previous + alpha * current
+}
+
 /// Seconds → whole nanoseconds, rounded; negative/NaN → 0, huge → saturates.
 fn to_nanos(s: Seconds) -> u64 {
     let n = s.0 * NANOS_PER_SECOND + 0.5;
@@ -218,6 +231,19 @@ mod tests {
         assert_eq!(to_nanos(Seconds(-5.0)), 0);
         assert_eq!(to_nanos(Seconds(f64::NAN)), 0);
         assert_eq!(to_nanos(Seconds(1e30)), u64::MAX);
+    }
+
+    /// Interpolation is exact at both ends, so the frame just before a
+    /// physics step and the frame just after it show the same place: a ball
+    /// moving from 2 m to 3 m is at 2.25 m a quarter of the way, at exactly
+    /// 3 m when alpha reaches 1, and at exactly 3 m again when the next
+    /// step starts at alpha 0 from 3 m.
+    #[test]
+    fn lerp_is_exact_at_both_ends() {
+        assert_eq!(lerp(2.0, 3.0, 0.25), 2.25);
+        assert_eq!(lerp(0.1, 0.7, 1.0), 0.7);
+        assert_eq!(lerp(0.1, 0.7, 0.0), 0.1);
+        assert_eq!(lerp(0.7, 0.9, 0.0), lerp(0.1, 0.7, 1.0));
     }
 
     /// The nanosecond-to-second conversion is the shared inverse of to_nanos.

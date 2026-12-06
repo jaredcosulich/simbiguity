@@ -12,12 +12,14 @@ simbiguity_circuits_wasm.wasm 159000
 # then the HDR pipeline (target/pass commands, bloom chain) and the cam_* camera demo exports, +11.9 KB;
 # then level of detail and culled-light selection in the shared frame encoder, +2.5 KB;
 # reason: then shadow maps (light cameras, shadow passes, cube faces) and the sh_* shadows demo exports, +18 KB
+# (temporal anti-aliasing then fit inside it: measured 386.1 KB)
 simbiguity_render_wasm.wasm 386500
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
-# reason: then shadow maps in every frame it encodes, and the render bridge's sh_* exports it links, +7.4 KB
-simbiguity_physics_wasm.wasm 134500
+# then shadow maps in every frame it encodes, and the render bridge's sh_* exports it links, +7.4 KB;
+# reason: then the smooth_* Smoothness demo (fixed clock, interpolated drawing, staircase scene, TAA frames) (measured 149.3 KB), +15 KB
+simbiguity_physics_wasm.wasm 150000
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB)
 simbiguity_waves_wasm.wasm 85000
@@ -25,5 +27,6 @@ simbiguity_waves_wasm.wasm 85000
 # The walkable house gets its own bridge so it never weighs down the other 3D demos.
 # First-person camera, frustum and portal culling, per-room lights, LOD (measured 121.9 KB);
 # then the shared frame encoder's HDR pipeline it links (measured 125.1 KB), +3 KB (2.4%);
-# reason: then shadow maps in every frame the shared encoder writes (measured 132.2 KB), +5.5 KB (4.3%)
-simbiguity_house_wasm.wasm 132500
+# then shadow maps in every frame the shared encoder writes (measured 132.2 KB), +5.5 KB (4.3%);
+# reason: then temporal anti-aliasing in the shared frame encoder (measured 135.3 KB), +3.1 KB (2.3%)
+simbiguity_house_wasm.wasm 135500

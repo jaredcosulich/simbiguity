@@ -2,8 +2,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, HdrUnsupportedError, MAGIC, NO_TEXTURE, TEXTURE_SLOTS, UNIFORMS, VERSION, decodeCommands,
-  WebGL2Executor,
+  CommandBufferError, FramePacer, HdrUnsupportedError, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS, PROGRAMS,
+  TEXTURE_SLOTS,
+  UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
 
 const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
@@ -78,15 +79,17 @@ describe("decodeCommands", () => {
 
 describe("UNIFORMS", () => {
   // Uniform names are in the slot order Rust writes
-  // (crates/simbiguity-render/src/commands.rs); the last two are a
+  // (crates/simbiguity-render/src/commands.rs); 12 and 13 are a
   // full-screen pass's parameters and the PBR "write linear light" switch,
   // then the shadow slots: four matrices, four parameter sets, and the
-  // light a depth pass measures from.
-  it("lists the twenty-three slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 23);
+  // light a depth pass measures from; the last is the TAA pass's
+  // reprojection matrix.
+  it("lists the twenty-four slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 24);
     assert.equal(UNIFORMS[14], "u_shadowMat[0]");
     assert.equal(UNIFORMS[18], "u_shadowParams[0]");
     assert.equal(UNIFORMS[22], "u_shadowLight");
+    assert.equal(UNIFORMS[23], "u_reproject");
     assert.equal(UNIFORMS[0], "u_viewProj");
     assert.equal(UNIFORMS[7], "u_scale");
     assert.equal(UNIFORMS[8], "u_surface");
@@ -540,4 +543,34 @@ describe("WebGL2Executor shadows", () => {
     const exec = await WebGL2Executor.create(gl, { floatTargets: true });
     assert.throws(() => exec.execute(words([head(3, 1), 8], [head(18, 1), 8])), /program 8 is not a full-screen pass/);
   }));
+});
+
+describe("PROGRAMS and PASS_SLOTS", () => {
+  // Program ids are positions in PROGRAMS, matching Rust's Program enum:
+  // the tenth, id 9, is the TAA resolve, a full-screen pass, after the
+  // shadow depth program at 8.
+  it("puts the TAA resolve at program 9", () => {
+    assert.equal(PROGRAMS.length, 10);
+    assert.deepEqual(PROGRAMS[9], ["fullscreen.vert", "taa.frag"]);
+  });
+
+  // Full-screen passes are the programs drawn with fullscreen.vert: bloom
+  // down and up, the tone map and TAA. The depth program between them
+  // draws meshes, so a pass of it is refused.
+  it("treats exactly the fullscreen.vert programs as passes", () => {
+    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9]);
+  });
+
+  // A full-screen pass can read three images: TAA needs the scene, last
+  // frame's history and the scene's depth at once.
+  it("gives full-screen passes three source slots", () => {
+    assert.deepEqual([...PASS_SLOTS], ["u_src0", "u_src1", "u_src2"]);
+  });
+
+  // Pages get frame pacing from the executor module, beside the renderer
+  // it paces.
+  it("re-exports the frame pacer", () => {
+    assert.equal(typeof FramePacer, "function");
+    assert.equal(typeof startFrameLoop, "function");
+  });
 });

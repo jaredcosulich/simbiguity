@@ -27,6 +27,7 @@ pub fn run_all() -> Vec<BenchResult> {
         "Lu::decompose (n=200)",
         "ball_pit_1000_one_second",
         "wood_512_generation_time",
+        "smoothness_walk_path_frame",
     ];
     let mut results = Vec::new();
     for name in names {
@@ -143,6 +144,23 @@ pub fn run_single(name: &str) -> Option<BenchResult> {
         "wood_512_generation_time" => Some(bench(name, || {
             let _ = simbiguity_texture::Preset::Oak.bake(1, 512);
         })),
+        // One frame of the Smoothness walk path (steps + encode, 1440p, TAA,
+        // camera drifting). Its p99 / median ratio is the budget
+        // `walk_path::P99_RATIO_BUDGET`, checked by a test and reported here.
+        "smoothness_walk_path_frame" => crate::walk_path::frame_costs(3).ok().map(|costs| {
+            let ratio = crate::walk_path::p99_ratio(&costs);
+            if ratio > crate::walk_path::P99_RATIO_BUDGET {
+                eprintln!(
+                    "{name}: p99 / median = {ratio:.2}, over the {} budget",
+                    crate::walk_path::P99_RATIO_BUDGET
+                );
+            }
+            BenchResult {
+                name: name.to_string(),
+                median_us: crate::walk_path::quantile(&costs, 0.5),
+                p95_us: crate::walk_path::quantile(&costs, 0.95),
+            }
+        }),
         _ => None,
     }
 }

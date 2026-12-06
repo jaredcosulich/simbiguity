@@ -143,6 +143,7 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs::BenchResult",
         "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "imports": [],
@@ -167,6 +168,7 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs::BenchResult",
         "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "imports": [],
@@ -298,10 +300,16 @@
         "crates/simbiguity-texture/src/library.rs::Preset",
         "crates/simbiguity-texture/src/library.rs::Preset::Oak",
         "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::median_us",
         "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::BenchResult::p95_us",
         "xtask/src/bench_fixtures.rs::bench",
         "xtask/src/bench_fixtures.rs::bench_ladder",
-        "xtask/src/bench_fixtures.rs::bench_lu"
+        "xtask/src/bench_fixtures.rs::bench_lu",
+        "xtask/src/walk_path.rs::P99_RATIO_BUDGET",
+        "xtask/src/walk_path.rs::frame_costs",
+        "xtask/src/walk_path.rs::p99_ratio",
+        "xtask/src/walk_path.rs::quantile"
       ],
       "name": "run_single",
       "namedMethods": [
@@ -313,14 +321,21 @@
         "advance",
         "bake",
         "encode",
+        "frame_costs",
+        "map",
         "new",
         "node",
+        "ok",
+        "p99_ratio",
         "push",
+        "quantile",
         "set_solver",
         "setup_deterministic_ball_pit",
         "solve",
         "step",
+        "to_string",
         "unwrap",
+        "walk_path",
         "with_integrator"
       ]
     },
@@ -1039,7 +1054,8 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs::bench",
         "xtask/src/cpu_clock.rs::CpuStopwatch::start",
-        "xtask/src/cpu_clock.rs::start"
+        "xtask/src/cpu_clock.rs::start",
+        "xtask/src/walk_path.rs::frame_costs"
       ],
       "imports": [
         "xtask/src/cpu_clock.rs::Clock",
@@ -7274,6 +7290,84 @@
         "sort",
         "to_string_lossy"
       ]
+    },
+    "xtask/src/walk_path.rs::FRAMES": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/walk_path.rs::frame_costs"
+      ],
+      "imports": [],
+      "name": "FRAMES"
+    },
+    "xtask/src/walk_path.rs::P99_RATIO_BUDGET": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [],
+      "name": "P99_RATIO_BUDGET"
+    },
+    "xtask/src/walk_path.rs::SIZE": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/walk_path.rs::frame_costs"
+      ],
+      "imports": [],
+      "name": "SIZE"
+    },
+    "xtask/src/walk_path.rs::frame_costs": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/walk_path.rs::FRAMES",
+        "xtask/src/walk_path.rs::SIZE"
+      ],
+      "name": "frame_costs",
+      "namedMethods": [
+        "black_box",
+        "elapsed_us",
+        "encode",
+        "frame",
+        "iter_mut",
+        "len",
+        "map_err",
+        "max",
+        "min",
+        "new",
+        "start"
+      ]
+    },
+    "xtask/src/walk_path.rs::p99_ratio": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [
+        "xtask/src/walk_path.rs::quantile"
+      ],
+      "name": "p99_ratio"
+    },
+    "xtask/src/walk_path.rs::quantile": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/walk_path.rs::p99_ratio"
+      ],
+      "imports": [],
+      "name": "quantile",
+      "namedMethods": [
+        "ceil",
+        "clamp",
+        "is_empty",
+        "len",
+        "sort_by",
+        "to_vec",
+        "total_cmp"
+      ]
     }
   },
   "files": {
@@ -7317,6 +7411,12 @@
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-texture/src/library.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
         "xtask/src/cpu_clock.rs"
       ]
     },
@@ -7402,15 +7502,26 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/walk_path.rs"
       ],
       "imports": []
     },
     "xtask/src/glb_write.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_mesh_tests.rs",
@@ -7437,12 +7548,16 @@
     },
     "xtask/src/gltf.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
         "xtask/src/gltf_tests.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/gltf_tests.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/import_mesh.rs",
@@ -7482,12 +7597,18 @@
     },
     "xtask/src/import_mesh.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
         "xtask/src/import_mesh_tests.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs"
@@ -7547,12 +7668,16 @@
     },
     "xtask/src/import_prim.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
         "xtask/src/import_prim_tests.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/main.rs"
@@ -7607,12 +7732,16 @@
     },
     "xtask/src/json.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
         "xtask/src/json_tests.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
@@ -7732,6 +7861,7 @@
         "xtask/src/report.rs",
         "xtask/src/screenshot_tests.rs",
         "xtask/src/test_descriptions.rs",
+        "xtask/src/walk_path.rs",
         "xtask/src/main_tests.rs"
       ],
       "importedBy": [
@@ -7754,6 +7884,7 @@
         "xtask/src/report.rs",
         "xtask/src/screenshot_tests.rs",
         "xtask/src/test_descriptions.rs",
+        "xtask/src/walk_path.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/bench.rs",
@@ -7930,6 +8061,24 @@
         "temp_dir",
         "unwrap",
         "write"
+      ]
+    },
+    "xtask/src/walk_path.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/smooth.rs",
+        "xtask/src/cpu_clock.rs"
       ]
     }
   }

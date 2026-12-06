@@ -30,7 +30,7 @@ pub mod lockstep;
 pub mod rng;
 pub mod simulation;
 
-pub use clock::{FixedClock, StepCount};
+pub use clock::{lerp, FixedClock, StepCount};
 pub use lockstep::{Lockstep, Steppable};
 pub use rng::Rng;
 pub use simulation::{Seconds, Simulation, Snapshot};

@@ -24,6 +24,7 @@ use crate::pipeline::{HdrPipeline, Tone};
 use crate::portals::Visibility;
 use crate::scene::{MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS};
 use crate::shadow_pass::Shadows;
+use crate::taa::TaaHistory;
 
 /// Writes one frame of `scene` seen through `camera` at `width × height`
 /// pixels into `out` (which is cleared first).
@@ -38,6 +39,10 @@ pub struct FrameBuf {
     pub glows: Vec<usize>,
     /// Particle offsets.
     pub offsets: Vec<[f32; 3]>,
+    /// Temporal anti-aliasing history: the jitter frame and last frame's
+    /// camera. Kept across frames (not touched by [`FrameBuf::clear`]),
+    /// which is why a view that wants TAA must reuse one `FrameBuf`.
+    pub taa: TaaHistory,
 }
 
 impl FrameBuf {
@@ -100,7 +105,14 @@ fn encode(
 ) {
     out.clear();
     let (w, h) = (width.max(1), height.max(1));
-    let view_proj = mat(&camera.view_projection(f64::from(w) / f64::from(h)));
+    let camera_vp = camera.view_projection(f64::from(w) / f64::from(h));
+    let taa = if scene.post.taa {
+        Some(buf.taa.begin(&camera_vp, w, h))
+    } else {
+        buf.taa.reset();
+        None
+    };
+    let view_proj = mat(taa.as_ref().map_or(&camera_vp, |t| &t.view_proj));
     let eye = camera.eye();
     // Shadow maps are drawn from every opaque node, before culling: a box
     // out of view can still throw its shadow into view.
@@ -125,7 +137,9 @@ fn encode(
     // A physical camera always needs the HDR pipeline; the display look
     // only when something glows, so a frame without glows draws straight
     // to the screen and pays nothing.
-    let hdr = (scene.post.tone == Tone::Filmic || glows).then(|| HdrPipeline::new(w, h));
+    // TAA blends frames in an off-screen history, so it needs the pipeline too.
+    let hdr =
+        (scene.post.tone == Tone::Filmic || glows || taa.is_some()).then(|| HdrPipeline::new(w, h));
     match &hdr {
         Some(p) => p.begin(enc.out),
         None => enc.out.push(&Command::Viewport(w, h)),
@@ -185,7 +199,10 @@ fn encode(
     }
     enc.out.push(&Command::SetBlend(Blend::Off));
     match &hdr {
-        Some(p) => p.finish(&scene.post, enc.out),
+        Some(p) => {
+            let bloom = scene.post.tone == Tone::Filmic || glows;
+            p.finish_with(&scene.post, taa.as_ref(), bloom, enc.out)
+        }
         None => enc.out.push(&Command::SetDepth {
             test: true,
             write: true,
@@ -965,5 +982,53 @@ mod tests {
         let cs = encode(&pbr_scene(2));
         assert!(!cs.contains(&Command::SetProgram(Program::Depth)));
         assert!(!cs.iter().any(|c| matches!(c, Command::BindShadow { .. })));
+    }
+
+    fn view_projs(cs: &[Command]) -> Vec<[f32; 16]> {
+        cs.iter()
+            .filter_map(|c| match c {
+                Command::SetUniformMat4(Uniform::ViewProj, m) => Some(*m),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// With TAA on, a frame that would otherwise go straight to the screen
+    /// (display look, nothing glowing) runs the HDR pipeline and its TAA
+    /// pass, and each frame's camera is nudged by a different sub-pixel:
+    /// the view-projection differs from frame to frame of a still camera.
+    #[test]
+    fn taa_frames_jitter_the_camera_and_run_the_taa_pass() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::default().with_taa(true);
+        let mut buf = FrameBuf::new();
+        let mut frame = || {
+            let mut out = CommandBuffer::new();
+            encode_frame(&s, &OrbitCamera::default(), 640, 400, &mut buf, &mut out);
+            CommandBuffer::decode(out.words()).unwrap()
+        };
+        let (a, b) = (frame(), frame());
+        assert!(a.contains(&Command::FullscreenPass(Program::Taa)));
+        assert_ne!(view_projs(&a)[0], view_projs(&b)[0]);
+        assert_eq!(buf.taa.frame(), 2);
+    }
+
+    /// With TAA off, the camera is never jittered (two frames send the
+    /// same view-projection), no TAA pass runs and the history is cleared,
+    /// so switching TAA back on starts from a fresh history.
+    #[test]
+    fn frames_without_taa_are_unjittered_and_reset_history() {
+        let s = pbr_scene(1);
+        let mut buf = FrameBuf::new();
+        buf.taa.begin(&Mat4::IDENTITY, 640, 400);
+        let mut frame = || {
+            let mut out = CommandBuffer::new();
+            encode_frame(&s, &OrbitCamera::default(), 640, 400, &mut buf, &mut out);
+            CommandBuffer::decode(out.words()).unwrap()
+        };
+        let (a, b) = (frame(), frame());
+        assert!(!a.contains(&Command::FullscreenPass(Program::Taa)));
+        assert_eq!(view_projs(&a), view_projs(&b));
+        assert_eq!(buf.taa.frame(), 0);
     }
 }

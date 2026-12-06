@@ -73,6 +73,10 @@ pub enum Program {
     /// Draws a shadow map: each fragment writes its distance from the
     /// light in metres ([`crate::shadow`]), nothing else.
     Depth = 8,
+    /// Full-screen pass: temporal anti-aliasing. Blends this frame's
+    /// jittered image into the reprojected history, clamped to this
+    /// frame's neighbourhood ([`crate::taa`]).
+    Taa = 9,
 }
 
 impl Program {
@@ -81,7 +85,7 @@ impl Program {
     pub fn is_fullscreen(self) -> bool {
         matches!(
             self,
-            Program::BloomDown | Program::BloomUp | Program::Tonemap
+            Program::BloomDown | Program::BloomUp | Program::Tonemap | Program::Taa
         )
     }
 }
@@ -145,11 +149,16 @@ pub enum Uniform {
     /// `vec4 u_shadowLight`: for [`Program::Depth`], the light's position
     /// and `1`, or the direction toward the sun and `0`.
     ShadowLight = 22,
+    /// `mat4 u_reproject`: for [`Program::Taa`], this frame's (jittered)
+    /// clip position → last frame's clip position. It is the camera's
+    /// motion vector field in one matrix: every pixel's depth plus this
+    /// matrix says where that point was on screen a frame ago.
+    Reproject = 23,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 23;
+    pub const COUNT: u32 = 24;
 
     /// The `ShadowMat` slot of shadow slot `s` (`0..4`).
     pub fn shadow_mat(s: usize) -> Uniform {
@@ -178,7 +187,7 @@ impl Uniform {
 pub enum TargetFormat {
     /// What a scene is drawn into: two half-float RGBA images (attachment
     /// 0 the light, attachment 1 the glow of glowing surfaces) and a depth
-    /// buffer.
+    /// image, readable as attachment 2.
     Scene = 0,
     /// One half-float RGBA image, for full-screen passes.
     Color = 1,
@@ -293,7 +302,8 @@ pub enum Command {
         unit: u32,
         /// The target to read.
         target: u32,
-        /// Which of its images: 0 the light, 1 the glow.
+        /// Which of its images: 0 the light, 1 the glow, and for a
+        /// [`TargetFormat::Scene`] target 2 its depth (what TAA reprojects).
         attachment: u32,
     },
     /// Draws one triangle covering the viewport with full-screen program
@@ -535,14 +545,16 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (the shadow light, 22).
+    /// new. Uniform::COUNT is one past the last slot (TAA's reprojection
+    /// matrix, 23, after the shadow light at 22).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::ShadowLight as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Reproject as u32 + 1);
+        assert_eq!(Uniform::Reproject as u32, Uniform::ShadowLight as u32 + 1);
     }
 
     /// Shadow slot `s` has its own matrix and parameter uniforms, numbered

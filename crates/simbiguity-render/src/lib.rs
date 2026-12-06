@@ -50,6 +50,8 @@
 //!   light cameras, the depth bias, and soft penumbrae sized by the light.
 //! - [`shadow_pass`] — a frame's shadow passes: which lights get a map,
 //!   drawing every caster into it, and binding the maps for shading.
+//! - [`taa`] — temporal anti-aliasing: Halton sub-pixel jitter, depth
+//!   reprojection and neighbourhood clamping, so thin edges stop shimmering.
 //!
 //! Geometry and transforms are `f64` (from `simbiguity-math`) until the
 //! command buffer, which is `f32` — the GPU's native width.
@@ -80,6 +82,7 @@ pub mod sbmesh;
 pub mod scene;
 pub mod shadow;
 pub mod shadow_pass;
+pub mod taa;
 pub mod tonemap;
 
 pub use camera::{Camera, FirstPersonCamera, OrbitCamera};

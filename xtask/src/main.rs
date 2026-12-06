@@ -26,6 +26,7 @@ mod repo_hygiene_tests;
 mod report;
 mod screenshot_tests;
 mod test_descriptions;
+mod walk_path;
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};

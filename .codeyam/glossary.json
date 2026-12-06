@@ -198,6 +198,24 @@
     }
   },
   {
+    "description": "Counts frame times in 0.25 ms buckets so p50, p95 and p99 cost nothing to keep.",
+    "filePath": "site/js/frame-pacer.js",
+    "name": "FrameHistogram",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/js/frame-pacer.test.js"
+  },
+  {
+    "description": "Measures frame cost and interval, counts dropped frames and steers the dynamic-resolution scale.",
+    "filePath": "site/js/frame-pacer.js",
+    "name": "FramePacer",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/js/frame-pacer.test.js"
+  },
+  {
     "description": "Helper for GameState",
     "filePath": "site/demos/circuit-puzzles/game-state.js",
     "name": "GameState",
@@ -1056,6 +1074,15 @@
     "testFile": "site/demos/shadows/controls.test.js"
   },
   {
+    "description": "Calls back with the switch key when a Smoothness panel switch or the heavy-moment button is pressed.",
+    "filePath": "site/demos/smoothness/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/demos/smoothness/controls.test.js"
+  },
+  {
     "description": "Helper for bindLevelSelect",
     "filePath": "site/demos/circuit-puzzles/components/level-select.js",
     "name": "bindLevelSelect",
@@ -1146,6 +1173,15 @@
       "simbiguity-circuits"
     ],
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
+    "description": "Snapshot of every rigid body position and orientation in a World, kept as the previous step for interpolation.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
+    "name": "bodies",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
   },
   {
     "description": "Helper for boot",
@@ -1285,6 +1321,15 @@
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "build_spatial_grid",
     "testFile": "crates/simbiguity-physics/src/collide.rs"
+  },
+  {
+    "description": "Adds the Smoothness demo's still scenery to a scene: floor, wall, ten oak steps, handrail, two thin balusters per step and the pendulum's beam.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
+    "name": "build_staircase",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
     "description": "The point light a circuit bulb adds to the scene: lumens from absorbed watts, none when blown or unpowered.",
@@ -2825,6 +2870,15 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "Allocates a 24-bit nearest-filtered depth texture so the TAA pass can read each pixel's depth.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "depthTexture",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
+  },
+  {
     "description": "The slope-scaled depth bias in metres that stops shadow acne without detaching shadows.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "depth_bias",
@@ -3598,6 +3652,15 @@
     "testFile": "site/demos/house/state.test.js"
   },
   {
+    "description": "CPU cost of every frame of the Smoothness walk path at 1440p, the least over several walks to strip OS noise.",
+    "filePath": "xtask/src/walk_path.rs",
+    "name": "frame_costs",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "xtask/src/walk_path.rs"
+  },
+  {
     "description": "Measures the distance between bright fringes around the central one in a screen brightness profile.",
     "filePath": "crates/simbiguity-waves/src/tank.rs",
     "name": "fringe_spacing",
@@ -3948,6 +4011,15 @@
     "testFile": "crates/simbiguity-render/src/bloom.rs"
   },
   {
+    "description": "Element index of the Halton low-discrepancy sequence in a base: the index's digits mirrored about the point.",
+    "filePath": "crates/simbiguity-render/src/taa.rs",
+    "name": "halton",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa.rs"
+  },
+  {
     "description": "Browser history helper",
     "filePath": "site/demos/circuit-puzzles/components/url-state.js",
     "name": "handleHash",
@@ -4060,6 +4132,15 @@
     "testFile": "site/demos/shadows/state.test.js"
   },
   {
+    "description": "Writes the Smoothness switches as a URL hash listing only what differs from the defaults.",
+    "filePath": "site/demos/smoothness/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/demos/smoothness/state.test.js"
+  },
+  {
     "description": "Writes the waves demo's settings into a URL hash, leaving out anything at its default.",
     "filePath": "site/demos/waves/state.js",
     "name": "hashFromState",
@@ -4067,6 +4148,15 @@
       "waves"
     ],
     "testFile": "site/demos/waves/state.test.js"
+  },
+  {
+    "description": "Formats the 64-bit state hash as 16 hex digits from its two exact 32-bit halves.",
+    "filePath": "site/demos/smoothness/smooth.js",
+    "name": "hashHex",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/demos/smoothness/smooth.test.js"
   },
   {
     "description": "Builds an explanation-panel heading element from text.",
@@ -4499,6 +4589,24 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "Sub-pixel camera offset for a frame, Halton base 2 and 3 minus one half, cycling every 16 frames.",
+    "filePath": "crates/simbiguity-render/src/taa.rs",
+    "name": "jitter",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa.rs"
+  },
+  {
+    "description": "Clip-space matrix that shifts a width x height image by a sub-pixel offset dx, dy.",
+    "filePath": "crates/simbiguity-render/src/taa.rs",
+    "name": "jitter_matrix",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa.rs"
+  },
+  {
     "description": "Joins test results, test sources and capability manifests into the status report.",
     "filePath": "xtask/src/report.rs",
     "name": "join",
@@ -4618,6 +4726,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
   },
   {
+    "description": "Interpolates alpha of the way from previous to current as (1-a)*previous + a*current, exact at both ends so interpolated motion is continuous across a fixed step.",
+    "filePath": "crates/simbiguity-core/src/clock.rs",
+    "name": "lerp",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-core/src/clock.rs"
+  },
+  {
     "description": "Linear interpolation between two numbers, used to blend lattice corners.",
     "filePath": "crates/simbiguity-texture/src/noise.rs",
     "name": "lerp",
@@ -4671,6 +4788,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Transform stretching a unit Y cylinder from point a to point b with radius r; handles straight-down and zero-length lines.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
+    "name": "line",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
     "description": "Helper for linearize_bjt",
@@ -5075,6 +5201,19 @@
       "justification": "page entry wiring the DOM, WebGL2 and wasm; its parts are tested in controls, readouts and state, and the page is covered by scenarios",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Boots the Smoothness demo page: loads the WASM, wires the switch panel and URL hash, and runs the paced frame loop that skips drawing once a paused picture has settled.",
+    "filePath": "site/demos/smoothness/demo.js",
+    "name": "main",
+    "scenarios": [
+      "smoothness-pendulum-and-banister-with-taa",
+      "smoothness-banister-without-taa",
+      "smoothness-heavy-moment"
+    ],
+    "tags": [
+      "smoothness"
+    ]
   },
   {
     "description": "Entry point of the waves demo: loads the engine, reads the URL hash, builds the three panels and tabs, and runs the animation loop for the visible panel.",
@@ -5512,6 +5651,15 @@
     "testFile": "xtask/src/capabilities_tests.rs"
   },
   {
+    "description": "Componentwise lerp of two Vec3 positions: where a body is drawn alpha of the way between the last two fixed steps.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
+    "name": "mix",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
+  },
+  {
     "description": "Blends one RGB colour toward another by a clamped fraction.",
     "filePath": "crates/simbiguity-waves-wasm/src/raster.rs",
     "name": "mix",
@@ -5639,6 +5787,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-core/src/clock.rs"
+  },
+  {
+    "description": "True when a matrix is the identity to 1e-9: how TAA tells a still camera from a moving one.",
+    "filePath": "crates/simbiguity-render/src/taa.rs",
+    "name": "nearly_identity",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa.rs"
   },
   {
     "description": "Whether a crate's capabilities must carry model cards: true for simulation engines (new engines by default), false for presentation crates such as render, anim, plot, puzzles and wasm/view bridges.",
@@ -5868,6 +6025,15 @@
       "hello-circuit"
     ],
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
+    "description": "p99 over median of a walk's frame costs, the machine-independent smoothness budget; infinite when the median is 0.",
+    "filePath": "xtask/src/walk_path.rs",
+    "name": "p99_ratio",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "xtask/src/walk_path.rs"
   },
   {
     "description": "Packs a view readouts, camera angles in degrees and animation time into the flat buffer JS reads.",
@@ -6550,6 +6716,15 @@
     "testFile": "crates/simbiguity-render/src/cull.rs"
   },
   {
+    "description": "Snapshot of every particle position in a World, kept as the previous step for interpolation.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
+    "name": "positions",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
+  },
+  {
     "description": "Checks a parameter is a finite number above zero, naming it in the error otherwise.",
     "filePath": "crates/simbiguity-waves/src/error.rs",
     "name": "positive",
@@ -6850,6 +7025,15 @@
     }
   },
   {
+    "description": "Nearest-rank p-quantile of frame costs; 0 for no frames.",
+    "filePath": "xtask/src/walk_path.rs",
+    "name": "quantile",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "xtask/src/walk_path.rs"
+  },
+  {
     "description": "Power the filament radiates at a temperature: k(T^4 - T0^4).",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "radiated_power",
@@ -6866,6 +7050,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "Handrail height at x along the staircase: the stair slope rise/run plus the rail height above the nosings.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
+    "name": "rail_y",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
     "description": "Smooth Karis window that fades a light to zero at its range without changing inverse-square inside it.",
@@ -6917,6 +7110,15 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
+    "description": "Maps each data-readout element of a root by its key.",
+    "filePath": "site/demos/smoothness/readouts.js",
+    "name": "readoutElements",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/demos/smoothness/readouts.test.js"
+  },
+  {
     "description": "The text for every camera-demo readout row, from the bridge readouts and the dials.",
     "filePath": "site/demos/camera/readouts.js",
     "name": "readoutText",
@@ -6954,6 +7156,15 @@
       "shadows"
     ],
     "testFile": "site/demos/shadows/readouts.test.js"
+  },
+  {
+    "description": "Formats the Smoothness readouts and frame stats as the panel strings with units.",
+    "filePath": "site/demos/smoothness/readouts.js",
+    "name": "readoutText",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/demos/smoothness/readouts.test.js"
   },
   {
     "description": "The readouts panel's text for each element id, from the named house readouts.",
@@ -7459,6 +7670,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "CPU reference TAA resolve: clamps reprojected history to the current 3x3 neighbourhood range then blends; returns current on size mismatch.",
+    "filePath": "crates/simbiguity-render/src/taa.rs",
+    "name": "resolve",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa.rs"
   },
   {
     "description": "Helper for resolve_collisions",
@@ -8508,6 +8728,132 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Wraps the smooth_* WASM exports as a Smooth class; negative statuses become Errors with the bridge message.",
+    "filePath": "site/demos/smoothness/smooth.js",
+    "name": "smoothApi",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/demos/smoothness/smooth.test.js"
+  },
+  {
+    "description": "Pointer to the last encoded frame's command words in linear memory.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_commands_ptr",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Encodes a view's frame at a size and returns the command length in words.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_encode",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Banks real seconds on a view's fixed clock and returns the 60 Hz steps run, or a negative status.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_frame",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Frees a view's handle; a freed or unknown handle is refused.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_free",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Returns 1 when the next frame at a size would repeat the last picture, so the page can skip drawing.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_idle",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Number of meshes a view's scene uses, for upload.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_mesh_count",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Length of mesh i's triangle indices; 0 past the end.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_mesh_indices_len",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Pointer to mesh i's triangle indices; null past the end.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_mesh_indices_ptr",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Length of mesh i's vertex floats; 0 past the end.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_mesh_vertices_len",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Pointer to mesh i's interleaved vertex floats; null past the end.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_mesh_vertices_ptr",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Creates a Smoothness view and returns its handle, 0 on failure.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_new",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Reads one readout of a view: time, steps, alpha, bob position or a 32-bit half of the state hash.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_readout",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Sets a view switch by number: interpolation, TAA, drift, heavy moment or pause; refuses unknown switches.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "smooth_set",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
     "description": "GLSL-style smooth Hermite step from 0 at one edge to 1 at the other.",
     "filePath": "crates/simbiguity-texture/src/lib.rs",
     "name": "smoothstep",
@@ -8711,6 +9057,15 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
+    "description": "The page's one requestAnimationFrame loop: passes dt and scale to onFrame and records drawn frames in the pacer.",
+    "filePath": "site/js/frame-pacer.js",
+    "name": "startFrameLoop",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/js/frame-pacer.test.js"
+  },
+  {
     "description": "Simulation loop, update dispatch, and WebGL execution",
     "filePath": "site/demos/physics/loop.js",
     "name": "startPhysicsLoop",
@@ -8801,6 +9156,15 @@
       "shadows"
     ],
     "testFile": "site/demos/shadows/state.test.js"
+  },
+  {
+    "description": "Reads the Smoothness switches from the URL hash; TAA, interpolation and drift default on.",
+    "filePath": "site/demos/smoothness/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/demos/smoothness/state.test.js"
   },
   {
     "description": "Reads the waves demo's view and settings from a URL hash, inferring the view from the settings given.",
@@ -8993,6 +9357,15 @@
     "testFile": "site/demos/shadows/controls.test.js"
   },
   {
+    "description": "Shows the Smoothness state on the panel: aria-pressed per switch and the heavy button disabled once used.",
+    "filePath": "site/demos/smoothness/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/demos/smoothness/controls.test.js"
+  },
+  {
     "description": "Writes the material library state and readouts into the page: hashes, caption, pressed view button, material picker and bulb button.",
     "filePath": "site/demos/material-library/panel.js",
     "name": "syncPanel",
@@ -9043,6 +9416,15 @@
       "engine-status"
     ],
     "testFile": "xtask/src/libtest_output_tests.rs"
+  },
+  {
+    "description": "Whether the readout text is due again: four times a second, keeping DOM writes out of the frame budget.",
+    "filePath": "site/demos/smoothness/readouts.js",
+    "name": "textDue",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/demos/smoothness/readouts.test.js"
   },
   {
     "description": "Copies a texture-crate image into a render Texture, marking it sRGB or data.",
@@ -9108,6 +9490,15 @@
       "house-culling"
     ],
     "testFile": "site/demos/house/state.test.js"
+  },
+  {
+    "description": "The Smoothness state after pressing a switch: that switch flipped, heavy moment only ever on.",
+    "filePath": "site/demos/smoothness/state.js",
+    "name": "toggled",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/demos/smoothness/state.test.js"
   },
   {
     "description": "Tone-maps an exposed linear RGB colour to display-linear 0..1: AgX inset, filmic curve per channel, outset normalised by row sums so greys stay exactly on the curve, clamp.",
@@ -9422,6 +9813,15 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Runs a closure on the Smooth view behind a handle, or records the handle error and returns the default.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "with",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
     "description": "Runs a closure on the camera view and readouts for handle h, or reports ERR_HANDLE for an unknown or freed handle.",
     "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
     "name": "with",
@@ -9668,6 +10068,15 @@
       "shadows"
     ],
     "testFile": "site/demos/shadows/readouts.test.js"
+  },
+  {
+    "description": "Writes readout strings into their elements, skipping keys with no element.",
+    "filePath": "site/demos/smoothness/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "site/demos/smoothness/readouts.test.js"
   },
   {
     "description": "Helper for writeState",

@@ -66,9 +66,25 @@ function floatTexture(gl, width, height) {
   return tex;
 }
 
-/** Frees everything a target holds. */
+/**
+ * A 24-bit depth texture, read without filtering: TAA reads each pixel's
+ * exact depth to find where it was last frame.
+ */
+function depthTexture(gl, width, height) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, width, height, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+}
+
+/** Frees everything a target holds (its depth image is one of its textures). */
 export function deleteTarget(gl, t) {
   t.textures.forEach((tex) => gl.deleteTexture(tex));
+  // Shadow maps keep a depth renderbuffer; scene targets keep theirs as a texture.
   if (t.depth) gl.deleteRenderbuffer(t.depth);
   gl.deleteFramebuffer(t.fbo);
 }
@@ -116,10 +132,11 @@ function createShadowTarget(gl, width, height, format) {
 
 /**
  * Allocates a render target for a CreateTarget command: a framebuffer with
- * one half-float image (format 1), or two plus a depth buffer for a scene
- * (format 0: attachment 0 the light, 1 the glow). Throws if the driver
- * reports the framebuffer incomplete, rather than drawing nothing silently.
- * @returns {{ fbo, textures: WebGLTexture[], depth: WebGLRenderbuffer|null, width, height, format }}
+ * one half-float image (format 1), or two plus a depth image for a scene
+ * (format 0: attachment 0 the light, 1 the glow, 2 the depth). Throws if
+ * the driver reports the framebuffer incomplete, rather than drawing
+ * nothing silently.
+ * @returns {{ fbo, textures: WebGLTexture[], width, height, format }}
  */
 export function createTarget(gl, width, height, format) {
   let t;
@@ -134,15 +151,15 @@ export function createTarget(gl, width, height, format) {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + k, gl.TEXTURE_2D, tex, 0);
       return tex;
     });
-    let depth = null;
     if (scene) {
-      depth = gl.createRenderbuffer();
-      gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
-      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+      // The scene's depth is a texture (attachment 2), so the TAA pass can
+      // read each pixel's depth to find where it was last frame.
+      const depth = depthTexture(gl, width, height);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
+      textures.push(depth);
     }
     gl.drawBuffers(scene ? [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT0 + 1] : [gl.COLOR_ATTACHMENT0]);
-    t = { fbo, textures, depth, width, height, format, cube: false };
+    t = { fbo, textures, depth: null, width, height, format, cube: false };
   }
   const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);

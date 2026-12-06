@@ -24,9 +24,13 @@
 
 use crate::bloom::{half, LEVELS};
 use crate::commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
+use crate::taa::{TaaFrame, HISTORY_TARGETS};
 
 /// The target the scene is drawn into.
 pub const SCENE_TARGET: u32 = 0;
+
+/// The scene target's depth image, as a [`Command::BindTexture`] attachment.
+pub const DEPTH_ATTACHMENT: u32 = 2;
 
 /// The target holding bloom level `level` on the way down (`1..=5`, level
 /// 1 is half the viewport).
@@ -71,6 +75,11 @@ pub struct Post {
     /// glowing halos are not actually brighter than white, uses it to make
     /// them bloom.
     pub glow: f32,
+    /// Temporal anti-aliasing ([`crate::taa`]): jitter the camera by a
+    /// sub-pixel each frame and blend the frames, so thin edges stop
+    /// shimmering. Needs a view that keeps its [`crate::FrameBuf`] from
+    /// frame to frame, and always runs the HDR pipeline. Off by default.
+    pub taa: bool,
 }
 
 impl Default for Post {
@@ -82,6 +91,7 @@ impl Default for Post {
             bloom: 0.02,
             spread: 0.35,
             glow: 1.0,
+            taa: false,
         }
     }
 }
@@ -95,7 +105,14 @@ impl Post {
             bloom: 0.04,
             spread: 0.65,
             glow: 0.0,
+            taa: false,
         }
+    }
+
+    /// The same settings with temporal anti-aliasing switched `on` or off.
+    pub const fn with_taa(mut self, on: bool) -> Post {
+        self.taa = on;
+        self
     }
 }
 
@@ -157,24 +174,79 @@ impl HdrPipeline {
     /// Runs the bloom chain and the tone-map pass to the screen, leaving
     /// depth and blending as a scene expects them (test + write, no blend).
     pub fn finish(&self, post: &Post, out: &mut CommandBuffer) {
+        self.finish_with(post, None, true, out);
+    }
+
+    /// [`Self::finish`], first resolving temporal anti-aliasing when `taa`
+    /// is given: the TAA pass blends the scene into the history target
+    /// `taa.write`, and the bloom and tone map then read that resolved
+    /// image instead of the raw, jittered scene.
+    ///
+    /// `bloom = false` skips the bloom chain: a display-look frame with
+    /// nothing glowing has no bloom (it would not run the pipeline at all
+    /// without TAA). The last pass then adds the scene's glow image, which
+    /// is black, in place of the bloom, so the result is the resolved
+    /// image as it is.
+    pub fn finish_with(
+        &self,
+        post: &Post,
+        taa: Option<&TaaFrame>,
+        bloom: bool,
+        out: &mut CommandBuffer,
+    ) {
         out.push(&Command::SetDepth {
             test: false,
             write: false,
         });
         out.push(&Command::SetBlend(Blend::Off));
 
+        let light = match taa {
+            Some(t) => {
+                self.resolve_taa(t, out);
+                t.write
+            }
+            None => SCENE_TARGET,
+        };
+        if bloom {
+            self.bloom_chain(post, light, out);
+        }
+
+        // Tone map: scene × (1 − bloom) + U1, then the curve, to the screen.
+        out.push(&Command::SetProgram(Program::Tonemap));
+        self.pass_into(None, 0, out);
+        out.push(&texture(0, light, 0));
+        let (added, weight) = if bloom {
+            (texture(1, up_target(1), 0), post.bloom)
+        } else {
+            (texture(1, SCENE_TARGET, 1), 0.0)
+        };
+        out.push(&added);
+        let filmic = if post.tone == Tone::Filmic { 1.0 } else { 0.0 };
+        out.push(&self.params(0, [weight, filmic]));
+        out.push(&Command::FullscreenPass(Program::Tonemap));
+
+        out.push(&Command::SetDepth {
+            test: true,
+            write: true,
+        });
+    }
+
+    /// The five down passes and four up passes from `light` (and the
+    /// scene's glow) to U1.
+    fn bloom_chain(&self, post: &Post, light: u32, out: &mut CommandBuffer) {
         // Down: D1 reads the scene (light × bloom + glow × glow weight),
         // every later level reads the one before at full weight.
         out.push(&Command::SetProgram(Program::BloomDown));
         for level in 1..=LEVELS {
-            let (src, glow, weights) = if level == 1 {
-                (SCENE_TARGET, 1, [post.bloom, post.glow])
+            let (src, glow_src, glow, weights) = if level == 1 {
+                (light, SCENE_TARGET, 1, [post.bloom, post.glow])
             } else {
-                (down_target(level - 1), 0, [1.0, 0.0])
+                let d = down_target(level - 1);
+                (d, d, 0, [1.0, 0.0])
             };
             self.pass_into(Some(down_target(level)), level, out);
             out.push(&texture(0, src, 0));
-            out.push(&texture(1, src, glow));
+            out.push(&texture(1, glow_src, glow));
             out.push(&self.params(level, weights));
             out.push(&Command::FullscreenPass(Program::BloomDown));
         }
@@ -193,20 +265,33 @@ impl HdrPipeline {
             out.push(&self.params(level, [post.spread, 0.0]));
             out.push(&Command::FullscreenPass(Program::BloomUp));
         }
+    }
 
-        // Tone map: scene × (1 − bloom) + U1, then the curve, to the screen.
-        out.push(&Command::SetProgram(Program::Tonemap));
-        self.pass_into(None, 0, out);
+    /// The TAA pass: makes both history targets (full size), then blends
+    /// the scene (unit 0) with last frame's result (unit 1), reprojected
+    /// through the scene's depth (unit 2), into `taa.write`.
+    fn resolve_taa(&self, taa: &TaaFrame, out: &mut CommandBuffer) {
+        let (width, height) = self.level_size(0);
+        for id in HISTORY_TARGETS {
+            out.push(&Command::CreateTarget {
+                id,
+                width,
+                height,
+                format: TargetFormat::Color,
+            });
+        }
+        out.push(&Command::SetProgram(Program::Taa));
+        self.pass_into(Some(taa.write), 0, out);
         out.push(&texture(0, SCENE_TARGET, 0));
-        out.push(&texture(1, up_target(1), 0));
-        let filmic = if post.tone == Tone::Filmic { 1.0 } else { 0.0 };
-        out.push(&self.params(0, [post.bloom, filmic]));
-        out.push(&Command::FullscreenPass(Program::Tonemap));
-
-        out.push(&Command::SetDepth {
-            test: true,
-            write: true,
-        });
+        out.push(&texture(1, taa.read, 0));
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        let mut m = [0.0f32; 16];
+        for (o, v) in m.iter_mut().zip(taa.reproject.m.iter()) {
+            *o = *v as f32;
+        }
+        out.push(&Command::SetUniformMat4(Uniform::Reproject, m));
+        out.push(&self.params(0, [taa.blend, 0.0]));
+        out.push(&Command::FullscreenPass(Program::Taa));
     }
 
     /// Binds `target` (the screen for `None`) and sets the viewport to the
@@ -352,5 +437,129 @@ mod tests {
         assert_eq!(params[5][0], post.spread);
         assert_eq!(params[9][..2], [post.bloom, 1.0]);
         assert_eq!(params[9][2..], [1.0 / 64.0, 1.0 / 64.0]);
+    }
+
+    fn taa_frame() -> TaaFrame {
+        crate::taa::TaaHistory::new().begin(&simbiguity_math::Mat4::IDENTITY, 640, 400)
+    }
+
+    fn passes(cmds: &[Command]) -> Vec<Program> {
+        cmds.iter()
+            .filter_map(|c| match c {
+                Command::FullscreenPass(p) => Some(*p),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// With TAA the resolve runs first, before the bloom chain and the
+    /// tone map, so bloom and the screen see the steadied image instead of
+    /// the raw jittered one.
+    #[test]
+    fn taa_pass_runs_before_bloom_and_tonemap() {
+        let taa = taa_frame();
+        let cmds = commands(|o| {
+            HdrPipeline::new(640, 400).finish_with(&Post::filmic(), Some(&taa), true, o)
+        });
+        let mut want = alloc::vec![Program::Taa];
+        want.extend([Program::BloomDown; 5]);
+        want.extend([Program::BloomUp; 4]);
+        want.push(Program::Tonemap);
+        assert_eq!(passes(&cmds), want);
+    }
+
+    /// The TAA pass reads the scene (unit 0), last frame's history
+    /// (unit 1) and the scene's depth (unit 2), writes the other history
+    /// target, and never reads the target it writes, the feedback loop a
+    /// GPU refuses. The tone map then reads the resolved history.
+    #[test]
+    fn taa_pass_reads_scene_history_and_depth_without_feedback() {
+        let taa = taa_frame();
+        let cmds = commands(|o| {
+            HdrPipeline::new(640, 400).finish_with(&Post::default(), Some(&taa), false, o)
+        });
+        let mut bound = None;
+        let mut taa_reads = Vec::new();
+        let mut in_taa = false;
+        for c in &cmds {
+            match c {
+                Command::SetProgram(p) => in_taa = *p == Program::Taa,
+                Command::BindTarget(t) => bound = *t,
+                Command::BindTexture {
+                    unit,
+                    target,
+                    attachment,
+                } => {
+                    assert_ne!(Some(*target), bound);
+                    if in_taa {
+                        taa_reads.push((*unit, *target, *attachment));
+                    }
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(
+            taa_reads,
+            alloc::vec![
+                (0, SCENE_TARGET, 0),
+                (1, taa.read, 0),
+                (2, SCENE_TARGET, DEPTH_ATTACHMENT)
+            ]
+        );
+        let tonemap_src = cmds.iter().rev().find_map(|c| match c {
+            Command::BindTexture {
+                unit: 0, target, ..
+            } => Some(*target),
+            _ => None,
+        });
+        assert_eq!(tonemap_src, Some(taa.write));
+    }
+
+    /// Without bloom the frame is just TAA then tone map, and the tone map
+    /// adds the scene's glow image with weight 0: the resolved image goes
+    /// to the screen unchanged by any bloom.
+    #[test]
+    fn taa_without_bloom_is_two_passes() {
+        let taa = taa_frame();
+        let cmds = commands(|o| {
+            HdrPipeline::new(640, 400).finish_with(&Post::default(), Some(&taa), false, o)
+        });
+        assert_eq!(passes(&cmds), alloc::vec![Program::Taa, Program::Tonemap]);
+        let last = cmds.iter().rev().find_map(|c| match c {
+            Command::SetUniformVec4(Uniform::Pass, v) => Some(*v),
+            _ => None,
+        });
+        assert_eq!(last.map(|v| v[0]), Some(0.0));
+    }
+
+    /// The reprojection matrix and blend reach the shader: the TAA pass
+    /// sets `u_reproject` to the frame's matrix and the first pass weight
+    /// to its blend (1 on a first frame: no history yet).
+    #[test]
+    fn taa_pass_sends_reprojection_and_blend() {
+        let taa = taa_frame();
+        let cmds = commands(|o| {
+            HdrPipeline::new(64, 64).finish_with(&Post::default(), Some(&taa), false, o)
+        });
+        let m = cmds.iter().find_map(|c| match c {
+            Command::SetUniformMat4(Uniform::Reproject, m) => Some(*m),
+            _ => None,
+        });
+        assert_eq!(m.map(|m| m[0]), Some(taa.reproject.m[0] as f32));
+        let first = cmds.iter().find_map(|c| match c {
+            Command::SetUniformVec4(Uniform::Pass, v) => Some(*v),
+            _ => None,
+        });
+        assert_eq!(first.map(|v| v[0]), Some(1.0));
+    }
+
+    /// TAA is off by default and switched on with `with_taa`, which
+    /// changes nothing else about the look.
+    #[test]
+    fn with_taa_switches_only_taa() {
+        assert!(!Post::default().taa);
+        let on = Post::filmic().with_taa(true);
+        assert!(on.taa);
+        assert_eq!(on.with_taa(false), Post::filmic());
     }
 }

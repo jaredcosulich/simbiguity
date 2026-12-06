@@ -23,6 +23,9 @@ export {
   CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
 } from "./command-decode.js";
 export { HdrUnsupportedError } from "./gl-setup.js";
+// Frame pacing lives beside the executor: one rAF loop, a frame-time
+// histogram and the dynamic-resolution safety net (frame-pacer.js).
+export { FrameHistogram, FramePacer, startFrameLoop } from "./frame-pacer.js";
 
 /**
  * The sampler each BindTextures slot feeds, in slot order. Texture unit
@@ -30,8 +33,11 @@ export { HdrUnsupportedError } from "./gl-setup.js";
  */
 export const TEXTURE_SLOTS = Object.freeze(["u_albedoMap", "u_metalRoughMap", "u_normalMap"]);
 
-/** The samplers a full-screen pass reads: BindTexture unit 0 and unit 1. */
-export const PASS_SLOTS = Object.freeze(["u_src0", "u_src1"]);
+/**
+ * The samplers a full-screen pass reads: BindTexture units 0, 1 and 2
+ * (TAA reads the scene, its history and the scene's depth).
+ */
+export const PASS_SLOTS = Object.freeze(["u_src0", "u_src1", "u_src2"]);
 
 /**
  * The samplers the PBR shader reads shadow slot `s` through: a flat map
@@ -62,11 +68,17 @@ export const PROGRAMS = Object.freeze([
   ["fullscreen.vert", "bloom_up.frag"],
   ["fullscreen.vert", "composite.frag"],
   ["mesh.vert", "depth.frag"],
+  ["fullscreen.vert", "taa.frag"],
 ]);
 
-/** The full-screen program ids: FIRST_PASS through LAST_PASS. */
-const FIRST_PASS = 5;
-const LAST_PASS = 7;
+/**
+ * The full-screen program ids: every program drawn with fullscreen.vert
+ * (bloom down/up, tone map and the TAA resolve — 5, 6, 7 and 9; the
+ * shadow depth program 8 between them draws meshes).
+ */
+export const PASS_PROGRAMS = Object.freeze(
+  new Set(PROGRAMS.flatMap(([vs], id) => (vs === "fullscreen.vert" ? [id] : []))),
+);
 
 async function fetchText(name) {
   const res = await fetch(new URL(`./shaders/${name}`, import.meta.url));
@@ -149,7 +161,7 @@ export class WebGL2Executor {
     // Every frame starts on the screen with nothing bound for a pass to
     // read, so no target can be both drawn into and sampled.
     this.#bindTarget(null);
-    for (const unit of [0, 1]) {
+    for (let unit = 0; unit < PASS_SLOTS.length; unit++) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, null);
     }
@@ -236,7 +248,7 @@ export class WebGL2Executor {
           break;
         }
         case "pass":
-          if (c.id < FIRST_PASS || c.id > LAST_PASS) {
+          if (!PASS_PROGRAMS.has(c.id)) {
             throw new CommandBufferError(`program ${c.id} is not a full-screen pass`);
           }
           if (c.id !== this.currentId) throw new CommandBufferError(`pass ${c.id} drawn while program ${this.currentId} is bound`);

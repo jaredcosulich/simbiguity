@@ -14,6 +14,7 @@ function fakeGl({ compiles = true, links = true, complete = true } = {}) {
     VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS", COMPILE_STATUS: "CS", LINK_STATUS: "LS",
     COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 0x8cd5,
     TEXTURE_2D: "2D", TEXTURE_CUBE_MAP: "CUBE", TEXTURE_CUBE_MAP_POSITIVE_X: 34069, R32F: "R32F",
+    DEPTH_ATTACHMENT: 0x8d00, DEPTH_COMPONENT24: 0x81a6,
   };
   const gl = new Proxy(consts, {
     get(target, name) {
@@ -57,36 +58,38 @@ describe("linkProgram", () => {
 });
 
 describe("deleteTarget", () => {
-  // Freeing a scene target releases both of its images, its depth buffer
-  // and its framebuffer, so a resize never leaks GPU memory.
-  it("frees every image, the depth buffer and the framebuffer", () => {
+  // Freeing a scene target releases its light, glow and depth images and
+  // its framebuffer, so a resize never leaks GPU memory.
+  it("frees every image, the depth image and the framebuffer", () => {
     const { gl, calls } = fakeGl();
-    const t = { fbo: "fb", textures: ["light", "glow"], depth: "depth" };
+    const t = { fbo: "fb", textures: ["light", "glow", "depth"] };
     deleteTarget(gl, t);
-    assert.deepEqual(calls, [["deleteTexture", "light"], ["deleteTexture", "glow"], ["deleteRenderbuffer", "depth"], ["deleteFramebuffer", "fb"]]);
+    assert.deepEqual(calls, [["deleteTexture", "light"], ["deleteTexture", "glow"], ["deleteTexture", "depth"], ["deleteFramebuffer", "fb"]]);
   });
 
-  // A colour target has no depth buffer; nothing is deleted in its place.
-  it("skips the depth buffer a colour target lacks", () => {
+  // A colour target has no depth image; nothing is deleted in its place.
+  it("skips the depth image a colour target lacks", () => {
     const { gl, calls } = fakeGl();
-    deleteTarget(gl, { fbo: "fb", textures: ["img"], depth: null });
+    deleteTarget(gl, { fbo: "fb", textures: ["img"] });
     assert.deepEqual(calls.map((c) => c[0]), ["deleteTexture", "deleteFramebuffer"]);
   });
 });
 
 describe("createTarget", () => {
   // A scene target holds two half-float images at the requested size (the
-  // light and the glow), both drawn into at once, plus a depth buffer.
-  it("gives a scene target two images and a depth buffer", () => {
+  // light and the glow), both drawn into at once, plus a depth image as a
+  // texture (attachment 2), so the TAA pass can read each pixel's depth.
+  it("gives a scene target two images and a readable depth image", () => {
     const { gl, calls } = fakeGl();
     const t = createTarget(gl, 320, 200, TARGET_SCENE);
     const images = calls.filter((c) => c[0] === "texImage2D");
-    assert.equal(images.length, 2);
+    assert.equal(images.length, 3);
     assert.ok(images.every((c) => c[4] === 320 && c[5] === 200));
-    assert.ok(calls.some((c) => c[0] === "renderbufferStorage" && c[3] === 320 && c[4] === 200));
+    assert.equal(images[2][3], 0x81a6);
+    assert.ok(calls.some((c) => c[0] === "framebufferTexture2D" && c[2] === 0x8d00));
+    assert.ok(!calls.some((c) => c[0] === "renderbufferStorage"));
     assert.deepEqual(calls.find((c) => c[0] === "drawBuffers")[1], [0x8ce0, 0x8ce1]);
-    assert.equal(t.textures.length, 2);
-    assert.notEqual(t.depth, null);
+    assert.equal(t.textures.length, 3);
     assert.deepEqual([t.width, t.height, t.format], [320, 200, TARGET_SCENE]);
   });
 
@@ -95,8 +98,8 @@ describe("createTarget", () => {
     const { gl, calls } = fakeGl();
     const t = createTarget(gl, 80, 50, TARGET_COLOR);
     assert.equal(calls.filter((c) => c[0] === "texImage2D").length, 1);
-    assert.ok(!calls.some((c) => c[0] === "renderbufferStorage"));
-    assert.equal(t.depth, null);
+    assert.ok(!calls.some((c) => c[0] === "framebufferTexture2D" && c[2] === 0x8d00));
+    assert.equal(t.textures.length, 1);
   });
 
   // Afterwards the screen is bound again, so creating a target mid-frame
@@ -114,7 +117,7 @@ describe("createTarget", () => {
     const { gl, calls } = fakeGl({ complete: false });
     assert.throws(() => createTarget(gl, 16, 16, TARGET_SCENE), /16×16 is incomplete \(status 0x8cd6\)/);
     assert.ok(calls.some((c) => c[0] === "deleteFramebuffer"));
-    assert.equal(calls.filter((c) => c[0] === "deleteTexture").length, 2);
+    assert.equal(calls.filter((c) => c[0] === "deleteTexture").length, 3);
   });
 
   // A sun or spot shadow map is one 32-bit float image of distances (R32F,

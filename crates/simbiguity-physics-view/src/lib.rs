@@ -10,6 +10,8 @@
 #![no_std]
 extern crate alloc;
 
+pub mod smooth;
+
 use simbiguity_math::float::acos;
 use simbiguity_math::mat::Mat4;
 use simbiguity_math::quat::Quat;

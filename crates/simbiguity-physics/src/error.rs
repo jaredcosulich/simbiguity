@@ -6,6 +6,12 @@ pub enum PhysicsError {
     IndexOutOfBounds,
     InvalidParameter,
     InvalidTimeStep,
+    /// A collision mesh whose lists disagree (indices that are not whole
+    /// triangles, or that name a vertex that does not exist).
+    InvalidMesh,
+    /// Triangle `n` of a collision mesh has (almost) no area: its corners
+    /// lie on one line, so it has no facing and no normal to push along.
+    DegenerateTriangle(usize),
 }
 
 #[cfg(test)]

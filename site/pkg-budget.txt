@@ -32,7 +32,8 @@ simbiguity_circuits_view_wasm.wasm 314000
 # then light in the air: the medium, the air passes, seeded dust motes and the air_* demo's three rooms (measured 264.2 KB), +17 KB;
 # reason: then shapes built once in simbiguity-geometry (f64 TriMesh builders, the shared .sbmesh decoder) and picking through the shared BVH (measured 268.1 KB), +3.5 KB
 # reason: the browser API's render_<object>_* export names (sh_*, su_*, gal_*, cam_* … became render_shadows_*, render_sun_* …) and render_abi_version (measured 269365 bytes), +0.6 KB
-simbiguity_render_wasm.wasm 269600
+# reason: the physics it links for cloth now depends on simbiguity-geometry and its error enum gained the mesh-collider variants (measured 269660 bytes), +0.3 KB
+simbiguity_render_wasm.wasm 269900
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -41,7 +42,8 @@ simbiguity_render_wasm.wasm 269600
 # then cloth and rope (XPBD solver, chain solver, drag, colliders, four house scenes, deforming-mesh drawing) (measured 171.8 KB), +22.5 KB;
 # then light in the air in the shared frame encoder it links (measured 174.3 KB), +2.5 KB;
 # reason: shapes built once in simbiguity-geometry, narrowed to f32 for drawing (measured 175.5 KB), +1 KB
-simbiguity_physics_wasm.wasm 176000
+# reason: the physics engine now depends on simbiguity-geometry and its error enum gained the mesh-collider variants (measured 176075 bytes), +0.3 KB
+simbiguity_physics_wasm.wasm 176300
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB)
 simbiguity_waves_wasm.wasm 85000
@@ -62,3 +64,8 @@ simbiguity_thermal_wasm.wasm 102900
 # then light in the air in the shared frame encoder (measured 138.9 KB), +3.2 KB (2.4%);
 # reason: shapes built once in simbiguity-geometry and picking through the shared BVH (measured 141.1 KB), +2.5 KB (1.8%)
 simbiguity_house_wasm.wasm 142000
+
+# The walk demo gets its own bridge: added to the physics bridge it measured
+# 221.7 KB against that bridge's 176 KB budget (+26%), far past the 5% cap.
+# reason: new walk bridge: triangle-mesh colliders, the character controller, the crosshair ray cast, the room and first-person drawing (measured 144.8 KB)
+simbiguity_walk_wasm.wasm 146000

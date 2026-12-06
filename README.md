@@ -18,7 +18,7 @@ lockstep on one clock.
 | `simbiguity-math` | Vectors, matrices, quaternions, linear solvers |
 | `simbiguity-core` | `Simulation` trait, fixed-timestep clock, seeded RNG, snapshot/restore |
 | `simbiguity-circuits` | Circuit solver: DC, then transient and AC |
-| `simbiguity-physics` | Particles, springs, pendulums, orbits, collisions |
+| `simbiguity-physics` | Particles, springs, pendulums, orbits, collisions, triangle-mesh colliders, a first-person character controller |
 | `simbiguity-waves` | Vibrating strings, organ pipes and a 2D ripple tank, with audio out |
 | `simbiguity-audio` | Room acoustics: Sabine/Eyring reverberation, sound through walls and doors, impulse responses |
 | `simbiguity-markets` | Order books, agent-based traders, price models |
@@ -123,6 +123,12 @@ double as the reference for how your own project can embed the engines.
   and seeded dust motes sparkle only inside the beam
   ([`crates/simbiguity-render/src/media.rs`](crates/simbiguity-render/src/media.rs)).
   Switch the air off to compare. Needs a browser that can render into floating-point images.
+- [Walkable worlds](site/demos/walk/) — walk a room in first person as a person-sized
+  capsule: climb ten 0.2 m stairs, walk up a 20° ramp, fail to climb a 50° slope, slide
+  along a wall and walk off a 2 m ledge. Floors, walls and stairs are triangle-mesh
+  colliders, and the controller sweeps the capsule through them by collide and slide
+  ([`crates/simbiguity-physics/src/character.rs`](crates/simbiguity-physics/src/character.rs);
+  bridge: [`crates/simbiguity-walk-wasm`](crates/simbiguity-walk-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

@@ -186,3 +186,49 @@ proves = [
     "cloth_tests::cloth_snapshot_restore_replay_is_bit_identical",
     "cloth_tests::cloth_does_not_gain_energy_without_forces"
 ]
+
+[[capability]]
+name = "triangle-mesh colliders"
+description = "Static level geometry (floors, walls, stairs) as triangle meshes that rays, spheres and capsules collide with, indexed by the shared bounding-volume hierarchy."
+model = "Exact geometry: a ray cast finds the first triangle along a half-line; closest points use Ericson's seven-region triangle test; a capsule sweep uses conservative advancement (move by the measured gap, measure again) so it can never tunnel through a thin wall."
+assumptions = [
+    "Colliders are static: they never move or deform.",
+    "Triangles with almost no area (under 1e-12 m²) are refused, because they have no facing to push along.",
+    "Sweeps stop within a skin width (1 mm for the character) of a surface, not exactly on it.",
+    "A capsule skimming a surface at a very shallow angle may stop after 32 measuring rounds a little short of where it could have reached.",
+]
+valid_range = "Rooms of tens of thousands of triangles; motions of any length per step (a 10 m move in one step is still stopped by a wall)."
+references = [
+    { title = "Ericson, Real-Time Collision Detection (Morgan Kaufmann, 2005), §5.1.5 Closest point on triangle to point and §9.5 Conservative advancement", url = "https://realtimecollisiondetection.net/" },
+    { title = "Möller & Trumbore, Fast, Minimum Storage Ray/Triangle Intersection (Journal of Graphics Tools, 1997)", url = "https://doi.org/10.1080/10867651.1997.10487468" },
+]
+proves = [
+    "mesh_collider_tests::ray_hits_nearest_triangle",
+    "mesh_collider_tests::bvh_matches_brute_force",
+    "mesh_collider_tests::sphere_dropped_on_a_floor_stops_on_it",
+    "mesh_collider_tests::fast_sweep_does_not_tunnel_through_a_wall",
+    "mesh_collider_tests::degenerate_triangle_is_refused"
+]
+
+[[capability]]
+name = "first-person character controller"
+description = "A person-sized capsule that walks, slides along walls, climbs stairs, stays off steep slopes and falls off ledges, for first-person games."
+model = "Kinematic collide-and-slide: each step the wished motion is swept against the level; at each hit the part of the leftover motion into the surface is removed and the rest swept again (up to 4 times). On the ground each move is also tried lifted by a step height. In the air the walker falls by v·dt − ½·g·dt², exact for constant gravity."
+assumptions = [
+    "The player is kinematic: forces do not push them, and they do not yet push dynamic bodies.",
+    "Defaults are real-world figures: radius 0.3 m, height 1.75 m, eyes at 1.6 m, walking at 1.4 m/s, 0.2 m step, 45° steepest slope, g = 9.80665 m/s².",
+    "Surfaces tilted more than the slope limit act as walls; standing on the edge of a ledge holds only while floor lies within a step below the soles.",
+    "No jumping, crouching or running.",
+]
+valid_range = "Fixed steps around 1/60 s; static triangle-mesh levels. Non-positive or non-finite steps and impossible bodies (shorter than they are wide, a 90° slope limit) are refused."
+references = [
+    { title = "Fauerby, Improved Collision Detection and Response (2003)", url = "https://www.peroxide.dk/papers/collision/collision.pdf" },
+    { title = "OpenStax University Physics Vol. 1, 3.5 Free Fall", url = "https://openstax.org/books/university-physics-volume-1/pages/3-5-free-fall" },
+]
+proves = [
+    "character_tests::walks_up_a_staircase",
+    "character_tests::cannot_climb_a_50_degree_slope",
+    "character_tests::slides_along_a_wall_at_45_degrees",
+    "character_tests::falls_with_g",
+    "character_tests::same_walk_twice_is_bit_identical"
+]

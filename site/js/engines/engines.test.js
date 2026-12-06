@@ -14,6 +14,7 @@ import * as physics from "./physics.js";
 import * as render from "./render.js";
 import * as thermal from "./thermal.js";
 import * as waves from "./waves.js";
+import * as walk from "./walk.js";
 import { circuitClass } from "../simbiguity.js";
 import { viewClasses } from "../simbiguity-render.js";
 
@@ -27,6 +28,7 @@ const MODULES = [
   { mod: render, load: render.loadRender, fromExports: render.renderFromExports },
   { mod: thermal, load: thermal.loadThermal, fromExports: thermal.thermalFromExports },
   { mod: waves, load: waves.loadWaves, fromExports: waves.wavesFromExports },
+  { mod: walk, load: walk.loadWalk, fromExports: walk.walkFromExports },
 ];
 
 /** Fake exports for `mod` that report `version` and have every export. */

@@ -24,8 +24,7 @@
       "filePath": "site/js/air-bridge.js",
       "importedBy": [
         "site/js/air-bridge.test.js::__file_root__",
-        "site/js/engines/render.js::renderApi",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/simbiguity-render.js::loadCircuit3D"
       ],
       "imports": [
         "site/js/air-bridge.js::AIR_ROOMS",
@@ -85,6 +84,7 @@
         "site/demos/smoothness/demo.js::__file_root__",
         "site/demos/sun/demo.js::__file_root__",
         "site/demos/thermal/demo.js::__file_root__",
+        "site/demos/walk/demo.js::__file_root__",
         "site/demos/weather/demo.js::__file_root__"
       ],
       "imports": [],
@@ -102,8 +102,7 @@
       "filePath": "site/js/camera-bridge.js",
       "importedBy": [
         "site/js/camera-bridge.test.js::__file_root__",
-        "site/js/engines/render.js::renderApi",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/simbiguity-render.js::loadCircuit3D"
       ],
       "imports": [
         "site/js/camera-bridge.js::cameraReadoutsFromArray"
@@ -274,9 +273,8 @@
     "site/js/gallery-bridge.js::galleryClass": {
       "filePath": "site/js/gallery-bridge.js",
       "importedBy": [
-        "site/js/engines/render.js::renderApi",
         "site/js/gallery-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/simbiguity-render.js::loadCircuit3D"
       ],
       "imports": [
         "site/js/gallery-bridge.js::galleryReadoutsFromArray"
@@ -485,7 +483,6 @@
     "site/js/house-bridge.js::houseClass": {
       "filePath": "site/js/house-bridge.js",
       "importedBy": [
-        "site/js/engines/house.js::houseApi",
         "site/js/house-bridge.js::loadHouse",
         "site/js/house-bridge.test.js::__file_root__"
       ],
@@ -538,9 +535,8 @@
     "site/js/model-bridge.js::modelClass": {
       "filePath": "site/js/model-bridge.js",
       "importedBy": [
-        "site/js/engines/render.js::renderApi",
         "site/js/model-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/simbiguity-render.js::loadCircuit3D"
       ],
       "imports": [
         "site/js/model-bridge.js::modelReadoutsFromArray"
@@ -671,9 +667,8 @@
     "site/js/shadows-bridge.js::shadowsClass": {
       "filePath": "site/js/shadows-bridge.js",
       "importedBy": [
-        "site/js/engines/render.js::renderApi",
         "site/js/shadows-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/simbiguity-render.js::loadCircuit3D"
       ],
       "imports": [
         "site/js/shadows-bridge.js::ROOMS",
@@ -742,8 +737,6 @@
     "site/js/simbiguity-audio.js::AcousticsBridge": {
       "filePath": "site/js/simbiguity-audio.js",
       "importedBy": [
-        "site/js/engines/audio.js::__file_root__",
-        "site/js/engines/audio.js::audioApi",
         "site/js/simbiguity-audio.js::loadAudio",
         "site/js/simbiguity-audio.test.js::__file_root__"
       ],
@@ -808,7 +801,7 @@
         "site/demos/circuit-3d/pointer.test.js::__file_root__",
         "site/demos/circuit-puzzles/game.js::__file_root__",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
-        "site/js/simbiguity-render.js::viewClasses",
+        "site/js/simbiguity-render.js::loadCircuit3D",
         "site/js/simbiguity-render.test.js::__file_root__"
       ],
       "imports": [],
@@ -842,14 +835,23 @@
         "site/demos/weather/demo.js::main"
       ],
       "imports": [
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/air-bridge.js::airClass",
+        "site/js/camera-bridge.js::cameraClass",
+        "site/js/gallery-bridge.js::galleryClass",
+        "site/js/model-bridge.js::modelClass",
+        "site/js/shadows-bridge.js::shadowsClass",
+        "site/js/simbiguity-render.js::Pick",
+        "site/js/simbiguity-render.js::readoutsFromArray",
+        "site/js/simbiguity.js::SimbiguityError",
+        "site/js/sun-bridge.js::sunClass",
+        "site/js/weather-bridge.js::weatherClass"
       ],
       "name": "loadCircuit3D"
     },
     "site/js/simbiguity-render.js::readoutsFromArray": {
       "filePath": "site/js/simbiguity-render.js",
       "importedBy": [
-        "site/js/simbiguity-render.js::viewClasses",
+        "site/js/simbiguity-render.js::loadCircuit3D",
         "site/js/simbiguity-render.test.js::__file_root__"
       ],
       "imports": [],
@@ -906,8 +908,6 @@
     "site/js/simbiguity-waves.js::Waves": {
       "filePath": "site/js/simbiguity-waves.js",
       "importedBy": [
-        "site/js/engines/waves.js::__file_root__",
-        "site/js/engines/waves.js::wavesApi",
         "site/js/simbiguity-waves.js::loadWaves",
         "site/js/simbiguity-waves.test.js::__file_root__"
       ],
@@ -963,7 +963,6 @@
     "site/js/simbiguity.js::Circuit": {
       "filePath": "site/js/simbiguity.js",
       "importedBy": [
-        "site/js/simbiguity.js::circuitClass",
         "site/js/simbiguity.js::loadCircuits"
       ],
       "imports": [
@@ -985,8 +984,9 @@
       "importedBy": [
         "site/js/house-bridge.js::loadHouse",
         "site/js/house-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses",
-        "site/js/simbiguity.js::Circuit"
+        "site/js/simbiguity-render.js::loadCircuit3D",
+        "site/js/simbiguity.js::Circuit",
+        "site/js/walk-bridge.js::loadWalk"
       ],
       "imports": [],
       "name": "SimbiguityError"
@@ -1018,8 +1018,7 @@
         "site/test/ac.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/simbiguity.js::Circuit",
-        "site/js/simbiguity.js::circuitClass"
+        "site/js/simbiguity.js::Circuit"
       ],
       "name": "loadCircuits"
     },
@@ -1094,8 +1093,7 @@
     "site/js/sun-bridge.js::sunClass": {
       "filePath": "site/js/sun-bridge.js",
       "importedBy": [
-        "site/js/engines/render.js::renderApi",
-        "site/js/simbiguity-render.js::viewClasses",
+        "site/js/simbiguity-render.js::loadCircuit3D",
         "site/js/sun-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -1132,8 +1130,6 @@
       "filePath": "site/js/thermal-bridge.js",
       "importedBy": [
         "site/demos/thermal/demo.js::main",
-        "site/js/engines/thermal.js::__file_root__",
-        "site/js/engines/thermal.js::thermalApi",
         "site/js/thermal-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -1154,6 +1150,57 @@
       "imports": [
         "site/js/thermal-bridge.js::ThermalScene",
         "site/js/thermal-bridge.js::loadThermal"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/walk-bridge.js::__file_root__": {
+      "filePath": "site/js/walk-bridge.js",
+      "importedBy": [
+        "site/js/walk-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/walk-bridge.js::loadWalk": {
+      "filePath": "site/js/walk-bridge.js",
+      "importedBy": [
+        "site/demos/walk/demo.js::main",
+        "site/js/walk-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/simbiguity.js::SimbiguityError",
+        "site/js/walk-bridge.js::walkClass"
+      ],
+      "name": "loadWalk"
+    },
+    "site/js/walk-bridge.js::walkClass": {
+      "filePath": "site/js/walk-bridge.js",
+      "importedBy": [
+        "site/js/walk-bridge.js::loadWalk",
+        "site/js/walk-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/walk-bridge.js::walkReadoutsFromArray"
+      ],
+      "name": "walkClass"
+    },
+    "site/js/walk-bridge.js::walkReadoutsFromArray": {
+      "filePath": "site/js/walk-bridge.js",
+      "importedBy": [
+        "site/js/walk-bridge.js::walkClass",
+        "site/js/walk-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "walkReadoutsFromArray"
+    },
+    "site/js/walk-bridge.test.js::__file_root__": {
+      "filePath": "site/js/walk-bridge.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/walk-bridge.js::__file_root__",
+        "site/js/walk-bridge.js::loadWalk",
+        "site/js/walk-bridge.js::walkClass",
+        "site/js/walk-bridge.js::walkReadoutsFromArray"
       ],
       "name": "__file_root__"
     },
@@ -1193,8 +1240,7 @@
     "site/js/weather-bridge.js::weatherClass": {
       "filePath": "site/js/weather-bridge.js",
       "importedBy": [
-        "site/js/engines/render.js::renderApi",
-        "site/js/simbiguity-render.js::viewClasses",
+        "site/js/simbiguity-render.js::loadCircuit3D",
         "site/js/weather-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -1308,8 +1354,8 @@
         "site/demos/smoothness/demo.js::main",
         "site/demos/sun/demo.js::main",
         "site/demos/thermal/demo.js::main",
+        "site/demos/walk/demo.js::main",
         "site/demos/weather/demo.js::main",
-        "site/examples/box-drop/main.js::main",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -1384,7 +1430,6 @@
         "site/demos/air/demo.js",
         "site/demos/air/state.js",
         "site/js/air-bridge.test.js",
-        "site/js/engines/render.js",
         "site/js/simbiguity-render.js"
       ],
       "imports": []
@@ -1417,6 +1462,7 @@
         "site/demos/smoothness/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/thermal/demo.js",
+        "site/demos/walk/demo.js",
         "site/demos/weather/demo.js"
       ],
       "imports": []
@@ -1424,7 +1470,6 @@
     "site/js/camera-bridge.js": {
       "importedBy": [
         "site/js/camera-bridge.test.js",
-        "site/js/engines/render.js",
         "site/js/simbiguity-render.js"
       ],
       "imports": []
@@ -1476,7 +1521,6 @@
     },
     "site/js/gallery-bridge.js": {
       "importedBy": [
-        "site/js/engines/render.js",
         "site/js/gallery-bridge.test.js",
         "site/js/simbiguity-render.js"
       ],
@@ -1524,7 +1568,6 @@
     "site/js/house-bridge.js": {
       "importedBy": [
         "site/demos/house/demo.js",
-        "site/js/engines/house.js",
         "site/js/house-bridge.test.js"
       ],
       "imports": [
@@ -1540,7 +1583,6 @@
     },
     "site/js/model-bridge.js": {
       "importedBy": [
-        "site/js/engines/render.js",
         "site/js/model-bridge.test.js",
         "site/js/simbiguity-render.js"
       ],
@@ -1596,7 +1638,6 @@
       "importedBy": [
         "site/demos/shadows/demo.js",
         "site/demos/shadows/state.js",
-        "site/js/engines/render.js",
         "site/js/shadows-bridge.test.js",
         "site/js/simbiguity-render.js"
       ],
@@ -1625,7 +1666,6 @@
       "importedBy": [
         "site/demos/acoustics/components/band-table.js",
         "site/demos/acoustics/demo.js",
-        "site/js/engines/audio.js",
         "site/js/simbiguity-audio.test.js"
       ],
       "imports": []
@@ -1655,10 +1695,7 @@
         "site/demos/shadows/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/weather/demo.js",
-        "site/js/engines/circuits-view.js",
-        "site/js/engines/render.js",
-        "site/js/simbiguity-render.test.js",
-        "site/js/engines/engines.test.js"
+        "site/js/simbiguity-render.test.js"
       ],
       "imports": [
         "site/js/air-bridge.js",
@@ -1682,7 +1719,6 @@
         "site/demos/waves/components/components.test.js",
         "site/demos/waves/components/tank-panel.js",
         "site/demos/waves/demo.js",
-        "site/js/engines/waves.js",
         "site/js/simbiguity-waves.test.js"
       ],
       "imports": []
@@ -1703,13 +1739,12 @@
         "site/demos/hello-circuit/demo.js",
         "site/demos/rc-charging/demo.js",
         "site/js/determinism.test.js",
-        "site/js/engines/circuits.js",
         "site/js/house-bridge.js",
         "site/js/house-bridge.test.js",
         "site/js/nonlinear.test.js",
         "site/js/simbiguity-render.js",
-        "site/test/ac.test.js",
-        "site/js/engines/engines.test.js"
+        "site/js/walk-bridge.js",
+        "site/test/ac.test.js"
       ],
       "imports": []
     },
@@ -1717,7 +1752,6 @@
       "importedBy": [
         "site/demos/sun/state.js",
         "site/demos/weather/state.js",
-        "site/js/engines/render.js",
         "site/js/simbiguity-render.js",
         "site/js/sun-bridge.test.js",
         "site/js/weather-bridge.js"
@@ -1733,7 +1767,6 @@
     "site/js/thermal-bridge.js": {
       "importedBy": [
         "site/demos/thermal/demo.js",
-        "site/js/engines/thermal.js",
         "site/js/thermal-bridge.test.js"
       ],
       "imports": []
@@ -1744,10 +1777,24 @@
         "site/js/thermal-bridge.js"
       ]
     },
+    "site/js/walk-bridge.js": {
+      "importedBy": [
+        "site/demos/walk/demo.js",
+        "site/js/walk-bridge.test.js"
+      ],
+      "imports": [
+        "site/js/simbiguity.js"
+      ]
+    },
+    "site/js/walk-bridge.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/walk-bridge.js"
+      ]
+    },
     "site/js/weather-bridge.js": {
       "importedBy": [
         "site/demos/weather/state.js",
-        "site/js/engines/render.js",
         "site/js/simbiguity-render.js",
         "site/js/weather-bridge.test.js"
       ],
@@ -1781,8 +1828,8 @@
         "site/demos/smoothness/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/thermal/demo.js",
+        "site/demos/walk/demo.js",
         "site/demos/weather/demo.js",
-        "site/examples/box-drop/main.js",
         "site/js/webgl2-executor.test.js"
       ],
       "imports": [

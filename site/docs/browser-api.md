@@ -88,6 +88,7 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 | waves | `simbiguity_waves_wasm.wasm` | `engines/waves.js` |
 | audio | `simbiguity_audio_wasm.wasm` | `engines/audio.js` |
 | house | `simbiguity_house_wasm.wasm` | `engines/house.js` |
+| walk (walkable room, character controller) | `simbiguity_walk_wasm.wasm` | `engines/walk.js` |
 
 ## Versions
 
@@ -282,3 +283,11 @@ each other by `xtask/src/bridge_api_tests.rs`, so it is always complete.
 | status | `house_abi_version`, `house_last_error_len`, `house_last_error_ptr` |
 | walk-through | `house_door_count`, `house_free`, `house_look`, `house_new`, `house_pose`, `house_readouts`, `house_readouts_ptr`, `house_set_door`, `house_set_head_bob`, `house_set_pose`, `house_set_view`, `house_walk` |
 | drawing | `house_commands_ptr`, `house_encode`, `house_mesh_count`, `house_mesh_indices_len`, `house_mesh_indices_ptr`, `house_mesh_vertices_len`, `house_mesh_vertices_ptr` |
+
+### walk: `simbiguity_walk_wasm.wasm`, `engines/walk.js`
+
+| Group | Exports |
+|---|---|
+| status | `walk_abi_version`, `walk_last_error_len`, `walk_last_error_ptr` |
+| walking | `walk_advance`, `walk_free`, `walk_look`, `walk_new`, `walk_readouts`, `walk_readouts_ptr`, `walk_set_input`, `walk_set_pose`, `walk_target_label_len`, `walk_target_label_ptr` |
+| drawing | `walk_commands_ptr`, `walk_encode`, `walk_mesh_count`, `walk_mesh_indices_len`, `walk_mesh_indices_ptr`, `walk_mesh_vertices_len`, `walk_mesh_vertices_ptr` |

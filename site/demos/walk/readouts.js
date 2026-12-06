@@ -1,0 +1,33 @@
+// readouts.js — words for the walk demo's numbers. Pure except
+// `writeReadouts`, which puts them into the page's `r-*` elements.
+
+/**
+ * The panel's texts for one set of readouts (see walk-bridge.js), keyed
+ * by element id.
+ * @param {ReturnType<import("../../js/walk-bridge.js").walkReadoutsFromArray>} r
+ * @param {string} label name of what is under the crosshair
+ */
+export function readoutTexts(r, label) {
+  return {
+    "r-feet": `${r.y.toFixed(2)} m`,
+    "r-where": `${r.x.toFixed(1)}, ${r.z.toFixed(1)}`,
+    "r-ground": r.grounded ? "on the ground" : "in the air",
+    "r-speed": `${r.speed.toFixed(2)} m/s`,
+    "r-fall": `${r.verticalSpeed.toFixed(2)} m/s`,
+    "r-slope": r.grounded ? `${r.slope.toFixed(0)}°` : "–",
+    "r-target": label || "nothing",
+    "r-distance": label ? `${r.targetDistance.toFixed(2)} m` : "–",
+  };
+}
+
+/**
+ * Writes each text into the element with its id.
+ * @param {{ getElementById(id: string): { textContent: string } | null }} doc
+ * @param {Record<string, string>} texts from `readoutTexts`
+ */
+export function writeReadouts(doc, texts) {
+  for (const [id, text] of Object.entries(texts)) {
+    const el = doc.getElementById(id);
+    if (el) el.textContent = text;
+  }
+}

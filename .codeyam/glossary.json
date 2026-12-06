@@ -800,6 +800,23 @@
     "testFile": "crates/simbiguity-puzzle/src/lib.rs"
   },
   {
+    "description": "The walkable-worlds demo page: a first-person view of a room with stairs, a ramp, a steep slope, an angled wall and a ledge, a readouts panel, Try it place buttons and an explanation of collide and slide.",
+    "filePath": "site/demos/walk/index.html",
+    "name": "WalkPage",
+    "scenarios": [
+      "walk-standing-in-the-room",
+      "walk-climbed-the-stairs",
+      "walk-up-the-20-degree-ramp",
+      "walk-stopped-by-the-50-degree-slope",
+      "walk-sliding-along-the-45-degree-wall",
+      "walk-landed-below-the-ledge",
+      "walk-crosshair-on-the-crate"
+    ],
+    "tags": [
+      "walkable-worlds"
+    ]
+  },
+  {
     "description": "Acoustics demo walk slider and clock, door and drop-a-book buttons.",
     "filePath": "site/demos/acoustics/components/walk-panel.js",
     "name": "WalkPanel",
@@ -1036,6 +1053,15 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
+    "description": "Counts the fixed steps that ran off a place's playing walk.",
+    "filePath": "site/demos/walk/controls.js",
+    "name": "afterSteps",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/controls.test.js"
   },
   {
     "description": "The Air class over the air_* bridge exports: rooms, meshes, frames, mote stepping, readouts, orbit and zoom.",
@@ -1726,6 +1752,15 @@
     }
   },
   {
+    "description": "Wires mouse look on the view: with pointer lock every move turns, otherwise dragging turns.",
+    "filePath": "site/demos/walk/look.js",
+    "name": "bindLook",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/look.test.js"
+  },
+  {
     "description": "Wires drag-to-orbit and wheel-to-zoom on a canvas for whichever 3D view is current.",
     "filePath": "site/js/orbit-input.js",
     "name": "bindOrbitZoom",
@@ -1790,6 +1825,15 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
+  },
+  {
+    "description": "A box of a given size centred on a point, as a triangle mesh; walls, stairs, crate and platforms of the walk level.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk_level.rs",
+    "name": "block",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
     "description": "CPU reference of the bloom chain: scatters a fraction of all light through a downsample and upsample pyramid and mixes it back, preserving total energy.",
@@ -2129,6 +2173,15 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Every triangle of a set of mesh colliders within a margin of a capsule, with gap, nearest point, push-out normal and face normal; the overlap query behind grounding and depenetration.",
+    "filePath": "crates/simbiguity-physics/src/mesh_collider.rs",
+    "name": "capsule_contacts",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mesh_collider_tests.rs"
   },
   {
     "description": "The caption under the material library picture for a view, falling back to the gallery's.",
@@ -3599,6 +3652,24 @@
     "testFile": "xtask/src/main_tests.rs"
   },
   {
+    "description": "Keeps a number within a range; the walk input's -1..1.",
+    "filePath": "site/demos/walk/controls.js",
+    "name": "clamp",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/controls.test.js"
+  },
+  {
+    "description": "Keeps a number within a range; pitch, walk and step limits in a walk link.",
+    "filePath": "site/demos/walk/state.js",
+    "name": "clamp",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/state.test.js"
+  },
+  {
     "description": "`x` held to `0..=1` (NaN becomes 0).",
     "filePath": "crates/simbiguity-weather/src/derived.rs",
     "name": "clamp01",
@@ -3661,6 +3732,24 @@
       "audio"
     ],
     "testFile": "site/demos/acoustics/layout.test.js"
+  },
+  {
+    "description": "Closest point of a triangle to a point by Ericson's seven-region test: a corner, an edge, or the face.",
+    "filePath": "crates/simbiguity-physics/src/mesh_collider.rs",
+    "name": "closest_point_on_triangle",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mesh_collider_tests.rs"
+  },
+  {
+    "description": "Closest pair of points between two line segments, robust to parallel and zero-length segments.",
+    "filePath": "crates/simbiguity-physics/src/mesh_collider.rs",
+    "name": "closest_points_on_segments",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mesh_collider_tests.rs"
   },
   {
     "description": "A cloud cover as oktas and a word: \"3/8 scattered\". Pure.",
@@ -4821,6 +4910,15 @@
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
+    "description": "Adds a flat convex polygon to a mesh as a triangle fan with its own normal.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk_level.rs",
+    "name": "face",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
     "description": "Unit normal of a triangle from its counter-clockwise winding, (b-a)x(c-a) normalised; zero for a degenerate triangle.",
     "filePath": "crates/simbiguity-geometry/src/bvh.rs",
     "name": "face_normal",
@@ -4906,6 +5004,15 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/status.rs"
+  },
+  {
+    "description": "Records a readable error message for the walk bridge and returns the status code.",
+    "filePath": "crates/simbiguity-walk-wasm/src/status.rs",
+    "name": "fail",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
     "description": "Records an error message for the page to read and returns the given status code.",
@@ -5009,6 +5116,15 @@
     "testFile": "site/demos/camera/controls.test.js"
   },
   {
+    "description": "Fills the panel with one Try it button per place, calling back with the place clicked.",
+    "filePath": "site/demos/walk/controls.js",
+    "name": "fillPlaces",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/controls.test.js"
+  },
+  {
     "description": "Fills the heat demo's speed picker with option elements.",
     "filePath": "site/demos/thermal/demo.js",
     "name": "fillSpeeds",
@@ -5097,6 +5213,15 @@
       "house-culling"
     ],
     "testFile": "site/demos/house/state.test.js"
+  },
+  {
+    "description": "A link value as a number, or a fallback when it is not a finite number.",
+    "filePath": "site/demos/walk/state.js",
+    "name": "finite",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/state.test.js"
   },
   {
     "description": "Ready-made scene: a cold room warmed by a 1.5 kW fire, losing heat through a brick wall, a window and draughts.",
@@ -5371,6 +5496,15 @@
       "heat"
     ],
     "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
+    "description": "This frame's walk input: the keys held, unless a place's walk is playing; any key cancels the walk.",
+    "filePath": "site/demos/walk/controls.js",
+    "name": "frameIntent",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/controls.test.js"
   },
   {
     "description": "The average frame time as shown, or under 0.1 ms below the browser timer's resolution.",
@@ -5797,6 +5931,15 @@
     "testFile": "site/demos/thermal/state.test.js"
   },
   {
+    "description": "The walk demo's URL hash for a pose, walk and step count, leaving defaults out.",
+    "filePath": "site/demos/walk/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/state.test.js"
+  },
+  {
     "description": "Writes the waves demo's settings into a URL hash, leaving out anything at its default.",
     "filePath": "site/demos/waves/state.js",
     "name": "hashFromState",
@@ -5921,6 +6064,15 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "Distance between two points ignoring height; how the controller decides whether lifting over a step got further than walking flat.",
+    "filePath": "crates/simbiguity-physics/src/character.rs",
+    "name": "horizontal_distance",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-physics/src/character_tests.rs"
   },
   {
     "description": "Builds the house module's public object from checked Bridge helpers: the bridge itself plus the House class.",
@@ -6329,6 +6481,15 @@
     "testFile": "site/docs/markdown.test.js"
   },
   {
+    "description": "Forward, strafe and turn rate for the keys held, each walking axis clamped to full speed.",
+    "filePath": "site/demos/walk/controls.js",
+    "name": "inputFor",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/controls.test.js"
+  },
+  {
     "description": "Stores a new 3D view in the handle table and returns its nonzero handle.",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/slot.rs",
     "name": "insert",
@@ -6457,6 +6618,15 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/spatial.rs"
+  },
+  {
+    "description": "Whether the walk demo handles a key code, so the page should not scroll on it.",
+    "filePath": "site/demos/walk/controls.js",
+    "name": "isWalkKey",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/controls.test.js"
   },
   {
     "description": "BVH tie rule: a hit beats the best so far if nearer, or equally near with a lower item number, so answers never depend on tree shape.",
@@ -6676,6 +6846,15 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/status.rs"
   },
   {
+    "description": "The walk bridge's last error message, for native callers and tests.",
+    "filePath": "crates/simbiguity-walk-wasm/src/status.rs",
+    "name": "last_error",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
     "description": "The last error message as a Rust string, for native tests.",
     "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
     "name": "last_error",
@@ -6720,6 +6899,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/look.rs"
+  },
+  {
+    "description": "Every piece of the walk demo's room in a fixed order: floor, walls, ten 0.2 m stairs and a 2 m landing, a 20 degree ramp, a 50 degree slope, a 45 degree wall, a crate and a low platform.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk_level.rs",
+    "name": "level",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
     "description": "The switch lever transform when lifted by an angle about its pivot.",
@@ -7033,6 +7221,19 @@
     "testFile": "site/js/thermal-bridge.test.js"
   },
   {
+    "description": "Fetches and instantiates the walk wasm bridge and returns its Walk class, turning negative statuses into SimbiguityErrors.",
+    "filePath": "site/js/walk-bridge.js",
+    "name": "loadWalk",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/js/walk-bridge.test.js",
+    "untestabilityReason": {
+      "justification": "fetch and WebAssembly.instantiate boundary; the class it returns is tested through walkClass with fake exports",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Fetches, instantiates and version-checks the waves bridge and returns its browser API (the Waves wrapper bound to it). The one call an outside page needs.",
     "filePath": "site/js/engines/waves.js",
     "name": "loadWaves",
@@ -7111,6 +7312,15 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/catalog.rs"
+  },
+  {
+    "description": "Turn in degrees for a mouse move in pixels: right turns right, down looks down, 0.2 degrees per pixel.",
+    "filePath": "site/demos/walk/look.js",
+    "name": "lookDelta",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/look.test.js"
   },
   {
     "description": "Catalog shorthand building a look with a measured index of refraction from RefractiveIndex.INFO.",
@@ -7414,6 +7624,20 @@
       "justification": "browser entry point wiring DOM events, WebGL2 and requestAnimationFrame; its decisions live in tested state.js helpers and the bridge",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Boots the walk demo page: loads the walk bridge and executor, uploads the level, replays the URL hash and wires keys, mouse look, places and the animation loop.",
+    "filePath": "site/demos/walk/demo.js",
+    "name": "main",
+    "scenarios": [
+      "walk-standing-in-the-room",
+      "walk-climbed-the-stairs",
+      "walk-landed-below-the-ledge",
+      "walk-crosshair-on-the-crate"
+    ],
+    "tags": [
+      "walkable-worlds"
+    ]
   },
   {
     "description": "Entry point of the waves demo: loads the engine, reads the URL hash, builds the three panels and tabs, and runs the animation loop for the visible panel.",
@@ -7743,6 +7967,15 @@
       "smoothness"
     ],
     "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
+  },
+  {
+    "description": "Moves a colour part of the way toward another, channel by channel; the crosshair highlight.",
+    "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+    "name": "mix",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
     "description": "Blends one RGB colour toward another by a clamped fraction.",
@@ -8575,6 +8808,15 @@
     }
   },
   {
+    "description": "Maps a physics error to the walk bridge's status codes: bad parameters and time steps to ERR_PARAM, anything else to ERR_PHYSICS.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "physics_fail",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
     "description": "Helper for phys_free",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "physics_free",
@@ -9053,6 +9295,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
+    "description": "The shareable link hash for a place: its pose and the walk it replays.",
+    "filePath": "site/demos/walk/controls.js",
+    "name": "placeHash",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/controls.test.js"
   },
   {
     "description": "Plans the shadow map for one light: its kind, size, cameras, light position and the shader's sampling parameters.",
@@ -9558,6 +9809,15 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Nearest hit of a ray among several mesh colliders, naming which collider; ties go to the lower collider.",
+    "filePath": "crates/simbiguity-physics/src/mesh_collider.rs",
+    "name": "ray_cast",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mesh_collider_tests.rs"
+  },
+  {
     "description": "Reference ray cast that tests every triangle; the obviously-correct answer a MeshBvh must match exactly.",
     "filePath": "crates/simbiguity-geometry/src/bvh.rs",
     "name": "ray_cast_brute_force",
@@ -9751,6 +10011,15 @@
       "house-culling"
     ],
     "testFile": "site/demos/house/state.test.js"
+  },
+  {
+    "description": "The walk panel's texts for one set of readouts: feet height, position, standing or falling, speeds, slope and what is under the crosshair.",
+    "filePath": "site/demos/walk/readouts.js",
+    "name": "readoutTexts",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/readouts.test.js"
   },
   {
     "description": "Derives every on-screen reading and flag from one circuit solve.",
@@ -11693,6 +11962,15 @@
     "testFile": "site/demos/house/state.test.js"
   },
   {
+    "description": "Rounds to two decimals for a tidy link.",
+    "filePath": "site/demos/walk/state.js",
+    "name": "round",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/state.test.js"
+  },
+  {
     "description": "1-ulp correction for sqrt: steps to the lower neighbour when its square is closer.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "round_down_if_closer",
@@ -11785,6 +12063,24 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Bridge export: length in bytes of the walk bridge's last error message.",
+    "filePath": "crates/simbiguity-walk-wasm/src/status.rs",
+    "name": "sb_last_error_len",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: address of the walk bridge's last error message.",
+    "filePath": "crates/simbiguity-walk-wasm/src/status.rs",
+    "name": "sb_last_error_ptr",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
     "description": "Scales each channel of an RGB colour.",
@@ -11904,6 +12200,15 @@
       "weather"
     ],
     "testFile": "site/demos/weather/seed.test.js"
+  },
+  {
+    "description": "Closest points between a line segment and a triangle (a capsule's core and a level triangle), used to measure a capsule's gap.",
+    "filePath": "crates/simbiguity-physics/src/mesh_collider.rs",
+    "name": "segment_triangle_closest",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mesh_collider_tests.rs"
   },
   {
     "description": "Writes the first few resonances rounded to whole hertz as a series, or a dash.",
@@ -12793,6 +13098,15 @@
     "testFile": "site/demos/thermal/state.test.js"
   },
   {
+    "description": "Reads the walk demo's pose, walk and steps from a URL hash, repairing and clamping bad values.",
+    "filePath": "site/demos/walk/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/state.test.js"
+  },
+  {
     "description": "Reads the waves demo's view and settings from a URL hash, inferring the view from the settings given.",
     "filePath": "site/demos/waves/state.js",
     "name": "stateFromHash",
@@ -13071,6 +13385,15 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/readouts.test.js"
+  },
+  {
+    "description": "Moves a capsule along a motion by conservative advancement until it is within a skin of a triangle it approaches; never tunnels, ignores surfaces it slides along.",
+    "filePath": "crates/simbiguity-physics/src/mesh_collider.rs",
+    "name": "sweep_capsule",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mesh_collider_tests.rs"
   },
   {
     "description": "Starts a scene with its heater pouring its rated power into the heater node; scenes without one are unchanged.",
@@ -13888,6 +14211,15 @@
     "testFile": "xtask/src/test_descriptions_tests.rs"
   },
   {
+    "description": "The Walk class over the walk bridge's exports: meshes, input, stepping, look, pose, frames, readouts and crosshair label.",
+    "filePath": "site/js/walk-bridge.js",
+    "name": "walkClass",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/js/walk-bridge.test.js"
+  },
+  {
     "description": "The furthest the listener can walk: the end of the library less a small gap.",
     "filePath": "site/demos/acoustics/layout.js",
     "name": "walkMax",
@@ -13895,6 +14227,168 @@
       "audio"
     ],
     "testFile": "site/demos/acoustics/layout.test.js"
+  },
+  {
+    "description": "Names the 11 slots of the walk readouts buffer, refusing a short buffer.",
+    "filePath": "site/js/walk-bridge.js",
+    "name": "walkReadoutsFromArray",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/js/walk-bridge.test.js"
+  },
+  {
+    "description": "Bridge export: banks seconds of real time and runs the fixed 1/60 s steps owed; returns how many ran.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_advance",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: address of the last encoded frame's draw-command words.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_commands_ptr",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: encodes one first-person frame at a size; returns its length in words.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_encode",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: frees a walk handle so its slot can be reused.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_free",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: turns and tilts the view by degrees; pitch is kept within 85 degrees.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_look",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: number of level meshes to upload.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_mesh_count",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: number of indices in level mesh i.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_mesh_indices_len",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: address of level mesh i's indices.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_mesh_indices_ptr",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: number of floats in level mesh i's interleaved vertices.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_mesh_vertices_len",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: address of level mesh i's interleaved vertices.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_mesh_vertices_ptr",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: builds the walkable room with the walker at the start; returns its handle, never 0.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_new",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: fills the 11-number readouts buffer: pose, grounded, speeds, slope and crosshair target.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_readouts",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: address of the readouts buffer.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_readouts_ptr",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: holds walk input, forward and strafe clamped to -1..1; refuses non-finite numbers.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_set_input",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: puts the walker's soles at a point facing a yaw and pitch in degrees, standing still.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_set_pose",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: length of the name of the piece under the crosshair.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_target_label_len",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bridge export: address of the name of the piece under the crosshair.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_target_label_ptr",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
     "description": "A slab of a catalog material as a conduction link, G = k·A/L with k from the catalog.",
@@ -14215,6 +14709,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
   },
   {
+    "description": "A solid wedge rising toward -Z from the floor to a height, with a vertical back; the ramp and the steep slope.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk_level.rs",
+    "name": "wedge",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
     "description": "`dry` as it looks at `wetness` (`0..=1`; see [`wetness`]).  Following Lagarde (2013): - the albedo darkens toward `0.2 ×` its dry value in proportion to wetness × porosity (soaked soil is about a fifth as bright); - the roughness falls toward that of a water film (`0.1`) in proportion to wetness, so every wet surface gains a sheen.  At wetness 0 the material is returned unchanged.",
     "filePath": "crates/simbiguity-render/src/rain.rs",
     "name": "wet_material",
@@ -14407,6 +14910,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Runs a closure on the walk view and readouts buffer named by a handle, or fails with ERR_HANDLE.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "with",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
     "description": "Runs a closure on a string or pipe session, or returns ERR_HANDLE with a message for a missing or tank handle.",
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "with_line",
@@ -14509,6 +15021,15 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Runs a closure on one level mesh of a walk, or fails with ERR_INDEX for a mesh that does not exist.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "with_mesh",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
     "description": "Helper for with_session",
@@ -14697,6 +15218,15 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/readouts.test.js"
+  },
+  {
+    "description": "Writes each readout text into the element with its id, skipping missing ones.",
+    "filePath": "site/demos/walk/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/demos/walk/readouts.test.js"
   },
   {
     "description": "Writes each `readoutText` entry into the element `r-<key>` of `doc`.",

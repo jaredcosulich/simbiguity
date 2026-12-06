@@ -448,7 +448,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 9
+      "sightings": 10
     },
     {
       "id": "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
@@ -462,7 +462,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 9
+      "sightings": 10
     },
     {
       "id": "finish-engine-crates-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioura",
@@ -477,7 +477,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 18
+      "sightings": 20
     },
     {
       "id": "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
@@ -492,7 +492,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 18
+      "sightings": 20
     },
     {
       "id": "finish-measure-and-record-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behav",
@@ -507,7 +507,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 9
+      "sightings": 10
     },
     {
       "id": "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
@@ -522,7 +522,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 9
+      "sightings": 10
     },
     {
       "id": "follow-up-the-glsl-port-in-site-js-shaders-pbr-frag-has-no-pixel-comparing-test-in",
@@ -549,7 +549,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 8
+      "sightings": 9
     },
     {
       "id": "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
@@ -563,7 +563,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 8
+      "sightings": 9
     },
     {
       "id": "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library",
@@ -577,7 +577,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 8
+      "sightings": 9
     },
     {
       "id": "engine-status-captures-that-show-an-error-page-are-caught",
@@ -597,9 +597,10 @@
       ],
       "evidenceSessions": 1,
       "ideaRank": 1,
+      "missedPasses": 1,
       "theme": {
         "lane": "app",
-        "score": 500,
+        "score": 498,
         "notVerified": true
       }
     },
@@ -615,7 +616,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T16:50:29.417388797+00:00",
       "kind": "feature",
-      "sightings": 2
+      "sightings": 3
     },
     {
       "id": "refactor:site/js/simbiguity-render.js:0",
@@ -629,17 +630,34 @@
       "status": "pending",
       "proposedAt": "2026-12-06T16:50:29.417388797+00:00",
       "kind": "tech-debt",
-      "sightings": 2
+      "sightings": 3
+    },
+    {
+      "id": "stop-committing-regenerated-benchmark-timings",
+      "title": "Stop committing regenerated benchmark timings",
+      "mode": "backend",
+      "body": "## Root cause\nThe budget check regenerates benchmark timings into site/bench.json, a tracked file. Every branch that runs the check rewrites it with fresh, noisy numbers, so any two branches conflict on it at merge even though nothing meaningful changed.\n\n## Evidence\nfnd-6067d6b6dfbe, fnd-80c01a2a2258, and this session's step-24 rebase. Producer: `scripts/check-budgets.sh:37` (`cargo run -q --release -p xtask bench > site/bench.json`).\n\n## Smallest fix\nWrite the timings to an ignored path (e.g. site/pkg/bench.json) in scripts/check-budgets.sh and scripts/build-site.sh, add it to .gitignore, untrack site/bench.json, and point any status-page reader in site/js/ at the generated location.\n\n## Cost of leaving it\nEvery concurrent session hand-merges a noise-only file at rebase, costing time and risking a wrong pick.",
+      "reason": "Three sessions (waves, HDR, house) each hand-merged site/bench.json, which differs only by timing noise. scripts/check-budgets.sh:37 overwrites the tracked file on every budget check.",
+      "outcome": "You stop having merges between parallel work stall on a timings file that only differs by noise.",
+      "source": "debt-synthesis",
+      "status": "pending",
+      "proposedAt": "2026-12-06T17:28:13.590892342+00:00",
+      "kind": "tech-debt",
+      "sightings": 1,
+      "evidenceIds": [
+        "fnd-6067d6b6dfbe",
+        "fnd-80c01a2a2258"
+      ],
+      "evidenceSessions": 2,
+      "ideaRank": 2,
+      "theme": {
+        "lane": "app",
+        "score": 399,
+        "verifiedAt": "986c8e8"
+      }
     }
   ],
   "rounds": [
-    {
-      "at": "2026-12-01T04:33:10.100030377+00:00",
-      "feature": "Restored global coverage to 90%",
-      "proposedIds": [
-        "refactor:site/demos/analogies/analogies.js:0"
-      ]
-    },
     {
       "at": "2026-12-01T04:40:02.977229078+00:00",
       "feature": "Restored global coverage to 90%",
@@ -1183,6 +1201,26 @@
         "finish-test-hdr-frame-time-1440p-pins-4-from-hdr-rendering-with-physical-camera-exposure-fil",
         "refactor:site/js/simbiguity-render.js:0"
       ]
+    },
+    {
+      "at": "2026-12-06T17:28:13.590892342+00:00",
+      "feature": "Walk through a whole house in first person",
+      "notes": "House rendering delivered 8/8 under Fast Commit; pushed to fast-sim-2 with 9 deferred commits. session-finalize is owed before merge to main; 4 house scenario screenshots are stale by deferral. site/bench.json merge conflicts recur on ever…",
+      "proposedIds": [
+        "finish-test-part-info-is-written-and-passes-from-round-6-finish-the-sandbox-all-13-exports-t",
+        "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
+        "finish-engine-crates-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioura",
+        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
+        "finish-measure-and-record-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behav",
+        "finish-engine-crates-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioura",
+        "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
+        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
+        "finish-texture-commands-and-material-slots-from-textures-and-a-procedural-material-library-for-wo",
+        "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
+        "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library",
+        "finish-test-hdr-frame-time-1440p-pins-4-from-hdr-rendering-with-physical-camera-exposure-fil",
+        "refactor:site/js/simbiguity-render.js:0"
+      ]
     }
   ],
   "syntheses": [
@@ -1368,6 +1406,25 @@
       "refused": 2,
       "notes": "The other findings in this batch (unowned files caught only at push, guard wording, sync-conflict recovery blocked by guards, shell scripts outside the dependency graph, the recovery commit replaying over a merge, the preview gate on non-UI questions) each come from a single session with time-lost or cosmetic impact, so none of them qualifies as a new theme yet.",
       "cycle": "Spinning bodies now tumble correctly (tennis-racket flip)"
+    },
+    {
+      "at": "2026-12-06T17:28:13.590892342+00:00",
+      "lane": "app",
+      "consumedIds": [
+        "fnd-076169e0377e",
+        "fnd-6067d6b6dfbe",
+        "fnd-80c01a2a2258",
+        "fnd-5e1db139a08b",
+        "fnd-20e9bdcb18cd",
+        "fnd-acdc7eb723ef",
+        "fnd-467881717a19",
+        "fnd-ae87d7dd5cf5"
+      ],
+      "keptIds": [
+        "stop-committing-regenerated-benchmark-timings"
+      ],
+      "notes": "Quaternion-frame bug (fnd-5e1db139a08b) was fixed in b6a6cb1, so no theme. UV/tangent upload and loose momentum tolerance are single low-impact findings; not admitted.",
+      "cycle": "Walk through a whole house in first person"
     }
   ]
 }

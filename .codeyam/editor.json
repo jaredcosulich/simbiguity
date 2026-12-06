@@ -427,9 +427,11 @@
     {
       "dependsOn": [
         "simbiguity-math",
+        "simbiguity-physics",
         "simbiguity-render",
         "simbiguity-sky",
-        "simbiguity-texture"
+        "simbiguity-texture",
+        "simbiguity-weather"
       ],
       "excludePatterns": [],
       "name": "simbiguity-render-wasm",
@@ -663,6 +665,26 @@
       ],
       "sourceFilePatterns": [
         "crates/simbiguity-circuits-view-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-weather",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-weather"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-weather/**/*",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"

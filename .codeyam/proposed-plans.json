@@ -265,7 +265,7 @@
       "status": "pending",
       "proposedAt": "2026-11-29T01:52:45.855162897+00:00",
       "kind": "tech-debt",
-      "sightings": 70
+      "sightings": 71
     },
     {
       "id": "finish-added-the-logic-for-rigid-bodies-but-not-the-view-rendering-logic-and-bridge-tests",
@@ -449,7 +449,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 22
+      "sightings": 23
     },
     {
       "id": "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
@@ -463,7 +463,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 22
+      "sightings": 23
     },
     {
       "id": "finish-engine-crates-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioura",
@@ -478,7 +478,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 44,
+      "sightings": 46,
       "offeredCount": 1,
       "lastOfferedAt": "2026-12-06T18:23:18.459283809+00:00"
     },
@@ -495,7 +495,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 44,
+      "sightings": 46,
       "offeredCount": 1,
       "lastOfferedAt": "2026-12-06T19:03:21.207450113+00:00"
     },
@@ -512,7 +512,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 22
+      "sightings": 23
     },
     {
       "id": "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
@@ -527,7 +527,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 22
+      "sightings": 23
     },
     {
       "id": "follow-up-the-glsl-port-in-site-js-shaders-pbr-frag-has-no-pixel-comparing-test-in",
@@ -554,7 +554,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 21
+      "sightings": 22
     },
     {
       "id": "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
@@ -568,7 +568,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 21
+      "sightings": 22
     },
     {
       "id": "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library",
@@ -582,7 +582,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 21
+      "sightings": 22
     },
     {
       "id": "engine-status-captures-that-show-an-error-page-are-caught",
@@ -601,12 +601,12 @@
         "fnd-7663980d13c5"
       ],
       "evidenceSessions": 1,
-      "ideaRank": 1,
+      "ideaRank": 2,
       "offeredCount": 1,
       "lastOfferedAt": "2026-12-06T18:23:18.459283809+00:00",
       "theme": {
         "lane": "app",
-        "score": 494,
+        "score": 493,
         "notVerified": true
       }
     },
@@ -622,7 +622,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T16:50:29.417388797+00:00",
       "kind": "feature",
-      "sightings": 15
+      "sightings": 16
     },
     {
       "id": "refactor:site/js/simbiguity-render.js:0",
@@ -636,32 +636,34 @@
       "status": "pending",
       "proposedAt": "2026-12-06T16:50:29.417388797+00:00",
       "kind": "tech-debt",
-      "sightings": 15
+      "sightings": 16
     },
     {
       "id": "stop-committing-regenerated-benchmark-timings",
       "title": "Stop committing regenerated benchmark timings",
       "mode": "backend",
-      "body": "## Root cause\nThe budget check regenerates benchmark timings into site/bench.json, a tracked file. Every branch that runs the check rewrites it with fresh, noisy numbers, so any two branches conflict on it at merge even though nothing meaningful changed.\n\n## Evidence\nfnd-6067d6b6dfbe, fnd-80c01a2a2258, and this session's step-24 rebase. Producer: `scripts/check-budgets.sh:37` (`cargo run -q --release -p xtask bench > site/bench.json`).\n\n## Smallest fix\nWrite the timings to an ignored path (e.g. site/pkg/bench.json) in scripts/check-budgets.sh and scripts/build-site.sh, add it to .gitignore, untrack site/bench.json, and point any status-page reader in site/js/ at the generated location.\n\n## Cost of leaving it\nEvery concurrent session hand-merges a noise-only file at rebase, costing time and risking a wrong pick.",
-      "reason": "Three sessions (waves, HDR, house) each hand-merged site/bench.json, which differs only by timing noise. scripts/check-budgets.sh:37 overwrites the tracked file on every budget check.",
+      "body": "## Root cause\nRuns rewrite site/bench.json with machine timings.\n\n## Evidence\nfnd-f71f0946f235, fnd-70bc703ac393; site/bench.json:1 dirty at 6876e1a.\n\n## Smallest fix\nWrite timings to a gitignored file instead of site/bench.json.\n\n## Cost of leaving it\nEvery session ends with an unexplained dirty tracked file.",
+      "reason": "Two more sightings of site/bench.json being rewritten by test/check runs and left dirty.",
       "outcome": "You stop having merges between parallel work stall on a timings file that only differs by noise.",
       "source": "debt-synthesis",
       "status": "pending",
       "proposedAt": "2026-12-06T17:28:13.590892342+00:00",
       "kind": "tech-debt",
-      "sightings": 1,
+      "sightings": 2,
       "evidenceIds": [
         "fnd-6067d6b6dfbe",
-        "fnd-80c01a2a2258"
+        "fnd-80c01a2a2258",
+        "fnd-f71f0946f235",
+        "fnd-70bc703ac393"
       ],
-      "evidenceSessions": 2,
-      "ideaRank": 2,
+      "evidenceSessions": 4,
+      "ideaRank": 1,
       "offeredCount": 1,
       "lastOfferedAt": "2026-12-06T19:03:21.207450113+00:00",
       "theme": {
         "lane": "app",
-        "score": 397,
-        "verifiedAt": "986c8e8"
+        "score": 596,
+        "verifiedAt": "6876e1a"
       }
     },
     {
@@ -676,7 +678,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T17:34:40.849637432+00:00",
       "kind": "feature",
-      "sightings": 12
+      "sightings": 13
     },
     {
       "id": "follow-up-the-test-descriptions-scanner-does-not-skip-multi-line-string-literals-so-other",
@@ -703,7 +705,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T17:52:41.092536895+00:00",
       "kind": "feature",
-      "sightings": 9
+      "sightings": 10
     },
     {
       "id": "finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing",
@@ -717,7 +719,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T17:52:41.092536895+00:00",
       "kind": "feature",
-      "sightings": 9
+      "sightings": 10
     },
     {
       "id": "finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an",
@@ -731,7 +733,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T17:52:41.092536895+00:00",
       "kind": "feature",
-      "sightings": 9
+      "sightings": 10
     },
     {
       "id": "follow-up-the-smoothness-entry-in-site-demos-manifest-json-has-no-thumb-png-yet",
@@ -797,18 +799,46 @@
       "proposedAt": "2026-12-06T21:18:46.999304908+00:00",
       "kind": "tech-debt",
       "sightings": 1
+    },
+    {
+      "id": "render-bridge-s-own-comment-contradicts-its-engine-dependencies",
+      "title": "Render bridge's own comment contradicts its engine dependencies",
+      "mode": "backend",
+      "body": "## Root cause\nThe render bridge was meant to be renderer-only, but the sun and weather demos were built inside it, so it gained engine dependencies while its header comment and the upstream split still say it must never depend on an engine. The architecture test allows any bridge-to-engine edge, so nothing enforces either reading.\n\n## Evidence\nfnd-7c0af6439d3c, fnd-224cb80c9590. `crates/simbiguity-render-wasm/Cargo.toml:18` says \"this bridge must never depend on an engine\" while `crates/simbiguity-render-wasm/Cargo.toml:24` and `crates/simbiguity-render-wasm/Cargo.toml:28` add simbiguity-sky and simbiguity-weather; `xtask/src/architecture_tests.rs:79` allows Bridge -> Engine.\n\n## Smallest fix\nDecide one rule and encode it: either move the sun/weather demos into their own bridge crate and add a render-wasm-specific check in `xtask/src/architecture_tests.rs`, or rewrite the comment in `crates/simbiguity-render-wasm/Cargo.toml` and the bridge row in `ARCHITECTURE.md` to state that demo bridges may use engines.\n\n## Cost of leaving it\nEach new 3D demo re-litigates where it belongs and the bridge keeps growing engine dependencies that the docs say it should not have.",
+      "reason": "Two sessions hit the render-wasm Cargo.toml saying the bridge must never depend on an engine while it depends on sky, weather and physics, and the architecture test allows bridge-to-engine edges.",
+      "outcome": "You stop getting contradictory rules about which engines the 3D demos may use, so new demos land without a layering debate.",
+      "source": "debt-synthesis",
+      "status": "pending",
+      "proposedAt": "2026-12-06T21:35:35.490724498+00:00",
+      "kind": "tech-debt",
+      "sightings": 1,
+      "evidenceIds": [
+        "fnd-7c0af6439d3c",
+        "fnd-224cb80c9590"
+      ],
+      "evidenceSessions": 2,
+      "ideaRank": 3,
+      "theme": {
+        "lane": "app",
+        "score": 200,
+        "verifiedAt": "6876e1a"
+      }
+    },
+    {
+      "id": "finish-scenarios-to-demonstrate-site-catalog-page-with-swatches-oak-marble-wool-side-by-side",
+      "title": "Finish: Scenarios to Demonstrate: site catalog page with swatches, oak/marble/wool side by side,…",
+      "mode": "backend",
+      "body": "## Summary\n\nThe cycle that built plan `shared-material-catalog-one-cited-source-for-how-every-material-looks-moves-heats-and-sounds` closed with this part unbuilt:\n\n> Scenarios to Demonstrate: site catalog page with swatches, oak/marble/wool side by side, one floor dry and wet — not built, this was a backend-mode cycle with no site surface.\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.",
+      "reason": "Left unbuilt by plan `shared-material-catalog-one-cited-source-for-how-every-material-looks-moves-heats-and-sounds`.",
+      "severity": 3,
+      "source": "plan-remainder",
+      "status": "pending",
+      "proposedAt": "2026-12-06T21:35:35.490724498+00:00",
+      "kind": "tech-debt",
+      "sightings": 1
     }
   ],
   "rounds": [
-    {
-      "at": "2026-12-02T21:38:54.892768860+00:00",
-      "feature": "Rigid Bodies Complete",
-      "proposedIds": [
-        "test-spin-about-intermediate-axis-flips-is-written-and-passes",
-        "refactor:site/demos/analogies/analogies.js:0",
-        "finish-deferred-test-spin-about-intermediate-axis-flips-failed-in-the-suite-and-could-not-be"
-      ]
-    },
     {
       "at": "2026-12-02T21:50:04.650820347+00:00",
       "feature": "Rigid Bodies Complete",
@@ -1565,6 +1595,32 @@
         "refactor:site/demos/analogies/analogies.js:0",
         "follow-up-the-literature-references-in-crates-simbiguity-weather-capabilities-toml-dois-and-the"
       ]
+    },
+    {
+      "at": "2026-12-06T21:35:35.490724498+00:00",
+      "feature": "Shared material catalog",
+      "notes": "Materials catalog crate pushed to fast-sim-2 (backend cycle, no site page). The planned demo scenarios (catalog page with swatches, oak/marble/wool side by side, floor dry vs wet) were not built and are worth a follow-up. Catalog numbers n…",
+      "proposedIds": [
+        "finish-test-part-info-is-written-and-passes-from-round-6-finish-the-sandbox-all-13-exports-t",
+        "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
+        "finish-engine-crates-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioura",
+        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
+        "finish-measure-and-record-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behav",
+        "finish-engine-crates-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioura",
+        "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
+        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
+        "finish-texture-commands-and-material-slots-from-textures-and-a-procedural-material-library-for-wo",
+        "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
+        "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library",
+        "finish-test-hdr-frame-time-1440p-pins-4-from-hdr-rendering-with-physical-camera-exposure-fil",
+        "finish-test-shadow-pass-cost-four-lights-pins-3-from-soft-shadows-for-sun-spot-and-point-lig",
+        "finish-interpolation-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pac",
+        "finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing",
+        "finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an",
+        "refactor:site/js/simbiguity-render.js:0",
+        "refactor:site/demos/analogies/analogies.js:0",
+        "finish-scenarios-to-demonstrate-site-catalog-page-with-swatches-oak-marble-wool-side-by-side"
+      ]
     }
   ],
   "syntheses": [
@@ -1876,6 +1932,30 @@
       "refused": 1,
       "notes": "fnd-2897ccea7b20 (checkpoint called a self-caused xtask failure 'inherited') is wrong-result but its fix lives in the editor's source, not in this repo, so it cannot be admitted as a theme here. The node-runner partition theme is left out of reaffirmed: .codeyam/editor.json:618 now defines a node-runner partition, though whether its results count was not exercised this session.",
       "cycle": "Crate layers that stay modular"
+    },
+    {
+      "at": "2026-12-06T21:35:35.490724498+00:00",
+      "lane": "app",
+      "consumedIds": [
+        "fnd-f71f0946f235",
+        "fnd-7c0af6439d3c",
+        "fnd-543632ad4837",
+        "fnd-70bc703ac393",
+        "fnd-13d57ff0c620",
+        "fnd-61794c7cbb41",
+        "fnd-9c9d0da31253",
+        "fnd-cd41375c850c",
+        "fnd-224cb80c9590",
+        "fnd-64603a030976",
+        "fnd-5e5637d6dc18"
+      ],
+      "keptIds": [
+        "stop-committing-regenerated-benchmark-timings",
+        "render-bridge-s-own-comment-contradicts-its-engine-dependencies",
+        "engine-status-captures-that-show-an-error-page-are-caught"
+      ],
+      "notes": "Single-session weather observations (curtain stiffness, red glazing-bar lines, one climate for all places, no indoor lamp) have unknown impact and one session each; not admitted.",
+      "cycle": "Shared material catalog"
     }
   ]
 }

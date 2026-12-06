@@ -24,8 +24,9 @@ explains why the rules exist.
        ┌─────────────────┴─────────────────┐
   3  Engines                           4  Presentation
      audio, circuits, physics,            render, anim, plot, texture
-     puzzle, sky, waves, weather          (may use 1, 2 and each other)
-     (may use 1 and 2 only;               never an engine
+     puzzle, sky, thermal, waves,         (may use 1, 2 and each other)
+     weather                              never an engine
+     (may use 1 and 2 only;
       never each other)
        └─────────────────┬─────────────────┘
   2  Runtime        core: Simulation contract, fixed clock, seeded RNG
@@ -39,10 +40,10 @@ Every crate under `crates/`, by layer:
 | --- | --- | --- |
 | 1 Foundation | `simbiguity-math`, `simbiguity-materials` | foundation |
 | 2 Runtime | `simbiguity-core` | foundation |
-| 3 Engines | `simbiguity-audio`, `simbiguity-circuits`, `simbiguity-physics`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
+| 3 Engines | `simbiguity-audio`, `simbiguity-circuits`, `simbiguity-physics`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-thermal`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
 | 4 Presentation | `simbiguity-render`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-texture` | foundation, runtime, presentation |
 | 5 Views & games | `simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle` | layers 1–4 |
-| 6 Bridges | `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm` | layers 1–5 |
+| 6 Bridges | `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm` | layers 1–5 |
 | 7 Umbrella | `simbiguity` | layers 1–4 |
 
 A crate's layer comes from its name when the name says it (`-wasm` is

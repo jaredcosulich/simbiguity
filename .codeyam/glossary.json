@@ -723,6 +723,15 @@
     "testFile": "site/demos/waves/components/components.test.js"
   },
   {
+    "description": "JS wrapper over one heat scene handle: advances it, switches the heater and copies the chart and readouts out of WASM memory.",
+    "filePath": "site/js/thermal-bridge.js",
+    "name": "ThermalScene",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/js/thermal-bridge.test.js"
+  },
+  {
     "description": "Undo/redo stack for simulation snapshots",
     "filePath": "crates/simbiguity-puzzle/src/lib.rs",
     "name": "UndoStack",
@@ -893,6 +902,15 @@
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "add_drive",
     "testFile": "crates/simbiguity-physics/src/oscillator_tests.rs"
+  },
+  {
+    "description": "Adds each node's temperature change to its temperature.",
+    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "name": "add_in_place",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/network.rs"
   },
   {
     "description": "Helper for add_led",
@@ -2577,6 +2595,15 @@
     "testFile": "site/demos/weather/readouts.test.js"
   },
   {
+    "description": "Converts degrees Celsius to kelvin by adding 273.15.",
+    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "name": "celsius_to_kelvin",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/network.rs"
+  },
+  {
     "description": "The average of a polygon's corners; a doorway's middle.",
     "filePath": "crates/simbiguity-render/src/cull.rs",
     "name": "centroid",
@@ -2613,6 +2640,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/look.rs"
+  },
+  {
+    "description": "The chart axes for a heat scene at a time: one plot window wide in the scene's unit, scrolling once the curves reach the right edge.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/view.rs",
+    "name": "chart_axes",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/view.rs"
   },
   {
     "description": "Checks if all goals are met",
@@ -2719,6 +2755,15 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "Starts a chosen heat scene fresh: its default speed, heater on, running live.",
+    "filePath": "site/demos/thermal/state.js",
+    "name": "chooseScene",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
     "description": "Partial pivot search: largest magnitude in column k at or below row k.",
     "filePath": "crates/simbiguity-math/src/linsolve.rs",
     "name": "choose_pivot",
@@ -2735,6 +2780,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-render/src/blackbody.rs"
+  },
+  {
+    "description": "Arranges the bridge's circuit analogy into [part, acts as, value] rows.",
+    "filePath": "site/demos/thermal/readouts.js",
+    "name": "circuitRows",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/readouts.test.js"
   },
   {
     "description": "Places an ideal battery between two nodes and returns its component id.",
@@ -2864,6 +2918,15 @@
       "hello-circuit"
     ],
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
+    "description": "One row of the circuit-analogy table: which part acts as which circuit element, and its value.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "circuit_entry",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
     "description": "Frees a circuit; a dead or unknown handle is ERR_HANDLE, never undefined behaviour.",
@@ -3316,6 +3379,15 @@
     "testFile": "crates/simbiguity-physics/src/world.rs"
   },
   {
+    "description": "Fourier's law for a slab: heat flow k·A·ΔT/L in watts.",
+    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "name": "conduction_watts",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/network.rs"
+  },
+  {
     "description": "Half the period of a mass on a spring: how long a dropped object stays in contact with a surface.",
     "filePath": "crates/simbiguity-audio/src/impact.rs",
     "name": "contact_time",
@@ -3323,6 +3395,15 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/impact.rs"
+  },
+  {
+    "description": "A convection link of a coefficient over an area.",
+    "filePath": "crates/simbiguity-thermal/src/scenes.rs",
+    "name": "convection",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/scenes.rs"
   },
   {
     "description": "Returns x with the sign bit of sign, exactly.",
@@ -3946,6 +4027,18 @@
     ]
   },
   {
+    "description": "Copies the chart the thermal bridge builds for the plot's size onto the WebGL2 canvas and its label layer.",
+    "filePath": "site/demos/thermal/demo.js",
+    "name": "drawChart",
+    "tags": [
+      "heat"
+    ],
+    "untestabilityReason": {
+      "justification": "canvas sizing and WebGL2 executor calls; the chart itself is built and tested in the Rust bridge",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Draws the bound mesh once per xyz offset with an instanced attribute.",
     "filePath": "site/js/gl-ops.js",
     "name": "drawInstanced",
@@ -4045,6 +4138,15 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
+    "description": "Formats simulated seconds the way a person says them: 45 s, 12 min 30 s, 3 h 05 min.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "duration",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
     "description": "Creates a DOM element with attributes and text-safe children.",
@@ -4331,6 +4433,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/status.rs"
   },
   {
+    "description": "Records the heat bridge's last error message and returns the given status code.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/status.rs",
+    "name": "fail",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/status.rs"
+  },
+  {
     "description": "Records an error message for the page to read and returns the given status code.",
     "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
     "name": "fail",
@@ -4432,6 +4543,27 @@
     "testFile": "site/demos/camera/controls.test.js"
   },
   {
+    "description": "Fills the heat demo's speed picker with option elements.",
+    "filePath": "site/demos/thermal/demo.js",
+    "name": "fillSpeeds",
+    "tags": [
+      "heat"
+    ],
+    "untestabilityReason": {
+      "justification": "creates option elements from the tested speedOptions list",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "Replaces a table body's rows with the given cells, drawing a colour swatch in the first cell when asked.",
+    "filePath": "site/demos/thermal/readouts.js",
+    "name": "fillTable",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/readouts.test.js"
+  },
+  {
     "description": "The film-like S-curve x^c / (x^c + k^c): strictly increasing, 0 stays 0, approaches 1 without reaching it.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "filmic_curve",
@@ -4501,6 +4633,15 @@
     "testFile": "site/demos/house/state.test.js"
   },
   {
+    "description": "Ready-made scene: a cold room warmed by a 1.5 kW fire, losing heat through a brick wall, a window and draughts.",
+    "filePath": "crates/simbiguity-thermal/src/scenes.rs",
+    "name": "fire_warms_room",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/scenes.rs"
+  },
+  {
     "description": "Resizes a canvas's backing store to its CSS size times the device pixel ratio only when it changed, since resizing clears it, and returns the size to draw at.",
     "filePath": "site/demos/imported-model/fit-canvas.js",
     "name": "fitCanvas",
@@ -4537,6 +4678,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/probes.rs"
+  },
+  {
+    "description": "Swaps two corners of every chart triangle, undoing the mirror of the y-down projection so back-face culling keeps the lines.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/view.rs",
+    "name": "flip_winding",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/view.rs"
   },
   {
     "description": "One half-float RGBA texture, linearly filtered and clamped at the edges, for a render target.",
@@ -4746,6 +4896,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "Simulated seconds to run for one animation frame, capped for long pauses, or null while a linked moment is held.",
+    "filePath": "site/demos/thermal/state.js",
+    "name": "frameAdvance",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/state.test.js"
   },
   {
     "description": "The average frame time as shown, or under 0.1 ms below the browser timer's resolution.",
@@ -5070,6 +5229,33 @@
     "testFile": "xtask/src/bench.rs"
   },
   {
+    "description": "Labels a link as a heat flow worth reading out.",
+    "filePath": "crates/simbiguity-thermal/src/scenes.rs",
+    "name": "gauge",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/scenes.rs"
+  },
+  {
+    "description": "Arranges the bridge's heat-flow readouts into [name, watts] rows.",
+    "filePath": "site/demos/thermal/readouts.js",
+    "name": "gaugeRows",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/readouts.test.js"
+  },
+  {
+    "description": "Builds the gauges list (name, heat flow) and adds each watched link to the circuit as a resistor.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "gauges_json",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
     "description": "Generates ground contacts",
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "generate_rigid_ground_contacts",
@@ -5347,6 +5533,15 @@
     "testFile": "site/demos/sun/state.test.js"
   },
   {
+    "description": "Writes the heat demo's settings to a URL hash, leaving out any that match the defaults.",
+    "filePath": "site/demos/thermal/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
     "description": "Writes the waves demo's settings into a URL hash, leaving out anything at its default.",
     "filePath": "site/demos/waves/state.js",
     "name": "hashFromState",
@@ -5400,6 +5595,42 @@
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
+    "description": "Heat capacity m·c in J/K of a mass of a catalog material.",
+    "filePath": "crates/simbiguity-thermal/src/materials.rs",
+    "name": "heat_capacity",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/materials.rs"
+  },
+  {
+    "description": "Heat capacity ρ·V·c in J/K of a volume of a catalog material, such as a room's air.",
+    "filePath": "crates/simbiguity-thermal/src/materials.rs",
+    "name": "heat_capacity_of_volume",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/materials.rs"
+  },
+  {
+    "description": "The heater button's label from the readouts, or null when the scene has no heater.",
+    "filePath": "site/demos/thermal/readouts.js",
+    "name": "heaterLabel",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/readouts.test.js"
+  },
+  {
+    "description": "The heater state for the page: null with no heater, otherwise on or off.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "heater_json",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
     "description": "The Henyey-Greenstein phase function: how scattered light is shared out by angle, from back-scattering through even fog to forward-scattering dust, normalised to one over the sphere.",
     "filePath": "crates/simbiguity-render/src/media.rs",
     "name": "henyey_greenstein",
@@ -5408,6 +5639,15 @@
       "air"
     ],
     "testFile": "crates/simbiguity-render/src/media.rs"
+  },
+  {
+    "description": "Turns a linear RGBA curve colour into a CSS #rrggbb string, clamping each channel.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "hex",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
     "description": "Joins a 64-bit hash sent as two 32-bit halves into 16 hex digits.",
@@ -5728,6 +5968,15 @@
     "testFile": "crates/simbiguity-sky/src/error.rs"
   },
   {
+    "description": "Passes a finite number inside lo..=hi through, otherwise a ThermalError naming the bad parameter.",
+    "filePath": "crates/simbiguity-thermal/src/error.rs",
+    "name": "in_range",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/error.rs"
+  },
+  {
     "description": "`value` if it is finite and within `lo..=hi`, else `err`.",
     "filePath": "crates/simbiguity-weather/src/error.rs",
     "name": "in_range",
@@ -5745,6 +5994,15 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "The handle table index behind a JS handle, none for handle 0.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/slot.rs",
+    "name": "index",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
   },
   {
     "description": "Newton starting voltage per part: rated voltage for a filament, 0.6 V for silicon junctions.",
@@ -5772,6 +6030,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Stores a new heat scene in the first free table place and returns its handle, never 0.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/slot.rs",
+    "name": "insert",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
   },
   {
     "description": "Stores a new session in the bridge's handle table, reusing a freed slot, and returns its 1-based handle.",
@@ -5922,6 +6189,15 @@
     "testFile": "xtask/src/report_tests.rs"
   },
   {
+    "description": "Builds the heat demo's readouts JSON for a running scene: time, axes caption, heater state, probes, gauges and the circuit analogy.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "json",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
     "description": "Filament temperature after a solve: steady for DC, stepped for a time step, ambient when blown.",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "kelvin_after",
@@ -5929,6 +6205,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "Converts kelvin to degrees Celsius by subtracting 273.15.",
+    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "name": "kelvin_to_celsius",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/network.rs"
   },
   {
     "description": "fdlibm cosine polynomial on the reduced interval.",
@@ -5967,6 +6252,15 @@
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
   },
   {
+    "description": "Encodes chart tick labels as JSON [[text, x, y], ...], dropping any with a non-finite position.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "labels_json",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
     "description": "Lambertian diffuse BRDF albedo over pi.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "lambert",
@@ -5975,6 +6269,15 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Ready-made scene: a 60 W bulb's wasted heat warming its glass and a linen lampshade by radiation and convection.",
+    "filePath": "crates/simbiguity-thermal/src/scenes.rs",
+    "name": "lamp_and_shade",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/scenes.rs"
   },
   {
     "description": "The last error message the bridge recorded.",
@@ -6020,6 +6323,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/status.rs"
+  },
+  {
+    "description": "The heat bridge's last error message as a Rust string, for native tests.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/status.rs",
+    "name": "last_error",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/status.rs"
   },
   {
     "description": "The last error message as a Rust string, for native tests.",
@@ -6283,6 +6595,15 @@
       "justification": "browser fetch boundary",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Fetches and instantiates the thermal WASM module and returns its exports.",
+    "filePath": "site/js/thermal-bridge.js",
+    "name": "loadThermal",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/js/thermal-bridge.test.js"
   },
   {
     "description": "Fetches and instantiates the waves WASM bridge and returns a Waves object wrapping its exports.",
@@ -6643,6 +6964,18 @@
     ],
     "untestabilityReason": {
       "justification": "browser entry point composing WebGL2, DOM and WASM; its logic lives in tested modules",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "Boots the heat demo: loads the engine, wires the scene, speed, heater and restart controls, and runs the animation loop.",
+    "filePath": "site/demos/thermal/demo.js",
+    "name": "main",
+    "tags": [
+      "heat"
+    ],
+    "untestabilityReason": {
+      "justification": "browser entry point wiring DOM events, WebGL2 and requestAnimationFrame; its decisions live in tested state.js helpers and the bridge",
       "kind": "platform-glue"
     }
   },
@@ -7419,6 +7752,15 @@
     "testFile": "site/demos/materials/readouts.test.js"
   },
   {
+    "description": "Records the no-such-handle message and returns the handle error code.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/slot.rs",
+    "name": "no_scene",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
+  },
+  {
     "description": "Records the unknown-handle error for a 3D view handle.",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/slot.rs",
     "name": "no_view",
@@ -7426,6 +7768,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/tests.rs"
+  },
+  {
+    "description": "Reads a probed node as a circuit part: a mass is a capacitor of its heat capacity, a boundary a battery at its temperature.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "node_as_circuit",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
     "description": "Net current into each node from non-wire components, plus the wire adjacency used to spread it.",
@@ -8489,6 +8840,15 @@
     "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
+    "description": "Splits a linked moment's pre-run into slices the bridge can step in one call.",
+    "filePath": "site/demos/thermal/state.js",
+    "name": "preRunSlices",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
     "description": "On macOS, marks the current thread user-interactive so the scheduler keeps a benchmark on performance cores rather than the slower efficiency cores; a no-op elsewhere.",
     "filePath": "xtask/src/cpu_clock.rs",
     "name": "prefer_performance_cores",
@@ -8575,6 +8935,24 @@
     "testFile": "site/demos/sun/controls.test.js"
   },
   {
+    "description": "Labels a node as a temperature worth plotting.",
+    "filePath": "crates/simbiguity-thermal/src/scenes.rs",
+    "name": "probe",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/scenes.rs"
+  },
+  {
+    "description": "Arranges the bridge's probe readouts into [colour, name, temperature] rows.",
+    "filePath": "site/demos/thermal/readouts.js",
+    "name": "probeRows",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/readouts.test.js"
+  },
+  {
     "description": "Builds the current or node-voltage Probe JavaScript asked for, refusing a part or node id the circuit does not have.",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
     "name": "probe_for",
@@ -8582,6 +8960,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/probes.rs"
+  },
+  {
+    "description": "Builds the probes list (name, temperature, colour) and adds each probe's circuit role.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "probes_json",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
     "description": "Maps a program id word to its built-in shader Program, or None.",
@@ -8645,6 +9032,15 @@
       "house-culling"
     ],
     "testFile": "site/demos/house/state.test.js"
+  },
+  {
+    "description": "Appends one item to a JSON list body with a comma before every item but the first.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "push_item",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
     "description": "Appends an f32 to the .sbmesh output in little-endian byte order.",
@@ -8841,6 +9237,15 @@
     "testFile": "xtask/src/walk_path.rs"
   },
   {
+    "description": "Writes text as a JSON string literal, escaping quotes, backslashes and control characters.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "quote",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
     "description": "Power the filament radiates at a temperature: k(T^4 - T0^4).",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "radiated_power",
@@ -8848,6 +9253,24 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "Stefan–Boltzmann: power ε·σ·A·T⁴ radiated by a surface at T kelvin.",
+    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "name": "radiated_watts",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/network.rs"
+  },
+  {
+    "description": "A surface of a catalog material as a radiation link with the catalog emissivity; refuses materials with no emissivity.",
+    "filePath": "crates/simbiguity-thermal/src/materials.rs",
+    "name": "radiating_surface",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/materials.rs"
   },
   {
     "description": "The constant k in P_rad = k(T^4 - T0^4), calibrated so the filament radiates exactly its rated power at its working temperature.",
@@ -9145,6 +9568,15 @@
       "hello-circuit"
     ],
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
+    "description": "Drops the heat scene behind a handle, or fails with the handle error.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/slot.rs",
+    "name": "remove",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
   },
   {
     "description": "What a model leaves out, one assumption per bullet; nothing when there are none.",
@@ -9559,6 +9991,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "Formats a link's thermal resistance 1/G in K/W with sensible precision, or open when no heat flows.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "resistance",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
     "description": "CPU reference TAA resolve: clamps reprojected history to the current 3x3 neighbourhood range then blends; returns current on size mismatch.",
@@ -10232,6 +10673,24 @@
     "testFile": "xtask/src/test_descriptions_tests.rs"
   },
   {
+    "description": "Spreads the solved temperature changes of the free nodes back over every node, zero for boundaries.",
+    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "name": "scatter",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/network.rs"
+  },
+  {
+    "description": "The scene number the thermal WASM bridge expects for a scene name.",
+    "filePath": "site/demos/thermal/state.js",
+    "name": "sceneCode",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
     "description": "Schlick Fresnel: reflectance rising from F0 to 1 at grazing angles.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "schlick_f",
@@ -10720,6 +11179,30 @@
     ]
   },
   {
+    "description": "Copies the heat readouts into the page's text, tables and heater button.",
+    "filePath": "site/demos/thermal/demo.js",
+    "name": "showReadouts",
+    "tags": [
+      "heat"
+    ],
+    "untestabilityReason": {
+      "justification": "DOM writes only; the rows and label come from tested readouts.js helpers",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "Marks the chosen heat scene's tab and shows only its description.",
+    "filePath": "site/demos/thermal/demo.js",
+    "name": "showScene",
+    "tags": [
+      "heat"
+    ],
+    "untestabilityReason": {
+      "justification": "sets aria-selected and hidden attributes on page elements",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Shows the acoustics demo's start-up failure in its error box.",
     "filePath": "site/demos/acoustics/components/start-error.js",
     "name": "showStartError",
@@ -11121,6 +11604,15 @@
     "testFile": "crates/simbiguity-waves-wasm/src/measure.rs"
   },
   {
+    "description": "The heat demo's speed picker choices as value and label pairs, real time first.",
+    "filePath": "site/demos/thermal/state.js",
+    "name": "speedOptions",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
     "description": "Clear-sky daylight split under cloud cover `n`: the direct beam and the diffuse (sky) light, in the same units as the inputs (lux or W/m²).  The total follows [`cloud_transmission`]. The beam gets through only where the sky is clear, so on average it scales with `1 − n`. Whatever of the total is not beam arrives as diffuse light scattered by the cloud. That is why a broken-cloud sky is *brighter* all round than a clear blue one, and why an overcast day casts no shadows.",
     "filePath": "crates/simbiguity-weather/src/derived.rs",
     "name": "split_daylight",
@@ -11249,6 +11741,15 @@
       "simbiguity-circuits"
     ],
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
+    "description": "Adds one link's slopes and heat flow into the nodal heat-balance system, the stamp of nodal analysis.",
+    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "name": "stamp_link",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/network.rs"
   },
   {
     "description": "Adds an ideal voltage source with unknown current k: plus and minus one incidence entries and the EMF on the right-hand side.",
@@ -11398,6 +11899,15 @@
     "testFile": "site/demos/sun/state.test.js"
   },
   {
+    "description": "Reads the heat demo's scene, speed, heater and held moment from the URL hash, with defaults and a two-day cap.",
+    "filePath": "site/demos/thermal/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
     "description": "Reads the waves demo's view and settings from a URL hash, inferring the view from the settings given.",
     "filePath": "site/demos/waves/state.js",
     "name": "stateFromHash",
@@ -11483,6 +11993,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "A surface in still indoor air as a convection link with h = 10 W/(m²·K).",
+    "filePath": "crates/simbiguity-thermal/src/materials.rs",
+    "name": "still_air",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/materials.rs"
   },
   {
     "description": "Each part's stored filament temperature, Some for tungsten bulbs and None otherwise, seeding a solution.",
@@ -11795,6 +12314,15 @@
     "testFile": "site/demos/sun/readouts.test.js"
   },
   {
+    "description": "Starts a scene with its heater pouring its rated power into the heater node; scenes without one are unchanged.",
+    "filePath": "crates/simbiguity-thermal/src/scenes.rs",
+    "name": "switch_on_heater",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/scenes.rs"
+  },
+  {
     "description": "Sets aria-pressed on every room and air button of the light-in-the-air demo.",
     "filePath": "site/demos/air/controls.js",
     "name": "syncControls",
@@ -11894,6 +12422,15 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Ready-made scene: a 250 ml cup of tea in a porcelain mug cooling in a 20 °C room by convection and radiation.",
+    "filePath": "crates/simbiguity-thermal/src/scenes.rs",
+    "name": "tea_cup",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/scenes.rs"
+  },
+  {
     "description": "Samples an image with a 3x3 tent filter, the blur used when the bloom chain upsamples.",
     "filePath": "crates/simbiguity-render/src/bloom.rs",
     "name": "tent",
@@ -11948,6 +12485,168 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
+  },
+  {
+    "description": "Advances a heat scene by some seconds of simulated time and returns how many fixed engine steps ran.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_advance",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of u32 draw-command words in the chart buffer.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_commands_len",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Address in WASM memory of the chart's draw-command words.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_commands_ptr",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds the temperature chart for a canvas size: meshes, draw commands and tick labels.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_draw",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Frees a heat scene's handle so its place in the table can be reused.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_free",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Length in bytes of the chart's tick-label JSON.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_labels_len",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Address of the chart's tick labels as JSON [[text, x, y], ...].",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_labels_ptr",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Length in bytes of the heat bridge's last error message.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/status.rs",
+    "name": "th_last_error_len",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/status.rs"
+  },
+  {
+    "description": "Address of the heat bridge's last error message for JS to decode.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/status.rs",
+    "name": "th_last_error_ptr",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/status.rs"
+  },
+  {
+    "description": "Number of chart meshes the last draw built.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_mesh_count",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of triangle indices in one chart mesh, 0 past the end.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_mesh_indices_len",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Address of one chart mesh's triangle indices, null past the end.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_mesh_indices_ptr",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of floats in one chart mesh's vertices, 0 past the end.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_mesh_vertices_len",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Address of one chart mesh's vertex floats, null for a mesh index past the end.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_mesh_vertices_ptr",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds a ready-made heat scene (0 tea, 1 room, 2 lamp) and returns its handle, or 0 with a reason in the last-error buffer.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_new",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Writes the readouts JSON (time, temperatures, heat flows, circuit view) and returns its length in bytes.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_readouts",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Switches a heat scene's fire or bulb on or off from the page's button.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_set_heater",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Address in WASM memory of the readouts text th_readouts last wrote.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "th_text_ptr",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
   },
   {
     "description": "Thermal diffusivity k / (rho c) of a material in square metres per second.",
@@ -12302,6 +13001,15 @@
     "testFile": "crates/simbiguity-render/src/bloom.rs"
   },
   {
+    "description": "Accepts only a finite, non-negative amount of simulated time to advance.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/view.rs",
+    "name": "validate_seconds",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/view.rs"
+  },
+  {
     "description": "Whether a payload length is valid for a variable-size opcode: instanced offsets or whole lights.",
     "filePath": "site/js/command-decode.js",
     "name": "variableLengthOk",
@@ -12383,6 +13091,15 @@
       "audio"
     ],
     "testFile": "site/demos/acoustics/layout.test.js"
+  },
+  {
+    "description": "A slab of a catalog material as a conduction link, G = k·A/L with k from the catalog.",
+    "filePath": "crates/simbiguity-thermal/src/materials.rs",
+    "name": "wall",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/materials.rs"
   },
   {
     "description": "Colour of the water at a given height: light at crests, dark in troughs, saturating at plus or minus 0.4.",
@@ -12779,6 +13496,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/tests.rs"
+  },
+  {
+    "description": "Runs a closure on the heat scene behind a handle, or fails with the handle error.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/slot.rs",
+    "name": "with_view",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
   },
   {
     "description": "Accepts a finite number within an inclusive range or names the invalid parameter.",

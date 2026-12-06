@@ -47,6 +47,7 @@ mod tests {
         ("simbiguity-sky", Layer::Engine),
         ("simbiguity-waves", Layer::Engine),
         ("simbiguity-weather", Layer::Engine),
+        ("simbiguity-thermal", Layer::Engine),
         ("simbiguity-anim", Layer::Presentation),
         ("simbiguity-plot", Layer::Presentation),
         ("simbiguity-render", Layer::Presentation),

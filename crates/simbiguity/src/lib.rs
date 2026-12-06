@@ -84,6 +84,12 @@ pub use simbiguity_weather as weather;
 #[cfg(feature = "materials")]
 pub use simbiguity_materials as materials;
 
+/// The heat engine: cups, walls and rooms as thermal masses joined by
+/// conduction, convection and radiation, the thermal twin of an RC circuit
+/// (`simbiguity-thermal`).
+#[cfg(feature = "thermal")]
+pub use simbiguity_thermal as thermal;
+
 /// The simbiguity version this build was compiled from (the crate's
 /// `Cargo.toml` version), for embedding projects and the status page to report.
 pub fn version() -> &'static str {

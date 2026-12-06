@@ -6,7 +6,7 @@ set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-bridges="simbiguity-circuits-wasm simbiguity-circuits-view-wasm simbiguity-render-wasm simbiguity-physics-wasm simbiguity-waves-wasm simbiguity-house-wasm simbiguity-audio-wasm"
+bridges="simbiguity-circuits-wasm simbiguity-circuits-view-wasm simbiguity-render-wasm simbiguity-physics-wasm simbiguity-waves-wasm simbiguity-house-wasm simbiguity-audio-wasm simbiguity-thermal-wasm"
 for crate in $bridges; do
   cargo build -p "$crate" --target wasm32-unknown-unknown --release
 done

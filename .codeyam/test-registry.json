@@ -3221,6 +3221,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Every error reads as a plain sentence, and errors from the material catalog and the linear solver convert into this crate's error so `?` works across the boundary.",
+      "file": "crates/simbiguity-thermal/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::errors_display_and_convert",
+      "line": 97,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Each error reads as a sentence naming what was wrong, so a learner who passes month 13 sees why it was refused.",
       "file": "crates/simbiguity-sky/src/error.rs",
       "format": "cargo",
@@ -3236,6 +3245,24 @@
       "key": "error::tests::in_range_accepts_only_finite_values_inside_the_bounds",
       "line": 64,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A number inside its range, ends included, passes straight through unchanged, so a caller can check and use it in one expression.",
+      "file": "crates/simbiguity-thermal/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::in_range_passes_values_inside_the_range",
+      "line": 77,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Out of range, NaN and infinity are all refused, and the error names the parameter so the learner knows which number to fix.",
+      "file": "crates/simbiguity-thermal/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::in_range_refuses_and_names_bad_values",
+      "line": 86,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
     {
@@ -6003,6 +6030,15 @@
       "runner": "cargo"
     },
     {
+      "description": "A 20 cm brick wall of 10 m² takes brick's conductivity from the catalog (0.72 W/(m·K)), so its conductance is k·A/L = 0.72 × 10 / 0.2 = 36 W/K: 720 W for every 20 K across it.",
+      "file": "crates/simbiguity-thermal/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::brick_wall_takes_its_conductivity_from_the_catalog",
+      "line": 80,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The bridge round trip: make a view, encode a frame, read its readouts and meshes, then free it. A freed or never-issued handle is refused with `ERR_HANDLE` instead of touching memory.",
       "format": "cargo",
       "key": "materials::tests::bridge_round_trip_and_bad_handles",
@@ -6023,6 +6059,24 @@
       "format": "cargo",
       "key": "materials::tests::eight_lights_are_accepted",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Heat capacity is mass × specific heat: a quarter litre of water (0.25 kg × 4182 J/(kg·K)) needs 1045.5 J to warm by one kelvin.",
+      "file": "crates/simbiguity-thermal/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::heat_capacity_of_a_cup_of_water",
+      "line": 101,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "By volume it is density × volume × specific heat: the 40 m³ of air in a small room (1.204 kg/m³, 1005 J/(kg·K)) holds about 48.4 kJ/K, less than twelve litres of water.",
+      "file": "crates/simbiguity-thermal/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::heat_capacity_of_the_air_in_a_room",
+      "line": 113,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
     {
@@ -6058,6 +6112,15 @@
       "runner": "cargo"
     },
     {
+      "description": "A radiating surface takes its emissivity from the catalog (brick 0.93); air has no surface, so it has no emissivity and is refused.",
+      "file": "crates/simbiguity-thermal/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::radiating_surface_uses_catalog_emissivity",
+      "line": 125,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "An 800 lm bulb shines Φ / 4π ≈ 63.66 candela in every direction, and a surface facing it 1 m away receives I / d² ≈ 63.66 lux: the two numbers the page shows under the picture.",
       "format": "cargo",
       "key": "materials::tests::readouts_at_one_metre_match_hand_calculation",
@@ -6069,6 +6132,15 @@
       "format": "cargo",
       "key": "materials::tests::readouts_at_two_metres_are_a_quarter",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Still indoor air gives h·A with h = 10 W/(m²·K): half a square metre is a 5 W/K link. A negative area is refused.",
+      "file": "crates/simbiguity-thermal/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::still_air_is_ten_watts_per_square_metre_kelvin",
+      "line": 142,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
     {
@@ -6087,6 +6159,15 @@
       "key": "materials::tests::unknown_ids_are_refused",
       "line": 93,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A wall needs a real material and a positive thickness.",
+      "file": "crates/simbiguity-thermal/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::wall_refuses_unknown_material_and_zero_thickness",
+      "line": 87,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
     {
@@ -7011,6 +7092,321 @@
       "key": "netlist::tests::toggle_switch_flips_and_reports",
       "line": 481,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Adding the changes in place moves each temperature by its own change.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::add_in_place_adds_element_by_element",
+      "line": 1087,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The assembled system for the tea: one unknown, whose diagonal is C/dt + G = 300 + 0.5 for a 1 s step, and whose right-hand side is the flow out to the room, −G·(T_tea − T_room) = −30 W.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::assemble_builds_the_tea_heat_balance",
+      "line": 1097,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stefan–Boltzmann by hand: one square metre of a perfect black body (ε = 1) at 1000 K radiates σ·T⁴ = 5.670374e-8 × 10¹² ≈ 56 704 W, the dull red glow of an electric hob.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::blackbody_square_metre_at_1000_k_radiates",
+      "line": 788,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Fourier's law by hand: a 20 cm brick wall (k = 0.72 W/(m·K)) of 10 m² with 20 K across it conducts q = k·A·ΔT/L = 0.72 × 10 × 20 / 0.2 = 720 W. The same number comes out of a conduction link in a network.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::brick_wall_conducts_seven_hundred_twenty_watts",
+      "line": 751,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The circuit analogy's readings: a mass reports its heat capacity (a capacitor), a boundary reports none (a battery holding its temperature).",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::capacity_is_none_for_a_boundary",
+      "line": 1254,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Celsius and kelvin differ by exactly 273.15: water freezes at 0 °C = 273.15 K and boils at 100 °C = 373.15 K, and the two helpers undo each other.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::celsius_and_kelvin_convert_both_ways",
+      "line": 922,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Backward Euler is *first order*: its error is proportional to the step. So doubling the step from 1 s to 2 s should double the error against the exact exponential: the ratio of errors is about 2.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::cooling_converges_to_the_exact_exponential_as_dt_shrinks",
+      "line": 776,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Heat is never made or destroyed: three masses at different temperatures, joined to each other but to no boundary or source, share their heat while the total `Σ C·T` stays the same to within 1e-9 J after 100 steps.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::energy_is_conserved_in_a_closed_network",
+      "line": 851,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A massless node with no links has nothing to pin its temperature down, so the step's equations have no unique answer. The step is refused with a solve error and leaves every temperature and the clock exactly as they were.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::floating_massless_node_fails_the_step_and_changes_nothing",
+      "line": 1167,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Heat flows from hot to cold: the flow from 1 to 2 is positive when 1 is hotter and reverses sign when the ends are swapped. Resistance is the reciprocal of conductance (R = 1/G).",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::heat_flow_runs_hot_to_cold_and_resistance_is_reciprocal",
+      "line": 971,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Temperatures are absolute: a negative kelvin or a NaN heat capacity is refused before it can enter the network.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::impossible_nodes_are_refused",
+      "line": 1149,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Inputs from outside change the network: power on a node, a new temperature, a new link kind. A bad input is recorded in `last_error` and the next good one clears it.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::inputs_apply_and_record_errors",
+      "line": 1220,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Heating with no losses is pure storage: 1 kW for 60 s pours 60 kJ into a kilogram of water (c = 4186 J/(kg·K)), warming it by ΔT = P·t/(m·c) = 60 000 / 4186 ≈ 14.33 K, whatever the step size.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::kilowatt_heater_warms_a_kilogram_of_water",
+      "line": 796,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each link kind turns its physical numbers into a conductance: conduction k·A/L, convection h·A, a plain G as given, and radiation ε·σ·A·(T₁²+T₂²)(T₁+T₂), which grows steeply as things get hotter.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::link_kinds_give_their_textbook_conductances",
+      "line": 933,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Links with impossible numbers are refused and the error names the culprit: a negative conductivity, a zero thickness, an emissivity above 1, a NaN conductance.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::link_validation_names_the_bad_number",
+      "line": 982,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A link must join two different nodes that the network handed out; anything else is refused with a reason.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::links_to_unknown_or_same_nodes_are_refused",
+      "line": 1134,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Only links of the radiation kind make the steady state nonlinear, and a network of boundaries alone has nothing free to solve for.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::network_reports_radiation_and_free_nodes",
+      "line": 1109,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The radiation conductance is built so that `G·(T₁ − T₂)` is exactly the Stefan–Boltzmann net exchange `ε·σ·A·(T₁⁴ − T₂⁴)`.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::radiation_link_flow_matches_stefan_boltzmann",
+      "line": 958,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Scattering puts each solved change back on its own node and gives every boundary a change of zero.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::scatter_returns_changes_in_node_order",
+      "line": 1079,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Setting a temperature directly pours a fresh cup or moves a boundary, and the link's heat flow follows at once; a negative kelvin or an unknown node is refused and changes nothing.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::set_temperature_moves_a_node_and_its_flows",
+      "line": 1258,
+      "registeredAt": "2026-12-06T22:13:44.915178339+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A linear link's slope is its conductance on both ends; a radiating link's slope at each end is the tangent of `ε·σ·A·T⁴` there, `4·ε·σ·A·T³`.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::slopes_are_conductance_or_the_t_to_the_fourth_tangent",
+      "line": 1051,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The link stamp of nodal analysis: between two free nodes it puts +g on both diagonals and −g off the diagonal, and moves the flow q out of the first node's right-hand side into the second's.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::stamp_link_between_two_free_nodes",
+      "line": 1025,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A boundary end of a link is not an unknown, so only the free end's diagonal and right-hand side change; there is nothing off-diagonal.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::stamp_link_to_a_boundary_touches_only_the_free_end",
+      "line": 1065,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With unequal Newton slopes (a radiating link whose ends differ in temperature) each column carries its own end's slope: row 1 reads `k1·ΔT1 − k2·ΔT2`, row 2 the negation, so the two rows still sum to zero and heat is neither made nor lost.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::stamp_link_with_unequal_slopes_keeps_each_column_balanced",
+      "line": 1038,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With radiation the balance is nonlinear, but the fixed rounds still find the temperature where a heated black plate radiates away exactly what it receives: P = σ·A·(T⁴ − T₀⁴).",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::steady_state_balances_radiation_with_power",
+      "line": 1298,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A small, hot radiator (a lamp bulb's worth of power on 1 cm² of black surface) settles at well over three times the room's absolute temperature. Re-using the secant conductance as the slope would overshoot further every round there; Newton's tangents still land on the exact balance P = σ·A·(T⁴ − T₀⁴).",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::steady_state_finds_a_radiator_far_hotter_than_its_room",
+      "line": 1323,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A network of boundaries only is already settled: its steady state is just its temperatures, with no solve to fail.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::steady_state_of_boundaries_only_is_their_temperatures",
+      "line": 1346,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Left forever, the tea ends at room temperature, and asking does not change the network itself.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::steady_state_of_cooling_tea_is_room_temperature",
+      "line": 1273,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 100 W heater in a box losing 4 W/K to a 10 °C outside settles 100/4 = 25 K warmer: 35 °C, the thermal version of V = I·R.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::steady_state_of_heated_box_is_power_times_resistance",
+      "line": 1283,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Backward Euler is unconditionally stable: a thin copper sheet (tiny heat capacity, huge conductance) next to a brick wall, stepped at a whole hour, stays between the two starting temperatures instead of oscillating off to infinity as forward Euler would.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::stiff_network_steps_stably_with_a_huge_step",
+      "line": 1200,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stored heat counts only the masses: a boundary is an endless reservoir and is left out of `Σ C·T`.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::stored_energy_counts_masses_only",
+      "line": 1263,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Newton's law of cooling: after one time constant (τ = C/G = 600 s) the tea has lost 1 − 1/e ≈ 63% of its 60 K lead over the room, so it reads 20 + 60/e ≈ 42.07 °C. Backward Euler with 1 s steps lands within 0.05 K of that.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::tea_cools_to_forty_two_degrees_after_one_time_constant",
+      "line": 766,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Determinism: snapshot a network, run it on, restore and run the same steps again; every temperature and flow comes out bit-for-bit equal. Puzzle checking, undo and replay all rely on this.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::thermal_snapshot_restore_replay_is_bit_identical",
+      "line": 880,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Layers in series add their thermal resistances, exactly like resistors: 20 cm of brick (R = 0.2/(0.72×10) = 0.02778 K/W) plus 2 cm of plaster (R = 0.02/(0.5×10) = 0.004 K/W) make 0.03178 K/W, so 20 K drives 20/0.03178 ≈ 629.4 W through both. The massless node between them settles wherever the two flows match.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::two_layer_wall_conducts_like_resistors_in_series",
+      "line": 813,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The time step must be a positive number; zero is refused.",
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "format": "cargo",
+      "key": "network::tests::zero_time_step_is_refused",
+      "line": 1186,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
     {
@@ -8247,6 +8643,24 @@
       "runner": "cargo"
     },
     {
+      "description": "The circuit reading of the network: a mass is a capacitor of its heat capacity, a boundary a battery at its temperature, and each row is a small JSON object.",
+      "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::circuit_rows_name_the_analogous_part",
+      "line": 263,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Durations read the way a person says them: seconds under a minute, minutes and seconds under an hour, then hours and minutes.",
+      "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::duration_reads_like_speech",
+      "line": 211,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Every field lands in its documented slot, booleans as one or zero.",
       "file": "crates/simbiguity-circuits-view-wasm/src/readouts.rs",
       "format": "cargo",
@@ -8262,6 +8676,78 @@
       "key": "readouts::tests::flags_flip",
       "line": 74,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The heater field is `null` when there is nothing to switch, so the page can hide the button.",
+      "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::heater_json_is_null_without_a_heater",
+      "line": 281,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Colours become CSS hex: full red is `#ff0000`, and out-of-range channels are clamped rather than wrapping.",
+      "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::hex_turns_rgba_into_css",
+      "line": 221,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Tick labels become `[[text, x, y], …]`, dropping any whose position is not a finite number.",
+      "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::labels_json_skips_unplaceable_labels",
+      "line": 240,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "List bodies get commas between items, never before the first.",
+      "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::push_item_separates_with_commas",
+      "line": 252,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Quotes, backslashes and control characters are escaped so any name is a valid JSON string; ordinary text and symbols like ° and ² pass through untouched.",
+      "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::quote_escapes_json_specials",
+      "line": 201,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Resistance is shown as 1/G with sensible digits: a 0.5 W/K link is 2.00 K/W, a leaky 36 W/K wall 0.0278 K/W, a 0.02 W/K gap 50 K/W, and a link carrying nothing is \"open\".",
+      "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::resistance_picks_its_precision",
+      "line": 230,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The room's readouts carry the fire as a current source and each heat-loss path as a resistor, with the heater on.",
+      "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::room_readouts_show_the_fire_and_its_resistors",
+      "line": 305,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The tea's readouts at the start: time 0 s, no heater, the tea at 80.0 °C in the first colour, and the mug read as a capacitor in the circuit list.",
+      "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::tea_readouts_describe_the_starting_cup",
+      "line": 291,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
     {
@@ -8944,7 +9430,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_miss_is_none",
-      "line": 650,
+      "line": 662,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8971,7 +9457,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::default_light_is_unit_and_overhead",
-      "line": 687,
+      "line": 699,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8998,7 +9484,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::hidden_and_untagged_nodes_are_not_picked",
-      "line": 640,
+      "line": 652,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -9007,7 +9493,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::ids_and_world_bounds",
-      "line": 660,
+      "line": 672,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -9016,7 +9502,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::maps_become_bind_words",
-      "line": 773,
+      "line": 785,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -9025,7 +9511,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::materials_know_when_they_blend",
-      "line": 670,
+      "line": 682,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -9034,7 +9520,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_picks_the_level_by_pixels",
-      "line": 828,
+      "line": 840,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -9043,7 +9529,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_without_levels_is_the_mesh",
-      "line": 839,
+      "line": 851,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -9061,7 +9547,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pick_returns_the_nearest_hit",
-      "line": 632,
+      "line": 644,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -9095,7 +9581,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_adds_a_sun_when_there_is_none",
-      "line": 858,
+      "line": 870,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -9104,7 +9590,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_replaces_the_existing_sun",
-      "line": 882,
+      "line": 894,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -9113,7 +9599,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_with_no_direction_points_up",
-      "line": 901,
+      "line": 913,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -9145,7 +9631,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::textures_are_numbered_in_order",
-      "line": 756,
+      "line": 768,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -9172,8 +9658,62 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::with_maps_keeps_the_material",
-      "line": 787,
+      "line": 799,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every ready-made scene names at least one probe and one gauge, and each step is comfortably positive.",
+      "file": "crates/simbiguity-thermal/src/scenes.rs",
+      "format": "cargo",
+      "key": "scenes::tests::every_scene_has_probes_gauges_and_a_step",
+      "line": 343,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 1.5 kW fire warms the cold room: the air rises from 8 °C within an hour, and the window loses more heat per square metre than the brick wall (single glazing is a poor insulator).",
+      "file": "crates/simbiguity-thermal/src/scenes.rs",
+      "format": "cargo",
+      "key": "scenes::tests::fire_warms_the_room_and_glass_leaks_more_than_brick",
+      "line": 316,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Left on, the lamp's 57 W of wasted heat makes the bulb glass far hotter than the lampshade, which only warms a little.",
+      "file": "crates/simbiguity-thermal/src/scenes.rs",
+      "format": "cargo",
+      "key": "scenes::tests::lamp_heats_its_bulb_far_more_than_its_shade",
+      "line": 330,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The probe and gauge constructors just fill in the two fields.",
+      "file": "crates/simbiguity-thermal/src/scenes.rs",
+      "format": "cargo",
+      "key": "scenes::tests::probe_and_gauge_label_their_handles",
+      "line": 264,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Switching on the heater pours its rated power into its node; a scene with no heater is left as it was.",
+      "file": "crates/simbiguity-thermal/src/scenes.rs",
+      "format": "cargo",
+      "key": "scenes::tests::switch_on_heater_sets_the_heater_power",
+      "line": 276,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A cup of tea cools: after ten minutes on the table it is well below 80 °C but still far above the 20 °C room, while the cold mug first warms up by soaking heat out of the tea.",
+      "file": "crates/simbiguity-thermal/src/scenes.rs",
+      "format": "cargo",
+      "key": "scenes::tests::tea_cools_while_its_mug_warms_first",
+      "line": 301,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
     {
@@ -9762,6 +10302,33 @@
       "runner": "cargo"
     },
     {
+      "description": "Handles start at 1 (0 means \"failed\"), and a freed handle's place is reused so a page that rebuilds its scene does not grow the table.",
+      "file": "crates/simbiguity-thermal-wasm/src/slot.rs",
+      "format": "cargo",
+      "key": "slot::tests::handles_start_at_one_and_freed_places_are_reused",
+      "line": 79,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Handle 0, an unknown handle, and a handle already freed all fail with the handle error and a message, never a crash.",
+      "file": "crates/simbiguity-thermal-wasm/src/slot.rs",
+      "format": "cargo",
+      "key": "slot::tests::unknown_handles_fail_with_a_message",
+      "line": 91,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A live handle runs the closure on its own scene and returns what the closure returns.",
+      "file": "crates/simbiguity-thermal-wasm/src/slot.rs",
+      "format": "cargo",
+      "key": "slot::tests::with_view_runs_on_the_live_scene",
+      "line": 104,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The page's whole conversation with a view, natively: create it, bank one 60 Hz step, encode a frame, read where the readouts stand, then free it. Steps come back as the count run, the frame's length matches the commands pointer, and the hash comes back as two exact 32-bit halves of the view's state hash.",
       "file": "crates/simbiguity-physics-wasm/src/smooth.rs",
       "format": "cargo",
@@ -10164,6 +10731,15 @@
       "key": "status::tests::fail_records_the_message_for_the_page",
       "line": 55,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Failing records the message and hands back the code, so an export can `return fail(code, why)` in one line; the pointer and length JS reads describe exactly that message.",
+      "file": "crates/simbiguity-thermal-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::fail_records_the_message_js_reads",
+      "line": 52,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
     {
@@ -10913,6 +11489,15 @@
       "runner": "node"
     },
     {
+      "description": "Each table only rearranges the bridge's already-formatted words.",
+      "file": "site/demos/thermal/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › arranges probes, gauges and the circuit into rows",
+      "line": 21,
+      "registeredAt": "2026-12-06T22:08:20.176484633+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Clicking a button asks for exactly the state change it names, so clicking \"E\" turns the window to face east and nothing else.",
       "file": "site/demos/sun/controls.test.js",
       "format": "junit-xml",
@@ -10982,6 +11567,15 @@
       "key": "test › calls a trace of rain dry",
       "line": 25,
       "registeredAt": "2026-12-06T21:04:24.605931743+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A tab left in the background for a minute still only counts one capped frame, so the room does not jump hours ahead.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › caps a long pause at one short frame",
+      "line": 44,
+      "registeredAt": "2026-12-06T22:11:42.788938695+00:00",
       "runner": "node"
     },
     {
@@ -11088,6 +11682,15 @@
       "key": "test › copies meshes, surfaces and textures out",
       "line": 88,
       "registeredAt": "2026-12-06T14:32:41.446875186+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Readouts are parsed JSON, and the chart's meshes, commands and labels are copies, so a later call that moves WASM memory cannot change them.",
+      "file": "site/js/thermal-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › copies readouts and the chart out of linear memory",
+      "line": 105,
+      "registeredAt": "2026-12-06T22:11:42.789157894+00:00",
       "runner": "node"
     },
     {
@@ -11379,6 +11982,15 @@
       "runner": "node"
     },
     {
+      "description": "A scene keeps the handle the bridge hands out and passes it to every call; the heater switch goes over as 1 or 0.",
+      "file": "site/js/thermal-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › drives the bridge through its handle",
+      "line": 80,
+      "registeredAt": "2026-12-06T22:11:42.789129912+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The class passes the page state to the bridge as indices, ticks the curtain, copies meshes, frames and readouts out of linear memory, and forwards camera moves to the view's handle.",
       "file": "site/js/weather-bridge.test.js",
       "format": "junit-xml",
@@ -11565,6 +12177,15 @@
       "runner": "node"
     },
     {
+      "description": "Unknown scenes and speeds fall back to the defaults, and the speed default follows the scene: a room warms in hours, so it runs faster.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back to defaults for unknown values",
+      "line": 24,
+      "registeredAt": "2026-12-06T22:08:20.176371043+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › falls back to rated volts for an unreadable v token",
       "file": "site/demos/hello-circuit/state.test.js",
       "format": "junit-xml",
@@ -11596,6 +12217,15 @@
       "key": "test › fetches and instantiates the bridge",
       "line": 98,
       "registeredAt": "2026-12-06T16:38:00.764317952+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Loading streams the wasm from the given URL and hands back its exports.",
+      "file": "site/js/thermal-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › fetches and instantiates the thermal bridge",
+      "line": 57,
+      "registeredAt": "2026-12-06T22:11:42.789115210+00:00",
       "runner": "node"
     },
     {
@@ -11886,6 +12516,15 @@
       "runner": "node"
     },
     {
+      "description": "An empty hash opens the cup of tea at its own pace, heater on, running live.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › gives the tea defaults for an empty hash",
+      "line": 8,
+      "registeredAt": "2026-12-06T22:08:20.176335409+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › groups by crate in manifest order",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -11962,6 +12601,15 @@
       "key": "test › hides the overlay when the frame draws",
       "line": 32,
       "registeredAt": "2026-12-06T17:21:02.755643880+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A held moment from a link does not move at all.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › holds a linked moment still",
+      "line": 49,
+      "registeredAt": "2026-12-06T22:11:42.788952797+00:00",
       "runner": "node"
     },
     {
@@ -12096,6 +12744,15 @@
       "runner": "node"
     },
     {
+      "description": "A live (null) or zero moment needs no pre-run at all.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › is empty for no held moment",
+      "line": 65,
+      "registeredAt": "2026-12-06T22:08:20.176455670+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Defaults are left out, so the opening view's link is the bare page.",
       "file": "site/demos/sun/state.test.js",
       "format": "junit-xml",
@@ -12120,6 +12777,15 @@
       "key": "test › is null when only the model is given",
       "line": 536,
       "registeredAt": "2026-12-06T14:57:30.363177334+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A scene with nothing to switch (the tea) has no button at all.",
+      "file": "site/demos/thermal/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › is null without a heater",
+      "line": 39,
+      "registeredAt": "2026-12-06T22:08:20.176511553+00:00",
       "runner": "node"
     },
     {
@@ -12200,6 +12866,15 @@
       "runner": "node"
     },
     {
+      "description": "The picker offers real time first, then each speed-up by name.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › labels each heat demo speed",
+      "line": 19,
+      "registeredAt": "2026-12-06T22:11:42.788887539+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › labels each status",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -12240,6 +12915,15 @@
       "key": "test › labels the model",
       "line": 81,
       "registeredAt": "2026-12-06T15:02:04.099796706+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The button names the heat and its power while on, and says off when off.",
+      "file": "site/demos/thermal/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › labels the switch by its state",
+      "line": 33,
+      "registeredAt": "2026-12-06T22:08:20.176498053+00:00",
       "runner": "node"
     },
     {
@@ -12407,6 +13091,15 @@
       "runner": "node"
     },
     {
+      "description": "The bridge numbers its scenes tea 0, room 1, lamp 2 (`th_new`).",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › matches the bridge's numbering",
+      "line": 53,
+      "registeredAt": "2026-12-06T22:08:20.176427818+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The JS sky list matches the Rust SKIES table, and the default seed is the one weather_scene.rs starts with.",
       "file": "site/js/weather-bridge.test.js",
       "format": "junit-xml",
@@ -12421,6 +13114,15 @@
       "format": "junit-xml",
       "key": "test › matches the hand calculation at one metre",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "A live scene runs real frame time multiplied by the speed: at 60× a 50 ms frame is 3 simulated seconds.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › multiplies frame time by the speed",
+      "line": 38,
+      "registeredAt": "2026-12-06T22:11:42.788924584+00:00",
       "runner": "node"
     },
     {
@@ -13020,6 +13722,15 @@
       "key": "test › reads every field",
       "line": 16,
       "registeredAt": "2026-12-06T14:32:41.446963208+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A link can choose every setting, including a held moment two hours in.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads every heat demo setting",
+      "line": 13,
+      "registeredAt": "2026-12-06T22:08:20.176356060+00:00",
       "runner": "node"
     },
     {
@@ -13825,6 +14536,15 @@
       "runner": "node"
     },
     {
+      "description": "Anything that differs from the defaults survives a round trip.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips a lamp moment through the hash",
+      "line": 45,
+      "registeredAt": "2026-12-06T22:08:20.176413036+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Reading a written hash back gives the same state: every view is a shareable, capturable link.",
       "file": "site/demos/material-library/state.test.js",
       "format": "junit-xml",
@@ -14354,6 +15074,15 @@
       "runner": "node"
     },
     {
+      "description": "1500 s of pre-run goes as two full slices and the 300 s remainder.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › splits a pre-run into bridge-sized slices",
+      "line": 60,
+      "registeredAt": "2026-12-06T22:08:20.176441749+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Lines starting \"warning: \" are flagged and lose the prefix; others are plain.",
       "file": "site/demos/imported-model/state.test.js",
       "format": "junit-xml",
@@ -14369,6 +15098,15 @@
       "key": "test › starts over for a new session",
       "line": 26,
       "registeredAt": "2026-12-06T18:51:37.910444105+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Picking a scene starts it fresh at its own pace with the heat on, even if the reader had turned the heat off or held a moment in the last scene.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › starts the chosen scene fresh",
+      "line": 29,
+      "registeredAt": "2026-12-06T22:11:42.788909542+00:00",
       "runner": "node"
     },
     {
@@ -14420,6 +15158,15 @@
       "format": "junit-xml",
       "key": "test › strips a leading slash",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The slices always add back up to the moment asked for.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › sums to the requested time",
+      "line": 71,
+      "registeredAt": "2026-12-06T22:08:20.176469340+00:00",
       "runner": "node"
     },
     {
@@ -14482,6 +15229,15 @@
       "key": "test › throws the bad-model status for a refused file",
       "line": 80,
       "registeredAt": "2026-12-06T15:49:52.137906164+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A handle of 0 or a negative status becomes an Error carrying the bridge's own words, read out of linear memory.",
+      "file": "site/js/thermal-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › throws the bridge's message on failure",
+      "line": 95,
+      "registeredAt": "2026-12-06T22:11:42.789144003+00:00",
       "runner": "node"
     },
     {
@@ -14718,6 +15474,15 @@
       "runner": "node"
     },
     {
+      "description": "A held moment must be a non-negative number and is capped at two days, so a link cannot make the page pre-run forever.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › validates and caps the held moment",
+      "line": 31,
+      "registeredAt": "2026-12-06T22:08:20.176384944+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A mesh with UVs and tangents gets a second buffer feeding attribute 3 (uv: 2 floats at byte 0) and 4 (tangent: 4 floats at byte 8), both with the 24-byte stride of six floats per vertex.",
       "file": "site/js/gl-ops.test.js",
       "format": "junit-xml",
@@ -14784,6 +15549,24 @@
       "format": "junit-xml",
       "key": "test › writes every non-default field",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Each row becomes a tr of tds holding the text; with a swatch, the first cell is painted in the probe's curve colour instead of showing its hex.",
+      "file": "site/demos/thermal/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › writes heat rows with an optional colour swatch",
+      "line": 29,
+      "registeredAt": "2026-12-06T22:12:39.406348093+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Default settings write no hash at all, so the plain page URL stays clean.",
+      "file": "site/demos/thermal/state.test.js",
+      "format": "junit-xml",
+      "key": "test › writes no hash for the tea defaults",
+      "line": 40,
+      "registeredAt": "2026-12-06T22:08:20.176399065+00:00",
       "runner": "node"
     },
     {
@@ -15307,6 +16090,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Drawing through the exports yields the meshes, draw commands and tick labels the WebGL2 executor and the label layer need; a mesh index past the end reads as empty.",
+      "file": "crates/simbiguity-thermal-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::exports_hand_out_the_chart",
+      "line": 244,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page's whole loop through the exports: build the room, advance a minute (six 10 s steps), switch the fire off, then read the readouts JSON back out of the text buffer.",
+      "file": "crates/simbiguity-thermal-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::exports_run_a_scene_and_read_its_words",
+      "line": 225,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies figure eight returns to start",
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
@@ -15820,6 +16621,15 @@
       "runner": "cargo"
     },
     {
+      "description": "An unknown scene number gives handle 0 and a reason the page can show.",
+      "file": "crates/simbiguity-thermal-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::th_new_refuses_an_unknown_scene",
+      "line": 216,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Words that unpack fine can still describe an impossible board: two parts in one cell. The second stage catches it and says why.",
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
@@ -16294,6 +17104,96 @@
       "key": "vec::tests::normalize_unit_or_none",
       "line": 170,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A huge speed-up is capped so one frame cannot freeze the page: at most `MAX_STEPS_PER_CALL` steps run and the rest is dropped, not owed to the next frame.",
+      "file": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "format": "cargo",
+      "key": "view::tests::advance_caps_steps_per_call_and_drops_the_excess",
+      "line": 349,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Advancing runs whole engine steps and carries the leftover: the tea steps every 1 s, so 2.5 s runs 2 steps and the next 0.5 s makes a third.",
+      "file": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "format": "cargo",
+      "key": "view::tests::advance_runs_whole_steps_and_carries_the_rest",
+      "line": 336,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A probe reads in °C: the tea starts at 80 °C.",
+      "file": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "format": "cargo",
+      "key": "view::tests::celsius_reads_a_probe",
+      "line": 373,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Until a whole window has passed the chart starts at zero; after that it scrolls so the newest moment is at the right-hand edge. The tea's window is 120 minutes, so at 3 hours it shows 60–180 min.",
+      "file": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "format": "cargo",
+      "key": "view::tests::chart_axes_scroll_once_a_window_has_passed",
+      "line": 299,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Drawing fills the meshes, the draw-command words and the tick-label JSON that the page copies out.",
+      "file": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "format": "cargo",
+      "key": "view::tests::draw_fills_meshes_commands_and_labels",
+      "line": 382,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each scene's plot suits its pace: tea in minutes over two hours, a room in hours over half a day, and a hot lamp up to 250 °C.",
+      "file": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "format": "cargo",
+      "key": "view::tests::each_kind_has_a_plot_window_unit_and_range",
+      "line": 287,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Flipping swaps the last two corners of every triangle, turning clockwise into counter-clockwise, and leaves a stray partial triangle's indices alone.",
+      "file": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "format": "cargo",
+      "key": "view::tests::flip_winding_swaps_two_corners_of_each_triangle",
+      "line": 312,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page numbers its scenes 0, 1, 2; any other number is not a scene and is refused rather than guessed.",
+      "file": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "format": "cargo",
+      "key": "view::tests::kind_from_code_knows_three_scenes",
+      "line": 277,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The heater switch turns the scene's source on and off; on the tea, which has no heater, it does nothing.",
+      "file": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "format": "cargo",
+      "key": "view::tests::set_heater_switches_the_source_power",
+      "line": 358,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Time can only be advanced by a finite, non-negative amount; zero is fine (a paused frame), a negative or NaN amount is refused.",
+      "file": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "format": "cargo",
+      "key": "view::tests::validate_seconds_accepts_only_forward_time",
+      "line": 324,
+      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
     {

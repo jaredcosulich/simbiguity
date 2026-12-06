@@ -145,6 +145,7 @@
       "body": "## Root cause\nThe node runner was added to the project's test runners, but no testPartition names it, so refresh-tests runs it and then has nowhere to cache or attribute the results. Every node test reads as missing evidence.\n\n## Evidence\nfnd-a5bb19c67699 plus this session's sighting. On HEAD 3341e17, .codeyam/editor.json has no partition with \"runner\": \"node\" (grep finds none).\n\n## Smallest fix\nAdd a node testPartition to .codeyam/editor.json covering site/js/**/*.js and site/demos/**/*.js, then run refresh-tests for it so per-test-evidence.json records the node tests.\n\n## Cost of leaving it\nEvery finalize reports 63+ node tests as missing evidence, which hides real gaps and pushes the session to investigate a false alarm.",
       "reason": "Two sessions (fnd-a5bb19c67699 and this one) saw all node tests pass yet record no evidence, because no partition owns the node runner.",
       "outcome": "Passing browser-side tests stop showing up as missing.",
+      "severity": 5,
       "source": "codeyam-improvement",
       "status": "pending",
       "proposedAt": "2026-11-26T18:49:08.630064320+00:00",
@@ -157,7 +158,7 @@
       "ideaRank": 1,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 318,
+        "score": 306,
         "notVerified": true
       }
     },
@@ -229,7 +230,7 @@
       "ideaRank": 2,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 195,
+        "score": 188,
         "notVerified": true
       }
     },
@@ -445,7 +446,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 3
+      "sightings": 4
     },
     {
       "id": "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
@@ -459,7 +460,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 3
+      "sightings": 4
     },
     {
       "id": "finish-engine-crates-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioura",
@@ -474,7 +475,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 6
+      "sightings": 8
     },
     {
       "id": "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
@@ -489,7 +490,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 6
+      "sightings": 8
     },
     {
       "id": "finish-measure-and-record-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behav",
@@ -504,7 +505,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 3
+      "sightings": 4
     },
     {
       "id": "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
@@ -519,7 +520,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 3
+      "sightings": 4
     },
     {
       "id": "follow-up-the-glsl-port-in-site-js-shaders-pbr-frag-has-no-pixel-comparing-test-in",
@@ -546,7 +547,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 2
+      "sightings": 3
     },
     {
       "id": "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
@@ -560,7 +561,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 2
+      "sightings": 3
     },
     {
       "id": "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library",
@@ -574,17 +575,34 @@
       "status": "pending",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 2
+      "sightings": 3
+    },
+    {
+      "id": "engine-status-captures-that-show-an-error-page-are-caught",
+      "title": "Engine status captures that show an error page are caught",
+      "mode": "backend",
+      "body": "## Root cause\n\nThe status page fetches `site/bench.json`; scenarios whose mock for that request had no body rendered the JSON parse error page, and the scenarios were accepted as captured because nothing in the page or its tests treats a failed bench fetch as a broken render.\n\n## Evidence\n\n- fnd-7663980d13c5 (wrong-result).\n- Status page bench section: `site/status/bench-section.js` consumes the bench JSON; its data source is produced at `scripts/check-budgets.sh:37`.\n\n## Smallest fix\n\nMake `site/status/bench-section.js` degrade to an inline 'benchmarks unavailable' note when the fetch or parse fails (with a test), and give every engine-status scenario's bench mock a real body under `.codeyam/`.\n\n## Cost of leaving it\n\nScreenshots meant to show the status page can show an error page and still count as evidence.",
+      "reason": "fnd-7663980d13c5 (wrong-result): six engine-status scenarios were captured showing 'Unexpected end of JSON input' because their bench.json mock had no body, and nothing flagged them.",
+      "outcome": "You stop having status page screenshots that silently show an error instead of the page.",
+      "severity": 5,
+      "source": "debt-synthesis",
+      "status": "pending",
+      "proposedAt": "2026-12-06T15:27:52.002963259+00:00",
+      "kind": "tech-debt",
+      "sightings": 1,
+      "evidenceIds": [
+        "fnd-7663980d13c5"
+      ],
+      "evidenceSessions": 1,
+      "ideaRank": 1,
+      "theme": {
+        "lane": "app",
+        "score": 500,
+        "notVerified": true
+      }
     }
   ],
   "rounds": [
-    {
-      "at": "2026-12-01T03:00:24.442106279+00:00",
-      "feature": "Real WASM Integration Tests",
-      "proposedIds": [
-        "refactor:site/demos/analogies/analogies.js:0"
-      ]
-    },
     {
       "at": "2026-12-01T03:36:04.303161855+00:00",
       "proposedIds": [
@@ -1056,6 +1074,24 @@
         "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
         "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library"
       ]
+    },
+    {
+      "at": "2026-12-06T15:27:52.002963259+00:00",
+      "feature": "Tungsten filament bulbs that warm up and glow",
+      "notes": "Tungsten bulbs shipped on fast-sim-2 under Fast Commit; session-finalize is still owed before merging to main. site/bench.json is rewritten by scripts/check-budgets.sh on every checkpoint and was left uncommitted. Glow colour is computed b…",
+      "proposedIds": [
+        "finish-test-part-info-is-written-and-passes-from-round-6-finish-the-sandbox-all-13-exports-t",
+        "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
+        "finish-engine-crates-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioura",
+        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
+        "finish-measure-and-record-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behav",
+        "finish-engine-crates-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioura",
+        "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
+        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
+        "finish-texture-commands-and-material-slots-from-textures-and-a-procedural-material-library-for-wo",
+        "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
+        "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library"
+      ]
     }
   ],
   "syntheses": [
@@ -1178,6 +1214,44 @@
       ],
       "notes": "Batch of 6 findings: two duplicate rows for one ignored oscillator test value, one WebGL mock gap (bloom), one capture time pin, one shader parity gap, one budget-file format. The WebGL mock gap and the shader parity gap recur in this session's findings, but those are not yet in the store with ids, so no theme is admitted this pass; the next pass can group them (mock gaps: fnd-401771a5bbf7 plus this session; shader parity: fnd-7d816a3afd44 plus this session).",
       "cycle": "Procedural textures: wood, plaster, wallpaper and brass"
+    },
+    {
+      "at": "2026-12-06T15:27:52.002963259+00:00",
+      "lane": "app",
+      "consumedIds": [
+        "fnd-7663980d13c5",
+        "fnd-1f019d6bab91",
+        "fnd-71b94606983c",
+        "fnd-903efc129688",
+        "fnd-3939376707c0"
+      ],
+      "keptIds": [
+        "engine-status-captures-that-show-an-error-page-are-caught"
+      ],
+      "refused": 1,
+      "notes": "fnd-71b94606983c (assumption edge tests) has no impact and a single sighting; not admitted.",
+      "cycle": "Tungsten filament bulbs that warm up and glow"
+    },
+    {
+      "at": "2026-12-06T15:27:52.002963259+00:00",
+      "lane": "codeyam-improvement",
+      "consumedIds": [
+        "fnd-b15b1a57c987",
+        "fnd-503ee6ecdc9e",
+        "fnd-469108c19ac1",
+        "fnd-45aab20d9dbd",
+        "fnd-b28294eeac64",
+        "fnd-3a85e9efd198",
+        "fnd-ef070f5fbab6",
+        "fnd-ef89cbecd663"
+      ],
+      "keptIds": [
+        "give-the-node-test-runner-its-own-test-partition-so-its-results-count",
+        "editor-older-than-committed-managed-gitignore-block"
+      ],
+      "refused": 2,
+      "notes": "fnd-469108c19ac1 (register rejects static-site isolation URLs) and fnd-3a85e9efd198 (deliverable rows not resolved from review verdict, recorded again this session) are single-session time-lost; held for a later pass.",
+      "cycle": "Tungsten filament bulbs that warm up and glow"
     }
   ]
 }

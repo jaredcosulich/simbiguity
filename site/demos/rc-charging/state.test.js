@@ -1,6 +1,23 @@
 import test from "node:test";
 import assert from "node:assert";
-import { stateFromHash, hashFromState } from "./state.js";
+import { stateFromHash, hashFromState, presetFromTokens } from "./state.js";
+
+// #torch opens the "torch running down" preset, with or without #trap, and
+// round-trips back to the same hash.
+test("stateFromHash and hashFromState round-trip the torch preset", () => {
+    assert.deepStrictEqual(stateFromHash("#torch"), { preset: "torch", integrator: 0, closed: true });
+    assert.deepStrictEqual(stateFromHash("#torch&trap"), { preset: "torch", integrator: 1, closed: true });
+    assert.strictEqual(hashFromState({ preset: "torch", integrator: 0 }), "#torch");
+});
+
+// The preset is the first known token present; torch wins over lc, and
+// unknown or missing tokens fall back to the RC preset.
+test("presetFromTokens picks torch, then lc, else rc", () => {
+    assert.strictEqual(presetFromTokens(new Set(["torch", "lc"])), "torch");
+    assert.strictEqual(presetFromTokens(new Set(["lc"])), "lc");
+    assert.strictEqual(presetFromTokens(new Set(["trap", "nope"])), "rc");
+    assert.strictEqual(presetFromTokens(new Set()), "rc");
+});
 
 test("stateFromHash parses empty string to defaults", () => {
     assert.deepStrictEqual(stateFromHash(""), { preset: "rc", integrator: 0, closed: true });

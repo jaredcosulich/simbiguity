@@ -56,7 +56,7 @@ name = "Real batteries and bridge circuits"
 description = "Internal resistance that sags the terminal voltage, balanced and unbalanced Wheatstone bridges, and batteries of different EMF fighting in parallel."
 model = "A real battery is an ideal EMF in series with a fixed internal resistance r, so its terminal voltage is EMF − I·r. Bridges are solved by Kirchhoff's laws over the whole network."
 assumptions = [
-    "Internal resistance is constant: the battery never runs down or warms up.",
+    "Internal resistance is constant: the battery never runs down or warms up (for one that does run down, see \"Batteries that run down\").",
     "A battery's EMF does not depend on the current drawn from it.",
 ]
 valid_range = "Internal resistance ≥ 0 (0 means an ideal battery); DC conditions."
@@ -305,4 +305,33 @@ proves = [
   "tests/tungsten::tungsten_half_voltage_power_fraction",
   "tests/tungsten::tungsten_inrush_peak_ratio",
   "tests/tungsten::ideal_bulb_unchanged",
+]
+
+[[capability]]
+name = "Batteries that run down"
+description = "A battery with a capacity in amp-hours drains as it delivers current: its state of charge falls, its voltage slides down its chemistry's discharge curve, its internal resistance rises, and a torch bulb dims and then goes out. Alkaline, NiMH, 9 V and 12 V lead-acid cells; NiMH and lead-acid recharge, alkaline refuses."
+demo = "demos/rc-charging/#torch"
+model = "Coulomb counting: each step the state of charge falls by I·dt / (3600 · capacity_ah), using the current just solved. Open-circuit voltage and internal resistance are read from an 11-point table per chemistry (every 10% of charge, from manufacturers' published curves) by straight-line interpolation, and the cell enters the circuit as that EMF behind that resistance."
+assumptions = [
+    "Capacity is fixed: real cells deliver less at high current (the Peukert effect) and in the cold, which is not modelled.",
+    "Voltage depends only on state of charge, not on temperature, age or recent load; there is no recovery after a rest.",
+    "Charge is counted with the current at the end of each step, so a step must be short compared with the time the cell takes to drain.",
+    "A flat cell (0% charge) becomes an open gap and reports that it is drained (drained_battery_sources_no_current); because it then carries no current, a completely flat rechargeable cell cannot be recharged in this model, though one with any charge left can (nimh_cell_recharges_and_alkaline_refuses).",
+    "A battery made without a capacity never runs down and behaves exactly as before (battery_without_capacity_is_unchanged).",
+]
+valid_range = "Positive, finite capacity; state of charge 0–100%; time steps up to a few minutes for a cell that lasts hours."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 10.1 Electromotive Force", url = "https://openstax.org/books/university-physics-volume-2/pages/10-1-electromotive-force" },
+    { title = "Energizer E91 alkaline AA product data sheet", url = "https://data.energizer.com/pdfs/e91.pdf" },
+    { title = "Battery University, BU-903: How to Measure State-of-charge", url = "https://batteryuniversity.com/article/bu-903-how-to-measure-state-of-charge" },
+]
+proves = [
+  "chemistry::tests::alkaline_open_circuit_voltage_follows_its_curve",
+  "chemistry::tests::two_amp_hour_cell_at_half_amp_for_an_hour_is_three_quarters_full",
+  "chemistry::tests::two_amp_hour_cell_at_half_amp_lasts_four_hours",
+  "chemistry::tests::nimh_cell_recharges_and_alkaline_refuses",
+  "mna::tests::drained_battery_sources_no_current",
+  "sim::tests::battery_without_capacity_is_unchanged",
+  "sim::tests::torch_dims_as_its_battery_drains",
+  "sim::tests::discharge_snapshot_restore_replay_is_bit_identical",
 ]

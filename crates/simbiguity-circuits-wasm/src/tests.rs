@@ -365,3 +365,85 @@ fn bridge_test_bjt_forward_active() {
         OK
     });
 }
+
+/// JS picks a chemistry by number: 0 alkaline AA, 1 NiMH AA, 2 9 V
+/// alkaline, 3 12 V lead-acid. Any other number is no chemistry at all.
+#[test]
+fn chemistry_codes_follow_the_all_order() {
+    use simbiguity_circuits::Chemistry;
+    assert_eq!(chemistry_from_code(0), Some(Chemistry::AlkalineAa));
+    assert_eq!(chemistry_from_code(1), Some(Chemistry::NimhAa));
+    assert_eq!(chemistry_from_code(2), Some(Chemistry::Alkaline9V));
+    assert_eq!(chemistry_from_code(3), Some(Chemistry::LeadAcid12V));
+    assert_eq!(chemistry_from_code(4), None);
+}
+
+/// Probe type numbers on a component: 1 current, 3 state of charge, and
+/// 2 (or anything else) a capacitor's charge.
+#[test]
+fn part_probe_maps_type_numbers_to_probes() {
+    use simbiguity_circuits::sim::Probe;
+    let id = simbiguity_circuits::ComponentId::from_index(2);
+    assert_eq!(part_probe(1, id), Probe::Current(id));
+    assert_eq!(part_probe(3, id), Probe::StateOfCharge(id));
+    assert_eq!(part_probe(2, id), Probe::Charge(id));
+}
+
+/// A torch built through the bridge: a full NiMH cell reads 100%, falls
+/// after an hour of steps, and asking a resistor for its state of charge
+/// is an error (NaN plus a kind error message).
+#[test]
+fn bridge_cell_runs_down_and_reports_state_of_charge() {
+    let h = circuit_new();
+    let plus = circuit_node(h) as u32;
+    let minus = circuit_node(h) as u32;
+    let cell = circuit_add_cell(h, plus, minus, 1, 2.0);
+    assert!(cell >= 0);
+    let bulb = circuit_add_bulb(h, plus, minus, 1.5, 0.75) as u32;
+    assert_eq!(circuit_state_of_charge(h, cell as u32), 1.0);
+    for _ in 0..60 {
+        circuit_step(h, 60.0);
+    }
+    let soc = circuit_state_of_charge(h, cell as u32);
+    assert!(soc < 1.0 && soc > 0.0, "soc {soc}");
+    assert!(circuit_state_of_charge(h, bulb).is_nan());
+    assert!(last_error().contains("not a battery that runs down"));
+    circuit_free(h);
+}
+
+/// An unknown chemistry number is refused with `ERR_KIND`, and nothing is
+/// placed.
+#[test]
+fn bridge_refuses_an_unknown_chemistry() {
+    let h = circuit_new();
+    let plus = circuit_node(h) as u32;
+    let minus = circuit_node(h) as u32;
+    assert_eq!(circuit_add_cell(h, plus, minus, 9, 2.0), status::ERR_KIND);
+    assert!(last_error().contains("unknown chemistry 9"));
+    circuit_free(h);
+}
+
+/// A flat cell's issue reaches JS as kind 10 (flat battery), pointing at
+/// the cell.
+#[test]
+fn bridge_reports_a_flat_cell_as_issue_ten() {
+    let h = circuit_new();
+    let plus = circuit_node(h) as u32;
+    let minus = circuit_node(h) as u32;
+    let cell = circuit_add_cell(h, plus, minus, 0, 2.5) as u32;
+    circuit_add_bulb(h, plus, minus, 1.5, 0.75);
+    let mut flat_at = None;
+    for i in 0..2000 {
+        let issues = circuit_step(h, 60.0);
+        if (0..issues.max(0) as u32).any(|k| circuit_issue_kind(h, k) == 10) {
+            flat_at = Some(i);
+            let k = (0..issues as u32)
+                .find(|&k| circuit_issue_kind(h, k) == 10)
+                .unwrap();
+            assert_eq!(circuit_issue_part(h, k), cell as i32);
+            break;
+        }
+    }
+    assert!(flat_at.is_some(), "the cell never went flat");
+    circuit_free(h);
+}

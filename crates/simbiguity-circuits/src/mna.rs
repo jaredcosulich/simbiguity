@@ -701,8 +701,9 @@ fn open_batteries(c: &Circuit, issues: &[CircuitIssue], s: &Solution) -> Vec<Cir
         .iter()
         .enumerate()
         .filter_map(|(i, p)| match p.component {
-            Component::Battery { emf, .. }
+            Component::Battery { emf, charge, .. }
                 if emf != 0.0
+                    && !charge.is_some_and(|c| c.is_drained())
                     && !shorted(ComponentId(i))
                     && float::abs(s.currents[i]) <= NO_CURRENT =>
             {
@@ -1315,6 +1316,34 @@ fn blown_bulb_issues(c: &Circuit) -> impl Iterator<Item = CircuitIssue> + '_ {
     })
 }
 
+/// Batteries that run down and need explaining: one `BatteryDrained` per
+/// flat cell, and one `ChargeRefused` per non-rechargeable cell that current
+/// is being pushed into. In component order.
+fn cell_issues<'a>(c: &'a Circuit, s: &'a Solution) -> impl Iterator<Item = CircuitIssue> + 'a {
+    c.parts.iter().enumerate().filter_map(|(i, p)| {
+        let charge = p.component.charge()?;
+        cell_issue(ComponentId(i), charge, s.currents[i])
+    })
+}
+
+/// What, if anything, to tell the learner about one battery that runs
+/// down, given the current through it (positive = delivering). A flat cell
+/// is `BatteryDrained`; a cell that cannot be recharged with current pushed
+/// into it is `ChargeRefused`; anything else is fine.
+fn cell_issue(
+    battery: ComponentId,
+    charge: &crate::chemistry::Charge,
+    amps: f64,
+) -> Option<CircuitIssue> {
+    if charge.is_drained() {
+        Some(CircuitIssue::BatteryDrained { battery })
+    } else if !charge.chemistry.is_rechargeable() && amps < -NO_CURRENT {
+        Some(CircuitIssue::ChargeRefused { battery })
+    } else {
+        None
+    }
+}
+
 pub(crate) fn analyze_step(
     c: &Circuit,
     dt: f64,
@@ -1376,6 +1405,7 @@ pub(crate) fn analyze_step(
             continue;
         }
         issues.extend(blown_bulb_issues(&work));
+        issues.extend(cell_issues(&work, &solution));
         return Analysis {
             solution: Some(solution),
             issues,
@@ -1412,6 +1442,7 @@ pub(crate) fn analyze(c: &Circuit) -> Analysis {
             continue;
         }
         issues.extend(blown_bulb_issues(&work));
+        issues.extend(cell_issues(&work, &solution));
         return Analysis {
             solution: Some(solution),
             issues,

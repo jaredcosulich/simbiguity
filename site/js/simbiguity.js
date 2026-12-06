@@ -24,6 +24,8 @@ export const IssueKind = Object.freeze({
   7: "solver-failure",
   8: "inrush",
   9: "invalid-time-step",
+  10: "battery-drained",
+  11: "charge-refused",
 });
 
 /** Thrown when a bridge call returns a negative status code. */
@@ -97,6 +99,17 @@ class Circuit {
   /** An ideal battery, `+` at `plus`; returns its component id. */
   battery(plus, minus, volts) { return this.check(this.w.circuit_add_battery(this.handle, plus, minus, volts)); }
 
+  /**
+   * A full battery that runs down, `+` at `plus`; returns its component id.
+   * `chemistry`: 0 alkaline AA, 1 NiMH AA, 2 9 V alkaline, 3 12 V lead-acid.
+   */
+  cell(plus, minus, chemistry, capacityAh) {
+    return this.check(this.w.circuit_add_cell(this.handle, plus, minus, chemistry, capacityAh));
+  }
+
+  /** A battery's state of charge, 0..1 (1 = full). */
+  stateOfCharge(id) { return this.w.circuit_state_of_charge(this.handle, id); }
+
   resistor(a, b, ohms) { return this.check(this.w.circuit_add_resistor(this.handle, a, b, ohms)); }
 
   capacitor(a, b, farads) { return this.check(this.w.circuit_add_capacitor(this.handle, a, b, farads)); }
@@ -127,7 +140,7 @@ class Circuit {
   time() { return this.w.sim_time(this.handle); }
 
   addProbe(probeType, targetId, capacity) {
-    // probeType: 0 = node voltage, 1 = current, 2 = charge
+    // probeType: 0 = node voltage, 1 = current, 2 = charge, 3 = state of charge
     let typeNum = typeof probeType === "boolean" ? (probeType ? 1 : 0) : probeType;
     const probeId = this.check(this.w.sim_add_probe(this.handle, typeNum, targetId, capacity));
     return {
@@ -174,7 +187,24 @@ class Circuit {
     const raw = Array.from(new Float64Array(this.w.memory.buffer, this.w.circuit_results_ptr(h), len));
     const val = (x) => (Number.isNaN(x) ? null : x);
     const parts = raw; // We return the flat array to demo.js directly
-    return { solved, parts };
+    return { solved, parts, issues: this.readIssues(issueCount) };
+  }
+
+  /** Reads back the last solve's issues as `{ kind, part, message }`. */
+  readIssues(issueCount) {
+    const h = this.handle;
+    const issues = [];
+    for (let i = 0; i < issueCount; i++) {
+      const msgLen = this.check(this.w.circuit_issue_message(h, i));
+      const ptr = this.w.sb_out_ptr();
+      const bytes = new Uint8Array(this.w.memory.buffer, ptr, msgLen);
+      issues.push({
+        kind: IssueKind[this.check(this.w.circuit_issue_kind(h, i))],
+        part: this.check(this.w.circuit_issue_part(h, i)),
+        message: this.utf8.decode(bytes),
+      });
+    }
+    return issues;
   }
 
   /**
@@ -200,18 +230,7 @@ class Circuit {
       });
     }
 
-    const issues = [];
-    for (let i = 0; i < issueCount; i++) {
-      const msgLen = this.check(this.w.circuit_issue_message(h, i));
-      const ptr = this.w.sb_out_ptr();
-      const bytes = new Uint8Array(this.w.memory.buffer, ptr, msgLen);
-      issues.push({
-        kind: IssueKind[this.check(this.w.circuit_issue_kind(h, i))],
-        part: this.check(this.w.circuit_issue_part(h, i)),
-        message: this.utf8.decode(bytes),
-      });
-    }
-    return { solved, parts, issues };
+    return { solved, parts, issues: this.readIssues(issueCount) };
   }
 
   /** Releases the circuit. Using it afterwards throws. */

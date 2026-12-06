@@ -15,6 +15,10 @@ pub enum Probe {
     Current(ComponentId),
     /// Charge on a capacitor (q = C * V_c).
     Charge(ComponentId),
+    /// State of charge of a battery that runs down (`1.0` full, `0.0` flat),
+    /// sampled after the step's charge has been counted. Plotting it against
+    /// time draws the battery's discharge curve. `0.0` for anything else.
+    StateOfCharge(ComponentId),
 }
 
 /// A handle to a registered probe.
@@ -183,6 +187,18 @@ impl CircuitSim {
         }
     }
 
+    /// Coulomb counting: each battery that runs down loses the charge it
+    /// delivered this step (`I · dt`, using the current just solved) and
+    /// takes its next EMF and internal resistance from its chemistry.
+    fn count_charge(&mut self, dt: f64) {
+        let Some(sol) = self.analysis.solution() else {
+            return;
+        };
+        for (i, p) in self.circuit.parts.iter_mut().enumerate() {
+            p.component.count_charge(sol.currents[i], dt);
+        }
+    }
+
     /// Force a refactor (for testing)
     #[cfg(test)]
     pub fn force_refactor(&mut self) {
@@ -210,10 +226,13 @@ impl Simulation for CircuitSim {
             .parts
             .iter()
             .any(|p| p.component.live_filament_rating().is_some());
-        if !self.dirty && !has_transients && !has_filament {
+        // A battery that runs down changes its EMF and internal resistance
+        // as it drains: keep solving, and rebuild the matrix each time.
+        let has_cell = self.circuit.has_cells();
+        if !self.dirty && !has_transients && !has_filament && !has_cell {
             return;
         }
-        if has_filament {
+        if has_filament || has_cell {
             self.needs_refactor = true;
         }
         let t_eval = self.time.0 + dt.0;
@@ -226,23 +245,12 @@ impl Simulation for CircuitSim {
             &mut self.cache,
             self.needs_refactor,
         );
+        self.count_charge(dt.0);
         if let Some(sol) = self.analysis.solution() {
             self.needs_refactor = false;
             self.time = Seconds(t_eval);
             for p in &mut self.probes {
-                let val = match p.probe {
-                    Probe::NodeVoltage(n) => sol.node_voltages[n.0].unwrap_or(0.0),
-                    Probe::Current(c) => sol.currents[c.0],
-                    Probe::Charge(c) => {
-                        let c_val = match self.circuit.component(c) {
-                            Component::Capacitor { farads, .. } => *farads,
-                            _ => 0.0,
-                        };
-                        let v = sol.voltage_across(c).unwrap_or(0.0);
-                        c_val * v
-                    }
-                };
-                p.push(t_eval, val);
+                p.push(t_eval, sample_probe(p.probe, &self.circuit, sol));
             }
         }
         self.persist_blown();
@@ -275,6 +283,23 @@ impl Simulation for CircuitSim {
 
     fn state(&self) -> &Analysis {
         &self.analysis
+    }
+}
+
+/// What a probe reads from a solved circuit: a node voltage, a current, a
+/// capacitor's charge (`q = C · V`), or a battery's state of charge.
+fn sample_probe(probe: Probe, circuit: &Circuit, sol: &crate::solution::Solution) -> f64 {
+    match probe {
+        Probe::NodeVoltage(n) => sol.node_voltages[n.0].unwrap_or(0.0),
+        Probe::Current(c) => sol.currents[c.0],
+        Probe::Charge(c) => {
+            let c_val = match circuit.component(c) {
+                Component::Capacitor { farads, .. } => *farads,
+                _ => 0.0,
+            };
+            c_val * sol.voltage_across(c).unwrap_or(0.0)
+        }
+        Probe::StateOfCharge(c) => circuit.component(c).charge().map_or(0.0, |ch| ch.soc),
     }
 }
 
@@ -522,5 +547,98 @@ mod tests {
         let big_samples = sim.probe_samples(big);
         assert_eq!(big_samples.len(), 6);
         assert_eq!(small_samples, big_samples[2..]);
+    }
+
+    /// A torch: a full alkaline AA cell lighting a 1.5 V, 0.75 W bulb.
+    fn torch() -> (Circuit, ComponentId, ComponentId) {
+        let mut c = Circuit::new();
+        let (p, m) = (c.node(), c.node());
+        let cell = c.add_cell(p, m, crate::Chemistry::AlkalineAa, 2.5);
+        let bulb = c.add_bulb(p, m, 1.5, 0.75);
+        (c, cell, bulb)
+    }
+
+    /// An ordinary battery (no capacity) behaves exactly as before cells
+    /// existed: an hour of steps leaves its current unchanged to the bit.
+    #[test]
+    fn battery_without_capacity_is_unchanged() {
+        let mut c = Circuit::new();
+        let (p, m) = (c.node(), c.node());
+        let bat = c.add_battery(p, m, 1.5);
+        c.add_bulb(p, m, 1.5, 0.75);
+        let mut sim = CircuitSim::new(c);
+        let before = sim.state().solution().unwrap().currents[bat.0];
+        for _ in 0..60 {
+            sim.step(Seconds(60.0));
+        }
+        let after = sim.state().solution().unwrap().currents[bat.0];
+        assert!((after - before).abs() <= 1e-12);
+    }
+
+    /// As a torch's cell drains, its voltage sags and its resistance rises,
+    /// so the bulb's power (`V · I`) is lower at every step than the one
+    /// before, until the cell is flat and the bulb is out.
+    #[test]
+    fn torch_dims_as_its_battery_drains() {
+        let (c, cell, bulb) = torch();
+        let mut sim = CircuitSim::new(c);
+        let power = |sim: &CircuitSim| {
+            let sol = sim.state().solution().unwrap();
+            sol.currents[bulb.0] * sol.voltage_across(bulb).unwrap_or(0.0).abs()
+        };
+        // Each step solves first, then counts the charge it used, so the
+        // first step still sees a full cell; dimming shows from the next.
+        sim.step(Seconds(60.0));
+        let mut last = power(&sim);
+        let mut steps = 0;
+        while !sim.circuit.component(cell).charge().unwrap().is_drained() {
+            sim.step(Seconds(60.0));
+            let now = power(&sim);
+            assert!(now.abs() < last.abs(), "step {steps}: {now} !< {last}");
+            last = now;
+            steps += 1;
+            assert!(steps < 10_000, "never went flat");
+        }
+        sim.step(Seconds(60.0));
+        assert!(power(&sim).abs() <= 1e-12);
+    }
+
+    /// The state-of-charge probe draws the discharge curve: it starts below
+    /// 1 after the first step and only ever goes down.
+    #[test]
+    fn state_of_charge_probe_falls_step_by_step() {
+        let (c, cell, _) = torch();
+        let mut sim = CircuitSim::new(c);
+        let probe = sim.add_probe(Probe::StateOfCharge(cell), 100);
+        for _ in 0..50 {
+            sim.step(Seconds(60.0));
+        }
+        let samples = sim.probe_samples(probe);
+        assert_eq!(samples.len(), 50);
+        assert!(samples[0].1 < 1.0);
+        assert!(samples.windows(2).all(|w| w[1].1 < w[0].1));
+    }
+
+    /// Determinism: snapshot a draining torch, run it on, restore the
+    /// snapshot and run the same steps again. Every state matches to the
+    /// bit, so undo and replay of a discharge are exact.
+    #[test]
+    fn discharge_snapshot_restore_replay_is_bit_identical() {
+        let (c, _, _) = torch();
+        let mut sim = CircuitSim::new(c);
+        for _ in 0..30 {
+            sim.step(Seconds(60.0));
+        }
+        let snap = sim.snapshot();
+        let mut first = alloc::vec::Vec::new();
+        for _ in 0..30 {
+            sim.step(Seconds(60.0));
+            first.push(sim.clone());
+        }
+        sim.restore(&snap);
+        for expected in &first {
+            sim.step(Seconds(60.0));
+            assert_eq!(&sim, expected);
+        }
     }
 }

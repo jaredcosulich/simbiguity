@@ -62,6 +62,19 @@ pub enum CircuitIssue {
     /// The simulation was asked to take a time step that is zero, negative,
     /// or not a real number. Time must flow forward.
     InvalidTimeStep,
+    /// A battery that runs down has used up all its charge. It now pushes no
+    /// current at all: this is why the torch went out.
+    BatteryDrained {
+        /// The flat battery.
+        battery: ComponentId,
+    },
+    /// Current is being pushed backwards into a battery that cannot be
+    /// recharged (an alkaline cell). Its charge does not go up; in real life
+    /// this heats the cell and can make it leak.
+    ChargeRefused {
+        /// The battery being forced backwards.
+        battery: ComponentId,
+    },
 }
 
 impl CircuitIssue {
@@ -138,6 +151,16 @@ impl fmt::Display for CircuitIssue {
             CircuitIssue::InvalidTimeStep => write!(
                 f,
                 "the time step must be a positive number"
+            ),
+            CircuitIssue::BatteryDrained { battery } => write!(
+                f,
+                "battery {} is flat: it has used up all its charge, so it pushes no current",
+                battery.index()
+            ),
+            CircuitIssue::ChargeRefused { battery } => write!(
+                f,
+                "battery {} cannot be recharged, but current is being pushed into it",
+                battery.index()
             ),
         }
     }

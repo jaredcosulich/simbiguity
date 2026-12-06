@@ -968,7 +968,8 @@ mod tests {
         let _cid = simbiguity_circuits::ComponentId::from_index(1);
         assert!(PartKind::Battery.matches_component(&Component::Battery {
             emf: 0.0,
-            internal_r: 0.0
+            internal_r: 0.0,
+            charge: None,
         }));
         assert!(PartKind::Resistor.matches_component(&Component::Resistor { r: 0.0 }));
         assert!(PartKind::Bulb.matches_component(&Component::Bulb {

@@ -74,6 +74,58 @@ pub extern "C" fn circuit_add_battery(h: u32, plus: u32, minus: u32, emf: f64) -
     with_slot(h, |s| s.place(Component::battery(emf), plus, minus))
 }
 
+/// A full battery that runs down, with `+` at node `plus`; returns its
+/// component id. `chemistry` indexes [`simbiguity_circuits::Chemistry::ALL`]:
+/// 0 alkaline AA, 1 NiMH AA, 2 9 V alkaline, 3 12 V lead-acid.
+/// `capacity_ah` is its capacity in amp-hours.
+#[no_mangle]
+pub extern "C" fn circuit_add_cell(
+    h: u32,
+    plus: u32,
+    minus: u32,
+    chemistry: u32,
+    capacity_ah: f64,
+) -> i32 {
+    let Some(chem) = chemistry_from_code(chemistry) else {
+        return fail(ERR_KIND, std::format!("unknown chemistry {chemistry}"));
+    };
+    with_slot(h, |s| {
+        s.place(Component::cell(chem, capacity_ah, 1.0), plus, minus)
+    })
+}
+
+/// The chemistry JS means by `code`: its index in
+/// [`simbiguity_circuits::Chemistry::ALL`]. `None` for a code past the end.
+pub fn chemistry_from_code(code: u32) -> Option<simbiguity_circuits::Chemistry> {
+    simbiguity_circuits::Chemistry::ALL
+        .get(code as usize)
+        .copied()
+}
+
+/// A battery's state of charge, `0..=1` (`1` full). `NaN` (with a message
+/// in `sb_last_error_*`) for a bad handle or a part that does not run down.
+#[no_mangle]
+pub extern "C" fn circuit_state_of_charge(h: u32, id: u32) -> f64 {
+    let mut out = f64::NAN;
+    with_slot(h, |s| {
+        let id = match s.part(id) {
+            Ok(id) => id,
+            Err(e) => return e,
+        };
+        match s.sim.circuit().component(id).charge() {
+            Some(charge) => {
+                out = charge.soc;
+                OK
+            }
+            None => fail(
+                ERR_KIND,
+                std::format!("component {} is not a battery that runs down", id.index()),
+            ),
+        }
+    });
+    out
+}
+
 /// A resistor of `ohms`; returns its component id.
 #[no_mangle]
 pub extern "C" fn circuit_add_resistor(h: u32, a: u32, b: u32, ohms: f64) -> i32 {
@@ -198,11 +250,7 @@ pub extern "C" fn sim_add_probe(h: u32, probe_type: u32, target_id: u32, capacit
             }
         } else {
             if let Ok(id) = s.part(target_id) {
-                if probe_type == 1 {
-                    simbiguity_circuits::sim::Probe::Current(id)
-                } else {
-                    simbiguity_circuits::sim::Probe::Charge(id)
-                }
+                part_probe(probe_type, id)
             } else {
                 return -1;
             }
@@ -210,6 +258,21 @@ pub extern "C" fn sim_add_probe(h: u32, probe_type: u32, target_id: u32, capacit
         let id = s.sim.add_probe(probe, capacity as usize);
         id.0 as i32
     })
+}
+
+/// The probe JS means by `probe_type` on a component: `1` its current, `3`
+/// a battery's state of charge, anything else (`2`) a capacitor's charge.
+/// (`0`, a node voltage, targets a node, not a component.)
+pub fn part_probe(
+    probe_type: u32,
+    id: simbiguity_circuits::ComponentId,
+) -> simbiguity_circuits::sim::Probe {
+    use simbiguity_circuits::sim::Probe;
+    match probe_type {
+        1 => Probe::Current(id),
+        3 => Probe::StateOfCharge(id),
+        _ => Probe::Charge(id),
+    }
 }
 
 static mut LAST_PROBE_SAMPLES: std::vec::Vec<f64> = std::vec::Vec::new();
@@ -423,8 +486,8 @@ pub extern "C" fn circuit_results_len(h: u32) -> i32 {
     with_slot(h, |s| s.results.len() as i32)
 }
 
-/// The kind of issue `i`: 1 invalid value, 2 short circuit, 3 battery loop,
-/// 4 floating node, 5 open circuit, 6 blown bulb.
+/// The kind of issue `i` (codes listed at [`issues::issue_kind_code`]):
+/// e.g. 1 invalid value, 2 short circuit, 10 flat battery.
 #[no_mangle]
 pub extern "C" fn circuit_issue_kind(h: u32, i: u32) -> i32 {
     with_slot(h, |s| match s.issue(i) {

@@ -389,3 +389,46 @@ fn tungsten_bulb_blows_when_badly_overdriven() {
     let issues = c.solve().issues().to_vec();
     assert!(issues.contains(&CircuitIssue::BulbBlown { bulb }));
 }
+
+/// The three cases for a battery that runs down: flat → `BatteryDrained`;
+/// an alkaline cell with current pushed into it → `ChargeRefused`; a NiMH
+/// cell being recharged, or any cell delivering current → no issue.
+#[test]
+fn cell_issue_explains_flat_and_refusing_cells() {
+    use crate::chemistry::{Charge, Chemistry};
+    let id = ComponentId(3);
+    let flat = Charge::new(Chemistry::NimhAa, 2.0, 0.0);
+    assert_eq!(
+        cell_issue(id, &flat, 0.0),
+        Some(CircuitIssue::BatteryDrained { battery: id })
+    );
+    let alk = Charge::full(Chemistry::AlkalineAa, 2.5);
+    assert_eq!(
+        cell_issue(id, &alk, -0.1),
+        Some(CircuitIssue::ChargeRefused { battery: id })
+    );
+    assert_eq!(cell_issue(id, &alk, 0.1), None);
+    assert_eq!(cell_issue(id, &alk, 0.0), None);
+    let nimh = Charge::full(Chemistry::NimhAa, 2.0);
+    assert_eq!(cell_issue(id, &nimh, -0.1), None);
+}
+
+/// A flat cell driving a bulb sources exactly zero current, the bulb gets
+/// nothing, and the solve explains why with `BatteryDrained`.
+#[test]
+fn drained_battery_sources_no_current() {
+    let mut c = Circuit::new();
+    let (p, m) = (c.node(), c.node());
+    let cell = c.add(
+        Component::cell(crate::Chemistry::AlkalineAa, 2.5, 0.0),
+        p,
+        m,
+    );
+    c.add_bulb(p, m, 1.5, 0.75);
+    let analysis = c.solve();
+    let sol = analysis.solution().expect("solves");
+    assert!(sol.currents[cell.0].abs() <= 1e-12);
+    assert!(analysis
+        .issues()
+        .contains(&CircuitIssue::BatteryDrained { battery: cell }));
+}

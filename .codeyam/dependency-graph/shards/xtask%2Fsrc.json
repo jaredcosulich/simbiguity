@@ -368,6 +368,7 @@
         "xtask/src/capabilities.rs::missing_card_fields",
         "xtask/src/capabilities.rs::model_card_gaps",
         "xtask/src/capabilities.rs::parse",
+        "xtask/src/capabilities.rs::unmatched_proves",
         "xtask/src/report.rs::CrateInput",
         "xtask/src/report.rs::CrateInput::capabilities"
       ],
@@ -430,7 +431,9 @@
         "xtask/src/capabilities.rs::Capability",
         "xtask/src/capabilities.rs::model_card_gaps",
         "xtask/src/capabilities.rs::parse",
-        "xtask/src/capabilities.rs::proves"
+        "xtask/src/capabilities.rs::proves",
+        "xtask/src/capabilities.rs::source_tests",
+        "xtask/src/capabilities.rs::unmatched_proves"
       ],
       "imports": [],
       "name": "Capability::name"
@@ -440,7 +443,8 @@
       "importedBy": [
         "xtask/src/capabilities.rs::Capability",
         "xtask/src/capabilities.rs::parse",
-        "xtask/src/capabilities.rs::proves"
+        "xtask/src/capabilities.rs::proves",
+        "xtask/src/capabilities.rs::unmatched_proves"
       ],
       "imports": [
         "xtask/src/capabilities.rs::proves"
@@ -486,6 +490,7 @@
       "filePath": "xtask/src/capabilities.rs",
       "importedBy": [
         "xtask/src/capabilities.rs::ManifestError",
+        "xtask/src/capabilities.rs::dangling_proves",
         "xtask/src/capabilities.rs::err",
         "xtask/src/capabilities.rs::parse",
         "xtask/src/capabilities.rs::strip_comment"
@@ -497,6 +502,7 @@
       "filePath": "xtask/src/capabilities.rs",
       "importedBy": [
         "xtask/src/capabilities.rs::ManifestError",
+        "xtask/src/capabilities.rs::dangling_proves",
         "xtask/src/capabilities.rs::err"
       ],
       "imports": [],
@@ -578,6 +584,7 @@
     "xtask/src/capabilities.rs::dangling_proves": {
       "filePath": "xtask/src/capabilities.rs",
       "importedBy": [
+        "xtask/src/main.rs::site_report",
         "xtask/src/main.rs::site_report"
       ],
       "imports": [
@@ -686,6 +693,7 @@
     "xtask/src/capabilities.rs::parse": {
       "filePath": "xtask/src/capabilities.rs",
       "importedBy": [
+        "xtask/src/capabilities.rs::dangling_proves",
         "xtask/src/main.rs::site_report"
       ],
       "imports": [
@@ -736,6 +744,7 @@
         "xtask/src/capabilities.rs::Capability",
         "xtask/src/capabilities.rs::Capability::proves",
         "xtask/src/capabilities.rs::parse",
+        "xtask/src/capabilities.rs::unmatched_proves",
         "xtask/src/report.rs::join"
       ],
       "imports": [
@@ -4577,7 +4586,9 @@
         "xtask/src/report_tests.rs::join_names_doc_tests",
         "xtask/src/report_tests.rs::join_namespaces_tests_and_attaches_sources",
         "xtask/src/report_tests.rs::result",
-        "xtask/src/report_tests.rs::to_json_writes_the_shape_the_page_reads"
+        "xtask/src/report_tests.rs::to_json_writes_the_shape_the_page_reads",
+        "xtask/src/report_tests.rs::unmatched_proves_is_empty_when_every_entry_matches",
+        "xtask/src/report_tests.rs::unmatched_proves_names_crate_capability_and_entry"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::Status::Failed",
@@ -5042,6 +5053,7 @@
         "xtask/src/main.rs::main"
       ],
       "imports": [
+        "xtask/src/capabilities.rs::dangling_proves",
         "xtask/src/capabilities.rs::model_card_gaps",
         "xtask/src/capabilities.rs::parse",
         "xtask/src/libtest_output.rs::parse",
@@ -5057,6 +5069,7 @@
         "xtask/src/report.rs::CrateInput",
         "xtask/src/report.rs::join",
         "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::unmatched_proves",
         "xtask/src/test_descriptions.rs::scan"
       ],
       "name": "site_report",
@@ -5069,6 +5082,7 @@
         "count",
         "crates",
         "create_dir_all",
+        "dangling_proves",
         "dedup",
         "display",
         "exists",
@@ -5079,14 +5093,12 @@
         "is_empty",
         "iter",
         "join",
-        "krate",
         "len",
         "line",
         "map",
         "map_err",
         "message",
         "model_card_gaps",
-        "name",
         "new",
         "ok_or",
         "ok_or_else",
@@ -5099,6 +5111,7 @@
         "sum",
         "to_json",
         "to_string",
+        "unmatched_proves",
         "unwrap_or_default",
         "write"
       ]
@@ -5357,7 +5370,8 @@
         "xtask/src/report.rs::Test::krate",
         "xtask/src/report.rs::doc_test",
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
         "xtask/src/report.rs::Test::krate"
@@ -5387,7 +5401,8 @@
         "xtask/src/report.rs::doc_test",
         "xtask/src/report.rs::join",
         "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
         "xtask/src/report.rs::CrateInput::name",
@@ -5444,7 +5459,8 @@
       "importedBy": [
         "xtask/src/report.rs::CapabilityReport",
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [],
       "name": "CapabilityReport::unmatched"
@@ -5511,7 +5527,8 @@
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::capabilities",
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
         "xtask/src/capabilities.rs::Capability",
@@ -5567,7 +5584,8 @@
         "xtask/src/report.rs::doc_test",
         "xtask/src/report.rs::join",
         "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport::name",
@@ -5723,7 +5741,8 @@
         "xtask/src/report.rs::doc_test",
         "xtask/src/report.rs::join",
         "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport::name",
@@ -6044,7 +6063,8 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport",
@@ -6065,7 +6085,8 @@
         "xtask/src/report.rs::CrateInput::capabilities",
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport",
@@ -6182,7 +6203,8 @@
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::doc_test",
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport::krate"
@@ -6225,7 +6247,8 @@
         "xtask/src/report.rs::doc_test",
         "xtask/src/report.rs::join",
         "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport::name",
@@ -6514,6 +6537,7 @@
     "xtask/src/report.rs::unmatched_proves": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
+        "xtask/src/main.rs::site_report",
         "xtask/src/main.rs::site_report"
       ],
       "imports": [
@@ -6565,7 +6589,9 @@
         "xtask/src/report_tests.rs::join_derives_capability_status_from_its_tests",
         "xtask/src/report_tests.rs::join_does_not_duplicate_overlapping_matches",
         "xtask/src/report_tests.rs::to_json_carries_the_model_card",
-        "xtask/src/report_tests.rs::to_json_writes_the_shape_the_page_reads"
+        "xtask/src/report_tests.rs::to_json_writes_the_shape_the_page_reads",
+        "xtask/src/report_tests.rs::unmatched_proves_is_empty_when_every_entry_matches",
+        "xtask/src/report_tests.rs::unmatched_proves_names_crate_capability_and_entry"
       ],
       "imports": [],
       "name": "capability",
@@ -6602,7 +6628,9 @@
         "xtask/src/report_tests.rs::join_names_doc_tests",
         "xtask/src/report_tests.rs::join_namespaces_tests_and_attaches_sources",
         "xtask/src/report_tests.rs::to_json_carries_the_model_card",
-        "xtask/src/report_tests.rs::to_json_writes_the_shape_the_page_reads"
+        "xtask/src/report_tests.rs::to_json_writes_the_shape_the_page_reads",
+        "xtask/src/report_tests.rs::unmatched_proves_is_empty_when_every_entry_matches",
+        "xtask/src/report_tests.rs::unmatched_proves_names_crate_capability_and_entry"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::TestResult",
@@ -6735,7 +6763,9 @@
         "xtask/src/report_tests.rs::join_leaves_unknown_sources_empty",
         "xtask/src/report_tests.rs::join_names_doc_tests",
         "xtask/src/report_tests.rs::join_namespaces_tests_and_attaches_sources",
-        "xtask/src/report_tests.rs::to_json_writes_the_shape_the_page_reads"
+        "xtask/src/report_tests.rs::to_json_writes_the_shape_the_page_reads",
+        "xtask/src/report_tests.rs::unmatched_proves_is_empty_when_every_entry_matches",
+        "xtask/src/report_tests.rs::unmatched_proves_names_crate_capability_and_entry"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::Status",
@@ -7030,6 +7060,7 @@
     "xtask/src/test_descriptions.rs::scan": {
       "filePath": "xtask/src/test_descriptions.rs",
       "importedBy": [
+        "xtask/src/capabilities.rs::source_tests",
         "xtask/src/main.rs::site_report"
       ],
       "imports": [
@@ -7432,12 +7463,14 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs"
       ],
       "imports": [
+        "xtask/src/test_descriptions.rs",
         "xtask/src/capabilities_tests.rs"
       ],
       "testGatedModules": [
@@ -7458,12 +7491,14 @@
         "and_then",
         "as_deref",
         "contains",
+        "create_dir_all",
         "demo",
         "display",
         "expect",
         "expect_err",
         "extend",
         "file_name",
+        "id",
         "is_empty",
         "is_err",
         "join",
@@ -7473,17 +7508,21 @@
         "name",
         "new",
         "path",
+        "process",
         "proves",
         "read_dir",
         "read_to_string",
         "references",
+        "remove_dir_all",
+        "temp_dir",
         "title",
         "to_str",
         "to_string",
         "unwrap",
         "unwrap_err",
         "unwrap_or_default",
-        "url"
+        "url",
+        "write"
       ]
     },
     "xtask/src/check_budgets_tests.rs": {
@@ -7509,19 +7548,9 @@
     },
     "xtask/src/glb_write.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_mesh_tests.rs",
@@ -7548,16 +7577,12 @@
     },
     "xtask/src/gltf.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
         "xtask/src/gltf_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/gltf_tests.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/import_mesh.rs",
@@ -7597,18 +7622,12 @@
     },
     "xtask/src/import_mesh.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
         "xtask/src/import_mesh_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs"
@@ -7668,16 +7687,12 @@
     },
     "xtask/src/import_prim.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
         "xtask/src/import_prim_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/main.rs"
@@ -7732,16 +7747,12 @@
     },
     "xtask/src/json.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
         "xtask/src/json_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
@@ -7893,10 +7904,12 @@
         "xtask/src/glb_write.rs",
         "xtask/src/glb_write.rs",
         "xtask/src/glb_write.rs",
+        "xtask/src/capabilities.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/test_descriptions.rs",
         "xtask/src/capabilities.rs",
         "xtask/src/capabilities.rs",
+        "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/main_tests.rs"
@@ -7972,6 +7985,7 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/report_tests.rs"
       ],
       "imports": [
@@ -8019,6 +8033,7 @@
         "xtask/src/test_descriptions_tests.rs"
       ],
       "importedBy": [
+        "xtask/src/capabilities.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/report.rs",

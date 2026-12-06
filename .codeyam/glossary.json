@@ -1266,6 +1266,15 @@
     }
   },
   {
+    "description": "Builds one torch (cell plus 1.5 V bulb) per TORCH_CELLS entry in a circuit and labels the table rows.",
+    "filePath": "site/demos/rc-charging/torch-preset.js",
+    "name": "buildTorches",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "site/demos/rc-charging/torch-preset.test.js"
+  },
+  {
     "description": "Helper for build_circuit",
     "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
     "name": "build_circuit",
@@ -1864,6 +1873,24 @@
     "testFile": "crates/simbiguity-texture/src/noise.rs"
   },
   {
+    "description": "Classifies one battery that runs down: BatteryDrained when flat, ChargeRefused when current is pushed into a non-rechargeable cell, else nothing.",
+    "filePath": "crates/simbiguity-circuits/src/mna.rs",
+    "name": "cell_issue",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
+    "description": "Walks a solved circuit's batteries that run down and yields their diagnostics in component order.",
+    "filePath": "crates/simbiguity-circuits/src/mna.rs",
+    "name": "cell_issues",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
     "description": "The average of a polygon's corners; a doorway's middle.",
     "filePath": "crates/simbiguity-render/src/cull.rs",
     "name": "centroid",
@@ -1997,6 +2024,15 @@
     }
   },
   {
+    "description": "Maps the chemistry number JS passes (its index in Chemistry::ALL) to a Chemistry; None past the end.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+    "name": "chemistry_from_code",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
     "description": "Partial pivot search: largest magnitude in column k at or below row k.",
     "filePath": "crates/simbiguity-math/src/linsolve.rs",
     "name": "choose_pivot",
@@ -2046,6 +2082,15 @@
     "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
     "name": "circuit_add_capacitor",
     "testFile": "crates/simbiguity-circuits-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: places a full battery that runs down of a given chemistry and amp-hour capacity; ERR_KIND for an unknown chemistry.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+    "name": "circuit_add_cell",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
     "description": "Helper for circuit_add_diode",
@@ -2357,6 +2402,15 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "Bridge export: a battery's state of charge 0..1, or NaN plus an error message for a part that does not run down.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+    "name": "circuit_state_of_charge",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
     "description": "Steps the circuit forward in time by `dt` seconds, solving the transient response.",
     "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
     "name": "circuit_step",
@@ -2388,6 +2442,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-core/src/rng.rs"
+  },
+  {
+    "description": "Keeps a state of charge inside 0..=1, treating NaN as empty.",
+    "filePath": "crates/simbiguity-circuits/src/chemistry.rs",
+    "name": "clamp_soc",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
   },
   {
     "description": "What a click on a picked part does: flip the switch, replace a blown bulb, or nothing.",
@@ -3562,6 +3625,15 @@
     }
   },
   {
+    "description": "Formats simulated seconds as h:mm.",
+    "filePath": "site/demos/rc-charging/torch.js",
+    "name": "formatClock",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "site/demos/rc-charging/torch.test.js"
+  },
+  {
     "description": "Formats an ISO timestamp as a short UTC date like 26 Nov 2026.",
     "filePath": "site/status/report-view.js",
     "name": "formatDate",
@@ -3578,6 +3650,15 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Formats a 0..1 fraction as a whole percentage, or a dash when missing.",
+    "filePath": "site/demos/rc-charging/torch.js",
+    "name": "formatPercent",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "site/demos/rc-charging/torch.test.js"
   },
   {
     "description": "Formats a reading with its unit, or an em dash when there is none.",
@@ -4541,6 +4622,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-render/src/blackbody.rs"
+  },
+  {
+    "description": "Straight-line interpolation in an 11-point state-of-charge table; exact at table points.",
+    "filePath": "crates/simbiguity-circuits/src/chemistry.rs",
+    "name": "interpolate",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
   },
   {
     "description": "Builds GltfError::Invalid from a message.",
@@ -6218,6 +6308,15 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "Maps a JS probe type number on a component to a Probe: 1 current, 3 state of charge, otherwise capacitor charge.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+    "name": "part_probe",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
     "description": "Evenly spaced charge positions along the loop from a phase, keeping only those on visible wires.",
     "filePath": "crates/simbiguity-circuits-view/src/layout.rs",
     "name": "particle_offsets",
@@ -6782,6 +6881,15 @@
     }
   },
   {
+    "description": "Picks the rc-charging demo preset a set of hash tokens names: torch, then lc, else rc.",
+    "filePath": "site/demos/rc-charging/state.js",
+    "name": "presetFromTokens",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "site/demos/rc-charging/state.test.js"
+  },
+  {
     "description": "Which camera-demo preset the dials match, room or window, or null.",
     "filePath": "site/demos/camera/state.js",
     "name": "presetOf",
@@ -6789,6 +6897,24 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/state.test.js"
+  },
+  {
+    "description": "The plot's voltage axis for a preset: 0-2 V for the torch, 0-12 V otherwise.",
+    "filePath": "site/demos/rc-charging/torch.js",
+    "name": "presetPlotRange",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "site/demos/rc-charging/torch.test.js"
+  },
+  {
+    "description": "Simulated seconds per tick for a preset: sped up for the torch, real time otherwise.",
+    "filePath": "site/demos/rc-charging/torch.js",
+    "name": "presetStepSeconds",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "site/demos/rc-charging/torch.test.js"
   },
   {
     "description": "Which camera-demo toggle buttons read as pressed for a state, keyed by preset name and day value.",
@@ -7846,6 +7972,15 @@
     "testFile": "xtask/src/main_tests.rs"
   },
   {
+    "description": "Reads one probe's value from a solved circuit: node voltage, current, capacitor charge or battery state of charge.",
+    "filePath": "crates/simbiguity-circuits/src/sim.rs",
+    "name": "sample_probe",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/sim.rs"
+  },
+  {
     "description": "Helper for sandbox_issue_text",
     "filePath": "crates/simbiguity-render-wasm/src/sandbox.rs",
     "name": "sandbox_issue_text",
@@ -8572,6 +8707,15 @@
     }
   },
   {
+    "description": "Shows the torch table for the torch preset and the RC readouts otherwise.",
+    "filePath": "site/demos/rc-charging/torch-preset.js",
+    "name": "showPresetReadouts",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "site/demos/rc-charging/torch-preset.test.js"
+  },
+  {
     "description": "Writes formatted readouts, the voltage label and the button labels and visibility into the 3D demo controls panel.",
     "filePath": "site/demos/circuit-3d/readouts-panel.js",
     "name": "showReadouts",
@@ -8861,6 +9005,15 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/lib.rs"
+  },
+  {
+    "description": "Rounds a rounding crumb of charge below FLAT down to exactly zero so a drained cell reads flat.",
+    "filePath": "crates/simbiguity-circuits/src/chemistry.rs",
+    "name": "snap_flat",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
   },
   {
     "description": "Solves the circuit as it stands: topology, pre-solve source checks, floating islands, MNA assembly, LU solve, results and open-circuit batteries.",
@@ -9520,6 +9673,24 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "The status line for one torch: the flat-battery issue message, a dimming hint below half brightness, or nothing.",
+    "filePath": "site/demos/rc-charging/torch.js",
+    "name": "torchStatus",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "site/demos/rc-charging/torch.test.js"
+  },
+  {
+    "description": "Converts a speed in simulated minutes per real second and a tick length into simulated seconds.",
+    "filePath": "site/demos/rc-charging/torch.js",
+    "name": "torchStepSeconds",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "site/demos/rc-charging/torch.test.js"
+  },
+  {
     "description": "Marks which nodes have at least one component attached.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "touched_nodes",
@@ -9667,6 +9838,15 @@
       "justification": "Pure DOM mutation helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Writes each torch's charge, voltage, brightness and status, plots both voltages and shows the simulated clock.",
+    "filePath": "site/demos/rc-charging/torch-preset.js",
+    "name": "updateTorches",
+    "tags": [
+      "batteries"
+    ],
+    "testFile": "site/demos/rc-charging/torch-preset.test.js"
   },
   {
     "description": "Helper for update_view",

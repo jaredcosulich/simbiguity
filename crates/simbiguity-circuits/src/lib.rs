@@ -58,6 +58,7 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+pub mod chemistry;
 pub mod component;
 pub mod diagnostics;
 mod dsu;
@@ -71,6 +72,7 @@ mod wires;
 #[cfg(test)]
 mod invariants_tests;
 
+pub use chemistry::{Charge, Chemistry};
 pub use component::{Component, Integrator};
 pub use diagnostics::CircuitIssue;
 pub use netlist::{Circuit, ComponentId, NodeId, Placed, SolverKind};

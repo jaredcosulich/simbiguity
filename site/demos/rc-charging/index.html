@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset="utf-8">
     <title>RC Charging Demo</title>
     <style>
         body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; }
@@ -16,7 +17,10 @@
         <select id="preset">
             <option value="rc">RC Charging</option>
             <option value="lc">LC Ringing</option>
+            <option value="torch">Torch running down</option>
         </select>
+        <label>Speed:</label>
+        <span><input type="range" id="speed" min="1" max="120" value="30"> <span id="speed-label">30</span> simulated min / s</span>
         <label>Integrator:</label>
         <select id="integrator">
             <option value="0">Backward Euler</option>
@@ -27,10 +31,23 @@
         <button id="toggle">Toggle Switch</button>
         <button id="reset">Reset</button>
     </div>
-    <div class="readouts">
+    <div class="readouts" id="rc-readouts">
         V_cap: <span id="vcap">0.0</span>
         I_cap: <span id="icap">0.0</span>
         &tau;: <span id="tau">0.0</span>
+    </div>
+    <div id="torch-readouts" hidden>
+        <p>Two torches with the same 1.5 V, 0.75 W bulb. Each cell holds a fixed charge
+        (its capacity in amp-hours); as it drains, its voltage falls along its chemistry's
+        discharge curve and the bulb dims. Plot: terminal voltage (alkaline, then NiMH).</p>
+        <p>Simulated time: <strong id="torch-clock">0:00</strong></p>
+        <table>
+            <thead><tr><th></th><th>Charge left</th><th>Terminal V</th><th>Brightness</th><th></th></tr></thead>
+            <tbody>
+                <tr><th id="torch-label-0"></th><td id="torch-soc-0"></td><td id="torch-v-0"></td><td id="torch-glow-0"></td><td id="torch-status-0"></td></tr>
+                <tr><th id="torch-label-1"></th><td id="torch-soc-1"></td><td id="torch-v-1"></td><td id="torch-glow-1"></td><td id="torch-status-1"></td></tr>
+            </tbody>
+        </table>
     </div>
     <div id="plot-container">
         <div class="plot-labels-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></div>

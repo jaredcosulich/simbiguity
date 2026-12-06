@@ -1190,6 +1190,105 @@
       "runner": "cargo"
     },
     {
+      "description": "At exactly 50% charge the interpolation fraction is zero, so an alkaline AA cell's open-circuit voltage is the table's 50% entry, 1.32 V, exactly. Between points it lies on the straight line: at 55% it is halfway between 1.32 V and 1.35 V.",
+      "file": "crates/simbiguity-circuits/src/chemistry.rs",
+      "format": "cargo",
+      "key": "chemistry::tests::alkaline_open_circuit_voltage_follows_its_curve",
+      "line": 281,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Capacity must be a positive finite number and the state of charge must lie in `0..=1`; anything else is not a real cell.",
+      "file": "crates/simbiguity-circuits/src/chemistry.rs",
+      "format": "cargo",
+      "key": "chemistry::tests::charge_validity_needs_positive_capacity_and_soc_in_range",
+      "line": 411,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A state of charge outside `0..=1` is clamped to the nearest end, and `NaN` counts as empty, so the tables are never read out of range.",
+      "file": "crates/simbiguity-circuits/src/chemistry.rs",
+      "format": "cargo",
+      "key": "chemistry::tests::clamp_soc_keeps_charge_between_empty_and_full",
+      "line": 307,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every chemistry's voltage falls (or stays level) and its internal resistance rises (or stays level) as it drains, at every one of the 11 table points. This is why a torch dims on two counts at once.",
+      "file": "crates/simbiguity-circuits/src/chemistry.rs",
+      "format": "cargo",
+      "key": "chemistry::tests::every_chemistry_sags_and_stiffens_as_it_drains",
+      "line": 293,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Charge::new` stores exactly what it is given, and `Charge::full` is the same cell at 100%.",
+      "file": "crates/simbiguity-circuits/src/chemistry.rs",
+      "format": "cargo",
+      "key": "chemistry::tests::new_and_full_build_the_same_cell_at_full_charge",
+      "line": 328,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pushing current into a NiMH cell raises its charge, but never past 100%. An alkaline cell refuses: its charge stays put and `count` says `Refused`.",
+      "file": "crates/simbiguity-circuits/src/chemistry.rs",
+      "format": "cargo",
+      "key": "chemistry::tests::nimh_cell_recharges_and_alkaline_refuses",
+      "line": 369,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "NiMH and lead-acid cells can be recharged; alkaline cells (AA and 9 V) are primary cells and cannot.",
+      "file": "crates/simbiguity-circuits/src/chemistry.rs",
+      "format": "cargo",
+      "key": "chemistry::tests::only_nimh_and_lead_acid_are_rechargeable",
+      "line": 384,
+      "registeredAt": "2026-12-06T18:11:35.393504975+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Rounding leftovers smaller than `FLAT` (one part in a billion) snap to exactly zero; any real amount of charge is kept as it is.",
+      "file": "crates/simbiguity-circuits/src/chemistry.rs",
+      "format": "cargo",
+      "key": "chemistry::tests::snap_flat_rounds_crumbs_of_charge_to_zero",
+      "line": 318,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A worked example of coulomb counting: a 2 Ah cell delivering 0.5 A for one hour (3600 one-second steps) uses 0.5 Ah, a quarter of its capacity, so it is three quarters full.",
+      "file": "crates/simbiguity-circuits/src/chemistry.rs",
+      "format": "cargo",
+      "key": "chemistry::tests::two_amp_hour_cell_at_half_amp_for_an_hour_is_three_quarters_full",
+      "line": 343,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The same cell at a constant 0.5 A lasts 2 Ah / 0.5 A = 4 hours = 14 400 s. Counting one-second steps, it goes flat on step 14 400 and not one step earlier.",
+      "file": "crates/simbiguity-circuits/src/chemistry.rs",
+      "format": "cargo",
+      "key": "chemistry::tests::two_amp_hour_cell_at_half_amp_lasts_four_hours",
+      "line": 355,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Typical capacities a learner can start from: 2.5 Ah alkaline AA, 2.0 Ah NiMH AA, 0.55 Ah 9 V, 7 Ah lead-acid. Each is a valid full cell, and each chemistry has a name to show in a menu.",
+      "file": "crates/simbiguity-circuits/src/chemistry.rs",
+      "format": "cargo",
+      "key": "chemistry::tests::typical_capacities_and_names_for_every_chemistry",
+      "line": 395,
+      "registeredAt": "2026-12-06T18:11:35.393504975+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Negative and NaN frame times bank nothing; reset empties the bank.",
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
@@ -1464,7 +1563,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::clear_keeps_only_the_header",
-      "line": 540,
+      "line": 551,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1473,7 +1572,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::floats_are_stored_as_bits",
-      "line": 531,
+      "line": 541,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1491,7 +1590,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::headers_pack_opcode_and_length",
-      "line": 493,
+      "line": 503,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1500,7 +1599,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_draw_instanced_matches_enum",
-      "line": 563,
+      "line": 575,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
       "runner": "cargo"
     },
@@ -1532,11 +1631,29 @@
       "runner": "cargo"
     },
     {
+      "description": "A cell with an impossible charge (state of charge above 100%, or no capacity) is invalid, like a resistor of negative ohms.",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "format": "cargo",
+      "key": "component::tests::a_cell_with_an_impossible_charge_is_invalid",
+      "line": 885,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A flat cell enters the circuit as an open gap (it can push nothing); a cell with charge left is a Norton source like any real battery.",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "format": "cargo",
+      "key": "component::tests::a_flat_cell_stamps_open",
+      "line": 894,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Blowing marks a bulb blown and keeps its rating; anything else is unchanged.",
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::blow_only_affects_bulbs",
-      "line": 587,
+      "line": 644,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -1545,7 +1662,7 @@
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::blowing_a_tungsten_bulb_cools_it",
-      "line": 710,
+      "line": 769,
       "registeredAt": "2026-12-06T15:21:39.999583081+00:00",
       "runner": "cargo"
     },
@@ -1554,7 +1671,7 @@
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::blowing_ideal_bulb_and_led_marks_them_blown",
-      "line": 732,
+      "line": 791,
       "registeredAt": "2026-12-06T15:21:39.999583081+00:00",
       "runner": "cargo"
     },
@@ -1563,7 +1680,7 @@
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::blown_bulbs_are_dark_and_others_have_none",
-      "line": 576,
+      "line": 633,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -1572,7 +1689,7 @@
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::brightness_is_power_ratio_clamped",
-      "line": 567,
+      "line": 624,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -1581,8 +1698,17 @@
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::bulb_resistance_from_rating",
-      "line": 703,
+      "line": 762,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A cell's EMF and internal resistance start at its chemistry's table values for its state of charge: a half-full alkaline AA is 1.32 V with 0.20 Ω inside.",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "format": "cargo",
+      "key": "component::tests::cell_starts_at_its_chemistrys_values",
+      "line": 843,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
     {
@@ -1590,8 +1716,17 @@
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::cool_filament_resets_only_tungsten_temperature",
-      "line": 744,
+      "line": 803,
       "registeredAt": "2026-12-06T15:21:39.999583081+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Counting charge drains the cell and moves its EMF down the curve; counting on an ordinary battery changes nothing.",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "format": "cargo",
+      "key": "component::tests::count_charge_drains_a_cell_and_refreshes_its_emf",
+      "line": 872,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
     {
@@ -1599,7 +1734,7 @@
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::diode_params_and_nonlinear_check",
-      "line": 668,
+      "line": 727,
       "registeredAt": "2026-11-28T13:53:24.076610368+00:00",
       "runner": "cargo"
     },
@@ -1608,8 +1743,17 @@
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::live_filament_rating_only_for_intact_tungsten",
-      "line": 770,
+      "line": 829,
       "registeredAt": "2026-12-06T15:21:39.999583081+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Only a battery that runs down has a charge; an ordinary battery and a resistor report none.",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "format": "cargo",
+      "key": "component::tests::only_a_cell_reports_a_charge",
+      "line": 862,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
     {
@@ -1617,7 +1761,7 @@
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::set_value_changes_the_main_value",
-      "line": 653,
+      "line": 712,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -1626,7 +1770,7 @@
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::stamps_match_each_component",
-      "line": 603,
+      "line": 660,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -1635,7 +1779,7 @@
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
       "key": "component::tests::validity_rejects_non_physical_values",
-      "line": 637,
+      "line": 695,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -1762,7 +1906,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bad_headers_are_rejected",
-      "line": 452,
+      "line": 454,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1798,7 +1942,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::depth_flags_treat_nonzero_as_true",
-      "line": 525,
+      "line": 532,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1814,7 +1958,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::every_command_round_trips",
-      "line": 437,
+      "line": 439,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1832,7 +1976,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::header_is_magic_then_version",
-      "line": 444,
+      "line": 446,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1841,7 +1985,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::out_of_range_enum_values_are_rejected",
-      "line": 507,
+      "line": 510,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1884,7 +2028,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::truncated_payload_is_rejected",
-      "line": 497,
+      "line": 499,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1893,7 +2037,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::unknown_opcode_is_rejected",
-      "line": 469,
+      "line": 471,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1911,7 +2055,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::wrong_payload_length_is_rejected",
-      "line": 478,
+      "line": 480,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1920,7 +2064,7 @@
       "file": "crates/simbiguity-circuits/src/diagnostics.rs",
       "format": "cargo",
       "key": "diagnostics::tests::fatal_issues_are_exactly_the_unsolvable_ones",
-      "line": 153,
+      "line": 176,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -1929,7 +2073,7 @@
       "file": "crates/simbiguity-circuits/src/diagnostics.rs",
       "format": "cargo",
       "key": "diagnostics::tests::messages_name_the_part",
-      "line": 176,
+      "line": 199,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -1938,7 +2082,7 @@
       "file": "crates/simbiguity-circuits/src/diagnostics.rs",
       "format": "cargo",
       "key": "diagnostics::tests_extra_diagnostics::test_extra_diagnostics",
-      "line": 198,
+      "line": 221,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -2442,7 +2586,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::bloom_is_requested_only_when_something_glows",
-      "line": 556,
+      "line": 573,
       "registeredAt": "2026-12-05T21:12:07.618376+00:00",
       "runner": "cargo"
     },
@@ -2512,7 +2656,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_brackets_its_passes",
-      "line": 474,
+      "line": 491,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2521,7 +2665,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_buf_reuses_allocations",
-      "line": 607,
+      "line": 624,
       "registeredAt": "2026-11-26T20:57:55.560044318+00:00",
       "runner": "cargo"
     },
@@ -2539,7 +2683,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::glass_is_sorted_back_to_front",
-      "line": 441,
+      "line": 458,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2548,7 +2692,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::instances_draw_in_one_call",
-      "line": 522,
+      "line": 539,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2580,7 +2724,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::opaque_nodes_group_by_program",
-      "line": 427,
+      "line": 444,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2605,7 +2749,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::programs_are_bound_only_on_change",
-      "line": 507,
+      "line": 524,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2641,7 +2785,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::unlit_glows_are_skipped",
-      "line": 455,
+      "line": 472,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2650,7 +2794,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::zero_viewport_is_clamped",
-      "line": 588,
+      "line": 605,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -3676,7 +3820,7 @@
       "file": "crates/simbiguity-circuits-wasm/src/issues.rs",
       "format": "cargo",
       "key": "issues::tests::issue_kind_code_distinct_for_all_variants",
-      "line": 56,
+      "line": 62,
       "registeredAt": "2026-11-27T15:42:25.533583684+00:00",
       "runner": "cargo"
     },
@@ -3685,7 +3829,7 @@
       "file": "crates/simbiguity-circuits-wasm/src/issues.rs",
       "format": "cargo",
       "key": "issues::tests::issue_kind_code_solver_failure",
-      "line": 47,
+      "line": 53,
       "registeredAt": "2026-11-26T21:39:50.102256635+00:00",
       "runner": "cargo"
     },
@@ -3694,7 +3838,7 @@
       "file": "crates/simbiguity-circuits-wasm/src/issues.rs",
       "format": "cargo",
       "key": "issues::tests::issue_part_index_solver_failure",
-      "line": 86,
+      "line": 94,
       "registeredAt": "2026-11-26T21:39:50.102256635+00:00",
       "runner": "cargo"
     },
@@ -4863,6 +5007,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The three cases for a battery that runs down: flat → `BatteryDrained`; an alkaline cell with current pushed into it → `ChargeRefused`; a NiMH cell being recharged, or any cell delivering current → no issue.",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "format": "cargo",
+      "key": "mna::tests::cell_issue_explains_flat_and_refusing_cells",
+      "line": 397,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A current exactly on the filament's steady curve counts as converged (at rated voltage: 120 V / 240 Ω = 0.5 A); one a microamp off does not.",
       "file": "crates/simbiguity-circuits/src/mna_tests.rs",
       "format": "cargo",
@@ -4905,6 +5058,15 @@
       "key": "mna::tests::current_source_stamps_plus_into_a_minus_out_of_b",
       "line": 62,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A flat cell driving a bulb sources exactly zero current, the bulb gets nothing, and the solve explains why with `BatteryDrained`.",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "format": "cargo",
+      "key": "mna::tests::drained_battery_sources_no_current",
+      "line": 419,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
     {
@@ -5133,12 +5295,30 @@
       "runner": "cargo"
     },
     {
+      "description": "`add_cell` places a full cell of the asked-for chemistry and capacity.",
+      "file": "crates/simbiguity-circuits/src/netlist.rs",
+      "format": "cargo",
+      "key": "netlist::tests::add_cell_places_a_full_cell",
+      "line": 567,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Placing a component on a node from elsewhere panics.",
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::foreign_node_panics",
-      "line": 485,
+      "line": 514,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A circuit with a battery that runs down says so; one with only an ordinary battery and a resistor does not.",
+      "file": "crates/simbiguity-circuits/src/netlist.rs",
+      "format": "cargo",
+      "key": "netlist::tests::has_cells_spots_a_battery_that_runs_down",
+      "line": 554,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
     {
@@ -5146,7 +5326,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::ids_follow_creation_order",
-      "line": 471,
+      "line": 500,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -5155,7 +5335,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::replace_bulb_restores_ideal_bulb_and_ignores_others",
-      "line": 509,
+      "line": 538,
       "registeredAt": "2026-12-06T15:21:39.999583081+00:00",
       "runner": "cargo"
     },
@@ -5164,7 +5344,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::replace_bulb_unblows",
-      "line": 462,
+      "line": 491,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -5173,7 +5353,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::replace_tungsten_bulb_gives_a_cold_intact_one",
-      "line": 495,
+      "line": 524,
       "registeredAt": "2026-12-06T15:21:39.999583081+00:00",
       "runner": "cargo"
     },
@@ -5182,7 +5362,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::set_switch_ignores_non_switches",
-      "line": 443,
+      "line": 472,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -5191,7 +5371,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::set_switch_sets_the_state",
-      "line": 431,
+      "line": 460,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -5200,7 +5380,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::toggle_switch_flips_and_reports",
-      "line": 452,
+      "line": 481,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -7233,11 +7413,20 @@
       "runner": "cargo"
     },
     {
+      "description": "An ordinary battery (no capacity) behaves exactly as before cells existed: an hour of steps leaves its current unchanged to the bit.",
+      "file": "crates/simbiguity-circuits/src/sim.rs",
+      "format": "cargo",
+      "key": "sim::tests::battery_without_capacity_is_unchanged",
+      "line": 564,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies bit-identical outputs for the `dirty`-flag cache and EMF-only matrix factorization cache, ensuring optimization does not alter results.",
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::cache_produces_bit_identical_results",
-      "line": 300,
+      "line": 325,
       "registeredAt": "2026-11-26T20:57:55.560044318+00:00",
       "runner": "cargo"
     },
@@ -7246,7 +7435,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::changing_dt_refactors_the_matrix",
-      "line": 335,
+      "line": 360,
       "registeredAt": "2026-11-27T00:24:13.422462503+00:00",
       "runner": "cargo"
     },
@@ -7255,8 +7444,17 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::charge_probe_measures_capacitance_times_voltage",
-      "line": 472,
+      "line": 497,
       "registeredAt": "2026-11-28T20:41:47.042520945+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Determinism: snapshot a draining torch, run it on, restore the snapshot and run the same steps again. Every state matches to the bit, so undo and replay of a discharge are exact.",
+      "file": "crates/simbiguity-circuits/src/sim.rs",
+      "format": "cargo",
+      "key": "sim::tests::discharge_snapshot_restore_replay_is_bit_identical",
+      "line": 626,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
     {
@@ -7264,7 +7462,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::probe_ring_buffer_keeps_the_newest_samples_oldest_first",
-      "line": 504,
+      "line": 529,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
@@ -7273,7 +7471,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::random_history_equivalence",
-      "line": 371,
+      "line": 396,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
       "runner": "cargo"
     },
@@ -7282,8 +7480,26 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::resistance_change_invalidation",
-      "line": 448,
+      "line": 473,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The state-of-charge probe draws the discharge curve: it starts below 1 after the first step and only ever goes down.",
+      "file": "crates/simbiguity-circuits/src/sim.rs",
+      "format": "cargo",
+      "key": "sim::tests::state_of_charge_probe_falls_step_by_step",
+      "line": 609,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "As a torch's cell drains, its voltage sags and its resistance rises, so the bulb's power (`V · I`) is lower at every step than the one before, until the cell is flat and the bulb is out.",
+      "file": "crates/simbiguity-circuits/src/sim.rs",
+      "format": "cargo",
+      "key": "sim::tests::torch_dims_as_its_battery_drains",
+      "line": 582,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
     {
@@ -7291,7 +7507,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::wheatstone_emf_factorisation_reuse",
-      "line": 420,
+      "line": 445,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
       "runner": "cargo"
     },
@@ -7987,6 +8203,15 @@
       "runner": "node"
     },
     {
+      "description": "The demo compares an alkaline AA (chemistry 0) with a NiMH AA (chemistry 1) at their typical capacities, matching the Rust Chemistry::ALL order.",
+      "file": "site/demos/rc-charging/torch.test.js",
+      "format": "junit-xml",
+      "key": "test › TORCH_CELLS compares alkaline and NiMH AA cells",
+      "line": 26,
+      "registeredAt": "2026-12-06T18:10:39.283188639+00:00",
+      "runner": "node"
+    },
+    {
       "description": "WASM determinism hash",
       "file": "site/js/determinism.test.js",
       "format": "junit-xml",
@@ -8111,6 +8336,15 @@
       "key": "test › boot.js shows message when WebGL2 is missing",
       "line": 5,
       "registeredAt": "2026-11-28T15:53:01.779234230+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Each torch is a cell and a 1.5 V, 0.75 W bulb across the same two nodes, one torch per chemistry, and the table rows get the cells' names.",
+      "file": "site/demos/rc-charging/torch-preset.test.js",
+      "format": "junit-xml",
+      "key": "test › buildTorches wires one cell and bulb per torch and labels the rows",
+      "line": 47,
+      "registeredAt": "2026-12-06T18:10:39.283267097+00:00",
       "runner": "node"
     },
     {
@@ -8711,6 +8945,24 @@
       "format": "junit-xml",
       "key": "test › flips the switch",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Simulated time reads as hours:minutes, minutes zero-padded, hours free to pass 24, and negative time shown as 0:00.",
+      "file": "site/demos/rc-charging/torch.test.js",
+      "format": "junit-xml",
+      "key": "test › formatClock shows hours and padded minutes",
+      "line": 44,
+      "registeredAt": "2026-12-06T18:10:39.283215019+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A fraction becomes a whole percentage; a missing value (NaN from the bridge, null, undefined) becomes a dash rather than \"NaN%\".",
+      "file": "site/demos/rc-charging/torch.test.js",
+      "format": "junit-xml",
+      "key": "test › formatPercent rounds to whole percent and dashes missing values",
+      "line": 55,
+      "registeredAt": "2026-12-06T18:10:39.283227728+00:00",
       "runner": "node"
     },
     {
@@ -9582,6 +9834,33 @@
       "key": "test › predicts, waits, then measures",
       "line": 204,
       "registeredAt": "2026-12-06T16:35:10.142472699+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The preset is the first known token present; torch wins over lc, and unknown or missing tokens fall back to the RC preset.",
+      "file": "site/demos/rc-charging/state.test.js",
+      "format": "junit-xml",
+      "key": "test › presetFromTokens picks torch, then lc, else rc",
+      "line": 15,
+      "registeredAt": "2026-12-06T18:10:39.283307167+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The torch plots a 1.5 V cell on a 0–2 V axis; RC and LC keep the 0–12 V axis their 10 V battery needs.",
+      "file": "site/demos/rc-charging/torch.test.js",
+      "format": "junit-xml",
+      "key": "test › presetPlotRange fits each preset's voltages",
+      "line": 18,
+      "registeredAt": "2026-12-06T18:10:39.283174177+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Only the torch preset runs sped up; RC and LC advance in real time, one tick per tick, as they did before the torch existed.",
+      "file": "site/demos/rc-charging/torch.test.js",
+      "format": "junit-xml",
+      "key": "test › presetStepSeconds speeds up only the torch",
+      "line": 10,
+      "registeredAt": "2026-12-06T18:10:39.283153917+00:00",
       "runner": "node"
     },
     {
@@ -10644,6 +10923,15 @@
       "runner": "node"
     },
     {
+      "description": "The torch table and the RC readouts are never shown together: exactly one is visible for each preset.",
+      "file": "site/demos/rc-charging/torch-preset.test.js",
+      "format": "junit-xml",
+      "key": "test › showPresetReadouts shows the torch table only for the torch preset",
+      "line": 7,
+      "registeredAt": "2026-12-06T18:10:39.283254368+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Before anything is recorded the engine answers NaN, which shows as a dash.",
       "file": "site/demos/waves/format.test.js",
       "format": "junit-xml",
@@ -10898,6 +11186,15 @@
       "runner": "node"
     },
     {
+      "description": "#torch opens the \"torch running down\" preset, with or without #trap, and round-trips back to the same hash.",
+      "file": "site/demos/rc-charging/state.test.js",
+      "format": "junit-xml",
+      "key": "test › stateFromHash and hashFromState round-trip the torch preset",
+      "line": 7,
+      "registeredAt": "2026-12-06T18:10:39.283294317+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › stateFromHash parses #lc and #trap",
       "file": "site/demos/rc-charging/state.test.js",
       "format": "junit-xml",
@@ -11017,6 +11314,24 @@
       "runner": "node"
     },
     {
+      "description": "A flat cell shows the engine's own explanation; a dim bulb gets a hint; a bright one says nothing. Another part's flat-battery issue is ignored.",
+      "file": "site/demos/rc-charging/torch.test.js",
+      "format": "junit-xml",
+      "key": "test › torchStatus explains a flat cell, hints at dimming, else stays quiet",
+      "line": 66,
+      "registeredAt": "2026-12-06T18:10:39.283240377+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "At 30 simulated minutes per real second, one 16 ms tick advances 30 × 60 × 0.016 = 28.8 simulated seconds.",
+      "file": "site/demos/rc-charging/torch.test.js",
+      "format": "junit-xml",
+      "key": "test › torchStepSeconds scales real ticks to simulated seconds",
+      "line": 36,
+      "registeredAt": "2026-12-06T18:10:39.283202009+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › treats a bare hash mark as no filters",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -11074,6 +11389,15 @@
       "key": "test › turns slugs into labels",
       "line": 67,
       "registeredAt": "2026-12-06T14:32:41.447036278+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Readouts: charge from the bridge, terminal voltage from the results (slot 0 of the cell's 4), brightness from slot 3 of the bulb's, the first torch on plot line 1 and the second on line 2, and the clock.",
+      "file": "site/demos/rc-charging/torch-preset.test.js",
+      "format": "junit-xml",
+      "key": "test › updateTorches fills each row, plots both voltages and shows the clock",
+      "line": 66,
+      "registeredAt": "2026-12-06T18:10:39.283279906+00:00",
       "runner": "node"
     },
     {
@@ -11396,8 +11720,35 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::binary_returns_to_start",
-      "line": 1129,
+      "line": 1130,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A torch built through the bridge: a full NiMH cell reads 100%, falls after an hour of steps, and asking a resistor for its state of charge is an error (NaN plus a kind error message).",
+      "file": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::bridge_cell_runs_down_and_reports_state_of_charge",
+      "line": 396,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An unknown chemistry number is refused with `ERR_KIND`, and nothing is placed.",
+      "file": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::bridge_refuses_an_unknown_chemistry",
+      "line": 417,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A flat cell's issue reaches JS as kind 10 (flat battery), pointing at the cell.",
+      "file": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::bridge_reports_a_flat_cell_as_issue_ten",
+      "line": 429,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
     {
@@ -11452,6 +11803,15 @@
       "key": "tests::check_size_refuses_empty_and_huge",
       "line": 109,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "JS picks a chemistry by number: 0 alkaline AA, 1 NiMH AA, 2 9 V alkaline, 3 12 V lead-acid. Any other number is no chemistry at all.",
+      "file": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::chemistry_codes_follow_the_all_order",
+      "line": 372,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
     {
@@ -11585,7 +11945,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::figure_eight_returns_to_start",
-      "line": 1153,
+      "line": 1154,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -11765,7 +12125,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_preset_energy_drift_euler_vs_verlet",
-      "line": 1176,
+      "line": 1177,
       "registeredAt": "2026-11-28T15:38:04.871205078+00:00",
       "runner": "cargo"
     },
@@ -11774,7 +12134,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_returns_to_start",
-      "line": 1107,
+      "line": 1108,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -11788,11 +12148,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Probe type numbers on a component: 1 current, 3 state of charge, and 2 (or anything else) a capacitor's charge.",
+      "file": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::part_probe_maps_type_numbers_to_probes",
+      "line": 384,
+      "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The pendulum preset is what a learner sees first. It must build two particles (a pinned anchor and a bob) and keep swinging for 10 seconds of frames without crashing the page.",
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pendulum_preset_steps_without_panicking",
-      "line": 1044,
+      "line": 1045,
       "registeredAt": "2026-11-27T00:47:12.673383582+00:00",
       "runner": "cargo"
     },
@@ -11918,7 +12287,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_bridge_exports",
-      "line": 1027,
+      "line": 1028,
       "registeredAt": "2026-11-28T19:38:10.049790209+00:00",
       "runner": "cargo"
     },
@@ -12026,7 +12395,7 @@
       "file": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_circuits_wasm::bad_handles_are_rejected",
-      "line": 684,
+      "line": 747,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -12035,7 +12404,7 @@
       "file": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_circuits_wasm::test_circuits_wasm_basic",
-      "line": 633,
+      "line": 696,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -12044,7 +12413,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::bad_handles_are_rejected",
-      "line": 1384,
+      "line": 1385,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -12053,7 +12422,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::test_phys_bridges",
-      "line": 1318,
+      "line": 1319,
       "registeredAt": "2026-12-02T17:55:56.188836692+00:00",
       "runner": "cargo"
     },
@@ -12062,7 +12431,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::test_phys_new_driven_oscillator",
-      "line": 1272,
+      "line": 1273,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -12089,7 +12458,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::double_pendulum_camera_frames_the_whole_reach",
-      "line": 1246,
+      "line": 1247,
       "registeredAt": "2026-12-05T21:30:47.189623+00:00",
       "runner": "cargo"
     },
@@ -12098,7 +12467,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::test_phys_wasm_basic",
-      "line": 1236,
+      "line": 1237,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },

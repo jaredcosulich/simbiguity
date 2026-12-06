@@ -225,7 +225,36 @@ impl Circuit {
         emf: f64,
         internal_r: f64,
     ) -> ComponentId {
-        self.add(Component::Battery { emf, internal_r }, plus, minus)
+        self.add(
+            Component::Battery {
+                emf,
+                internal_r,
+                charge: None,
+            },
+            plus,
+            minus,
+        )
+    }
+
+    /// A battery that runs down: a full cell of `chemistry` holding
+    /// `capacity_ah` amp-hours. Step it in a [`crate::CircuitSim`] and its
+    /// state of charge falls as it delivers current, its voltage following
+    /// the chemistry's discharge curve.
+    pub fn add_cell(
+        &mut self,
+        plus: NodeId,
+        minus: NodeId,
+        chemistry: crate::chemistry::Chemistry,
+        capacity_ah: f64,
+    ) -> ComponentId {
+        self.add(Component::cell(chemistry, capacity_ah, 1.0), plus, minus)
+    }
+
+    /// `true` when any part is a battery that runs down. Such a circuit
+    /// changes every step even if nobody touches it, because its cells'
+    /// voltages fall as they drain.
+    pub fn has_cells(&self) -> bool {
+        self.parts.iter().any(|p| p.component.charge().is_some())
     }
 
     /// A resistor of `r` ohms.
@@ -517,5 +546,31 @@ mod tests {
         let (mut c, id) = one(Component::Resistor { r: 5.0 });
         c.replace_bulb(id);
         assert_eq!(*c.component(id), Component::Resistor { r: 5.0 });
+    }
+
+    /// A circuit with a battery that runs down says so; one with only an
+    /// ordinary battery and a resistor does not.
+    #[test]
+    fn has_cells_spots_a_battery_that_runs_down() {
+        let mut c = Circuit::new();
+        let (p, m) = (c.node(), c.node());
+        c.add_battery(p, m, 9.0);
+        c.add_resistor(p, m, 10.0);
+        assert!(!c.has_cells());
+        c.add_cell(p, m, crate::Chemistry::NimhAa, 2.0);
+        assert!(c.has_cells());
+    }
+
+    /// `add_cell` places a full cell of the asked-for chemistry and
+    /// capacity.
+    #[test]
+    fn add_cell_places_a_full_cell() {
+        let mut c = Circuit::new();
+        let (p, m) = (c.node(), c.node());
+        let id = c.add_cell(p, m, crate::Chemistry::LeadAcid12V, 7.0);
+        assert_eq!(
+            *c.component(id),
+            Component::cell(crate::Chemistry::LeadAcid12V, 7.0, 1.0)
+        );
     }
 }

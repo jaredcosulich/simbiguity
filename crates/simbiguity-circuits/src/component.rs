@@ -44,6 +44,12 @@ pub enum Component {
         emf: f64,
         /// Internal resistance in ohms. `0.0` is an ideal battery.
         internal_r: f64,
+        /// The charge a battery that can run down still holds. `None` is a
+        /// battery that never runs down (every battery before capacities
+        /// existed). With `Some`, [`crate::CircuitSim`] counts the charge
+        /// drawn each step and refreshes `emf` and `internal_r` from the
+        /// chemistry's discharge curve (see [`crate::chemistry`]).
+        charge: Option<crate::chemistry::Charge>,
     },
     /// A resistor of `r` ohms.
     Resistor {
@@ -206,6 +212,44 @@ impl Component {
         Component::Battery {
             emf,
             internal_r: 0.0,
+            charge: None,
+        }
+    }
+
+    /// A battery that runs down: a cell of the given chemistry holding
+    /// `capacity_ah` amp-hours, `soc` full (`1.0` = fully charged). Its EMF
+    /// and internal resistance start at the chemistry's values for `soc`.
+    pub fn cell(chemistry: crate::chemistry::Chemistry, capacity_ah: f64, soc: f64) -> Component {
+        let charge = crate::chemistry::Charge::new(chemistry, capacity_ah, soc);
+        Component::Battery {
+            emf: charge.emf(),
+            internal_r: charge.internal_r(),
+            charge: Some(charge),
+        }
+    }
+
+    /// The stored charge of a battery that runs down; `None` for anything
+    /// else (including a battery that never runs down).
+    pub fn charge(&self) -> Option<&crate::chemistry::Charge> {
+        match self {
+            Component::Battery { charge, .. } => charge.as_ref(),
+            _ => None,
+        }
+    }
+
+    /// Counts the charge a battery that runs down delivered (`amps > 0`) or
+    /// absorbed (`amps < 0`) over `dt` seconds, then refreshes its EMF and
+    /// internal resistance from its chemistry. Anything else is unchanged.
+    pub fn count_charge(&mut self, amps: f64, dt: f64) {
+        if let Component::Battery {
+            emf,
+            internal_r,
+            charge: Some(charge),
+        } = self
+        {
+            charge.count(amps, dt);
+            *emf = charge.emf();
+            *internal_r = charge.internal_r();
         }
     }
 
@@ -238,8 +282,15 @@ impl Component {
     /// and ratings positive, internal resistance not negative.
     pub fn is_valid(&self) -> bool {
         match *self {
-            Component::Battery { emf, internal_r } => {
-                emf.is_finite() && internal_r.is_finite() && internal_r >= 0.0
+            Component::Battery {
+                emf,
+                internal_r,
+                charge,
+            } => {
+                emf.is_finite()
+                    && internal_r.is_finite()
+                    && internal_r >= 0.0
+                    && charge.map_or(true, |c| c.is_valid())
             }
             Component::Resistor { r } => r.is_finite() && r > 0.0,
             Component::Bulb {
@@ -379,7 +430,13 @@ impl Component {
     /// How this component enters the system. Assumes [`Component::is_valid`].
     pub(crate) fn stamp(&self, t_eval: f64) -> Stamp {
         match *self {
-            Component::Battery { emf, internal_r } if internal_r > 0.0 => Stamp::Norton {
+            // A flat cell has nothing left to push: it conducts nothing.
+            Component::Battery {
+                charge: Some(c), ..
+            } if c.is_drained() => Stamp::Open,
+            Component::Battery {
+                emf, internal_r, ..
+            } if internal_r > 0.0 => Stamp::Norton {
                 g: 1.0 / internal_r,
                 current: emf / internal_r,
             },
@@ -608,7 +665,8 @@ mod tests {
         assert_eq!(
             Component::Battery {
                 emf: 6.0,
-                internal_r: 2.0
+                internal_r: 2.0,
+                charge: None,
             }
             .stamp(0.0),
             Stamp::Norton {
@@ -638,7 +696,8 @@ mod tests {
         assert!(Component::battery(-3.0).is_valid());
         assert!(!Component::Battery {
             emf: 1.0,
-            internal_r: -1.0
+            internal_r: -1.0,
+            charge: None,
         }
         .is_valid());
         assert!(!Component::battery(f64::INFINITY).is_valid());
@@ -775,5 +834,67 @@ mod tests {
         assert_eq!(blown.live_filament_rating(), None);
         assert_eq!(Component::bulb(120.0, 60.0).live_filament_rating(), None);
         assert_eq!(Component::Wire.live_filament_rating(), None);
+    }
+
+    /// A cell's EMF and internal resistance start at its chemistry's table
+    /// values for its state of charge: a half-full alkaline AA is 1.32 V
+    /// with 0.20 Ω inside.
+    #[test]
+    fn cell_starts_at_its_chemistrys_values() {
+        let cell = Component::cell(crate::Chemistry::AlkalineAa, 2.5, 0.5);
+        match cell {
+            Component::Battery {
+                emf,
+                internal_r,
+                charge: Some(c),
+            } => {
+                assert_eq!(emf, 1.32);
+                assert_eq!(internal_r, 0.20);
+                assert_eq!(c.soc, 0.5);
+            }
+            other => panic!("expected a cell, got {other:?}"),
+        }
+    }
+
+    /// Only a battery that runs down has a charge; an ordinary battery and
+    /// a resistor report none.
+    #[test]
+    fn only_a_cell_reports_a_charge() {
+        let cell = Component::cell(crate::Chemistry::NimhAa, 2.0, 1.0);
+        assert_eq!(cell.charge().map(|c| c.capacity_ah), Some(2.0));
+        assert_eq!(Component::battery(9.0).charge(), None);
+        assert_eq!(Component::Resistor { r: 1.0 }.charge(), None);
+    }
+
+    /// Counting charge drains the cell and moves its EMF down the curve;
+    /// counting on an ordinary battery changes nothing.
+    #[test]
+    fn count_charge_drains_a_cell_and_refreshes_its_emf() {
+        let mut cell = Component::cell(crate::Chemistry::NimhAa, 1.0, 1.0);
+        // 1 A for 1800 s is 0.5 Ah: half of a 1 Ah cell.
+        cell.count_charge(1.0, 1800.0);
+        assert_eq!(cell, Component::cell(crate::Chemistry::NimhAa, 1.0, 0.5));
+        let mut plain = Component::battery(9.0);
+        plain.count_charge(1.0, 1800.0);
+        assert_eq!(plain, Component::battery(9.0));
+    }
+
+    /// A cell with an impossible charge (state of charge above 100%, or no
+    /// capacity) is invalid, like a resistor of negative ohms.
+    #[test]
+    fn a_cell_with_an_impossible_charge_is_invalid() {
+        assert!(Component::cell(crate::Chemistry::AlkalineAa, 2.5, 1.0).is_valid());
+        assert!(!Component::cell(crate::Chemistry::AlkalineAa, 2.5, 1.5).is_valid());
+        assert!(!Component::cell(crate::Chemistry::AlkalineAa, 0.0, 1.0).is_valid());
+    }
+
+    /// A flat cell enters the circuit as an open gap (it can push nothing);
+    /// a cell with charge left is a Norton source like any real battery.
+    #[test]
+    fn a_flat_cell_stamps_open() {
+        let flat = Component::cell(crate::Chemistry::AlkalineAa, 2.5, 0.0);
+        assert_eq!(flat.stamp(0.0), Stamp::Open);
+        let live = Component::cell(crate::Chemistry::AlkalineAa, 2.5, 0.5);
+        assert!(matches!(live.stamp(0.0), Stamp::Norton { .. }));
     }
 }

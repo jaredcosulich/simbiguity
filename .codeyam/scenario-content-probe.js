@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 57107334e5a1182db70a98ea5ac704be5ced83b2  source-sha256: be5c37c641ff02678b0d5baed87f166f675c1fb8f9aaf3415094eb0e7cc03680
+// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: 57783a95510681d523caaa225a480ae3100eabc74de6836d77093dce860bca87
 // npm/scenario-content-probe.js — read-only measurements of what a frame is
 // showing: its content state, the length of its painted text, and whether its
 // UI is painted into a canvas. Split out of scenario-playwright.js, which owns
@@ -131,6 +131,18 @@ async function collectVisibleTextLength(target) {
       if (!el || isHidden(el)) continue;
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) continue;
+      // Only text whose box intersects the viewport is painted into the
+      // full-viewport shot. Text laid out entirely off-screen (a component
+      // pushed past the left edge) leaves the frame blank, so it must not
+      // count toward "this capture has content".
+      if (
+        rect.right <= 0 ||
+        rect.bottom <= 0 ||
+        rect.left >= window.innerWidth ||
+        rect.top >= window.innerHeight
+      ) {
+        continue;
+      }
       total += text.length;
     }
     return total;

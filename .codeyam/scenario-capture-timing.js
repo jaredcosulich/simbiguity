@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 58880716737c6c3c4532f30831aa240db7dac56d  source-sha256: 1013d5cba67265faa201b8f81d8c0ccc3a5fa47481abd1a47d1c2871b268e2b6
+// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: 9e5b99a8b56444df8b021ed3fc0de868c98f4e4fff55fe2d09bacedcb4c50da9
 const fs = require("fs");
 
 // PROTOTYPE (improve35 capture diagnostics): append a per-phase timing line to
@@ -9,12 +9,22 @@ const fs = require("fs");
 // project dir (scenario_check.rs sets `.current_dir(project_dir)`), so this
 // lands at `<project>/.codeyam/logs/capture-timing.log`. Diagnostics only —
 // never throws, never affects the capture result.
+//
+// The directory is created on every call: `.codeyam/logs/` is gitignored, so a
+// fresh checkout (CI) has no such directory and every append used to be
+// swallowed by the catch below, recording nothing. Not cached behind a flag:
+// the path is cwd-relative, so a flag set under one cwd would skip the mkdir
+// under the next (a test that chdirs to a fresh temp dir).
+const TIMING_LOG_DIR = ".codeyam/logs";
+const TIMING_LOG_PATH = `${TIMING_LOG_DIR}/capture-timing.log`;
+
 function logCaptureTiming(phase, data) {
   try {
     const line = `[${new Date().toISOString()}] [capture-timing] phase=${phase} ${JSON.stringify(
       data,
     )}\n`;
-    fs.appendFileSync(".codeyam/logs/capture-timing.log", line);
+    fs.mkdirSync(TIMING_LOG_DIR, { recursive: true });
+    fs.appendFileSync(TIMING_LOG_PATH, line);
   } catch (_) {
     /* diagnostics must never break a capture */
   }

@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 57107334e5a1182db70a98ea5ac704be5ced83b2  source-sha256: 0875d3a3ab0461ef06dfebbebb9745275a5591da310ffe0a21fb16eaf4b7c9f6
+// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: 700b2af59c70189e9a1c23e2196ccb35cebd31842bd0c4a699247e7cb63ed654
 // npm/scenario-capture-clock.js — deterministic time for a browser capture.
 //
 // A page that animates (a running simulation, a clock, a live chart) used to
@@ -46,6 +46,12 @@ const CAPTURE_CLOCK_QUANTUM_MS = 5000;
 // Virtual milliseconds the lockstep driver advances per real step — one
 // animation frame of Playwright's 16 ms frame grid.
 const CAPTURE_CLOCK_STEP_MS = 16;
+
+// Virtual milliseconds a capture runs after a scenario's last interaction
+// before it shoots (see `advanceCaptureClock`). Long enough for a JS-driven
+// open animation to finish; shorter than the common 2 s reset of a transient
+// confirmation ("Copied ✓", a toast), so that state is what gets captured.
+const POST_INTERACTION_BUDGET_MS = 1000;
 
 // How long the non-determinism check waits between its two shots. Long enough
 // for a CSS animation or a free-running loop to move a visible amount.
@@ -162,6 +168,26 @@ async function freezeFrameClockInPage({ quantumMs, epochMs }) {
   return true;
 }
 
+// Page function: stop this frame's clock where it stands (as
+// `freezeFrameClockInPage` does, without the run to the grid), then run it —
+// every due timer and animation frame, in order — `ms` further, and leave it
+// stopped. A frame already held just runs on; a document that loaded after the
+// hold (the interaction navigated) has its fresh driver stopped first, so no
+// frame keeps moving into the shot. Returns false when no Playwright clock is
+// installed in this frame.
+//
+// Stack assumption: same Playwright internal as `freezeFrameClockInPage`.
+async function advanceFrameClockInPage(ms) {
+  const clock = globalThis.__pwClock && globalThis.__pwClock.controller;
+  if (!clock) return false;
+  const driver = globalThis.__codeyamClockDriver;
+  if (driver) driver.running = false;
+  if (driver && driver.started) await driver.idle;
+  else await clock.pauseAt(Date.now());
+  await clock.runFor(ms);
+  return true;
+}
+
 // Page function: let this frame's clock run in real time again.
 function resumeFrameClockInPage() {
   const clock = globalThis.__pwClock && globalThis.__pwClock.controller;
@@ -191,6 +217,26 @@ function freezeCaptureClock(page, quantumMs = CAPTURE_CLOCK_QUANTUM_MS) {
     quantumMs,
     epochMs: CAPTURE_CLOCK_EPOCH_MS,
   });
+}
+
+// Run every frame's clock `ms` of virtual time past where it was held, and
+// leave it stopped there for the settle check and the shot. Paired with a
+// `freezeCaptureClock` just before a scenario's last interaction, the captured
+// frame is the page exactly `ms` after that interaction on every capture.
+// Returns how many frames advanced.
+function advanceCaptureClock(page, ms = POST_INTERACTION_BUDGET_MS) {
+  return inEveryFrame(page, advanceFrameClockInPage, ms);
+}
+
+// The `{ hold, advance }` pair that pins a capture's shot to a fixed virtual
+// budget after its last interaction, or null when the scenario runs on real
+// time — there is no virtual clock to hold, so the shot keeps its old timing.
+function finalStepClockFor(page, config, readStack = readStackRealClock) {
+  if (!resolveCaptureClock(config, readStack).frozen) return null;
+  return {
+    hold: () => freezeCaptureClock(page),
+    advance: () => advanceCaptureClock(page),
+  };
 }
 
 // Hand every frame its real-time clock back after the shot, so anything that
@@ -311,6 +357,7 @@ module.exports = {
   CAPTURE_CLOCK_EPOCH_MS,
   CAPTURE_CLOCK_QUANTUM_MS,
   CAPTURE_CLOCK_STEP_MS,
+  POST_INTERACTION_BUDGET_MS,
   NONDETERMINISM_RESHOOT_DELAY_MS,
   readStackRealClock,
   resolveCaptureClock,
@@ -319,6 +366,9 @@ module.exports = {
   freezeFrameClockInPage,
   resumeFrameClockInPage,
   freezeCaptureClock,
+  advanceFrameClockInPage,
+  advanceCaptureClock,
+  finalStepClockFor,
   resumeCaptureClock,
   pixelDiffers,
   differingRegion,

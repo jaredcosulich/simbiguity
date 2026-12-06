@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 58880716737c6c3c4532f30831aa240db7dac56d  source-sha256: ccd1b14c6cc1449fa27f80fc191c2358f7e0dcce93f2580c42d7029b16195ac0
+// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: 0745f46575d8f03c6677d6f52cb0603b0787ff1c4bdce06654f82eaecd710442
 // npm/scenario-visual-state.js — the pre-shot passes that put a frame into its
 // final visual state: tripping scroll-gated reveals, snapping entrance
 // animations to their end, and centering an isolated component's wrapper.
@@ -335,6 +335,49 @@ async function centerCaptureWrapper(target) {
       return { applied: false, reason: "no-dom" };
     }
     head.appendChild(style);
+
+    // Centering may move and SHRINK the wrapper, never GROW it. Shrinking is how
+    // the pass works: a block-level wrapper spans the viewport, and becoming a
+    // flex item shrinks it to its content so it can be centered. But a wrapper
+    // whose content is parent-relative (`max-width: 100%`) is clamped by those
+    // ancestors; as a shrink-to-fit flex item that clamp is gone, so a 390px
+    // wrapper can grow to its content's intrinsic 1172px and
+    // `justify-content: center` then pushes the component off the left edge —
+    // a blank frame reported as a success. Re-measure, and undo a pass that
+    // grew the wrapper or pushed it out of the viewport on an axis it centered.
+    const after = wrapper.getBoundingClientRect();
+    const resized =
+      after.width - rect.width > TOLERANCE_PX ||
+      after.height - rect.height > TOLERANCE_PX;
+    const overflowsCenteredAxis =
+      (horizontal === "center" &&
+        (after.left < -TOLERANCE_PX ||
+          after.right > viewportWidth + TOLERANCE_PX)) ||
+      (vertical === "center" &&
+        (after.top < -TOLERANCE_PX ||
+          after.bottom > viewportHeight + TOLERANCE_PX));
+    if (resized || overflowsCenteredAxis) {
+      if (typeof style.remove === "function") style.remove();
+      let stamped = wrapper.parentElement;
+      while (stamped && stamped !== document.body) {
+        if (stamped.classList && typeof stamped.classList.remove === "function") {
+          stamped.classList.remove(ANCESTOR_CLASS);
+        }
+        stamped = stamped.parentElement;
+      }
+      const box = (r) => ({
+        left: r.left,
+        top: r.top,
+        width: r.width,
+        height: r.height,
+      });
+      return {
+        applied: false,
+        reason: "centering-resized-wrapper",
+        before: box(rect),
+        after: box(after),
+      };
+    }
     return { applied: true, horizontal, vertical };
   });
 }

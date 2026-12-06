@@ -31,6 +31,8 @@
 //!   replays it with WebGL2; a native or software backend could replay the
 //!   same words.
 //! - [`pick`] — ray vs. bounding box, nearest pickable node wins.
+//! - [`sbmesh`] — the compact binary `.sbmesh` model format: meshes plus
+//!   PBR material factors, imported offline from Blender's `.glb`.
 //! - [`frame`] — compiles a scene + camera into one frame's commands.
 //!
 //! Geometry and transforms are `f64` (from `simbiguity-math`) until the
@@ -54,6 +56,7 @@ pub mod frame;
 pub mod mesh;
 pub mod path;
 pub mod pick;
+pub mod sbmesh;
 pub mod scene;
 
 pub use camera::OrbitCamera;
@@ -62,6 +65,7 @@ pub use decode::DecodeError;
 pub use frame::{encode_frame, FrameBuf};
 pub use mesh::Mesh;
 pub use pick::{Aabb, Hit, Ray};
+pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
 pub use scene::{
     Instances, Light, LightSource, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Texture,
     TextureId, MAX_LIGHTS, NO_TEXTURE,

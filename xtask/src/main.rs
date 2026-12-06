@@ -15,6 +15,11 @@ mod bench_fixtures;
 mod capabilities;
 mod check_budgets_tests;
 mod cpu_clock;
+mod glb_write;
+mod gltf;
+mod import_mesh;
+mod import_prim;
+mod json;
 mod libtest_output;
 mod pkg_budget_tests;
 mod repo_hygiene_tests;
@@ -53,13 +58,80 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some("import-mesh") => match import_mesh_cmd(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("import-mesh: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("sample-glb") => match sample_glb_cmd(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("sample-glb: {e}");
+                ExitCode::FAILURE
+            }
+        },
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>"
             );
             ExitCode::FAILURE
         }
     }
+}
+
+/// `import-mesh <in.glb> <out.sbmesh>`: converts, prints what the model
+/// holds and every warning, and writes the `.sbmesh`.
+fn import_mesh_cmd(args: &[String]) -> Result<(), String> {
+    let [input, output] = args else {
+        return Err("usage: import-mesh <in.glb> <out.sbmesh>".into());
+    };
+    let bytes = fs::read(input).map_err(|e| format!("reading {input}: {e}"))?;
+    let imported = import_mesh::import_glb(&bytes).map_err(|e| format!("{input}: {e}"))?;
+    let out = imported.model.encode();
+    fs::write(output, &out).map_err(|e| format!("writing {output}: {e}"))?;
+    let m = &imported.model;
+    let mut log: Vec<String> = imported
+        .warnings
+        .iter()
+        .map(|w| format!("warning: {w}"))
+        .collect();
+    let source = Path::new(input)
+        .file_name()
+        .map_or(input.clone(), |n| n.to_string_lossy().into_owned());
+    log.push(format!(
+        "{} part(s), {} vertices, {} triangles, {} bytes from {source} ({} bytes)",
+        m.parts.len(),
+        m.vertex_count(),
+        m.triangle_count(),
+        out.len(),
+        bytes.len()
+    ));
+    for line in &log {
+        eprintln!("import-mesh: {line}");
+    }
+    // The log travels with the model, so a page can show what was dropped.
+    let log_path = format!("{}.import.txt", output.trim_end_matches(".sbmesh"));
+    fs::write(&log_path, log.join("\n") + "\n").map_err(|e| format!("writing {log_path}: {e}"))?;
+    Ok(())
+}
+
+/// `sample-glb <cube|chair|skinned> <out.glb>`: writes a sample model.
+fn sample_glb_cmd(args: &[String]) -> Result<(), String> {
+    let [which, output] = args else {
+        return Err("usage: sample-glb <cube|chair|skinned> <out.glb>".into());
+    };
+    let doc = match which.as_str() {
+        "cube" => glb_write::cube(),
+        "chair" => glb_write::chair(),
+        "skinned" => glb_write::skinned_cube(),
+        other => return Err(format!("unknown sample `{other}`")),
+    };
+    let bytes = doc.to_glb();
+    fs::write(output, &bytes).map_err(|e| format!("writing {output}: {e}"))?;
+    eprintln!("sample-glb: {which} ({} bytes) → {output}", bytes.len());
+    Ok(())
 }
 
 fn repo_root() -> PathBuf {

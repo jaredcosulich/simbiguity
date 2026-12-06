@@ -19,6 +19,7 @@ lockstep on one clock.
 | `simbiguity-core` | `Simulation` trait, fixed-timestep clock, seeded RNG, snapshot/restore |
 | `simbiguity-circuits` | Circuit solver: DC, then transient and AC |
 | `simbiguity-physics` | Particles, springs, pendulums, orbits, collisions |
+| `simbiguity-waves` | Vibrating strings, organ pipes and a 2D ripple tank, with audio out |
 | `simbiguity-markets` | Order books, agent-based traders, price models |
 | `simbiguity-anim` | Easing, tweens, timelines, keyframes, spring motion |
 | `simbiguity-render` | Renderer-agnostic scene and draw-command data |
@@ -59,6 +60,15 @@ double as the reference for how your own project can embed the engines.
   damask wallpaper, plaster, oak, walnut and brass, every texel computed from a seed by
   [`crates/simbiguity-texture`](crates/simbiguity-texture): tileable noise, normal maps
   from height maps, and the same pixels on every machine.
+- [Models from Blender](site/demos/imported-model/) — a dining chair exported as `.glb`,
+  converted offline by `cargo run -p xtask -- import-mesh in.glb out.sbmesh` into a small
+  `.sbmesh` file, and lit with PBR materials; a rigged cube shows the importer's warnings,
+  and a damaged file shows a readable error instead of a crash.
+- [Waves](site/demos/waves/) — pluck a string and hear its 110 Hz, compare an open
+  organ pipe with a stopped one (an octave lower, odd harmonics only), and watch two-slit
+  fringes form in a ripple tank at Young's λL/d. `simbiguity-waves` computes every sample
+  and every pixel (bridge: [`crates/simbiguity-waves-wasm`](crates/simbiguity-waves-wasm)),
+  and a time step past the CFL limit is refused with an explanation instead of blowing up.
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

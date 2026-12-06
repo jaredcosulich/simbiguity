@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Models from Blender — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+      --warn: #d9480f;
+      --caution: #e8a10c;
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #050506; cursor: grab; touch-action: none; }
+    .failed { width: 100%; aspect-ratio: 16 / 10; display: grid; place-content: center; text-align: center; border-radius: 0.75rem; border: 2px dashed var(--warn); padding: 1rem; box-sizing: border-box; }
+    .failed[hidden], canvas[hidden], .hint[hidden] { display: none; }
+    .failed h2 { color: var(--warn); margin: 0 0 0.25rem; font-size: 1.1rem; }
+    .failed p { margin: 0; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 1rem; margin: 0; font-variant-numeric: tabular-nums; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls h2, .log h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .log ul { margin: 0; padding-left: 1.1rem; font-size: 0.88rem; }
+    .log li.warning::marker { content: "⚠ "; color: var(--caution); }
+    .log li.warning { color: color-mix(in srgb, var(--caution) 70%, CanvasText); }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Models from Blender</h1>
+  <p class="lede">
+    Furniture is modelled by artists, not built in code. A model exported from Blender as <code>.glb</code> is
+    converted once, offline, into a small <code>.sbmesh</code> file. The page loads only that file: a header and
+    plain arrays of numbers. Here a dining chair stands under an 800&nbsp;lumen bulb, lit with the same physically
+    based materials as the rest of the engine.
+  </p>
+
+  <div class="stage">
+    <div>
+      <canvas id="view" aria-label="An imported 3D model standing on a plaster floor under a bulb."></canvas>
+      <div class="failed" id="failed" hidden>
+        <h2>This model could not be loaded</h2>
+        <p id="failed-reason"></p>
+      </div>
+      <p class="hint" id="hint">Drag to orbit, scroll to zoom.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>File</dt><dd id="r-file">–</dd>
+        <dt>Parts</dt><dd id="r-parts">–</dd>
+        <dt>Vertices</dt><dd id="r-vertices">–</dd>
+        <dt>Triangles</dt><dd id="r-triangles">–</dd>
+        <dt>Size</dt><dd id="r-size">–</dd>
+      </dl>
+      <div class="controls">
+        <h2>Model</h2>
+        <div class="row">
+          <button type="button" data-model="chair" aria-pressed="false">Chair</button>
+          <button type="button" data-model="skinned" aria-pressed="false">Rigged cube</button>
+          <button type="button" data-model="corrupt" aria-pressed="false">Damaged file</button>
+        </div>
+      </div>
+      <div class="log">
+        <h2>What the importer said</h2>
+        <ul id="log"><li>–</li></ul>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Import once, load fast</h2>
+    <p>
+      <code>cargo run -p xtask -- import-mesh chair.glb chair.sbmesh</code> reads the glTF file: a JSON scene
+      description plus a block of binary data. It walks the scene's tree of nodes, multiplies each node's transform
+      into its parent's, and bakes the result into the vertices. Positions are moved by the matrix itself. Normals
+      are moved by its inverse transpose, so they stay perpendicular to the surface even when a part is stretched.
+      Parts that share a material are merged.
+    </p>
+    <h2>What is kept, what is dropped</h2>
+    <p>
+      The importer keeps triangle meshes, normals, texture coordinates and each material's colour, roughness and
+      metalness. It cannot pose a skeleton, play an animation or read a texture image, so it skips those and says
+      so. The rigged cube shows this: it comes in, in its rest pose, with a warning for each thing that was left out.
+    </p>
+    <h2>A damaged file is an error, not a crash</h2>
+    <p>
+      Every <code>.sbmesh</code> starts with the letters <code>SBMS</code> and a version number. The reader then
+      checks every count against the bytes that are actually there. If any number points past the end of the
+      file, or at a vertex that does not exist, the reader stops and says what it found.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>xtask/src/import_mesh.rs</code>, <code>xtask/src/gltf.rs</code>,
+    <code>crates/simbiguity-render/src/sbmesh.rs</code>, <code>crates/simbiguity-render-wasm/src/models.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

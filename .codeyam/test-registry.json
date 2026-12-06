@@ -19,6 +19,78 @@
       "runner": "cargo"
     },
     {
+      "description": "The same 440 Hz tone holds almost no 660 Hz. The Hann window keeps a note from leaking into frequencies far from it, which is what lets the pipe tests say \"this harmonic is missing\".",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::amplitude_at_finds_nothing_at_an_absent_frequency",
+      "line": 148,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An empty recording or a nonsense sample rate measures zero rather than dividing by zero.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::amplitude_at_is_zero_for_nothing_to_measure",
+      "line": 168,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A pure 440 Hz tone (concert A) of height 0.5 should measure as an amplitude of about 0.5 at 440 Hz. This is the Goertzel algorithm doing one bin of a Fourier transform: it asks \"how much 440 Hz is in here?\".",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::amplitude_at_reads_back_a_pure_tone",
+      "line": 139,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two notes mixed together are measured separately: 220 Hz at 1.0 and 330 Hz at 0.25 read back as 1.0 and 0.25. Sound adds linearly, so a spectrum can pull a chord apart into its notes.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::amplitude_at_separates_a_chord",
+      "line": 157,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Normalising [0.5, −2, 1] to a peak of 0.8 scales by 0.4, giving [0.2, −0.8, 0.4]: the loudest sample just reaches the peak. Silence stays silent instead of dividing by zero.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::normalized_scales_the_loudest_sample_to_the_peak",
+      "line": 206,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The loudest frequency between 400 and 500 Hz in a 437.3 Hz tone is found to within 0.05 Hz, far finer than the recording's 2 Hz bins, because the search narrows in between bins.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::peak_frequency_finds_a_tone_between_bins",
+      "line": 177,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Asking for a peak in an empty recording, or in a band whose top is below its bottom, has no answer.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::peak_frequency_refuses_an_empty_band",
+      "line": 186,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 100-bin spectrum up to 1000 Hz has bins every 10 Hz, so a 300 Hz tone lights up bin 30 and nothing far from it.",
+      "file": "crates/simbiguity-waves/src/audio.rs",
+      "format": "cargo",
+      "key": "audio::tests::spectrum_puts_a_tone_in_its_bin",
+      "line": 194,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "the corners map exactly.",
       "file": "crates/simbiguity-plot/src/axes.rs",
       "format": "cargo",
@@ -1538,6 +1610,33 @@
       "runner": "cargo"
     },
     {
+      "description": "The CFL message tells a learner what went wrong in plain numbers: a Courant number of 1.2 against a limit of 0.866 reads \"cross 1.200 grid cells per step … only stable up to 0.866\".",
+      "file": "crates/simbiguity-waves/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::cfl_message_names_both_numbers",
+      "line": 82,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`non_negative` lets zero through (no damping is a fine choice) but still refuses negatives and NaN.",
+      "file": "crates/simbiguity-waves/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::non_negative_allows_zero",
+      "line": 108,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`positive` accepts 2.5 but turns away zero, a negative number, NaN and infinity, naming the parameter it was checking.",
+      "file": "crates/simbiguity-waves/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::positive_rejects_zero_negative_and_non_finite",
+      "line": 95,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that the PhysicsError enum formats or equates correctly.",
       "file": "crates/simbiguity-physics/src/error.rs",
       "format": "cargo",
@@ -2061,6 +2160,114 @@
       "runner": "cargo"
     },
     {
+      "description": "A missing item names its array and index, so the error points at the broken reference.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::a_missing_item_names_itself",
+      "line": 203,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An accessor with no buffer view is all zeros, as the specification says.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::accessor_without_a_view_is_zeros",
+      "line": 194,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bad JSON inside a good container reports the JSON error and its byte.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::bad_json_chunk_is_a_json_error",
+      "line": 78,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Accessor::get` copies only the components the accessor has, so reading a VEC2 as `[f64; 3]` leaves the third zero rather than reading the next element.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::get_pads_missing_components_with_zero",
+      "line": 215,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The header is checked before anything else: not `glTF`, version 1, a length longer than the file, or a first chunk that is not JSON are each their own error, so the message can say what to fix in Blender.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::header_problems_are_distinct_errors",
+      "line": 55,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`byteStride` skips the bytes between elements: here two `f32` positions are interleaved with an unrelated `f32` each (stride 16 bytes), the way exporters pack several attributes into one buffer view.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::honours_byte_stride",
+      "line": 101,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A `normalized` unsigned byte maps 0..=255 onto 0..=1 (255 → 1, 51 → 0.2), and a normalized signed short maps −32767..=32767 onto −1..=1.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::maps_normalized_integers_to_unit_range",
+      "line": 120,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An accessor whose last element ends past its buffer view is refused, not read out of bounds.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::reading_past_the_view_is_invalid",
+      "line": 158,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A VEC3 of `f32`s reads back as three numbers per element.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::reads_a_vec3_float_accessor",
+      "line": 86,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Without `normalized`, integers are read as whole numbers: how indices are stored (here `u16` 0, 1, 65535).",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::reads_integer_indices_unscaled",
+      "line": 142,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Sparse accessors (edited or morph data) are refused with a hint to apply the modifier in Blender; an unknown type or component type is invalid.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::sparse_and_unknown_accessors_are_refused",
+      "line": 171,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A file split into its two chunks: the JSON is parsed and the BIN bytes are kept as they are.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::splits_a_glb_into_json_and_bin",
+      "line": 45,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that the native WASM engine produces deterministic outputs matching golden hashes.",
       "file": "crates/simbiguity-circuits-wasm/src/golden.rs",
       "format": "cargo",
@@ -2211,6 +2418,303 @@
       "key": "image::tests::unorm8_rounds_and_clamps",
       "line": 195,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A node that is its own child would loop forever; the importer stops with an error instead.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::a_node_cycle_is_an_error",
+      "line": 270,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A node's `matrix` is used as given (column-major, like glTF): a matrix whose last column is (1, 2, 3) translates by (1, 2, 3).",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::a_node_matrix_is_column_major",
+      "line": 345,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A scene with no meshes imports as an empty model and says so.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::an_empty_scene_warns",
+      "line": 284,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The chair's three materials (oak, fabric, brass) become three parts: every primitive sharing a material is merged into one part.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::chair_merges_primitives_by_material",
+      "line": 97,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A typical furniture piece stays small: the sample chair encodes to well under the 200 KB budget. (Advisory row: chair_sbmesh_size ≤ 200 KB.)",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::chair_sbmesh_size",
+      "line": 89,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A flat-shaded cube has 6 faces × 4 corners = 24 vertices (corners are not shared, so each face keeps its own normal) and 6 faces × 2 = 12 triangles. (Acceptance row: cube_glb_imports_24_vertices_12_triangles = 12.)",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::cube_glb_imports_24_vertices_12_triangles",
+      "line": 62,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Importing the cube restores its UVs: glTF stores `v` flipped, and the importer flips it back, so the original mesh comes through unchanged.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::cube_round_trips_through_gltf",
+      "line": 73,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Material factors come across: base colour, alpha, roughness and metalness of a brass material land in the part's material.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::material_factors_are_kept",
+      "line": 246,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A mirroring scale (x × −1) flips the triangle's winding, so the face that pointed out still points out: indices 0, 1, 2 become 0, 2, 1.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::mirroring_flips_the_winding",
+      "line": 208,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A primitive with no material gets glTF's default material.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::no_material_means_the_default",
+      "line": 262,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bytes that are not a `.glb` are refused with the container error.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::non_glb_bytes_are_refused",
+      "line": 300,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Under a non-uniform scale normals move by the inverse transpose, not the matrix: a 45° slope stretched ×2 along x gets flatter, so its normal must tilt *toward* y, staying perpendicular to the surface.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::normals_use_the_inverse_transpose",
+      "line": 177,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A child's world transform is its parent's times its own: a parent scaled ×2 holding a child moved by (1, 0, 0) puts the child's corner at x = 2, not 1.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::parent_transforms_multiply_into_children",
+      "line": 135,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Prim::from_mesh` copies a mesh into glTF's shape: one position, normal and UV per vertex, the same indices, and `v` flipped to `1 − v` because glTF measures `v` from the top of an image. A mesh without UVs gets none.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::prim_from_mesh_flips_v_for_gltf",
+      "line": 13,
+      "registeredAt": "2026-12-06T15:58:01.699312677+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A required extension (Draco compression) cannot be skipped, so the file is refused with a hint; a merely *used* one is skipped with a warning.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::required_extensions_refuse_used_ones_warn",
+      "line": 307,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With no scenes, every node that is nobody's child is a root.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::roots_without_scenes_are_parentless_nodes",
+      "line": 335,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A quarter turn about y (quaternion (0, sin 45°, 0, cos 45°)) carries +x to −z, and the normal turns with it: +z becomes +x.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::rotation_turns_positions_and_normals",
+      "line": 161,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A mesh used by two nodes (the chair's four legs share one) is copied once per node, each with its own transform.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::shared_meshes_are_instanced_per_node",
+      "line": 221,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A rigged cube imports in its rest pose with a warning for the skin and for each skinning attribute, so the artist knows why it does not move.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::skinned_cube_warns_and_imports_at_rest",
+      "line": 106,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Animations, cameras and texture images are each counted in a warning.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::top_level_features_are_counted_in_warnings",
+      "line": 323,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A node's translation is baked into its vertices: the triangle moved by (2, 0, −1) has its first corner at (2, 0, −1).",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::translation_is_baked_in",
+      "line": 121,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A quad with normals and UVs keeps its 4 shared vertices and 2 triangles, and gets one UV + tangent record per vertex.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::a_full_quad_keeps_its_vertices",
+      "line": 51,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Unknown attributes warn once each (not once per primitive), skinning attributes say why, and morph targets warn that shape keys are at rest.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::attribute_warnings_name_what_was_dropped",
+      "line": 180,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Indices must be whole triangles and only name existing vertices.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::bad_indices_are_refused",
+      "line": 133,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Tangents computed from UVs point where `u` grows: along +x for this quad, with sign +1 because `v` grows along normal × tangent = +y.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::computed_tangents_follow_u",
+      "line": 71,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`det3` is the determinant of the 3×3 part: 1 for the identity, 2 × 3 × 4 = 24 for a scale, and negative for a mirror.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::det3_detects_mirroring",
+      "line": 111,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Under a mirror the flat normal is computed from the flipped face, so it still points out of the front: +z stays +z after x × −1.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::flat_normals_survive_mirroring",
+      "line": 98,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`flatten` gives every triangle its own three corners and the face normal from the right-hand rule: (1,0,0) × (0,1,0) = +z.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::flatten_unwelds_with_face_normals",
+      "line": 121,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Without normals glTF asks for flat shading: the two triangles are unwelded into 6 vertices each carrying the face normal, a warning says so, and (since the UVs no longer line up) no surface stream is made.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::missing_normals_unweld_into_flat_triangles",
+      "line": 84,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A primitive with no index list uses its vertices in order, three at a time.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::no_indices_means_in_order",
+      "line": 154,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Points, lines and strips (modes other than 4) are skipped with a warning.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::non_triangle_modes_are_skipped",
+      "line": 198,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every stream must have one value per position; a short normal list is an error naming both counts.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::stream_counts_must_match",
+      "line": 166,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "glTF puts `v = 0` at the top of an image; simbiguity at the bottom, so `v` becomes `1 − v`: the corner stored at v = 1 reads back at v = 0.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::texture_v_is_flipped",
+      "line": 62,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
     {
@@ -2418,6 +2922,87 @@
       "key": "issues::tests::issue_part_index_solver_failure",
       "line": 86,
       "registeredAt": "2026-11-26T21:39:50.102256635+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Whitespace around and between tokens is allowed; anything after the one document is an error, so a truncated or concatenated file is caught.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::allows_whitespace_but_not_trailing_text",
+      "line": 37,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`as_usize` accepts only whole, non-negative numbers: glTF counts and indices are numbers in JSON, and `1.5` or `-1` must not become an index.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::as_usize_only_accepts_whole_non_negative_numbers",
+      "line": 69,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every escape decodes, including a `\\uXXXX` surrogate pair: `🪑` is the two halves of one emoji (U+1FA91, a chair), which UTF-16 needs two code units to spell.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::decodes_escapes_and_surrogate_pairs",
+      "line": 29,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`floats::<N>` reads a fixed-length numeric array (a translation, a quaternion, a 4×4 matrix) and refuses the wrong length or a non-number.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::floats_reads_exact_length_numeric_arrays",
+      "line": 80,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Objects keep their keys in file order, which keeps import warnings in a stable, readable order.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::keeps_object_keys_in_file_order",
+      "line": 20,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Asking an object for a missing key, or a non-object for any key, gives `None`; `items` and `keys` of the wrong kind are empty, so lookups chain without panicking.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::lookups_on_the_wrong_kind_are_empty",
+      "line": 91,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Malformed documents return an error naming the byte offset, never a panic: an unclosed array, a missing colon, a bare word and an unclosed string.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::malformed_json_is_an_error_with_a_position",
+      "line": 47,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The six kinds of JSON value each parse to their own variant: this is the whole grammar of JSON in one line, read by recursive descent.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::parses_every_kind_of_value",
+      "line": 6,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Nesting is capped, so a hostile file of ten thousand `[` cannot overflow the stack of a recursive parser.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::refuses_nesting_deeper_than_the_cap",
+      "line": 59,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
     {
@@ -2727,6 +3312,60 @@
       "runner": "cargo"
     },
     {
+      "description": "A bump released from rest splits into two halves running apart at c (d'Alembert's solution). At C = 1 the scheme moves a wave exactly one cell per step, so after 20 steps each half has moved 20 cells: the peaks sit at nodes 30 and 70, each half as tall as the original bump (to a few billionths, the small error of starting from rest).",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::a_pulse_splits_and_travels_at_the_wave_speed",
+      "line": 498,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The Courant number is c·dt/dx = 100 × 0.0001 / 0.01 = 1: one cell per step.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::courant_number_is_cells_per_step",
+      "line": 438,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With damping σ = 5 /s, amplitudes fall as e^(−σt), so energy (which goes as amplitude squared) falls as e^(−2σt). After 0.1 s that is e^(−1) ≈ 0.368 of the starting energy.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::damping_drains_energy_exponentially",
+      "line": 544,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Fewer than two segments, or a zero length, cannot make a wave.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::degenerate_lines_are_refused",
+      "line": 483,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A wave hitting a fixed end (a string tied to a wall) bounces back upside down; at a free end it bounces back the right way up. Here a bump starts 20 cells from the right end and travels 40 steps, there and back.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::fixed_ends_invert_reflections_and_free_ends_do_not",
+      "line": 523,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Doubling the time step to 0.2 ms asks a wave to cross two cells per step. That breaks the CFL condition, so `Line::new` refuses with `CflViolated { courant: 2, limit: 1 }` instead of building a line that would explode.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::line_refuses_a_step_past_the_cfl_limit",
+      "line": 449,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "the mitre is clamped at a sharp turn.",
       "file": "crates/simbiguity-plot/src/line.rs",
       "format": "cargo",
@@ -2736,12 +3375,66 @@
       "runner": "cargo"
     },
     {
+      "description": "`sample` interpolates between nodes: halfway between a node at 0.02 and one at 0.0 reads 0.01. Outside the line is an error.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::sample_interpolates_and_checks_bounds",
+      "line": 565,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "a horizontal, vertical and diagonal segment each have a pixel width equal to the requested width.",
       "file": "crates/simbiguity-plot/src/line.rs",
       "format": "cargo",
       "key": "line::tests::segment_width_is_requested_width",
       "line": 121,
       "registeredAt": "2026-11-27T15:42:25.533583684+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Silence` brings the whole line to rest with no energy left.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::silence_stills_the_line",
+      "line": 613,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Restoring a snapshot and replaying the same steps gives the same bits: the determinism that undo, replay and puzzle checking rely on.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::snapshot_replay_is_bit_identical",
+      "line": 593,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Simulation::step` spends real time in whole fixed steps: 0.25 ms is two 0.1 ms steps with 0.05 ms banked, and the next 0.05 ms makes up a third step.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::step_banks_leftover_time",
+      "line": 582,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stiffness adds its own limit: C² + 4μ² ≤ 1. With C = 0.9 and μ = κ·dt/dx² = 0.25, the stability number is √(0.81 + 0.25) ≈ 1.03, just over, so the line is refused even though C alone is fine.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::stiffness_tightens_the_cfl_limit",
+      "line": 465,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The bending model here assumes both ends are clamped, so asking for stiffness with a free end is an error, not a silent wrong answer.",
+      "file": "crates/simbiguity-waves/src/line.rs",
+      "format": "cargo",
+      "key": "line::tests::stiffness_with_a_free_end_is_refused",
+      "line": 475,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
     {
@@ -3171,6 +3864,60 @@
       "runner": "cargo"
     },
     {
+      "description": "A recording shorter than the fade is faded over its whole length, and an empty one is left alone instead of dividing by zero.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::fade_out_handles_short_recordings",
+      "line": 108,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The fade leaves the start alone and ramps the last 50 ms (2205 samples) from full volume down toward zero, so playback ends without a click.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::fade_out_ramps_the_last_fifty_milliseconds",
+      "line": 96,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 196 Hz tone (the G below middle C) is measured as 196 Hz when the textbook expects 200 Hz: the search looks half an octave either side, about 141 to 283 Hz, so a slightly flat note is still found.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::measured_fundamental_finds_a_note_near_the_expected_one",
+      "line": 73,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Nothing recorded means nothing to measure.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::measured_fundamental_of_silence_is_none",
+      "line": 80,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Before the ripples have reached the screen and settled there is no fringe spacing to report: the demo shows \"waves on their way\" instead of a misleading number.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::no_fringe_spacing_before_the_pattern_settles",
+      "line": 119,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The spectrum looks at the first quarter second: 11 025 samples of a 1 s recording, and all of a shorter one.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::spectrum_window_is_a_quarter_second",
+      "line": 87,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Appending two textured meshes keeps UVs for every vertex; appending an untextured one drops them all, so `surface` never describes the wrong vertices. Indices of the appended mesh shift past the first.",
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
@@ -3546,6 +4293,60 @@
       "key": "mna::tests::voltage_source_stamps_incidence_and_emf",
       "line": 87,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bytes that are not an `.sbmesh` give handle 0 and the decoder's own sentence as the last error, which the page shows to the learner.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::bad_bytes_give_handle_zero_and_a_message",
+      "line": 391,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A mesh index past the end of the scene is an index error, and an unknown handle is a handle error.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::bad_mesh_index_and_handle_are_errors",
+      "line": 456,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The whole round trip the page makes: copy bytes in, build the view, read the meshes out, encode a frame, read the readouts, free. Calling the freed handle is an error, not a crash.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::model_bridge_round_trip",
+      "line": 362,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The demo's chair loads: three parts (oak, fabric, brass), standing on the floor with its seat at 0.45 m, so it is under a metre tall.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::the_demo_chair_loads",
+      "line": 418,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The demo's damaged file (the chair cut at 4000 bytes) is refused as ending early inside part 0: the page's \"could not be loaded\" card.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::the_demo_corrupt_file_is_refused",
+      "line": 407,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The model is placed with its feet on the floor (y = 0) and its footprint centred, whatever coordinates it was modelled at, and the camera looks at its middle.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::the_model_stands_centred_on_the_floor",
+      "line": 432,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
     {
@@ -4035,6 +4836,69 @@
       "runner": "cargo"
     },
     {
+      "description": "Closing one end of a pipe drops it an octave: a 60 cm stopped pipe's fundamental c/4L is half the open pipe's c/2L (ignoring the ends' corrections, which here have radius zero).",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::a_stopped_pipe_sounds_an_octave_lower",
+      "line": 318,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for stopped pipes. Close one end of a 60 cm pipe and it fits quarter-wavelengths, so only odd multiples of its fundamental can ring: f, 3f, 5f, … We record the simulated pipe and measure the 2nd harmonic (2f), which must be under 2% of the fundamental, while the 3rd harmonic is clearly there.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::closed_pipe_has_only_odd_harmonics",
+      "line": 280,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The end correction counts open ends: 0.61·r for each. A 2 cm pipe gains 2.44 cm open at both ends, 1.22 cm with one closed, and nothing closed at both.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::effective_length_adds_a_correction_per_open_end",
+      "line": 331,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A frequency so high that the pipe would be shorter than its own end correction has no real pipe, and zero hertz has none either.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::length_for_refuses_impossible_notes",
+      "line": 356,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Counting ends: an open pipe has two open ends, a stopped pipe one, a pipe closed at both ends none. Only the pipe with exactly one closed end is \"stopped\" (the quarter-wave, odd-harmonic case): closed at both ends, it fits half-wavelengths again, like an open pipe.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::open_ends_and_stopped_pipes",
+      "line": 343,
+      "registeredAt": "2026-12-06T16:38:00.568026473+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for the end correction. Middle C (C4) is 261.6 Hz. An open pipe of radius 2 cm needs an acoustic length of c/2f = 343 / 523.2 = 0.6556 m, but each open end adds 0.61·r = 1.22 cm, so the pipe maker cuts it 2.44 cm shorter, to 0.6312 m. Simulating that pipe must sound 261.6 Hz within 1%. Without the correction it would sound 3.9% sharp.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::open_pipe_with_end_correction",
+      "line": 303,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A pipe too short to hold two grid cells at the audio rate (1 mm) is refused, as is a negative radius.",
+      "file": "crates/simbiguity-waves/src/pipe.rs",
+      "format": "cargo",
+      "key": "pipe::tests::unbuildable_pipes_are_refused",
+      "line": 365,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Ensures package budgets are documented and tight",
       "file": "xtask/src/pkg_budget_tests.rs",
       "format": "cargo",
@@ -4152,6 +5016,51 @@
       "runner": "cargo"
     },
     {
+      "description": "Bresenham's diagonal from (0, 0) to (3, 3) lights exactly the four pixels on the diagonal and nothing else.",
+      "file": "crates/simbiguity-waves-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::a_one_pixel_diagonal_line",
+      "line": 145,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Clearing a 3 × 2 canvas gives 24 bytes (4 per pixel), every pixel the fill colour and fully opaque: the browser's `ImageData` layout.",
+      "file": "crates/simbiguity-waves-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::clear_fills_every_pixel_opaque",
+      "line": 109,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Halfway from black to white is mid-grey (128 after rounding), and a blend fraction outside 0–1 is clamped to the nearer end.",
+      "file": "crates/simbiguity-waves-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::mix_blends_and_clamps",
+      "line": 159,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A rectangle includes both corners, whichever order they are given in.",
+      "file": "crates/simbiguity-waves-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::rect_is_inclusive_in_either_order",
+      "line": 132,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Setting a pixel off the edge is ignored rather than writing into the next row or past the buffer.",
+      "file": "crates/simbiguity-waves-wasm/src/raster.rs",
+      "format": "cargo",
+      "key": "raster::tests::set_ignores_points_off_the_canvas",
+      "line": 119,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "An RC circuit charging from a battery: 10 V, 5 Ω, 0.2 F. Time constant τ = R * C = 5 * 0.2 = 1.0 s. Exact V_c(t) = 10 * (1 - exp(-t/τ)).",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -4212,6 +5121,69 @@
       "key": "real_battery_short_reports_emf_over_r",
       "line": 201,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A displacement equal to `scale` lifts the trace 38% of the picture above the middle: in a 100-pixel-tall picture, from row 50 to row 12.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::a_full_scale_bump_reaches_38_percent_up",
+      "line": 220,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A string at rest draws as a flat trace along the middle row, between the two end posts.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::a_still_string_is_a_flat_line",
+      "line": 208,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A stopped pipe gets a wall cap at its left end; an open pipe has none.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::a_stopped_pipe_is_capped_on_the_left",
+      "line": 231,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Absurd sizes are clamped to 16–4096 pixels instead of allocating nothing or gigabytes.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::picture_sizes_are_clamped",
+      "line": 257,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "In a 100-bin spectrum up to 1000 Hz drawn 100 pixels wide, a peak in bin 11 (110 Hz) is the tallest bar, reaching the top, and the harmonic marks at 110, 220, … Hz land at x = 11, 22, ….",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::the_loudest_bin_is_the_tallest_bar",
+      "line": 267,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A freshly built double-slit tank draws its open water (the sponge trimmed off) plus the 24-pixel strip, with the slit barrier in wall grey and the screen line in yellow.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::the_tank_picture_shows_the_barrier_and_screen",
+      "line": 293,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Crests are lighter than still water and troughs darker; heights past ±0.4 saturate to the full crest or trough colour.",
+      "file": "crates/simbiguity-waves-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::water_is_light_at_crests_and_dark_in_troughs",
+      "line": 282,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
     {
@@ -4563,6 +5535,132 @@
       "key": "sandbox::tests::test_sandbox_lifecycle",
       "line": 412,
       "registeredAt": "2026-12-02T17:57:35.359352083+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A file that does not start with \"SBMS\" is refused as `BadMagic`, naming the four bytes it found: a `.glb` passed by mistake starts \"glTF\". (Acceptance row: bad_magic_is_an_error = 1.)",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::bad_magic_is_an_error",
+      "line": 542,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Counts and bounds add up over parts: a 1 × 2 × 0.5 box (24 vertices, 12 triangles) plus one triangle gives 27 vertices and 13 triangles, and the bounds reach from the box's corner to its opposite corner.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::counts_and_bounds_cover_every_part",
+      "line": 661,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "glTF's default material is white, fully rough and (surprisingly) fully metallic; it becomes a PBR renderer material.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::default_material_follows_gltf",
+      "line": 675,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Cutting the file anywhere inside a part says which part ran out; the decoder never reads past the end or panics. (The demo's damaged file is the chair cut to 4000 bytes.)",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::every_truncation_is_reported_not_panicked",
+      "line": 575,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A vertex count too large for the file is caught before any memory is allocated for it, so a corrupt count cannot ask for gigabytes.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::huge_counts_are_truncated_not_allocated",
+      "line": 593,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An index count that is not a multiple of three cannot be triangles.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::index_count_must_be_whole_triangles",
+      "line": 615,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Past 65 536 vertices an index no longer fits in 16 bits, so the part switches to u32 indices, and still round-trips.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::large_parts_use_u32_indices",
+      "line": 518,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A worked byte count for one triangle: 16 header, plus 12 counts and flags, plus 28 material (7 × 4), plus 72 vertices (3 × 6 × 4), plus 6 index bytes (3 × u16), plus 2 padding bytes, is 136 bytes.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::one_triangle_is_136_bytes",
+      "line": 506,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An index naming a vertex that does not exist (vertex 7 of 3) is refused, so the renderer can never read past a vertex buffer.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::out_of_range_index_is_refused",
+      "line": 630,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Encode → decode → encode gives the very same bytes (a difference of 0): nothing is lost or reordered on the way through, so a model can be checked, cached or hashed by its file alone. (Acceptance row: sbmesh_round_trips = 0.)",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::sbmesh_round_trips",
+      "line": 491,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Fewer than 16 bytes cannot even hold the header.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::short_header_is_missing_header",
+      "line": 556,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Extra bytes after the last part mean the file is not what its header says, so they are an error rather than silently ignored.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::trailing_bytes_are_refused",
+      "line": 649,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Flag bits this version does not define (here bit 2) are an error, so a file from a future version is not misread as this one.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::unknown_flags_are_refused",
+      "line": 605,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A version number this reader does not know is refused, not guessed at.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::unknown_version_is_refused",
+      "line": 563,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
     {
@@ -5001,6 +6099,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`fail` hands back the code it was given and leaves the message where the page can read it: as UTF-8 bytes at `sb_last_error_ptr` with length `sb_last_error_len` (\"π ≈ 3.14\" is 11 bytes: π and ≈ take two and three each).",
+      "file": "crates/simbiguity-waves-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::fail_records_the_message_for_the_page",
+      "line": 55,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that render failure updates the last error and pointers.",
       "file": "crates/simbiguity-render-wasm/src/status.rs",
       "format": "cargo",
@@ -5028,6 +6135,69 @@
       "runner": "cargo"
     },
     {
+      "description": "`for_audio` picks the finest grid the CFL limit allows: ⌊L·rate/c⌋ = ⌊0.65 × 44 100 / 143⌋ = 200 segments, a Courant number just under 1. A string too short to hold two segments is refused.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::for_audio_chooses_the_finest_stable_grid",
+      "line": 299,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pluck a string exactly in the middle and every even harmonic, which has a node there, is missing: 220 Hz is far quieter than 110 Hz and 330 Hz. Pluck at a fifth of the way along and 220 Hz is back.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::plucking_the_middle_silences_even_harmonics",
+      "line": 222,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The same holds for a stiff (piano-like) string: the bending term has its own energy, and the total is still conserved over a second.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::stiff_string_energy_is_conserved",
+      "line": 252,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stiffness stretches harmonics sharp by √(1 + B·n²): each harmonic is a little more than n times the fundamental, and the gap grows with n. A perfectly flexible string has them at exactly n·110 Hz.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::stiffness_makes_high_harmonics_sharp",
+      "line": 271,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for the solver. With no damping, the scheme's discrete energy must stay put: after 10 seconds (441 000 steps) of a plucked string ringing, it has drifted by less than one part in a million. A leak here would mean the solver is quietly adding or losing energy, and every sound would slowly swell or fade for no reason.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::string_energy_without_damping",
+      "line": 237,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for strings. A 65 cm string with waves at 143 m/s should sound c/2L = 143 / 1.3 = 110 Hz, the A two octaves below concert pitch. We pluck the simulated string, record what a pickup hears for half a second, and find the loudest frequency near 110 Hz. It must be within 0.5% of the textbook.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::string_fundamental_frequency",
+      "line": 210,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Mersenne's law: a string at 100 N with 0.01 kg per metre carries waves at √(T/ρ) = √10 000 = 100 m/s. Zero tension has no answer.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::wave_speed_from_tension_is_root_t_over_rho",
+      "line": 287,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Flipping a switch through the Simulation API completes the circuit at the next step.",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -5043,6 +6213,96 @@
       "key": "switch_lights_a_bulb",
       "line": 114,
       "registeredAt": "2026-11-26T17:33:52.512695894+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A barrier with one slit is wall everywhere along its column except the gap: at 5 cm cells, a 10 cm slit centred on y = 0.5 opens the three cells at 0.45, 0.50 and 0.55.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::a_barrier_leaves_its_slit_open",
+      "line": 738,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "√3/2 is the limit because a checkerboard (+1, −1, +1, …) is the pattern that changes fastest from cell to cell. Just under the limit a checkerboard keeps its size; that is what \"stable\" means here.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::a_checkerboard_stays_bounded_at_the_limit",
+      "line": 683,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A line source drives every open cell of its column except the border rows, so in a 21-cell-tall tank with no walls it adds 19 sources, all at x = 0.25 m (column 5).",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::a_line_source_fills_its_column",
+      "line": 715,
+      "registeredAt": "2026-12-06T16:38:00.568026473+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Calm` stops every source and stills the water, but walls stay.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::calm_stills_the_tank",
+      "line": 780,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Grid sizes come from width/spacing + 1: a 1 m tank with 5 cm cells is 21 × 21. The point (0.5, 0.25) lies in cell (10, 5); a point outside the tank has no cell.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::cells_are_found_from_positions",
+      "line": 704,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for stability. The tank's nine-point scheme is stable up to a Courant number of √3/2 ≈ 0.866. Asking for 0.9 must return a `CflViolated` error naming both numbers, never a tank whose water explodes into noise. Exactly at the limit is still allowed.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::cfl_violation_is_an_error",
+      "line": 665,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The acceptance test for interference. Young's formula says bright fringes are λL/d = 0.02 × 1 / 0.1 = 0.20 m apart. We run the ripple tank until the ripples have settled into a steady pattern, average the brightness on the screen for two wave periods, and measure the gap between bright fringes. It must be within 3% of 0.20 m.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::double_slit_fringe_spacing",
+      "line": 642,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The double-slit layout: the barrier sits behind a sponge five wavelengths deep plus 2.5 wavelengths of room for the source, so with λ = 2 cm it is at 0.10 + 0.05 = 0.15 m, and the screen L = 1 m beyond.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::double_slit_layout_puts_the_barrier_after_the_sponge",
+      "line": 728,
+      "registeredAt": "2026-12-06T16:38:00.568026473+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`fringe_spacing` on a hand-made screen: bright peaks at samples 2, 6 and 10 of a profile sampled every 0.05 m are 4 samples = 0.2 m apart. With only two peaks there is no middle fringe to measure around.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::fringe_spacing_on_a_hand_made_profile",
+      "line": 768,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Wall cells hold the water still: even with a source driving right beside it, a wall cell stays exactly zero.",
+      "file": "crates/simbiguity-waves/src/tank.rs",
+      "format": "cargo",
+      "key": "tank::tests::walls_hold_the_water_still",
+      "line": 751,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
     {
@@ -5207,6 +6467,15 @@
       "runner": "node"
     },
     {
+      "description": "The importer's lines come first, then a warning with the refused byte count.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › appends the refused byte count",
+      "line": 77,
+      "registeredAt": "2026-12-06T15:49:52.138090580+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › appends to an existing query",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -5277,6 +6546,15 @@
       "runner": "node"
     },
     {
+      "description": "Out-of-range numbers are clamped to the slider's range; nonsense falls back to the default.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps out-of-range values and ignores nonsense",
+      "line": 35,
+      "registeredAt": "2026-12-06T16:28:39.460946058+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › clamps volts to the slider range",
       "file": "site/demos/hello-circuit/state.test.js",
       "format": "junit-xml",
@@ -5317,6 +6595,24 @@
       "key": "test › converts samples to x, y coordinate pairs",
       "line": 28,
       "registeredAt": "2026-11-28T20:02:05.606046864+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "fromBytes copies the file into linear memory, hands it to mdl_new, then frees the copy: the decoded model lives on in Rust, the bytes do not.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › copies bytes in and frees them after decoding",
+      "line": 69,
+      "registeredAt": "2026-12-06T15:49:52.137892834+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Meshes are copied out of linear memory so they survive the memory growing.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › copies meshes out",
+      "line": 88,
+      "registeredAt": "2026-12-06T15:49:52.137919053+00:00",
       "runner": "node"
     },
     {
@@ -5469,6 +6765,15 @@
       "runner": "node"
     },
     {
+      "description": "An empty hash is the default view: the chair.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults to the chair",
+      "line": 8,
+      "registeredAt": "2026-12-06T15:49:52.137962909+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Test demo.js history replaceState hash write",
       "file": "site/demos/circuit-3d/demo.test.js",
       "format": "junit-xml",
@@ -5540,6 +6845,15 @@
       "format": "junit-xml",
       "key": "test › drops an unknown status",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Blank lines and surrounding spaces (including Windows line endings) are dropped.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › drops blank lines and trims",
+      "line": 49,
+      "registeredAt": "2026-12-06T15:49:52.138039173+00:00",
       "runner": "node"
     },
     {
@@ -5658,6 +6972,15 @@
       "runner": "node"
     },
     {
+      "description": "An unknown name falls back to the chair, so a typo never loads a missing file.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back on unknown models",
+      "line": 19,
+      "registeredAt": "2026-12-06T15:49:52.137988778+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › falls back to rated volts for an unreadable v token",
       "file": "site/demos/hello-circuit/state.test.js",
       "format": "junit-xml",
@@ -5671,6 +6994,33 @@
       "format": "junit-xml",
       "key": "test › falls back when the parameter is empty",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The loader fetches the .wasm file, instantiates it and wraps its exports in a Waves object.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › fetches and instantiates the bridge",
+      "line": 98,
+      "registeredAt": "2026-12-06T16:38:00.764317952+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A loaded model's readouts fill every slot, formatted for reading.",
+      "file": "site/demos/imported-model/readouts-panel.test.js",
+      "format": "junit-xml",
+      "key": "test › fills every readout slot",
+      "line": 14,
+      "registeredAt": "2026-12-06T15:53:52.242146983+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A silent pluck fills the readouts from the engine but plays nothing.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › fills the readouts without sound on a silent pluck",
+      "line": 144,
+      "registeredAt": "2026-12-06T16:35:10.142407010+00:00",
       "runner": "node"
     },
     {
@@ -5748,6 +7098,15 @@
       "runner": "node"
     },
     {
+      "description": "Counts get thousands separators and the size reads w × h × d in metres to the centimetre.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › formats counts and size",
+      "line": 93,
+      "registeredAt": "2026-12-06T15:49:52.138115808+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › formats every reading with its unit",
       "file": "site/demos/circuit-3d/readouts.test.js",
       "format": "junit-xml",
@@ -5769,6 +7128,15 @@
       "format": "junit-xml",
       "key": "test › game_state_solving_level_1_produces_a_share_code",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "An empty hash opens the plucked string with every default.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › gives the defaults for an empty hash",
+      "line": 8,
+      "registeredAt": "2026-12-06T16:28:39.460908852+00:00",
       "runner": "node"
     },
     {
@@ -5841,6 +7209,15 @@
       "runner": "node"
     },
     {
+      "description": "An unknown view name is ignored; any pipe value other than \"closed\" is open.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › ignores an unknown view and pipe type",
+      "line": 44,
+      "registeredAt": "2026-12-06T16:28:39.460958237+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › ignores anything after a question mark",
       "file": "site/demos/circuit-3d/state.test.js",
       "format": "junit-xml",
@@ -5849,11 +7226,29 @@
       "runner": "node"
     },
     {
+      "description": "Extra numbers past the six named slots are ignored, not an error.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › ignores trailing numbers",
+      "line": 22,
+      "registeredAt": "2026-12-06T15:49:52.137867015+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › ignores unknown tokens",
       "file": "site/demos/hello-circuit/state.test.js",
       "format": "junit-xml",
       "key": "test › ignores unknown tokens",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Without a view, a link that sets a tank setting opens the tank, and one that sets a pipe setting opens the pipes.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › infers the view from the settings in the link",
+      "line": 26,
+      "registeredAt": "2026-12-06T16:28:39.460933769+00:00",
       "runner": "node"
     },
     {
@@ -5871,6 +7266,24 @@
       "format": "junit-xml",
       "key": "test › interleaves position and normal attributes",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "A missing log file reaches here as \"\" and gives an empty list.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › is empty for an empty log",
+      "line": 57,
+      "registeredAt": "2026-12-06T15:49:52.138051662+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The default state needs no hash at all, so the plain URL stays clean.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › is empty for the defaults",
+      "line": 54,
+      "registeredAt": "2026-12-06T16:28:39.460970165+00:00",
       "runner": "node"
     },
     {
@@ -5976,6 +7389,15 @@
       "runner": "node"
     },
     {
+      "description": "When the size is already right the canvas is left alone, because assigning width or height clears what was drawn.",
+      "file": "site/demos/imported-model/fit-canvas.test.js",
+      "format": "junit-xml",
+      "key": "test › leaves an already-fitted canvas untouched",
+      "line": 16,
+      "registeredAt": "2026-12-06T15:52:44.365489990+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Parts the card does not have are left out of the line.",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -6061,6 +7483,15 @@
       "runner": "node"
     },
     {
+      "description": "Each log line becomes one list item with its text; warnings get the \"warning\" class that draws the caution marker, plain lines get none.",
+      "file": "site/demos/imported-model/log-list.test.js",
+      "format": "junit-xml",
+      "key": "test › makes one item per line and marks warnings",
+      "line": 19,
+      "registeredAt": "2026-12-06T15:53:52.242111960+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › makes the demo relative to the status page",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -6111,11 +7542,38 @@
       "runner": "node"
     },
     {
+      "description": "Every slot gets its name: part count, vertex count, triangle count and the bounding box's width, height and depth in metres.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › names every model readout slot",
+      "line": 9,
+      "registeredAt": "2026-12-06T15:49:52.137832663+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › names every slot",
       "file": "site/js/simbiguity-render.test.js",
       "format": "junit-xml",
       "key": "test › names every slot",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The file slot names the .sbmesh being read.",
+      "file": "site/demos/imported-model/readouts-panel.test.js",
+      "format": "junit-xml",
+      "key": "test › names the sbmesh file",
+      "line": 35,
+      "registeredAt": "2026-12-06T15:53:52.242172551+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A collapsed canvas, hidden behind the failure card, is still one pixel.",
+      "file": "site/demos/imported-model/fit-canvas.test.js",
+      "format": "junit-xml",
+      "key": "test › never sizes a hidden canvas to zero",
+      "line": 31,
+      "registeredAt": "2026-12-06T15:52:44.365504142+00:00",
       "runner": "node"
     },
     {
@@ -6166,6 +7624,15 @@
       "format": "junit-xml",
       "key": "test › omits empty filters",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The default (chair) is left out, so the plain page URL has no hash at all.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › omits the default chair",
+      "line": 27,
+      "registeredAt": "2026-12-06T15:49:52.138001567+00:00",
       "runner": "node"
     },
     {
@@ -6236,6 +7703,15 @@
       "runner": "node"
     },
     {
+      "description": "A pipe's open/closed choice crosses the bridge as 1 for closed, 0 for open.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › passes a closed pipe as 1 and an open one as 0",
+      "line": 54,
+      "registeredAt": "2026-12-06T16:31:13.068882721+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › passes an unknown status through",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -6270,6 +7746,15 @@
       "runner": "node"
     },
     {
+      "description": "The Pluck button records 2.5 s of sound and hands it to the speaker.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › plays the recording when the button is pressed",
+      "line": 154,
+      "registeredAt": "2026-12-06T16:35:10.142420149+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Each texture slot reads its own texture unit: albedo on unit 0, metal/rough on 1, normal on 2. The executor points every program's samplers at those units once, when it is built.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
@@ -6284,6 +7769,33 @@
       "format": "junit-xml",
       "key": "test › points where a click acts and grabs elsewhere",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A stable tank shows Young's prediction and waits for the waves, then reports the measured spacing once the engine has one.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › predicts, waits, then measures",
+      "line": 204,
+      "registeredAt": "2026-12-06T16:35:10.142472699+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Exactly the shown model's button reads as pressed to screen readers and the stylesheet; the others read as not pressed.",
+      "file": "site/demos/imported-model/model-picker.test.js",
+      "format": "junit-xml",
+      "key": "test › presses only the shown model",
+      "line": 21,
+      "registeredAt": "2026-12-06T15:53:52.242214434+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "If the engine cannot load, a banner saying why goes at the top of the page.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › puts a banner at the top of the page",
+      "line": 239,
+      "registeredAt": "2026-12-06T16:35:10.142511348+00:00",
       "runner": "node"
     },
     {
@@ -6312,12 +7824,48 @@
       "runner": "node"
     },
     {
+      "description": "The samples go into a one-channel buffer at the recording's rate, wired to the speakers and started.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › queues the samples in a mono buffer and starts it",
+      "line": 97,
+      "registeredAt": "2026-12-06T16:31:13.068933298+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The decoder's sentence is quoted with exactly one full stop at the end.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › quotes the reader with one full stop",
+      "line": 64,
+      "registeredAt": "2026-12-06T15:49:52.138064722+00:00",
+      "runner": "node"
+    },
+    {
       "description": "checks rc amplitude",
       "file": "site/demos/circuit-lab/experiments.test.js",
       "format": "junit-xml",
       "key": "test › rc at 159.15 Hz",
       "line": 86,
       "registeredAt": "2026-12-01T05:10:44.916740706+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Moving the pluck point saves it in the state and re-plucks there.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › re-plucks where the slider says",
+      "line": 164,
+      "registeredAt": "2026-12-06T16:35:10.142433470+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A typed array from linear memory reads the same as a plain array.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › reads a Float64Array",
+      "line": 15,
+      "registeredAt": "2026-12-06T15:49:52.137853755+00:00",
       "runner": "node"
     },
     {
@@ -6386,6 +7934,24 @@
       "runner": "node"
     },
     {
+      "description": "Every model the page offers can be read back from a shared link.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads every offered model",
+      "line": 14,
+      "registeredAt": "2026-12-06T15:49:52.137975768+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A link can choose a view and settings directly.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads every setting",
+      "line": 13,
+      "registeredAt": "2026-12-06T16:28:39.460921271+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › reads every token",
       "file": "site/demos/circuit-3d/state.test.js",
       "format": "junit-xml",
@@ -6402,12 +7968,48 @@
       "runner": "node"
     },
     {
+      "description": "Readouts come back named; orbit, zoom, frame and free reach the bridge with the model's handle.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › reads model readouts and forwards orbit, zoom, frame and free",
+      "line": 99,
+      "registeredAt": "2026-12-06T15:50:34.728644753+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Readouts come back named, and setTime / free reach the bridge with the view's handle.",
       "file": "site/js/gallery-bridge.test.js",
       "format": "junit-xml",
       "key": "test › reads readouts and forwards calls",
       "line": 103,
       "registeredAt": "2026-12-06T14:32:41.446887415+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The length slider writes the length to the centimetre and rebuilds.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › rebuilds at a new length",
+      "line": 191,
+      "registeredAt": "2026-12-06T16:35:10.142459659+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Recording one second at the fake 4 Hz rate asks for 4 samples and returns a copy, so later WASM writes cannot change audio already queued.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › records the right number of samples and copies them out",
+      "line": 75,
+      "registeredAt": "2026-12-06T16:31:13.068908480+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Bringing the time step back under the limit restores the water.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › recovers when the step is made stable again",
+      "line": 226,
+      "registeredAt": "2026-12-06T16:35:10.142498528+00:00",
       "runner": "node"
     },
     {
@@ -6521,6 +8123,15 @@
       "key": "test › rejects a short gallery readout buffer",
       "line": 30,
       "registeredAt": "2026-12-06T14:32:50.618363579+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A short buffer is a bridge mismatch, reported instead of read as zeros.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects a short model readout buffer",
+      "line": 27,
+      "registeredAt": "2026-12-06T15:49:52.137880265+00:00",
       "runner": "node"
     },
     {
@@ -6659,11 +8270,38 @@
       "runner": "node"
     },
     {
+      "description": "Rendering again replaces the old items instead of appending to them, so switching models never shows a stale log.",
+      "file": "site/demos/imported-model/log-list.test.js",
+      "format": "junit-xml",
+      "key": "test › replaces the previous log",
+      "line": 33,
+      "registeredAt": "2026-12-06T15:53:52.242131930+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/demos/materials/readouts.test.js",
       "format": "junit-xml",
       "key": "test › reports a refusal as an error",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "Moving the slider updates the readout and reports the new number.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › reports and shows each new value",
+      "line": 102,
+      "registeredAt": "2026-12-06T16:35:10.142351956+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Clicking a button reports that button's model name.",
+      "file": "site/demos/imported-model/model-picker.test.js",
+      "format": "junit-xml",
+      "key": "test › reports the clicked model",
+      "line": 30,
+      "registeredAt": "2026-12-06T15:53:52.242226832+00:00",
       "runner": "node"
     },
     {
@@ -6680,6 +8318,15 @@
       "format": "junit-xml",
       "key": "test › requires every active filter to match",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Null brings the canvas and hint back and hides the card, so loading a good model after a damaged one restores the view.",
+      "file": "site/demos/imported-model/failure-card.test.js",
+      "format": "junit-xml",
+      "key": "test › restores the canvas for a good model",
+      "line": 30,
+      "registeredAt": "2026-12-06T15:53:52.242200082+00:00",
       "runner": "node"
     },
     {
@@ -6899,6 +8546,24 @@
       "runner": "node"
     },
     {
+      "description": "Writing a state and reading it back gives the same state, so every view of the demo can be shared as a link.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips a waves link through stateFromHash",
+      "line": 65,
+      "registeredAt": "2026-12-06T16:28:39.460994842+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Any other model round-trips through the hash.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips the other models",
+      "line": 32,
+      "registeredAt": "2026-12-06T15:49:52.138013915+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › round-trips through parseFilters",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -6915,11 +8580,29 @@
       "runner": "node"
     },
     {
+      "description": "A stopped pipe's resonances run 1, 3, 5, 7 times its fundamental.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › rounds and joins the first few resonances",
+      "line": 64,
+      "registeredAt": "2026-12-06T16:28:39.460882542+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › rounds brightness to a whole percent",
       "file": "site/demos/circuit-3d/readouts.test.js",
       "format": "junit-xml",
       "key": "test › rounds brightness to a whole percent",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The pluck point is a fraction of the string: 0.2 is 20% of the way along.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › rounds to a whole percent",
+      "line": 42,
+      "registeredAt": "2026-12-06T16:28:39.460845155+00:00",
       "runner": "node"
     },
     {
@@ -7004,6 +8687,33 @@
       "runner": "node"
     },
     {
+      "description": "Before anything is recorded the engine answers NaN, which shows as a dash.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows a dash for NaN or infinity",
+      "line": 14,
+      "registeredAt": "2026-12-06T16:28:39.460791875+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "No measured spacing yet shows as a dash.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows a dash for a missing distance",
+      "line": 27,
+      "registeredAt": "2026-12-06T16:28:39.460819036+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Nothing to show is a dash, not \"NaN%\".",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows a dash for a missing percentage",
+      "line": 48,
+      "registeredAt": "2026-12-06T16:28:39.460857895+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/demos/materials/readouts.test.js",
       "format": "junit-xml",
@@ -7029,6 +8739,24 @@
       "runner": "node"
     },
     {
+      "description": "Slider settings like the pipe length show to the centimetre.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows centimetres",
+      "line": 34,
+      "registeredAt": "2026-12-06T16:28:39.460832166+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "With no model (a damaged file) every slot shows a dash rather than the previous model's numbers.",
+      "file": "site/demos/imported-model/readouts-panel.test.js",
+      "format": "junit-xml",
+      "key": "test › shows dashes when no model loaded",
+      "line": 25,
+      "registeredAt": "2026-12-06T15:53:52.242159692+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › shows dashes when there is no solution",
       "file": "site/demos/hello-circuit/readouts.test.js",
       "format": "junit-xml",
@@ -7037,11 +8765,65 @@
       "runner": "node"
     },
     {
+      "description": "The slider starts at the given value with its readout formatted beside it.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › shows its starting value",
+      "line": 95,
+      "registeredAt": "2026-12-06T16:35:10.142332937+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A fringe spacing of 0.18 m shows to the millimetre.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows millimetres",
+      "line": 22,
+      "registeredAt": "2026-12-06T16:28:39.460805786+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The guitar string's 110 Hz shows with one decimal, enough to see 0.5% errors.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows one decimal place",
+      "line": 8,
+      "registeredAt": "2026-12-06T16:28:39.460772155+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › shows replace only for a blown bulb",
       "file": "site/demos/circuit-3d/readouts.test.js",
       "format": "junit-xml",
       "key": "test › shows replace only for a blown bulb",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A refused time step hides the water and shows the CFL box with the engine's reason; ticking then does nothing.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the CFL box for an unstable step",
+      "line": 215,
+      "registeredAt": "2026-12-06T16:35:10.142485779+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A reason hides the canvas and its hint and shows the card with the reader's sentence in it.",
+      "file": "site/demos/imported-model/failure-card.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the card in place of the canvas",
+      "line": 19,
+      "registeredAt": "2026-12-06T15:53:52.242186912+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Showing the box writes the engine's explanation and makes it visible; hiding it removes the visible class again.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the engine's message and hides again",
+      "line": 114,
+      "registeredAt": "2026-12-06T16:35:10.142366308+00:00",
       "runner": "node"
     },
     {
@@ -7071,11 +8853,56 @@
       "runner": "node"
     },
     {
+      "description": "Only the chosen panel's section shows, and only its tab is selected.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the starting view only",
+      "line": 126,
+      "registeredAt": "2026-12-06T16:35:10.142380049+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The time-step slider shows c·dt/h to two places, so 0.85 and 0.90 either side of the 0.866 stability limit read differently.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows two decimal places",
+      "line": 56,
+      "registeredAt": "2026-12-06T16:28:39.460870293+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A 480 × 300 CSS canvas on a 2× screen needs a 960 × 600 backing store.",
+      "file": "site/demos/imported-model/fit-canvas.test.js",
+      "format": "junit-xml",
+      "key": "test › sizes the backing store to CSS size times pixel ratio",
+      "line": 8,
+      "registeredAt": "2026-12-06T15:52:44.365470962+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Nothing is drawn before the bridge has rendered a picture.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › skips blitting an image that has no size yet",
+      "line": 86,
+      "registeredAt": "2026-12-06T16:31:13.068920999+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › skips ids the report does not contain",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › skips ids the report does not contain",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Bad values are skipped, and an empty series is a dash.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › skips non-numbers and shows a dash for nothing",
+      "line": 69,
+      "registeredAt": "2026-12-06T16:28:39.460895442+00:00",
       "runner": "node"
     },
     {
@@ -7093,6 +8920,15 @@
       "key": "test › smoke test all demos resolve their imports",
       "line": 48,
       "registeredAt": "2026-11-28T15:53:02.120477740+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Lines starting \"warning: \" are flagged and lose the prefix; others are plain.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › splits warnings from plain lines",
+      "line": 41,
+      "registeredAt": "2026-12-06T15:49:52.138026524+00:00",
       "runner": "node"
     },
     {
@@ -7146,11 +8982,47 @@
       "runner": "node"
     },
     {
+      "description": "Choosing the stopped pipe rebuilds it closed and shows the odd series.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › switches to a stopped pipe with odd harmonics",
+      "line": 178,
+      "registeredAt": "2026-12-06T16:35:10.142446600+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Clicking a tab switches the visible section and reports the choice.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › switches view on click",
+      "line": 133,
+      "registeredAt": "2026-12-06T16:35:10.142393469+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › throws CommandBufferError",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › throws CommandBufferError",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A negative status from any call is an error, not a number to display.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › throws on a negative status",
+      "line": 66,
+      "registeredAt": "2026-12-06T16:31:13.068896081+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Handle 0 means the decoder refused the file: it throws with the bad-model status instead of handing back a dead view, and still frees the copied bytes.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › throws the bad-model status for a refused file",
+      "line": 80,
+      "registeredAt": "2026-12-06T15:49:52.137906164+00:00",
       "runner": "node"
     },
     {
@@ -7195,11 +9067,29 @@
       "runner": "node"
     },
     {
+      "description": "Stray whitespace around the message does not show up in the sentence.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › trims the message",
+      "line": 70,
+      "registeredAt": "2026-12-06T15:49:52.138077461+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › trims the search",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › trims the search",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A refused build (handle 0) becomes a WavesError carrying the engine's own explanation, read out of WASM memory as UTF-8.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › turns a refused build into a WavesError with the engine's message",
+      "line": 44,
+      "registeredAt": "2026-12-06T16:31:13.068863021+00:00",
       "runner": "node"
     },
     {
@@ -7279,6 +9169,15 @@
       "runner": "node"
     },
     {
+      "description": "With no log file at all, the byte-count warning still appears on its own.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › works without an import log",
+      "line": 85,
+      "registeredAt": "2026-12-06T15:49:52.138103269+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › wraps content in a link when there is a destination",
       "file": "site/status/dom.test.js",
       "format": "junit-xml",
@@ -7317,6 +9216,15 @@
       "key": "test › writes nothing for the defaults",
       "line": 33,
       "registeredAt": "2026-12-06T14:32:41.446987214+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Only settings that differ from the defaults are written.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › writes only what changed",
+      "line": 59,
+      "registeredAt": "2026-12-06T16:28:39.460982123+00:00",
       "runner": "node"
     },
     {
@@ -7442,6 +9350,42 @@
       "key": "test_descriptions::tests::uncommented_test_has_no_description",
       "line": 58,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A spectrum needs a positive top frequency and a sensible bin count; anything else is a parameter error, not a crash.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::a_nonsense_spectrum_is_refused",
+      "line": 651,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The whole round trip the demo makes for its string: build it, pluck it, record half a second, and read back the note. The measured note is the textbook 110 Hz to within 0.5%, and the recording is ready for the sound card at 44 100 samples a second.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::a_plucked_string_records_110_hz",
+      "line": 557,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A stable tank reports Young's prediction λL/d = 0.04 × 0.9 / 0.2 = 0.18 m straight away, but no measured spacing until the ripples have had time to reach the screen.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::a_tank_predicts_at_once_and_measures_later",
+      "line": 622,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The tank's CFL refusal reaches the page intact: asking for a Courant number of 1.0 returns handle 0, and the last error is the engine's explanation, which the demo shows in its red box.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::an_unstable_tank_is_refused_with_the_cfl_explanation",
+      "line": 611,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
     {
@@ -7679,12 +9623,39 @@
       "runner": "cargo"
     },
     {
+      "description": "Handles are checked: a freed handle, a handle never issued, and a tank handle passed to a string call are all `ERR_HANDLE`, with a message saying which mistake it was. A freed slot is reused by the next build.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::handles_are_checked_and_reused",
+      "line": 663,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Nodes and components are numbered from 0 in creation order.",
       "file": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::ids_count_up_in_creation_order",
       "line": 101,
       "registeredAt": "2026-11-26T17:56:23.091449930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Wrong argument counts print the usage line; an unknown sample name and a missing input file are errors that name the problem.",
+      "file": "xtask/src/main_tests.rs",
+      "format": "cargo",
+      "key": "tests::import_and_sample_commands_report_bad_input",
+      "line": 158,
+      "registeredAt": "2026-12-06T15:54:19.983667213+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bytes that are not a `.glb` are refused with the importer's sentence, prefixed by the file name, and no `.sbmesh` is written.",
+      "file": "xtask/src/main_tests.rs",
+      "format": "cargo",
+      "key": "tests::import_refuses_a_non_glb_file",
+      "line": 179,
+      "registeredAt": "2026-12-06T15:54:19.983667213+00:00",
       "runner": "cargo"
     },
     {
@@ -7787,6 +9758,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Before anything is recorded there is no note to measure, so the bridge answers NaN, which the page shows as a dash.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::no_recording_means_no_measured_note",
+      "line": 588,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The timestamp is in the ISO 8601 UTC shape the page parses.",
       "file": "xtask/src/main_tests.rs",
       "format": "cargo",
@@ -7850,6 +9830,15 @@
       "runner": "cargo"
     },
     {
+      "description": "A stopped pipe is built with its left end closed and sounds c/4L (with one end correction); the same pipe open at both ends sounds c/2L (with two).",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::pipes_report_their_textbook_resonances",
+      "line": 598,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Placing a part on a node that does not exist is ERR_NODE.",
       "file": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "format": "cargo",
@@ -7865,6 +9854,33 @@
       "key": "tests::puzzle_bridge_tests",
       "line": 230,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Recorded sound is normalised for playback: the loudest sample is 0.8, leaving headroom so the speaker never clips.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::recordings_are_normalised_with_headroom",
+      "line": 573,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Rendering fills a width × height RGBA buffer the page copies straight into an `ImageData`: a 720 × 150 picture is 432 000 bytes.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::renders_fill_an_rgba_buffer_of_the_asked_size",
+      "line": 636,
+      "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The whole offline pipeline as an artist runs it: `sample-glb skinned` writes a `.glb`, then `import-mesh` writes the `.sbmesh` beside a `.import.txt` log whose lines start `warning: ` for what was dropped and end with a summary naming the source file. The page reads that log.",
+      "file": "xtask/src/main_tests.rs",
+      "format": "cargo",
+      "key": "tests::sample_then_import_writes_model_and_log",
+      "line": 131,
+      "registeredAt": "2026-12-06T15:54:19.983667213+00:00",
       "runner": "cargo"
     },
     {
@@ -7989,7 +10005,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_simbiguity",
-      "line": 52,
+      "line": 57,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -8025,7 +10041,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::version_matches_the_crate_manifest",
-      "line": 61,
+      "line": 66,
       "registeredAt": "2026-11-26T12:57:45.925589+00:00",
       "runner": "cargo"
     },

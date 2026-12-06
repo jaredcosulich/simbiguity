@@ -9,7 +9,7 @@ if [ ! -f "$budget_file" ]; then
   exit 1
 fi
 
-bridges="simbiguity-circuits-wasm simbiguity-render-wasm simbiguity-physics-wasm"
+bridges="simbiguity-circuits-wasm simbiguity-render-wasm simbiguity-physics-wasm simbiguity-waves-wasm"
 for crate in $bridges; do
   file="$(echo "$crate" | tr - _).wasm"
   

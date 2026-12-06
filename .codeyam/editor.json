@@ -144,6 +144,12 @@
   "provider": "gemini",
   "repoRoot": ".",
   "schemaVersion": 1,
+  "screenSizes": {
+    "Desktop": {
+      "height": 900,
+      "width": 1440
+    }
+  },
   "stack": "rust",
   "staticChecks": [
     {
@@ -171,6 +177,9 @@
     "site/bench.json",
     "site/bench-budget.txt",
     "site/pkg-budget.txt",
+    "assets/models/**",
+    "site/models/*.import.txt",
+    "site/models/skinned.sbmesh",
     "site/demos/**/index.html",
     "site/demos/**/thumb.png",
     "site/demos/manifest.json",
@@ -465,6 +474,47 @@
       ],
       "sourceFilePatterns": [
         "crates/simbiguity-physics/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-waves",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-waves"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-waves/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-waves"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-waves-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-waves-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-waves-wasm/**/*",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"

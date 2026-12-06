@@ -30,6 +30,7 @@ pub mod gallery;
 pub mod gallery_scene;
 pub mod materials;
 pub mod materials_scene;
+pub mod models;
 #[cfg(feature = "puzzle")]
 pub mod puzzle;
 pub mod readouts;

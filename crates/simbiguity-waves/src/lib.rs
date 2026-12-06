@@ -1,0 +1,54 @@
+//! # simbiguity-waves
+//!
+//! Waves you can see and hear: vibrating strings, air columns in pipes, and a
+//! 2D ripple tank with interference and diffraction.
+//!
+//! Every medium here is solved the same way: the **wave equation** on a fixed
+//! grid, stepped by the explicit, second-order **leapfrog** finite-difference
+//! scheme. Three ideas carry over to almost every simulation a learner will
+//! meet next:
+//!
+//! * **Discretisation**: a continuous string becomes a row of nodes, time
+//!   becomes ticks, and derivatives become differences between neighbours.
+//! * **Stability** (the CFL condition): an explicit scheme may not let a wave
+//!   cross more than one cell per step. Ask for a bigger step and you get a
+//!   [`WaveError::CflViolated`] explaining why, not an explosion of numbers.
+//! * **Checking against the textbook**: harmonics `n·c/2L`, a stopped pipe's
+//!   odd-only harmonics, the end correction `0.61·r`, and Young's fringe
+//!   spacing `λL/d` are all measured from the simulation in the tests.
+//!
+//! The 1D media ([`WaveString`], [`Pipe`]) step once per audio sample, so
+//! their output is sound: see [`audio`].
+//!
+//! All engines implement [`simbiguity_core::Simulation`] and
+//! [`simbiguity_core::Snapshot`]; they read no clock and use no randomness,
+//! so the same inputs always give bit-identical results.
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
+#![no_std]
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+extern crate alloc;
+#[cfg(any(test, feature = "std"))]
+extern crate std;
+
+pub mod audio;
+pub mod error;
+pub mod line;
+pub mod pipe;
+pub mod string;
+pub mod tank;
+
+pub use error::WaveError;
+pub use line::{End, Line, LineInput, LineParams};
+pub use pipe::{Pipe, PipeEnd, PipeParams, END_CORRECTION, SPEED_OF_SOUND};
+pub use string::{StringParams, WaveString};
+pub use tank::{fringe_spacing, DoubleSlit, Source, Tank, TankInput, TankParams, TANK_CFL_LIMIT};

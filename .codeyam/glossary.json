@@ -852,6 +852,33 @@
     }
   },
   {
+    "description": "Deterministic bisection root finder used for the filament heat balances.",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "bisect",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "Colour of a black body at a temperature as linear sRGB normalised so the brightest channel is 1; black for non-physical input.",
+    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "name": "blackbody_rgb",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-render/src/blackbody.rs"
+  },
+  {
+    "description": "Burn-out temperature: where the filament would radiate twice its rated power, about 3330 K.",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "blow_kelvin",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
     "description": "Yields a BulbBlown issue for each blown bulb, in component order.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "blown_bulb_issues",
@@ -1398,6 +1425,15 @@
     }
   },
   {
+    "description": "Whether a solved filament current lies on its steady-state curve at the solved voltage, to 1e-12 A plus 1e-9 relative.",
+    "filePath": "crates/simbiguity-circuits/src/mna.rs",
+    "name": "check_filament_convergence",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
     "description": "Encodes and decodes a SetLights command with n lights, returning OK or a too-many-lights error.",
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "check_lights",
@@ -1451,6 +1487,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
+  },
+  {
+    "description": "CIE 1931 colour-matching functions at a wavelength, from the Wyman-Sloan-Shirley multi-lobe Gaussian fit.",
+    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "name": "cie_xyz_bar",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-render/src/blackbody.rs"
   },
   {
     "description": "Places an ideal battery between two nodes and returns its component id.",
@@ -2465,6 +2510,24 @@
     ]
   },
   {
+    "description": "The rating of a filament the solve must iterate on its steady curve: DC solves only, intact bulbs only.",
+    "filePath": "crates/simbiguity-circuits/src/mna.rs",
+    "name": "filament_for_solve",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
+    "description": "How far past its burn-out temperature a filament is, scaled by BLOW_RATIO to rank against ideal bulbs; None while safe.",
+    "filePath": "crates/simbiguity-circuits/src/mna.rs",
+    "name": "filament_overload_ratio",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
     "description": "The bulb filament as polylines: the intact zig-zag and the two stubs left when it burns through.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "filament_paths",
@@ -2472,6 +2535,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
+    "description": "Fills each tungsten bulb's temperature into a solution after a DC solve or time step.",
+    "filePath": "crates/simbiguity-circuits/src/mna.rs",
+    "name": "filament_temperatures",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/tests/tungsten.rs"
   },
   {
     "description": "Keeps the tests matching every active filter; search matches description or Rust path, ignoring case.",
@@ -2650,6 +2722,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
+  },
+  {
+    "description": "T^4 - T0^4: how far the filament's fourth-power temperature is above room temperature, the Stefan-Boltzmann driving term.",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "fourth_power_excess",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
     "description": "Address of the frame gal_encode wrote, for JS to copy out of linear memory.",
@@ -3056,6 +3137,15 @@
     ]
   },
   {
+    "description": "Filament heat capacity chosen so its thermal time constant is 0.1 s at working temperature.",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "heat_capacity",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
     "description": "Joins a 64-bit hash sent as two 32-bit halves into 16 hex digits.",
     "filePath": "site/js/gallery-bridge.js",
     "name": "hexHash",
@@ -3082,6 +3172,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-anim/src/easing.rs"
+  },
+  {
+    "description": "Newton starting voltage per part: rated voltage for a filament, 0.6 V for silicon junctions.",
+    "filePath": "crates/simbiguity-circuits/src/mna.rs",
+    "name": "initial_junction_guess",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
     "description": "Helper for insert",
@@ -3121,6 +3220,15 @@
     "filePath": "crates/simbiguity-physics/src/rigid.rs",
     "name": "integrate_orientation",
     "testFile": "crates/simbiguity-physics/src/rigid_tests.rs"
+  },
+  {
+    "description": "Integrates Planck's spectrum against the CIE colour-matching functions over 380-780 nm to give XYZ.",
+    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "name": "integrate_xyz",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-render/src/blackbody.rs"
   },
   {
     "description": "Lists an InvalidValue issue for each component with a non-physical value, in order.",
@@ -3166,6 +3274,15 @@
       "engine-status"
     ],
     "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Filament temperature after a solve: steady for DC, stepped for a time step, ambient when blown.",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "kelvin_after",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
     "description": "fdlibm cosine polynomial on the reduced interval.",
@@ -3314,6 +3431,15 @@
     }
   },
   {
+    "description": "The filament's steady I-V curve linearised at a voltage, as a Norton companion stamp for Newton-Raphson.",
+    "filePath": "crates/simbiguity-circuits/src/mna.rs",
+    "name": "linearize_filament",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/tests/tungsten.rs"
+  },
+  {
     "description": "Helper for linearize_opamp",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "linearize_opamp",
@@ -3408,6 +3534,15 @@
     "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
     "name": "load_level",
     "testFile": "crates/simbiguity-circuits-puzzle/src/level_format.rs"
+  },
+  {
+    "description": "Piecewise Gaussian lobe with separate widths either side of its peak, the building block of the CIE fit.",
+    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "name": "lobe",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-render/src/blackbody.rs"
   },
   {
     "description": "One-call dense solve of A x = b by LU with partial pivoting.",
@@ -3941,6 +4076,15 @@
       "simbiguity-circuits"
     ],
     "testFile": "crates/simbiguity-circuits/src/wires.rs"
+  },
+  {
+    "description": "Scales a colour so its brightest channel is 1, giving black for zero or non-finite input.",
+    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "name": "normalise_to_peak",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-render/src/blackbody.rs"
   },
   {
     "description": "Turns a wrapping height map into unit tangent-space normals with a Sobel filter.",
@@ -4591,6 +4735,15 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Planck's law spectral radiance at a wavelength and temperature, up to a constant factor.",
+    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "name": "planck_relative",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-render/src/blackbody.rs"
+  },
+  {
     "description": "Bakes a one-metre tile of hand-trowelled lime plaster: matte, non-metal, with broad trowel relief and fine sand.",
     "filePath": "crates/simbiguity-texture/src/plaster.rs",
     "name": "plaster",
@@ -4626,6 +4779,15 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "x^p for positive x via exp(p ln x), the no_std power used by the filament laws.",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "pow",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
     "description": "Builds the normal f64 power of two 2^k from exponent bits; nested helper of scale_pow2.",
@@ -4842,6 +5004,24 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Power the filament radiates at a temperature: k(T^4 - T0^4).",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "radiated_power",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "The constant k in P_rad = k(T^4 - T0^4), calibrated so the filament radiates exactly its rated power at its working temperature.",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "radiation_constant",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
     "description": "Smooth Karis window that fades a light to zero at its range without changing inverse-square inside it.",
@@ -5300,6 +5480,15 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Filament resistance at a temperature: R = R_hot * (T/2800)^1.2, with R_hot = V^2/P from the rating.",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "resistance",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
     "description": "Helper for resolve_collisions",
@@ -6225,6 +6414,24 @@
     }
   },
   {
+    "description": "Steady-state filament current and its analytic slope dI/dV, the tangent Newton-Raphson needs in a DC solve.",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "steady_current_and_slope",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "Temperature the filament settles at with a given voltage across it: root of P_rad(T) = V^2/R(T).",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "steady_kelvin",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
     "description": "Helper for step_explicit_euler",
     "filePath": "crates/simbiguity-physics/src/integrate.rs",
     "name": "step_explicit_euler",
@@ -6232,6 +6439,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Filament temperature after a time step, from the implicit backward-Euler heat balance; stable for any step size.",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "step_kelvin",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
     "description": "Integrates rigid bodies forward by dt, updating positions, velocities, and applying impulses.",
@@ -6256,6 +6472,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Each part's stored filament temperature, Some for tungsten bulbs and None otherwise, seeding a solution.",
+    "filePath": "crates/simbiguity-circuits/src/mna.rs",
+    "name": "stored_kelvins",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
     "description": "Reads a whole quoted manifest string value, refusing trailing text.",
@@ -6492,6 +6717,15 @@
     }
   },
   {
+    "description": "Doubles a starting temperature until the heat-balance function changes sign, giving bisection its upper bracket.",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "upper_bracket",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
     "description": "Whether a payload length is valid for a variable-size opcode: instanced offsets or whole lights.",
     "filePath": "site/js/command-decode.js",
     "name": "variableLengthOk",
@@ -6677,6 +6911,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Converts CIE XYZ to linear sRGB with the IEC 61966-2-1 D65 matrix.",
+    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "name": "xyz_to_linear_srgb",
+    "tags": [
+      "tungsten-filament-bulbs"
+    ],
+    "testFile": "crates/simbiguity-render/src/blackbody.rs"
   },
   {
     "description": "The camera distance factor for a wheel turn: out on positive deltaY, in otherwise.",

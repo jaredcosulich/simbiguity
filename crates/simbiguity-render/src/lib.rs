@@ -45,6 +45,7 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+pub mod blackbody;
 pub mod brdf;
 pub mod camera;
 pub mod commands;

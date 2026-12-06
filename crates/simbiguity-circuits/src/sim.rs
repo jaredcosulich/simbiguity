@@ -173,6 +173,11 @@ impl CircuitSim {
                     }
                     *amps = sol.currents[i];
                 }
+                Component::TungstenBulb { kelvin, .. } => {
+                    if let Some(t) = sol.kelvins[i] {
+                        *kelvin = t;
+                    }
+                }
                 _ => {}
             }
         }
@@ -198,8 +203,18 @@ impl Simulation for CircuitSim {
                     | Component::SignalSource { .. }
             )
         });
-        if !self.dirty && !has_transients {
+        // A filament's resistance follows its temperature, which changes
+        // every step: keep solving, and rebuild the matrix each time.
+        let has_filament = self
+            .circuit
+            .parts
+            .iter()
+            .any(|p| p.component.live_filament_rating().is_some());
+        if !self.dirty && !has_transients && !has_filament {
             return;
+        }
+        if has_filament {
+            self.needs_refactor = true;
         }
         let t_eval = self.time.0 + dt.0;
         self.dirty = false;

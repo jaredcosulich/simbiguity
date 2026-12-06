@@ -285,6 +285,18 @@ impl Circuit {
         self.add(Component::bulb(rated_voltage, rated_power), a, b)
     }
 
+    /// A real tungsten-filament bulb rated `rated_power` watts at
+    /// `rated_voltage` volts, starting cold (see [`crate::filament`]).
+    pub fn add_tungsten_bulb(
+        &mut self,
+        a: NodeId,
+        b: NodeId,
+        rated_voltage: f64,
+        rated_power: f64,
+    ) -> ComponentId {
+        self.add(Component::tungsten_bulb(rated_voltage, rated_power), a, b)
+    }
+
     /// A switch, initially `closed` or open.
     pub fn add_switch(&mut self, a: NodeId, b: NodeId, closed: bool) -> ComponentId {
         self.add(Component::Switch { closed }, a, b)
@@ -380,10 +392,13 @@ impl Circuit {
         }
     }
 
-    /// Replaces a blown bulb with a fresh one of the same rating.
+    /// Replaces a blown bulb with a fresh one of the same rating (a fresh
+    /// tungsten bulb starts cold).
     pub fn replace_bulb(&mut self, id: ComponentId) {
-        if let Component::Bulb { blown, .. } = self.component_mut(id) {
+        let component = self.component_mut(id);
+        if let Component::Bulb { blown, .. } | Component::TungstenBulb { blown, .. } = component {
             *blown = false;
+            component.cool_filament();
         }
     }
 
@@ -471,5 +486,36 @@ mod tests {
         let mut c = Circuit::new();
         let a = c.node();
         c.add_resistor(a, NodeId(5), 1.0);
+    }
+
+    /// Replacing a blown tungsten bulb screws in a fresh, cold one: it is
+    /// intact again and its filament starts at room temperature, ready to
+    /// surge when it is next switched on.
+    #[test]
+    fn replace_tungsten_bulb_gives_a_cold_intact_one() {
+        let (mut c, id) = one(Component::TungstenBulb {
+            rated_voltage: 12.0,
+            rated_power: 6.0,
+            kelvin: 2800.0,
+            blown: true,
+        });
+        c.replace_bulb(id);
+        assert_eq!(*c.component(id), Component::tungsten_bulb(12.0, 6.0));
+    }
+
+    /// Replacing a blown ideal bulb makes it intact again; "replacing" a
+    /// part that is not a bulb does nothing.
+    #[test]
+    fn replace_bulb_restores_ideal_bulb_and_ignores_others() {
+        let (mut c, id) = one(Component::Bulb {
+            rated_voltage: 12.0,
+            rated_power: 6.0,
+            blown: true,
+        });
+        c.replace_bulb(id);
+        assert_eq!(*c.component(id), Component::bulb(12.0, 6.0));
+        let (mut c, id) = one(Component::Resistor { r: 5.0 });
+        c.replace_bulb(id);
+        assert_eq!(*c.component(id), Component::Resistor { r: 5.0 });
     }
 }

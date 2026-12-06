@@ -17,6 +17,7 @@ use simbiguity_math::{float, DenseMatrix, SolveError};
 use crate::component::{Component, Integrator, Stamp, BLOW_RATIO};
 use crate::diagnostics::CircuitIssue;
 use crate::dsu::Dsu;
+use crate::filament;
 use crate::netlist::{Circuit, ComponentId, NodeId, SolverKind};
 use crate::solution::{Analysis, Solution};
 use crate::wires::wire_currents;
@@ -585,6 +586,7 @@ fn build_solution(c: &Circuit, t: &Topology, u: &Unknowns, x: &[f64]) -> Solutio
             _ => 0.0,
         })
         .collect();
+    let kelvins = stored_kelvins(c);
     Solution {
         node_voltages,
         across,
@@ -592,7 +594,98 @@ fn build_solution(c: &Circuit, t: &Topology, u: &Unknowns, x: &[f64]) -> Solutio
         powers,
         energies,
         brightness,
+        kelvins,
         newton_iterations: 0,
+    }
+}
+
+/// Fills in each tungsten filament's temperature from the voltage across
+/// it: where it settles (`dt = None`, a DC solve) or where it is after a
+/// time step of `dt` seconds from its stored temperature.
+fn filament_temperatures(c: &Circuit, s: &mut Solution, dt: Option<f64>) {
+    for (i, p) in c.parts.iter().enumerate() {
+        if let Component::TungstenBulb {
+            rated_voltage,
+            rated_power,
+            kelvin,
+            blown,
+        } = p.component
+        {
+            let v = s.across[i].unwrap_or(0.0);
+            s.kelvins[i] = Some(filament::kelvin_after(
+                rated_voltage,
+                rated_power,
+                v,
+                kelvin,
+                blown,
+                dt,
+            ));
+        }
+    }
+}
+
+/// Each part's stored filament temperature: `Some(kelvin)` for a tungsten
+/// bulb (blown or not), `None` for everything else. A solution starts
+/// from these until [`filament_temperatures`] moves them on.
+fn stored_kelvins(c: &Circuit) -> Vec<Option<f64>> {
+    c.parts
+        .iter()
+        .map(|p| match p.component {
+            Component::TungstenBulb { kelvin, .. } => Some(kelvin),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The rating of a filament the solve must iterate on its steady-state
+/// curve: only in a DC solve (`steady_filament`), and only if intact. In a
+/// time step the filament is a plain resistance at its present temperature.
+fn filament_for_solve(component: &Component, steady_filament: bool) -> Option<(f64, f64)> {
+    if steady_filament {
+        component.live_filament_rating()
+    } else {
+        None
+    }
+}
+
+/// Newton–Raphson's starting voltage for a part's junction(s). A filament
+/// starts at its rated voltage (the hot end of its curve, where it usually
+/// ends up); a diode or transistor at 0.6 V, near where silicon conducts.
+fn initial_junction_guess(component: &Component, steady_filament: bool) -> (f64, f64) {
+    match filament_for_solve(component, steady_filament) {
+        Some((rated_voltage, _)) => (rated_voltage, 0.0),
+        None => (0.6, 0.6),
+    }
+}
+
+/// Whether the solved filament current agrees with its steady-state curve
+/// at the solved voltage (to 1e-12 A plus a part in a billion): when it
+/// does, the linearised tangent has landed on the curve itself.
+fn check_filament_convergence(rated_voltage: f64, rated_power: f64, v: f64, actual: f64) -> bool {
+    let (expected, _) = filament::steady_current_and_slope(rated_voltage, rated_power, v);
+    float::abs(expected - actual) <= 1e-12 + 1e-9 * float::abs(actual)
+}
+
+/// How overloaded a filament at `kelvin` is, if it is past its burn-out
+/// temperature ([`filament::blow_kelvin`]); `None` while it is safe. The
+/// ratio is scaled by [`BLOW_RATIO`] so it ranks fairly against ideal bulbs,
+/// which blow at that multiple of their rated power.
+fn filament_overload_ratio(rated_power: f64, kelvin: f64) -> Option<f64> {
+    let limit = filament::blow_kelvin(rated_power);
+    if kelvin > limit {
+        Some(BLOW_RATIO * kelvin / limit)
+    } else {
+        None
+    }
+}
+
+/// The filament's steady-state I–V curve linearised at `v`: the tangent
+/// `I ≈ I₀ + g (V − v)` as a Norton companion, like a diode's.
+fn linearize_filament(rated_voltage: f64, rated_power: f64, v: f64) -> Stamp {
+    let (i0, g) = filament::steady_current_and_slope(rated_voltage, rated_power, v);
+    Stamp::Norton {
+        g,
+        current: g * v - i0,
     }
 }
 
@@ -769,17 +862,30 @@ fn check_voltage_convergence(prev: &Solution, current: &Solution) -> bool {
     true
 }
 
-/// Solves the circuit as it stands (no bulbs blow here).
+/// Solves the circuit as it stands (no bulbs blow here). With
+/// `steady_filament`, tungsten bulbs follow their steady-state (hot) I–V
+/// curve and are iterated like diodes; without it (a time step) each is a
+/// fixed resistance at its present temperature.
 fn solve_once(
     c: &Circuit,
     base_stamps: Vec<Stamp>,
     cache: &mut SolverCache,
     mut needs_refactor: bool,
+    steady_filament: bool,
 ) -> (Option<Solution>, Vec<CircuitIssue>) {
     let vt_base = 0.025852;
-    let mut v_junctions = alloc::vec![(0.6, 0.6); c.parts.len()];
+    let filament_of =
+        |p: &crate::netlist::Placed| filament_for_solve(&p.component, steady_filament);
+    let mut v_junctions: Vec<(f64, f64)> = c
+        .parts
+        .iter()
+        .map(|p| initial_junction_guess(&p.component, steady_filament))
+        .collect();
 
-    let has_nonlinear = c.parts.iter().any(|p| p.component.is_nonlinear());
+    let has_nonlinear = c
+        .parts
+        .iter()
+        .any(|p| p.component.is_nonlinear() || filament_of(p).is_some());
 
     let max_iter = if has_nonlinear { 100 } else { 1 };
     let mut last_solution: Option<Solution> = None;
@@ -791,6 +897,8 @@ fn solve_once(
         for (i, p) in c.parts.iter().enumerate() {
             if let Some((is, n)) = p.component.diode_params() {
                 stamps[i] = linearize_diode(is, n, v_junctions[i].0, vt_base);
+            } else if let Some((rv, rp)) = filament_of(p) {
+                stamps[i] = linearize_filament(rv, rp, v_junctions[i].0);
             } else if let Component::Bjt {
                 polarity,
                 saturation_amps,
@@ -1023,6 +1131,12 @@ fn solve_once(
                             converged = false;
                             break;
                         }
+                    } else if let Some((rv, rp)) = filament_of(p) {
+                        let v = solution.across[i].unwrap_or(0.0);
+                        if !check_filament_convergence(rv, rp, v, solution.currents[i]) {
+                            converged = false;
+                            break;
+                        }
                     } else if let Component::Bjt {
                         polarity,
                         saturation_amps,
@@ -1081,6 +1195,8 @@ fn solve_once(
             if let Some((is, n)) = p.component.diode_params() {
                 let vnew = solution.across[i].unwrap_or(0.0);
                 v_junctions[i].0 = limit_diode_voltage(is, n, vnew, v_junctions[i].0, vt_base);
+            } else if filament_of(p).is_some() {
+                v_junctions[i].0 = solution.across[i].unwrap_or(0.0);
             } else if let Component::Bjt {
                 polarity,
                 saturation_amps,
@@ -1139,6 +1255,20 @@ fn most_overloaded(c: &Circuit, s: &Solution) -> Option<usize> {
                     worst = Some((i, ratio));
                 }
             }
+            // A filament burns out by temperature, not by an instant of
+            // current: the switch-on surge is brief and does not blow it.
+            Component::TungstenBulb {
+                rated_power,
+                blown: false,
+                ..
+            } => {
+                let kelvin = s.kelvins[i].unwrap_or(filament::AMBIENT_KELVIN);
+                if let Some(ratio) = filament_overload_ratio(rated_power, kelvin) {
+                    if worst.map_or(true, |(_, w)| ratio > w) {
+                        worst = Some((i, ratio));
+                    }
+                }
+            }
             Component::Led {
                 rated_amps,
                 blown: false,
@@ -1172,7 +1302,9 @@ fn blown_bulb_issues(c: &Circuit) -> impl Iterator<Item = CircuitIssue> + '_ {
     c.parts.iter().enumerate().filter_map(|(i, p)| {
         if matches!(
             p.component,
-            Component::Bulb { blown: true, .. } | Component::Led { blown: true, .. }
+            Component::Bulb { blown: true, .. }
+                | Component::TungstenBulb { blown: true, .. }
+                | Component::Led { blown: true, .. }
         ) {
             Some(CircuitIssue::BulbBlown {
                 bulb: ComponentId(i),
@@ -1226,8 +1358,8 @@ pub(crate) fn analyze_step(
             .iter()
             .map(|p| p.component.transient_stamp(dt, integrator, t_eval))
             .collect();
-        let (solution, mut issues) = solve_once(&work, stamps, cache, needs_refactor);
-        let Some(solution) = solution else {
+        let (solution, mut issues) = solve_once(&work, stamps, cache, needs_refactor, false);
+        let Some(mut solution) = solution else {
             cache.dt = None;
             cache.integrator = None;
             return Analysis {
@@ -1235,6 +1367,7 @@ pub(crate) fn analyze_step(
                 issues,
             };
         };
+        filament_temperatures(&work, &mut solution, Some(dt));
         cache.dt = Some(dt);
         cache.integrator = Some(integrator);
         if let Some(i) = most_overloaded(&work, &solution) {
@@ -1265,13 +1398,14 @@ pub(crate) fn analyze(c: &Circuit) -> Analysis {
     let mut needs_refactor = true;
     loop {
         let stamps: Vec<Stamp> = work.parts.iter().map(|p| p.component.stamp(0.0)).collect();
-        let (solution, mut issues) = solve_once(&work, stamps, &mut cache, needs_refactor);
-        let Some(solution) = solution else {
+        let (solution, mut issues) = solve_once(&work, stamps, &mut cache, needs_refactor, true);
+        let Some(mut solution) = solution else {
             return Analysis {
                 solution: None,
                 issues,
             };
         };
+        filament_temperatures(&work, &mut solution, None);
         if let Some(i) = most_overloaded(&work, &solution) {
             work.parts[i].component.blow();
             needs_refactor = true;

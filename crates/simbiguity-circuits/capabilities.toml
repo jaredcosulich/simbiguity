@@ -77,7 +77,7 @@ description = "A switch opens and closes the loop, and a bulb's brightness follo
 demo = "demos/hello-circuit/#closed&v=4"
 model = "A switch is a perfect wire when closed and a perfect gap when open. A bulb is a fixed resistor R = V_rated² / P_rated, and its brightness is the power it dissipates divided by its rating."
 assumptions = [
-    "Bulbs are ohmic: a real filament's resistance rises several times as it heats up, which this model ignores.",
+    "Bulbs are ohmic: a real filament's resistance rises several times as it heats up, which this model ignores (use a tungsten bulb for that; see \"Tungsten filament bulbs\").",
     "Brightness is proportional to electrical power, clamped to 0–1; colour and light output efficiency are not modelled.",
     "A switch changes state instantly, between one step and the next (switch_input_takes_effect_on_step).",
 ]
@@ -280,4 +280,29 @@ proves = [
   "tests/opamp::voltage_follower",
   "tests/opamp::comparator_open_loop",
   "tests/opamp::non_inverting_amp"
+]
+
+[[capability]]
+name = "Tungsten filament bulbs"
+description = "A real bulb beside the ideal one: its resistance rises about fifteenfold as the filament heats, so it surges at switch-on, draws about a third of its power (not a quarter) at half voltage, and reports a filament temperature that sets its glow colour."
+model = "Resistance follows the tungsten power law R(T) = R_hot·(T/2800 K)^1.2, with R_hot = V_rated²/P_rated. The filament loses heat by radiation, P = k·(T⁴ − T₀⁴), calibrated so rated voltage gives rated power at 2800 K. A DC solve finds where electrical power in equals radiated power out (iterated by Newton–Raphson, like a diode); a time step advances C·dT/dt = V²/R(T) − P_rad(T) implicitly, with C set for a 0.1 s time constant when hot."
+assumptions = [
+    "The exponent 1.2 and the 2800 K working temperature are typical values for small bulbs; real bulbs measure a cold-to-hot resistance ratio of 10 to 15 (tungsten_cold_to_hot_resistance_ratio).",
+    "All heat leaves by radiation from a single uniform filament temperature: no conduction through the supports, no gas convection, no cooler ends.",
+    "During a time step the electrical solve uses the resistance at the start of the step, so the first step after switch-on shows the full cold surge (tungsten_inrush_peak_ratio).",
+    "The filament burns out when its temperature passes where it would radiate twice its rated power (about 3330 K), so a brief switch-on surge never blows it.",
+    "A new simulation starts with every filament cold, at 293 K.",
+]
+valid_range = "Positive rated voltage and power; voltages up to the burn-out point (about 1.6 × rated). Steady-state power follows P ∝ V^1.54 (tungsten_half_voltage_power_fraction); measured bulbs are closer to V^1.6."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 9.4 Ohm's Law (resistivity and temperature)", url = "https://openstax.org/books/university-physics-volume-2/pages/9-4-ohms-law" },
+    { title = "OpenStax University Physics Vol. 3, 6.1 Blackbody Radiation", url = "https://openstax.org/books/university-physics-volume-3/pages/6-1-blackbody-radiation" },
+    { title = "Wikipedia, Incandescent light bulb (filament resistance and inrush current)", url = "https://en.wikipedia.org/wiki/Incandescent_light_bulb" },
+]
+proves = [
+  "tests/tungsten::tungsten_rated_voltage_gives_rated_power",
+  "tests/tungsten::tungsten_cold_to_hot_resistance_ratio",
+  "tests/tungsten::tungsten_half_voltage_power_fraction",
+  "tests/tungsten::tungsten_inrush_peak_ratio",
+  "tests/tungsten::ideal_bulb_unchanged",
 ]

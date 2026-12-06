@@ -294,3 +294,98 @@ fn open_battery_produces_open_circuit_issue() {
     let issues = c.solve().issues().to_vec();
     assert!(issues.contains(&CircuitIssue::OpenCircuit { battery: batt }));
 }
+
+/// Only tungsten bulbs carry a temperature into a solution: the stored
+/// kelvin for each one (hot or blown), and `None` for every other part.
+#[test]
+fn stored_kelvins_reads_only_tungsten_bulbs() {
+    let mut c = Circuit::new();
+    let (p, m) = (c.node(), c.node());
+    c.add_battery(p, m, 12.0);
+    c.add(
+        Component::TungstenBulb {
+            rated_voltage: 12.0,
+            rated_power: 6.0,
+            kelvin: 2100.0,
+            blown: false,
+        },
+        p,
+        m,
+    );
+    c.add_bulb(p, m, 12.0, 6.0);
+    c.add_tungsten_bulb(p, m, 12.0, 6.0);
+    assert_eq!(
+        stored_kelvins(&c),
+        vec![None, Some(2100.0), None, Some(filament::AMBIENT_KELVIN)]
+    );
+    assert_eq!(stored_kelvins(&Circuit::new()), Vec::<Option<f64>>::new());
+}
+
+/// A filament is iterated on its steady-state curve only in a DC solve and
+/// only while intact; in a time step it is a plain resistance.
+#[test]
+fn filament_for_solve_only_in_dc_and_only_intact() {
+    let live = Component::tungsten_bulb(120.0, 60.0);
+    assert_eq!(filament_for_solve(&live, true), Some((120.0, 60.0)));
+    assert_eq!(filament_for_solve(&live, false), None);
+    let mut blown = Component::tungsten_bulb(120.0, 60.0);
+    blown.blow();
+    assert_eq!(filament_for_solve(&blown, true), None);
+    assert_eq!(
+        filament_for_solve(&Component::bulb(120.0, 60.0), true),
+        None
+    );
+}
+
+/// Newton starts a filament at its rated voltage (where it usually
+/// settles) and a diode at 0.6 V, where silicon begins to conduct.
+#[test]
+fn initial_junction_guess_for_filament_and_diode() {
+    let live = Component::tungsten_bulb(120.0, 60.0);
+    assert_eq!(initial_junction_guess(&live, true), (120.0, 0.0));
+    assert_eq!(initial_junction_guess(&live, false), (0.6, 0.6));
+    let diode = Component::Diode {
+        saturation_amps: 1e-12,
+        emission: 1.0,
+    };
+    assert_eq!(initial_junction_guess(&diode, true), (0.6, 0.6));
+}
+
+/// A current exactly on the filament's steady curve counts as converged
+/// (at rated voltage: 120 V / 240 Ω = 0.5 A); one a microamp off does not.
+#[test]
+fn check_filament_convergence_on_and_off_the_curve() {
+    let (on_curve, _) = filament::steady_current_and_slope(120.0, 60.0, 120.0);
+    assert!((on_curve - 0.5).abs() < 1e-9);
+    assert!(check_filament_convergence(120.0, 60.0, 120.0, on_curve));
+    assert!(!check_filament_convergence(
+        120.0,
+        60.0,
+        120.0,
+        on_curve + 1e-6
+    ));
+    assert!(check_filament_convergence(120.0, 60.0, 0.0, 0.0));
+}
+
+/// A filament is safe up to its burn-out temperature (about 3330 K) and
+/// overloaded past it, by a ratio scaled to rank against ideal bulbs.
+#[test]
+fn filament_overload_ratio_past_burn_out() {
+    let limit = filament::blow_kelvin(60.0);
+    assert_eq!(filament_overload_ratio(60.0, filament::HOT_KELVIN), None);
+    assert_eq!(filament_overload_ratio(60.0, limit), None);
+    let ratio = filament_overload_ratio(60.0, 1.1 * limit).expect("overloaded");
+    assert!((ratio - 1.1 * BLOW_RATIO).abs() < 1e-12, "{ratio}");
+}
+
+/// A tungsten bulb driven at twice its rated voltage in a DC solve runs
+/// past its burn-out temperature and blows, like an ideal bulb would.
+#[test]
+fn tungsten_bulb_blows_when_badly_overdriven() {
+    let mut c = Circuit::new();
+    let (p, m) = (c.node(), c.node());
+    c.add_battery(p, m, 24.0);
+    let bulb = c.add_tungsten_bulb(p, m, 12.0, 6.0);
+    let issues = c.solve().issues().to_vec();
+    assert!(issues.contains(&CircuitIssue::BulbBlown { bulb }));
+}

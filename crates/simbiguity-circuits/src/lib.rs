@@ -61,6 +61,7 @@ extern crate std;
 pub mod component;
 pub mod diagnostics;
 mod dsu;
+pub mod filament;
 mod mna;
 pub mod netlist;
 pub mod sim;

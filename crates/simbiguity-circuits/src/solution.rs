@@ -20,6 +20,7 @@ pub struct Solution {
     pub(crate) powers: Vec<f64>,
     pub(crate) energies: Vec<f64>,
     pub(crate) brightness: Vec<Option<f64>>,
+    pub(crate) kelvins: Vec<Option<f64>>,
     pub(crate) newton_iterations: usize,
 }
 
@@ -58,6 +59,15 @@ impl Solution {
     /// (`0` for a blown bulb). `None` if the component is not a bulb.
     pub fn brightness(&self, c: ComponentId) -> Option<f64> {
         self.brightness[c.0]
+    }
+
+    /// A tungsten bulb's filament temperature in kelvin, or `None` if the
+    /// component is not a tungsten bulb. A DC solve gives the temperature it
+    /// settles at; a time step gives its temperature at the end of the step.
+    /// A blown filament sits at room temperature. Feed it to a blackbody
+    /// colour function to see the glow: orange when dim, white when bright.
+    pub fn filament_kelvin(&self, c: ComponentId) -> Option<f64> {
+        self.kelvins[c.0]
     }
 
     /// Currents for a BJT `(I_c, I_b, I_e)` and operating region.

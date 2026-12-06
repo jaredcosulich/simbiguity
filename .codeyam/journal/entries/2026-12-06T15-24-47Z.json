@@ -1,0 +1,115 @@
+{
+  "timestamp": "2026-12-06T15:24:47Z",
+  "title": "Tungsten filament bulbs: resistance that rises with temperature, switch-on surge and glow colour",
+  "feature": "Tungsten filament bulbs: resistance that rises with temperature, switch-on surge and glow colour",
+  "type": "feature",
+  "userRequest": "## Summary\n\nSimbiguity's bulbs are fixed resistors: R = V²/P at any voltage. Real tungsten filaments are not. A cold filament has roughly a twelfth of its hot resistance, so a bulb draws a surge of current when switched on, and at half voltage it gives about a third of its power, not a quarter. This plan adds a tungsten bulb model beside the ideal one: resistance that depends on filament temperature, a thermal time constant for the switch-on surge, and a colour temperature the renderer can use, so a dim bulb glows orange and a bright one white.\n\n## Key Decisions\n\n- **Keep the ideal bulb.** `Component::bulb` stays ohmic (textbook problems use it). `Component::tungsten_bulb` is new. Content chooses, and says which.\n- **Resistance from temperature:** R(T) = R_hot · (T / T_hot)^1.2 for tungsten (the standard empirical fit), with T_hot ≈ 2800 K at rated voltage and T_cold = 293 K. Cited.\n- **Steady state via the existing Newton solver**, the same path diodes use. Filament temperature comes from the power balance P = σ·ε·A·(T⁴ − T₀⁴), calibrated so rated voltage gives rated power and T_hot.\n- **Transient via a first-order thermal model** with a time constant of ~0.1 s for small bulbs, so CircuitSim shows the inrush.\n- **Colour temperature output:** `Solution::filament_kelvin(id)`; a blackbody-to-linear-sRGB function lives in `simbiguity-render` (cited CIE fit).\n\n## Implementation\n\n### 1. The component\n\n**File**: `crates/simbiguity-circuits/src/component.rs`\n\nAdd `Component::TungstenBulb { rated_voltage, rated_power, blown }` and its constructor.\n\n### 2. Nonlinear stamp and thermal state\n\n**Files**: `crates/simbiguity-circuits/src/mna.rs`, `crates/simbiguity-circuits/src/sim.rs`, `crates/simbiguity-circuits/src/solution.rs`\n\n### 3. Blackbody colour\n\n**New file**: `crates/simbiguity-render/src/blackbody.rs`\n\n### 4. Model card\n\n**File**: `crates/simbiguity-circuits/capabilities.toml`\n\n## Reused existing code\n\n- Newton-Raphson iteration in `crates/simbiguity-circuits/src/mna.rs` (used by diodes and LEDs)\n- `CircuitSim` transient stepping in `crates/simbiguity-circuits/src/sim.rs`\n- Blow logic `most_overloaded` in `crates/simbiguity-circuits/src/mna.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `tungsten_rated_voltage_gives_rated_power` | 60.0 | ±0.1% | required | 120 V 60 W bulb |\n| `tungsten_cold_to_hot_resistance_ratio` | 15.0 | ±1.0 | target | model: (2800/293)^1.2 = 15.0; measured bulbs are 10–15 |\n| `tungsten_half_voltage_power_fraction` | 0.344 | ±0.02 | target | model gives P ∝ V^1.54 (0.5^1.54); measured bulbs ≈ V^1.6 |\n| `tungsten_inrush_peak_ratio` | ≥ 8 | — | target | peak current / steady current at switch-on |\n| `blackbody_6500k_is_near_white` | 1.0 | ±0.05 | target | normalised R:G:B within 5% of equal |\n| `ideal_bulb_unchanged` | 0 | ±1e-12 | required | existing bulb results do not move |\n\n## Scenarios to Demonstrate\n\n- A 12 V bulb at 12 V, 6 V and 3 V: power, resistance and colour (white, orange, dull red)\n- Switch-on: the current spike on the oscilloscope\n- Ideal and tungsten bulbs side by side in the same circuit",
+  "description": "Added Component::TungstenBulb beside the unchanged ideal bulb. New simbiguity-circuits::filament models R(T) = R_hot (T/2800 K)^1.2 and radiation k(T^4 - T0^4) calibrated to the rating, with a 0.1 s thermal time constant. DC solves iterate the filament on its steady I-V curve with an analytic Newton tangent; time steps advance its temperature with an implicit, always-stable heat balance, so CircuitSim shows the switch-on surge (about 15x). It blows by temperature, not power, so the surge never blows it. Solution::filament_kelvin reports the temperature, and the new simbiguity-render::blackbody turns it into a linear-sRGB glow colour (Planck x CIE 1931 fit). Deconstruct pulled out shared helpers (Component::live_filament_rating, cool_filament, filament::kelvin_after, mna stored_kelvins / filament_for_solve / initial_junction_guess / check_filament_convergence / filament_overload_ratio, blackbody integrate_xyz / normalise_to_peak). SCOPE VERDICT - delivered: all 11 deliverables this cycle: plan items 1-4 (component, nonlinear stamp + thermal state, blackbody colour, model card), the blackbody.rs file, and all six acceptance values (60 W at rated voltage, cold/hot ratio 15, half-voltage power 0.344, inrush peak >= 8, 6500 K near white, ideal bulb unchanged to 1e-12). None deferred, and no row was decided by agent. Outside the deliverables: the glow colour is not yet wired into the circuits view, so the plan's demo scenarios are not built (recorded as a follow-up). Disclosures: TungstenBulb has an extra kelvin field for the persisted temperature; the cold/hot ratio is 15 (as the acceptance table says, not the summary's 'twelfth'); the 6500 K white test compares channels to their mean. WASM budgets raised +3 KB each (circuits, render).\n\nIndependent review: plan review (claude): 11 delivered, 0 partly, 0 missing — 11s, 88577 tokens\n  - `plan-1-8dd3-the-component`: delivered (crates/simbiguity-circuits/src/component.rs:67)\n  - `plan-2-8dd3-nonlinear-stamp-and-thermal-state`: delivered (crates/simbiguity-circuits/src/mna.rs:900)\n  - `plan-3-8dd3-blackbody-colour`: delivered (crates/simbiguity-render/src/blackbody.rs:78)\n  - `plan-4-8dd3-model-card`: delivered (crates/simbiguity-circuits/capabilities.toml:285)\n  - `plan-file-8dd3-crates-simbiguity-render-src`: delivered (crates/simbiguity-render/src/blackbody.rs:1)\n  - `plan-value-8dd3-tungsten-rated-voltage-gives`: delivered (crates/simbiguity-circuits/tests/tungsten.rs:23)\n  - `plan-value-8dd3-tungsten-cold-to-hot-resistance`: delivered (crates/simbiguity-circuits/tests/tungsten.rs:39)\n  - `plan-value-8dd3-tungsten-half-voltage-power`: delivered (crates/simbiguity-circuits/tests/tungsten.rs:54)\n  - `plan-value-8dd3-tungsten-inrush-peak-ratio`: delivered (crates/simbiguity-circuits/tests/tungsten.rs:82)\n  - `plan-value-8dd3-blackbody-6500k-is-near-white`: delivered (crates/simbiguity-render/src/blackbody.rs:130)\n  - `plan-value-8dd3-ideal-bulb-unchanged`: delivered (crates/simbiguity-circuits/tests/tungsten.rs:106)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/tungsten-filament-bulbs-resistance-that-rises-with-temperature-switch-on-surge-and-glow-colour.md\t.codeyam/plans/completed/tungsten-filament-bulbs-resistance-that-rises-with-temperature-switch-on-surge-and-glow-colour.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/component.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/mna.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/netlist.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/sim.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/solution.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/filament.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/tests/tungsten.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/blackbody.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 31,
+    "dependencyGraph": 17
+  },
+  "testResults": {
+    "total": 277,
+    "passed": 269,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 5,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 276,
+        "passed": 269
+      }
+    ]
+  }
+}

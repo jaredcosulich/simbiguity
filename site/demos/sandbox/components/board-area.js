@@ -17,7 +17,7 @@ export class SandboxBoardArea extends HTMLElement {
     const canvas = this.querySelector("#board-canvas");
     const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
     const [{ Circuit3D, exports: w }, exec] = await Promise.all([
-      loadCircuit3D(new URL("../../../pkg/simbiguity_render_wasm.wasm", import.meta.url)),
+      loadCircuit3D(new URL("../../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url)),
       WebGL2Executor.create(gl),
     ]);
 

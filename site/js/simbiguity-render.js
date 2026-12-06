@@ -1,9 +1,16 @@
-// simbiguity-render.js — the JavaScript side of the 3D view bridge
-// (crates/simbiguity-render-wasm). Same rules as simbiguity.js: no bundler,
-// no generated glue, every export is a plain function over numbers.
+// simbiguity-render.js — the JavaScript side of simbiguity's 3D views. Same
+// rules as simbiguity.js: no bundler, no generated glue, every export is a
+// plain function over numbers.
+//
+// Each class wraps the exports of whichever bridge you load:
+//   - Circuit3D (c3d_*, plus the puzzle_* / sandbox_* boards): the 3D
+//     circuit bridge, pkg/simbiguity_circuits_view_wasm.wasm
+//     (crates/simbiguity-circuits-view-wasm).
+//   - Materials, Model, Camera, Gallery, Shadows, Sun: the renderer's
+//     bridge, pkg/simbiguity_render_wasm.wasm (crates/simbiguity-render-wasm).
 //
 //   import { loadCircuit3D } from "./simbiguity-render.js";
-//   const { Circuit3D } = await loadCircuit3D("./pkg/simbiguity_render_wasm.wasm");
+//   const { Circuit3D } = await loadCircuit3D("./pkg/simbiguity_circuits_view_wasm.wasm");
 //   const view = new Circuit3D({ volts: 12, closed: true });
 //   for (const m of view.meshes()) executor.uploadMesh(m.id, m.vertices, m.indices);
 //   executor.execute(view.frame(width, height));
@@ -18,7 +25,7 @@ import { SimbiguityError } from "./simbiguity.js";
 /** What `pick` can return. */
 export const Pick = Object.freeze({ NOTHING: 0, BATTERY: 1, SWITCH: 2, BULB: 3 });
 
-/** `f64`s in the readouts buffer (crates/simbiguity-render-wasm/src/readouts.rs). */
+/** `f64`s in the readouts buffer (crates/simbiguity-circuits-view-wasm/src/readouts.rs). */
 export const READOUT_COUNT = 14;
 
 /**
@@ -46,8 +53,9 @@ export function readoutsFromArray(r) {
 }
 
 /**
- * Fetches and instantiates the 3D view bridge.
- * @param {string | URL} url where simbiguity_render_wasm.wasm is served
+ * Fetches and instantiates a 3D view bridge: the 3D circuit bridge for
+ * `Circuit3D`, the renderer's bridge for the scene demos.
+ * @param {string | URL} url where that bridge's .wasm is served
  */
 export async function loadCircuit3D(url) {
   let instance;

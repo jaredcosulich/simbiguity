@@ -1,5 +1,6 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
-use crate::slot::{insert, with_view, Slot};
+use super::slot::{insert, with_view, Slot};
+use crate::part_codes::{part_kind_from_code, puzzle_allows, rotation_from_degrees, wire_step};
 use crate::status::{fail, OK};
 use core::ffi::CStr;
 use format;
@@ -40,40 +41,26 @@ fn build_puzzle_view(session: &PuzzleSession) -> CircuitView {
             let (x1, y1) = w.points[i];
             let (x2, y2) = w.points[i + 1];
             wires.push(simbiguity_circuits_view::board_layout::WireRoute {
-                component: unsafe {
-                    core::mem::transmute::<usize, simbiguity_circuits::ComponentId>(cid)
-                },
+                component: simbiguity_circuits::ComponentId::from_index(cid),
                 points: vec![(x1, y1), (x2, y2)],
             });
             cid += 1;
         }
     }
 
-    let to_rot = |rot: i32| match rot {
-        0 => simbiguity_circuits_view::board_layout::Rotation::Deg90,
-        90 => simbiguity_circuits_view::board_layout::Rotation::Deg0,
-        180 => simbiguity_circuits_view::board_layout::Rotation::Deg270,
-        270 => simbiguity_circuits_view::board_layout::Rotation::Deg180,
-        _ => simbiguity_circuits_view::board_layout::Rotation::Deg0,
-    };
-
     for p in &session.level.fixed_parts {
         parts.push(simbiguity_circuits_view::board_layout::PartPlacement {
-            component: unsafe {
-                core::mem::transmute::<usize, simbiguity_circuits::ComponentId>(cid)
-            },
+            component: simbiguity_circuits::ComponentId::from_index(cid),
             cell: (p.x, p.y),
-            rotation: to_rot(p.rot),
+            rotation: rotation_from_degrees(p.rot),
         });
         cid += 1;
     }
     for p in &session.edits.parts {
         parts.push(simbiguity_circuits_view::board_layout::PartPlacement {
-            component: unsafe {
-                core::mem::transmute::<usize, simbiguity_circuits::ComponentId>(cid)
-            },
+            component: simbiguity_circuits::ComponentId::from_index(cid),
             cell: (p.x, p.y),
-            rotation: to_rot(p.rot),
+            rotation: rotation_from_degrees(p.rot),
         });
         cid += 1;
     }
@@ -88,16 +75,6 @@ fn update_view(slot: &mut Slot) {
     }
 }
 
-fn kind_from_int(kind: i32) -> Option<PartKind> {
-    match kind {
-        1 => Some(PartKind::Battery),
-        2 => Some(PartKind::Switch),
-        3 => Some(PartKind::Bulb),
-        4 => Some(PartKind::Wire),
-        _ => None,
-    }
-}
-
 #[no_mangle]
 pub extern "C" fn puzzle_load(id_ptr: *const core::ffi::c_char) -> u32 {
     let id_str = unsafe { CStr::from_ptr(id_ptr) }.to_str().unwrap_or("");
@@ -106,14 +83,14 @@ pub extern "C" fn puzzle_load(id_ptr: *const core::ffi::c_char) -> u32 {
             let session = PuzzleSession::new(level);
             let view = build_puzzle_view(&session);
             let h = insert(view);
-            crate::slot::with_view(h, |slot| {
+            with_view(h, |slot| {
                 slot.puzzle = Some(session);
                 OK
             });
             h
         }
         Err(_) => {
-            fail(-1, "failed to load level".into());
+            fail(-1, "failed to load level");
             0
         }
     }
@@ -125,17 +102,11 @@ pub extern "C" fn puzzle_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> i
         let Some(session) = &mut slot.puzzle else {
             return -1;
         };
-        let Some(k) = kind_from_int(kind) else {
+        let Some(k) = part_kind_from_code(kind).filter(|k| puzzle_allows(*k)) else {
             return -1;
         };
         if k == PartKind::Wire {
-            let (dx, dy) = match rot {
-                0 => (1, 0),
-                90 => (0, 1),
-                180 => (-1, 0),
-                270 => (0, -1),
-                _ => (1, 0),
-            };
+            let (dx, dy) = wire_step(rot);
             session.place(LevelSolutionWire {
                 points: vec![(x, z), (x + dx, z + dy)],
             });
@@ -314,7 +285,7 @@ pub extern "C" fn puzzle_goal_text(h: u32, i: u32) -> i32 {
                 return OK;
             }
         }
-        fail(-1, "goal not found".into())
+        fail(-1, "goal not found")
     })
 }
 
@@ -380,7 +351,7 @@ pub extern "C" fn puzzle_share(h: u32) -> i32 {
             set_out(code);
             OK
         } else {
-            fail(-1, "no session".into())
+            fail(-1, "no session")
         }
     })
 }
@@ -436,11 +407,11 @@ pub extern "C" fn puzzle_load_share(h: u32, s_ptr: *const core::ffi::c_char) -> 
                             "Share link is for a different level."
                         }
                     };
-                    fail(-1, msg.into())
+                    fail(-1, msg)
                 }
             }
         } else {
-            fail(-1, "no session".into())
+            fail(-1, "no session")
         }
     })
 }
@@ -457,7 +428,7 @@ pub extern "C" fn puzzle_level_title(i: u32) -> i32 {
             set_out(l.title);
             OK
         }
-        Err(_) => fail(-1, "level not found".into()),
+        Err(_) => fail(-1, "level not found"),
     }
 }
 
@@ -471,7 +442,7 @@ pub extern "C" fn puzzle_pick_cell(
     out_x: *mut i32,
     out_z: *mut i32,
 ) -> i32 {
-    crate::slot::with_view(h, |s| {
+    with_view(h, |s| {
         let ray = s.view.camera.ray(x, y, width, height);
         if ray.dir.y < -1e-6 {
             let t = -ray.origin.y / ray.dir.y;
@@ -494,7 +465,7 @@ pub extern "C" fn puzzle_part_cell(
     out_x: *mut i32,
     out_z: *mut i32,
 ) -> i32 {
-    crate::slot::with_view(h, |s| {
+    with_view(h, |s| {
         if let Some(session) = &s.puzzle {
             if cid_plus_1 == 0 {
                 return -1; // ERR_INDEX
@@ -580,5 +551,17 @@ mod tests_render_puzzle {
         let id = std::ffi::CString::new("nonexistent_level").unwrap();
         let h = puzzle_load(id.as_ptr());
         assert_eq!(h, 0, "puzzle_load should return 0 for invalid level");
+    }
+
+    /// Text a puzzle export produces (a goal, an issue, a share code) is
+    /// left where JS reads it: the pointer and length spell exactly that text.
+    #[test]
+    fn set_out_leaves_text_for_js() {
+        set_out(String::from("Light the bulb"));
+        let len = sb_last_out_len() as usize;
+        // SAFETY: the pointer and length describe the LAST_OUT string, which
+        // nothing else touches on this test's thread.
+        let bytes = unsafe { core::slice::from_raw_parts(sb_last_out_ptr(), len) };
+        assert_eq!(bytes, b"Light the bulb");
     }
 }

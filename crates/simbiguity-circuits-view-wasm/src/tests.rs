@@ -2,10 +2,10 @@
 
 use std::vec::Vec;
 
+use super::puzzle::*;
+use super::sandbox::*;
 use super::*;
-use crate::puzzle::*;
-use crate::sandbox::*;
-use crate::status::{sb_last_error_len, sb_last_error_ptr};
+use crate::status::{last_error, sb_last_error_len, sb_last_error_ptr, ERR_HANDLE, ERR_INDEX};
 use simbiguity_circuits_view::default_camera;
 use simbiguity_math::Vec3;
 use simbiguity_render::{Command, CommandBuffer};
@@ -342,5 +342,51 @@ fn sandbox_bridge_tests() {
     let _ = sandbox_place(h, 4, 0, 0, 90); // wire with 90 rot
     let _ = c3d_encode(h, 800, 600);
 
+    c3d_free(h);
+}
+
+/// One switch between nodes 0 and 1, sitting in cell (x, 0): the smallest
+/// packed board layout there is.
+fn one_switch_at(x: u32) -> [u32; 7] {
+    [2, 0, 1, x, 0, 0, 0]
+}
+
+/// A well-formed layout becomes a view whose circuit has exactly the parts
+/// the words describe — here a single switch.
+#[test]
+fn layout_words_build_a_view() {
+    let mut words = std::vec![2, 1];
+    words.extend(one_switch_at(0));
+    let view = view_from_layout_words(&words).map_err(|e| e.to_string());
+    assert_eq!(view.map(|v| v.circuit().parts().len()), Ok(1));
+}
+
+/// Words too short to even hold a header are refused at the unpacking
+/// stage, with the message the page shows the learner.
+#[test]
+fn short_layout_words_are_refused() {
+    assert_eq!(view_from_layout_words(&[2]).err(), Some("buffer too short"));
+}
+
+/// Words that unpack fine can still describe an impossible board: two
+/// parts in one cell. The second stage catches it and says why.
+#[test]
+fn two_parts_in_one_cell_are_refused() {
+    let mut words = std::vec![3, 2];
+    words.extend(one_switch_at(0));
+    words.extend([2, 1, 2, 0, 0, 0, 0]);
+    assert_eq!(
+        view_from_layout_words(&words).err(),
+        Some("two parts in one cell")
+    );
+}
+
+/// A part id past the end of the circuit reports kind `0` ("nothing")
+/// instead of reading out of bounds.
+#[test]
+fn part_kind_past_the_end_is_nothing() {
+    let h = c3d_new(12.0, 1);
+    let count = c3d_part_count(h) as u32;
+    assert_eq!(c3d_part_kind(h, count), 0);
     c3d_free(h);
 }

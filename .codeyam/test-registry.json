@@ -5223,6 +5223,24 @@
       "runner": "cargo"
     },
     {
+      "description": "A buffer JS borrows can be written end to end and handed back: what the page writes is what Rust reads, and freeing it is safe.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/memory.rs",
+      "format": "cargo",
+      "key": "memory::tests::a_borrowed_buffer_holds_what_js_writes",
+      "line": 43,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Freeing a null pointer is a no-op, so a JS cleanup path that never allocated cannot crash the module.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/memory.rs",
+      "format": "cargo",
+      "key": "memory::tests::freeing_null_does_nothing",
+      "line": 60,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Appending two textured meshes keeps UVs for every vertex; appending an untextured one drops them all, so `surface` never describes the wrong vertices. Indices of the appended mesh shift past the first.",
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
@@ -6087,6 +6105,69 @@
       "runner": "cargo"
     },
     {
+      "description": "Board and model frames are a quarter turn apart: board 0° (east) shows the model turned 90°, and an odd angle falls back to rest.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
+      "format": "cargo",
+      "key": "part_codes::tests::board_degrees_map_a_quarter_turn_over",
+      "line": 175,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The dictionary is fixed: JS hard-codes these numbers, so code `3` must stay a bulb and code `5` a resistor or every saved board breaks.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
+      "format": "cargo",
+      "key": "part_codes::tests::codes_name_the_documented_parts",
+      "line": 119,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Reading a code and writing it back gives the same number for every kind: the two directions are one dictionary, not two that can drift.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
+      "format": "cargo",
+      "key": "part_codes::tests::codes_round_trip_for_every_kind",
+      "line": 139,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The 3D view names engine components with the same codes as the boards, and a component it has no code for reports `0`.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
+      "format": "cargo",
+      "key": "part_codes::tests::components_use_the_same_codes",
+      "line": 167,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Puzzle boards take only the first lessons' four parts; the sandbox extras are turned away so a level cannot be solved with a resistor.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
+      "format": "cargo",
+      "key": "part_codes::tests::puzzles_allow_only_the_four_basic_parts",
+      "line": 148,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Codes outside 1–7 (including the \"nothing\" code `0` and negatives) are refused rather than guessed, so a JS typo cannot place a part.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
+      "format": "cargo",
+      "key": "part_codes::tests::unknown_codes_are_refused",
+      "line": 130,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A wire placed at an angle reaches the neighbouring cell in that direction (screen y grows downward, so 90° is south).",
+      "file": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
+      "format": "cargo",
+      "key": "part_codes::tests::wires_step_one_cell_in_their_direction",
+      "line": 186,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "An empty path gives the origin, and zero-length segments are skipped.",
       "file": "crates/simbiguity-render/src/path.rs",
       "format": "cargo",
@@ -6537,21 +6618,84 @@
       "runner": "cargo"
     },
     {
-      "description": "Verifies that the correct number of puzzle levels are available.",
-      "file": "crates/simbiguity-render-wasm/src/puzzle.rs",
+      "description": "Asking for the current through a real part gives an ammeter on exactly that part.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
       "format": "cargo",
-      "key": "puzzle::tests_render_puzzle::test_puzzle_basic",
-      "line": 546,
-      "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
+      "key": "probes::tests::a_current_probe_names_its_part",
+      "line": 91,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
     {
-      "description": "Loading a puzzle level id that does not exist returns the null handle 0 instead of crashing, so the browser can show an error.",
-      "file": "crates/simbiguity-render-wasm/src/puzzle.rs",
+      "description": "One past the last node is refused with the node message, so the page can tell the learner which id to fix.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::a_missing_node_is_refused",
+      "line": 124,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "One past the last part is refused, and the message says it was the part id (not the node id) that was wrong.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::a_missing_part_is_refused",
+      "line": 112,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Asking for the voltage at a real node gives a voltmeter on that node.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::a_voltage_probe_names_its_node",
+      "line": 101,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A probe with no samples yet flattens to nothing, so the graph draws an empty trace rather than garbage.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::no_samples_flatten_to_nothing",
+      "line": 143,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Samples interleave time and value in order: `(0, 1.5), (0.1, 2.5)` becomes `[0, 1.5, 0.1, 2.5]`, twice as many numbers as samples.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::samples_flatten_time_then_value",
+      "line": 133,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Text a puzzle export produces (a goal, an issue, a share code) is left where JS reads it: the pointer and length spell exactly that text.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
+      "format": "cargo",
+      "key": "puzzle::tests_render_puzzle::set_out_leaves_text_for_js",
+      "line": 559,
+      "registeredAt": "2026-12-06T20:46:17.701624964+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies puzzle load, place, remove, undo, redo, reset and asserts their success status.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
+      "format": "cargo",
+      "key": "puzzle::tests_render_puzzle::test_puzzle_basic",
+      "line": 517,
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Loading a level id that does not exist returns the null handle 0 rather than panicking: across the WASM boundary a panic would abort the whole page, while a 0 handle lets the browser show a friendly error.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
       "format": "cargo",
       "key": "puzzle::tests_render_puzzle::test_puzzle_load_error",
-      "line": 579,
-      "registeredAt": "2026-12-05T18:52:02.597264+00:00",
+      "line": 550,
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -6700,20 +6844,20 @@
     },
     {
       "description": "Every field lands in its documented slot, booleans as one or zero.",
-      "file": "crates/simbiguity-render-wasm/src/readouts.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/readouts.rs",
       "format": "cargo",
       "key": "readouts::tests::fields_land_in_their_slots",
       "line": 55,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
       "description": "An open, blown, unsolved circuit packs its flags the other way round.",
-      "file": "crates/simbiguity-render-wasm/src/readouts.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/readouts.rs",
       "format": "cargo",
       "key": "readouts::tests::flags_flip",
       "line": 74,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -7159,11 +7303,11 @@
     },
     {
       "description": "Ensure sandbox module initializes properly and handles basic lifecycle",
-      "file": "crates/simbiguity-render-wasm/src/sandbox.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
       "format": "cargo",
       "key": "sandbox::tests::test_sandbox_lifecycle",
-      "line": 412,
-      "registeredAt": "2026-12-02T17:57:35.359352083+00:00",
+      "line": 373,
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -8292,6 +8436,15 @@
       "key": "square_wave_into_rc",
       "line": 209,
       "registeredAt": "2026-11-28T14:18:48.021848396+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A failing call leaves its message where JS looks for it: the code comes back unchanged and the pointer/length pair spells the text.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::fail_records_the_message_for_js",
+      "line": 51,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
     {
@@ -12878,11 +13031,11 @@
     },
     {
       "description": "A freed or never-issued handle is an error with a readable message.",
-      "file": "crates/simbiguity-render-wasm/src/tests.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::bad_handles_are_rejected",
       "line": 53,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -12890,7 +13043,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::bare_circuit_1_5v_battery_and_6v_bulb_reads_0_125_amp",
-      "line": 906,
+      "line": 904,
       "registeredAt": "2026-12-02T21:14:00.642837077+00:00",
       "runner": "cargo"
     },
@@ -12959,11 +13112,11 @@
     },
     {
       "description": "The camera exports work in degrees and clamp to the camera's limits.",
-      "file": "crates/simbiguity-render-wasm/src/tests.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::camera_exports_use_degrees_and_clamp",
       "line": 86,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -13102,12 +13255,12 @@
       "runner": "cargo"
     },
     {
-      "description": "An encoded frame is a valid command buffer that sets the requested viewport.",
-      "file": "crates/simbiguity-render-wasm/src/tests.rs",
+      "description": "An encoded frame is a valid command buffer that sets the requested viewport. The lit bulb glows, so the frame is drawn in HDR: it first declares a scene target of the full canvas size.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::encode_writes_a_decodable_frame",
       "line": 105,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -13115,7 +13268,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::every_level_reference_solution_meets_all_its_goals",
-      "line": 680,
+      "line": 678,
       "registeredAt": "2026-11-28T13:11:06.783378862+00:00",
       "runner": "cargo"
     },
@@ -13175,11 +13328,11 @@
     },
     {
       "description": "Toggle reports the new switch state and volts, replace and seek reach the view.",
-      "file": "crates/simbiguity-render-wasm/src/tests.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::inputs_reach_the_view",
       "line": 67,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -13202,20 +13355,29 @@
     },
     {
       "description": "Verifies that layout buffer unpacking works and bridge methods can instantiate components.",
-      "file": "crates/simbiguity-render-wasm/src/tests.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::layout_bridge_exports",
       "line": 159,
-      "registeredAt": "2026-11-27T17:20:09.756943591+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies that the bridge safely rejects structurally invalid layout buffers.",
-      "file": "crates/simbiguity-render-wasm/src/tests.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::layout_bridge_rejects_malformed_buffer",
       "line": 182,
-      "registeredAt": "2026-11-27T17:20:09.756943591+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A well-formed layout becomes a view whose circuit has exactly the parts the words describe — here a single switch.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::layout_words_build_a_view",
+      "line": 357,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
     {
@@ -13223,7 +13385,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::level_7_rejects_27_ohm_resistor",
-      "line": 775,
+      "line": 773,
       "registeredAt": "2026-11-29T02:09:18.630862284+00:00",
       "runner": "cargo"
     },
@@ -13232,7 +13394,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::lit_bulb_goal_fails_when_the_bulb_is_dark",
-      "line": 804,
+      "line": 802,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -13247,11 +13409,11 @@
     },
     {
       "description": "Mesh exports describe every mesh, and an index past the end is an error.",
-      "file": "crates/simbiguity-render-wasm/src/tests.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::mesh_exports_cover_every_mesh",
       "line": 137,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -13265,11 +13427,11 @@
     },
     {
       "description": "A new view hands out a nonzero handle and reads back the state it was built with.",
-      "file": "crates/simbiguity-render-wasm/src/tests.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::new_view_reads_back_its_state",
       "line": 39,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -13327,6 +13489,15 @@
       "runner": "cargo"
     },
     {
+      "description": "A part id past the end of the circuit reports kind `0` (\"nothing\") instead of reading out of bounds.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::part_kind_past_the_end_is_nothing",
+      "line": 387,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Probe type numbers on a component: 1 current, 3 state of charge, and 2 (or anything else) a capacitor's charge.",
       "file": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "format": "cargo",
@@ -13346,11 +13517,11 @@
     },
     {
       "description": "Picking at the pixel the switch base projects to hits the switch; a corner of the sky hits nothing.",
-      "file": "crates/simbiguity-render-wasm/src/tests.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::pick_hits_the_switch_and_misses_the_sky",
       "line": 125,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -13373,11 +13544,11 @@
     },
     {
       "description": "Puzzle loading and manipulation bridge tests",
-      "file": "crates/simbiguity-render-wasm/src/tests.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::puzzle_bridge_tests",
       "line": 240,
-      "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -13409,11 +13580,11 @@
     },
     {
       "description": "Sandbox loading and manipulation bridge tests",
-      "file": "crates/simbiguity-render-wasm/src/tests.rs",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::sandbox_bridge_tests",
       "line": 304,
-      "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
+      "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
     {
@@ -13421,7 +13592,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::sandbox_build_battery_and_bulb_reads_one_third_amp",
-      "line": 924,
+      "line": 922,
       "registeredAt": "2026-11-29T02:31:59.677327579+00:00",
       "runner": "cargo"
     },
@@ -13432,6 +13603,15 @@
       "key": "tests::sb_alloc_round_trip",
       "line": 266,
       "registeredAt": "2026-11-26T17:56:23.091449930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Words too short to even hold a header are refused at the unpacking stage, with the message the page shows the learner.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::short_layout_words_are_refused",
+      "line": 367,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
     {
@@ -13475,7 +13655,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_build_circuit",
-      "line": 734,
+      "line": 732,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -13484,7 +13664,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_calculate_brightness",
-      "line": 823,
+      "line": 821,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -13493,7 +13673,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_check_current_tolerance",
-      "line": 847,
+      "line": 845,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -13502,7 +13682,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_count_parts_by_kind",
-      "line": 832,
+      "line": 830,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -13511,7 +13691,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_part_kind_matches",
-      "line": 967,
+      "line": 965,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -13520,7 +13700,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_puzzle_session_undo_redo",
-      "line": 859,
+      "line": 857,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -13547,7 +13727,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_update_sim_is_called",
-      "line": 959,
+      "line": 957,
       "registeredAt": "2026-12-01T03:46:12.355068434+00:00",
       "runner": "cargo"
     },
@@ -13558,6 +13738,15 @@
       "key": "tests::test_view",
       "line": 262,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Words that unpack fine can still describe an impossible board: two parts in one cell. The second stage catches it and says why.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::two_parts_in_one_cell_are_refused",
+      "line": 374,
+      "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
     {

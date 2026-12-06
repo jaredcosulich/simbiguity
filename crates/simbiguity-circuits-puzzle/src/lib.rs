@@ -189,7 +189,7 @@ impl Goal<CircuitSim> for CircuitGoal {
                     let mut lit = 0;
                     for (i, p) in circuit.parts().iter().enumerate() {
                         if let Component::Bulb { rated_power, .. } = p.component {
-                            let cid = unsafe { core::mem::transmute::<usize, ComponentId>(i) };
+                            let cid = ComponentId::from_index(i);
                             let watts = sol.power(cid);
                             let brightness = calculate_brightness(watts, rated_power);
                             if brightness >= 0.05 {
@@ -208,7 +208,7 @@ impl Goal<CircuitSim> for CircuitGoal {
                     for (i, p) in circuit.parts().iter().enumerate() {
                         if let Component::Bulb { rated_power, .. } = p.component {
                             if b_count == *bulb {
-                                let cid = unsafe { core::mem::transmute::<usize, ComponentId>(i) };
+                                let cid = ComponentId::from_index(i);
                                 let watts = sol.power(cid);
                                 let brightness = calculate_brightness(watts, rated_power);
                                 return brightness >= *min && brightness <= *max;
@@ -229,8 +229,7 @@ impl Goal<CircuitSim> for CircuitGoal {
                 for (i, p) in circuit.parts().iter().enumerate() {
                     if matches!(p.component, Component::Switch { .. }) {
                         if switch_count == *switch_index {
-                            target_cid =
-                                Some(unsafe { core::mem::transmute::<usize, ComponentId>(i) });
+                            target_cid = Some(ComponentId::from_index(i));
                             break;
                         }
                         switch_count += 1;
@@ -250,8 +249,7 @@ impl Goal<CircuitSim> for CircuitGoal {
                         if let Some(sol) = sim_mod.state().solution() {
                             for (j, p) in sim_mod.circuit().parts().iter().enumerate() {
                                 if let Component::Bulb { rated_power, .. } = p.component {
-                                    let bcid =
-                                        unsafe { core::mem::transmute::<usize, ComponentId>(j) };
+                                    let bcid = ComponentId::from_index(j);
                                     let watts = sol.power(bcid);
                                     if calculate_brightness(watts, rated_power) >= 0.05 {
                                         lit += 1;

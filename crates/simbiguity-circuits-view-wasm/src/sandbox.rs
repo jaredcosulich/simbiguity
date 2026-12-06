@@ -1,5 +1,6 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
-use crate::slot::{insert, with_view, Slot};
+use super::slot::{insert, with_view, Slot};
+use crate::part_codes::{part_kind_code, part_kind_from_code, rotation_from_degrees, wire_step};
 use crate::status::{fail, OK};
 use core::ffi::CStr;
 use simbiguity_circuits::sim::CircuitSim;
@@ -34,30 +35,18 @@ fn build_sandbox_view(session: &SandboxSession) -> CircuitView {
             let (x1, y1) = w.points[i];
             let (x2, y2) = w.points[i + 1];
             wires.push(simbiguity_circuits_view::board_layout::WireRoute {
-                component: unsafe {
-                    core::mem::transmute::<usize, simbiguity_circuits::ComponentId>(cid)
-                },
+                component: simbiguity_circuits::ComponentId::from_index(cid),
                 points: vec![(x1, y1), (x2, y2)],
             });
             cid += 1;
         }
     }
 
-    let to_rot = |rot: i32| match rot {
-        0 => simbiguity_circuits_view::board_layout::Rotation::Deg90,
-        90 => simbiguity_circuits_view::board_layout::Rotation::Deg0,
-        180 => simbiguity_circuits_view::board_layout::Rotation::Deg270,
-        270 => simbiguity_circuits_view::board_layout::Rotation::Deg180,
-        _ => simbiguity_circuits_view::board_layout::Rotation::Deg0,
-    };
-
     for p in &session.edits.parts {
         parts.push(simbiguity_circuits_view::board_layout::PartPlacement {
-            component: unsafe {
-                core::mem::transmute::<usize, simbiguity_circuits::ComponentId>(cid)
-            },
+            component: simbiguity_circuits::ComponentId::from_index(cid),
             cell: (p.x, p.y),
-            rotation: to_rot(p.rot),
+            rotation: rotation_from_degrees(p.rot),
         });
         cid += 1;
     }
@@ -72,25 +61,12 @@ fn update_view(slot: &mut Slot) {
     }
 }
 
-fn kind_from_int(kind: i32) -> Option<PartKind> {
-    match kind {
-        1 => Some(PartKind::Battery),
-        2 => Some(PartKind::Switch),
-        3 => Some(PartKind::Bulb),
-        4 => Some(PartKind::Wire),
-        5 => Some(PartKind::Resistor),
-        6 => Some(PartKind::Capacitor),
-        7 => Some(PartKind::Inductor),
-        _ => None,
-    }
-}
-
 #[no_mangle]
 pub extern "C" fn sandbox_new() -> u32 {
     let session = SandboxSession::new();
     let view = build_sandbox_view(&session);
     let h = insert(view);
-    crate::slot::with_view(h, |slot| {
+    with_view(h, |slot| {
         slot.sandbox = Some(session);
         OK
     });
@@ -103,17 +79,11 @@ pub extern "C" fn sandbox_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> 
         let Some(session) = &mut slot.sandbox else {
             return -1;
         };
-        let Some(k) = kind_from_int(kind) else {
+        let Some(k) = part_kind_from_code(kind) else {
             return -1;
         };
         if k == PartKind::Wire {
-            let (dx, dy) = match rot {
-                0 => (1, 0),
-                90 => (0, 1),
-                180 => (-1, 0),
-                270 => (0, -1),
-                _ => (1, 0),
-            };
+            let (dx, dy) = wire_step(rot);
             session.place(LevelSolutionWire {
                 points: vec![(x, z), (x + dx, z + dy)],
             });
@@ -237,11 +207,11 @@ pub extern "C" fn sandbox_issue_text(h: u32) -> i32 {
                     simbiguity_circuits::CircuitIssue::FloatingNode { .. } => "Floating node.",
                     _ => "Circuit Issue",
                 };
-                crate::puzzle::set_out(msg.into());
+                super::puzzle::set_out(msg.into());
                 return 1;
             }
         }
-        crate::puzzle::set_out("".into());
+        super::puzzle::set_out("".into());
         0
     })
 }
@@ -251,10 +221,10 @@ pub extern "C" fn sandbox_share(h: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &slot.sandbox {
             let code = encode_share_v2(session);
-            crate::puzzle::set_out(code);
+            super::puzzle::set_out(code);
             OK
         } else {
-            fail(-1, "no session".into())
+            fail(-1, "no session")
         }
     })
 }
@@ -268,7 +238,7 @@ pub extern "C" fn sandbox_load_share(h: u32, s_ptr: *const core::ffi::c_char) ->
             update_view(slot);
             OK
         }
-        Err(_e) => fail(-1, "Failed to load share".into()),
+        Err(_e) => fail(-1, "Failed to load share"),
     })
 }
 
@@ -282,7 +252,7 @@ pub extern "C" fn sandbox_pick_cell(
     out_x: *mut i32,
     out_z: *mut i32,
 ) -> i32 {
-    crate::puzzle::puzzle_pick_cell(h, x, y, width, height, out_x, out_z)
+    super::puzzle::puzzle_pick_cell(h, x, y, width, height, out_x, out_z)
 }
 
 #[no_mangle]
@@ -292,7 +262,7 @@ pub extern "C" fn sandbox_part_cell(
     out_x: *mut i32,
     out_z: *mut i32,
 ) -> i32 {
-    crate::slot::with_view(h, |s| {
+    with_view(h, |s| {
         if let Some(session) = &s.sandbox {
             if cid_plus_1 == 0 {
                 return -1; // ERR_INDEX
@@ -334,7 +304,7 @@ pub extern "C" fn sandbox_part_info(
     out_voltage: *mut f64,
     out_current: *mut f64,
 ) -> i32 {
-    crate::slot::with_view(h, |s| {
+    with_view(h, |s| {
         if let Some(session) = &s.sandbox {
             if cid_plus_1 == 0 {
                 return -1; // ERR_INDEX
@@ -387,16 +357,7 @@ pub extern "C" fn sandbox_part_info(
                     }
                 }
 
-                let k_id = match kind {
-                    PartKind::Battery => 1,
-                    PartKind::Switch => 2,
-                    PartKind::Bulb => 3,
-                    PartKind::Wire => 4,
-                    PartKind::Resistor => 5,
-                    PartKind::Capacitor => 6,
-                    PartKind::Inductor => 7,
-                };
-                return k_id;
+                return part_kind_code(kind);
             }
         }
         0

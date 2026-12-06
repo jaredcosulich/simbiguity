@@ -25,7 +25,7 @@ async function main() {
   const { Circuit, exports: circWasmCore } = await loadCircuits(new URL("../../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
   const { Physics } = await loadPhysics(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url));
 
-  const { Circuit3D, exports: circWasm } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
+  const { Circuit3D, exports: circWasm } = await loadCircuit3D(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
 
   let currentState = parseState(window.location.hash);
 

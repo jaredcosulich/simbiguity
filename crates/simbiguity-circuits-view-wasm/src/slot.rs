@@ -5,16 +5,15 @@ use std::vec::Vec;
 
 use simbiguity_circuits_view::CircuitView;
 
-use crate::readouts::READOUT_COUNT;
+use super::readouts::READOUT_COUNT;
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
-/// One view and the readouts buffer JS reads it through.
+/// One view and the readouts buffer JS reads it through. A puzzle or
+/// sandbox board keeps its editing session beside the view it draws.
 pub(crate) struct Slot {
     pub(crate) view: CircuitView,
     pub(crate) readouts: [f64; READOUT_COUNT],
-    #[cfg(feature = "puzzle")]
     pub(crate) puzzle: Option<simbiguity_circuits_puzzle::PuzzleSession>,
-    #[cfg(feature = "puzzle")]
     pub(crate) sandbox: Option<simbiguity_circuits_puzzle::SandboxSession>,
 }
 
@@ -33,9 +32,7 @@ pub(crate) fn insert(view: CircuitView) -> u32 {
         t.push(Some(Slot {
             view,
             readouts: [0.0; READOUT_COUNT],
-            #[cfg(feature = "puzzle")]
             puzzle: None,
-            #[cfg(feature = "puzzle")]
             sandbox: None,
         }));
         t.len() as u32

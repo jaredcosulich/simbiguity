@@ -12,7 +12,7 @@ async function main() {
   Object.assign(canvas.style, { width: "100%", height: "80vh", display: "block" });
   
   const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-  const { Circuit3D, exports: w } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
+  const { Circuit3D, exports: w } = await loadCircuit3D(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
   const exec = await WebGL2Executor.create(gl);
 
   // Layout buffer format for a parallel circuit

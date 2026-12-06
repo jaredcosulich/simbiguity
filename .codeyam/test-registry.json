@@ -913,6 +913,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The repo-wide check walks every crate and labels each dangling entry with its crate and capability. A throwaway `crates/` with one crate whose manifest names one real and one missing test reports only the missing one; a crate without a manifest is skipped.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::dangling_proves_labels_entries_with_crate_and_capability",
+      "line": 302,
+      "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Escaped quotes, backslashes, newlines and tabs are decoded.",
       "file": "xtask/src/capabilities_tests.rs",
       "format": "cargo",
@@ -938,11 +947,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Every `proves` entry in every real `capabilities.toml` must name a test that exists. The engine status page marks a capability \"untested\" when its entries match nothing, so a renamed test or a typo would quietly publish a tested capability as unproven. Tests are found by reading source, so this runs in milliseconds under `cargo test`, long before a deploy would notice.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::every_proves_entry_in_the_repo_matches_a_test",
+      "line": 286,
+      "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Every capability of every simulation crate in the repo states its model, its assumptions and at least one reference. This is the check that keeps the status page honest: an engine cannot claim a capability without saying which physics it trusts and where to read about it.",
       "file": "xtask/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::every_simulation_capability_has_a_model_card",
-      "line": 332,
+      "line": 492,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -978,7 +996,7 @@
       "file": "xtask/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::malformed_references_are_errors",
-      "line": 243,
+      "line": 403,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -996,7 +1014,7 @@
       "file": "xtask/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::missing_card_fields_lists_what_is_absent",
-      "line": 291,
+      "line": 451,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -1005,7 +1023,7 @@
       "file": "xtask/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::model_card_gaps_name_the_crate_and_capability",
-      "line": 313,
+      "line": 473,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -1059,7 +1077,7 @@
       "file": "xtask/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::references_accept_any_key_order_and_an_empty_list",
-      "line": 229,
+      "line": 389,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -1068,7 +1086,7 @@
       "file": "xtask/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::references_parse_as_title_and_url",
-      "line": 186,
+      "line": 346,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -1077,8 +1095,26 @@
       "file": "xtask/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::simulation_crates_need_model_cards_and_presentation_crates_do_not",
-      "line": 264,
+      "line": 424,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`source_tests` reads a crate's tests straight from its source, without compiling it. A throwaway crate with one unit test in `src/lib.rs` and one integration test in `tests/ohm.rs` yields both, the integration test filed under the module `tests/ohm` just as the status report files it.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::source_tests_finds_unit_and_integration_tests",
+      "line": 242,
+      "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A crate with no `src/lib.rs` and no `tests/` directory has no tests to find, and reading it must not fail.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::source_tests_of_an_empty_directory_is_empty",
+      "line": 270,
+      "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
     {
@@ -1088,6 +1124,33 @@
       "key": "capabilities::tests::unknown_key_is_an_error",
       "line": 74,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Entries naming a real test, a real module or a module prefix all match, so a capability that names its tests correctly reports nothing.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::unmatched_proves_accepts_tests_modules_and_prefixes",
+      "line": 187,
+      "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The three real mistakes this guard was written for: a path that skips an inner `mod tests`, a test name that never existed, and a JavaScript file `cargo test` never runs. Each is reported with its capability, in manifest order.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::unmatched_proves_reports_each_dangling_entry_with_its_capability",
+      "line": 206,
+      "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With no tests at all, every entry is dangling; an empty `proves` list has nothing to check.",
+      "file": "xtask/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::unmatched_proves_with_no_tests_flags_every_entry",
+      "line": 229,
+      "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
     {
@@ -2379,7 +2442,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_behind_camera_is_culled",
-      "line": 724,
+      "line": 773,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2388,7 +2451,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_in_front_of_camera_is_drawn",
-      "line": 732,
+      "line": 781,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2397,7 +2460,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::culled_frames_send_only_the_picked_lights",
-      "line": 801,
+      "line": 850,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2406,7 +2469,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::draw_order_kept_applies_the_mask",
-      "line": 741,
+      "line": 790,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2422,7 +2485,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::far_nodes_draw_their_coarse_mesh",
-      "line": 774,
+      "line": 823,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -2524,7 +2587,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::screen_pixels_by_size_over_distance",
-      "line": 758,
+      "line": 807,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -6019,7 +6082,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::doc_test_without_a_line_number",
-      "line": 194,
+      "line": 227,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -6028,7 +6091,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::escape_quotes_and_escapes",
-      "line": 287,
+      "line": 320,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -6037,7 +6100,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_counts_results_per_crate",
-      "line": 136,
+      "line": 169,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -6055,7 +6118,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_does_not_duplicate_overlapping_matches",
-      "line": 119,
+      "line": 152,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -6073,7 +6136,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_names_doc_tests",
-      "line": 157,
+      "line": 190,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -6091,7 +6154,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::to_json_carries_the_model_card",
-      "line": 248,
+      "line": 281,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -6100,7 +6163,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::to_json_of_an_empty_report",
-      "line": 279,
+      "line": 312,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -6109,8 +6172,26 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::to_json_writes_the_shape_the_page_reads",
-      "line": 212,
+      "line": 245,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "When every `proves` entry matches a test there is nothing to report, so site-report goes on to publish.",
+      "file": "xtask/src/report_tests.rs",
+      "format": "cargo",
+      "key": "report::tests::unmatched_proves_is_empty_when_every_entry_matches",
+      "line": 142,
+      "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "site-report must name every broken `proves` entry before it refuses to publish, so a maintainer can fix them all in one pass. Two capabilities, one fully matched and one with two dangling entries, give exactly two lines, each naming the crate, the capability and the entry.",
+      "file": "xtask/src/report_tests.rs",
+      "format": "cargo",
+      "key": "report::tests::unmatched_proves_names_crate_capability_and_entry",
+      "line": 122,
+      "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
     {
@@ -6118,7 +6199,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::box_dropped_corner_first_comes_to_rest",
-      "line": 190,
+      "line": 203,
       "registeredAt": "2026-12-01T01:45:21.442502904+00:00",
       "runner": "cargo"
     },
@@ -6136,7 +6217,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::box_resting_on_ground_is_stable",
-      "line": 164,
+      "line": 177,
       "registeredAt": "2026-12-01T01:45:21.442502904+00:00",
       "runner": "cargo"
     },
@@ -6154,7 +6235,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_05",
-      "line": 138,
+      "line": 151,
       "registeredAt": "2026-12-01T01:45:21.442502904+00:00",
       "runner": "cargo"
     },
@@ -6163,7 +6244,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_5",
-      "line": 106,
+      "line": 119,
       "registeredAt": "2026-12-01T01:45:21.442502904+00:00",
       "runner": "cargo"
     },
@@ -6172,7 +6253,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::spin_about_intermediate_axis_flips",
-      "line": 80,
+      "line": 93,
       "registeredAt": "2026-12-01T01:45:21.442502904+00:00",
       "runner": "cargo"
     },
@@ -6199,7 +6280,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::test_apply_inv_inertia_world",
-      "line": 225,
+      "line": 238,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -6208,7 +6289,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::test_integrate_angular_velocity_no_torque",
-      "line": 233,
+      "line": 246,
       "registeredAt": "2026-12-02T21:14:00.642837077+00:00",
       "runner": "cargo"
     },
@@ -6217,7 +6298,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::test_integrate_angular_velocity_with_torque",
-      "line": 247,
+      "line": 260,
       "registeredAt": "2026-12-02T21:14:00.642837077+00:00",
       "runner": "cargo"
     },
@@ -6226,7 +6307,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::test_integrate_orientation_constant_rotation",
-      "line": 265,
+      "line": 278,
       "registeredAt": "2026-12-02T21:14:00.642837077+00:00",
       "runner": "cargo"
     },
@@ -6235,7 +6316,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::test_integrate_orientation_zero_velocity",
-      "line": 256,
+      "line": 269,
       "registeredAt": "2026-12-02T21:14:00.642837077+00:00",
       "runner": "cargo"
     },
@@ -6244,7 +6325,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::test_new_sphere",
-      "line": 218,
+      "line": 231,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -6550,7 +6631,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_picks_the_level_by_pixels",
-      "line": 753,
+      "line": 759,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -6559,7 +6640,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_without_levels_is_the_mesh",
-      "line": 764,
+      "line": 770,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -7095,6 +7176,15 @@
       "key": "sim::tests::charge_probe_measures_capacitance_times_voltage",
       "line": 472,
       "registeredAt": "2026-11-28T20:41:47.042520945+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An oscilloscope probe keeps a fixed-size window: once it is full, each new sample overwrites the oldest one, like a ring. Here a probe holding 4 samples watches a charging capacitor for 6 steps of 0.25 s. Steps land at t = 0.25, 0.5, 0.75, 1.0, 1.25 and 1.5 s, so the first two samples fall off and the probe returns exactly t = 0.75, 1.0, 1.25, 1.5 s, oldest first. A second probe with room for 10 samples watches the same node; the small probe's 4 samples must equal the big probe's last 4, so wrapping around loses old samples but never scrambles or alters them.",
+      "file": "crates/simbiguity-circuits/src/sim.rs",
+      "format": "cargo",
+      "key": "sim::tests::probe_ring_buffer_keeps_the_newest_samples_oldest_first",
+      "line": 504,
+      "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
     {

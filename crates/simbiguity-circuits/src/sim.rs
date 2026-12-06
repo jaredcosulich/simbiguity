@@ -491,4 +491,36 @@ mod tests {
             last_val
         );
     }
+
+    /// An oscilloscope probe keeps a fixed-size window: once it is full, each
+    /// new sample overwrites the oldest one, like a ring. Here a probe holding
+    /// 4 samples watches a charging capacitor for 6 steps of 0.25 s. Steps land
+    /// at t = 0.25, 0.5, 0.75, 1.0, 1.25 and 1.5 s, so the first two samples
+    /// fall off and the probe returns exactly t = 0.75, 1.0, 1.25, 1.5 s,
+    /// oldest first. A second probe with room for 10 samples watches the same
+    /// node; the small probe's 4 samples must equal the big probe's last 4, so
+    /// wrapping around loses old samples but never scrambles or alters them.
+    #[test]
+    fn probe_ring_buffer_keeps_the_newest_samples_oldest_first() {
+        let mut c = Circuit::new();
+        let (p, m, mid) = (c.node(), c.node(), c.node());
+        c.add_battery(p, m, 5.0);
+        c.add_resistor(p, mid, 1.0);
+        c.add_capacitor(mid, m, 1.0);
+
+        let mut sim = CircuitSim::new(c);
+        let small = sim.add_probe(Probe::NodeVoltage(mid), 4);
+        let big = sim.add_probe(Probe::NodeVoltage(mid), 10);
+        for _ in 0..6 {
+            sim.step(Seconds(0.25));
+        }
+
+        let small_samples = sim.probe_samples(small);
+        let times: alloc::vec::Vec<f64> = small_samples.iter().map(|s| s.0).collect();
+        assert_eq!(times, [0.75, 1.0, 1.25, 1.5]);
+
+        let big_samples = sim.probe_samples(big);
+        assert_eq!(big_samples.len(), 6);
+        assert_eq!(small_samples, big_samples[2..]);
+    }
 }

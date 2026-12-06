@@ -316,6 +316,101 @@ pub fn proves(pattern: &str, module: &str, name: &str) -> bool {
     full == pattern || module == pattern || module.starts_with(&format!("{pattern}::"))
 }
 
+/// Every `#[test]` in a crate, found by reading its source rather than by
+/// running it, as `(module, name)` pairs in the shape [`proves`] takes.
+///
+/// Unit tests come from the module tree under `src/lib.rs`, e.g.
+/// `("sim::tests", "probe_ring_buffer_keeps_the_newest_samples_oldest_first")`.
+/// Each integration-test file `tests/<file>.rs` is its own binary, so its
+/// tests sit under the module `tests/<file>`, e.g.
+/// `("tests/ac", "series_rlc_at_2f0")` — the same shape the status report
+/// gives a `cargo test` result, so a `proves` entry matches the same tests
+/// here as it does there.
+pub fn source_tests(crate_dir: &std::path::Path) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut add = |prefix: &str, root: &str| {
+        for t in crate::test_descriptions::scan(crate_dir, root) {
+            let (module, name) = match t.path.rsplit_once("::") {
+                Some((m, n)) => (m.to_string(), n.to_string()),
+                None => (String::new(), t.path.clone()),
+            };
+            let module = match (prefix.is_empty(), module.is_empty()) {
+                (true, _) => module,
+                (false, true) => prefix.to_string(),
+                (false, false) => format!("{prefix}::{module}"),
+            };
+            out.push((module, name));
+        }
+    };
+    if crate_dir.join("src/lib.rs").exists() {
+        add("", "src/lib.rs");
+    }
+    let mut files: Vec<String> = std::fs::read_dir(crate_dir.join("tests"))
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|f| f.ends_with(".rs"))
+        .collect();
+    files.sort();
+    for file in files {
+        let stem = file.trim_end_matches(".rs");
+        add(&format!("tests/{stem}"), &format!("tests/{file}"));
+    }
+    out
+}
+
+/// Every dangling `proves` entry across all the crates under `crates_dir`,
+/// one line each, e.g. ``simbiguity-physics › Resonance: `oscillator_tests::typo` ``.
+///
+/// Tests are found by reading source ([`source_tests`]), not by running
+/// them, so this takes milliseconds: `cargo test` uses it to stop a stale
+/// entry reaching main, and site-report uses it to fail before spending
+/// minutes running every crate's tests. A manifest that does not parse is
+/// an error.
+pub fn dangling_proves(crates_dir: &std::path::Path) -> Result<Vec<String>, String> {
+    let mut dirs: Vec<std::path::PathBuf> = std::fs::read_dir(crates_dir)
+        .map_err(|e| format!("reading {}: {e}", crates_dir.display()))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .collect();
+    dirs.sort();
+    let mut out = Vec::new();
+    for dir in dirs {
+        let path = dir.join("capabilities.toml");
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let caps =
+            parse(&text).map_err(|e| format!("{}:{}: {}", path.display(), e.line, e.message))?;
+        let krate = dir
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        for (cap, pattern) in unmatched_proves(&caps, &source_tests(&dir)) {
+            out.push(format!("{krate} › {cap}: `{pattern}`"));
+        }
+    }
+    Ok(out)
+}
+
+/// The `proves` entries that match none of `tests`, as
+/// `(capability name, pattern)` pairs in manifest order.
+///
+/// An entry like that is a broken promise on the status page: the
+/// capability claims a test that does not exist (a typo, a renamed test, a
+/// test moved into an inner `mod tests`, or a JavaScript file `cargo test`
+/// never runs), so the page shows it as untested.
+pub fn unmatched_proves(caps: &[Capability], tests: &[(String, String)]) -> Vec<(String, String)> {
+    caps.iter()
+        .flat_map(|cap| {
+            cap.proves
+                .iter()
+                .filter(|pattern| !tests.iter().any(|(m, n)| proves(pattern, m, n)))
+                .map(|pattern| (cap.name.clone(), pattern.clone()))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 #[path = "capabilities_tests.rs"]
 mod tests;

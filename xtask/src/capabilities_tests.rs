@@ -163,6 +163,166 @@ fn every_crate_manifest_in_the_repo_parses() {
     );
 }
 
+/// The two test pairs the `unmatched_proves` tests below match against: a
+/// unit test inside an inner `mod tests`, and an integration test.
+fn sample_tests() -> Vec<(String, String)> {
+    vec![
+        ("invariants_tests::tests".into(), "kcl_with_diodes".into()),
+        ("tests/ac".into(), "series_rlc_at_2f0".into()),
+    ]
+}
+
+/// A capability that only lists its name and `proves` entries.
+fn proving(name: &str, proves: &[&str]) -> Capability {
+    Capability {
+        name: name.into(),
+        proves: proves.iter().map(|p| p.to_string()).collect(),
+        ..Capability::default()
+    }
+}
+
+/// Entries naming a real test, a real module or a module prefix all match,
+/// so a capability that names its tests correctly reports nothing.
+#[test]
+fn unmatched_proves_accepts_tests_modules_and_prefixes() {
+    let caps = [proving(
+        "Diodes",
+        &[
+            "invariants_tests::tests::kcl_with_diodes",
+            "invariants_tests::tests",
+            "invariants_tests",
+            "tests/ac::series_rlc_at_2f0",
+            "tests/ac",
+        ],
+    )];
+    assert_eq!(unmatched_proves(&caps, &sample_tests()), vec![]);
+}
+
+/// The three real mistakes this guard was written for: a path that skips
+/// an inner `mod tests`, a test name that never existed, and a JavaScript
+/// file `cargo test` never runs. Each is reported with its capability, in
+/// manifest order.
+#[test]
+fn unmatched_proves_reports_each_dangling_entry_with_its_capability() {
+    let caps = [
+        proving("Diodes", &["invariants_tests::kcl_with_diodes"]),
+        proving(
+            "Probes",
+            &["tests/ac::series_rlc_at_2f0", "site/test/ac.test.js"],
+        ),
+        proving("Resonance", &["tests/ac::driven_at_resonance_typo"]),
+    ];
+    let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+    assert_eq!(
+        unmatched_proves(&caps, &sample_tests()),
+        vec![
+            pair("Diodes", "invariants_tests::kcl_with_diodes"),
+            pair("Probes", "site/test/ac.test.js"),
+            pair("Resonance", "tests/ac::driven_at_resonance_typo"),
+        ]
+    );
+}
+
+/// With no tests at all, every entry is dangling; an empty `proves` list
+/// has nothing to check.
+#[test]
+fn unmatched_proves_with_no_tests_flags_every_entry() {
+    let caps = [proving("A", &["x"]), proving("B", &[])];
+    assert_eq!(
+        unmatched_proves(&caps, &[]),
+        vec![("A".to_string(), "x".to_string())]
+    );
+}
+
+/// `source_tests` reads a crate's tests straight from its source, without
+/// compiling it. A throwaway crate with one unit test in `src/lib.rs` and
+/// one integration test in `tests/ohm.rs` yields both, the integration test
+/// filed under the module `tests/ohm` just as the status report files it.
+#[test]
+fn source_tests_finds_unit_and_integration_tests() {
+    let dir = std::env::temp_dir().join(format!("xtask-source-tests-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("src")).expect("make src/");
+    std::fs::create_dir_all(dir.join("tests")).expect("make tests/");
+    std::fs::write(
+        dir.join("src/lib.rs"),
+        "#[cfg(test)]\nmod tests {\n    #[test]\n    fn unit() {}\n}\n",
+    )
+    .expect("write lib.rs");
+    std::fs::write(dir.join("tests/ohm.rs"), "#[test]\nfn v_equals_ir() {}\n")
+        .expect("write ohm.rs");
+    std::fs::write(dir.join("tests/notes.txt"), "not rust").expect("write notes");
+
+    let found = source_tests(&dir);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(
+        found,
+        vec![
+            ("tests".to_string(), "unit".to_string()),
+            ("tests/ohm".to_string(), "v_equals_ir".to_string()),
+        ]
+    );
+}
+
+/// A crate with no `src/lib.rs` and no `tests/` directory has no tests to
+/// find, and reading it must not fail.
+#[test]
+fn source_tests_of_an_empty_directory_is_empty() {
+    let dir = std::env::temp_dir().join(format!("xtask-source-empty-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("make dir");
+    let found = source_tests(&dir);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(found, Vec::<(String, String)>::new());
+}
+
+/// Every `proves` entry in every real `capabilities.toml` must name a test
+/// that exists. The engine status page marks a capability "untested" when
+/// its entries match nothing, so a renamed test or a typo would quietly
+/// publish a tested capability as unproven. Tests are found by reading
+/// source, so this runs in milliseconds under `cargo test`, long before a
+/// deploy would notice.
+#[test]
+fn every_proves_entry_in_the_repo_matches_a_test() {
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("crates");
+    assert_eq!(
+        dangling_proves(&crates),
+        Ok(Vec::new()),
+        "capability `proves` entries that match no test"
+    );
+}
+
+/// The repo-wide check walks every crate and labels each dangling entry
+/// with its crate and capability. A throwaway `crates/` with one crate
+/// whose manifest names one real and one missing test reports only the
+/// missing one; a crate without a manifest is skipped.
+#[test]
+fn dangling_proves_labels_entries_with_crate_and_capability() {
+    let root = std::env::temp_dir().join(format!("xtask-dangling-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let krate = root.join("simbiguity-demo");
+    std::fs::create_dir_all(krate.join("tests")).expect("make tests/");
+    std::fs::create_dir_all(root.join("no-manifest")).expect("make no-manifest/");
+    std::fs::write(krate.join("tests/ohm.rs"), "#[test]\nfn v_equals_ir() {}\n")
+        .expect("write ohm.rs");
+    std::fs::write(
+        krate.join("capabilities.toml"),
+        "[[capability]]\nname = \"Ohm\"\nproves = [\"tests/ohm::v_equals_ir\", \"tests/ohm::missing\"]\n",
+    )
+    .expect("write manifest");
+
+    let found = dangling_proves(&root);
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(
+        found,
+        Ok(vec![
+            "simbiguity-demo › Ohm: `tests/ohm::missing`".to_string()
+        ])
+    );
+}
+
 /// A pendulum model card, used by the model-card tests below.
 const PENDULUM_CARD: &str = r#"
 [[capability]]

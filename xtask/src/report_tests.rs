@@ -114,6 +114,39 @@ fn join_derives_capability_status_from_its_tests() {
     assert!(report.capabilities[3].tests.is_empty());
 }
 
+/// site-report must name every broken `proves` entry before it refuses to
+/// publish, so a maintainer can fix them all in one pass. Two capabilities,
+/// one fully matched and one with two dangling entries, give exactly two
+/// lines, each naming the crate, the capability and the entry.
+#[test]
+fn unmatched_proves_names_crate_capability_and_entry() {
+    let report = join(&[input(
+        vec![result("src/lib.rs", "mna::tests::solves", Status::Passed)],
+        vec![
+            capability("Solving", &["mna::tests::solves"]),
+            capability("Probes", &["site/test/ac.test.js", "invariants_tests::kcl"]),
+        ],
+    )]);
+    assert_eq!(
+        unmatched_proves(&report),
+        vec![
+            "simbiguity-circuits capability `Probes` proves `site/test/ac.test.js`, which matched no test",
+            "simbiguity-circuits capability `Probes` proves `invariants_tests::kcl`, which matched no test",
+        ]
+    );
+}
+
+/// When every `proves` entry matches a test there is nothing to report, so
+/// site-report goes on to publish.
+#[test]
+fn unmatched_proves_is_empty_when_every_entry_matches() {
+    let report = join(&[input(
+        vec![result("src/lib.rs", "mna::tests::solves", Status::Passed)],
+        vec![capability("Solving", &["mna"])],
+    )]);
+    assert_eq!(unmatched_proves(&report), Vec::<String>::new());
+}
+
 // Overlapping proves patterns list each test only once.
 #[test]
 fn join_does_not_duplicate_overlapping_matches() {

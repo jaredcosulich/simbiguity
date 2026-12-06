@@ -158,6 +158,20 @@ fn site_report(args: &[String]) -> Result<(), String> {
         i += 1;
     }
 
+    // Check every `proves` entry against the tests in source first: it takes
+    // milliseconds, where running every crate's tests takes minutes.
+    let dangling = capabilities::dangling_proves(&root.join("crates"))?;
+    if !dangling.is_empty() {
+        for line in &dangling {
+            eprintln!("site-report: error: proves entry matches no test: {line}");
+        }
+        return Err(format!(
+            "{} capability `proves` entr{} match no test (listed above); point each at a real Rust test path",
+            dangling.len(),
+            if dangling.len() == 1 { "y" } else { "ies" }
+        ));
+    }
+
     let log_dir = root.join("target/xtask");
     fs::create_dir_all(&log_dir).map_err(|e| format!("creating {}: {e}", log_dir.display()))?;
 
@@ -242,10 +256,19 @@ fn site_report(args: &[String]) -> Result<(), String> {
         report.capabilities.len(),
         out.display()
     );
-    for cap in &report.capabilities {
-        for pattern in &cap.unmatched {
-            eprintln!("site-report: warning: {} capability `{}` proves `{pattern}`, which matched no test", cap.krate, cap.name);
-        }
+    // A `proves` entry that matches no test publishes its capability as
+    // "untested" even when it is tested, so list every one and then fail:
+    // the Pages deploy stops instead of quietly publishing a wrong status.
+    let unmatched = report::unmatched_proves(&report);
+    for line in &unmatched {
+        eprintln!("site-report: error: {line}");
+    }
+    if !unmatched.is_empty() {
+        return Err(format!(
+            "{} capability `proves` entr{} matched no test (listed above); point each at a real Rust test path",
+            unmatched.len(),
+            if unmatched.len() == 1 { "y" } else { "ies" }
+        ));
     }
     Ok(())
 }

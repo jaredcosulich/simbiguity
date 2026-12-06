@@ -1,0 +1,99 @@
+{
+  "timestamp": "2026-12-06T17:36:05Z",
+  "title": "Fix capability proves entries that match no test, and fail on them",
+  "feature": "audit -- Fix capability proves entries that match no test, and fail on them",
+  "type": "feature",
+  "userRequest": "## Summary\n\nFour `proves` entries in the engine capability manifests point at tests that don't match anything, so the public engine status page shows those capabilities as unproven even though most of them are tested. `site-report` only prints a warning for this, so the problem went unnoticed. This plan fixes the four entries and makes an unmatched `proves` entry fail `cargo test`, so a stale reference can't reach main again. It follows PR #2, which fixed a puzzle-crate manifest that couldn't be read at all and broke the Pages deploy.\n\n## Key Decisions\n\n- **Fix references rather than delete them.** Three of the four tests exist under slightly different paths; only the oscilloscope probe ring buffer genuinely lacks a Rust test, so write that one.\n- **Rust tests only in `proves`.** `site-report` matches entries against `cargo test` results; a JS file path (`site/test/ac.test.js`) can never match. Replace it with a Rust test instead of teaching site-report about JS.\n- **Catch it statically in `cargo test`, not only in site-report.** `test_descriptions::scan` already finds every `#[test]` from source without running anything, and `capabilities::proves` already does the matching. An xtask unit test combining them runs in milliseconds under the pre-commit hook and CI. Also make `site-report` exit non-zero on unmatched entries, so the deploy fails loudly instead of quietly publishing \"untested\".\n\n## Investigation\n\nVerified on main at 2bd42aa by running `cargo run -p xtask -- site-report`, which warns:\n\n1. `crates/simbiguity-circuits/capabilities.toml`, \"Diodes and LEDs (nonlinear solving)\": `invariants_tests::kcl_with_diodes`. The test exists, but `crates/simbiguity-circuits/src/invariants_tests.rs` wraps its tests in an inner `mod tests`, so the real path is `invariants_tests::tests::kcl_with_diodes`.\n2. Same file, \"Large circuits (sparse solver)\": `invariants_tests::dense_and_sparse_agree` has the same inner-`mod tests` problem; the real path is `invariants_tests::tests::dense_and_sparse_agree`.\n3. Same file, \"Oscilloscope probes\": `site/test/ac.test.js` is a JS file and can never match. In `crates/simbiguity-circuits/src/sim.rs`, `add_probe` and `probe_samples` implement a fixed-capacity ring buffer, but no Rust test checks the wrap-around (the only probe test, `charge_probe_measures_capacitance_times_voltage`, checks a measured value, not capacity).\n4. `crates/simbiguity-physics/capabilities.toml`, \"Damped and driven oscillators (resonance)\": `oscillator_tests::driven_oscillator_at_resonance_has_amplitude_f0_over_c_omega` doesn't exist. The test is `oscillator_tests::driven_at_resonance` in `crates/simbiguity-physics/src/oscillator_tests.rs`, and the same file has `phase_lag_at_resonance`, `power_balance_at_resonance`, `damped_period` and `critical_damping_no_overshoot`, which also belong to this capability.\n\n## Implementation\n\n### 1. Point the circuits entries at their real paths\n\n**File**: `crates/simbiguity-circuits/capabilities.toml`\n\nChange items 1 and 2 to `invariants_tests::tests::kcl_with_diodes` and `invariants_tests::tests::dense_and_sparse_agree`. Replace `site/test/ac.test.js` with the new probe test from step 2.\n\n### 2. Write the missing probe ring-buffer test\n\n**File**: `crates/simbiguity-circuits/src/sim.rs`\n\nAdd a test in its `mod tests`: add a probe with a small capacity (e.g. 4), step the simulation more times than that, and assert `probe_samples` returns exactly `capacity` samples, oldest first, with the newest sample last. Hand-compute the expected times from the fixed timestep so it doubles as a worked example. Give it a learner-facing `///` description.\n\n### 3. Fix the physics entry, and widen it\n\n**File**: `crates/simbiguity-physics/capabilities.toml`\n\nReplace the missing name with `oscillator_tests::driven_at_resonance`, and add the other oscillator tests listed in Investigation item 4. Also rewrite the description \"Simulates damped and driven oscillators (resonance).\", which just repeats the name, so it says what a learner sees (e.g. amplitude peaks at the natural frequency, and damping sets how high).\n\n### 4. Fail `cargo test` on an unmatched `proves` entry\n\n**File**: `xtask/src/capabilities_tests.rs`\n\nNext to the existing `every_crate_manifest_in_the_repo_parses` test, add a test that, for each crate under `crates/` with a `capabilities.toml`, collects test paths with `test_descriptions::scan` (the `src/lib.rs` root, plus each `tests/<file>.rs` as target `tests/<file>`), then asserts every `proves` pattern matches at least one test via `capabilities::proves`. On failure it lists crate, capability and pattern. First confirm it fails on the four entries above, then fix them.\n\n### 5. Make site-report fail on unmatched entries\n\n**File**: `xtask/src/main.rs`\n\nWhere site-report currently prints `warning: ... matched no test`, return an error once all warnings are printed, so the Pages deploy stops instead of publishing unproven capabilities.\n\n## Reused existing code\n\n- `capabilities::parse` and `capabilities::proves` from `xtask/src/capabilities.rs`\n- `test_descriptions::scan` from `xtask/src/test_descriptions.rs`\n- `every_crate_manifest_in_the_repo_parses` in `xtask/src/capabilities_tests.rs`, whose directory walk the new test can share\n- `CircuitSim::add_probe` / `CircuitSim::probe_samples` in `crates/simbiguity-circuits/src/sim.rs`, the code under test in step 2\n\n## Scenarios to Demonstrate\n\n- Engine status page: \"Diodes and LEDs\", \"Large circuits\", \"Oscilloscope probes\" and \"Damped and driven oscillators\" all show as proven, with their tests listed\n- `cargo run -p xtask -- site-report` prints no `matched no test` warnings\n- A deliberately misspelled `proves` entry makes `cargo test -p xtask` fail and name the crate, capability and pattern",
+  "description": "Four capabilities on the engine status page showed as untested because their `proves` entries named no real test. Circuits \"Diodes and LEDs\" and \"Large circuits\" now name `invariants_tests::tests::…` (the inner mod tests was missing from the path); \"Oscilloscope probes\" swaps the JS file `site/test/ac.test.js` for a new Rust test, `sim::tests::probe_ring_buffer_keeps_the_newest_samples_oldest_first`; physics \"Damped and driven oscillators\" names `driven_at_resonance` plus four more oscillator tests and gets a learner-facing description. New xtask helpers `capabilities::source_tests`, `unmatched_proves` and `dangling_proves` find tests by reading source, and `every_proves_entry_in_the_repo_matches_a_test` fails `cargo test` on any dangling entry (proven red against the original four). site-report now refuses to publish: it checks up front from source (fast fail before the multi-minute test run) and again after joining real results via `report::unmatched_proves`.\n\nScope verdict: delivered all 5 plan items (1 circuits paths, 2 probe test, 3 physics entry, 4 cargo test guard, 5 site-report failure). None deferred.\n\nDisclosures: the up-front static check in site-report goes beyond the plan's letter; site-report was not run end to end this session, its refusal path is covered by unit tests of the helpers it calls.\n\nIndependent review: plan review (claude): 5 delivered, 0 partly, 0 missing — 3s, 18010 tokens\n  - `plan-1-0b8c-point-the-circuits-entries-at-their`: delivered (crates/simbiguity-circuits/capabilities.toml:197)\n  - `plan-2-0b8c-write-the-missing-probe-ring-buffer`: delivered (crates/simbiguity-circuits/src/sim.rs:504)\n  - `plan-3-0b8c-fix-the-physics-entry-and-widen-it`: delivered (crates/simbiguity-physics/capabilities.toml:128)\n  - `plan-4-0b8c-fail-cargo-test-on-an-unmatched`: delivered (xtask/src/capabilities_tests.rs:284)\n  - `plan-5-0b8c-make-site-report-fail-on-unmatched`: delivered (xtask/src/main.rs:266)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/audit--fix-capability-proves-entries-that-match-no-test-and-fail-on-them.md\t.codeyam/plans/completed/audit--fix-capability-proves-entries-that-match-no-test-and-fail-on-them.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/sim.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/capabilities.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/capabilities_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/report.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/report_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/audit--fix-capability-proves-entries-that-match-no-test-and-fail-on-them.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 13,
+    "dependencyGraph": 22
+  },
+  "testResults": {
+    "total": 388,
+    "passed": 381,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 388,
+        "passed": 381
+      }
+    ]
+  }
+}

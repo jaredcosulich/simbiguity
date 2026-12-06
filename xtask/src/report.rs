@@ -225,6 +225,27 @@ pub fn join(inputs: &[CrateInput]) -> Report {
     }
 }
 
+/// One line per `proves` entry that matched no test, naming the crate, the
+/// capability and the entry, e.g. ``simbiguity-circuits capability `Probes`
+/// proves `site/test/ac.test.js`, which matched no test``.
+///
+/// An empty list means every capability on the status page is backed by the
+/// tests it claims; site-report refuses to publish otherwise.
+pub fn unmatched_proves(report: &Report) -> Vec<String> {
+    report
+        .capabilities
+        .iter()
+        .flat_map(|cap| {
+            cap.unmatched.iter().map(|pattern| {
+                format!(
+                    "{} capability `{}` proves `{pattern}`, which matched no test",
+                    cap.krate, cap.name
+                )
+            })
+        })
+        .collect()
+}
+
 /// Serialize the report as pretty-printed JSON.
 pub fn to_json(report: &Report, build: &Build) -> String {
     let mut w = Json::default();

@@ -2710,6 +2710,16 @@
     "testFile": "crates/simbiguity-texture/src/wallpaper.rs"
   },
   {
+    "description": "Walks every crate under crates/, reads its capabilities.toml, and returns one line per proves entry that matches no test found in source. Used by cargo test (every_proves_entry_in_the_repo_matches_a_test) and by site-report to fail fast before running the suite.",
+    "filePath": "xtask/src/capabilities.rs",
+    "name": "dangling_proves",
+    "tags": [
+      "capabilities",
+      "status-page"
+    ],
+    "testFile": "xtask/src/capabilities_tests.rs"
+  },
+  {
     "description": "Decodes a draw-command buffer into plain objects, rejecting bad headers, unknown opcodes and wrong lengths.",
     "filePath": "site/js/command-decode.js",
     "name": "decodeCommands",
@@ -8534,6 +8544,16 @@
     "testFile": "crates/simbiguity-circuits/tests/analysis.rs"
   },
   {
+    "description": "Lists every #[test] in a crate as (module, name) by reading src/lib.rs and each tests/<file>.rs, with integration tests filed under the module tests/<file>, the same shape the status report gives cargo test results.",
+    "filePath": "xtask/src/capabilities.rs",
+    "name": "source_tests",
+    "tags": [
+      "capabilities",
+      "status-page"
+    ],
+    "testFile": "xtask/src/capabilities_tests.rs"
+  },
+  {
     "description": "Breadth-first spanning forest of the wire graph rooted at each tree's lowest node; chords of wire loops are left out.",
     "filePath": "crates/simbiguity-circuits/src/wires.rs",
     "name": "spanning_forest",
@@ -9172,6 +9192,26 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Returns the (capability, pattern) pairs whose proves entry matches none of the given tests, in manifest order.",
+    "filePath": "xtask/src/capabilities.rs",
+    "name": "unmatched_proves",
+    "tags": [
+      "capabilities",
+      "status-page"
+    ],
+    "testFile": "xtask/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Formats one line per proves entry in a joined status report that matched no test, naming crate, capability and entry; site-report prints them and refuses to publish when any exist.",
+    "filePath": "xtask/src/report.rs",
+    "name": "unmatched_proves",
+    "tags": [
+      "capabilities",
+      "status-page"
+    ],
+    "testFile": "xtask/src/report_tests.rs"
   },
   {
     "description": "A 0..1 value as the nearest byte, clamped.",

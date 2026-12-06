@@ -1,68 +1,22 @@
-//! `.sbmesh`: the compact binary model format the browser loads.
+//! `.sbmesh` models, ready to draw.
 //!
-//! Artists model in Blender and export glTF binary (`.glb`). Parsing glTF
-//! means JSON, accessors, buffer views and a scene graph: too much to ship
-//! to every page. So the import happens **offline**
-//! (`cargo run -p xtask -- import-mesh chair.glb chair.sbmesh`): the xtask
-//! flattens the scene graph, bakes every node transform into the vertices,
-//! and writes the result here as plain arrays. At runtime the renderer only
-//! has to check a header and copy numbers.
-//!
-//! ## Layout (version 1)
-//!
-//! Everything is **little-endian**, the byte order of x86, ARM and WASM, so
-//! a reader on any of them can copy the arrays straight out.
-//!
-//! ```text
-//! header   16 bytes
-//!   0  magic        4 bytes  "SBMS"
-//!   4  version      u32      1
-//!   8  part count   u32
-//!  12  reserved     u32      0
-//! each part
-//!      vertex count u32
-//!      index count  u32      a multiple of 3 (triangles)
-//!      flags        u32      bit 0: has UVs + tangents; bit 1: u16 indices
-//!      material     7 × f32  r, g, b, alpha, roughness, metallic, emissive
-//!      vertices     6 × f32 per vertex   position, normal
-//!      surface      6 × f32 per vertex   u, v, tangent xyz, sign (bit 0 only)
-//!      indices      u16 or u32 per index; u16 lists of odd length get two
-//!                   zero bytes of padding so the next part stays 4-aligned
-//! ```
-//!
-//! A **part** is one [`Mesh`] with one material: a chair with a wooden seat
-//! and brass legs is two parts. Indices are stored as `u16` whenever every
-//! vertex number fits (up to 65 536 vertices), which halves their size for
-//! any ordinary piece of furniture.
-//!
-//! The decoder trusts nothing: a wrong magic, an unknown version, unknown
-//! flag bits, an index that points past the vertices, a short file and
-//! leftover bytes are each a distinct [`SbmeshError`], never a panic.
+//! The file format itself (its byte layout, the encoder and the decoder
+//! that trusts nothing) lives in `simbiguity-geometry`'s
+//! [`sbmesh`](simbiguity_geometry::sbmesh) module, so physics and acoustics
+//! read the very same file into a shared `TriMesh`. This module wraps it
+//! for drawing: each part becomes a GPU [`Mesh`] and its material factors
+//! a renderer [`Material`].
 
-use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::mesh::{Mesh, SURFACE_STRIDE, VERTEX_STRIDE};
+use simbiguity_geometry::sbmesh as format;
+pub use simbiguity_geometry::sbmesh::{
+    SbmeshError, FLAG_SURFACE, FLAG_U16, HEADER_BYTES, MAGIC, MATERIAL_FLOATS, VERSION,
+};
+
+use crate::mesh::Mesh;
 use crate::pick::Aabb;
 use crate::scene::Material;
-
-/// The first four bytes of every `.sbmesh` file.
-pub const MAGIC: [u8; 4] = *b"SBMS";
-
-/// The layout version this module reads and writes.
-pub const VERSION: u32 = 1;
-
-/// Bytes in the file header.
-pub const HEADER_BYTES: usize = 16;
-
-/// Flag bit: the part carries UVs and tangents ([`Mesh::surface`]).
-pub const FLAG_SURFACE: u32 = 1;
-
-/// Flag bit: the part's indices are stored as `u16`.
-pub const FLAG_U16: u32 = 2;
-
-/// `f32`s in a stored material.
-pub const MATERIAL_FLOATS: usize = 7;
 
 /// The physically based material factors of one part: the subset of a
 /// glTF `pbrMetallicRoughness` material that survives without textures.
@@ -102,17 +56,27 @@ impl PartMaterial {
             .with_emissive(self.emissive)
     }
 
-    fn floats(&self) -> [f32; MATERIAL_FLOATS] {
-        let [r, g, b] = self.color;
-        [
-            r,
-            g,
-            b,
-            self.alpha,
-            self.roughness,
-            self.metallic,
-            self.emissive,
-        ]
+    /// The same factors as the file format stores them.
+    pub fn to_factors(&self) -> format::PbrFactors {
+        format::PbrFactors {
+            color: self.color,
+            alpha: self.alpha,
+            roughness: self.roughness,
+            metallic: self.metallic,
+            emissive: self.emissive,
+        }
+    }
+}
+
+impl From<format::PbrFactors> for PartMaterial {
+    fn from(f: format::PbrFactors) -> PartMaterial {
+        PartMaterial {
+            color: f.color,
+            alpha: f.alpha,
+            roughness: f.roughness,
+            metallic: f.metallic,
+            emissive: f.emissive,
+        }
     }
 }
 
@@ -130,86 +94,6 @@ pub struct Part {
 pub struct Model {
     /// The parts, in file order.
     pub parts: Vec<Part>,
-}
-
-/// Why bytes could not be read as an `.sbmesh` model.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SbmeshError {
-    /// Shorter than the 16-byte header.
-    MissingHeader,
-    /// The first four bytes are not `SBMS`: probably not an `.sbmesh` at all
-    /// (a `.glb` starts with `glTF`).
-    BadMagic([u8; 4]),
-    /// A version this decoder does not know.
-    UnsupportedVersion(u32),
-    /// The file ends inside part `part`.
-    Truncated {
-        /// Zero-based part number.
-        part: usize,
-    },
-    /// Part `part` sets flag bits this version does not define.
-    BadFlags {
-        /// Zero-based part number.
-        part: usize,
-        /// The flags word.
-        flags: u32,
-    },
-    /// Part `part`'s index count is not a multiple of three.
-    NotTriangles {
-        /// Zero-based part number.
-        part: usize,
-        /// The index count.
-        indices: u32,
-    },
-    /// Part `part` has an index `index` but only `vertices` vertices.
-    IndexOutOfRange {
-        /// Zero-based part number.
-        part: usize,
-        /// The offending index.
-        index: u32,
-        /// The part's vertex count.
-        vertices: u32,
-    },
-    /// Bytes left over after the last part.
-    TrailingBytes(usize),
-}
-
-impl SbmeshError {
-    /// A sentence a learner can read on the demo page.
-    pub fn message(&self) -> String {
-        use alloc::format;
-        match *self {
-            SbmeshError::MissingHeader => {
-                String::from("the file is shorter than the 16-byte .sbmesh header")
-            }
-            SbmeshError::BadMagic(m) => format!(
-                "not an .sbmesh file: it starts with bytes {:02x} {:02x} {:02x} {:02x}, not \"SBMS\"",
-                m[0], m[1], m[2], m[3]
-            ),
-            SbmeshError::UnsupportedVersion(v) => {
-                format!(
-                    ".sbmesh version {v} is not supported (this reader knows version {VERSION})"
-                )
-            }
-            SbmeshError::Truncated { part } => {
-                format!("the file ends early, inside part {part}")
-            }
-            SbmeshError::BadFlags { part, flags } => {
-                format!("part {part} has unknown flags {flags:#x}")
-            }
-            SbmeshError::NotTriangles { part, indices } => {
-                format!("part {part} has {indices} indices, which is not whole triangles")
-            }
-            SbmeshError::IndexOutOfRange {
-                part,
-                index,
-                vertices,
-            } => format!("part {part} refers to vertex {index} but has only {vertices}"),
-            SbmeshError::TrailingBytes(n) => {
-                format!("{n} unexpected bytes after the last part")
-            }
-        }
-    }
 }
 
 impl Model {
@@ -239,196 +123,46 @@ impl Model {
         }
     }
 
-    /// Writes the model in the version-1 layout described above. A part
-    /// whose `surface` does not cover every vertex is written without one.
-    pub fn encode(&self) -> Vec<u8> {
-        let mut out = Vec::new();
-        out.extend_from_slice(&MAGIC);
-        put_u32(&mut out, VERSION);
-        put_u32(&mut out, self.parts.len() as u32);
-        put_u32(&mut out, 0);
-        for part in &self.parts {
-            let m = &part.mesh;
-            let vertices = m.vertex_count();
-            let surface = m.has_surface();
-            let small = vertices <= 1 << 16;
-            let flags = if surface { FLAG_SURFACE } else { 0 } | if small { FLAG_U16 } else { 0 };
-            put_u32(&mut out, vertices as u32);
-            put_u32(&mut out, m.indices.len() as u32);
-            put_u32(&mut out, flags);
-            for f in part.material.floats() {
-                put_f32(&mut out, f);
-            }
-            for &f in &m.vertices[..vertices * VERTEX_STRIDE] {
-                put_f32(&mut out, f);
-            }
-            if surface {
-                for &f in &m.surface {
-                    put_f32(&mut out, f);
-                }
-            }
-            if small {
-                for &i in &m.indices {
-                    out.extend_from_slice(&(i as u16).to_le_bytes());
-                }
-                if m.indices.len() % 2 == 1 {
-                    out.extend_from_slice(&[0, 0]);
-                }
-            } else {
-                for &i in &m.indices {
-                    put_u32(&mut out, i);
-                }
-            }
+    /// The same model as the shared file format holds it: each part's mesh
+    /// as a `TriMesh` (`f32` widened exactly to `f64`).
+    pub fn to_format(&self) -> format::Model {
+        format::Model {
+            parts: self
+                .parts
+                .iter()
+                .map(|p| format::Part {
+                    mesh: p.mesh.to_trimesh(),
+                    factors: p.material.to_factors(),
+                })
+                .collect(),
         }
-        out
+    }
+
+    /// The drawable model for a decoded file.
+    pub fn from_format(model: &format::Model) -> Model {
+        Model {
+            parts: model
+                .parts
+                .iter()
+                .map(|p| Part {
+                    mesh: Mesh::from_trimesh(&p.mesh),
+                    material: PartMaterial::from(p.factors),
+                })
+                .collect(),
+        }
+    }
+
+    /// Writes the model in the version-1 layout (see
+    /// [`simbiguity_geometry::sbmesh`]). A part whose `surface` does not
+    /// cover every vertex is written without one.
+    pub fn encode(&self) -> Vec<u8> {
+        self.to_format().encode()
     }
 
     /// Reads a model written by [`Model::encode`] (or by any tool following
-    /// the layout above).
+    /// the layout).
     pub fn decode(bytes: &[u8]) -> Result<Model, SbmeshError> {
-        if bytes.len() < HEADER_BYTES {
-            return Err(SbmeshError::MissingHeader);
-        }
-        let mut r = Reader { bytes, at: 0 };
-        let magic = [bytes[0], bytes[1], bytes[2], bytes[3]];
-        if magic != MAGIC {
-            return Err(SbmeshError::BadMagic(magic));
-        }
-        r.at = 4;
-        let version = r.u32().ok_or(SbmeshError::MissingHeader)?;
-        if version != VERSION {
-            return Err(SbmeshError::UnsupportedVersion(version));
-        }
-        let count = r.u32().ok_or(SbmeshError::MissingHeader)? as usize;
-        r.u32().ok_or(SbmeshError::MissingHeader)?;
-
-        let mut parts = Vec::new();
-        for part in 0..count {
-            parts.push(read_part(&mut r, part)?);
-        }
-        let left = bytes.len() - r.at;
-        if left != 0 {
-            return Err(SbmeshError::TrailingBytes(left));
-        }
-        Ok(Model { parts })
-    }
-}
-
-fn read_part(r: &mut Reader<'_>, part: usize) -> Result<Part, SbmeshError> {
-    let short = SbmeshError::Truncated { part };
-    let vertices = r.u32().ok_or(short)?;
-    let indices = r.u32().ok_or(short)?;
-    let flags = r.u32().ok_or(short)?;
-    if flags & !(FLAG_SURFACE | FLAG_U16) != 0 {
-        return Err(SbmeshError::BadFlags { part, flags });
-    }
-    if indices % 3 != 0 {
-        return Err(SbmeshError::NotTriangles { part, indices });
-    }
-    let mut mat = [0.0f32; MATERIAL_FLOATS];
-    for f in &mut mat {
-        *f = r.f32().ok_or(short)?;
-    }
-    let (n, k) = (vertices as usize, indices as usize);
-    // Check the whole part fits before allocating, so a corrupt count can
-    // never ask for gigabytes.
-    let floats = n.checked_mul(VERTEX_STRIDE).ok_or(short)?;
-    let surface_floats = if flags & FLAG_SURFACE != 0 {
-        n.checked_mul(SURFACE_STRIDE).ok_or(short)?
-    } else {
-        0
-    };
-    let index_bytes = if flags & FLAG_U16 != 0 {
-        k.checked_mul(2).ok_or(short)? + (k % 2) * 2
-    } else {
-        k.checked_mul(4).ok_or(short)?
-    };
-    let need = (floats + surface_floats)
-        .checked_mul(4)
-        .and_then(|b| b.checked_add(index_bytes))
-        .ok_or(short)?;
-    if r.left() < need {
-        return Err(short);
-    }
-
-    let mut mesh = Mesh {
-        vertices: Vec::with_capacity(floats),
-        indices: Vec::with_capacity(k),
-        surface: Vec::with_capacity(surface_floats),
-    };
-    for _ in 0..floats {
-        mesh.vertices.push(r.f32().ok_or(short)?);
-    }
-    for _ in 0..surface_floats {
-        mesh.surface.push(r.f32().ok_or(short)?);
-    }
-    for _ in 0..k {
-        let i = if flags & FLAG_U16 != 0 {
-            u32::from(r.u16().ok_or(short)?)
-        } else {
-            r.u32().ok_or(short)?
-        };
-        if i >= vertices {
-            return Err(SbmeshError::IndexOutOfRange {
-                part,
-                index: i,
-                vertices,
-            });
-        }
-        mesh.indices.push(i);
-    }
-    if flags & FLAG_U16 != 0 && k % 2 == 1 {
-        r.u16().ok_or(short)?;
-    }
-    Ok(Part {
-        mesh,
-        material: PartMaterial {
-            color: [mat[0], mat[1], mat[2]],
-            alpha: mat[3],
-            roughness: mat[4],
-            metallic: mat[5],
-            emissive: mat[6],
-        },
-    })
-}
-
-fn put_u32(out: &mut Vec<u8>, v: u32) {
-    out.extend_from_slice(&v.to_le_bytes());
-}
-
-fn put_f32(out: &mut Vec<u8>, v: f32) {
-    out.extend_from_slice(&v.to_le_bytes());
-}
-
-/// A cursor over little-endian bytes; every read is `None` past the end.
-struct Reader<'a> {
-    bytes: &'a [u8],
-    at: usize,
-}
-
-impl Reader<'_> {
-    fn left(&self) -> usize {
-        self.bytes.len() - self.at
-    }
-
-    fn take<const N: usize>(&mut self) -> Option<[u8; N]> {
-        let s = self.bytes.get(self.at..self.at + N)?;
-        let mut a = [0u8; N];
-        a.copy_from_slice(s);
-        self.at += N;
-        Some(a)
-    }
-
-    fn u16(&mut self) -> Option<u16> {
-        self.take::<2>().map(u16::from_le_bytes)
-    }
-
-    fn u32(&mut self) -> Option<u32> {
-        self.take::<4>().map(u32::from_le_bytes)
-    }
-
-    fn f32(&mut self) -> Option<f32> {
-        self.take::<4>().map(f32::from_le_bytes)
+        format::Model::decode(bytes).map(|m| Model::from_format(&m))
     }
 }
 
@@ -681,5 +415,28 @@ mod tests {
         );
         let m = d.to_material();
         assert!(matches!(m.shading, crate::Shading::Pbr));
+    }
+
+    /// The drawable model and the shared file-format model carry the same
+    /// information: `to_format` widens each part to a `TriMesh` and copies
+    /// its factors (`to_factors`), and `from_format` brings it back
+    /// unchanged. So the renderer and physics can hand one model between
+    /// them, and physics sees the brass part and the white part as two
+    /// material slots.
+    #[test]
+    fn format_model_round_trips_the_drawable_model() {
+        let model = two_parts();
+        let brass = model.parts[0].material;
+        let f = brass.to_factors();
+        assert_eq!(f.color, brass.color);
+        assert_eq!((f.roughness, f.metallic), (brass.roughness, brass.metallic));
+        assert_eq!(PartMaterial::from(f), brass);
+
+        let shared = model.to_format();
+        assert_eq!(shared.parts.len(), 2);
+        assert_eq!(shared.parts[0].factors, f);
+        assert_eq!(shared.parts[1].mesh.triangle_count(), 1);
+        assert_eq!(shared.merged().area_per_material().len(), 2);
+        assert_eq!(Model::from_format(&shared), model);
     }
 }

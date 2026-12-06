@@ -21,11 +21,11 @@ The House of Ambiguity is moving from fixed, framed views to free first-person m
 
 ## Implementation
 
-### 1. Triangle mesh collider and BVH
+### 1. Triangle mesh collider on the shared BVH
 
-**New files**: `crates/simbiguity-physics/src/mesh_collider.rs`, `crates/simbiguity-physics/src/bvh.rs`
+**New file**: `crates/simbiguity-physics/src/mesh_collider.rs`
 
-Build (surface area heuristic), ray cast, sphere sweep, capsule sweep, closest point. Degenerate triangles are rejected at build time with an error.
+A `MeshCollider` wraps `simbiguity_geometry::TriMesh` and `simbiguity_geometry::MeshBvh` (no BVH of its own: ray casts come from `MeshBvh::ray_cast`, broad-phase candidates from `MeshBvh::triangles_near`). Physics adds sphere sweep, capsule sweep and closest point on top. Degenerate triangles are rejected at build time with an error. (`bvh_matches_brute_force` is already pinned in `crates/simbiguity-geometry/src/bvh.rs`; this plan's row checks the collider's ray cast agrees with it.)
 
 ### 2. Character controller
 

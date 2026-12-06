@@ -39,6 +39,7 @@ mod tests {
         ("simbiguity", Layer::Umbrella),
         ("simbiguity-math", Layer::Foundation),
         ("simbiguity-materials", Layer::Foundation),
+        ("simbiguity-geometry", Layer::Foundation),
         ("simbiguity-core", Layer::Runtime),
         ("simbiguity-audio", Layer::Engine),
         ("simbiguity-circuits", Layer::Engine),

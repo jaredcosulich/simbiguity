@@ -31,14 +31,14 @@ explains why the rules exist.
        └─────────────────┬─────────────────┘
   2  Runtime        core: Simulation contract, fixed clock, seeded RNG
                          │
-  1  Foundation     math, materials (plain cited data tables)
+  1  Foundation     math, geometry (the shared mesh), materials (cited data)
 ```
 
 Every crate under `crates/`, by layer:
 
 | Layer | Crates | May depend on |
 | --- | --- | --- |
-| 1 Foundation | `simbiguity-math`, `simbiguity-materials` | foundation |
+| 1 Foundation | `simbiguity-math`, `simbiguity-geometry`, `simbiguity-materials` | foundation |
 | 2 Runtime | `simbiguity-core` | foundation |
 | 3 Engines | `simbiguity-audio`, `simbiguity-circuits`, `simbiguity-physics`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-thermal`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
 | 4 Presentation | `simbiguity-render`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-texture` | foundation, runtime, presentation |
@@ -62,6 +62,12 @@ for everything else.
   When two engines meet (a bulb that heats a room, wind that pushes a
   pendulum), the code that uses both passes plain numbers between them:
   a power in watts, a force in newtons. Neither engine knows about the other.
+- **Shapes are shared, not copied.** A room is drawn by the renderer,
+  collided with by physics and measured by acoustics. Its mesh, boxes,
+  rays and BVH live in the foundation crate `simbiguity-geometry`, so every
+  engine and the renderer accept the same `TriMesh` and a world is loaded
+  once. Units, axes and winding are written down in
+  [`CONVENTIONS.md`](CONVENTIONS.md).
 - **Presentation never depends on an engine.** The renderer draws meshes and
   lights, not circuits. Turning one engine's state into pictures is the job
   of a `-view` crate, which is where engine and presentation meet.

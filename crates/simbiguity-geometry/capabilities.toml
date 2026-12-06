@@ -1,0 +1,72 @@
+# What simbiguity-geometry can do, and which tests prove it. Read by
+# `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "One triangle mesh for every engine"
+description = "A TriMesh with positions, normals, UVs, tangents and a material per triangle, built as a box, plane, cylinder, sphere, capsule, tube or a room with doors and windows, every one facing the way the conventions say."
+model = "An indexed triangle mesh: shared vertices, three indices per triangle wound counter-clockwise seen from the side the surface faces, so (b − a) × (c − a) points along the normal. Curved shapes are rings of vertices stitched into quads; a room's walls are cut into a grid along every door and window edge."
+assumptions = [
+    "Curved surfaces are approximated by flat triangles; the error shrinks with the number of segments.",
+    "Solids face outward and a room shell faces inward, as CONVENTIONS.md requires.",
+    "Openings are rectangles in a wall and may not overlap.",
+]
+references = [
+    { title = "Botsch, Kobbelt, Pauly, Alliez, Lévy, Polygon Mesh Processing (A K Peters, 2010), ch. 2", url = "https://doi.org/10.1201/b10688" },
+    { title = "Khronos Group, glTF 2.0 Specification: meshes and tangents", url = "https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes" },
+]
+proves = ["trimesh::tests", "shapes::tests", "room::tests"]
+
+[[capability]]
+name = "Surface area, volume and centroid"
+description = "Area per material for acoustics, and the enclosed volume and centre of mass by the divergence theorem, checked against a unit cube and a 5 × 4 × 2.5 m room worked by hand."
+model = "Area is the sum of ½|(b − a) × (c − a)| over triangles. Volume is the divergence theorem in discrete form: join every triangle to the origin and sum the signed tetrahedra a · (b × c) / 6; the centroid weights each tetrahedron's centre by its signed volume."
+assumptions = [
+    "Volume and centroid are only meaningful for a closed (watertight), consistently wound mesh.",
+    "The material is uniform, so the centre of volume is the centre of mass.",
+]
+references = [
+    { title = "Zhang and Chen, Efficient Feature Extraction for 2D/3D Objects in Mesh Representation, ICIP 2001", url = "https://doi.org/10.1109/ICIP.2001.958278" },
+    { title = "Eberly, Polyhedral Mass Properties (Revisited), Geometric Tools (2002)", url = "https://www.geometrictools.com/Documentation/PolyhedralMassProperties.pdf" },
+]
+proves = ["measure::tests", "shapes::tests", "room::tests"]
+
+[[capability]]
+name = "Rays, boxes and a BVH"
+description = "Ray–box (slab method) and ray–triangle (Möller–Trumbore) tests, and a bounding-volume hierarchy that finds exactly the same first hit as testing every triangle, on thousands of seeded rays."
+model = "Ray–box by the slab method (the ray is inside the box where its three per-axis intervals overlap); ray–triangle by Möller–Trumbore (solve origin + t·dir = a + u·(b − a) + v·(c − a) with Cramer's rule); a top-down median-split BVH whose ties are broken by item number, so queries are deterministic."
+assumptions = [
+    "Ray–triangle tests are two-sided; a ray lying in a triangle's plane never hits it.",
+    "Equal-distance hits go to the lower item number, so the answer never depends on the tree's shape.",
+]
+references = [
+    { title = "Möller and Trumbore, Fast, Minimum Storage Ray/Triangle Intersection, Journal of Graphics Tools 2(1), 21–28 (1997)", url = "https://doi.org/10.1080/10867651.1997.10487468" },
+    { title = "Kay and Kajiya, Ray Tracing Complex Scenes, SIGGRAPH 1986", url = "https://doi.org/10.1145/15886.15916" },
+    { title = "Pharr, Jakob, Humphreys, Physically Based Rendering, 4th ed., §7.3 Bounding Volume Hierarchies", url = "https://pbr-book.org/4ed/Primitives_and_Intersection_Acceleration/Bounding_Volume_Hierarchies" },
+]
+proves = ["aabb::tests", "ray::tests", "bvh::tests"]
+
+[[capability]]
+name = "Placing shapes in the world"
+description = "Position, rotation and scale, with normals transformed by the inverse-transpose rule and mirrored meshes re-wound so they still face outward."
+model = "world = T · R · S · local. Points are scaled, rotated by a unit quaternion and moved; normals are divided by the scale (the inverse transpose of the linear part) so they stay perpendicular to the surface; a scale with an odd number of negative axes swaps each triangle's winding."
+assumptions = [
+    "Scale is along the mesh's own axes (no shear).",
+    "The rotation quaternion has unit length.",
+]
+references = [
+    { title = "Akenine-Möller, Haines, Hoffman et al., Real-Time Rendering, 4th ed. (CRC Press, 2018), §4.1.7 Normal Transform", url = "https://www.realtimerendering.com/" },
+]
+proves = ["transform::tests", "trimesh::tests"]
+
+[[capability]]
+name = "The .sbmesh model file"
+description = "The compact binary model format decoded into shared meshes, so physics and acoustics read the very file the renderer draws; a damaged file is a named error, never a panic."
+model = "A little-endian binary layout: a 16-byte header, then per part its counts, flags, seven material floats, interleaved f32 vertices and u16 or u32 indices. The reader checks a part fits in the remaining bytes before allocating anything."
+assumptions = [
+    "Numbers are stored as f32; every f32 widens exactly to f64, so decoding loses nothing that was stored.",
+    "Node transforms were baked into the vertices by the offline importer.",
+]
+references = [
+    { title = "Khronos Group, glTF 2.0 Specification (the source format the importer reads)", url = "https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html" },
+]
+proves = ["sbmesh::tests"]

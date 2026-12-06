@@ -2,6 +2,7 @@
 
 use alloc::vec::Vec;
 
+use simbiguity_geometry::Bvh;
 use simbiguity_math::{Mat4, Vec3};
 
 use crate::media::Medium;
@@ -596,20 +597,23 @@ impl Scene {
             .transformed(&n.transform)
     }
 
-    /// The nearest visible, pickable node the ray hits.
+    /// The nearest visible, pickable node the ray hits (by bounding box).
+    /// The candidates' boxes go into a shared [`Bvh`], so a ray only tests
+    /// the nodes near its path; on a tie the earlier node wins.
     pub fn pick(&self, ray: &Ray) -> Option<Hit> {
-        let mut best: Option<Hit> = None;
+        let mut tags: Vec<u32> = Vec::new();
+        let mut boxes: Vec<Aabb> = Vec::new();
         for (i, n) in self.nodes.iter().enumerate() {
-            let (true, Some(tag)) = (n.visible, n.pick) else {
-                continue;
-            };
-            if let Some(d) = self.world_bounds(NodeId(i)).intersect(ray) {
-                if best.map_or(true, |b| d < b.distance) {
-                    best = Some(Hit { tag, distance: d });
-                }
+            if let (true, Some(tag)) = (n.visible, n.pick) {
+                tags.push(tag);
+                boxes.push(self.world_bounds(NodeId(i)));
             }
         }
-        best
+        let (k, distance) = Bvh::build(&boxes).nearest(ray, |k| boxes[k].intersect(ray))?;
+        Some(Hit {
+            tag: tags[k],
+            distance,
+        })
     }
 }
 

@@ -1,6 +1,105 @@
 {
   "tests": [
     {
+      "description": "`around` folds `including` over a list: no points is the empty box.",
+      "file": "crates/simbiguity-geometry/src/aabb.rs",
+      "format": "cargo",
+      "key": "aabb::tests::around_holds_every_point",
+      "line": 235,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Empty grows to a point, then to a box holding every point.",
+      "file": "crates/simbiguity-geometry/src/aabb.rs",
+      "format": "cargo",
+      "key": "aabb::tests::boxes_grow_by_points",
+      "line": 221,
+      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A box 4 × 2 × 6 m from (0, 0, 0) is centred at (2, 1, 3), and its longest axis is z (number 2); ties go to the earlier axis.",
+      "file": "crates/simbiguity-geometry/src/aabb.rs",
+      "format": "cargo",
+      "key": "aabb::tests::centre_size_and_longest_axis",
+      "line": 263,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Expanding adds a margin on every side.",
+      "file": "crates/simbiguity-geometry/src/aabb.rs",
+      "format": "cargo",
+      "key": "aabb::tests::expanded_adds_margin",
+      "line": 254,
+      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Boxes overlap only if they overlap on all three axes; touching faces count, and a point on the surface is contained.",
+      "file": "crates/simbiguity-geometry/src/aabb.rs",
+      "format": "cargo",
+      "key": "aabb::tests::overlap_and_containment_include_the_surface",
+      "line": 279,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ray parallel to a pair of walls only hits if it runs between them: the `dir = 0` case of the slab method.",
+      "file": "crates/simbiguity-geometry/src/aabb.rs",
+      "format": "cargo",
+      "key": "aabb::tests::parallel_ray_hits_only_between_the_walls",
+      "line": 211,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ray that starts inside the box is \"in it\" straight away, at distance zero, which is what picking from inside a room needs.",
+      "file": "crates/simbiguity-geometry/src/aabb.rs",
+      "format": "cargo",
+      "key": "aabb::tests::ray_from_inside_hits_at_zero",
+      "line": 204,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ray from 5 m in front of a 2 m box, aimed straight at it, enters at the near face 4 m away: the slab method's `t_near`.",
+      "file": "crates/simbiguity-geometry/src/aabb.rs",
+      "format": "cargo",
+      "key": "aabb::tests::ray_hits_the_near_face",
+      "line": 179,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ray that passes beside the box, points away from it, or crosses two slabs at different times (the diagonal) misses.",
+      "file": "crates/simbiguity-geometry/src/aabb.rs",
+      "format": "cargo",
+      "key": "aabb::tests::ray_misses",
+      "line": 188,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A transformed box bounds every transformed corner.",
+      "file": "crates/simbiguity-geometry/src/aabb.rs",
+      "format": "cargo",
+      "key": "aabb::tests::transformed_bounds_the_moved_box",
+      "line": 297,
+      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Joining with the empty box changes nothing; joining two boxes gives the box around both.",
+      "file": "crates/simbiguity-geometry/src/aabb.rs",
+      "format": "cargo",
+      "key": "aabb::tests::union_ignores_the_empty_box",
+      "line": 245,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies AC snapshot restore is bit identical.",
       "file": "crates/simbiguity-circuits/tests/ac.rs",
       "format": "cargo",
@@ -221,7 +320,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_bridge_depending_on_another_bridge_fails",
-      "line": 324,
+      "line": 325,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -230,7 +329,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_crate_missing_from_the_layer_table_fails",
-      "line": 349,
+      "line": 350,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -239,7 +338,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_view_may_combine_an_engine_with_render",
-      "line": 381,
+      "line": 382,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -248,7 +347,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_well_behaved_engine_passes",
-      "line": 290,
+      "line": 291,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -257,7 +356,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_depending_on_another_engine_fails",
-      "line": 313,
+      "line": 314,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -266,7 +365,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_depending_on_render_fails",
-      "line": 302,
+      "line": 303,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -275,7 +374,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_missing_from_the_umbrella_fails",
-      "line": 358,
+      "line": 359,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -284,7 +383,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_external_dependency_fails",
-      "line": 338,
+      "line": 339,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -293,7 +392,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::architecture_md_names_every_crate",
-      "line": 414,
+      "line": 415,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -302,7 +401,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::manifest_helpers_read_names_features_and_no_std",
-      "line": 397,
+      "line": 398,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -311,7 +410,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::missing_no_std_or_capabilities_fails",
-      "line": 368,
+      "line": 369,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -320,7 +419,7 @@
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::the_real_crate_graph_obeys_the_architecture",
-      "line": 273,
+      "line": 274,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -1036,6 +1135,87 @@
       "format": "cargo",
       "key": "bulb_light::tests::unpowered_bulb_adds_no_light",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Building twice from the same boxes gives the same tree: ties in the sort are broken by item number, never by chance.",
+      "file": "crates/simbiguity-geometry/src/bvh.rs",
+      "format": "cargo",
+      "key": "bvh::tests::build_is_deterministic",
+      "line": 381,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "10 000 seeded random rays through a cluttered scene: the BVH finds exactly the same first triangle at exactly the same distance as testing every triangle, every time. (Acceptance value: 0 mismatches.) The BVH is only a shortcut; it must never change the answer.",
+      "file": "crates/simbiguity-geometry/src/bvh.rs",
+      "format": "cargo",
+      "key": "bvh::tests::bvh_matches_brute_force",
+      "line": 353,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An empty tree has no bounds and finds nothing.",
+      "file": "crates/simbiguity-geometry/src/bvh.rs",
+      "format": "cargo",
+      "key": "bvh::tests::empty_tree_finds_nothing",
+      "line": 391,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two boxes hit at the same distance: the lower item number wins, so the answer does not depend on the tree's shape.",
+      "file": "crates/simbiguity-geometry/src/bvh.rs",
+      "format": "cargo",
+      "key": "bvh::tests::equal_distances_go_to_the_lower_item",
+      "line": 421,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A counter-clockwise triangle in the z = 0 plane faces +z; reversed it faces −z; a degenerate triangle has the zero normal.",
+      "file": "crates/simbiguity-geometry/src/bvh.rs",
+      "format": "cargo",
+      "key": "bvh::tests::face_normal_follows_the_winding",
+      "line": 445,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The tie rule itself: nearer always wins; at equal distance the lower item wins; anything beats no hit.",
+      "file": "crates/simbiguity-geometry/src/bvh.rs",
+      "format": "cargo",
+      "key": "bvh::tests::is_closer_breaks_ties_by_item",
+      "line": 434,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Ten 1 m boxes in a row along x, 2 m apart (box `i` spans `2i ± 0.5`): the tree's bounds cover them all, and a query box over x ∈ [3, 7] finds exactly boxes 2 (3.5–4.5) and 3 (5.5–6.5), in order.",
+      "file": "crates/simbiguity-geometry/src/bvh.rs",
+      "format": "cargo",
+      "key": "bvh::tests::overlapping_finds_exactly_the_boxes_touched",
+      "line": 404,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ray from (0, 0, 5) along −Z meets the 1 m cube's front face at z = 0.5, so 4.5 m away, at (0, 0, 0.5), and the face's normal is +z. With a unit direction, ray distances are metres. (Acceptance value.)",
+      "file": "crates/simbiguity-geometry/src/bvh.rs",
+      "format": "cargo",
+      "key": "bvh::tests::ray_hits_unit_cube_four_and_a_half_metres_away",
+      "line": 336,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Triangles near a small box at the cube's +x face are exactly those of that face (two), found by box overlap.",
+      "file": "crates/simbiguity-geometry/src/bvh.rs",
+      "format": "cargo",
+      "key": "bvh::tests::triangles_near_a_face",
+      "line": 454,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {
@@ -6213,6 +6393,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Two 1 m boxes, oak (slot 0) and brass (slot 1), give 6 m² each, listed in slot order.",
+      "file": "crates/simbiguity-geometry/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::area_per_material_sums_each_slot",
+      "line": 183,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A flat plane encloses nothing, so it has no volume centroid, but its surface centroid is its middle. An empty mesh has neither.",
+      "file": "crates/simbiguity-geometry/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::centroids_of_open_and_empty_meshes",
+      "line": 170,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A recording shorter than the fade is faded over its whole length, and an empty one is left alone instead of dividing by zero.",
       "file": "crates/simbiguity-waves-wasm/src/measure.rs",
       "format": "cargo",
@@ -6264,6 +6462,42 @@
       "key": "measure::tests::spectrum_window_is_a_quarter_second",
       "line": 87,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A right triangle with legs 3 m and 4 m has area ½·3·4 = 6 m².",
+      "file": "crates/simbiguity-geometry/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::three_four_five_triangle_has_area_six",
+      "line": 133,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The tetrahedron with corners at the origin and the three unit axes has volume 1/6 (a sixth of the unit cube); wound the other way, −1/6.",
+      "file": "crates/simbiguity-geometry/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::unit_tetrahedron_is_one_sixth",
+      "line": 124,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Volume does not care where the origin is: a 2 × 3 × 4 m box moved 10 m away still holds 24 m³, and its centroid moves with it.",
+      "file": "crates/simbiguity-geometry/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::volume_and_centroid_follow_the_box",
+      "line": 150,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An inward-facing (flipped) box has negative signed volume, but `volume` reports the air inside either way.",
+      "file": "crates/simbiguity-geometry/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::volume_ignores_which_way_faces_point",
+      "line": 161,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {
@@ -6397,7 +6631,7 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::append_keeps_surface_in_step",
-      "line": 606,
+      "line": 491,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -6406,7 +6640,7 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::bounds_match_the_requested_size",
-      "line": 453,
+      "line": 338,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6415,7 +6649,7 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::counts_match_the_resolution",
-      "line": 405,
+      "line": 290,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6424,7 +6658,7 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::cuboid_faces_get_one_repeat_each",
-      "line": 594,
+      "line": 479,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -6433,7 +6667,7 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::degenerate_tubes_are_empty",
-      "line": 492,
+      "line": 377,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6442,7 +6676,7 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::empty_mesh_bounds_are_a_point",
-      "line": 501,
+      "line": 386,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6451,8 +6685,17 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::normals_are_unit_and_indices_in_range",
-      "line": 419,
+      "line": 304,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Moving the shape builders into `simbiguity-geometry` must not change a single byte the GPU receives. These hashes were computed from the renderer's own builders before the move (commit 911d44a); the shared builders, narrowed to `f32`, must reproduce them exactly. (Acceptance value: 0 differing bytes.)",
+      "file": "crates/simbiguity-render/src/mesh.rs",
+      "format": "cargo",
+      "key": "mesh::tests::render_meshes_unchanged_by_the_move",
+      "line": 236,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {
@@ -6460,7 +6703,7 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::resolutions_have_a_floor",
-      "line": 508,
+      "line": 393,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6469,7 +6712,7 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::sphere_uv_tangents_are_orthonormal",
-      "line": 521,
+      "line": 406,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -6478,7 +6721,7 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::sphere_uvs_cover_one_repeat",
-      "line": 574,
+      "line": 459,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -6487,7 +6730,7 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::tangents_follow_the_uvs",
-      "line": 543,
+      "line": 428,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -6496,8 +6739,17 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::triangles_wind_counter_clockwise_from_outside",
-      "line": 437,
+      "line": 322,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Going to the shared `f64` mesh and back is lossless: every `f32` widens exactly to `f64` and narrows back to itself, and all triangles land in material slot 0.",
+      "file": "crates/simbiguity-render/src/mesh.rs",
+      "format": "cargo",
+      "key": "mesh::tests::trimesh_round_trip_is_lossless",
+      "line": 254,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {
@@ -6505,7 +6757,7 @@
       "file": "crates/simbiguity-render/src/mesh.rs",
       "format": "cargo",
       "key": "mesh::tests::tube_follows_its_path",
-      "line": 467,
+      "line": 352,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7878,21 +8130,12 @@
       "runner": "cargo"
     },
     {
-      "description": "Empty grows to a point, then to a box holding every point.",
+      "description": "The renderer's `Aabb` and `Ray` are the very types from `simbiguity-geometry`, not look-alikes: a box built here can be handed to a geometry BVH without conversion. (The box arithmetic itself is tested in `simbiguity-geometry`'s `aabb::tests`.)",
       "file": "crates/simbiguity-render/src/pick.rs",
       "format": "cargo",
-      "key": "pick::tests::boxes_grow_by_points",
-      "line": 175,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "Expanding adds a margin on every side.",
-      "file": "crates/simbiguity-render/src/pick.rs",
-      "format": "cargo",
-      "key": "pick::tests::expanded_adds_margin",
-      "line": 189,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "key": "pick::tests::pick_types_are_the_shared_geometry_types",
+      "line": 75,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {
@@ -7900,7 +8143,7 @@
       "file": "crates/simbiguity-render/src/pick.rs",
       "format": "cargo",
       "key": "pick::tests::ray_from_inside_hits_at_zero",
-      "line": 169,
+      "line": 66,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7909,7 +8152,7 @@
       "file": "crates/simbiguity-render/src/pick.rs",
       "format": "cargo",
       "key": "pick::tests::ray_hits_the_near_face",
-      "line": 146,
+      "line": 43,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7918,16 +8161,7 @@
       "file": "crates/simbiguity-render/src/pick.rs",
       "format": "cargo",
       "key": "pick::tests::ray_misses",
-      "line": 154,
-      "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "A transformed box bounds every transformed corner.",
-      "file": "crates/simbiguity-render/src/pick.rs",
-      "format": "cargo",
-      "key": "pick::tests::transformed_bounds_the_moved_box",
-      "line": 197,
+      "line": 51,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8607,6 +8841,60 @@
       "runner": "cargo"
     },
     {
+      "description": "A point `t` metres along a unit ray is `origin + dir·t`.",
+      "file": "crates/simbiguity-geometry/src/ray.rs",
+      "format": "cargo",
+      "key": "ray::tests::at_walks_along_the_ray",
+      "line": 89,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The test is two-sided: a ray from behind the triangle (below z = 0, looking up) hits it too, which a room seen from outside needs.",
+      "file": "crates/simbiguity-geometry/src/ray.rs",
+      "format": "cargo",
+      "key": "ray::tests::ray_hits_triangle_from_behind",
+      "line": 110,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ray dropped from 2 m above the point (0.25, 0.5) hits the triangle 2 m away, and Möller–Trumbore's barycentric weights are exactly the point's coordinates along the two edges.",
+      "file": "crates/simbiguity-geometry/src/ray.rs",
+      "format": "cargo",
+      "key": "ray::tests::ray_hits_triangle_with_barycentric_weights",
+      "line": 99,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ray lying in the triangle's plane makes the determinant zero; it is never counted as a hit (there is no single crossing point).",
+      "file": "crates/simbiguity-geometry/src/ray.rs",
+      "format": "cargo",
+      "key": "ray::tests::ray_in_the_plane_is_not_a_hit",
+      "line": 140,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ray through (0.75, 0.75) is past the triangle's long edge (u + v > 1), and one through (−0.1, 0.5) is beside it (u < 0): both miss.",
+      "file": "crates/simbiguity-geometry/src/ray.rs",
+      "format": "cargo",
+      "key": "ray::tests::ray_outside_the_triangle_misses",
+      "line": 120,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A triangle behind the ray's start (t < 0) is not a hit: rays only look forward.",
+      "file": "crates/simbiguity-geometry/src/ray.rs",
+      "format": "cargo",
+      "key": "ray::tests::triangle_behind_the_ray_is_not_hit",
+      "line": 131,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "An RC circuit charging from a battery: 10 V, 5 Ω, 0.2 F. Time constant τ = R * C = 5 * 0.2 = 1.0 s. Exact V_c(t) = 10 * (1 - exp(-t/τ)).",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -9228,6 +9516,105 @@
       "runner": "cargo"
     },
     {
+      "description": "The bad opening is named by its position in the list, so a level author knows which one to fix.",
+      "file": "crates/simbiguity-geometry/src/room.rs",
+      "format": "cargo",
+      "key": "room::tests::bad_opening_is_named_by_number",
+      "line": 428,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The floor sits at y = 0 and the room is centred in x and z.",
+      "file": "crates/simbiguity-geometry/src/room.rs",
+      "format": "cargo",
+      "key": "room::tests::floor_at_zero_centred_in_x_and_z",
+      "line": 322,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A wall with one door is cut along the door's two sides and top: the cut positions are sorted with the wall's own ends, duplicates (the door's bottom on the floor) merged.",
+      "file": "crates/simbiguity-geometry/src/room.rs",
+      "format": "cargo",
+      "key": "room::tests::grid_lines_cut_along_every_edge",
+      "line": 443,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A point is inside a hole only strictly within it.",
+      "file": "crates/simbiguity-geometry/src/room.rs",
+      "format": "cargo",
+      "key": "room::tests::inside_any_is_strict",
+      "line": 452,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An opening must have area and stay inside its wall: too tall, off the end of the wall, or 0 m wide are all refused.",
+      "file": "crates/simbiguity-geometry/src/room.rs",
+      "format": "cargo",
+      "key": "room::tests::opening_must_fit_its_wall",
+      "line": 377,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two openings overlap only if they share area on the same wall; side by side (touching) or on different walls is fine.",
+      "file": "crates/simbiguity-geometry/src/room.rs",
+      "format": "cargo",
+      "key": "room::tests::openings_overlap_only_when_sharing_area",
+      "line": 407,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 0.9 × 2.1 m door and a 1.2 × 1 m window take 1.89 + 1.2 m² out of the walls, and nothing out of the floor or ceiling.",
+      "file": "crates/simbiguity-geometry/src/room.rs",
+      "format": "cargo",
+      "key": "room::tests::openings_remove_their_area_from_the_walls",
+      "line": 333,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 5 × 4 × 2.5 m room has 85 m² of surface: floor and ceiling 20 m² each, and walls 2·(5 + 4)·2.5 = 45 m², each under its own material. (Acceptance value: what Sabine's formula needs.)",
+      "file": "crates/simbiguity-geometry/src/room.rs",
+      "format": "cargo",
+      "key": "room::tests::room_shell_area_per_material",
+      "line": 291,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Seen from inside, every face points inward: each triangle's normal (from its winding, and its stored vertex normal) points toward the room's centre, with or without a door. Closed (no openings), the signed volume is minus the 5 × 4 × 2.5 = 50 m³ of air inside.",
+      "file": "crates/simbiguity-geometry/src/room.rs",
+      "format": "cargo",
+      "key": "room::tests::room_shell_faces_inward",
+      "line": 304,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A room 0 m wide (or infinitely high) cannot be built, and says which size is wrong.",
+      "file": "crates/simbiguity-geometry/src/room.rs",
+      "format": "cargo",
+      "key": "room::tests::room_size_must_be_positive_and_finite",
+      "line": 361,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Wall UVs are in metres: across the 4 m side walls `u` spans 4.",
+      "file": "crates/simbiguity-geometry/src/room.rs",
+      "format": "cargo",
+      "key": "room::tests::wall_uvs_are_in_metres",
+      "line": 349,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Negative \"light\" (a sensor glitch) is treated as darkness, not as a window that pulls heat out of the room.",
       "file": "crates/simbiguity-render-wasm/src/room_heat.rs",
       "format": "cargo",
@@ -9295,7 +9682,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::bad_magic_is_an_error",
-      "line": 542,
+      "line": 276,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -9304,7 +9691,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::counts_and_bounds_cover_every_part",
-      "line": 661,
+      "line": 395,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -9313,7 +9700,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::default_material_follows_gltf",
-      "line": 675,
+      "line": 409,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -9322,8 +9709,26 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::every_truncation_is_reported_not_panicked",
-      "line": 575,
+      "line": 309,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The drawable model and the shared file-format model carry the same information: `to_format` widens each part to a `TriMesh` and copies its factors (`to_factors`), and `from_format` brings it back unchanged. So the renderer and physics can hand one model between them, and physics sees the brass part and the white part as two material slots.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::format_model_round_trips_the_drawable_model",
+      "line": 427,
+      "registeredAt": "2026-12-06T22:44:59.236101584+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A `.glb` file (which starts \"glTF\") is refused by its magic, and a version-2 file by its version, before anything else is read.",
+      "file": "crates/simbiguity-geometry/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::header_is_checked_first",
+      "line": 595,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {
@@ -9331,7 +9736,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::huge_counts_are_truncated_not_allocated",
-      "line": 593,
+      "line": 327,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -9340,7 +9745,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::index_count_must_be_whole_triangles",
-      "line": 615,
+      "line": 349,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -9349,8 +9754,26 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::large_parts_use_u32_indices",
-      "line": 518,
+      "line": 252,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Material factors are stored as seven floats in file order; `from_floats` undoes `floats`.",
+      "file": "crates/simbiguity-geometry/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::material_floats_round_trip",
+      "line": 548,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Merging gives part `k` material slot `k`, so acoustics can tell the wooden seat from the brass legs.",
+      "file": "crates/simbiguity-geometry/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::merged_puts_each_part_in_its_own_slot",
+      "line": 581,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {
@@ -9358,8 +9781,17 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::one_triangle_is_136_bytes",
-      "line": 506,
+      "line": 240,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An index past the vertex count is named with its part, value and the part's vertex count.",
+      "file": "crates/simbiguity-geometry/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::out_of_range_index_is_named",
+      "line": 608,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {
@@ -9367,8 +9799,26 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::out_of_range_index_is_refused",
-      "line": 630,
+      "line": 364,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "One textured triangle: 3 vertices × (6 + 6) floats × 4 bytes = 144, plus 3 u16 indices (6 bytes) padded to 8: 152 bytes of body. A count that would overflow memory sizes is `None`, not a panic.",
+      "file": "crates/simbiguity-geometry/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::part_body_bytes_worked_example",
+      "line": 572,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A textured box gets both flags; an untextured mesh with more than 65 536 vertices gets neither.",
+      "file": "crates/simbiguity-geometry/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::part_flags_say_what_is_stored",
+      "line": 557,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {
@@ -9376,8 +9826,17 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::sbmesh_round_trips",
-      "line": 491,
+      "line": 225,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Writing a model and reading it back gives the same parts, with UVs and tangents, when every number fits in `f32` exactly.",
+      "file": "crates/simbiguity-geometry/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::sbmesh_round_trips_a_trimesh",
+      "line": 536,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {
@@ -9385,7 +9844,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::short_header_is_missing_header",
-      "line": 556,
+      "line": 290,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -9394,7 +9853,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::trailing_bytes_are_refused",
-      "line": 649,
+      "line": 383,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -9403,7 +9862,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::unknown_flags_are_refused",
-      "line": 605,
+      "line": 339,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -9412,7 +9871,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::unknown_version_is_refused",
-      "line": 563,
+      "line": 297,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -10119,6 +10578,123 @@
       "key": "shadows_scene::tests::size_steps_grow",
       "line": 406,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A capsule is as tall as its cylinder plus both hemispheres.",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::capsule_height_includes_the_ends",
+      "line": 446,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Vertex and triangle counts follow from the resolution: a box has 6 faces of 4 vertices; a 16-sided cylinder has two side rows of 17 plus two caps of 1 + 16, and 16·2 side + 16·2 cap triangles.",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::counts_follow_the_resolution",
+      "line": 383,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The top cap faces +y and the bottom cap −y; each is a fan of triangles around its centre vertex.",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::cylinder_caps_face_up_and_down",
+      "line": 433,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Repeated points are dropped so no tube segment has zero length.",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::dedup_path_drops_repeated_points",
+      "line": 453,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The conventions page's promise: every builder winds its triangles counter-clockwise seen from outside. Three checks: each triangle's winding normal agrees with its vertex normals; for the closed solids every vertex normal points away from the centre of the volume; and a closed solid's signed volume (divergence theorem) is positive. (A UV sphere's rings meet at the poles in zero-area slivers, which face nowhere and are skipped.)",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::every_builder_faces_outward",
+      "line": 338,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every builder makes a mesh that passes `validate` (a material slot per triangle, a UV and tangent per vertex) with unit normals.",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::every_builder_is_valid_with_unit_normals",
+      "line": 369,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The ring at a right-angle corner must stretch by 1 / cos 45° = √2 along the bend to keep the radius on both legs; ends do not stretch.",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::mitre_stretches_a_right_angle_by_root_two",
+      "line": 474,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A path's ends point along their one segment; a right-angle corner points along the bisector of the two legs.",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::path_tangent_mitres_corners",
+      "line": 462,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 3 × 2 m plane lies flat at y = 0, faces up and has area 6 m².",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::plane_is_a_flat_floor",
+      "line": 410,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Finer polygons approach the true round solids from inside: a 64-sided cylinder of r = 1, h = 2 holds within 0.2 % of πr²h = 2π, and a 32 × 64 sphere within 1 % of 4/3·π.",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::round_solids_approach_their_formulas",
+      "line": 422,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A tube needs two distinct points; fewer gives an empty mesh. A straight 1 m tube of 8 segments has two rings of 9 vertices, every one exactly `radius` from the path.",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::tube_follows_its_path_at_its_radius",
+      "line": 487,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 1 m box encloses exactly 1 m³ by the divergence theorem, with its centre of volume at the origin. (Acceptance value.)",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::unit_cube_encloses_one_cubic_metre",
+      "line": 402,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 1 m box: six 1 m² faces, 6 m² in all. (Acceptance value.)",
+      "file": "crates/simbiguity-geometry/src/shapes.rs",
+      "format": "cargo",
+      "key": "shapes::tests::unit_cube_has_area_six",
+      "line": 394,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {
@@ -16589,7 +17165,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_simbiguity",
-      "line": 99,
+      "line": 105,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -16643,7 +17219,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::version_matches_the_crate_manifest",
-      "line": 108,
+      "line": 114,
       "registeredAt": "2026-11-26T12:57:45.925589+00:00",
       "runner": "cargo"
     },
@@ -16936,6 +17512,42 @@
       "runner": "cargo"
     },
     {
+      "description": "One or three negative scale axes mirror the shape; two do not (two mirrors make a rotation).",
+      "file": "crates/simbiguity-geometry/src/transform.rs",
+      "format": "cargo",
+      "key": "transform::tests::an_odd_number_of_negative_axes_mirrors",
+      "line": 134,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The identity transform (also the default) leaves points alone.",
+      "file": "crates/simbiguity-geometry/src/transform.rs",
+      "format": "cargo",
+      "key": "transform::tests::identity_changes_nothing",
+      "line": 104,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Squash a 45° slope (normal (1, 1, 0)/√2) to half its height: the surface becomes shallower, so its normal must turn toward +y. Multiplying by the scale would wrongly turn it toward +x; dividing (the inverse-transpose rule) gives (1, 2, 0)/√5, perpendicular to the squashed surface.",
+      "file": "crates/simbiguity-geometry/src/transform.rs",
+      "format": "cargo",
+      "key": "transform::tests::normals_use_the_inverse_transpose",
+      "line": 116,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Scale 2× in x, turn a quarter-turn about y, then move up 1 m: the point (1, 0, 0) becomes (2, 0, 0), then (0, 0, −2) (a quarter-turn about +y takes +x to −z), then (0, 1, −2). Scale first, move last.",
+      "file": "crates/simbiguity-geometry/src/transform.rs",
+      "format": "cargo",
+      "key": "transform::tests::scale_then_rotate_then_move",
+      "line": 90,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Snapshot and restore correctly preserves the transient state so replay is bit identical.",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -16951,6 +17563,114 @@
       "key": "trapezoidal_rc_matches_hand_computed_discrete_answer",
       "line": 468,
       "registeredAt": "2026-11-27T15:42:25.533583684+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "UVs and tangents survive appending only if both meshes have them, so they never fall out of step with the vertices.",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::append_keeps_surface_only_when_both_have_it",
+      "line": 395,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Appending shifts the new triangle's indices past the existing vertices and maps its material onto this mesh's palette.",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::append_offsets_indices_and_merges_materials",
+      "line": 383,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The bounding box holds every vertex; an empty mesh's box is the point at the origin (never the inside-out empty box).",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::bounds_hold_every_vertex",
+      "line": 343,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Counting: three positions are three vertices, three indices one triangle, and the triangle's corners come back in winding order.",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::counts_and_corners",
+      "line": 277,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Flipping a 1 m box turns it into a 1 m³ room: normals reversed, winding swapped, signed volume negated.",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::flipped_box_encloses_negative_volume",
+      "line": 427,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Material slots name palette entries; a slot past the palette, or a triangle that does not exist, has no material.",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::material_of_reads_the_palette",
+      "line": 352,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A mirror (scale x by −1) would turn a box inside out; `transformed` re-winds the triangles so its signed volume stays positive.",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::mirrored_mesh_still_faces_outward",
+      "line": 459,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Mapping another palette onto this one matches ids and adds the missing ones: [\"brass\", \"oak\"] onto [\"oak\"] gives slots [1, 0].",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::remap_palette_matches_by_id",
+      "line": 372,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Reversing the winding twice gives back the original triangles, and once flips the face normal computed from the corners.",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::reverse_winding_flips_faces",
+      "line": 414,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`slot_for` reuses an id already in the palette and appends a new one.",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::slot_for_reuses_and_adds",
+      "line": 361,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Moving a box moves its bounds; turning it a quarter-turn about y swaps its width and depth; scaling doubles its volume per doubled axis.",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::transformed_moves_turns_and_scales",
+      "line": 439,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A well-formed mesh validates; each kind of mistake is named, so a bad import says what is wrong instead of crashing later.",
+      "file": "crates/simbiguity-geometry/src/trimesh.rs",
+      "format": "cargo",
+      "key": "trimesh::tests::validate_names_each_mistake",
+      "line": 288,
+      "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
     {

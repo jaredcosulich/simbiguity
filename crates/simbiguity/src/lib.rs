@@ -90,6 +90,12 @@ pub use simbiguity_materials as materials;
 #[cfg(feature = "thermal")]
 pub use simbiguity_thermal as thermal;
 
+/// The shared geometry every engine and the renderer accept: one triangle
+/// mesh, boxes, rays, transforms, a BVH, surface area and volume, and the
+/// `.sbmesh` model file (`simbiguity-geometry`).
+#[cfg(feature = "geometry")]
+pub use simbiguity_geometry as geometry;
+
 /// The simbiguity version this build was compiled from (the crate's
 /// `Cargo.toml` version), for embedding projects and the status page to report.
 pub fn version() -> &'static str {

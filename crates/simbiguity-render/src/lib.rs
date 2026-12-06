@@ -12,9 +12,10 @@
 //! Renderer-agnostic 3D: Rust decides *what* to draw, a backend only issues
 //! the GPU calls.
 //!
-//! - [`mesh`] — box, cylinder, sphere, capsule and tube-along-a-path
-//!   generators, producing interleaved position + normal vertices, plus
-//!   texture coordinates and tangents for normal mapping.
+//! - [`mesh`] — the GPU-side mesh: interleaved position + normal vertices,
+//!   plus texture coordinates and tangents for normal mapping, built from
+//!   `simbiguity-geometry`'s shared `TriMesh` (box, cylinder, sphere,
+//!   capsule, tube, room shell) so engines and the renderer share one shape.
 //! - Textures: a [`Scene`] holds RGBA8 [`Texture`]s; a PBR [`Material`]'s
 //!   [`Maps`] samples them for colour, roughness/metalness and normals.
 //! - [`scene`] — meshes, nodes with transforms and materials, instanced

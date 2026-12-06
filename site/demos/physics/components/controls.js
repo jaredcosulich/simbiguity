@@ -1,3 +1,5 @@
+import { BreezeControl } from './breeze-control.js';
+
 export function PhysicsControls(state, onStateChange, onReset, onShare) {
     const container = document.createElement('div');
     container.id = 'controls';
@@ -15,9 +17,14 @@ export function PhysicsControls(state, onStateChange, onReset, onShare) {
           <option value="orbit">Orbit</option>
           <option value="binary">Binary star</option>
           <option value="figure_eight">Figure-eight three-body</option>
-          <option value="cloth">Cloth</option>
+          <option value="cloth">Cloth (springs)</option>
+          <option value="curtain">Curtain</option>
+          <option value="rope">Rope (catenary)</option>
+          <option value="tablecloth">Tablecloth</option>
+          <option value="flag">Flag</option>
         </select>
       </label>
+      <span id="breeze-slot"></span>
       <label>Integrator:
         <select id="integrator">
           <option value="verlet">Velocity Verlet</option>
@@ -43,7 +50,6 @@ export function PhysicsControls(state, onStateChange, onReset, onShare) {
     const timeScaleInput = container.querySelector('#time-scale');
     const restitutionInput = container.querySelector('#restitution');
     const frictionInput = container.querySelector('#friction');
-    
     presetSelect.value = state.preset || 'pendulum';
     integratorSelect.value = state.integrator || 'verlet';
     timeScaleInput.value = state.timeScale || 1.0;
@@ -56,9 +62,12 @@ export function PhysicsControls(state, onStateChange, onReset, onShare) {
             integrator: integratorSelect.value,
             timeScale: parseFloat(timeScaleInput.value),
             restitution: parseFloat(restitutionInput.value),
-            friction: parseFloat(frictionInput.value)
+            friction: parseFloat(frictionInput.value),
+            wind: breeze.read(),
         });
     };
+    const breeze = BreezeControl(state, dispatchChange);
+    container.querySelector('#breeze-slot').replaceWith(breeze.container);
 
     presetSelect.onchange = dispatchChange;
     integratorSelect.onchange = dispatchChange;
@@ -77,6 +86,7 @@ export function PhysicsControls(state, onStateChange, onReset, onShare) {
           timeScaleInput.value = newState.timeScale;
           restitutionInput.value = newState.restitution;
           frictionInput.value = newState.friction;
+          breeze.sync(newState);
       }
     };
 }

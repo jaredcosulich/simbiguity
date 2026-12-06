@@ -1,3 +1,5 @@
+import { createMeshUploader } from './mesh-upload.js';
+
 export function startPhysicsLoop(
     getPhysics,
     executor,
@@ -8,10 +10,11 @@ export function startPhysicsLoop(
     let frameCount = 0;
     let lastFpsTime = performance.now();
     let isRunning = true;
+    const meshes = createMeshUploader(executor);
 
     function loop() {
         if (!isRunning) return;
-        
+
         const now = performance.now();
         frameCount++;
         if (now - lastFpsTime >= 1000) {
@@ -23,18 +26,16 @@ export function startPhysicsLoop(
         const physics = getPhysics();
         if (physics) {
             physics.step(1/60);
-            
+
             readouts.update(physics.getTime(), physics.getStepTimeMs(), physics.getMomentum());
             readouts.updateEnergy(physics.getEnergy());
 
-            const meshCount = physics.getMeshCount();
-            for (let i = 0; i < meshCount; i++) {
-                executor.uploadMesh(i, physics.getMeshVertices(i), physics.getMeshIndices(i));
-            }
-
+            // Encoding builds the frame's scene, which may add meshes (a
+            // cloth's first frame), so upload new ones after it.
             const commands = physics.encode(canvas.width, canvas.height);
+            meshes.sync(physics);
             executor.execute(commands, canvas.width, canvas.height);
-            
+
             const state = getState();
             if (state.preset === 'double_pendulum') {
                 const pos = physics.getPositions();

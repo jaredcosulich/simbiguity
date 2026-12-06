@@ -159,3 +159,30 @@ proves = [
     "rigid_tests::box_resting_on_ground_is_stable",
     "rigid_tests::box_dropped_corner_first_comes_to_rest"
 ]
+
+[[capability]]
+name = "cloth and rope"
+description = "Curtains, tablecloths, flags and ropes simulated with extended position-based dynamics (XPBD)."
+model = "Particles joined by stretch, shear and bend distance constraints, solved by XPBD with substeps so a material's stiffness does not depend on the time step. A rope's links are solved together, exactly, as a tridiagonal system. Air drag acts on each triangle's area facing the relative wind, and particles are pushed out of planes, spheres, capsules and boxes."
+assumptions = [
+    "Threads pull but never push: stretch and shear links go slack when squashed, so cloth wrinkles instead of compressing. This also keeps the solver from adding energy (cloth_does_not_gain_energy_without_forces).",
+    "Bending is modelled by links between particles two apart, not by true hinge angles.",
+    "A steady breeze gives a steady lean, not flutter: there is no turbulence or vortex shedding.",
+    "Ropes feel no air drag, so a breeze does not move them.",
+    "Cloth does not collide with itself or with arbitrary triangle meshes, only with planes, spheres, capsules and axis-aligned boxes.",
+]
+valid_range = "Time steps of 1/60 s with 4 to 16 substeps (stiffness_does_not_change_with_substeps); sheets of up to a few thousand particles at interactive rates; non-positive or non-finite steps are refused."
+references = [
+    { title = "Macklin, Müller & Chentanez, XPBD: Position-Based Simulation of Compliant Constrained Dynamics (MIG 2016)", url = "https://doi.org/10.1145/2994258.2994272" },
+    { title = "Macklin, Storey, Lu, Terdiman, Chentanez, Jeschke & Müller, Small Steps in Physics Simulation (SCA 2019)", url = "https://doi.org/10.1145/3309486.3340247" },
+    { title = "OpenStax University Physics Vol. 1, 6.4 Drag Force and Terminal Speed", url = "https://openstax.org/books/university-physics-volume-1/pages/6-4-drag-force-and-terminal-speed" },
+]
+proves = [
+    "cloth_tests::hanging_rope_sags_like_a_catenary",
+    "cloth_tests::rope_length_is_preserved_under_load",
+    "cloth_tests::falling_sheet_reaches_terminal_velocity",
+    "cloth_tests::tablecloth_rests_on_a_box_without_passing_through",
+    "cloth_tests::stiffness_does_not_change_with_substeps",
+    "cloth_tests::cloth_snapshot_restore_replay_is_bit_identical",
+    "cloth_tests::cloth_does_not_gain_energy_without_forces"
+]

@@ -15,14 +15,16 @@ simbiguity_circuits_wasm.wasm 163500
 # then shadow maps (light cameras, shadow passes, cube faces) and the sh_* shadows demo exports, +18 KB;
 # temporal anti-aliasing then fit inside the shadow-map budget (measured 386.1 KB);
 # then batteries that run down in the circuits engine it links (measured 388.7 KB), +2.5 KB;
-# reason: then simbiguity-sky (NOAA solar position, sunlight through air, the Preetham sky) and the su_* sun demo exports (measured 409.2 KB), +22 KB
-simbiguity_render_wasm.wasm 411000
+# then simbiguity-sky (NOAA solar position, sunlight through air, the Preetham sky) and the su_* sun demo exports (measured 409.2 KB), +22 KB;
+# reason: then the UpdateMesh opcode for deforming meshes in the shared frame encoder and decoder (+0.9 KB on its own, measured 389.6 KB before the sky), +1 KB
+simbiguity_render_wasm.wasm 412000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
 # then shadow maps in every frame it encodes, and the render bridge's sh_* exports it links, +7.4 KB;
-# reason: then the smooth_* Smoothness demo (fixed clock, interpolated drawing, staircase scene, TAA frames) (measured 149.3 KB), +15 KB
-simbiguity_physics_wasm.wasm 150000
+# then the smooth_* Smoothness demo (fixed clock, interpolated drawing, staircase scene, TAA frames) (measured 149.3 KB), +15 KB;
+# reason: cloth and rope (XPBD solver, chain solver, drag, colliders, four house scenes, deforming-mesh drawing) (measured 171.8 KB), +22.5 KB
+simbiguity_physics_wasm.wasm 172500
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB)
 simbiguity_waves_wasm.wasm 85000
@@ -31,5 +33,6 @@ simbiguity_waves_wasm.wasm 85000
 # First-person camera, frustum and portal culling, per-room lights, LOD (measured 121.9 KB);
 # then the shared frame encoder's HDR pipeline it links (measured 125.1 KB), +3 KB (2.4%);
 # then shadow maps in every frame the shared encoder writes (measured 132.2 KB), +5.5 KB (4.3%);
-# reason: then temporal anti-aliasing in the shared frame encoder (measured 135.3 KB), +3.1 KB (2.3%)
-simbiguity_house_wasm.wasm 135500
+# then temporal anti-aliasing in the shared frame encoder (measured 135.3 KB), +3.1 KB (2.3%);
+# reason: the shared frame encoder's UpdateMesh pass for deforming meshes (measured 135.7 KB), +0.5 KB (0.4%)
+simbiguity_house_wasm.wasm 136000

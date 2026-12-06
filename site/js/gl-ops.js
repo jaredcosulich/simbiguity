@@ -12,6 +12,16 @@
  * @returns {WebGLVertexArrayObject}
  */
 export function createMeshVao(gl, vertices, indices, surface = null) {
+  return createMesh(gl, vertices, indices, surface).vao;
+}
+
+/**
+ * Like `createMeshVao`, but also hands back the vertex buffer and its
+ * length in floats, so `updateMeshVertices` can rewrite a deforming mesh
+ * in place.
+ * @returns {{vao: WebGLVertexArrayObject, vbo: WebGLBuffer, floats: number}}
+ */
+export function createMesh(gl, vertices, indices, surface = null) {
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   const vbo = gl.createBuffer();
@@ -34,7 +44,20 @@ export function createMeshVao(gl, vertices, indices, surface = null) {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return vao;
+  return { vao, vbo, floats: vertices.length };
+}
+
+/**
+ * The UpdateMesh opcode: overwrites a mesh's vertex buffer with new
+ * position + normal floats. The triangles are untouched, so the count must
+ * match what was uploaded; a mismatch is a bug upstream and is refused.
+ * @returns {boolean} whether the update was applied.
+ */
+export function updateMeshVertices(gl, mesh, vertices) {
+  if (vertices.length !== mesh.floats) return false;
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices);
+  return true;
 }
 
 /**

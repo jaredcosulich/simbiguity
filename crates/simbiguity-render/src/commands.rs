@@ -327,6 +327,18 @@ pub enum Command {
         /// A [`TargetFormat::ShadowMap`] or [`TargetFormat::ShadowCube`] target.
         target: u32,
     },
+    /// Replaces the vertices of mesh `mesh`, which the backend already
+    /// holds, with new interleaved positions and normals
+    /// ([`crate::mesh::VERTEX_STRIDE`] floats each). Its triangles stay the
+    /// same, so only the moving part of a deforming surface (a curtain in a
+    /// breeze, a falling tablecloth) crosses to the GPU each frame. The
+    /// vertex count must match what was uploaded.
+    UpdateMesh {
+        /// The mesh to update.
+        mesh: u32,
+        /// Its new vertices.
+        vertices: Vec<f32>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -457,6 +469,11 @@ impl CommandBuffer {
                 w.extend([*slot, *target]);
                 20
             }
+            Command::UpdateMesh { mesh, vertices } => {
+                w.push(*mesh);
+                w.extend(vertices.iter().map(|f| f.to_bits()));
+                21
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -486,6 +503,18 @@ impl CommandBuffer {
         }
         let payload = (w.len() - header - 1) as u32;
         w[header] = 13 | (payload << 8);
+    }
+
+    /// Appends an UpdateMesh command straight from a vertex slice, without
+    /// copying it into a `Vec` first.
+    pub fn push_update_mesh(&mut self, mesh: u32, vertices: &[f32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.push(0);
+        w.push(mesh);
+        w.extend(vertices.iter().map(|f| f.to_bits()));
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 21 | (payload << 8);
     }
 
     /// The capacity of the underlying buffer.

@@ -241,6 +241,15 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 target: p[1],
             }
         }
+        21 => {
+            if p.is_empty() || (p.len() - 1) % crate::mesh::VERTEX_STRIDE != 0 {
+                return Err(DecodeError::BadLength { op, at });
+            }
+            Command::UpdateMesh {
+                mesh: p[0],
+                vertices: p[1..].iter().map(|w| f32::from_bits(*w)).collect(),
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -664,5 +673,43 @@ mod tests {
         let slot = |s: u32| CommandBuffer::decode(&[MAGIC, VERSION, 20 | (2 << 8), s, 16]);
         assert!(slot(3).is_ok());
         assert_eq!(slot(4), Err(DecodeError::BadValue { at: 2 }));
+    }
+
+    /// A deforming mesh's new vertices travel as UpdateMesh (opcode 21):
+    /// the mesh id, then the floats bit for bit. Encoding the command and
+    /// encoding straight from a slice with `push_update_mesh` give the same
+    /// words, and decoding either gives the command back unchanged.
+    #[test]
+    fn update_mesh_round_trips_from_either_encoder() {
+        let vertices = vec![0.5, -1.25, 2.0, 0.0, 1.0, 0.0, 3.0, 4.0, 5.0, 0.6, 0.8, 0.0];
+        let cmd = Command::UpdateMesh {
+            mesh: 9,
+            vertices: vertices.clone(),
+        };
+        let mut a = CommandBuffer::new();
+        a.push(&cmd);
+        let mut b = CommandBuffer::new();
+        b.push_update_mesh(9, &vertices);
+        assert_eq!(a.words(), b.words());
+        assert_eq!(CommandBuffer::decode(a.words()), Ok(vec![cmd]));
+    }
+
+    /// A vertex is six floats (position and normal), so an UpdateMesh
+    /// payload must be a mesh id plus a whole number of vertices. Seven
+    /// floats, or no mesh id at all, is a length error rather than a
+    /// half-drawn surface.
+    #[test]
+    fn update_mesh_with_partial_vertex_is_a_length_error() {
+        let header = |n: u32| 21 | (n << 8);
+        let mut words = vec![MAGIC, VERSION, header(8), 3];
+        words.extend([0u32; 7]);
+        assert_eq!(
+            CommandBuffer::decode(&words),
+            Err(DecodeError::BadLength { op: 21, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(0)]),
+            Err(DecodeError::BadLength { op: 21, at: 2 })
+        );
     }
 }

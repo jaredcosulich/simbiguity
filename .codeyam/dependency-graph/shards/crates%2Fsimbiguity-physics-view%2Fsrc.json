@@ -1,8 +1,70 @@
 {
   "entities": {
+    "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView": {
+      "filePath": "crates/simbiguity-physics-view/src/cloth.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView::draw_cloths",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "PhysicsView"
+    },
+    "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView::draw_cloths": {
+      "filePath": "crates/simbiguity-physics-view/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "inherentMethod": true,
+      "name": "PhysicsView::draw_cloths",
+      "namedMethods": [
+        "add_line",
+        "add_mesh",
+        "add_node",
+        "chunks_exact",
+        "clear",
+        "default",
+        "enumerate",
+        "extend_from_slice",
+        "is_empty",
+        "iter",
+        "len",
+        "lit",
+        "new",
+        "push",
+        "resize",
+        "scale",
+        "translation",
+        "windows",
+        "write_vertices"
+      ]
+    },
     "crates/simbiguity-physics-view/src/lib.rs::PhysicsView": {
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
+        "crates/simbiguity-physics-wasm/src/cloth.rs::create_cloth_scene",
         "crates/simbiguity-physics-wasm/src/lib.rs::Session",
         "crates/simbiguity-physics-wasm/src/lib.rs::Session::view",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_binary",
@@ -43,10 +105,13 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::orbit_trail",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::particle_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_mesh",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rope_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::spring_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::trails",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::vertex_buf",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::xpbd_meshes",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
@@ -188,9 +253,12 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::orbit_trail",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::particle_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_mesh",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rope_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::spring_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::trails",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::vertex_buf",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::xpbd_meshes",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -258,6 +326,17 @@
         "crates/simbiguity-render/src/scene.rs::MeshId"
       ],
       "name": "PhysicsView::rod_mesh"
+    },
+    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rope_mesh": {
+      "filePath": "crates/simbiguity-physics-view/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "PhysicsView::rope_mesh"
     },
     "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene": {
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
@@ -343,6 +422,7 @@
         "clear",
         "cross",
         "default",
+        "draw_cloths",
         "enumerate",
         "extend_from_slice",
         "iter",
@@ -358,6 +438,32 @@
         "scale",
         "translation",
         "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::vertex_buf": {
+      "filePath": "crates/simbiguity-physics-view/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
+      ],
+      "imports": [],
+      "name": "PhysicsView::vertex_buf",
+      "namedMethods": [
+        "vec"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::xpbd_meshes": {
+      "filePath": "crates/simbiguity-physics-view/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "PhysicsView::xpbd_meshes",
+      "namedMethods": [
+        "vec"
       ]
     },
     "crates/simbiguity-physics-view/src/smooth.rs::BOOKS": {
@@ -1491,14 +1597,38 @@
     }
   },
   "files": {
+    "crates/simbiguity-physics-view/src/cloth.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics-view/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/lib.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/cloth_collider.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-physics-view/src/lib.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs"
+      ]
+    },
     "crates/simbiguity-physics-view/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-physics-view/src/cloth.rs",
         "crates/simbiguity-physics-view/src/smooth.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-physics-view/src/cloth.rs",
+        "crates/simbiguity-physics-view/src/cloth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-physics-view/src/cloth.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/mat.rs",

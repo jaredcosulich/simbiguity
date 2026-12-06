@@ -12,6 +12,9 @@
 
 extern crate alloc;
 
+pub mod cloth;
+pub mod cloth_collider;
+pub mod cloth_scenes;
 pub mod collide;
 pub mod constraints;
 pub mod energy;
@@ -20,7 +23,9 @@ pub mod forces;
 pub mod integrate;
 pub mod rigid;
 pub mod world;
+pub mod xpbd;
 
+pub use cloth::{Cloth, ClothMaterial, Collider};
 pub use constraints::{Ground, Rod};
 pub use energy::Energy;
 pub use error::PhysicsError;
@@ -28,6 +33,8 @@ pub use forces::{Gravity, Spring};
 pub use integrate::Integrator;
 pub use world::{Particle, PhysicsInput, World};
 
+#[cfg(test)]
+mod cloth_tests;
 #[cfg(test)]
 mod collide_tests;
 #[cfg(test)]

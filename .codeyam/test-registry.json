@@ -1442,6 +1442,285 @@
       "runner": "cargo"
     },
     {
+      "description": "A curtain session steps, and encoding a frame both produces draw commands and registers the curtain's mesh, which the JS loop then uploads once and rewrites every frame.",
+      "file": "crates/simbiguity-physics-wasm/src/cloth.rs",
+      "format": "cargo",
+      "key": "cloth::tests::cloth_scene_steps_and_encodes_a_mesh",
+      "line": 95,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The solids a cloth drapes over are drawn too: the tablecloth scene's table top (a box) and four legs (capsules) are five nodes on top of the cloth's own one; its floor plane is not drawn.",
+      "file": "crates/simbiguity-physics-view/src/cloth.rs",
+      "format": "cargo",
+      "key": "cloth::tests::colliders_are_drawn_under_the_cloth",
+      "line": 126,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each of the four scene numbers gives a live session handle (handles start at 1), and a number with no scene gives 0, the bridge's \"no session\" answer, with the error recorded for JS to read.",
+      "file": "crates/simbiguity-physics-wasm/src/cloth.rs",
+      "format": "cargo",
+      "key": "cloth::tests::new_cloth_scene_gives_a_handle_for_each_scene_and_zero_otherwise",
+      "line": 82,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A rope has no surface, so it is drawn as one thin rod per link (64 for the demo rope) and needs no mesh of its own.",
+      "file": "crates/simbiguity-physics-view/src/cloth.rs",
+      "format": "cargo",
+      "key": "cloth::tests::rope_is_drawn_as_one_rod_per_link",
+      "line": 114,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Setting the breeze reaches the cloth on the next step as a wind of that speed along +z. A wind that is not a finite number is refused with the \"invalid parameter\" code, and an unknown handle with the \"invalid handle\" code.",
+      "file": "crates/simbiguity-physics-wasm/src/cloth.rs",
+      "format": "cargo",
+      "key": "cloth::tests::set_wind_blows_along_plus_z_and_refuses_bad_input",
+      "line": 108,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sheet is drawn from both sides, so its mesh holds every particle twice (once per side, 6 floats each) and every triangle twice. The mesh is made on the first frame only, marked dynamic so later frames send just its new vertices, and reused on the next frame.",
+      "file": "crates/simbiguity-physics-view/src/cloth.rs",
+      "format": "cargo",
+      "key": "cloth::tests::sheet_becomes_one_double_sided_dynamic_mesh",
+      "line": 92,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A table top 1 m square and 0.1 m thick. Above the middle the distance is the height above the top face; off a corner it is the straight-line distance to that corner edge; inside, it is minus the distance to the nearest face, which is also the face to leave by.",
+      "file": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "format": "cargo",
+      "key": "cloth_collider::tests::box_distance_handles_faces_edges_and_inside",
+      "line": 196,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A curtain rod is a capsule: a segment from x = −1 to x = 1 with a 0.1 m radius. Beside the middle, distance is measured straight to the segment; past an end, it is measured to that end point, which makes the rounded cap.",
+      "file": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "format": "cargo",
+      "key": "cloth_collider::tests::capsule_distance_measures_to_the_nearest_point_of_its_segment",
+      "line": 163,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A capsule whose two ends coincide is just a ball, and must not divide by its zero length.",
+      "file": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "format": "cargo",
+      "key": "cloth_collider::tests::capsule_with_zero_length_acts_like_a_sphere",
+      "line": 181,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A floor is the plane y = 0 with its normal pointing up. A point 0.3 m above it is 0.3 m away, a point 0.2 m below is −0.2 m (inside), and either way the way out is straight up. This is the simplest signed distance there is: just the height above the plane.",
+      "file": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "format": "cargo",
+      "key": "cloth_collider::tests::plane_distance_is_height_above_the_floor",
+      "line": 118,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At a ball's exact centre every direction is equally \"out\", so the distance is minus the radius and the shape picks straight up rather than dividing by zero.",
+      "file": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "format": "cargo",
+      "key": "cloth_collider::tests::sphere_centre_has_a_defined_way_out",
+      "line": 148,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ball of radius 1 at the origin: the point (3, 4, 0) is 5 m from the centre (a 3-4-5 triangle), so 4 m from the surface, and the way out points from the centre towards it, (0.6, 0.8, 0).",
+      "file": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "format": "cargo",
+      "key": "cloth_collider::tests::sphere_distance_uses_the_three_four_five_triangle",
+      "line": 134,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The curtain hangs still until a breeze is set. A 1.5 m/s breeze along +z is an input like any other, so after a second of it the curtain has been pushed forward, along +z.",
+      "file": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "format": "cargo",
+      "key": "cloth_scenes::tests::breeze_pushes_the_curtain_along_plus_z",
+      "line": 205,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every scene builds a world with exactly one cloth that steps without error, and the camera framing looks at something above the floor from a positive distance.",
+      "file": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "format": "cargo",
+      "key": "cloth_scenes::tests::every_scene_builds_and_steps",
+      "line": 190,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The flag is the one scene with wind from the start: 6 m/s along +z, so it streams out from its pole.",
+      "file": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "format": "cargo",
+      "key": "cloth_scenes::tests::flag_flies_in_its_own_wind",
+      "line": 224,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The demo picks a scene by number: 0 to 3 are the curtain, rope, tablecloth and flag, and any other number is no scene at all.",
+      "file": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "format": "cargo",
+      "key": "cloth_scenes::tests::scenes_are_numbered_for_the_demo",
+      "line": 178,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With gravity and drag off nothing does work on the cloth, so its total energy (motion plus the bend links' stored energy) may stay the same or fall as the rigid links soak up motion, but never rise. A sheet is given random velocities from a fixed seed and checked for 10 s. This is what ruled out pushing stretch links and alternating sweep directions, both of which made the cloth gain energy.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::cloth_does_not_gain_energy_without_forces",
+      "line": 159,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Replays must be exact. Take a snapshot of a curtain world mid-breeze, run it on, then restore the snapshot and run the same steps again with the same inputs: every coordinate of every particle must have the same bits both times.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::cloth_snapshot_restore_replay_is_bit_identical",
+      "line": 126,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 1 m² sheet of 0.2 kg falling flat speeds up until air drag balances its weight: m·g = ½·ρ·C_d·A·v², so v = √(2mg / (ρ·C_d·A)) = √(2·0.2·9.81 / (1.2·1.28·1)) = 1.60 m/s. After 5 s of falling, the sheet's average downward speed must be within 5% of that.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::falling_sheet_reaches_terminal_velocity",
+      "line": 74,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sheet needs cells, mass and an area: two parallel edges span nothing.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::grid_refuses_empty_or_flat_sheets",
+      "line": 246,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A grid of 2 × 1 cells has 3 × 2 particles. Mass follows area: the two middle particles touch three triangles each and the corners fewer, but the masses still add up to the sheet's. The links are 7 stretch (along the threads), 4 shear (two diagonals per cell) and 2 bend (one across the middle particle of each three-particle row) — 13 in all.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::grid_spreads_mass_by_area_and_links_every_neighbour",
+      "line": 223,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A rope hanging under its own weight takes the shape of a catenary, y = c·cosh(x/c). For ends 2 m apart and a 2.5 m rope, the length condition 2c·sinh(1/c) = 2.5 gives c = 0.8455, so the middle sags c·(cosh(1/c) − 1) = 0.664 m. The simulated rope must match that to 2%.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::hanging_rope_sags_like_a_catenary",
+      "line": 44,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pinning makes a particle immovable (inverse mass 0); pinning it again somewhere else moves the same pin instead of adding a second; unpinning gives it back its mass. Asking for a particle that does not exist is an error, not a panic.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::pins_hold_move_and_release",
+      "line": 268,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The rope's links are rigid (zero compliance), so after hanging and settling under its own weight the rope must still be 2.5 m long, within 0.5%. A spring rope would stretch under the load; an XPBD rope does not.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::rope_length_is_preserved_under_load",
+      "line": 53,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A rope needs at least one link, a positive length and mass, and must be at least as long as the gap between its hooks — a rope too short to reach cannot be hung, so the builder refuses rather than stretching it.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::rope_refuses_impossible_shapes",
+      "line": 193,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A time step must be a positive, finite number of seconds.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::step_refuses_a_bad_time_step",
+      "line": 286,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The whole point of XPBD: how stiff the rope is belongs to the material, not to how finely we slice time. Hanging the same rope with 4 substeps and with 16 must give the same sag, to within 1%.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::stiffness_does_not_change_with_substeps",
+      "line": 62,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The demo tablecloth is dropped onto a table and drapes over its edges. At no step of 10 s may any particle be inside the table top: collision pushes every particle out before velocities are read off the motion.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::tablecloth_rests_on_a_box_without_passing_through",
+      "line": 98,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A rope exactly as long as the gap hangs dead straight: the \"V\" it starts in has zero depth, every link is its rest length, and the two ends are pinned to the hooks.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::taut_rope_starts_straight_and_pinned",
+      "line": 206,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Wind is an input: queuing `SetWind` on a world changes that cloth's wind at the next step, and the cloth's energy is counted in the world's total so the energy chart includes it.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::world_applies_wind_and_counts_cloth_energy",
+      "line": 321,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The render mesh gets six floats per particle: position then normal. A flat sheet in the x–z plane, wound the way the grid builds it, has every normal pointing straight along −y or +y, and unit length.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::write_vertices_interleaves_positions_and_unit_normals",
+      "line": 296,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that apply_friction_impulse applies sliding friction correctly",
       "file": "crates/simbiguity-physics/src/collide.rs",
       "format": "cargo",
@@ -1608,7 +1887,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::binding_the_screen_uses_the_reserved_word",
-      "line": 506,
+      "line": 545,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -1626,7 +1905,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::clear_keeps_only_the_header",
-      "line": 551,
+      "line": 580,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1635,7 +1914,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::floats_are_stored_as_bits",
-      "line": 541,
+      "line": 570,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1644,7 +1923,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::fullscreen_programs_are_the_post_passes",
-      "line": 523,
+      "line": 562,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -1653,7 +1932,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::headers_pack_opcode_and_length",
-      "line": 503,
+      "line": 532,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1662,7 +1941,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_draw_instanced_matches_enum",
-      "line": 575,
+      "line": 604,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
       "runner": "cargo"
     },
@@ -1671,7 +1950,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_lights_matches_set_lights",
-      "line": 581,
+      "line": 622,
       "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
       "runner": "cargo"
     },
@@ -1680,7 +1959,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::shadow_uniforms_are_numbered_by_slot",
-      "line": 552,
+      "line": 593,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -1969,7 +2248,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bad_headers_are_rejected",
-      "line": 454,
+      "line": 463,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -1978,7 +2257,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bind_textures_carries_three_ids",
-      "line": 540,
+      "line": 556,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -1987,7 +2266,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::create_target_checks_format_and_length",
-      "line": 576,
+      "line": 592,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -1996,7 +2275,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::cube_faces_and_shadow_slots_are_range_checked",
-      "line": 645,
+      "line": 663,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -2005,7 +2284,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::depth_flags_treat_nonzero_as_true",
-      "line": 532,
+      "line": 541,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2021,7 +2300,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::every_command_round_trips",
-      "line": 439,
+      "line": 448,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2030,7 +2309,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::fullscreen_pass_refuses_mesh_programs",
-      "line": 609,
+      "line": 625,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -2039,7 +2318,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::header_is_magic_then_version",
-      "line": 446,
+      "line": 455,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2048,7 +2327,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::out_of_range_enum_values_are_rejected",
-      "line": 510,
+      "line": 519,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2064,7 +2343,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::pass_and_linear_out_are_uniforms_twelve_and_thirteen",
-      "line": 623,
+      "line": 639,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -2073,7 +2352,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::retired_bloom_opcode_is_unknown",
-      "line": 564,
+      "line": 580,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -2082,7 +2361,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::shadow_uniforms_are_fourteen_to_twenty_two",
-      "line": 632,
+      "line": 649,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -2091,7 +2370,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::truncated_payload_is_rejected",
-      "line": 499,
+      "line": 508,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2100,8 +2379,26 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::unknown_opcode_is_rejected",
-      "line": 471,
+      "line": 480,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A deforming mesh's new vertices travel as UpdateMesh (opcode 21): the mesh id, then the floats bit for bit. Encoding the command and encoding straight from a slice with `push_update_mesh` give the same words, and decoding either gives the command back unchanged.",
+      "file": "crates/simbiguity-render/src/decode.rs",
+      "format": "cargo",
+      "key": "decode::tests::update_mesh_round_trips_from_either_encoder",
+      "line": 683,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A vertex is six floats (position and normal), so an UpdateMesh payload must be a mesh id plus a whole number of vertices. Seven floats, or no mesh id at all, is a length error rather than a half-drawn surface.",
+      "file": "crates/simbiguity-render/src/decode.rs",
+      "format": "cargo",
+      "key": "decode::tests::update_mesh_with_partial_vertex_is_a_length_error",
+      "line": 702,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
     {
@@ -2109,7 +2406,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::uv_scale_is_uniform_eleven",
-      "line": 555,
+      "line": 571,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -2118,7 +2415,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::wrong_payload_length_is_rejected",
-      "line": 480,
+      "line": 489,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2667,7 +2964,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::bloom_is_requested_only_when_something_glows",
-      "line": 573,
+      "line": 580,
       "registeredAt": "2026-12-05T21:12:07.618376+00:00",
       "runner": "cargo"
     },
@@ -2703,7 +3000,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::culled_lights_keep_their_shadow_slot",
-      "line": 896,
+      "line": 920,
       "registeredAt": "2026-12-06T17:40:46.143099707+00:00",
       "runner": "cargo"
     },
@@ -2714,6 +3011,15 @@
       "key": "frame::tests::draw_order_kept_applies_the_mask",
       "line": 809,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A mesh listed in `dynamic_meshes` (a cloth) gets an UpdateMesh with its current vertices before anything is drawn, so every pass, shadows included, sees this frame's shape. Ordinary meshes get none: their vertices were uploaded once and never change.",
+      "file": "crates/simbiguity-render/src/frame.rs",
+      "format": "cargo",
+      "key": "frame::tests::dynamic_meshes_are_updated_before_any_drawing",
+      "line": 1047,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
     {
@@ -2737,7 +3043,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_brackets_its_passes",
-      "line": 491,
+      "line": 498,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2746,7 +3052,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_buf_reuses_allocations",
-      "line": 624,
+      "line": 631,
       "registeredAt": "2026-11-26T20:57:55.560044318+00:00",
       "runner": "cargo"
     },
@@ -2755,7 +3061,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frames_without_taa_are_unjittered_and_reset_history",
-      "line": 713,
+      "line": 1027,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -2764,7 +3070,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::glass_is_sorted_back_to_front",
-      "line": 458,
+      "line": 465,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2773,7 +3079,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::instances_draw_in_one_call",
-      "line": 539,
+      "line": 546,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2796,7 +3102,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::no_shadows_no_depth_program",
-      "line": 964,
+      "line": 988,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -2805,7 +3111,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::opaque_nodes_group_by_program",
-      "line": 444,
+      "line": 451,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2821,7 +3127,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::pbr_nodes_bind_their_textures",
-      "line": 727,
+      "line": 751,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -2830,7 +3136,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::programs_are_bound_only_on_change",
-      "line": 524,
+      "line": 531,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2848,7 +3154,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::shadow_maps_come_first_and_lights_name_their_slot",
-      "line": 934,
+      "line": 958,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -2857,7 +3163,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::taa_frames_jitter_the_camera_and_run_the_taa_pass",
-      "line": 694,
+      "line": 1008,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -2866,7 +3172,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::unlit_glows_are_skipped",
-      "line": 472,
+      "line": 479,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -2875,7 +3181,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::zero_viewport_is_clamped",
-      "line": 605,
+      "line": 612,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8927,6 +9233,15 @@
       "runner": "node"
     },
     {
+      "description": "Opcode 21 carries a mesh id then whole vertices of six floats (position and normal), decoded bit for bit as Rust wrote them.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes a mesh id and its vertices",
+      "line": 57,
+      "registeredAt": "2026-12-06T18:51:37.910580430+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › decodes an empty frame",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
@@ -9100,6 +9415,15 @@
       "format": "junit-xml",
       "key": "test › does nothing elsewhere",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Dragging the slider sets the breeze, even back to zero, and letting go reports the change.",
+      "file": "site/demos/physics/components/breeze-control.test.js",
+      "format": "junit-xml",
+      "key": "test › dragging sets the breeze and letting go reports it",
+      "line": 65,
+      "registeredAt": "2026-12-06T18:51:37.910403334+00:00",
       "runner": "node"
     },
     {
@@ -9440,6 +9764,15 @@
       "key": "test › formatPercent rounds to whole percent and dashes missing values",
       "line": 55,
       "registeredAt": "2026-12-06T18:10:39.283227728+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The breeze goes into a shared URL only when it is set, so old links and presets without a breeze look exactly as before, and it reads back intact.",
+      "file": "site/demos/physics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › formatState writes the breeze only when set",
+      "line": 28,
+      "registeredAt": "2026-12-06T18:51:37.910511466+00:00",
       "runner": "node"
     },
     {
@@ -10068,6 +10401,15 @@
       "runner": "node"
     },
     {
+      "description": "The markup has the slider and readout ids the binding looks up.",
+      "file": "site/demos/physics/components/breeze-control.test.js",
+      "format": "junit-xml",
+      "key": "test › markup carries the slider and readout",
+      "line": 39,
+      "registeredAt": "2026-12-06T18:51:37.910361431+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › matches the Rust pick tags",
       "file": "site/js/simbiguity-render.test.js",
       "format": "junit-xml",
@@ -10266,6 +10608,15 @@
       "runner": "node"
     },
     {
+      "description": "Moving only the Breeze slider keeps the running scene (the curtain sways from where it hangs); changing anything else, or nothing, starts afresh.",
+      "file": "site/demos/physics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › onlyWindChanged spots a breeze-only change",
+      "line": 38,
+      "registeredAt": "2026-12-06T18:51:37.910524396+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Auto-registered",
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
@@ -10292,11 +10643,29 @@
       "runner": "node"
     },
     {
+      "description": "An UpdateMesh rewrites the whole vertex buffer in place, from offset 0, without touching the triangles.",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › overwrites the vertex buffer in place",
+      "line": 170,
+      "registeredAt": "2026-12-06T18:51:37.910553239+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › parseState defaults",
       "file": "site/demos/physics/state.test.js",
       "format": "junit-xml",
       "key": "test › parseState defaults",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A breeze in the URL is read as a number of m/s; without one, or with one that is not a number, the wind is null so the preset keeps its own.",
+      "file": "site/demos/physics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parseState reads the breeze",
+      "line": 19,
+      "registeredAt": "2026-12-06T18:51:37.910498156+00:00",
       "runner": "node"
     },
     {
@@ -10555,6 +10924,15 @@
       "runner": "node"
     },
     {
+      "description": "Switching preset gives a new session whose mesh ids reuse 0, 1, …; they are uploaded again, replacing the old session's meshes.",
+      "file": "site/demos/physics/mesh-upload.test.js",
+      "format": "junit-xml",
+      "key": "test › re-uploads everything for a new session",
+      "line": 57,
+      "registeredAt": "2026-12-06T18:51:37.910483284+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A typed array from linear memory reads the same as a plain array.",
       "file": "site/js/model-bridge.test.js",
       "format": "junit-xml",
@@ -10780,6 +11158,15 @@
       "runner": "node"
     },
     {
+      "description": "A different vertex count would draw garbage or overrun the buffer, so the update is refused and no GL call is made.",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses a vertex count that does not match",
+      "line": 181,
+      "registeredAt": "2026-12-06T18:51:37.910566539+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Reading a target that no CreateTarget made is refused by name.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
@@ -10813,6 +11200,15 @@
       "key": "test › refuses the retired bloom opcode",
       "line": 273,
       "registeredAt": "2026-12-06T16:33:14.463938904+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Updating a mesh that was never uploaded, or with a different number of vertices, is a bug upstream, refused by name rather than drawn wrong.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses unknown meshes and mismatched sizes",
+      "line": 618,
+      "registeredAt": "2026-12-06T18:51:37.910625888+00:00",
       "runner": "node"
     },
     {
@@ -11000,6 +11396,24 @@
       "format": "junit-xml",
       "key": "test › rejects bad times and incomplete cameras",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Seven floats is not a whole vertex, and a missing mesh id is no update at all: both are length errors, matching the Rust decoder.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects partial vertices and a missing mesh id",
+      "line": 67,
+      "registeredAt": "2026-12-06T18:51:37.910592968+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A mesh keeps its vertex buffer and float count, so a deforming mesh can be rewritten later; createMeshVao still hands back just the VAO.",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › remembers the vertex buffer and its size",
+      "line": 160,
+      "registeredAt": "2026-12-06T18:51:37.910539588+00:00",
       "runner": "node"
     },
     {
@@ -11332,6 +11746,15 @@
       "runner": "node"
     },
     {
+      "description": "A cloth's mesh is uploaded once; each frame's UpdateMesh then writes its new vertices into the same buffer, and hasMesh reports it is there.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › rewrites an uploaded mesh's vertices",
+      "line": 606,
+      "registeredAt": "2026-12-06T18:51:37.910611426+00:00",
+      "runner": "node"
+    },
+    {
       "description": "checks rlc amplitude",
       "file": "site/demos/circuit-lab/experiments.test.js",
       "format": "junit-xml",
@@ -11562,6 +11985,15 @@
       "runner": "node"
     },
     {
+      "description": "A breeze from the URL is shown on the slider and read back as a number.",
+      "file": "site/demos/physics/components/breeze-control.test.js",
+      "format": "junit-xml",
+      "key": "test › shows a breeze from the state",
+      "line": 55,
+      "registeredAt": "2026-12-06T18:51:37.910389914+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Before anything is recorded the engine answers NaN, which shows as a dash.",
       "file": "site/demos/waves/format.test.js",
       "format": "junit-xml",
@@ -11737,6 +12169,15 @@
       "runner": "node"
     },
     {
+      "description": "The readout shows the speed once set, and the word preset before.",
+      "file": "site/demos/physics/components/breeze-control.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the speed or the word preset",
+      "line": 30,
+      "registeredAt": "2026-12-06T18:51:37.910346549+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Only the chosen panel's section shows, and only its tab is selected.",
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
@@ -11825,6 +12266,24 @@
       "runner": "node"
     },
     {
+      "description": "A new session (another preset) has its own meshes, so start again.",
+      "file": "site/demos/physics/mesh-upload.test.js",
+      "format": "junit-xml",
+      "key": "test › starts over for a new session",
+      "line": 26,
+      "registeredAt": "2026-12-06T18:51:37.910444105+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "With no breeze in the URL the slider rests at zero, says preset, and reads back null so the flag keeps its own wind.",
+      "file": "site/demos/physics/components/breeze-control.test.js",
+      "format": "junit-xml",
+      "key": "test › starts unset when the state has no breeze",
+      "line": 46,
+      "registeredAt": "2026-12-06T18:51:37.910375602+00:00",
+      "runner": "node"
+    },
+    {
       "description": "#torch opens the \"torch running down\" preset, with or without #trap, and round-trips back to the same hash.",
       "file": "site/demos/rc-charging/state.test.js",
       "format": "junit-xml",
@@ -11891,6 +12350,15 @@
       "key": "test › switches view on click",
       "line": 133,
       "registeredAt": "2026-12-06T16:35:10.142393469+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Syncing to a state without a breeze (another preset picked from the URL) returns the slider to unset.",
+      "file": "site/demos/physics/components/breeze-control.test.js",
+      "format": "junit-xml",
+      "key": "test › sync can clear the breeze again",
+      "line": 79,
+      "registeredAt": "2026-12-06T18:51:37.910416634+00:00",
       "runner": "node"
     },
     {
@@ -11988,6 +12456,15 @@
       "runner": "node"
     },
     {
+      "description": "A number, zero included, is a breeze the user chose; null and a missing value both mean \"leave the preset's own wind\".",
+      "file": "site/demos/physics/components/breeze-control.test.js",
+      "format": "junit-xml",
+      "key": "test › treats only null and undefined as unset",
+      "line": 20,
+      "registeredAt": "2026-12-06T18:51:37.910327300+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Stray whitespace around the message does not show up in the sentence.",
       "file": "site/demos/imported-model/state.test.js",
       "format": "junit-xml",
@@ -12055,6 +12532,33 @@
       "key": "test › updateTorches fills each row, plots both voltages and shows the clock",
       "line": 66,
       "registeredAt": "2026-12-06T18:10:39.283279906+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A cloth's mesh is made on its first encoded frame, so the count can grow within a session: only the new mesh is uploaded.",
+      "file": "site/demos/physics/mesh-upload.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads a mesh added during the session",
+      "line": 45,
+      "registeredAt": "2026-12-06T18:51:37.910470365+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The first frame uploads every mesh; later frames upload nothing, because a cloth's changes arrive as UpdateMesh commands instead.",
+      "file": "site/demos/physics/mesh-upload.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads each mesh once per session",
+      "line": 34,
+      "registeredAt": "2026-12-06T18:51:37.910457315+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "In the same session only the meshes added since last time are new.",
+      "file": "site/demos/physics/mesh-upload.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads only new meshes in the same session",
+      "line": 20,
+      "registeredAt": "2026-12-06T18:51:37.910430986+00:00",
       "runner": "node"
     },
     {
@@ -12395,7 +12899,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::binary_returns_to_start",
-      "line": 1130,
+      "line": 1131,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -12620,7 +13124,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::figure_eight_returns_to_start",
-      "line": 1154,
+      "line": 1155,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -12800,7 +13304,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_preset_energy_drift_euler_vs_verlet",
-      "line": 1177,
+      "line": 1178,
       "registeredAt": "2026-11-28T15:38:04.871205078+00:00",
       "runner": "cargo"
     },
@@ -12809,7 +13313,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_returns_to_start",
-      "line": 1108,
+      "line": 1109,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -12836,7 +13340,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pendulum_preset_steps_without_panicking",
-      "line": 1045,
+      "line": 1046,
       "registeredAt": "2026-11-27T00:47:12.673383582+00:00",
       "runner": "cargo"
     },
@@ -12962,7 +13466,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_bridge_exports",
-      "line": 1028,
+      "line": 1029,
       "registeredAt": "2026-11-28T19:38:10.049790209+00:00",
       "runner": "cargo"
     },
@@ -13052,7 +13556,7 @@
       "file": "crates/simbiguity-physics-view/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_view",
-      "line": 250,
+      "line": 262,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -13088,7 +13592,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::bad_handles_are_rejected",
-      "line": 1385,
+      "line": 1386,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -13097,7 +13601,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::test_phys_bridges",
-      "line": 1319,
+      "line": 1320,
       "registeredAt": "2026-12-02T17:55:56.188836692+00:00",
       "runner": "cargo"
     },
@@ -13106,7 +13610,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::test_phys_new_driven_oscillator",
-      "line": 1273,
+      "line": 1274,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -13115,7 +13619,7 @@
       "file": "crates/simbiguity-physics-view/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_view::test_physics_view_creation",
-      "line": 261,
+      "line": 273,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -13124,7 +13628,7 @@
       "file": "crates/simbiguity-physics-view/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_view::test_physics_view_update",
-      "line": 269,
+      "line": 281,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -13133,7 +13637,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::double_pendulum_camera_frames_the_whole_reach",
-      "line": 1247,
+      "line": 1248,
       "registeredAt": "2026-12-05T21:30:47.189623+00:00",
       "runner": "cargo"
     },
@@ -13142,7 +13646,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::test_phys_wasm_basic",
-      "line": 1237,
+      "line": 1238,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -13851,7 +14355,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_attractors",
-      "line": 776,
+      "line": 816,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -13860,7 +14364,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_external_pushes",
-      "line": 823,
+      "line": 863,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -13869,7 +14373,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_forces_coverage",
-      "line": 864,
+      "line": 904,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -13878,7 +14382,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_gravity",
-      "line": 809,
+      "line": 849,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -13887,7 +14391,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_spring_forces",
-      "line": 837,
+      "line": 877,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -13896,7 +14400,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_compute_energy_partitions",
-      "line": 727,
+      "line": 767,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -13905,7 +14409,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_mutual_gravity",
-      "line": 753,
+      "line": 793,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -13914,7 +14418,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_setup_deterministic_ball_pit",
-      "line": 855,
+      "line": 895,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -13923,7 +14427,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_setup_orbit",
-      "line": 790,
+      "line": 830,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -13932,7 +14436,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_world_new",
-      "line": 800,
+      "line": 840,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -14066,6 +14570,60 @@
       "key": "world_tests::undamped_spring_energy_grows_under_euler",
       "line": 235,
       "registeredAt": "2026-11-27T16:17:40.711594748+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The chain solver handles every link of a rope at once. A straight rope of three unit masses, each 1.5 m apart, with rigid 1 m links and the left end pinned: one exact solve makes both links 1 m long, where one Gauss–Seidel pass would leave error behind.",
+      "file": "crates/simbiguity-physics/src/xpbd.rs",
+      "format": "cargo",
+      "key": "xpbd::tests::chain_solve_fixes_every_link_in_one_pass",
+      "line": 387,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Compliance makes a link soft. A link with α = h² (so α̃ = 1) between two unit masses, stretched 0.3 m too long, gets Δλ = −C / (1 + 1 + 1) = −0.1: each particle moves 0.1 m, closing two thirds of the gap where a rigid link would close all of it, leaving 0.1 m. A soft link stores energy C²/(2α) = 0.09 / 0.02 = 4.5 J, like a spring of stiffness 1/α; a rigid one stores none.",
+      "file": "crates/simbiguity-physics/src/xpbd.rs",
+      "format": "cargo",
+      "key": "xpbd::tests::compliant_link_closes_part_of_the_gap_and_stores_energy",
+      "line": 371,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A constraint must join two different particles, with a length and a compliance that are finite and not negative. Anything else is refused when it is built, not discovered as NaN mid-simulation.",
+      "file": "crates/simbiguity-physics/src/xpbd.rs",
+      "format": "cargo",
+      "key": "xpbd::tests::distance_constraint_refuses_bad_parameters",
+      "line": 299,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A pinned particle (inverse mass 0) does not move at all; its free partner does all the moving. Two pinned particles: nothing moves.",
+      "file": "crates/simbiguity-physics/src/xpbd.rs",
+      "format": "cargo",
+      "key": "xpbd::tests::projection_leaves_pinned_particles_alone",
+      "line": 335,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two equal masses 2 m apart joined by a rigid 1 m link: one projection closes the 1 m gap exactly, each particle moving half of it, so their centre (and so their momentum) stays put.",
+      "file": "crates/simbiguity-physics/src/xpbd.rs",
+      "format": "cargo",
+      "key": "xpbd::tests::rigid_projection_moves_equal_masses_equally",
+      "line": 322,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A thread pulls but never pushes: a squashed stretch link is left alone, so cloth wrinkles instead of springing apart. A bend link does push, because folding is what shortens it.",
+      "file": "crates/simbiguity-physics/src/xpbd.rs",
+      "format": "cargo",
+      "key": "xpbd::tests::stretch_links_are_tension_only_but_bend_links_push",
+      "line": 351,
+      "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     }
   ],

@@ -114,6 +114,13 @@ fn encode(
     };
     let view_proj = mat(taa.as_ref().map_or(&camera_vp, |t| &t.view_proj));
     let eye = camera.eye();
+    // Deforming meshes go first, so every pass below (shadows included)
+    // draws this frame's shape.
+    for id in &scene.dynamic_meshes {
+        if let Some(m) = scene.meshes.get(id.0 as usize) {
+            out.push_update_mesh(id.0, &m.vertices);
+        }
+    }
     // Shadow maps are drawn from every opaque node, before culling: a box
     // out of view can still throw its shadow into view.
     draw_order(scene, eye, buf);
@@ -1030,5 +1037,39 @@ mod tests {
         assert!(!a.contains(&Command::FullscreenPass(Program::Taa)));
         assert_eq!(view_projs(&a), view_projs(&b));
         assert_eq!(buf.taa.frame(), 0);
+    }
+
+    /// A mesh listed in `dynamic_meshes` (a cloth) gets an UpdateMesh with
+    /// its current vertices before anything is drawn, so every pass,
+    /// shadows included, sees this frame's shape. Ordinary meshes get none:
+    /// their vertices were uploaded once and never change.
+    #[test]
+    fn dynamic_meshes_are_updated_before_any_drawing() {
+        let mut s = scene();
+        let cloth = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.dynamic_meshes.push(cloth);
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        encode_frame(&s, &OrbitCamera::default(), 640, 400, &mut buf, &mut out);
+        let cmds = CommandBuffer::decode(out.words()).unwrap();
+        let updates: Vec<usize> = cmds
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| matches!(c, Command::UpdateMesh { .. }))
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(updates.len(), 1);
+        let first_draw = cmds
+            .iter()
+            .position(|c| matches!(c, Command::DrawIndexed { .. }))
+            .unwrap();
+        assert!(updates[0] < first_draw);
+        match &cmds[updates[0]] {
+            Command::UpdateMesh { mesh, vertices } => {
+                assert_eq!(*mesh, cloth.0);
+                assert_eq!(vertices, &s.meshes[cloth.0 as usize].vertices);
+            }
+            _ => unreachable!(),
+        }
     }
 }

@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { createMeshVao, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults } from "./gl-ops.js";
+import {
+  createMesh, createMeshVao, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults, updateMeshVertices,
+} from "./gl-ops.js";
 
 /** A fake WebGL2 context that records every call as [name, ...args]. */
 function recordingGl() {
@@ -147,5 +149,40 @@ describe("createTexture", () => {
     assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "REPEAT").length, 2);
     assert.ok(calls.some((c) => c[0] === "texParameteri" && c[3] === "LINEAR_MIPMAP_LINEAR"));
     assert.deepEqual(calls.at(-1), ["bindTexture", "TEXTURE_2D", null]);
+  });
+});
+
+describe("createMesh and updateMeshVertices", () => {
+  const twoVertices = () => Float32Array.of(0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0);
+
+  // A mesh keeps its vertex buffer and float count, so a deforming mesh
+  // can be rewritten later; createMeshVao still hands back just the VAO.
+  it("remembers the vertex buffer and its size", () => {
+    const { gl } = recordingGl();
+    const m = createMesh(gl, twoVertices(), Uint32Array.of(0, 1, 0));
+    assert.deepEqual(m.vao, { vao: true });
+    assert.equal(m.floats, 12);
+    assert.deepEqual(createMeshVao(gl, twoVertices(), Uint32Array.of(0, 1, 0)), { vao: true });
+  });
+
+  // An UpdateMesh rewrites the whole vertex buffer in place, from offset 0,
+  // without touching the triangles.
+  it("overwrites the vertex buffer in place", () => {
+    const { gl, calls } = recordingGl();
+    const m = createMesh(gl, twoVertices(), Uint32Array.of(0, 1, 0));
+    calls.length = 0;
+    const moved = twoVertices().map((x) => x + 1);
+    assert.equal(updateMeshVertices(gl, m, moved), true);
+    assert.deepEqual(calls, [["bindBuffer", "ARRAY", m.vbo], ["bufferSubData", "ARRAY", 0, moved]]);
+  });
+
+  // A different vertex count would draw garbage or overrun the buffer, so
+  // the update is refused and no GL call is made.
+  it("refuses a vertex count that does not match", () => {
+    const { gl, calls } = recordingGl();
+    const m = createMesh(gl, twoVertices(), Uint32Array.of(0, 1, 0));
+    calls.length = 0;
+    assert.equal(updateMeshVertices(gl, m, new Float32Array(6)), false);
+    assert.deepEqual(calls, []);
   });
 });

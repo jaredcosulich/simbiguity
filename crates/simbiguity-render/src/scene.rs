@@ -454,6 +454,12 @@ pub struct Scene {
     /// node casts; a glowing one is the light itself (a bulb's glass), so it
     /// does not block its own light.
     pub shadows: Vec<Shadow>,
+    /// Meshes whose vertices change from frame to frame: cloth, rope,
+    /// anything simulated. Each frame begins with a
+    /// [`crate::commands::Command::UpdateMesh`] for each, carrying its
+    /// current vertices, so the backend only has to upload the mesh's
+    /// triangles once.
+    pub dynamic_meshes: Vec<MeshId>,
 }
 
 impl Default for Scene {
@@ -470,6 +476,7 @@ impl Default for Scene {
             clear: [0.09, 0.1, 0.12, 1.0],
             post: Post::default(),
             shadows: Vec::new(),
+            dynamic_meshes: Vec::new(),
         }
     }
 }

@@ -99,6 +99,18 @@
     }
   },
   {
+    "description": "The Breeze slider as its own element for the physics controls panel: a 0 to 10 m/s range with a readout that says preset until the user picks a breeze.",
+    "filePath": "site/demos/physics/components/breeze-control.js",
+    "name": "BreezeControl",
+    "scenarios": [
+      "breeze-control-preset-wind",
+      "breeze-control-gentle-breeze"
+    ],
+    "tags": [
+      "cloth-and-rope"
+    ]
+  },
+  {
     "description": "The camera demo page: a dark room with one bulb and a window seen through a camera with aperture, shutter and ISO dials, drawn in HDR with a filmic tone curve and bloom, with live exposure readouts.",
     "filePath": "site/demos/camera/index.html",
     "name": "CameraPage",
@@ -1087,6 +1099,15 @@
       "justification": "Event binding wrapper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Wires the Breeze slider to the demo state: shows a breeze from the URL, marks it set when dragged, and reads back a number or null.",
+    "filePath": "site/demos/physics/components/breeze-control.js",
+    "name": "bindBreeze",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "site/demos/physics/components/breeze-control.test.js"
   },
   {
     "description": "Wires drag-to-orbit, wheel zoom, click picking and Enter or Space toggling on the 3D canvas to the view.",
@@ -2697,6 +2718,25 @@
     }
   },
   {
+    "description": "Uploads an interleaved position and normal mesh and returns its VAO, vertex buffer and float count so a deforming mesh can be rewritten later.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "createMesh",
+    "tags": [
+      "cloth-and-rope",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Uploads each physics session's meshes to the executor once, including meshes added mid-session, and starts over for a new session.",
+    "filePath": "site/demos/physics/mesh-upload.js",
+    "name": "createMeshUploader",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "site/demos/physics/mesh-upload.test.js"
+  },
+  {
     "description": "Uploads an interleaved position+normal mesh into a new WebGL2 vertex array.",
     "filePath": "site/js/gl-ops.js",
     "name": "createMeshVao",
@@ -2767,6 +2807,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Builds a bridge session for one of the ready-made cloth scenes, with its world, camera framing and starting energy readouts.",
+    "filePath": "crates/simbiguity-physics-wasm/src/cloth.rs",
+    "name": "create_cloth_scene",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/cloth.rs"
   },
   {
     "description": "Helper for create_double_pendulum",
@@ -2880,6 +2929,15 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/circuit-3d/pointer.test.js"
+  },
+  {
+    "description": "Builds the demo curtain: a 1.4 by 2 m sheet pinned along its rail, with drag, a rail capsule and a floor.",
+    "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+    "name": "curtain",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
   },
   {
     "description": "The tone curve's half point k, chosen so 18 percent middle grey maps to itself: k = g (1/g - 1)^(1/c).",
@@ -3649,6 +3707,15 @@
       "demo"
     ],
     "testFile": "site/demos/imported-model/fit-canvas.test.js"
+  },
+  {
+    "description": "Builds the demo flag: a 1.5 by 1 m sheet pinned to a pole in a steady 6 m/s wind.",
+    "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+    "name": "flag",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
   },
   {
     "description": "Unwelds an indexed mesh so every triangle has its own three vertices carrying the right-hand-rule face normal, reversed under a mirror.",
@@ -5897,6 +5964,15 @@
     "testFile": "crates/simbiguity-waves-wasm/src/measure.rs"
   },
   {
+    "description": "Which mesh ids still need uploading: those added since last time in the same session, or all of them for a new one.",
+    "filePath": "site/demos/physics/mesh-upload.js",
+    "name": "meshRangeToUpload",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "site/demos/physics/mesh-upload.test.js"
+  },
+  {
     "description": "Every triangle primitive of a glTF mesh as a world-space Mesh with its material index, skipping non-triangle modes with a warning.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "mesh_primitives",
@@ -6247,6 +6323,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Whether two demo states differ only in the breeze, so the running cloth scene can take the new wind as an input instead of restarting.",
+    "filePath": "site/demos/physics/state.js",
+    "name": "onlyWindChanged",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "site/demos/physics/state.test.js"
   },
   {
     "description": "Reports OpenCircuit for each non-shorted battery with nonzero EMF that delivers no current.",
@@ -6715,6 +6800,15 @@
     }
   },
   {
+    "description": "WASM export: opens a curtain, rope, tablecloth or flag session by number and returns its handle, or 0 with the error recorded.",
+    "filePath": "crates/simbiguity-physics-wasm/src/cloth.rs",
+    "name": "phys_new_cloth_scene",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/cloth.rs"
+  },
+  {
     "description": "Helper for phys_new_cradle",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "phys_new_cradle",
@@ -6907,6 +7001,15 @@
     }
   },
   {
+    "description": "WASM export: sets a breeze in m/s along +z on every cloth in a session from the next step; refuses non-finite speeds and unknown handles.",
+    "filePath": "crates/simbiguity-physics-wasm/src/cloth.rs",
+    "name": "phys_set_wind",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/cloth.rs"
+  },
+  {
     "description": "Helper for phys_step_time_ms",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "phys_step_time_ms",
@@ -7024,6 +7127,15 @@
       "smoothness"
     ],
     "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
+  },
+  {
+    "description": "True for a finite number above zero; the rope and grid builders use it to refuse zero, negative, NaN or infinite lengths and masses.",
+    "filePath": "crates/simbiguity-physics/src/cloth.rs",
+    "name": "positive",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "crates/simbiguity-physics/src/cloth_tests.rs"
   },
   {
     "description": "Checks a parameter is a finite number above zero, naming it in the error otherwise.",
@@ -7172,6 +7284,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
+    "description": "Solves every link of a rope at once: the XPBD system for a chain is tridiagonal, so the Thomas algorithm gives the exact correction in linear time.",
+    "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+    "name": "project_chain",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd.rs"
   },
   {
     "description": "The line above a capability card's proving tests: how many prove it, or how many are failing.",
@@ -8143,6 +8264,15 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "Builds the demo rope: 2.5 m and 64 links hung between hooks 2 m apart, which settles into a catenary.",
+    "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+    "name": "rope",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
+  },
+  {
     "description": "Rounds to nearest integer, halfway cases away from zero.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "round",
@@ -8633,6 +8763,15 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Queues a SetWind input of the given speed along +z for every cloth in a world, applied at the next step so replays stay deterministic.",
+    "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+    "name": "set_breeze",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
+  },
+  {
     "description": "Helper for set_out",
     "filePath": "crates/simbiguity-render-wasm/src/puzzle.rs",
     "name": "set_out",
@@ -9005,6 +9144,15 @@
       "waves"
     ],
     "testFile": "site/demos/waves/components/components.test.js"
+  },
+  {
+    "description": "Minus one for a negative number and plus one otherwise, so a box collider picks which face a point leaves through.",
+    "filePath": "crates/simbiguity-physics/src/cloth_collider.rs",
+    "name": "sign",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "crates/simbiguity-physics/src/cloth_collider.rs"
   },
   {
     "description": "Helper for sim_add_probe",
@@ -10046,6 +10194,15 @@
     "testFile": "site/demos/material-library/panel.test.js"
   },
   {
+    "description": "Builds the demo tablecloth: a 1.8 m square sheet dropped onto a box table top with four capsule legs and a floor.",
+    "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+    "name": "tablecloth",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
+  },
+  {
     "description": "Reads one quoted string with escapes from the front of a value, returning the rest.",
     "filePath": "xtask/src/capabilities.rs",
     "name": "take_string",
@@ -10366,6 +10523,16 @@
     }
   },
   {
+    "description": "The UpdateMesh opcode's GL work: overwrites a mesh's vertex buffer in place, refusing a vertex count that does not match the upload.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "updateMeshVertices",
+    "tags": [
+      "cloth-and-rope",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
     "description": "Writes each torch's charge, voltage, brightness and status, plots both voltages and shows the simulated clock.",
     "filePath": "site/demos/rc-charging/torch-preset.js",
     "name": "updateTorches",
@@ -10483,6 +10650,24 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
+  },
+  {
+    "description": "Whether a state names its own breeze; null or undefined mean keep the preset's own wind.",
+    "filePath": "site/demos/physics/components/breeze-control.js",
+    "name": "windIsSet",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "site/demos/physics/components/breeze-control.test.js"
+  },
+  {
+    "description": "The text beside the Breeze slider: the speed once set, or the word preset before.",
+    "filePath": "site/demos/physics/components/breeze-control.js",
+    "name": "windLabel",
+    "tags": [
+      "cloth-and-rope"
+    ],
+    "testFile": "site/demos/physics/components/breeze-control.test.js"
   },
   {
     "description": "Adds the window room: walls with a framed window opening the sun shines through onto the floor.",

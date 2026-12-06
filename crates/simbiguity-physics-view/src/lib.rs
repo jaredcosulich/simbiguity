@@ -10,6 +10,7 @@
 #![no_std]
 extern crate alloc;
 
+mod cloth;
 pub mod smooth;
 
 use simbiguity_math::float::acos;
@@ -32,6 +33,10 @@ pub struct PhysicsView {
     pub orbit_trail: bool,
     pub trails: alloc::vec::Vec<alloc::vec::Vec<Vec3>>,
     pub norms_buf: alloc::vec::Vec<Vec3>,
+    rope_mesh: MeshId,
+    /// One deforming mesh per sheet in `World::cloths` (ropes have none).
+    xpbd_meshes: alloc::vec::Vec<Option<MeshId>>,
+    vertex_buf: alloc::vec::Vec<f32>,
 }
 
 impl PhysicsView {
@@ -42,6 +47,7 @@ impl PhysicsView {
         let rod_mesh = scene.add_mesh(Mesh::cylinder(0.06, 1.0, 12));
         let ground_mesh = scene.add_mesh(Mesh::cylinder(10.0, 0.1, 32)); // large flat cylinder for ground
         let box_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let rope_mesh = scene.add_mesh(Mesh::cylinder(0.015, 1.0, 8));
         let camera = OrbitCamera::default();
 
         Self {
@@ -57,6 +63,9 @@ impl PhysicsView {
             orbit_trail: false,
             trails: alloc::vec::Vec::new(),
             norms_buf: alloc::vec::Vec::new(),
+            rope_mesh,
+            xpbd_meshes: alloc::vec::Vec::new(),
+            vertex_buf: alloc::vec::Vec::new(),
         }
     }
 
@@ -89,6 +98,7 @@ impl PhysicsView {
                 id
             } else {
                 let id = self.scene.add_mesh(Mesh::default());
+                self.scene.dynamic_meshes.push(id);
                 self.cloth_mesh = Some(id);
                 id
             };
@@ -185,6 +195,8 @@ impl PhysicsView {
                 }
             }
         }
+
+        self.draw_cloths(world);
 
         if self.orbit_trail {
             if self.trails.len() < world.particles.len() {

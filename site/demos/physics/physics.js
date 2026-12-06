@@ -1,3 +1,6 @@
+/** Cloth and rope presets, by the scene number phys_new_cloth_scene takes. */
+export const CLOTH_SCENES = Object.freeze({ curtain: 0, rope: 1, tablecloth: 2, flag: 3 });
+
 export async function loadPhysics(source) {
   let instance;
   if (source instanceof Uint8Array || source instanceof ArrayBuffer) {
@@ -45,6 +48,7 @@ export async function loadPhysics(source) {
       else if (preset === "binary") this.handle = check(w.phys_new_binary());
       else if (preset === "figure_eight") this.handle = check(w.phys_new_figure_eight());
       else if (preset === "cloth") this.handle = check(w.phys_new_cloth(20));
+      else if (preset in CLOTH_SCENES) this.handle = check(w.phys_new_cloth_scene(CLOTH_SCENES[preset]));
       else if (preset === "driven_oscillator") this.handle = check(w.phys_new_driven_oscillator(m, k, c, f0, omega));
       else this.handle = check(w.phys_new_pendulum());
     }
@@ -57,6 +61,8 @@ export async function loadPhysics(source) {
         check(w.phys_set_integrator(this.handle, m)); 
     }
     setTimeScale(s) { check(w.phys_set_time_scale(this.handle, s)); }
+    /** A breeze of `speed` m/s through the cloth (along +z), from the next step. */
+    setWind(speed) { check(w.phys_set_wind(this.handle, speed)); }
     setRestitution(r) { check(w.phys_set_restitution(this.handle, r)); }
     setFriction(f) { check(w.phys_set_friction(this.handle, f)); }
     step(dt) { check(w.phys_advance(this.handle, dt)); }

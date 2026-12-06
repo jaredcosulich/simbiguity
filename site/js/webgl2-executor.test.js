@@ -574,3 +574,55 @@ describe("PROGRAMS and PASS_SLOTS", () => {
     assert.equal(typeof startFrameLoop, "function");
   });
 });
+
+describe("WebGL2Executor updateMesh", () => {
+  /** A fake GL that records every bufferSubData upload. */
+  const meshGl = () => {
+    const uploads = [];
+    const noop = () => {};
+    const gl = new Proxy({
+      FRAMEBUFFER_COMPLETE: 36053,
+      checkFramebufferStatus: () => 36053,
+      createBuffer: () => ({ buffer: true }),
+      bufferSubData: (_target, offset, data) => uploads.push([offset, Array.from(data)]),
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    return { gl, uploads };
+  };
+  const withShaders = async (fn) => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      await fn();
+    } finally {
+      global.fetch = originalFetch;
+    }
+  };
+  const vertex = [1, 2, 3, 0, 1, 0];
+
+  // A cloth's mesh is uploaded once; each frame's UpdateMesh then writes
+  // its new vertices into the same buffer, and hasMesh reports it is there.
+  it("rewrites an uploaded mesh's vertices", () => withShaders(async () => {
+    const { gl, uploads } = meshGl();
+    const exec = await WebGL2Executor.create(gl);
+    assert.equal(exec.hasMesh(3), false);
+    exec.uploadMesh(3, new Float32Array(6), Uint32Array.of(0, 0, 0));
+    assert.equal(exec.hasMesh(3), true);
+    exec.execute(words([head(21, 7), 3, ...vertex.map(f)]));
+    assert.deepEqual(uploads, [[0, vertex]]);
+  }));
+
+  // Updating a mesh that was never uploaded, or with a different number of
+  // vertices, is a bug upstream, refused by name rather than drawn wrong.
+  it("refuses unknown meshes and mismatched sizes", () => withShaders(async () => {
+    const { gl } = meshGl();
+    const exec = await WebGL2Executor.create(gl);
+    assert.throws(() => exec.execute(words([head(21, 7), 3, ...vertex.map(f)])), /mesh 3 was never uploaded/);
+    exec.uploadMesh(3, new Float32Array(12), Uint32Array.of(0, 0, 0));
+    assert.throws(
+      () => exec.execute(words([head(21, 7), 3, ...vertex.map(f)])),
+      /mesh 3 has 12 vertex floats, update has 6/,
+    );
+  }));
+});

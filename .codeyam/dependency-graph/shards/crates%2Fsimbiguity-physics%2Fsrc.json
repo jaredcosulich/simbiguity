@@ -1,5 +1,1688 @@
 {
   "entities": {
+    "crates/simbiguity-physics/src/cloth.rs::Cloth": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::curtain",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::flag",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::rope",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_does_not_gain_energy_without_forces",
+        "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
+        "crates/simbiguity-physics/src/cloth_tests.rs::grid_refuses_empty_or_flat_sheets",
+        "crates/simbiguity-physics/src/cloth_tests.rs::grid_spreads_mass_by_area_and_links_every_neighbour",
+        "crates/simbiguity-physics/src/cloth_tests.rs::pins_hold_move_and_release",
+        "crates/simbiguity-physics/src/cloth_tests.rs::rope_refuses_impossible_shapes",
+        "crates/simbiguity-physics/src/cloth_tests.rs::settled_rope",
+        "crates/simbiguity-physics/src/cloth_tests.rs::step_refuses_a_bad_time_step",
+        "crates/simbiguity-physics/src/cloth_tests.rs::taut_rope_starts_straight_and_pinned",
+        "crates/simbiguity-physics/src/cloth_tests.rs::world_applies_wind_and_counts_cloth_energy",
+        "crates/simbiguity-physics/src/cloth_tests.rs::write_vertices_interleaves_positions_and_unit_normals"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::air_density",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::chain",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::colliders",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::columns",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::damping",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::drag_coefficient",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::friction",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::index",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::iterations",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::lambdas",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::masses",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pins",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::polyline_length",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rows",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::substeps",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::thickness",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::triangles",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::unpin",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::wind",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::write_vertices",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::bend",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::shear",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::stretch",
+        "crates/simbiguity-physics/src/cloth.rs::positive",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/energy.rs::Energy",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd.rs::Pin"
+      ],
+      "name": "Cloth"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::air_density",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::drag_coefficient",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::triangles",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::wind"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::accumulate_drag",
+      "namedMethods": [
+        "cross",
+        "dot",
+        "fill",
+        "length"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::air_density": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty"
+      ],
+      "imports": [],
+      "name": "Cloth::air_density"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::chain": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd.rs::__file_root__"
+      ],
+      "name": "Cloth::chain",
+      "namedMethods": [
+        "xpbd"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::collide": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::colliders",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::friction",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::thickness"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::collide",
+      "namedMethods": [
+        "clamp",
+        "distance",
+        "dot",
+        "len"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::colliders": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider"
+      ],
+      "name": "Cloth::colliders"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::columns": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::index"
+      ],
+      "imports": [],
+      "name": "Cloth::columns"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint"
+      ],
+      "name": "Cloth::constraints"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::damping": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [],
+      "name": "Cloth::damping"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::drag_coefficient": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty"
+      ],
+      "imports": [],
+      "name": "Cloth::drag_coefficient"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::empty": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rope"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::air_density",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::chain",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::colliders",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::columns",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::damping",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::drag_coefficient",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::friction",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::iterations",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::lambdas",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::masses",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pins",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rows",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::substeps",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::thickness",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::triangles",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::wind",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default",
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::empty",
+      "namedMethods": [
+        "default",
+        "new"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::energy": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::masses",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default",
+        "crates/simbiguity-physics/src/energy.rs::Energy"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::energy",
+      "namedMethods": [
+        "default",
+        "dot",
+        "iter",
+        "len",
+        "length_squared",
+        "map",
+        "potential",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::forces": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Cloth::forces"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::friction": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty"
+      ],
+      "imports": [],
+      "name": "Cloth::friction"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::grid": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::columns",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::masses",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rows",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::triangles",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::bend",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::shear",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::stretch",
+        "crates/simbiguity-physics/src/cloth.rs::positive",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::grid",
+      "namedMethods": [
+        "cross",
+        "empty",
+        "length",
+        "new",
+        "push",
+        "push_particle",
+        "vec"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::index": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::columns"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::index"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::unpin"
+      ],
+      "imports": [],
+      "name": "Cloth::inv_mass"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::iterations": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [],
+      "name": "Cloth::iterations"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::lambdas": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [],
+      "name": "Cloth::lambdas"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::mass": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rope"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::masses"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::mass",
+      "namedMethods": [
+        "iter",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::masses": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::unpin"
+      ],
+      "imports": [],
+      "name": "Cloth::masses"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::pin": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rope"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::pin",
+      "namedMethods": [
+        "get",
+        "ok_or",
+        "pin_to"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pins",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/xpbd.rs::Pin"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::pin_to",
+      "namedMethods": [
+        "find",
+        "iter_mut",
+        "len",
+        "push"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::pins": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::unpin"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd.rs::Pin"
+      ],
+      "name": "Cloth::pins"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::polyline_length": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::polyline_length",
+      "namedMethods": [
+        "length",
+        "map",
+        "sum",
+        "windows"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::positions": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::polyline_length",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::unpin",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::write_vertices"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Cloth::positions"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::prev": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Cloth::prev"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rope"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::masses",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::push_particle",
+      "namedMethods": [
+        "push"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::rope": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
+        "crates/simbiguity-physics/src/cloth.rs::positive",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::rope",
+      "namedMethods": [
+        "empty",
+        "length",
+        "max",
+        "new",
+        "pin",
+        "push",
+        "push_particle"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::rows": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [],
+      "name": "Cloth::rows"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::step": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::chain",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::damping",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::iterations",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::lambdas",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pins",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rows",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::substeps",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/xpbd.rs::project_chain"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::step",
+      "namedMethods": [
+        "accumulate_drag",
+        "clear",
+        "collide",
+        "from",
+        "is_finite",
+        "iter",
+        "iter_mut",
+        "len",
+        "max",
+        "project",
+        "project_chain",
+        "resize",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::substeps": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [],
+      "name": "Cloth::substeps"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::thickness": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty"
+      ],
+      "imports": [],
+      "name": "Cloth::thickness"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::triangles": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::write_vertices"
+      ],
+      "imports": [],
+      "name": "Cloth::triangles"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::unpin": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::masses",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pins",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::unpin",
+      "namedMethods": [
+        "len",
+        "retain"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Cloth::velocities"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::wind": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Cloth::wind"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::write_vertices": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::triangles"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::write_vertices",
+      "namedMethods": [
+        "clear",
+        "cross",
+        "extend_from_slice",
+        "iter",
+        "len",
+        "normalize",
+        "positions",
+        "unwrap_or",
+        "vec",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth.rs::ClothMaterial": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::curtain",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::flag",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_does_not_gain_energy_without_forces",
+        "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
+        "crates/simbiguity-physics/src/cloth_tests.rs::grid_refuses_empty_or_flat_sheets",
+        "crates/simbiguity-physics/src/cloth_tests.rs::grid_spreads_mass_by_area_and_links_every_neighbour",
+        "crates/simbiguity-physics/src/cloth_tests.rs::write_vertices_interleaves_positions_and_unit_normals"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::bend",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::shear",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::stretch"
+      ],
+      "name": "ClothMaterial"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::bend": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default"
+      ],
+      "imports": [],
+      "name": "ClothMaterial::bend"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::bend",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::shear",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::stretch"
+      ],
+      "name": "ClothMaterial::default"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::shear": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default"
+      ],
+      "imports": [],
+      "name": "ClothMaterial::shear"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::stretch": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default"
+      ],
+      "imports": [],
+      "name": "ClothMaterial::stretch"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::__file_root__": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world.rs::World::add_cloth",
+        "crates/simbiguity-physics/src/world.rs::World::cloths"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-physics/src/cloth.rs::positive": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rope"
+      ],
+      "imports": [],
+      "name": "positive",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_collider.rs::Collider": {
+      "filePath": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::distance",
+        "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView::draw_cloths",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::colliders",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::curtain",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::flag",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
+        "crates/simbiguity-physics/src/cloth_tests.rs::tablecloth_rests_on_a_box_without_passing_through"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Box",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Capsule",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Plane",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Sphere",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::distance",
+        "crates/simbiguity-physics/src/cloth_collider.rs::sign"
+      ],
+      "name": "Collider"
+    },
+    "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Box": {
+      "filePath": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::distance"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Collider::Box"
+    },
+    "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Capsule": {
+      "filePath": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::distance"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Collider::Capsule"
+    },
+    "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Plane": {
+      "filePath": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::distance"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Collider::Plane"
+    },
+    "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Sphere": {
+      "filePath": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::distance"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Collider::Sphere"
+    },
+    "crates/simbiguity-physics/src/cloth_collider.rs::Collider::distance": {
+      "filePath": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Box",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Capsule",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Plane",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::Sphere",
+        "crates/simbiguity-physics/src/cloth_collider.rs::sign"
+      ],
+      "inherentMethod": true,
+      "name": "Collider::distance",
+      "namedMethods": [
+        "clamp",
+        "dot",
+        "length",
+        "length_squared",
+        "max",
+        "new",
+        "normalize",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_collider.rs::sign": {
+      "filePath": "crates/simbiguity-physics/src/cloth_collider.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider::distance"
+      ],
+      "imports": [],
+      "name": "sign"
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::framing",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::from_index",
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_snapshot_restore_replay_is_bit_identical",
+        "crates/simbiguity-physics/src/cloth_tests.rs::tablecloth_rests_on_a_box_without_passing_through",
+        "crates/simbiguity-physics-wasm/src/cloth.rs::create_cloth_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Curtain",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Flag",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Rope",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Tablecloth",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::framing",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::from_index",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::curtain",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::flag",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::rope",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "name": "ClothScene"
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Curtain": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::framing",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::from_index"
+      ],
+      "imports": [],
+      "name": "ClothScene::Curtain"
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Flag": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::framing",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::from_index"
+      ],
+      "imports": [],
+      "name": "ClothScene::Flag"
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Rope": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::framing",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::from_index"
+      ],
+      "imports": [],
+      "name": "ClothScene::Rope"
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Tablecloth": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::framing",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::from_index"
+      ],
+      "imports": [],
+      "name": "ClothScene::Tablecloth"
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Curtain",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Flag",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Rope",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Tablecloth",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::curtain",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::flag",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::rope",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "inherentMethod": true,
+      "name": "ClothScene::build",
+      "namedMethods": [
+        "add_cloth",
+        "new"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::framing": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Curtain",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Flag",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Rope",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Tablecloth"
+      ],
+      "inherentMethod": true,
+      "name": "ClothScene::framing",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::from_index": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Curtain",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Flag",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Rope",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::Tablecloth"
+      ],
+      "inherentMethod": true,
+      "name": "ClothScene::from_index"
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::curtain": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "name": "curtain",
+      "namedMethods": [
+        "default",
+        "grid",
+        "index",
+        "new",
+        "pin",
+        "push"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::flag": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "name": "flag",
+      "namedMethods": [
+        "default",
+        "grid",
+        "index",
+        "new",
+        "pin",
+        "push"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::rope": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "name": "rope",
+      "namedMethods": [
+        "new",
+        "rope"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::set_breeze": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_snapshot_restore_replay_is_bit_identical",
+        "crates/simbiguity-physics-wasm/src/cloth.rs::phys_set_wind"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "name": "set_breeze",
+      "namedMethods": [
+        "apply",
+        "len",
+        "new"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth": {
+      "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "name": "tablecloth",
+      "namedMethods": [
+        "default",
+        "grid",
+        "new",
+        "push"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::DT": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_does_not_gain_energy_without_forces",
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_snapshot_restore_replay_is_bit_identical",
+        "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
+        "crates/simbiguity-physics/src/cloth_tests.rs::pins_hold_move_and_release",
+        "crates/simbiguity-physics/src/cloth_tests.rs::settled_rope",
+        "crates/simbiguity-physics/src/cloth_tests.rs::tablecloth_rests_on_a_box_without_passing_through",
+        "crates/simbiguity-physics/src/cloth_tests.rs::world_applies_wind_and_counts_cloth_energy"
+      ],
+      "imports": [],
+      "name": "DT"
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::G": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
+        "crates/simbiguity-physics/src/cloth_tests.rs::pins_hold_move_and_release",
+        "crates/simbiguity-physics/src/cloth_tests.rs::settled_rope",
+        "crates/simbiguity-physics/src/cloth_tests.rs::step_refuses_a_bad_time_step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "G",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::cloth_does_not_gain_energy_without_forces": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth_tests.rs::DT"
+      ],
+      "name": "cloth_does_not_gain_energy_without_forces",
+      "namedMethods": [
+        "default",
+        "energy",
+        "grid",
+        "iter_mut",
+        "new",
+        "step",
+        "total",
+        "unwrap",
+        "wrapping_add",
+        "wrapping_mul"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::cloth_snapshot_restore_replay_is_bit_identical": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::set_breeze",
+        "crates/simbiguity-physics/src/cloth_tests.rs::DT",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "name": "cloth_snapshot_restore_replay_is_bit_identical",
+      "namedMethods": [
+        "build",
+        "collect",
+        "flat_map",
+        "iter",
+        "restore",
+        "set_breeze",
+        "snapshot",
+        "step",
+        "to_bits",
+        "unwrap",
+        "vec"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth_tests.rs::DT",
+        "crates/simbiguity-physics/src/cloth_tests.rs::G"
+      ],
+      "name": "falling_sheet_reaches_terminal_velocity",
+      "namedMethods": [
+        "abs",
+        "default",
+        "grid",
+        "iter",
+        "len",
+        "map",
+        "new",
+        "sqrt",
+        "step",
+        "sum",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::grid_refuses_empty_or_flat_sheets": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "name": "grid_refuses_empty_or_flat_sheets",
+      "namedMethods": [
+        "default",
+        "grid",
+        "unwrap_err"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::grid_spreads_mass_by_area_and_links_every_neighbour": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/xpbd.rs::__file_root__"
+      ],
+      "name": "grid_spreads_mass_by_area_and_links_every_neighbour",
+      "namedMethods": [
+        "abs",
+        "count",
+        "default",
+        "filter",
+        "grid",
+        "index",
+        "iter",
+        "len",
+        "mass",
+        "masses",
+        "new",
+        "positions",
+        "triangles",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::hanging_rope_sags_like_a_catenary": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth_tests.rs::settled_rope"
+      ],
+      "name": "hanging_rope_sags_like_a_catenary",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::pins_hold_move_and_release": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth_tests.rs::DT",
+        "crates/simbiguity-physics/src/cloth_tests.rs::G",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "name": "pins_hold_move_and_release",
+      "namedMethods": [
+        "abs",
+        "inv_mass",
+        "len",
+        "new",
+        "pin",
+        "pin_to",
+        "pins",
+        "positions",
+        "rope",
+        "step",
+        "unpin",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::rope_length_is_preserved_under_load": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth_tests.rs::settled_rope"
+      ],
+      "name": "rope_length_is_preserved_under_load",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::rope_refuses_impossible_shapes": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "name": "rope_refuses_impossible_shapes",
+      "namedMethods": [
+        "new",
+        "rope",
+        "unwrap_err"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::settled_rope": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_tests.rs::hanging_rope_sags_like_a_catenary",
+        "crates/simbiguity-physics/src/cloth_tests.rs::rope_length_is_preserved_under_load",
+        "crates/simbiguity-physics/src/cloth_tests.rs::stiffness_does_not_change_with_substeps"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth_tests.rs::DT",
+        "crates/simbiguity-physics/src/cloth_tests.rs::G"
+      ],
+      "name": "settled_rope",
+      "namedMethods": [
+        "fold",
+        "iter",
+        "map",
+        "min",
+        "new",
+        "polyline_length",
+        "rope",
+        "step",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::step_refuses_a_bad_time_step": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth_tests.rs::G",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "name": "step_refuses_a_bad_time_step",
+      "namedMethods": [
+        "rope",
+        "step",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::stiffness_does_not_change_with_substeps": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth_tests.rs::settled_rope"
+      ],
+      "name": "stiffness_does_not_change_with_substeps",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::tablecloth_rests_on_a_box_without_passing_through": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_tests.rs::DT"
+      ],
+      "name": "tablecloth_rests_on_a_box_without_passing_through",
+      "namedMethods": [
+        "build",
+        "count",
+        "distance",
+        "filter",
+        "fold",
+        "iter",
+        "map",
+        "min",
+        "step",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::taut_rope_starts_straight_and_pinned": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth"
+      ],
+      "name": "taut_rope_starts_straight_and_pinned",
+      "namedMethods": [
+        "abs",
+        "all",
+        "inv_mass",
+        "iter",
+        "len",
+        "mass",
+        "new",
+        "polyline_length",
+        "positions",
+        "rope",
+        "unwrap",
+        "y"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::world_applies_wind_and_counts_cloth_energy": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth_tests.rs::DT",
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "name": "world_applies_wind_and_counts_cloth_energy",
+      "namedMethods": [
+        "abs",
+        "add_cloth",
+        "apply",
+        "cloths",
+        "compute_energy",
+        "energy",
+        "kinetic",
+        "new",
+        "potential_gravity",
+        "rope",
+        "step",
+        "unwrap",
+        "wind"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::write_vertices_interleaves_positions_and_unit_normals": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial"
+      ],
+      "name": "write_vertices_interleaves_positions_and_unit_normals",
+      "namedMethods": [
+        "abs",
+        "chunks",
+        "default",
+        "grid",
+        "len",
+        "new",
+        "unwrap",
+        "write_vertices"
+      ]
+    },
     "crates/simbiguity-physics/src/collide.rs::apply_friction_impulse": {
       "filePath": "crates/simbiguity-physics/src/collide.rs",
       "importedBy": [
@@ -542,16 +2225,16 @@
         "crates/simbiguity-physics/src/rigid_tests.rs::box_resting_on_ground_is_stable",
         "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_05",
         "crates/simbiguity-physics/src/rigid_tests.rs::sphere_rolling_down_30_deg_ramp_mu_0_5",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::ground",
         "crates/simbiguity-physics/src/world.rs::World::setup_box_drop",
         "crates/simbiguity-physics/src/world.rs::World::setup_deterministic_ball_pit",
         "crates/simbiguity-physics/src/world.rs::World::setup_rolling_ramp",
         "crates/simbiguity-physics/src/world_tests.rs::bounce",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_projectile",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_sliding_block"
       ],
@@ -639,6 +2322,8 @@
       "filePath": "crates/simbiguity-physics/src/energy.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::compute_energy"
       ],
@@ -697,6 +2382,31 @@
         "crates/simbiguity-physics/src/rigid.rs::RigidBody",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_sphere",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::heavy_moment",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::unpin",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::curtain",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::flag",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::rope",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
+        "crates/simbiguity-physics/src/cloth_tests.rs::grid_refuses_empty_or_flat_sheets",
+        "crates/simbiguity-physics/src/cloth_tests.rs::pins_hold_move_and_release",
+        "crates/simbiguity-physics/src/cloth_tests.rs::rope_refuses_impossible_shapes",
+        "crates/simbiguity-physics/src/cloth_tests.rs::step_refuses_a_bad_time_step",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::add_ball",
         "crates/simbiguity-physics/src/world.rs::World::add_drag",
@@ -711,12 +2421,8 @@
         "crates/simbiguity-physics/src/world.rs::World::setup_rolling_ramp",
         "crates/simbiguity-physics/src/world.rs::World::setup_tennis_racket",
         "crates/simbiguity-physics/src/world.rs::World::step",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::heavy_moment",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
+        "crates/simbiguity-physics-wasm/src/cloth.rs::create_cloth_scene",
+        "crates/simbiguity-physics-wasm/src/cloth.rs::phys_set_wind",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_binary",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_box_drop",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_chain",
@@ -1380,6 +3086,9 @@
         "crates/simbiguity-physics/src/world_tests.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
         "crates/simbiguity-physics/src/constraints.rs::Ground",
         "crates/simbiguity-physics/src/constraints.rs::Rod",
         "crates/simbiguity-physics/src/energy.rs::Energy",
@@ -1805,13 +3514,13 @@
         "crates/simbiguity-physics/src/rigid_tests.rs::test_integrate_orientation_zero_velocity",
         "crates/simbiguity-physics/src/rigid_tests.rs::test_new_sphere",
         "crates/simbiguity-physics/src/rigid_tests.rs::torque_free_box_spinning_conserves_momentum_and_energy",
-        "crates/simbiguity-physics/src/world.rs::World::setup_box_drop",
-        "crates/simbiguity-physics/src/world.rs::World::setup_rolling_ramp",
-        "crates/simbiguity-physics/src/world.rs::World::setup_tennis_racket",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::heavy_moment",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world"
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
+        "crates/simbiguity-physics/src/world.rs::World::setup_box_drop",
+        "crates/simbiguity-physics/src/world.rs::World::setup_rolling_ramp",
+        "crates/simbiguity-physics/src/world.rs::World::setup_tennis_racket"
       ],
       "imports": [
         "crates/simbiguity-math/src/quat.rs::Quat",
@@ -2773,12 +4482,15 @@
       "filePath": "crates/simbiguity-physics/src/world.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/world.rs::Particle",
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput",
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetWind",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::add_ball",
         "crates/simbiguity-physics/src/world.rs::World::add_particle",
         "crates/simbiguity-physics/src/world.rs::World::apply_drags",
         "crates/simbiguity-physics/src/world.rs::World::apply_spring_forces",
         "crates/simbiguity-physics/src/world.rs::World::compute_kinetic_energy",
+        "crates/simbiguity-physics/src/world.rs::World::process_inputs",
         "crates/simbiguity-physics/src/world.rs::World::satisfy_position_constraints",
         "crates/simbiguity-physics/src/world.rs::World::satisfy_velocity_constraints",
         "crates/simbiguity-physics/src/world.rs::World::setup_binary",
@@ -2798,6 +4510,8 @@
       "filePath": "crates/simbiguity-physics/src/world.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::set_breeze",
+        "crates/simbiguity-physics/src/cloth_tests.rs::world_applies_wind_and_counts_cloth_energy",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::apply",
         "crates/simbiguity-physics/src/world.rs::World::input_queue",
@@ -2813,9 +4527,11 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-physics/src/world.rs::Particle::force",
         "crates/simbiguity-physics/src/world.rs::Particle::pinned",
+        "crates/simbiguity-physics/src/world.rs::Particle::velocity",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::Push",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetGravity",
-        "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetPinned"
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetPinned",
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetWind"
       ],
       "name": "PhysicsInput"
     },
@@ -2864,6 +4580,23 @@
       ],
       "name": "PhysicsInput::SetPinned"
     },
+    "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetWind": {
+      "filePath": "crates/simbiguity-physics/src/world.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-physics/src/world.rs::World::process_inputs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/world.rs::Particle::velocity"
+      ],
+      "name": "PhysicsInput::SetWind"
+    },
     "crates/simbiguity-physics/src/world.rs::World": {
       "filePath": "crates/simbiguity-physics/src/world.rs",
       "importedBy": [
@@ -2886,6 +4619,23 @@
         "crates/simbiguity-physics/src/gravity_tests.rs::three_body_figure_eight_returns_to_start",
         "crates/simbiguity-physics/src/gravity_tests.rs::two_body_binary_momentum_and_separation",
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView::draw_cloths",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
+        "crates/simbiguity-physics-view/src/smooth.rs::bodies",
+        "crates/simbiguity-physics-view/src/smooth.rs::positions",
+        "crates/simbiguity-physics-view/src/smooth.rs::world",
+        "xtask/src/bench_fixtures.rs::run_single",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene::build",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::set_breeze",
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_snapshot_restore_replay_is_bit_identical",
+        "crates/simbiguity-physics/src/cloth_tests.rs::world_applies_wind_and_counts_cloth_energy",
         "crates/simbiguity-physics/src/oscillator_tests.rs::critical_damping_no_overshoot",
         "crates/simbiguity-physics/src/oscillator_tests.rs::damped_period",
         "crates/simbiguity-physics/src/oscillator_tests.rs::driven_at_20",
@@ -2904,15 +4654,6 @@
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_steady_amplitude_synthetic",
         "crates/simbiguity-physics/src/world.rs::World::new",
         "crates/simbiguity-physics/src/world.rs::World::time",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
-        "crates/simbiguity-physics-view/src/smooth.rs::bodies",
-        "crates/simbiguity-physics-view/src/smooth.rs::positions",
-        "crates/simbiguity-physics-view/src/smooth.rs::world",
         "crates/simbiguity-physics-wasm/src/lib.rs::Session",
         "crates/simbiguity-physics-wasm/src/lib.rs::Session::world",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_binary",
@@ -2930,8 +4671,7 @@
         "crates/simbiguity-physics-wasm/src/lib.rs::create_spring_mass",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_tennis_racket",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_ball_pit",
-        "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_cradle",
-        "xtask/src/bench_fixtures.rs::run_single"
+        "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_cradle"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -2959,8 +4699,10 @@
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::Push",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetGravity",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetPinned",
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetWind",
         "crates/simbiguity-physics/src/world.rs::World::add_attractor",
         "crates/simbiguity-physics/src/world.rs::World::add_ball",
+        "crates/simbiguity-physics/src/world.rs::World::add_cloth",
         "crates/simbiguity-physics/src/world.rs::World::add_drag",
         "crates/simbiguity-physics/src/world.rs::World::add_drive",
         "crates/simbiguity-physics/src/world.rs::World::add_particle",
@@ -2977,6 +4719,7 @@
         "crates/simbiguity-physics/src/world.rs::World::apply_spring_forces",
         "crates/simbiguity-physics/src/world.rs::World::attractors",
         "crates/simbiguity-physics/src/world.rs::World::bodies",
+        "crates/simbiguity-physics/src/world.rs::World::cloths",
         "crates/simbiguity-physics/src/world.rs::World::compute_attractors_potential",
         "crates/simbiguity-physics/src/world.rs::World::compute_energy",
         "crates/simbiguity-physics/src/world.rs::World::compute_kinetic_energy",
@@ -3063,6 +4806,24 @@
       "name": "World::add_ball",
       "namedMethods": [
         "is_nan",
+        "len",
+        "push"
+      ]
+    },
+    "crates/simbiguity-physics/src/world.rs::World::add_cloth": {
+      "filePath": "crates/simbiguity-physics/src/world.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-physics/src/world.rs::World::time"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs::__file_root__",
+        "crates/simbiguity-physics/src/world.rs::World::cloths"
+      ],
+      "inherentMethod": true,
+      "name": "World::add_cloth",
+      "namedMethods": [
+        "cloth",
         "len",
         "push"
       ]
@@ -3416,6 +5177,26 @@
         "vec"
       ]
     },
+    "crates/simbiguity-physics/src/world.rs::World::cloths": {
+      "filePath": "crates/simbiguity-physics/src/world.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-physics/src/world.rs::World::add_cloth",
+        "crates/simbiguity-physics/src/world.rs::World::compute_energy",
+        "crates/simbiguity-physics/src/world.rs::World::new",
+        "crates/simbiguity-physics/src/world.rs::World::process_inputs",
+        "crates/simbiguity-physics/src/world.rs::World::step",
+        "crates/simbiguity-physics/src/world.rs::World::time"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs::__file_root__"
+      ],
+      "name": "World::cloths",
+      "namedMethods": [
+        "cloth",
+        "vec"
+      ]
+    },
     "crates/simbiguity-physics/src/world.rs::World::compute_attractors_potential": {
       "filePath": "crates/simbiguity-physics/src/world.rs",
       "importedBy": [
@@ -3443,11 +5224,13 @@
       ],
       "imports": [
         "crates/simbiguity-physics/src/energy.rs::Energy",
+        "crates/simbiguity-physics/src/world.rs::World::cloths",
         "crates/simbiguity-physics/src/world.rs::World::compute_attractors_potential",
         "crates/simbiguity-physics/src/world.rs::World::compute_kinetic_energy",
         "crates/simbiguity-physics/src/world.rs::World::compute_mutual_gravity_potential",
         "crates/simbiguity-physics/src/world.rs::World::compute_spring_potential",
-        "crates/simbiguity-physics/src/world.rs::World::compute_uniform_gravity_potential"
+        "crates/simbiguity-physics/src/world.rs::World::compute_uniform_gravity_potential",
+        "crates/simbiguity-physics/src/world.rs::World::gravity"
       ],
       "inherentMethod": true,
       "name": "World::compute_energy",
@@ -3456,7 +5239,8 @@
         "compute_kinetic_energy",
         "compute_mutual_gravity_potential",
         "compute_spring_potential",
-        "compute_uniform_gravity_potential"
+        "compute_uniform_gravity_potential",
+        "energy"
       ]
     },
     "crates/simbiguity-physics/src/world.rs::World::compute_kinetic_energy": {
@@ -3579,6 +5363,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::apply_gravity",
+        "crates/simbiguity-physics/src/world.rs::World::compute_energy",
         "crates/simbiguity-physics/src/world.rs::World::compute_uniform_gravity_potential",
         "crates/simbiguity-physics/src/world.rs::World::new",
         "crates/simbiguity-physics/src/world.rs::World::process_inputs",
@@ -3718,6 +5503,7 @@
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::attractors",
         "crates/simbiguity-physics/src/world.rs::World::bodies",
+        "crates/simbiguity-physics/src/world.rs::World::cloths",
         "crates/simbiguity-physics/src/world.rs::World::drags",
         "crates/simbiguity-physics/src/world.rs::World::drives",
         "crates/simbiguity-physics/src/world.rs::World::gravity",
@@ -3792,10 +5578,13 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-physics/src/world.rs::Particle::force",
         "crates/simbiguity-physics/src/world.rs::Particle::pinned",
+        "crates/simbiguity-physics/src/world.rs::Particle::velocity",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::Push",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetGravity",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetPinned",
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetWind",
+        "crates/simbiguity-physics/src/world.rs::World::cloths",
         "crates/simbiguity-physics/src/world.rs::World::gravity",
         "crates/simbiguity-physics/src/world.rs::World::input_queue",
         "crates/simbiguity-physics/src/world.rs::World::new",
@@ -3805,6 +5594,7 @@
       "name": "World::process_inputs",
       "namedMethods": [
         "drain",
+        "get_mut",
         "len",
         "new",
         "push",
@@ -4142,6 +5932,7 @@
         "crates/simbiguity-physics/src/world.rs::Particle::position",
         "crates/simbiguity-physics/src/world.rs::World::apply_forces",
         "crates/simbiguity-physics/src/world.rs::World::bodies",
+        "crates/simbiguity-physics/src/world.rs::World::cloths",
         "crates/simbiguity-physics/src/world.rs::World::gravity",
         "crates/simbiguity-physics/src/world.rs::World::ground",
         "crates/simbiguity-physics/src/world.rs::World::integrate_particles",
@@ -4163,6 +5954,7 @@
         "push",
         "resolve_collisions",
         "resolve_rigid_ground_collision",
+        "step",
         "step_rigid_bodies",
         "with_capacity"
       ]
@@ -4180,6 +5972,8 @@
       ],
       "imports": [
         "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-physics/src/world.rs::World::add_cloth",
+        "crates/simbiguity-physics/src/world.rs::World::cloths",
         "crates/simbiguity-physics/src/world.rs::World::drags",
         "crates/simbiguity-physics/src/world.rs::World::drives",
         "crates/simbiguity-physics/src/world.rs::time"
@@ -4479,9 +6273,498 @@
         "total",
         "unwrap"
       ]
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::ChainScratch": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::project_chain",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::diag",
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::normals",
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::rhs",
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::upper"
+      ],
+      "name": "ChainScratch"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::diag": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch",
+        "crates/simbiguity-physics/src/xpbd.rs::project_chain"
+      ],
+      "imports": [],
+      "name": "ChainScratch::diag",
+      "namedMethods": [
+        "vec"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::normals": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch",
+        "crates/simbiguity-physics/src/xpbd.rs::project_chain"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "ChainScratch::normals",
+      "namedMethods": [
+        "vec"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::rhs": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch",
+        "crates/simbiguity-physics/src/xpbd.rs::project_chain"
+      ],
+      "imports": [],
+      "name": "ChainScratch::rhs",
+      "namedMethods": [
+        "vec"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::upper": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch",
+        "crates/simbiguity-physics/src/xpbd.rs::project_chain"
+      ],
+      "imports": [],
+      "name": "ChainScratch::upper",
+      "namedMethods": [
+        "vec"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::tension_only",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::kind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rope"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::Bend",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::Shear",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::Stretch",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::tension_only"
+      ],
+      "name": "ConstraintKind"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::Bend": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::tension_only"
+      ],
+      "imports": [],
+      "name": "ConstraintKind::Bend"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::Shear": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind"
+      ],
+      "imports": [],
+      "name": "ConstraintKind::Shear"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::Stretch": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind"
+      ],
+      "imports": [],
+      "name": "ConstraintKind::Stretch"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::tension_only": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::potential",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::Bend"
+      ],
+      "inherentMethod": true,
+      "name": "ConstraintKind::tension_only"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::project_chain",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rope"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::tension_only",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::a",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::b",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::compliance",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::error",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::kind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::potential",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::rest"
+      ],
+      "name": "DistanceConstraint"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::a": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::error",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project",
+        "crates/simbiguity-physics/src/xpbd.rs::project_chain"
+      ],
+      "imports": [],
+      "name": "DistanceConstraint::a"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::b": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::error",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project",
+        "crates/simbiguity-physics/src/xpbd.rs::project_chain"
+      ],
+      "imports": [],
+      "name": "DistanceConstraint::b"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::compliance": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::potential",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project",
+        "crates/simbiguity-physics/src/xpbd.rs::project_chain"
+      ],
+      "imports": [],
+      "name": "DistanceConstraint::compliance"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::error": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::potential"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::a",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::b",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::rest"
+      ],
+      "inherentMethod": true,
+      "name": "DistanceConstraint::error",
+      "namedMethods": [
+        "length"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::kind": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::potential",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind"
+      ],
+      "name": "DistanceConstraint::kind"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::a",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::b",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::compliance",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::kind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::rest"
+      ],
+      "inherentMethod": true,
+      "name": "DistanceConstraint::new",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::potential": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::tension_only",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::compliance",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::error",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::kind"
+      ],
+      "inherentMethod": true,
+      "name": "DistanceConstraint::potential",
+      "namedMethods": [
+        "error",
+        "max",
+        "tension_only"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::tension_only",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::a",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::b",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::compliance",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::kind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::rest"
+      ],
+      "inherentMethod": true,
+      "name": "DistanceConstraint::project",
+      "namedMethods": [
+        "length",
+        "min",
+        "tension_only"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::rest": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::error",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project",
+        "crates/simbiguity-physics/src/xpbd.rs::project_chain"
+      ],
+      "imports": [],
+      "name": "DistanceConstraint::rest"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::Pin": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pins"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/xpbd.rs::Pin::particle",
+        "crates/simbiguity-physics/src/xpbd.rs::Pin::target"
+      ],
+      "name": "Pin"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::Pin::particle": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::Pin"
+      ],
+      "imports": [],
+      "name": "Pin::particle"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::Pin::target": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd.rs::Pin"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Pin::target"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::__file_root__": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::chain",
+        "crates/simbiguity-physics/src/cloth_tests.rs::grid_spreads_mass_by_area_and_links_every_neighbour"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-physics/src/xpbd.rs::project_chain": {
+      "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch",
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::diag",
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::normals",
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::rhs",
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch::upper",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::a",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::b",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::compliance",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::rest"
+      ],
+      "name": "project_chain",
+      "namedMethods": [
+        "clear",
+        "dot",
+        "enumerate",
+        "iter",
+        "len",
+        "length",
+        "push",
+        "rev"
+      ]
     }
   },
   "files": {
+    "crates/simbiguity-physics/src/cloth.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth_collider.rs",
+        "crates/simbiguity-physics/src/energy.rs",
+        "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_collider.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics-view/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_scenes.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics-view/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth_collider.rs",
+        "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth_collider.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics/src/xpbd.rs"
+      ]
+    },
     "crates/simbiguity-physics/src/collide.rs": {
       "declaredBy": [
         "crates/simbiguity-physics/src/lib.rs"
@@ -4543,13 +6826,13 @@
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/rigid_tests.rs",
+        "crates/simbiguity-physics-view/src/lib.rs",
+        "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world_tests.rs",
-        "crates/simbiguity-physics-view/src/lib.rs",
-        "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs"
       ],
       "imports": []
@@ -4561,6 +6844,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/world.rs"
       ],
       "imports": []
@@ -4573,8 +6857,13 @@
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/rigid.rs",
-        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs"
       ],
       "imports": []
@@ -4647,6 +6936,9 @@
     },
     "crates/simbiguity-physics/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth_collider.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
         "crates/simbiguity-physics/src/collide.rs",
         "crates/simbiguity-physics/src/constraints.rs",
         "crates/simbiguity-physics/src/energy.rs",
@@ -4655,6 +6947,8 @@
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs",
         "crates/simbiguity-physics/src/collide_tests.rs",
         "crates/simbiguity-physics/src/gravity_tests.rs",
         "crates/simbiguity-physics/src/oscillator_tests.rs",
@@ -4666,6 +6960,9 @@
         "crates/simbiguity-physics/src/world_tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth_collider.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
         "crates/simbiguity-physics/src/collide.rs",
         "crates/simbiguity-physics/src/constraints.rs",
         "crates/simbiguity-physics/src/energy.rs",
@@ -4674,6 +6971,10 @@
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth_collider.rs",
         "crates/simbiguity-physics/src/constraints.rs",
         "crates/simbiguity-physics/src/constraints.rs",
         "crates/simbiguity-physics/src/energy.rs",
@@ -4684,6 +6985,7 @@
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs",
         "crates/simbiguity-physics/src/collide_tests.rs",
         "crates/simbiguity-physics/src/gravity_tests.rs",
         "crates/simbiguity-physics/src/oscillator_tests.rs",
@@ -4697,6 +6999,7 @@
         "unwrap_used"
       ],
       "testGatedModules": [
+        "crates/simbiguity-physics/src/cloth_tests.rs",
         "crates/simbiguity-physics/src/collide_tests.rs",
         "crates/simbiguity-physics/src/gravity_tests.rs",
         "crates/simbiguity-physics/src/oscillator_tests.rs",
@@ -4732,16 +7035,16 @@
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/rigid_tests.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
-        "crates/simbiguity-physics-view/src/smooth.rs"
+        "crates/simbiguity-physics-view/src/smooth.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs"
       ],
       "imports": [
         "crates/simbiguity-physics/src/error.rs",
@@ -4779,13 +7082,18 @@
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs",
-        "crates/simbiguity-physics/src/oscillator_tests.rs",
-        "crates/simbiguity-physics/src/world_tests.rs",
+        "crates/simbiguity-physics-view/src/cloth.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
+        "xtask/src/bench_fixtures.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs",
+        "crates/simbiguity-physics/src/oscillator_tests.rs",
+        "crates/simbiguity-physics/src/world_tests.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs",
-        "crates/simbiguity-physics-wasm/src/lib.rs",
-        "xtask/src/bench_fixtures.rs"
+        "crates/simbiguity-physics-wasm/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-physics/src/constraints.rs",
@@ -4799,6 +7107,8 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/forces.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/forces.rs",
         "crates/simbiguity-physics/src/forces.rs",
         "crates/simbiguity-math/src/float.rs",
@@ -4846,6 +7156,25 @@
         "setup_rolling_ramp",
         "setup_tennis_racket",
         "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-math/src/vec.rs"
       ]
     }
   }

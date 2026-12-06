@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Isolated BreezeControl</title>
+  <style>
+    body { margin: 0; padding: 2rem; font-family: system-ui, sans-serif; }
+    #codeyam-capture { display: inline-block; padding: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div id="codeyam-capture"></div>
+  <script type="module">
+    // Renders the physics demo's Breeze slider on its own.
+    //   ?s=preset  untouched: resting at 0 and reading "preset"
+    //   ?s=gentle  a 1.5 m/s breeze from the URL
+    import { BreezeControl } from "../../demos/physics/components/breeze-control.js";
+
+    const s = new URLSearchParams(window.location.search).get("s");
+    const states = { preset: { wind: null }, gentle: { wind: 1.5 } };
+    const breeze = BreezeControl(states[s] ?? states.preset);
+    document.getElementById("codeyam-capture").append(breeze.container);
+  </script>
+</body>
+</html>

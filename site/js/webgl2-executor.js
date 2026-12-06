@@ -16,7 +16,9 @@
 import {
   CommandBufferError, NO_TEXTURE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, decodeCommands,
 } from "./command-decode.js";
-import { createMeshVao, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults } from "./gl-ops.js";
+import {
+  createMesh, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults, updateMeshVertices,
+} from "./gl-ops.js";
 import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
 
 export {
@@ -140,7 +142,12 @@ export class WebGL2Executor {
    * u32 triangle indices.
    */
   uploadMesh(id, vertices, indices, surface = null) {
-    this.meshes.set(id, { vao: createMeshVao(this.gl, vertices, indices, surface) });
+    this.meshes.set(id, createMesh(this.gl, vertices, indices, surface));
+  }
+
+  /** Whether mesh `id` has been uploaded (a demo uploads each mesh once). */
+  hasMesh(id) {
+    return this.meshes.has(id);
   }
 
   /**
@@ -202,6 +209,15 @@ export class WebGL2Executor {
           const m = this.meshes.get(c.id);
           if (!m) throw new CommandBufferError(`mesh ${c.id} was never uploaded`);
           gl.bindVertexArray(m.vao);
+          break;
+        }
+        case "updateMesh": {
+          const m = this.meshes.get(c.id);
+          if (!m) throw new CommandBufferError(`mesh ${c.id} was never uploaded`);
+          gl.bindVertexArray(null);
+          if (!updateMeshVertices(gl, m, c.vertices)) {
+            throw new CommandBufferError(`mesh ${c.id} has ${m.floats} vertex floats, update has ${c.vertices.length}`);
+          }
           break;
         }
         case "textures":

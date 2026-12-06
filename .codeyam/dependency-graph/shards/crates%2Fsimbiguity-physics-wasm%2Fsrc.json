@@ -1,8 +1,60 @@
 {
   "entities": {
+    "crates/simbiguity-physics-wasm/src/cloth.rs::create_cloth_scene": {
+      "filePath": "crates/simbiguity-physics-wasm/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-wasm/src/cloth.rs::phys_new_cloth_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-wasm/src/lib.rs::Session",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::ClothScene",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer::new",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf"
+      ],
+      "name": "create_cloth_scene",
+      "namedMethods": [
+        "build",
+        "compute_energy",
+        "framing",
+        "from_index",
+        "new",
+        "ok_or",
+        "total"
+      ]
+    },
+    "crates/simbiguity-physics-wasm/src/cloth.rs::phys_new_cloth_scene": {
+      "filePath": "crates/simbiguity-physics-wasm/src/cloth.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics-wasm/src/cloth.rs::create_cloth_scene",
+        "crates/simbiguity-physics-wasm/src/lib.rs::insert",
+        "crates/simbiguity-physics-wasm/src/lib.rs::map_error"
+      ],
+      "name": "phys_new_cloth_scene"
+    },
+    "crates/simbiguity-physics-wasm/src/cloth.rs::phys_set_wind": {
+      "filePath": "crates/simbiguity-physics-wasm/src/cloth.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics-wasm/src/lib.rs::map_error",
+        "crates/simbiguity-physics-wasm/src/lib.rs::with_session",
+        "crates/simbiguity-physics-wasm/src/status.rs::OK",
+        "crates/simbiguity-physics/src/cloth_scenes.rs::set_breeze",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "name": "phys_set_wind",
+      "namedMethods": [
+        "is_finite",
+        "set_breeze"
+      ]
+    },
     "crates/simbiguity-physics-wasm/src/lib.rs::Session": {
       "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-physics-wasm/src/cloth.rs::create_cloth_scene",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_binary",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_box_drop",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_chain",
@@ -790,6 +842,7 @@
     "crates/simbiguity-physics-wasm/src/lib.rs::insert": {
       "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-physics-wasm/src/cloth.rs::phys_new_cloth_scene",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_ball_pit",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_binary",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_box_drop",
@@ -824,6 +877,8 @@
     "crates/simbiguity-physics-wasm/src/lib.rs::map_error": {
       "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-physics-wasm/src/cloth.rs::phys_new_cloth_scene",
+        "crates/simbiguity-physics-wasm/src/cloth.rs::phys_set_wind",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_advance",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_binary",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_new_box_drop",
@@ -1391,6 +1446,7 @@
     "crates/simbiguity-physics-wasm/src/lib.rs::with_session": {
       "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-physics-wasm/src/cloth.rs::phys_set_wind",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_advance",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_commands_ptr",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_encode",
@@ -1659,8 +1715,6 @@
     "crates/simbiguity-physics-wasm/src/status.rs::ERR_HANDLE": {
       "filePath": "crates/simbiguity-physics-wasm/src/status.rs",
       "importedBy": [
-        "crates/simbiguity-physics-wasm/src/lib.rs::phys_free",
-        "crates/simbiguity-physics-wasm/src/lib.rs::with_session",
         "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_encode",
         "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_frame",
         "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_free",
@@ -1669,7 +1723,9 @@
         "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_mesh_indices_len",
         "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_mesh_vertices_len",
         "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_set",
-        "crates/simbiguity-physics-wasm/src/smooth.rs::with"
+        "crates/simbiguity-physics-wasm/src/smooth.rs::with",
+        "crates/simbiguity-physics-wasm/src/lib.rs::phys_free",
+        "crates/simbiguity-physics-wasm/src/lib.rs::with_session"
       ],
       "imports": [],
       "name": "ERR_HANDLE"
@@ -1685,6 +1741,9 @@
     "crates/simbiguity-physics-wasm/src/status.rs::OK": {
       "filePath": "crates/simbiguity-physics-wasm/src/status.rs",
       "importedBy": [
+        "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_free",
+        "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_set",
+        "crates/simbiguity-physics-wasm/src/cloth.rs::phys_set_wind",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_advance",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_commands_ptr",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_free",
@@ -1705,9 +1764,7 @@
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_set_restitution",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_set_time_scale",
         "crates/simbiguity-physics-wasm/src/lib.rs::phys_step_time_ms",
-        "crates/simbiguity-physics-wasm/src/lib.rs::phys_time",
-        "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_free",
-        "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_set"
+        "crates/simbiguity-physics-wasm/src/lib.rs::phys_time"
       ],
       "imports": [],
       "name": "OK"
@@ -1715,15 +1772,15 @@
     "crates/simbiguity-physics-wasm/src/status.rs::fail": {
       "filePath": "crates/simbiguity-physics-wasm/src/status.rs",
       "importedBy": [
-        "crates/simbiguity-physics-wasm/src/lib.rs::map_error",
-        "crates/simbiguity-physics-wasm/src/lib.rs::phys_free",
-        "crates/simbiguity-physics-wasm/src/lib.rs::phys_set_integrator",
-        "crates/simbiguity-physics-wasm/src/lib.rs::with_session",
         "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_frame",
         "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_free",
         "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_new",
         "crates/simbiguity-physics-wasm/src/smooth.rs::smooth_set",
-        "crates/simbiguity-physics-wasm/src/smooth.rs::with"
+        "crates/simbiguity-physics-wasm/src/smooth.rs::with",
+        "crates/simbiguity-physics-wasm/src/lib.rs::map_error",
+        "crates/simbiguity-physics-wasm/src/lib.rs::phys_free",
+        "crates/simbiguity-physics-wasm/src/lib.rs::phys_set_integrator",
+        "crates/simbiguity-physics-wasm/src/lib.rs::with_session"
       ],
       "imports": [],
       "name": "fail",
@@ -1745,13 +1802,49 @@
         "now"
       ]
     },
+    "crates/simbiguity-physics-wasm/src/cloth.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-wasm/src/status.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-physics-view/src/lib.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics-wasm/src/status.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
     "crates/simbiguity-physics-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
         "crates/simbiguity-physics-wasm/src/smooth.rs",
         "crates/simbiguity-physics-wasm/src/status.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics-wasm/src/smooth.rs"
+        "crates/simbiguity-physics-wasm/src/smooth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",
@@ -1763,6 +1856,7 @@
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
         "crates/simbiguity-physics-wasm/src/smooth.rs",
         "crates/simbiguity-physics-wasm/src/status.rs",
         "crates/simbiguity-physics-wasm/src/status.rs",
@@ -1819,14 +1913,16 @@
         "crates/simbiguity-physics-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics-wasm/src/lib.rs",
-        "crates/simbiguity-physics-wasm/src/lib.rs",
-        "crates/simbiguity-physics-wasm/src/lib.rs",
-        "crates/simbiguity-physics-wasm/src/lib.rs",
-        "crates/simbiguity-physics-wasm/src/lib.rs",
         "crates/simbiguity-physics-wasm/src/smooth.rs",
         "crates/simbiguity-physics-wasm/src/smooth.rs",
-        "crates/simbiguity-physics-wasm/src/smooth.rs"
+        "crates/simbiguity-physics-wasm/src/smooth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
+        "crates/simbiguity-physics-wasm/src/cloth.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs"
       ],
       "imports": [],
       "namedMethods": [

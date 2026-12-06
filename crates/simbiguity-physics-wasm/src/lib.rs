@@ -14,6 +14,7 @@ use simbiguity_physics::{
 };
 use simbiguity_physics_view::PhysicsView;
 use simbiguity_render::{encode_frame, FrameBuf};
+pub mod cloth;
 pub mod smooth;
 pub mod status;
 use status::{fail, ERR_HANDLE, ERR_INDEX, OK};

@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, VERSION, decodeCommands } from "./command-decode.js";
+import {
+  CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, VERSION, VERTEX_STRIDE, decodeCommands,
+} from "./command-decode.js";
 
 const head = (op, len) => op | (len << 8);
 const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
@@ -46,5 +48,24 @@ describe("decodeCommands lights", () => {
   // A payload that is not a whole number of lights is refused as a bad length.
   it("rejects a partial light", () => {
     assert.throws(() => decodeCommands(words([head(13, 5), 0, 0, 0, 0, 0])), /bad length 5 for opcode 13/);
+  });
+});
+
+describe("decodeCommands updateMesh", () => {
+  // Opcode 21 carries a mesh id then whole vertices of six floats
+  // (position and normal), decoded bit for bit as Rust wrote them.
+  it("decodes a mesh id and its vertices", () => {
+    const v = [0.5, -1.25, 2, 0, 1, 0];
+    const [c] = decodeCommands(words([head(21, 1 + VERTEX_STRIDE), 4, ...v.map(f)]));
+    assert.equal(c.op, "updateMesh");
+    assert.equal(c.id, 4);
+    assert.deepEqual(Array.from(c.vertices), v);
+  });
+
+  // Seven floats is not a whole vertex, and a missing mesh id is no
+  // update at all: both are length errors, matching the Rust decoder.
+  it("rejects partial vertices and a missing mesh id", () => {
+    assert.throws(() => decodeCommands(words([head(21, 8), 4, ...Array(7).fill(0)])), /bad length 8 for opcode 21/);
+    assert.throws(() => decodeCommands(words([head(21, 0)])), /bad length 0 for opcode 21/);
   });
 });

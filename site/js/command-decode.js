@@ -39,7 +39,10 @@ export const MAX_SHADOWS = 4;
 export const LIGHT_STRIDE = 16;
 export const MAX_LIGHTS = 8;
 
-/** Payload sizes in words for fixed-size opcodes (9 and 13 are variable). */
+/** Floats per vertex in an UpdateMesh payload: position + normal. */
+export const VERTEX_STRIDE = 6;
+
+/** Payload sizes in words for fixed-size opcodes (9, 13 and 21 are variable). */
 const FIXED = Object.freeze({
   1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2,
 });
@@ -48,6 +51,7 @@ const FIXED = Object.freeze({
 function variableLengthOk(op, len) {
   if (op === 9) return len >= 1 && (len - 1) % 3 === 0;
   if (op === 13) return len % LIGHT_STRIDE === 0;
+  if (op === 21) return len >= 1 && (len - 1) % VERTEX_STRIDE === 0;
   return false;
 }
 
@@ -78,7 +82,7 @@ export function decodeCommands(words) {
     const len = words[i] >>> 8;
     const p = i + 1;
     if (p + len > words.length) throw new CommandBufferError(`truncated command at word ${i}`);
-    const variable = op === 9 || op === 13;
+    const variable = op === 9 || op === 13 || op === 21;
     if (variable ? !variableLengthOk(op, len) : FIXED[op] !== len) {
       if (FIXED[op] === undefined && !variable) throw new CommandBufferError(`unknown opcode ${op} at word ${i}`);
       throw new CommandBufferError(`bad length ${len} for opcode ${op} at word ${i}`);
@@ -115,6 +119,7 @@ export function decodeCommands(words) {
         if (words[p] >= MAX_SHADOWS) throw new CommandBufferError(`shadow slot ${words[p]} at word ${i}; at most ${MAX_SHADOWS}`);
         out.push({ op: "shadow", slot: words[p], target: words[p + 1] });
         break;
+      case 21: out.push({ op: "updateMesh", id: words[p], vertices: f32.slice(p + 1, p + len) }); break;
     }
     i = p + len;
   }

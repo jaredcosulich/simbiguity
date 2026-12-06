@@ -24,8 +24,47 @@
       "importedBy": [
         "site/demos/physics/ui-controller.js::setupUI"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/physics/mesh-upload.js::createMeshUploader"
+      ],
       "name": "startPhysicsLoop"
+    },
+    "site/demos/physics/mesh-upload.js::createMeshUploader": {
+      "filePath": "site/demos/physics/mesh-upload.js",
+      "importedBy": [
+        "site/demos/physics/loop.js::startPhysicsLoop",
+        "site/demos/physics/mesh-upload.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/physics/mesh-upload.js::meshRangeToUpload"
+      ],
+      "name": "createMeshUploader"
+    },
+    "site/demos/physics/mesh-upload.js::meshRangeToUpload": {
+      "filePath": "site/demos/physics/mesh-upload.js",
+      "importedBy": [
+        "site/demos/physics/mesh-upload.js::createMeshUploader",
+        "site/demos/physics/mesh-upload.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "meshRangeToUpload"
+    },
+    "site/demos/physics/mesh-upload.test.js::__file_root__": {
+      "filePath": "site/demos/physics/mesh-upload.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/physics/mesh-upload.js::createMeshUploader",
+        "site/demos/physics/mesh-upload.js::meshRangeToUpload"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/physics/physics.js::CLOTH_SCENES": {
+      "filePath": "site/demos/physics/physics.js",
+      "importedBy": [
+        "site/demos/physics/physics.js::loadPhysics"
+      ],
+      "imports": [],
+      "name": "CLOTH_SCENES"
     },
     "site/demos/physics/physics.js::loadPhysics": {
       "filePath": "site/demos/physics/physics.js",
@@ -35,7 +74,9 @@
         "site/demos/physics/physics.test.js::__file_root__",
         "site/demos/physics/ui-controller.js::setupUI"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/physics/physics.js::CLOTH_SCENES"
+      ],
       "name": "loadPhysics"
     },
     "site/demos/physics/physics.test.js::__file_root__": {
@@ -50,16 +91,29 @@
     "site/demos/physics/state.js::formatState": {
       "filePath": "site/demos/physics/state.js",
       "importedBy": [
+        "site/demos/physics/state.js::onlyWindChanged",
+        "site/demos/physics/state.test.js::__file_root__",
         "site/demos/physics/ui-controller.js::setupUI"
       ],
       "imports": [],
       "name": "formatState"
     },
+    "site/demos/physics/state.js::onlyWindChanged": {
+      "filePath": "site/demos/physics/state.js",
+      "importedBy": [
+        "site/demos/physics/state.test.js::__file_root__",
+        "site/demos/physics/ui-controller.js::setupUI"
+      ],
+      "imports": [
+        "site/demos/physics/state.js::formatState"
+      ],
+      "name": "onlyWindChanged"
+    },
     "site/demos/physics/state.js::parseState": {
       "filePath": "site/demos/physics/state.js",
       "importedBy": [
-        "site/demos/physics/physics.test.js::__file_root__",
         "site/demos/physics/state.test.js::__file_root__",
+        "site/demos/physics/physics.test.js::__file_root__",
         "site/demos/physics/ui-controller.js::setupUI"
       ],
       "imports": [],
@@ -69,6 +123,8 @@
       "filePath": "site/demos/physics/state.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/physics/state.js::formatState",
+        "site/demos/physics/state.js::onlyWindChanged",
         "site/demos/physics/state.js::parseState"
       ],
       "name": "__file_root__"
@@ -87,6 +143,7 @@
         "site/demos/physics/loop.js::startPhysicsLoop",
         "site/demos/physics/physics.js::loadPhysics",
         "site/demos/physics/state.js::formatState",
+        "site/demos/physics/state.js::onlyWindChanged",
         "site/demos/physics/state.js::parseState",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
@@ -113,7 +170,22 @@
       "importedBy": [
         "site/demos/physics/ui-controller.js"
       ],
+      "imports": [
+        "site/demos/physics/mesh-upload.js"
+      ]
+    },
+    "site/demos/physics/mesh-upload.js": {
+      "importedBy": [
+        "site/demos/physics/loop.js",
+        "site/demos/physics/mesh-upload.test.js"
+      ],
       "imports": []
+    },
+    "site/demos/physics/mesh-upload.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/physics/mesh-upload.js"
+      ]
     },
     "site/demos/physics/physics.js": {
       "importedBy": [
@@ -133,8 +205,8 @@
     },
     "site/demos/physics/state.js": {
       "importedBy": [
-        "site/demos/physics/physics.test.js",
         "site/demos/physics/state.test.js",
+        "site/demos/physics/physics.test.js",
         "site/demos/physics/ui-controller.js"
       ],
       "imports": []

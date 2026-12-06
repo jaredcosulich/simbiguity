@@ -18,9 +18,22 @@ pub struct Particle {
 
 #[derive(Debug, Clone)]
 pub enum PhysicsInput {
-    Push { index: usize, force: Vec3 },
-    SetPinned { index: usize, pinned: bool },
-    SetGravity { acceleration: Vec3 },
+    Push {
+        index: usize,
+        force: Vec3,
+    },
+    SetPinned {
+        index: usize,
+        pinned: bool,
+    },
+    SetGravity {
+        acceleration: Vec3,
+    },
+    /// Sets the wind blowing on cloth `cloth` ([`World::cloths`]), m/s.
+    SetWind {
+        cloth: usize,
+        velocity: Vec3,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -38,9 +51,19 @@ pub struct World {
     pub time: f64,
     pub drags: alloc::vec::Vec<(usize, f64)>,
     pub drives: alloc::vec::Vec<(usize, crate::forces::Drive)>,
+    /// Ropes and sheets, stepped by their own XPBD solver alongside the
+    /// particles and rigid bodies ([`crate::cloth`]).
+    pub cloths: alloc::vec::Vec<crate::cloth::Cloth>,
 }
 
 impl World {
+    /// Adds a rope or sheet of cloth and returns its index in
+    /// [`World::cloths`].
+    pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize {
+        self.cloths.push(cloth);
+        self.cloths.len() - 1
+    }
+
     pub fn time(&self) -> f64 {
         self.time
     }
@@ -115,6 +138,7 @@ impl World {
             time: 0.0,
             drags: alloc::vec::Vec::new(),
             drives: alloc::vec::Vec::new(),
+            cloths: alloc::vec::Vec::new(),
         }
     }
 
@@ -288,13 +312,20 @@ impl World {
     }
 
     pub fn compute_energy(&self) -> Energy {
-        Energy {
+        let mut e = Energy {
             kinetic: self.compute_kinetic_energy(),
             potential_gravity: self.compute_uniform_gravity_potential()
                 + self.compute_attractors_potential()
                 + self.compute_mutual_gravity_potential(),
             potential_spring: self.compute_spring_potential(),
+        };
+        for c in &self.cloths {
+            let ce = c.energy(self.gravity.acceleration);
+            e.kinetic += ce.kinetic;
+            e.potential_gravity += ce.potential_gravity;
+            e.potential_spring += ce.potential_spring;
         }
+        e
     }
 
     pub fn setup_orbit(&mut self) -> Result<(), PhysicsError> {
@@ -614,6 +645,11 @@ impl World {
                 PhysicsInput::SetGravity { acceleration } => {
                     self.gravity.acceleration = acceleration;
                 }
+                PhysicsInput::SetWind { cloth, velocity } => {
+                    if let Some(c) = self.cloths.get_mut(cloth) {
+                        c.wind = velocity;
+                    }
+                }
             }
         }
         active_pushes
@@ -675,6 +711,10 @@ impl World {
             dt,
             self.gravity.acceleration.length(),
         );
+
+        for c in &mut self.cloths {
+            c.step(dt, self.gravity.acceleration)?;
+        }
 
         crate::integrate::step_rigid_bodies(&mut self.bodies, dt);
         if let Some(ref g) = self.ground {

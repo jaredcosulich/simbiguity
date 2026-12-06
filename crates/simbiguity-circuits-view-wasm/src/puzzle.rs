@@ -22,11 +22,11 @@ pub fn set_out(message: String) {
     LAST_OUT.with(|e| *e.borrow_mut() = message);
 }
 #[no_mangle]
-pub extern "C" fn sb_last_out_ptr() -> *const u8 {
+pub extern "C" fn circuits_view_out_ptr() -> *const u8 {
     LAST_OUT.with(|e| e.borrow().as_ptr())
 }
 #[no_mangle]
-pub extern "C" fn sb_last_out_len() -> u32 {
+pub extern "C" fn circuits_view_out_len() -> u32 {
     LAST_OUT.with(|e| e.borrow().len() as u32)
 }
 
@@ -76,7 +76,7 @@ fn update_view(slot: &mut Slot) {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_load(id_ptr: *const core::ffi::c_char) -> u32 {
+pub extern "C" fn circuits_view_puzzle_load(id_ptr: *const core::ffi::c_char) -> u32 {
     let id_str = unsafe { CStr::from_ptr(id_ptr) }.to_str().unwrap_or("");
     match load_level(id_str) {
         Ok(level) => {
@@ -97,7 +97,7 @@ pub extern "C" fn puzzle_load(id_ptr: *const core::ffi::c_char) -> u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> i32 {
+pub extern "C" fn circuits_view_puzzle_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.puzzle else {
             return -1;
@@ -135,7 +135,7 @@ pub extern "C" fn puzzle_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> i
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_remove(h: u32, x: i32, z: i32) -> i32 {
+pub extern "C" fn circuits_view_puzzle_remove(h: u32, x: i32, z: i32) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.puzzle else {
             return -1;
@@ -172,7 +172,7 @@ pub extern "C" fn puzzle_remove(h: u32, x: i32, z: i32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_undo(h: u32) -> i32 {
+pub extern "C" fn circuits_view_puzzle_undo(h: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &mut slot.puzzle {
             session.undo();
@@ -183,7 +183,7 @@ pub extern "C" fn puzzle_undo(h: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_redo(h: u32) -> i32 {
+pub extern "C" fn circuits_view_puzzle_redo(h: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &mut slot.puzzle {
             session.redo();
@@ -194,7 +194,7 @@ pub extern "C" fn puzzle_redo(h: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_reset(h: u32) -> i32 {
+pub extern "C" fn circuits_view_puzzle_reset(h: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &mut slot.puzzle {
             // clear edits and stack
@@ -265,7 +265,7 @@ fn format_goal(s: &str) -> String {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_goal_count(h: u32) -> i32 {
+pub extern "C" fn circuits_view_puzzle_goal_count(h: u32) -> i32 {
     let mut count = -1;
     with_view(h, |slot| {
         if let Some(session) = &slot.puzzle {
@@ -277,7 +277,7 @@ pub extern "C" fn puzzle_goal_count(h: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_goal_text(h: u32, i: u32) -> i32 {
+pub extern "C" fn circuits_view_puzzle_goal_text(h: u32, i: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &slot.puzzle {
             if let Some(text) = session.level.goals.get(i as usize) {
@@ -290,7 +290,7 @@ pub extern "C" fn puzzle_goal_text(h: u32, i: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_goal_status(h: u32, i: u32) -> i32 {
+pub extern "C" fn circuits_view_puzzle_goal_status(h: u32, i: u32) -> i32 {
     let mut status = 0;
     with_view(h, |slot| {
         if let Some(session) = &slot.puzzle {
@@ -315,7 +315,7 @@ pub extern "C" fn puzzle_goal_status(h: u32, i: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_issue_text(h: u32) -> i32 {
+pub extern "C" fn circuits_view_puzzle_issue_text(h: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &slot.puzzle {
             let circuit = simbiguity_circuits_puzzle::build_circuit(&session.level, &session.edits);
@@ -344,7 +344,7 @@ pub extern "C" fn puzzle_issue_text(h: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_share(h: u32) -> i32 {
+pub extern "C" fn circuits_view_puzzle_share(h: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &slot.puzzle {
             let code = encode_solution(session);
@@ -357,7 +357,7 @@ pub extern "C" fn puzzle_share(h: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_load_share(h: u32, s_ptr: *const core::ffi::c_char) -> i32 {
+pub extern "C" fn circuits_view_puzzle_load_share(h: u32, s_ptr: *const core::ffi::c_char) -> i32 {
     let code = unsafe { CStr::from_ptr(s_ptr) }.to_str().unwrap_or("");
     with_view(h, |slot| {
         if let Some(session) = &mut slot.puzzle {
@@ -417,12 +417,12 @@ pub extern "C" fn puzzle_load_share(h: u32, s_ptr: *const core::ffi::c_char) -> 
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_level_count() -> i32 {
+pub extern "C" fn circuits_view_puzzle_level_count() -> i32 {
     8
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_level_title(i: u32) -> i32 {
+pub extern "C" fn circuits_view_puzzle_level_title(i: u32) -> i32 {
     match load_level(&format!("{}", i + 1)) {
         Ok(l) => {
             set_out(l.title);
@@ -433,7 +433,7 @@ pub extern "C" fn puzzle_level_title(i: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_pick_cell(
+pub extern "C" fn circuits_view_puzzle_pick_cell(
     h: u32,
     x: f64,
     y: f64,
@@ -459,7 +459,7 @@ pub extern "C" fn puzzle_pick_cell(
 }
 
 #[no_mangle]
-pub extern "C" fn puzzle_part_cell(
+pub extern "C" fn circuits_view_puzzle_part_cell(
     h: u32,
     cid_plus_1: u32,
     out_x: *mut i32,
@@ -515,31 +515,34 @@ mod tests_render_puzzle {
     /// Verifies puzzle load, place, remove, undo, redo, reset and asserts their success status.
     #[test]
     fn test_puzzle_basic() {
-        assert_eq!(puzzle_level_count(), 8);
+        assert_eq!(circuits_view_puzzle_level_count(), 8);
 
         let id = std::ffi::CString::new("1").unwrap();
-        let h = puzzle_load(id.as_ptr());
-        assert!(h > 0, "puzzle_load should return a valid handle");
+        let h = circuits_view_puzzle_load(id.as_ptr());
+        assert!(
+            h > 0,
+            "circuits_view_puzzle_loadshould return a valid handle"
+        );
 
-        let res = puzzle_place(h, 1, 0, 0, 0);
-        assert_eq!(res, 0, "puzzle_place should return OK (0)");
+        let res = circuits_view_puzzle_place(h, 1, 0, 0, 0);
+        assert_eq!(res, 0, "circuits_view_puzzle_place should return OK (0)");
 
-        let res = puzzle_remove(h, 0, 0);
-        assert_eq!(res, 0, "puzzle_remove should return OK (0)");
+        let res = circuits_view_puzzle_remove(h, 0, 0);
+        assert_eq!(res, 0, "circuits_view_puzzle_remove should return OK (0)");
 
-        let res = puzzle_undo(h);
-        assert_eq!(res, 0, "puzzle_undo should return OK (0)");
+        let res = circuits_view_puzzle_undo(h);
+        assert_eq!(res, 0, "circuits_view_puzzle_undo should return OK (0)");
 
-        let res = puzzle_redo(h);
-        assert_eq!(res, 0, "puzzle_redo should return OK (0)");
+        let res = circuits_view_puzzle_redo(h);
+        assert_eq!(res, 0, "circuits_view_puzzle_redo should return OK (0)");
 
-        let res = puzzle_reset(h);
-        assert_eq!(res, 0, "puzzle_reset should return OK (0)");
+        let res = circuits_view_puzzle_reset(h);
+        assert_eq!(res, 0, "circuits_view_puzzle_reset should return OK (0)");
 
-        let res = puzzle_issue_text(h);
+        let res = circuits_view_puzzle_issue_text(h);
         assert_eq!(
             res, 1,
-            "puzzle_issue_text should return 1 (has issue for unfinished level)"
+            "circuits_view_puzzle_issue_text should return 1 (has issue for unfinished level)"
         );
     }
 
@@ -549,8 +552,11 @@ mod tests_render_puzzle {
     #[test]
     fn test_puzzle_load_error() {
         let id = std::ffi::CString::new("nonexistent_level").unwrap();
-        let h = puzzle_load(id.as_ptr());
-        assert_eq!(h, 0, "puzzle_load should return 0 for invalid level");
+        let h = circuits_view_puzzle_load(id.as_ptr());
+        assert_eq!(
+            h, 0,
+            "circuits_view_puzzle_loadshould return 0 for invalid level"
+        );
     }
 
     /// Text a puzzle export produces (a goal, an issue, a share code) is
@@ -558,10 +564,10 @@ mod tests_render_puzzle {
     #[test]
     fn set_out_leaves_text_for_js() {
         set_out(String::from("Light the bulb"));
-        let len = sb_last_out_len() as usize;
+        let len = circuits_view_out_len() as usize;
         // SAFETY: the pointer and length describe the LAST_OUT string, which
         // nothing else touches on this test's thread.
-        let bytes = unsafe { core::slice::from_raw_parts(sb_last_out_ptr(), len) };
+        let bytes = unsafe { core::slice::from_raw_parts(circuits_view_out_ptr(), len) };
         assert_eq!(bytes, b"Light the bulb");
     }
 }

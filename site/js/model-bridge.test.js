@@ -40,20 +40,20 @@ function fakeExports({ newHandle = 1 } = {}) {
   const calls = [];
   const w = {
     memory,
-    sb_malloc: (len) => { calls.push(["malloc", len]); return 1024; },
-    sb_free: (ptr, len) => { calls.push(["free-bytes", ptr, len]); },
-    mdl_new: (ptr, len) => {
+    render_mem_alloc:(len) => { calls.push(["malloc", len]); return 1024; },
+    render_mem_free:(ptr, len) => { calls.push(["free-bytes", ptr, len]); },
+    render_model_new: (ptr, len) => {
       calls.push(["new", Array.from(new Uint8Array(memory.buffer, ptr, len))]);
       return newHandle;
     },
-    mdl_mesh_count: () => 1,
-    mdl_mesh_vertices_ptr: () => 0, mdl_mesh_vertices_len: () => 18,
-    mdl_mesh_indices_ptr: () => 128, mdl_mesh_indices_len: () => 3,
-    mdl_readouts: () => 6, mdl_readouts_ptr: () => 256,
-    mdl_encode: () => 2, mdl_commands_ptr: () => 320,
-    mdl_orbit: (h, y, p) => { calls.push(["orbit", h, y, p]); return 0; },
-    mdl_zoom: (h, f) => { calls.push(["zoom", h, f]); return 0; },
-    mdl_free: (h) => { calls.push(["free", h]); return 0; },
+    render_model_mesh_count: () => 1,
+    render_model_mesh_vertices_ptr: () => 0, render_model_mesh_vertices_len: () => 18,
+    render_model_mesh_indices_ptr: () => 128, render_model_mesh_indices_len: () => 3,
+    render_model_readouts: () => 6, render_model_readouts_ptr: () => 256,
+    render_model_encode: () => 2, render_model_commands_ptr: () => 320,
+    render_model_orbit: (h, y, p) => { calls.push(["orbit", h, y, p]); return 0; },
+    render_model_zoom: (h, f) => { calls.push(["zoom", h, f]); return 0; },
+    render_model_free: (h) => { calls.push(["free", h]); return 0; },
   };
   return { w, calls };
 }
@@ -64,7 +64,7 @@ const check = (s) => {
 };
 
 describe("modelClass", () => {
-  // fromBytes copies the file into linear memory, hands it to mdl_new, then
+  // fromBytes copies the file into linear memory, hands it to render_model_new, then
   // frees the copy: the decoded model lives on in Rust, the bytes do not.
   it("copies bytes in and frees them after decoding", () => {
     const { w, calls } = fakeExports();

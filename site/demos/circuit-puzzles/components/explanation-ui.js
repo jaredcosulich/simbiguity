@@ -20,7 +20,7 @@ export function updateExplanationUI(handle, w, allPassed, goalCount, currentLeve
     if (allPassed && goalCount > 0) {
         onSolved();
         
-        w.puzzle_share(handle);
+        w.circuits_view_puzzle_share(handle);
         const code = stringFromWasm(w);
         const newShareCode = code;
         window.history.replaceState(null, "", `#level=${currentLevel}&s=${code}`);
@@ -43,7 +43,7 @@ export function updateExplanationUI(handle, w, allPassed, goalCount, currentLeve
         
         return newShareCode;
     } else {
-        const issueRes = w.puzzle_issue_text(handle);
+        const issueRes = w.circuits_view_puzzle_issue_text(handle);
         const panel = $("explanation");
         if (issueRes === 1) {
             const msg = stringFromWasm(w);

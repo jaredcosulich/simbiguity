@@ -42,7 +42,12 @@ pub fn flatten_samples(samples: impl IntoIterator<Item = (f64, f64)>) -> std::ve
 /// `target_id` when `is_current != 0`, otherwise the voltage at node
 /// `target_id`. Keeps the last `capacity` samples; returns the probe id.
 #[no_mangle]
-pub extern "C" fn c3d_add_probe(h: u32, is_current: u32, target_id: u32, capacity: u32) -> i32 {
+pub extern "C" fn circuits_view_add_probe(
+    h: u32,
+    is_current: u32,
+    target_id: u32,
+    capacity: u32,
+) -> i32 {
     with_view(h, |s| {
         match probe_for(s.view.circuit(), is_current != 0, target_id as usize) {
             Ok(probe) => s.view.sim_mut().add_probe(probe, capacity as usize).0 as i32,
@@ -52,10 +57,10 @@ pub extern "C" fn c3d_add_probe(h: u32, is_current: u32, target_id: u32, capacit
 }
 
 /// Flattens probe `probe_id`'s samples to `[t0, v0, t1, v1, …]` and returns
-/// their address; [`c3d_probe_samples_len`] gives the count of `f64`s.
+/// their address; [`circuits_view_probe_samples_len`] gives the count of `f64`s.
 #[allow(static_mut_refs)]
 #[no_mangle]
-pub extern "C" fn c3d_probe_samples_ptr(h: u32, probe_id: u32) -> *const f64 {
+pub extern "C" fn circuits_view_probe_samples_ptr(h: u32, probe_id: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
     with_view(h, |s| {
         let flat = flatten_samples(s.view.sim().probe_samples(ProbeId(probe_id as usize)));
@@ -68,10 +73,10 @@ pub extern "C" fn c3d_probe_samples_ptr(h: u32, probe_id: u32) -> *const f64 {
     ptr
 }
 
-/// Number of `f64`s at the last [`c3d_probe_samples_ptr`].
+/// Number of `f64`s at the last [`circuits_view_probe_samples_ptr`].
 #[allow(static_mut_refs)]
 #[no_mangle]
-pub extern "C" fn c3d_probe_samples_len() -> i32 {
+pub extern "C" fn circuits_view_probe_samples_len() -> i32 {
     unsafe { LAST_PROBE_SAMPLES.len() as i32 }
 }
 

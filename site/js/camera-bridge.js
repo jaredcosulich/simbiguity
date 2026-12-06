@@ -7,7 +7,7 @@
 export const CAM_READOUT_COUNT = 7;
 
 /**
- * Names the slots of the buffer `cam_readouts` fills. Pure.
+ * Names the slots of the buffer `render_camera_readouts` fills. Pure.
  * @param {ArrayLike<number>} r at least `CAM_READOUT_COUNT` numbers
  * @returns {{ ev100: number, exposure: number, bulbNits: number, bulbValue: number,
  *   windowNits: number, windowValue: number, wallValue: number }}
@@ -31,41 +31,41 @@ export function cameraClass(w, check) {
   return class Camera {
     /** `aperture` f-number, `shutter` seconds, `iso`; daylight and bloom on or off. */
     constructor({ aperture = 2, shutter = 1 / 30, iso = 800, daylight = false, bloom = true } = {}) {
-      this.handle = w.cam_new(aperture, shutter, iso, daylight ? 1 : 0, bloom ? 1 : 0);
+      this.handle = w.render_camera_new(aperture, shutter, iso, daylight ? 1 : 0, bloom ? 1 : 0);
     }
 
     /** Every mesh's vertex floats and indices, copied out for upload. */
     meshes() {
       const h = this.handle;
       const out = [];
-      const count = check(w.cam_mesh_count(h));
+      const count = check(w.render_camera_mesh_count(h));
       for (let i = 0; i < count; i++) {
-        const vlen = check(w.cam_mesh_vertices_len(h, i));
-        const ilen = check(w.cam_mesh_indices_len(h, i));
+        const vlen = check(w.render_camera_mesh_vertices_len(h, i));
+        const ilen = check(w.render_camera_mesh_indices_len(h, i));
         out.push({
           id: i,
-          vertices: new Float32Array(w.memory.buffer, w.cam_mesh_vertices_ptr(h, i), vlen).slice(),
-          indices: new Uint32Array(w.memory.buffer, w.cam_mesh_indices_ptr(h, i), ilen).slice(),
+          vertices: new Float32Array(w.memory.buffer, w.render_camera_mesh_vertices_ptr(h, i), vlen).slice(),
+          indices: new Uint32Array(w.memory.buffer, w.render_camera_mesh_indices_ptr(h, i), ilen).slice(),
         });
       }
       return out;
     }
 
-    orbit(dYawDeg, dPitchDeg) { check(w.cam_orbit(this.handle, dYawDeg, dPitchDeg)); }
-    zoom(factor) { check(w.cam_zoom(this.handle, factor)); }
+    orbit(dYawDeg, dPitchDeg) { check(w.render_camera_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.render_camera_zoom(this.handle, factor)); }
 
     /** One frame's command words, copied out of linear memory. */
     frame(width, height) {
-      const len = check(w.cam_encode(this.handle, width, height));
-      return new Uint32Array(w.memory.buffer, w.cam_commands_ptr(this.handle), len).slice();
+      const len = check(w.render_camera_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.render_camera_commands_ptr(this.handle), len).slice();
     }
 
     /** See `cameraReadoutsFromArray`. */
     readouts() {
-      const len = check(w.cam_readouts(this.handle));
-      return cameraReadoutsFromArray(new Float64Array(w.memory.buffer, w.cam_readouts_ptr(this.handle), len));
+      const len = check(w.render_camera_readouts(this.handle));
+      return cameraReadoutsFromArray(new Float64Array(w.memory.buffer, w.render_camera_readouts_ptr(this.handle), len));
     }
 
-    free() { check(w.cam_free(this.handle)); }
+    free() { check(w.render_camera_free(this.handle)); }
   };
 }

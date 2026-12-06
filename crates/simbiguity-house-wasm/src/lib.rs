@@ -27,7 +27,7 @@
 //!   draw-command buffer at `house_commands_ptr` (layout:
 //!   `simbiguity_render::commands`). `site/js/webgl2-executor.js` replays it.
 //! - Calls that can fail return `i32 < 0` with a message at
-//!   `sb_last_error_ptr()/sb_last_error_len()`.
+//!   `house_last_error_ptr()/house_last_error_len()`.
 
 pub mod house;
 pub mod house_scene;

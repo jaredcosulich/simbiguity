@@ -1,0 +1,104 @@
+// render.js — the browser API for simbiguity's rendering showcase bridge.
+//
+//   import { loadRender } from "./engines/render.js";
+//   const render = await loadRender("./simbiguity_render_wasm.wasm");
+//   const sun = new render.Sun();          // one scene, living inside WASM
+//
+// The bridge (crates/simbiguity-render-wasm) hosts the renderer's scenes:
+// air, camera, gallery, materials, model, shadows, sun and weather. Each
+// builds a draw-command buffer in Rust; `WebGL2Executor` (../webgl2-executor.js)
+// replays it. The per-scene classes live in ../<scene>-bridge.js; this module
+// loads and checks the bridge and hands them out together.
+
+import { airClass } from "../air-bridge.js";
+import { cameraClass } from "../camera-bridge.js";
+import { galleryClass } from "../gallery-bridge.js";
+import { modelClass } from "../model-bridge.js";
+import { shadowsClass } from "../shadows-bridge.js";
+import { viewClasses } from "../simbiguity-render.js";
+import { sunClass } from "../sun-bridge.js";
+import { weatherClass } from "../weather-bridge.js";
+import { bridgeFromExports, loadBridge } from "./bridge.js";
+
+/** The export prefix of this bridge. */
+export const ENGINE = "render";
+
+/** The browser API version this module speaks (`render_abi_version`). */
+export const ABI_VERSION = 1;
+
+/** Every export of simbiguity_render_wasm.wasm; checked when it loads. */
+export const EXPORTS = Object.freeze([
+  "render_abi_version", "render_air_advance", "render_air_commands_ptr", "render_air_encode",
+  "render_air_free", "render_air_mesh_count", "render_air_mesh_indices_len",
+  "render_air_mesh_indices_ptr", "render_air_mesh_vertices_len", "render_air_mesh_vertices_ptr",
+  "render_air_new", "render_air_orbit", "render_air_readouts", "render_air_readouts_ptr",
+  "render_air_zoom", "render_camera_commands_ptr", "render_camera_encode", "render_camera_free",
+  "render_camera_mesh_count", "render_camera_mesh_indices_len", "render_camera_mesh_indices_ptr",
+  "render_camera_mesh_vertices_len", "render_camera_mesh_vertices_ptr", "render_camera_new",
+  "render_camera_orbit", "render_camera_readouts", "render_camera_readouts_ptr",
+  "render_camera_zoom", "render_gallery_commands_ptr", "render_gallery_encode",
+  "render_gallery_free", "render_gallery_mesh_count", "render_gallery_mesh_indices_len",
+  "render_gallery_mesh_indices_ptr", "render_gallery_mesh_surface_len",
+  "render_gallery_mesh_surface_ptr", "render_gallery_mesh_vertices_len",
+  "render_gallery_mesh_vertices_ptr", "render_gallery_new", "render_gallery_orbit",
+  "render_gallery_readouts", "render_gallery_readouts_ptr", "render_gallery_set_time",
+  "render_gallery_texture_count", "render_gallery_texture_height",
+  "render_gallery_texture_pixels_len", "render_gallery_texture_pixels_ptr",
+  "render_gallery_texture_srgb", "render_gallery_texture_width", "render_gallery_zoom",
+  "render_last_error_len", "render_last_error_ptr", "render_materials_check_lights",
+  "render_materials_commands_ptr", "render_materials_encode", "render_materials_free",
+  "render_materials_mesh_count", "render_materials_mesh_indices_len",
+  "render_materials_mesh_indices_ptr", "render_materials_mesh_vertices_len",
+  "render_materials_mesh_vertices_ptr", "render_materials_new", "render_materials_orbit",
+  "render_materials_readouts", "render_materials_readouts_ptr", "render_materials_zoom",
+  "render_mem_alloc", "render_mem_free", "render_model_commands_ptr", "render_model_encode",
+  "render_model_free", "render_model_mesh_count", "render_model_mesh_indices_len",
+  "render_model_mesh_indices_ptr", "render_model_mesh_vertices_len",
+  "render_model_mesh_vertices_ptr", "render_model_new", "render_model_orbit",
+  "render_model_readouts", "render_model_readouts_ptr", "render_model_zoom",
+  "render_shadows_commands_ptr", "render_shadows_encode", "render_shadows_free",
+  "render_shadows_mesh_count", "render_shadows_mesh_indices_len",
+  "render_shadows_mesh_indices_ptr", "render_shadows_mesh_vertices_len",
+  "render_shadows_mesh_vertices_ptr", "render_shadows_new", "render_shadows_orbit",
+  "render_shadows_readouts", "render_shadows_readouts_ptr", "render_shadows_zoom",
+  "render_sun_commands_ptr", "render_sun_encode", "render_sun_free", "render_sun_mesh_count",
+  "render_sun_mesh_indices_len", "render_sun_mesh_indices_ptr", "render_sun_mesh_vertices_len",
+  "render_sun_mesh_vertices_ptr", "render_sun_new", "render_sun_orbit", "render_sun_readouts",
+  "render_sun_readouts_ptr", "render_sun_set", "render_sun_zoom", "render_weather_commands_ptr",
+  "render_weather_encode", "render_weather_free", "render_weather_mesh_count",
+  "render_weather_mesh_indices_len", "render_weather_mesh_indices_ptr",
+  "render_weather_mesh_vertices_len", "render_weather_mesh_vertices_ptr", "render_weather_new",
+  "render_weather_orbit", "render_weather_readouts", "render_weather_readouts_ptr",
+  "render_weather_set", "render_weather_tick", "render_weather_zoom",
+]);
+
+const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
+
+/**
+ * Fetches, instantiates and checks the render bridge.
+ * @param {string | URL | BufferSource | WebAssembly.Module} source
+ */
+export async function loadRender(source) {
+  return renderApi(await loadBridge(source, SPEC));
+}
+
+/** The same API over exports you instantiated yourself. */
+export function renderFromExports(exports) {
+  return renderApi(bridgeFromExports(exports, SPEC));
+}
+
+function renderApi(bridge) {
+  const w = bridge.exports;
+  const { check } = bridge;
+  return {
+    bridge,
+    Air: airClass(w, check),
+    Camera: cameraClass(w, check),
+    Gallery: galleryClass(w, check),
+    Materials: viewClasses(w).Materials,
+    Model: modelClass(w, check),
+    Shadows: shadowsClass(w, check),
+    Sun: sunClass(w, check),
+    Weather: weatherClass(w, check),
+  };
+}

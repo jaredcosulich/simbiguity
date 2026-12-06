@@ -13,6 +13,7 @@
 mod architecture_tests;
 mod bench;
 mod bench_fixtures;
+mod bridge_api_tests;
 mod capabilities;
 mod check_budgets_tests;
 mod cpu_clock;

@@ -44,7 +44,7 @@ fn create_cloth_scene(kind: u32) -> Result<Session, PhysicsError> {
 /// flag ([`simbiguity_physics::cloth_scenes::ClothScene`]). Returns a
 /// handle, or `0` with the error recorded.
 #[no_mangle]
-pub extern "C" fn phys_new_cloth_scene(kind: u32) -> u32 {
+pub extern "C" fn physics_new_cloth_scene(kind: u32) -> u32 {
     match create_cloth_scene(kind) {
         Ok(s) => insert(s),
         Err(e) => {
@@ -58,7 +58,7 @@ pub extern "C" fn phys_new_cloth_scene(kind: u32) -> u32 {
 /// from the next step on. Wind is an input like a push, so a replay that
 /// feeds the same breeze at the same step gets the same cloth.
 #[no_mangle]
-pub extern "C" fn phys_set_wind(h: u32, speed: f64) -> i32 {
+pub extern "C" fn physics_set_wind(h: u32, speed: f64) -> i32 {
     if !speed.is_finite() {
         return map_error(PhysicsError::InvalidParameter);
     }
@@ -72,7 +72,7 @@ pub extern "C" fn phys_set_wind(h: u32, speed: f64) -> i32 {
 mod tests {
     use super::*;
     use crate::status::ERR_HANDLE;
-    use crate::{phys_advance, phys_encode, phys_free, phys_mesh_count};
+    use crate::{physics_advance, physics_encode, physics_free, physics_mesh_count};
     use simbiguity_math::vec::Vec3;
 
     /// Each of the four scene numbers gives a live session handle (handles
@@ -81,11 +81,11 @@ mod tests {
     #[test]
     fn new_cloth_scene_gives_a_handle_for_each_scene_and_zero_otherwise() {
         for kind in 0..4 {
-            let h = phys_new_cloth_scene(kind);
+            let h = physics_new_cloth_scene(kind);
             assert!(h > 0, "scene {kind}");
-            phys_free(h);
+            physics_free(h);
         }
-        assert_eq!(phys_new_cloth_scene(4), 0);
+        assert_eq!(physics_new_cloth_scene(4), 0);
     }
 
     /// A curtain session steps, and encoding a frame both produces draw
@@ -93,11 +93,11 @@ mod tests {
     /// uploads once and rewrites every frame.
     #[test]
     fn cloth_scene_steps_and_encodes_a_mesh() {
-        let h = phys_new_cloth_scene(0);
-        assert_eq!(phys_advance(h, 1.0 / 60.0), OK);
-        assert!(phys_encode(h, 640, 480) > 0);
-        assert!(phys_mesh_count(h) >= 1);
-        phys_free(h);
+        let h = physics_new_cloth_scene(0);
+        assert_eq!(physics_advance(h, 1.0 / 60.0), OK);
+        assert!(physics_encode(h, 640, 480) > 0);
+        assert!(physics_mesh_count(h) >= 1);
+        physics_free(h);
     }
 
     /// Setting the breeze reaches the cloth on the next step as a wind of
@@ -106,17 +106,17 @@ mod tests {
     /// "invalid handle" code.
     #[test]
     fn set_wind_blows_along_plus_z_and_refuses_bad_input() {
-        let h = phys_new_cloth_scene(0);
-        assert_eq!(phys_set_wind(h, 2.5), OK);
-        assert_eq!(phys_advance(h, 1.0 / 60.0), OK);
+        let h = physics_new_cloth_scene(0);
+        assert_eq!(physics_set_wind(h, 2.5), OK);
+        assert_eq!(physics_advance(h, 1.0 / 60.0), OK);
         let mut wind = Vec3::ZERO;
         with_session(h, |s| {
             wind = s.world.cloths[0].wind;
             OK
         });
         assert_eq!(wind, Vec3::new(0.0, 0.0, 2.5));
-        assert_eq!(phys_set_wind(h, f64::NAN), -2);
-        phys_free(h);
-        assert_eq!(phys_set_wind(h, 1.0), ERR_HANDLE);
+        assert_eq!(physics_set_wind(h, f64::NAN), -2);
+        physics_free(h);
+        assert_eq!(physics_set_wind(h, 1.0), ERR_HANDLE);
     }
 }

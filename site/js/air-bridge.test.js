@@ -45,17 +45,17 @@ function fakeExports() {
   const calls = [];
   const w = {
     memory,
-    air_new: (...a) => { calls.push(["new", ...a]); return 3; },
-    air_mesh_count: () => 1,
-    air_mesh_vertices_ptr: () => 0, air_mesh_vertices_len: () => 9,
-    air_mesh_indices_ptr: () => 128, air_mesh_indices_len: () => 3,
-    air_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
-    air_commands_ptr: () => 256,
-    air_readouts: () => 7, air_readouts_ptr: () => 512,
-    air_advance: (...a) => { calls.push(["advance", ...a]); return 0; },
-    air_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
-    air_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
-    air_free: (h) => { calls.push(["free", h]); return -1; },
+    render_air_new: (...a) => { calls.push(["new", ...a]); return 3; },
+    render_air_mesh_count: () => 1,
+    render_air_mesh_vertices_ptr: () => 0, render_air_mesh_vertices_len: () => 9,
+    render_air_mesh_indices_ptr: () => 128, render_air_mesh_indices_len: () => 3,
+    render_air_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
+    render_air_commands_ptr: () => 256,
+    render_air_readouts: () => 7, render_air_readouts_ptr: () => 512,
+    render_air_advance: (...a) => { calls.push(["advance", ...a]); return 0; },
+    render_air_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
+    render_air_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
+    render_air_free: (h) => { calls.push(["free", h]); return -1; },
   };
   return { w, calls };
 }

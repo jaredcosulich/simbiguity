@@ -32,7 +32,7 @@ export function hashFromState(state) {
   return parts.length ? `#${parts.join("&")}` : "";
 }
 
-// The scene number the WASM bridge expects (`th_new`).
+// The scene number the WASM bridge expects (`thermal_new`).
 export function sceneCode(scene) {
   return SCENES.indexOf(scene);
 }

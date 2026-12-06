@@ -5039,6 +5039,208 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-render/src/mesh.rs:225"
+    },
+    {
+      "id": "plan-1-6a78-rename-exports-and-add-versions",
+      "text": "1. Rename exports and add versions",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-06T23:04:41.832687619+00:00",
+      "resolvedInFeature": "Browser API ready for outside programs: stable names, versions, JS modules and releases",
+      "planSlug": null,
+      "note": "Every export now has its engine prefix and every bridge has <engine>_abi_version (v1), but the words after the prefix keep their old order (physics_new_box_drop, circuits_add_battery) rather than a full noun_verb reorder; a reorder would be a second breaking rename (ABI v2).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-circuits-wasm/src/lib.rs:73",
+      "reviewReason": "Every export now starts with its engine name and each bridge has an `<engine>_abi_version`, but names don't follow the planned noun-then-verb order (e.g. `circuits_add_battery`, `physics_new_pendulum`, `physics_advance` rather than `circuits_battery_add`, `physics_world_step`).",
+      "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-2-6a78-conventions-document",
+      "text": "2. Conventions document",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/docs/browser-api.md:14"
+    },
+    {
+      "id": "plan-3-6a78-engine-modules",
+      "text": "3. Engine modules",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-06T23:04:41.844351495+00:00",
+      "resolvedInFeature": "Browser API ready for outside programs: stable names, versions, JS modules and releases",
+      "planSlug": null,
+      "note": "Engine modules and node tests exist for all 8 bridges, but the existing demos still use their old loaders and the site/js/simbiguity.js helpers were reused, not retired; migrating every demo is left as a separate change.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/js/engines/physics.js:80",
+      "reviewReason": "the modules and node tests exist, but no demo is shown moving onto them, and the simbiguity.js helpers are kept and reused rather than retired",
+      "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-4-6a78-keeping-rust-and-js-in-step",
+      "text": "4. Keeping Rust and JS in step",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/bridge_api_tests.rs:192"
+    },
+    {
+      "id": "plan-5-6a78-release-and-example",
+      "text": "5. Release and example",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-06T23:04:41.856075781+00:00",
+      "resolvedInFeature": "Browser API ready for outside programs: stable names, versions, JS modules and releases",
+      "planSlug": null,
+      "note": "Release workflow (release.yml on v* tags) and the box-drop example exist; the example does not show material-catalog values because no browser bridge exposes them yet.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/examples/box-drop/main.js:21",
+      "reviewReason": "the release workflow and the box-drop example exist, but the example never loads the material catalog's values as the plan requires",
+      "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-file-6a78-site-docs-browser-api-md",
+      "text": "New file `site/docs/browser-api.md` exists",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/docs/browser-api.md:1"
+    },
+    {
+      "id": "plan-file-6a78-site-js-engines-physics-js",
+      "text": "New file `site/js/engines/physics.js` exists",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/engines/physics.js:1"
+    },
+    {
+      "id": "plan-file-6a78-xtask-src-bridge-api-tests-rs",
+      "text": "New file `xtask/src/bridge_api_tests.rs` exists",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/bridge_api_tests.rs:1"
+    },
+    {
+      "id": "plan-value-6a78-every-export-follows-the-naming",
+      "text": "Test `every_export_follows_the_naming_pattern` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases",
+        "test": "every_export_follows_the_naming_pattern"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/bridge_api_tests.rs:161"
+    },
+    {
+      "id": "plan-value-6a78-every-bridge-reports-its-abi",
+      "text": "Test `every_bridge_reports_its_abi_version` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases",
+        "test": "every_bridge_reports_its_abi_version"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/bridge_api_tests.rs:180"
+    },
+    {
+      "id": "plan-value-6a78-bridge-exports-match-js-and-docs",
+      "text": "Test `bridge_exports_match_js_and_docs` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases",
+        "test": "bridge_exports_match_js_and_docs"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/bridge_api_tests.rs:223"
+    },
+    {
+      "id": "plan-value-6a78-circuits-golden-hashes-unchanged",
+      "text": "Test `circuits_golden_hashes_unchanged` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases",
+        "test": "circuits_golden_hashes_unchanged"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/bridge_api_tests.rs:253"
     }
   ]
 }

@@ -21,13 +21,18 @@
 //! so the renderer never depends on what it draws.
 //!
 //! **The contract.**
-//! - Each demo has a prefix (`mat_`, `gal_`, `mdl_`, `cam_`, `sh_`, `su_`, `air_`):
+//! - Every export starts with the engine name `render_`, then the demo:
+//!   (`render_materials_`, `render_gallery_`, `render_model_`,
+//!   `render_camera_`, `render_shadows_`, `render_sun_`, `render_air_`,
+//!   `render_weather_`):
 //!   `*_new` returns a handle (never `0`), `*_encode(h, w, h)` returns the
 //!   word count of a draw-command buffer at `*_commands_ptr` (layout:
 //!   `simbiguity_render::commands`), which `site/js/webgl2-executor.js`
 //!   replays.
 //! - Calls that can fail return `i32 < 0` with a message at
-//!   `sb_last_error_ptr()/sb_last_error_len()`.
+//!   `render_last_error_ptr()/render_last_error_len()`.
+//! - `render_abi_version()` reports the API version
+//!   ([`status::ABI_VERSION`]) so JavaScript can check it first.
 
 pub mod air;
 pub mod air_scene;
@@ -50,20 +55,20 @@ pub mod weather_scene;
 pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
 
 /// Allocates `size` bytes in linear memory for JS to fill (a `.sbmesh`
-/// file, say); release them with [`sb_free`] and the same `size`.
+/// file, say); release them with [`render_mem_free`] and the same `size`.
 #[no_mangle]
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
-pub extern "C" fn sb_malloc(size: u32) -> *mut u8 {
+pub extern "C" fn render_mem_alloc(size: u32) -> *mut u8 {
     let mut vec = std::vec::Vec::with_capacity(size as usize);
     let ptr = vec.as_mut_ptr();
     core::mem::forget(vec);
     ptr
 }
 
-/// Releases a buffer from [`sb_malloc`].
+/// Releases a buffer from [`render_mem_alloc`].
 #[no_mangle]
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
-pub extern "C" fn sb_free(ptr: *mut u8, size: u32) {
+pub extern "C" fn render_mem_free(ptr: *mut u8, size: u32) {
     unsafe {
         let _ = std::vec::Vec::from_raw_parts(ptr, 0, size as usize);
     }

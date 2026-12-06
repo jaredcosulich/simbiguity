@@ -45,17 +45,17 @@ function fakeExports({ newHandle = 1 } = {}) {
   const calls = [];
   const w = {
     memory,
-    gal_new: (...a) => { calls.push(["new", ...a]); return newHandle; },
-    gal_mesh_count: () => 1,
-    gal_mesh_vertices_ptr: () => 0, gal_mesh_vertices_len: () => 18,
-    gal_mesh_surface_ptr: () => 128, gal_mesh_surface_len: () => 18,
-    gal_mesh_indices_ptr: () => 256, gal_mesh_indices_len: () => 3,
-    gal_texture_count: () => 1,
-    gal_texture_width: () => 1, gal_texture_height: () => 1, gal_texture_srgb: () => 1,
-    gal_texture_pixels_ptr: () => 300, gal_texture_pixels_len: () => 4,
-    gal_readouts: () => 9, gal_readouts_ptr: () => 512,
-    gal_set_time: (h, t) => { calls.push(["time", h, t]); return 0; },
-    gal_free: (h) => { calls.push(["free", h]); return 0; },
+    render_gallery_new: (...a) => { calls.push(["new", ...a]); return newHandle; },
+    render_gallery_mesh_count: () => 1,
+    render_gallery_mesh_vertices_ptr: () => 0, render_gallery_mesh_vertices_len: () => 18,
+    render_gallery_mesh_surface_ptr: () => 128, render_gallery_mesh_surface_len: () => 18,
+    render_gallery_mesh_indices_ptr: () => 256, render_gallery_mesh_indices_len: () => 3,
+    render_gallery_texture_count: () => 1,
+    render_gallery_texture_width: () => 1, render_gallery_texture_height: () => 1, render_gallery_texture_srgb: () => 1,
+    render_gallery_texture_pixels_ptr: () => 300, render_gallery_texture_pixels_len: () => 4,
+    render_gallery_readouts: () => 9, render_gallery_readouts_ptr: () => 512,
+    render_gallery_set_time: (h, t) => { calls.push(["time", h, t]); return 0; },
+    render_gallery_free: (h) => { calls.push(["free", h]); return 0; },
   };
   return { w, calls };
 }
@@ -68,7 +68,7 @@ const check = (s) => {
 describe("galleryClass", () => {
   // The constructor passes mode, material, seed and texture size through,
   // with defaults for any left out (gallery, plaster, seed 1, 256 texels).
-  it("passes its options to gal_new", () => {
+  it("passes its options to render_gallery_new", () => {
     const { w, calls } = fakeExports();
     const Gallery = galleryClass(w, check);
     new Gallery({ mode: 1, material: 2 });

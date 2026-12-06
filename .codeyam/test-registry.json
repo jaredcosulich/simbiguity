@@ -1094,6 +1094,42 @@
       "runner": "cargo"
     },
     {
+      "description": "The Rust exports, the engine module's `EXPORTS` list and the names in the browser API document are the same set for every bridge. A name only in Rust is undocumented; one only in JavaScript or the docs promises something the `.wasm` does not have.",
+      "file": "xtask/src/bridge_api_tests.rs",
+      "format": "cargo",
+      "key": "bridge_api_tests::tests::bridge_exports_match_js_and_docs",
+      "line": 192,
+      "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Renaming exports must not change what the engine computes. The circuits bridge's golden file records a hash of the \"hello\" circuit's results (a 12 V battery, a closed switch and a 12 V / 6 W bulb), and `golden_determinism_check` proves the engine still produces it. This test pins that file to the value it had before the browser API was renamed, so the hash can't quietly be regenerated to match new output.",
+      "file": "xtask/src/bridge_api_tests.rs",
+      "format": "cargo",
+      "key": "bridge_api_tests::tests::circuits_golden_hashes_unchanged",
+      "line": 233,
+      "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each bridge exports `<engine>_abi_version`, the number its JavaScript module compares against before calling anything else. Without it a game could pair a new `.wasm` with an old module and fail in a confusing way deep inside a frame, instead of with one clear message at load time.",
+      "file": "xtask/src/bridge_api_tests.rs",
+      "format": "cargo",
+      "key": "bridge_api_tests::tests::every_bridge_reports_its_abi_version",
+      "line": 174,
+      "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every export is named `<engine>_<rest>`: the engine's name first, so two bridges loaded on one page can never be confused, then lowercase words joined by underscores. A bridge also may not use a longer engine's prefix (`circuits_view_…` inside the circuits bridge), which would make the name ambiguous.",
+      "file": "xtask/src/bridge_api_tests.rs",
+      "format": "cargo",
+      "key": "bridge_api_tests::tests::every_export_follows_the_naming_pattern",
+      "line": 139,
+      "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A bulb at its rated voltage glows at full brightness; at half its rated voltage it draws a quarter of the power, so a quarter of the brightness.",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -1223,7 +1259,7 @@
       "file": "crates/simbiguity-render-wasm/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::a_camera_frame_ends_with_the_tone_map",
-      "line": 361,
+      "line": 367,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -1241,7 +1277,7 @@
       "file": "crates/simbiguity-render-wasm/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::dials_make_sunny_sixteen",
-      "line": 310,
+      "line": 316,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -1250,7 +1286,7 @@
       "file": "crates/simbiguity-render-wasm/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::exports_work_through_a_handle",
-      "line": 375,
+      "line": 381,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -1322,7 +1358,7 @@
       "file": "crates/simbiguity-render-wasm/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::no_single_exposure_holds_the_window_and_the_room",
-      "line": 333,
+      "line": 339,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -1376,7 +1412,7 @@
       "file": "crates/simbiguity-render-wasm/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::readouts_are_luminance_times_exposure",
-      "line": 349,
+      "line": 355,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -1394,7 +1430,7 @@
       "file": "crates/simbiguity-render-wasm/src/camera.rs",
       "format": "cargo",
       "key": "camera::tests::the_two_presets_are_about_ten_stops_apart",
-      "line": 323,
+      "line": 329,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -4180,7 +4216,7 @@
       "file": "crates/simbiguity-render-wasm/src/gallery.rs",
       "format": "cargo",
       "key": "gallery::tests::bad_size_and_bad_index_are_errors",
-      "line": 419,
+      "line": 434,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -4198,7 +4234,7 @@
       "file": "crates/simbiguity-render-wasm/src/gallery.rs",
       "format": "cargo",
       "key": "gallery::tests::orbit_and_zoom_move_the_camera",
-      "line": 430,
+      "line": 445,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -4207,7 +4243,7 @@
       "file": "crates/simbiguity-render-wasm/src/gallery.rs",
       "format": "cargo",
       "key": "gallery::tests::readouts_split_hashes_into_halves",
-      "line": 403,
+      "line": 418,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -7045,7 +7081,7 @@
       "file": "crates/simbiguity-render-wasm/src/models.rs",
       "format": "cargo",
       "key": "models::tests::bad_bytes_give_handle_zero_and_a_message",
-      "line": 391,
+      "line": 392,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -7054,7 +7090,7 @@
       "file": "crates/simbiguity-render-wasm/src/models.rs",
       "format": "cargo",
       "key": "models::tests::bad_mesh_index_and_handle_are_errors",
-      "line": 456,
+      "line": 457,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -7072,7 +7108,7 @@
       "file": "crates/simbiguity-render-wasm/src/models.rs",
       "format": "cargo",
       "key": "models::tests::the_demo_chair_loads",
-      "line": 418,
+      "line": 419,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -7081,7 +7117,7 @@
       "file": "crates/simbiguity-render-wasm/src/models.rs",
       "format": "cargo",
       "key": "models::tests::the_demo_corrupt_file_is_refused",
-      "line": 407,
+      "line": 408,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -7090,7 +7126,7 @@
       "file": "crates/simbiguity-render-wasm/src/models.rs",
       "format": "cargo",
       "key": "models::tests::the_model_stands_centred_on_the_floor",
-      "line": 432,
+      "line": 433,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -7351,7 +7387,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::add_in_place_adds_element_by_element",
-      "line": 1087,
+      "line": 1090,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7360,7 +7396,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::assemble_builds_the_tea_heat_balance",
-      "line": 1097,
+      "line": 1100,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7387,7 +7423,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::capacity_is_none_for_a_boundary",
-      "line": 1254,
+      "line": 1279,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7396,7 +7432,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::celsius_and_kelvin_convert_both_ways",
-      "line": 922,
+      "line": 925,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7414,7 +7450,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::energy_is_conserved_in_a_closed_network",
-      "line": 851,
+      "line": 854,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7423,7 +7459,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::floating_massless_node_fails_the_step_and_changes_nothing",
-      "line": 1167,
+      "line": 1170,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7432,7 +7468,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::heat_flow_runs_hot_to_cold_and_resistance_is_reciprocal",
-      "line": 971,
+      "line": 974,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7441,7 +7477,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::impossible_nodes_are_refused",
-      "line": 1149,
+      "line": 1152,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7450,7 +7486,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::inputs_apply_and_record_errors",
-      "line": 1220,
+      "line": 1223,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7459,7 +7495,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::kilowatt_heater_warms_a_kilogram_of_water",
-      "line": 796,
+      "line": 799,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7468,7 +7504,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::link_kinds_give_their_textbook_conductances",
-      "line": 933,
+      "line": 936,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7477,7 +7513,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::link_validation_names_the_bad_number",
-      "line": 982,
+      "line": 985,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7486,7 +7522,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::links_to_unknown_or_same_nodes_are_refused",
-      "line": 1134,
+      "line": 1137,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7495,7 +7531,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::network_reports_radiation_and_free_nodes",
-      "line": 1109,
+      "line": 1112,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7504,7 +7540,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::radiation_link_flow_matches_stefan_boltzmann",
-      "line": 958,
+      "line": 961,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7513,7 +7549,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::scatter_returns_changes_in_node_order",
-      "line": 1079,
+      "line": 1082,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7531,7 +7567,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::slopes_are_conductance_or_the_t_to_the_fourth_tangent",
-      "line": 1051,
+      "line": 1054,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7540,7 +7576,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::stamp_link_between_two_free_nodes",
-      "line": 1025,
+      "line": 1028,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7549,7 +7585,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::stamp_link_to_a_boundary_touches_only_the_free_end",
-      "line": 1065,
+      "line": 1068,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7558,7 +7594,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::stamp_link_with_unequal_slopes_keeps_each_column_balanced",
-      "line": 1038,
+      "line": 1041,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7567,7 +7603,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::steady_state_balances_radiation_with_power",
-      "line": 1298,
+      "line": 1323,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7576,7 +7612,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::steady_state_finds_a_radiator_far_hotter_than_its_room",
-      "line": 1323,
+      "line": 1348,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7585,7 +7621,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::steady_state_of_boundaries_only_is_their_temperatures",
-      "line": 1346,
+      "line": 1371,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7594,7 +7630,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::steady_state_of_cooling_tea_is_room_temperature",
-      "line": 1273,
+      "line": 1298,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7603,7 +7639,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::steady_state_of_heated_box_is_power_times_resistance",
-      "line": 1283,
+      "line": 1308,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7612,7 +7648,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::stiff_network_steps_stably_with_a_huge_step",
-      "line": 1200,
+      "line": 1203,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7621,7 +7657,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::stored_energy_counts_masses_only",
-      "line": 1263,
+      "line": 1288,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7639,7 +7675,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::thermal_snapshot_restore_replay_is_bit_identical",
-      "line": 880,
+      "line": 883,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7648,7 +7684,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::two_layer_wall_conducts_like_resistors_in_series",
-      "line": 813,
+      "line": 816,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -7657,7 +7693,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::zero_time_step_is_refused",
-      "line": 1186,
+      "line": 1189,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -8557,7 +8593,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::a_current_probe_names_its_part",
-      "line": 91,
+      "line": 96,
       "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
@@ -8566,7 +8602,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::a_missing_node_is_refused",
-      "line": 124,
+      "line": 129,
       "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
@@ -8575,7 +8611,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::a_missing_part_is_refused",
-      "line": 112,
+      "line": 117,
       "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
@@ -8584,7 +8620,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::a_voltage_probe_names_its_node",
-      "line": 101,
+      "line": 106,
       "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
@@ -8593,7 +8629,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::no_samples_flatten_to_nothing",
-      "line": 143,
+      "line": 148,
       "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
@@ -8602,7 +8638,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::samples_flatten_time_then_value",
-      "line": 133,
+      "line": 138,
       "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
@@ -8611,7 +8647,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
       "format": "cargo",
       "key": "puzzle::tests_render_puzzle::set_out_leaves_text_for_js",
-      "line": 559,
+      "line": 565,
       "registeredAt": "2026-12-06T20:46:17.701624964+00:00",
       "runner": "cargo"
     },
@@ -8629,7 +8665,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
       "format": "cargo",
       "key": "puzzle::tests_render_puzzle::test_puzzle_load_error",
-      "line": 550,
+      "line": 553,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -10495,7 +10531,7 @@
       "file": "crates/simbiguity-render-wasm/src/shadows.rs",
       "format": "cargo",
       "key": "shadows::tests::a_view_draws_its_shadows_and_frees",
-      "line": 299,
+      "line": 300,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -10504,7 +10540,7 @@
       "file": "crates/simbiguity-render-wasm/src/shadows.rs",
       "format": "cargo",
       "key": "shadows::tests::bad_rooms_handles_and_meshes_are_refused",
-      "line": 319,
+      "line": 320,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -10513,7 +10549,7 @@
       "file": "crates/simbiguity-render-wasm/src/shadows.rs",
       "format": "cargo",
       "key": "shadows::tests::bigger_bulbs_widen_the_seat_penumbra",
-      "line": 350,
+      "line": 351,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -10522,7 +10558,7 @@
       "file": "crates/simbiguity-render-wasm/src/shadows.rs",
       "format": "cargo",
       "key": "shadows::tests::sizes_past_the_end_are_clamped",
-      "line": 362,
+      "line": 363,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -10531,7 +10567,7 @@
       "file": "crates/simbiguity-render-wasm/src/shadows.rs",
       "format": "cargo",
       "key": "shadows::tests::window_readouts_give_the_sun_in_degrees",
-      "line": 337,
+      "line": 338,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -11292,11 +11328,38 @@
       "runner": "cargo"
     },
     {
+      "description": "A web page asks the bridge which version of its API it speaks before calling anything else. This proves the export reports the same number as the `ABI_VERSION` constant, and that this first named version is 1; if an export is ever renamed, both must go up together.",
+      "file": "crates/simbiguity-audio-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::audio_bridge_reports_abi_version_1",
+      "line": 81,
+      "registeredAt": "2026-12-06T22:58:45.824872295+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A program that talks to this bridge from outside (a web page, say) first asks which version of the API it speaks. This first published naming, where every export starts with `circuits_`, is version 1; the number only changes when an export is renamed, removed, or changes meaning, so a wrapper written for version 1 knows it can trust every name it calls.",
+      "file": "crates/simbiguity-circuits-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::circuits_bridge_reports_abi_version_1",
+      "line": 106,
+      "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A program that talks to this bridge from outside (a web page, say) first asks which version of the API it speaks. This first published naming, where every export starts with `circuits_view_`, is version 1; the number only changes when an export is renamed, removed, or changes meaning, so a wrapper written for version 1 knows it can trust every name it calls.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::circuits_view_bridge_reports_abi_version_1",
+      "line": 77,
+      "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A failing call leaves its message where JS looks for it: the code comes back unchanged and the pointer/length pair spells the text.",
       "file": "crates/simbiguity-circuits-view-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::fail_records_the_message_for_js",
-      "line": 51,
+      "line": 63,
       "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
@@ -11305,7 +11368,7 @@
       "file": "crates/simbiguity-waves-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::fail_records_the_message_for_the_page",
-      "line": 55,
+      "line": 64,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -11314,8 +11377,35 @@
       "file": "crates/simbiguity-thermal-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::fail_records_the_message_js_reads",
-      "line": 52,
+      "line": 61,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A web page asks the bridge which version of its API it speaks before calling anything else. This proves the export reports the same number as the `ABI_VERSION` constant, and that this first named version is 1; if an export is ever renamed, both must go up together.",
+      "file": "crates/simbiguity-house-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::house_bridge_reports_abi_version_1",
+      "line": 62,
+      "registeredAt": "2026-12-06T22:58:45.824872295+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A web page asks the bridge which version of its API it speaks before calling anything else. This proves the export reports the same number as the `ABI_VERSION` constant, and that this first named version is 1; if an export is ever renamed, both must go up together.",
+      "file": "crates/simbiguity-physics-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::physics_bridge_reports_abi_version_1",
+      "line": 57,
+      "registeredAt": "2026-12-06T22:58:45.824872295+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Checks that the render bridge reports API version 1. JavaScript asks for this number first: if a page was written for a different version of the export names, it can stop with a clear message instead of calling a function that no longer exists.",
+      "file": "crates/simbiguity-render-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::render_bridge_reports_abi_version_1",
+      "line": 71,
+      "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
     {
@@ -11323,7 +11413,7 @@
       "file": "crates/simbiguity-render-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::test_render_status_fail",
-      "line": 50,
+      "line": 59,
       "registeredAt": "2026-12-01T03:47:24.092951370+00:00",
       "runner": "cargo"
     },
@@ -11332,7 +11422,7 @@
       "file": "crates/simbiguity-physics-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::test_status_fail",
-      "line": 33,
+      "line": 44,
       "registeredAt": "2026-12-03T15:45:41.934711464+00:00",
       "runner": "cargo"
     },
@@ -11341,8 +11431,26 @@
       "file": "crates/simbiguity-circuits-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::test_status_fail_and_out",
-      "line": 76,
+      "line": 87,
       "registeredAt": "2026-12-01T03:46:12.355068434+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A web page asks the bridge which version of its API it speaks before calling anything else. This proves the export reports the same number as the `ABI_VERSION` constant, and that this first named version is 1; if an export is ever renamed, both must go up together.",
+      "file": "crates/simbiguity-thermal-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::thermal_bridge_reports_abi_version_1",
+      "line": 76,
+      "registeredAt": "2026-12-06T22:58:45.824872295+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A web page asks the bridge which version of its API it speaks before calling anything else. This proves the export reports the same number as the `ABI_VERSION` constant, and that this first named version is 1; if an export is ever renamed, both must go up together.",
+      "file": "crates/simbiguity-waves-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::waves_bridge_reports_abi_version_1",
+      "line": 81,
+      "registeredAt": "2026-12-06T22:58:45.824872295+00:00",
       "runner": "cargo"
     },
     {
@@ -11413,7 +11521,7 @@
       "file": "crates/simbiguity-render-wasm/src/sun.rs",
       "format": "cargo",
       "key": "sun::tests::a_view_draws_relights_and_frees",
-      "line": 326,
+      "line": 332,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -11431,7 +11539,7 @@
       "file": "crates/simbiguity-render-wasm/src/sun.rs",
       "format": "cargo",
       "key": "sun::tests::bad_handles_and_meshes_are_refused",
-      "line": 344,
+      "line": 350,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -11530,7 +11638,7 @@
       "file": "crates/simbiguity-render-wasm/src/sun.rs",
       "format": "cargo",
       "key": "sun::tests::polar_night_has_no_sunrise",
-      "line": 379,
+      "line": 385,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -11539,7 +11647,7 @@
       "file": "crates/simbiguity-render-wasm/src/sun.rs",
       "format": "cargo",
       "key": "sun::tests::readouts_report_the_sun_in_local_time",
-      "line": 363,
+      "line": 369,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -11965,6 +12073,51 @@
       "runner": "node"
     },
     {
+      "description": "The object API calls the renamed exports: create a box drop, step it, and see the fixed dt reach physics_advance unchanged.",
+      "file": "site/js/engines/bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › World.step passes the fixed dt to physics_advance",
+      "line": 82,
+      "registeredAt": "2026-12-06T22:58:32.407481175+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The right version but a missing export (a hand-edited or truncated file) is caught at load time, naming the missing export.",
+      "file": "site/js/engines/bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › a bridge missing an export is refused by name",
+      "line": 43,
+      "registeredAt": "2026-12-06T22:58:32.407421285+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A .wasm built before versions existed has no <engine>_abi_version export. That is refused too, and the message says which export is missing.",
+      "file": "site/js/engines/bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › a bridge without a version export is refused",
+      "line": 35,
+      "registeredAt": "2026-12-06T22:58:32.407407905+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A matching bridge loads, and reports its version back.",
+      "file": "site/js/engines/bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › a matching bridge loads and reports its version",
+      "line": 50,
+      "registeredAt": "2026-12-06T22:58:32.407434995+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Negative status codes become BridgeError, carrying the engine, the code and the bridge's own message, read from <engine>_last_error_ptr/len.",
+      "file": "site/js/engines/bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › a negative code throws the bridge's own message",
+      "line": 57,
+      "registeredAt": "2026-12-06T22:58:32.407448415+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › accepts a hash without the leading hash sign",
       "file": "site/demos/hello-circuit/state.test.js",
       "format": "junit-xml",
@@ -12128,6 +12281,24 @@
       "runner": "node"
     },
     {
+      "description": "no bridges, no text.",
+      "file": "site/examples/box-drop/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › bridges_label_is_empty_without_engines",
+      "line": 43,
+      "registeredAt": "2026-12-06T22:58:32.407083368+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "the card lists every loaded bridge with the version its .wasm reported, in the order given.",
+      "file": "site/examples/box-drop/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › bridges_label_names_each_engine_and_version",
+      "line": 37,
+      "registeredAt": "2026-12-06T22:58:32.407069277+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Each torch is a cell and a 1.5 V, 0.75 W bulb across the same two nodes, one torch per chemistry, and the table rows get the cells' names.",
       "file": "site/demos/rc-charging/torch-preset.test.js",
       "format": "junit-xml",
@@ -12161,6 +12332,33 @@
       "key": "test › captions every view",
       "line": 75,
       "registeredAt": "2026-12-06T14:32:41.447049277+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "circuitClass returns a Circuit class whose instances call the exports they were bound to, so two circuits bridges on one page never share state.",
+      "file": "site/js/engines/engines.test.js",
+      "format": "junit-xml",
+      "key": "test › circuit_class_binds_circuits_to_the_given_exports",
+      "line": 109,
+      "registeredAt": "2026-12-06T23:02:42.584534821+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "a Circuit made by the circuits module starts by calling circuits_new, the renamed export.",
+      "file": "site/js/engines/engines.test.js",
+      "format": "junit-xml",
+      "key": "test › circuits_module_builds_circuits_through_the_renamed_exports",
+      "line": 99,
+      "registeredAt": "2026-12-06T22:58:32.407578631+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "the circuits-view module hands back the Circuit3D class built over its own exports.",
+      "file": "site/js/engines/engines.test.js",
+      "format": "junit-xml",
+      "key": "test › circuits_view_module_offers_the_3d_circuit_class",
+      "line": 106,
+      "registeredAt": "2026-12-06T22:58:32.407591931+00:00",
       "runner": "node"
     },
     {
@@ -12523,6 +12721,33 @@
       "runner": "node"
     },
     {
+      "description": "the frame is encoded for the canvas's own width and height, then replayed.",
+      "file": "site/examples/box-drop/draw-frame.test.js",
+      "format": "junit-xml",
+      "key": "test › draw_frame_encodes_for_the_canvas_size_and_executes",
+      "line": 33,
+      "registeredAt": "2026-12-06T22:58:32.407155266+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "two frames over two meshes upload each mesh on the first frame only; the second frame just executes.",
+      "file": "site/examples/box-drop/draw-frame.test.js",
+      "format": "junit-xml",
+      "key": "test › draw_frame_uploads_each_mesh_once",
+      "line": 41,
+      "registeredAt": "2026-12-06T22:58:32.407168816+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "the executor needs every mesh a frame names before it replays the frame.",
+      "file": "site/examples/box-drop/draw-frame.test.js",
+      "format": "junit-xml",
+      "key": "test › draw_frame_uploads_meshes_before_executing",
+      "line": 54,
+      "registeredAt": "2026-12-06T22:58:32.407182997+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A sun map (target 16) and a bulb's cube (target 17) are drawn, the cube face by face, then bound for the PBR pass: flat maps from unit 3, cubes from unit 7, each slot on its own unit, so a 2D sampler and a cube sampler never share one.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
@@ -12610,6 +12835,24 @@
       "runner": "node"
     },
     {
+      "description": "with no world there is nothing to draw, read out or drop again, so those parts are hidden.",
+      "file": "site/examples/box-drop/error-panel.test.js",
+      "format": "junit-xml",
+      "key": "test › error_panel_hides_the_running_world_parts",
+      "line": 29,
+      "registeredAt": "2026-12-06T22:58:32.407212602+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "a version mismatch arrives as a BridgeVersionError; the panel shows its name and its advice verbatim.",
+      "file": "site/examples/box-drop/error-panel.test.js",
+      "format": "junit-xml",
+      "key": "test › error_panel_shows_the_error_name_and_message",
+      "line": 18,
+      "registeredAt": "2026-12-06T22:58:32.407198340+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Every demo directory is in the manifest",
       "file": "site/smoke.test.js",
       "format": "junit-xml",
@@ -12619,12 +12862,84 @@
       "runner": "node"
     },
     {
+      "description": "each module, handed exports that speak its own browser API version, returns an API whose bridge reports that version — the happy path every page relies on.",
+      "file": "site/js/engines/engines.test.js",
+      "format": "junit-xml",
+      "key": "test › every_engine_module_accepts_its_own_version",
+      "line": 44,
+      "registeredAt": "2026-12-06T22:58:32.407496758+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "the version export is the first thing checked, so each module's export list must name it.",
+      "file": "site/js/engines/engines.test.js",
+      "format": "junit-xml",
+      "key": "test › every_engine_module_lists_its_version_export",
+      "line": 63,
+      "registeredAt": "2026-12-06T22:58:32.407524419+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "the same check wrapper_refuses_an_unsupported_version makes for physics, made for every engine: a .wasm from another release is refused before any call.",
+      "file": "site/js/engines/engines.test.js",
+      "format": "junit-xml",
+      "key": "test › every_engine_module_refuses_another_version",
+      "line": 55,
+      "registeredAt": "2026-12-06T22:58:32.407510478+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "a real (empty) .wasm module goes through the real instantiate path, and each loader refuses it because it has no version export — what happens if a page points a loader at the wrong file.",
+      "file": "site/js/engines/engines.test.js",
+      "format": "junit-xml",
+      "key": "test › every_loader_refuses_a_wasm_that_is_not_a_bridge",
+      "line": 73,
+      "registeredAt": "2026-12-06T22:58:32.407537890+00:00",
+      "runner": "node"
+    },
+    {
       "description": "executes GL calls from decoded commands",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › executes GL calls from decoded commands",
       "line": 86,
       "registeredAt": "2026-11-28T03:03:14.259608067+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "a plain page load uses the real version, signalled by null.",
+      "file": "site/examples/box-drop/load-physics.test.js",
+      "format": "junit-xml",
+      "key": "test › expect_query_absent_means_real_version",
+      "line": 16,
+      "registeredAt": "2026-12-06T22:58:32.407112301+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "a version must be a positive whole number; anything else is ignored rather than turned into a confusing check.",
+      "file": "site/examples/box-drop/load-physics.test.js",
+      "format": "junit-xml",
+      "key": "test › expect_query_ignores_nonsense",
+      "line": 23,
+      "registeredAt": "2026-12-06T22:58:32.407126803+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "`?expect=2` asks the page to act as if its physics.js spoke version 2, which forces the mismatch the example shows.",
+      "file": "site/examples/box-drop/load-physics.test.js",
+      "format": "junit-xml",
+      "key": "test › expect_query_reads_the_version",
+      "line": 10,
+      "registeredAt": "2026-12-06T22:58:32.407098651+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "other parameters do not hide it.",
+      "file": "site/examples/box-drop/load-physics.test.js",
+      "format": "junit-xml",
+      "key": "test › expect_query_works_beside_other_parameters",
+      "line": 30,
+      "registeredAt": "2026-12-06T22:58:32.407140594+00:00",
       "runner": "node"
     },
     {
@@ -13303,6 +13618,24 @@
       "runner": "node"
     },
     {
+      "description": "the three inline forms the docs use, with code left unformatted inside its backticks.",
+      "file": "site/docs/markdown.test.js",
+      "format": "junit-xml",
+      "key": "test › inline_formats_code_bold_and_links",
+      "line": 54,
+      "registeredAt": "2026-12-06T22:58:32.407377950+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "a bridge can be handed over as raw bytes or as an already compiled module (a worker receives one).",
+      "file": "site/js/engines/engines.test.js",
+      "format": "junit-xml",
+      "key": "test › instantiate_accepts_bytes_and_compiled_modules",
+      "line": 81,
+      "registeredAt": "2026-12-06T22:58:32.407551600+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/js/gl-ops.test.js",
       "format": "junit-xml",
@@ -13599,6 +13932,24 @@
       "runner": "node"
     },
     {
+      "description": "the refusal says which file was expected and which export was missing, so the reader knows what to fix.",
+      "file": "site/js/engines/engines.test.js",
+      "format": "junit-xml",
+      "key": "test › load_bridge_names_the_file_it_expected",
+      "line": 90,
+      "registeredAt": "2026-12-06T22:58:32.407565201+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "through the real instantiate path, a .wasm with no physics_abi_version is refused at load, with or without the ?expect override.",
+      "file": "site/examples/box-drop/load-physics.test.js",
+      "format": "junit-xml",
+      "key": "test › load_physics_for_page_refuses_a_wasm_that_is_not_a_bridge",
+      "line": 15,
+      "registeredAt": "2026-12-06T23:02:42.584571526+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
@@ -13647,6 +13998,69 @@
       "format": "junit-xml",
       "key": "test › maps client coordinates into the backing store",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "the docs are text, so a tag in them is shown, never inserted into the page.",
+      "file": "site/docs/markdown.test.js",
+      "format": "junit-xml",
+      "key": "test › markdown_escapes_html_instead_of_running_it",
+      "line": 21,
+      "registeredAt": "2026-12-06T22:58:32.407310148+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "lines without a blank line between them belong to one paragraph.",
+      "file": "site/docs/markdown.test.js",
+      "format": "junit-xml",
+      "key": "test › markdown_joins_a_paragraph_onto_one_line",
+      "line": 15,
+      "registeredAt": "2026-12-06T22:58:32.407295937+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "inside a fence, ** and # are code, not formatting.",
+      "file": "site/docs/markdown.test.js",
+      "format": "junit-xml",
+      "key": "test › markdown_keeps_code_blocks_verbatim",
+      "line": 27,
+      "registeredAt": "2026-12-06T22:58:32.407323919+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "\"> note\" becomes a blockquote.",
+      "file": "site/docs/markdown.test.js",
+      "format": "junit-xml",
+      "key": "test › markdown_renders_block_quotes",
+      "line": 48,
+      "registeredAt": "2026-12-06T22:58:32.407364920+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "\"## Title\" is a second-level heading.",
+      "file": "site/docs/markdown.test.js",
+      "format": "junit-xml",
+      "key": "test › markdown_renders_headings_by_level",
+      "line": 9,
+      "registeredAt": "2026-12-06T22:58:32.407281555+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "\"1.\" starts an ol, \"-\" a ul, and an indented line continues the item above it.",
+      "file": "site/docs/markdown.test.js",
+      "format": "junit-xml",
+      "key": "test › markdown_renders_ordered_and_unordered_lists",
+      "line": 42,
+      "registeredAt": "2026-12-06T22:58:32.407351430+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "the first row is the header, the dashed row is skipped, the rest are body rows.",
+      "file": "site/docs/markdown.test.js",
+      "format": "junit-xml",
+      "key": "test › markdown_renders_tables_with_a_header_row",
+      "line": 33,
+      "registeredAt": "2026-12-06T22:58:32.407337900+00:00",
       "runner": "node"
     },
     {
@@ -14215,6 +14629,42 @@
       "key": "test › re-uploads everything for a new session",
       "line": 57,
       "registeredAt": "2026-12-06T18:51:37.910483284+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "at 1/60 s per step, one second of simulated time is 60 fixed steps — the hand-computed answer 1 ÷ (1/60).",
+      "file": "site/examples/box-drop/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › readout_counts_sixty_steps_in_one_second",
+      "line": 10,
+      "registeredAt": "2026-12-06T22:58:32.407004009+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "adding 1/60 sixty times gives 0.9999999999999999 in floating point, not 1. The step count must still read 60, which is why it is rounded rather than truncated.",
+      "file": "site/examples/box-drop/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › readout_rounds_away_float_drift",
+      "line": 17,
+      "registeredAt": "2026-12-06T22:58:32.407024930+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "2.5 s at 1/120 s per step is 300 steps, and the time card shows hundredths of a second.",
+      "file": "site/examples/box-drop/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › readout_shows_time_to_two_decimals",
+      "line": 31,
+      "registeredAt": "2026-12-06T22:58:32.407054815+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "before the first step nothing has happened yet.",
+      "file": "site/examples/box-drop/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › readout_starts_at_zero",
+      "line": 25,
+      "registeredAt": "2026-12-06T22:58:32.407040153+00:00",
       "runner": "node"
     },
     {
@@ -15973,6 +16423,15 @@
       "runner": "node"
     },
     {
+      "description": "Views read straight from linear memory: write three doubles, read them back.",
+      "file": "site/js/engines/bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › typed views read linear memory",
+      "line": 73,
+      "registeredAt": "2026-12-06T22:58:32.407462366+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Readouts: charge from the bridge, terminal voltage from the results (slot 0 of the cell's 4), brightness from slot 3 of the bulb's, the first torch on plot line 1 and the second on line 2, and the clock.",
       "file": "site/demos/rc-charging/torch-preset.test.js",
       "format": "junit-xml",
@@ -16059,6 +16518,42 @@
       "runner": "node"
     },
     {
+      "description": "viewClasses works over either the render or the circuits-view bridge; each names its last-error exports after its own engine, and a failed call must surface that bridge's message.",
+      "file": "site/js/engines/engines.test.js",
+      "format": "junit-xml",
+      "key": "test › view_classes_reads_errors_from_the_bridge_it_was_given",
+      "line": 120,
+      "registeredAt": "2026-12-06T23:02:42.584554720+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "the viewer asks for exactly the URL given.",
+      "file": "site/docs/viewer.test.js",
+      "format": "junit-xml",
+      "key": "test › viewer_fetches_the_named_file",
+      "line": 19,
+      "registeredAt": "2026-12-06T22:58:32.407241685+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "the fetched Markdown becomes HTML in the element (a heading here).",
+      "file": "site/docs/viewer.test.js",
+      "format": "junit-xml",
+      "key": "test › viewer_renders_the_markdown_into_the_page",
+      "line": 12,
+      "registeredAt": "2026-12-06T22:58:32.407228225+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "a 404 replaces \"Loading…\" with a message naming the file, instead of leaving the page stuck.",
+      "file": "site/docs/viewer.test.js",
+      "format": "junit-xml",
+      "key": "test › viewer_says_when_the_file_is_missing",
+      "line": 31,
+      "registeredAt": "2026-12-06T22:58:32.407255606+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A mesh with UVs and tangents gets a second buffer feeding attribute 3 (uv: 2 floats at byte 0) and 4 (tangent: 4 floats at byte 8), both with the 24-byte stride of six floats per vertex.",
       "file": "site/js/gl-ops.test.js",
       "format": "junit-xml",
@@ -16074,6 +16569,15 @@
       "key": "test › works without an import log",
       "line": 85,
       "registeredAt": "2026-12-06T15:49:52.138103269+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "a physics.js that speaks version 1, handed a .wasm that speaks version 2 (a file from another release), must refuse to start, and its message must name both versions and say what to do, instead of failing later in a confusing way.",
+      "file": "site/js/engines/bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › wrapper_refuses_an_unsupported_version",
+      "line": 22,
+      "registeredAt": "2026-12-06T22:58:32.407394354+00:00",
       "runner": "node"
     },
     {
@@ -16346,7 +16850,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_nonsense_spectrum_is_refused",
-      "line": 651,
+      "line": 656,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -16355,7 +16859,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_plucked_string_records_110_hz",
-      "line": 557,
+      "line": 562,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -16364,7 +16868,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_tank_predicts_at_once_and_measures_later",
-      "line": 622,
+      "line": 627,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -16382,7 +16886,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::an_unstable_tank_is_refused_with_the_cfl_explanation",
-      "line": 611,
+      "line": 616,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -16400,7 +16904,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::bad_handles_are_rejected",
-      "line": 53,
+      "line": 59,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -16427,7 +16931,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::binary_returns_to_start",
-      "line": 1131,
+      "line": 1137,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -16490,7 +16994,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::camera_exports_use_degrees_and_clamp",
-      "line": 86,
+      "line": 92,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -16643,7 +17147,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::encode_writes_a_decodable_frame",
-      "line": 105,
+      "line": 111,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -16688,7 +17192,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::figure_eight_returns_to_start",
-      "line": 1155,
+      "line": 1161,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -16706,7 +17210,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::handles_are_checked_and_reused",
-      "line": 663,
+      "line": 668,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -16760,7 +17264,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::inputs_reach_the_view",
-      "line": 67,
+      "line": 73,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -16787,7 +17291,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::layout_bridge_exports",
-      "line": 159,
+      "line": 168,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -16796,7 +17300,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::layout_bridge_rejects_malformed_buffer",
-      "line": 182,
+      "line": 191,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -16805,7 +17309,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::layout_words_build_a_view",
-      "line": 357,
+      "line": 373,
       "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
@@ -16850,7 +17354,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::mesh_exports_cover_every_mesh",
-      "line": 137,
+      "line": 146,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -16868,7 +17372,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::new_view_reads_back_its_state",
-      "line": 39,
+      "line": 45,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -16877,7 +17381,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::no_recording_means_no_measured_note",
-      "line": 588,
+      "line": 593,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -16913,7 +17417,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_preset_energy_drift_euler_vs_verlet",
-      "line": 1178,
+      "line": 1184,
       "registeredAt": "2026-11-28T15:38:04.871205078+00:00",
       "runner": "cargo"
     },
@@ -16922,7 +17426,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_returns_to_start",
-      "line": 1109,
+      "line": 1115,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -16940,7 +17444,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::part_kind_past_the_end_is_nothing",
-      "line": 387,
+      "line": 403,
       "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
@@ -16958,7 +17462,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pendulum_preset_steps_without_panicking",
-      "line": 1046,
+      "line": 1052,
       "registeredAt": "2026-11-27T00:47:12.673383582+00:00",
       "runner": "cargo"
     },
@@ -16967,7 +17471,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::pick_hits_the_switch_and_misses_the_sky",
-      "line": 125,
+      "line": 131,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -16976,7 +17480,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pipes_report_their_textbook_resonances",
-      "line": 598,
+      "line": 603,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -16994,7 +17498,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::puzzle_bridge_tests",
-      "line": 240,
+      "line": 253,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -17003,7 +17507,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::recordings_are_normalised_with_headroom",
-      "line": 573,
+      "line": 578,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -17012,7 +17516,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::renders_fill_an_rgba_buffer_of_the_asked_size",
-      "line": 636,
+      "line": 641,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -17039,7 +17543,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::sandbox_bridge_tests",
-      "line": 304,
+      "line": 317,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -17066,7 +17570,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::short_layout_words_are_refused",
-      "line": 367,
+      "line": 383,
       "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
@@ -17102,7 +17606,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_bridge_exports",
-      "line": 1029,
+      "line": 1035,
       "registeredAt": "2026-11-28T19:38:10.049790209+00:00",
       "runner": "cargo"
     },
@@ -17206,11 +17710,20 @@
       "runner": "cargo"
     },
     {
+      "description": "An unknown scene number gives handle 0 and a reason the page can show.",
+      "file": "crates/simbiguity-thermal-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::thermal_new_refuses_an_unknown_scene",
+      "line": 216,
+      "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Words that unpack fine can still describe an impossible board: two parts in one cell. The second stage catches it and says why.",
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::two_parts_in_one_cell_are_refused",
-      "line": 374,
+      "line": 390,
       "registeredAt": "2026-12-06T20:44:27.705402848+00:00",
       "runner": "cargo"
     },
@@ -17237,7 +17750,7 @@
       "file": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_circuits_wasm::bad_handles_are_rejected",
-      "line": 747,
+      "line": 759,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -17246,7 +17759,7 @@
       "file": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_circuits_wasm::test_circuits_wasm_basic",
-      "line": 696,
+      "line": 708,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -17255,7 +17768,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::bad_handles_are_rejected",
-      "line": 1386,
+      "line": 1392,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -17264,7 +17777,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::test_phys_bridges",
-      "line": 1320,
+      "line": 1326,
       "registeredAt": "2026-12-02T17:55:56.188836692+00:00",
       "runner": "cargo"
     },
@@ -17275,6 +17788,15 @@
       "key": "tests_driven_oscillator::test_phys_new_driven_oscillator",
       "line": 1274,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies physics_new_driven_oscillator returns correct amplitude for a driven oscillator",
+      "file": "crates/simbiguity-physics-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests_driven_oscillator::test_physics_new_driven_oscillator",
+      "line": 1280,
+      "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
     {
@@ -17300,7 +17822,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::double_pendulum_camera_frames_the_whole_reach",
-      "line": 1248,
+      "line": 1254,
       "registeredAt": "2026-12-05T21:30:47.189623+00:00",
       "runner": "cargo"
     },
@@ -17309,7 +17831,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::test_phys_wasm_basic",
-      "line": 1238,
+      "line": 1244,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },

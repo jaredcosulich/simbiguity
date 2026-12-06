@@ -19,18 +19,18 @@
 //! somewhere, and a listener walks between the rooms.
 //!
 //! **The contract.**
-//! - Materials are passed as indices into the list `au_material_id_*`
+//! - Materials are passed as indices into the list `audio_material_id_*`
 //!   publishes (every catalog material with sound absorption data).
 //! - Calls that can fail return `i32`: `>= 0` is the answer, `< 0` a code
-//!   from [`status`], with the reason at `sb_last_error_ptr/len`.
-//! - `au_hear` fills [`HEARD_LEN`] `f64`s at `au_heard_ptr` (see [`heard`]
+//!   from [`status`], with the reason at `audio_last_error_ptr/len`.
+//! - `audio_hear` fills [`HEARD_LEN`] `f64`s at `audio_heard_ptr` (see [`heard`]
 //!   for the layout): the level, pan, low-pass cutoff and reverb mix a
 //!   WebAudio graph needs. The page only sets node parameters from them.
-//! - `au_impulse` and `au_impact` write `f32` samples at 44.1 kHz to
-//!   `au_samples_ptr`: a room's impulse response for a `ConvolverNode`, or
+//! - `audio_impulse` and `audio_impact` write `f32` samples at 44.1 kHz to
+//!   `audio_samples_ptr`: a room's impulse response for a `ConvolverNode`, or
 //!   the dry click of a book hitting the floor.
-//! - `au_render_*` draw RGBA pixels (the `ImageData` layout) at
-//!   `au_image_ptr`.
+//! - `audio_render_*` draw RGBA pixels (the `ImageData` layout) at
+//!   `audio_image_ptr`.
 //!
 //! Every export is an ordinary Rust function, so the bridge is unit-tested
 //! natively.
@@ -76,19 +76,19 @@ fn result(r: Result<(), AudioError>) -> i32 {
 
 /// Puts the demo back to its starting hall, library, door and clock.
 #[no_mangle]
-pub extern "C" fn au_reset() {
+pub extern "C" fn audio_reset() {
     with(|s| *s = State::default());
 }
 
 /// How many materials a surface can be made of.
 #[no_mangle]
-pub extern "C" fn au_material_count() -> u32 {
+pub extern "C" fn audio_material_count() -> u32 {
     materials().len() as u32
 }
 
 /// Address of material `i`'s id (UTF-8), or null.
 #[no_mangle]
-pub extern "C" fn au_material_id_ptr(i: u32) -> *const u8 {
+pub extern "C" fn audio_material_id_ptr(i: u32) -> *const u8 {
     materials()
         .get(i as usize)
         .map_or(std::ptr::null(), |m| m.as_ptr())
@@ -96,14 +96,14 @@ pub extern "C" fn au_material_id_ptr(i: u32) -> *const u8 {
 
 /// Length in bytes of material `i`'s id (0 if there is none).
 #[no_mangle]
-pub extern "C" fn au_material_id_len(i: u32) -> u32 {
+pub extern "C" fn audio_material_id_len(i: u32) -> u32 {
     materials().get(i as usize).map_or(0, |m| m.len() as u32)
 }
 
 /// Sets room `room` (0 hall, 1 library): its size in metres and the
 /// material index of its floor, walls and ceiling.
 #[no_mangle]
-pub extern "C" fn au_set_room(
+pub extern "C" fn audio_set_room(
     room: u32,
     length: f64,
     width: f64,
@@ -136,7 +136,7 @@ pub extern "C" fn au_set_room(
 
 /// Opens the door `0` (shut) to `1` (wide open).
 #[no_mangle]
-pub extern "C" fn au_set_door(open: f64) -> i32 {
+pub extern "C" fn audio_set_door(open: f64) -> i32 {
     if !(0.0..=1.0).contains(&open) {
         return refuse(AudioError::InvalidParameter("door opening"));
     }
@@ -147,7 +147,7 @@ pub extern "C" fn au_set_door(open: f64) -> i32 {
 /// Puts the listener at plan point `(x, y)` facing `facing` radians from
 /// +x. Returns the room they are in, or an error if they are outside both.
 #[no_mangle]
-pub extern "C" fn au_set_listener(x: f64, y: f64, facing: f64) -> i32 {
+pub extern "C" fn audio_set_listener(x: f64, y: f64, facing: f64) -> i32 {
     with(|s| match s.room_of([x, y]) {
         Some(room) if facing.is_finite() => {
             s.listener = [x, y];
@@ -161,7 +161,7 @@ pub extern "C" fn au_set_listener(x: f64, y: f64, facing: f64) -> i32 {
 /// Puts the clock at plan point `(x, y)` with sound power `power_db` dB.
 /// Returns the room it is in.
 #[no_mangle]
-pub extern "C" fn au_set_source(x: f64, y: f64, power_db: f64) -> i32 {
+pub extern "C" fn audio_set_source(x: f64, y: f64, power_db: f64) -> i32 {
     with(|s| match s.room_of([x, y]) {
         Some(room) if power_db.is_finite() => {
             s.source = [x, y];
@@ -173,15 +173,15 @@ pub extern "C" fn au_set_source(x: f64, y: f64, power_db: f64) -> i32 {
 }
 
 /// Works out what the listener hears of the clock; read it at
-/// `au_heard_ptr` (layout in [`heard`]).
+/// `audio_heard_ptr` (layout in [`heard`]).
 #[no_mangle]
-pub extern "C" fn au_hear() -> i32 {
+pub extern "C" fn audio_hear() -> i32 {
     with(|s| result(s.hear()))
 }
 
-/// Address of the [`HEARD_LEN`] `f64`s `au_hear` wrote.
+/// Address of the [`HEARD_LEN`] `f64`s `audio_hear` wrote.
 #[no_mangle]
-pub extern "C" fn au_heard_ptr() -> *const f64 {
+pub extern "C" fn audio_heard_ptr() -> *const f64 {
     with(|s| s.heard.as_ptr())
 }
 
@@ -189,7 +189,7 @@ pub extern "C" fn au_heard_ptr() -> *const f64 {
 /// (0 = 125 Hz … 5 = 4 kHz), by Sabine, or by Eyring if `eyring` is 1.
 /// NaN if the room or band does not exist.
 #[no_mangle]
-pub extern "C" fn au_rt60(room: u32, band: u32, eyring: u32) -> f64 {
+pub extern "C" fn audio_rt60(room: u32, band: u32, eyring: u32) -> f64 {
     with(|s| {
         s.rt60(room as usize, band as usize, eyring == 1)
             .unwrap_or(f64::NAN)
@@ -198,15 +198,15 @@ pub extern "C" fn au_rt60(room: u32, band: u32, eyring: u32) -> f64 {
 
 /// The sample rate of every buffer, samples per second.
 #[no_mangle]
-pub extern "C" fn au_sample_rate() -> f64 {
+pub extern "C" fn audio_sample_rate() -> f64 {
     SAMPLE_RATE
 }
 
 /// Builds room `room`'s impulse response from its band reverberation
 /// times, noise seeded by `seed`. Returns the number of samples written at
-/// `au_samples_ptr`.
+/// `audio_samples_ptr`.
 #[no_mangle]
-pub extern "C" fn au_impulse(room: u32, seed: u32) -> i32 {
+pub extern "C" fn audio_impulse(room: u32, seed: u32) -> i32 {
     with(|s| {
         let built = (|| {
             let mut t = [0.0; 6];
@@ -226,9 +226,9 @@ pub extern "C" fn au_impulse(room: u32, seed: u32) -> i32 {
 }
 
 /// The dry click of a `mass` kg object dropped from `height` m onto room
-/// `room`'s floor. Returns the number of samples at `au_samples_ptr`.
+/// `room`'s floor. Returns the number of samples at `audio_samples_ptr`.
 #[no_mangle]
-pub extern "C" fn au_impact(room: u32, mass: f64, height: f64) -> i32 {
+pub extern "C" fn audio_impact(room: u32, mass: f64, height: f64) -> i32 {
     with(|s| {
         let Some(spec) = s.rooms.get(room as usize).copied() else {
             return refuse(AudioError::NoSuchRoom);
@@ -251,34 +251,34 @@ pub extern "C" fn au_impact(room: u32, mass: f64, height: f64) -> i32 {
     })
 }
 
-/// Address of the last samples written by `au_impulse` or `au_impact`.
+/// Address of the last samples written by `audio_impulse` or `audio_impact`.
 #[no_mangle]
-pub extern "C" fn au_samples_ptr() -> *const f32 {
+pub extern "C" fn audio_samples_ptr() -> *const f32 {
     with(|s| s.samples.as_ptr())
 }
 
 /// Address of the last rendered image's RGBA bytes.
 #[no_mangle]
-pub extern "C" fn au_image_ptr() -> *const u8 {
+pub extern "C" fn audio_image_ptr() -> *const u8 {
     with(|s| s.canvas.pixels.as_ptr())
 }
 
 /// Width of the last rendered image, pixels.
 #[no_mangle]
-pub extern "C" fn au_image_width() -> u32 {
+pub extern "C" fn audio_image_width() -> u32 {
     with(|s| s.canvas.width as u32)
 }
 
 /// Height of the last rendered image, pixels.
 #[no_mangle]
-pub extern "C" fn au_image_height() -> u32 {
+pub extern "C" fn audio_image_height() -> u32 {
     with(|s| s.canvas.height as u32)
 }
 
-/// Draws the floor plan from above into the image at `au_image_ptr` (see
+/// Draws the floor plan from above into the image at `audio_image_ptr` (see
 /// [`render::draw_plan`]).
 #[no_mangle]
-pub extern "C" fn au_render_plan(width: u32, height: u32) -> i32 {
+pub extern "C" fn audio_render_plan(width: u32, height: u32) -> i32 {
     with(|s| {
         render::draw_plan(s, width, height);
         OK
@@ -286,10 +286,10 @@ pub extern "C" fn au_render_plan(width: u32, height: u32) -> i32 {
 }
 
 /// Draws the two rooms' reverberation-time chart into the image at
-/// `au_image_ptr` (see [`render::draw_rt60`]). Returns the chart's top, in
+/// `audio_image_ptr` (see [`render::draw_rt60`]). Returns the chart's top, in
 /// whole seconds.
 #[no_mangle]
-pub extern "C" fn au_render_rt60(width: u32, height: u32) -> i32 {
+pub extern "C" fn audio_render_rt60(width: u32, height: u32) -> i32 {
     with(|s| match render::draw_rt60(s, width, height) {
         Ok(top) => top,
         Err(e) => refuse(e),
@@ -300,9 +300,9 @@ pub extern "C" fn au_render_rt60(width: u32, height: u32) -> i32 {
 mod tests {
     use super::*;
 
-    /// What `au_hear` last wrote: the array the page reads at `au_heard_ptr`.
+    /// What `audio_hear` last wrote: the array the page reads at `audio_heard_ptr`.
     fn heard_now() -> [f64; HEARD_LEN] {
-        assert_eq!(au_heard_ptr(), with(|s| s.heard.as_ptr()));
+        assert_eq!(audio_heard_ptr(), with(|s| s.heard.as_ptr()));
         with(|s| s.heard)
     }
 
@@ -311,13 +311,13 @@ mod tests {
     /// a muffled ~22 dB; open the door and it jumps to ~51 dB.
     #[test]
     fn opening_the_door_lets_the_clock_through() {
-        au_reset();
-        assert_eq!(au_set_source(1.5, 5.5, 60.0), 0);
-        assert_eq!(au_set_listener(13.0, 3.4, 0.0), 1);
-        assert_eq!(au_hear(), OK);
+        audio_reset();
+        assert_eq!(audio_set_source(1.5, 5.5, 60.0), 0);
+        assert_eq!(audio_set_listener(13.0, 3.4, 0.0), 1);
+        assert_eq!(audio_hear(), OK);
         let shut = heard_now();
-        assert_eq!(au_set_door(1.0), OK);
-        assert_eq!(au_hear(), OK);
+        assert_eq!(audio_set_door(1.0), OK);
+        assert_eq!(audio_hear(), OK);
         let open = heard_now();
         assert!(open[heard::BROADBAND_DB] > shut[heard::BROADBAND_DB] + 20.0);
         assert!(shut[heard::CUTOFF] < 20_000.0);
@@ -328,26 +328,26 @@ mod tests {
     /// length pairs; past the end there is a null pointer and length 0.
     #[test]
     fn materials_are_published_by_index() {
-        let n = au_material_count();
+        let n = audio_material_count();
         assert!(n > 3);
-        assert_eq!(au_material_id_len(0) as usize, materials()[0].len());
-        assert!(au_material_id_ptr(n).is_null());
-        assert_eq!(au_material_id_len(n), 0);
+        assert_eq!(audio_material_id_len(0) as usize, materials()[0].len());
+        assert!(audio_material_id_ptr(n).is_null());
+        assert_eq!(audio_material_id_len(n), 0);
     }
 
     /// A bad room index, material index, zero size or door past fully open
     /// are refused with a negative code and the room keeps its old settings.
     #[test]
     fn bad_settings_are_refused_and_change_nothing() {
-        au_reset();
+        audio_reset();
         let before = with(|s| s.rooms[0]);
-        assert!(au_set_room(2, 5.0, 5.0, 3.0, 0, 0, 0) < 0);
-        assert!(au_set_room(0, 5.0, 5.0, 3.0, 9999, 0, 0) < 0);
-        assert!(au_set_room(0, 0.0, 5.0, 3.0, 0, 0, 0) < 0);
+        assert!(audio_set_room(2, 5.0, 5.0, 3.0, 0, 0, 0) < 0);
+        assert!(audio_set_room(0, 5.0, 5.0, 3.0, 9999, 0, 0) < 0);
+        assert!(audio_set_room(0, 0.0, 5.0, 3.0, 0, 0, 0) < 0);
         assert_eq!(with(|s| s.rooms[0]), before);
-        assert!(au_set_door(1.5) < 0);
-        assert!(au_set_listener(99.0, 0.0, 0.0) < 0);
-        assert!(au_set_source(5.0, 5.0, f64::NAN) < 0);
+        assert!(audio_set_door(1.5) < 0);
+        assert!(audio_set_listener(99.0, 0.0, 0.0) < 0);
+        assert!(audio_set_source(5.0, 5.0, f64::NAN) < 0);
     }
 
     /// Making the hall bigger makes it ring longer, as Sabine says: the
@@ -355,55 +355,55 @@ mod tests {
     /// gives NaN.
     #[test]
     fn a_bigger_hall_rings_longer_through_the_exports() {
-        au_reset();
-        let before = au_rt60(0, 2, 0);
+        audio_reset();
+        let before = audio_rt60(0, 2, 0);
         let slate = material_index("slate") as u32;
         let brick = material_index("brick") as u32;
         let oak = material_index("oak") as u32;
-        assert_eq!(au_set_room(0, 20.0, 15.0, 10.0, slate, brick, oak), OK);
-        assert!(au_rt60(0, 2, 0) > before);
-        assert!(au_rt60(0, 2, 1) < au_rt60(0, 2, 0));
-        assert!(au_rt60(5, 2, 0).is_nan());
-        au_reset();
+        assert_eq!(audio_set_room(0, 20.0, 15.0, 10.0, slate, brick, oak), OK);
+        assert!(audio_rt60(0, 2, 0) > before);
+        assert!(audio_rt60(0, 2, 1) < audio_rt60(0, 2, 0));
+        assert!(audio_rt60(5, 2, 0).is_nan());
+        audio_reset();
     }
 
     /// The impulse response is as long as the room's slowest band rings
     /// (capped at 5 s), and the same seed gives the same samples.
     #[test]
     fn impulse_response_through_the_exports() {
-        au_reset();
-        let n = au_impulse(1, 7);
+        audio_reset();
+        let n = audio_impulse(1, 7);
         assert!(n > 0 && (n as f64) <= MAX_IMPULSE_SECONDS * SAMPLE_RATE);
         let first = with(|s| s.samples.clone());
-        assert_eq!(au_impulse(1, 7), n);
+        assert_eq!(audio_impulse(1, 7), n);
         assert_eq!(with(|s| s.samples.clone()), first);
-        assert!(au_impulse(4, 7) < 0);
+        assert!(audio_impulse(4, 7) < 0);
     }
 
     /// A book dropped on the hall's slate makes a shorter, sharper click
     /// than the same book on the library's carpet.
     #[test]
     fn a_book_cracks_on_slate_and_thuds_on_carpet() {
-        au_reset();
+        audio_reset();
         let peak = || with(|s| s.samples.iter().fold(0.0_f32, |m, x| m.max(x.abs())));
-        let on_slate = au_impact(0, 1.0, 1.0);
+        let on_slate = audio_impact(0, 1.0, 1.0);
         let slate_peak = peak();
-        let on_carpet = au_impact(1, 1.0, 1.0);
+        let on_carpet = audio_impact(1, 1.0, 1.0);
         assert!(on_carpet > on_slate);
         assert!(slate_peak > peak());
-        assert!(au_impact(0, 1.0, 0.0) < 0);
-        assert!(au_impact(3, 1.0, 1.0) < 0);
+        assert!(audio_impact(0, 1.0, 0.0) < 0);
+        assert!(audio_impact(3, 1.0, 1.0) < 0);
     }
 
     /// Rendering fills the shared image at the size asked for, and the
     /// chart reports its top in whole seconds.
     #[test]
     fn renders_fill_the_shared_image() {
-        au_reset();
-        assert_eq!(au_render_plan(300, 120), OK);
-        assert_eq!((au_image_width(), au_image_height()), (300, 120));
-        assert!(!au_image_ptr().is_null());
-        assert!(au_render_rt60(200, 80) >= 1);
-        assert_eq!(au_sample_rate(), 44_100.0);
+        audio_reset();
+        assert_eq!(audio_render_plan(300, 120), OK);
+        assert_eq!((audio_image_width(), audio_image_height()), (300, 120));
+        assert!(!audio_image_ptr().is_null());
+        assert!(audio_render_rt60(200, 80) >= 1);
+        assert_eq!(audio_sample_rate(), 44_100.0);
     }
 }

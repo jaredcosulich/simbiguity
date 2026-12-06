@@ -16,7 +16,7 @@ export const SKIES = Object.freeze(["seeded", "clear", "overcast", "storm"]);
 export const DEFAULT_SEED = 216;
 
 /**
- * Names the slots of the buffer `wx_readouts` fills. Pure.
+ * Names the slots of the buffer `render_weather_readouts` fills. Pure.
  * @param {ArrayLike<number>} r at least `WX_READOUT_COUNT` numbers
  */
 export function weatherReadoutsFromArray(r) {
@@ -59,47 +59,47 @@ export function weatherClass(w, check) {
   return class Weather {
     /** `state` as in site/demos/weather/state.js. */
     constructor(state = {}) {
-      this.handle = check(w.wx_new(...weatherArgs({ hour: 9, ...state })));
+      this.handle = check(w.render_weather_new(...weatherArgs({ hour: 9, ...state })));
     }
 
     /** Re-runs the day for `state`, keeping meshes, camera and curtain. */
-    set(state) { check(w.wx_set(this.handle, ...weatherArgs(state))); }
+    set(state) { check(w.render_weather_set(this.handle, ...weatherArgs(state))); }
 
     /** Moves the curtain and the rain on the glass on by `dt` seconds. */
-    tick(dt) { check(w.wx_tick(this.handle, dt)); }
+    tick(dt) { check(w.render_weather_tick(this.handle, dt)); }
 
     /** Every mesh's vertex floats and indices, copied out for upload. */
     meshes() {
       const h = this.handle;
       const out = [];
-      const count = check(w.wx_mesh_count(h));
+      const count = check(w.render_weather_mesh_count(h));
       for (let i = 0; i < count; i++) {
-        const vlen = check(w.wx_mesh_vertices_len(h, i));
-        const ilen = check(w.wx_mesh_indices_len(h, i));
+        const vlen = check(w.render_weather_mesh_vertices_len(h, i));
+        const ilen = check(w.render_weather_mesh_indices_len(h, i));
         out.push({
           id: i,
-          vertices: new Float32Array(w.memory.buffer, w.wx_mesh_vertices_ptr(h, i), vlen).slice(),
-          indices: new Uint32Array(w.memory.buffer, w.wx_mesh_indices_ptr(h, i), ilen).slice(),
+          vertices: new Float32Array(w.memory.buffer, w.render_weather_mesh_vertices_ptr(h, i), vlen).slice(),
+          indices: new Uint32Array(w.memory.buffer, w.render_weather_mesh_indices_ptr(h, i), ilen).slice(),
         });
       }
       return out;
     }
 
-    orbit(dYawDeg, dPitchDeg) { check(w.wx_orbit(this.handle, dYawDeg, dPitchDeg)); }
-    zoom(factor) { check(w.wx_zoom(this.handle, factor)); }
+    orbit(dYawDeg, dPitchDeg) { check(w.render_weather_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.render_weather_zoom(this.handle, factor)); }
 
     /** One frame's command words, copied out of linear memory. */
     frame(width, height) {
-      const len = check(w.wx_encode(this.handle, width, height));
-      return new Uint32Array(w.memory.buffer, w.wx_commands_ptr(this.handle), len).slice();
+      const len = check(w.render_weather_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.render_weather_commands_ptr(this.handle), len).slice();
     }
 
     /** See `weatherReadoutsFromArray`. */
     readouts() {
-      const len = check(w.wx_readouts(this.handle));
-      return weatherReadoutsFromArray(new Float64Array(w.memory.buffer, w.wx_readouts_ptr(this.handle), len));
+      const len = check(w.render_weather_readouts(this.handle));
+      return weatherReadoutsFromArray(new Float64Array(w.memory.buffer, w.render_weather_readouts_ptr(this.handle), len));
     }
 
-    free() { check(w.wx_free(this.handle)); }
+    free() { check(w.render_weather_free(this.handle)); }
   };
 }

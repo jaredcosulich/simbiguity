@@ -10,7 +10,7 @@ export const AIR_READOUT_COUNT = 7;
 export const AIR_ROOMS = Object.freeze(["sunbeam", "study", "hallway"]);
 
 /**
- * Names the slots of the buffer `air_readouts` fills. Pure.
+ * Names the slots of the buffer `render_air_readouts` fills. Pure.
  * @param {ArrayLike<number>} r at least `AIR_READOUT_COUNT` numbers
  * @returns {{ room: string, air: boolean, extinction: number, through10m: number, visibility: number, motes: number, seconds: number }}
  */
@@ -39,43 +39,43 @@ export function airClass(w, check) {
   return class Air {
     /** `room` one of AIR_ROOMS; `air` whether the medium is on. */
     constructor({ room = "sunbeam", air = true } = {}) {
-      this.handle = check(w.air_new(Math.max(0, AIR_ROOMS.indexOf(room)), air ? 1 : 0));
+      this.handle = check(w.render_air_new(Math.max(0, AIR_ROOMS.indexOf(room)), air ? 1 : 0));
     }
 
     /** Every mesh's vertex floats and indices, copied out for upload. */
     meshes() {
       const h = this.handle;
       const out = [];
-      const count = check(w.air_mesh_count(h));
+      const count = check(w.render_air_mesh_count(h));
       for (let i = 0; i < count; i++) {
-        const vlen = check(w.air_mesh_vertices_len(h, i));
-        const ilen = check(w.air_mesh_indices_len(h, i));
+        const vlen = check(w.render_air_mesh_vertices_len(h, i));
+        const ilen = check(w.render_air_mesh_indices_len(h, i));
         out.push({
           id: i,
-          vertices: new Float32Array(w.memory.buffer, w.air_mesh_vertices_ptr(h, i), vlen).slice(),
-          indices: new Uint32Array(w.memory.buffer, w.air_mesh_indices_ptr(h, i), ilen).slice(),
+          vertices: new Float32Array(w.memory.buffer, w.render_air_mesh_vertices_ptr(h, i), vlen).slice(),
+          indices: new Uint32Array(w.memory.buffer, w.render_air_mesh_indices_ptr(h, i), ilen).slice(),
         });
       }
       return out;
     }
 
     /** Advances the dust motes by wall-clock seconds (fixed internal steps). */
-    advance(seconds) { check(w.air_advance(this.handle, seconds)); }
-    orbit(dYawDeg, dPitchDeg) { check(w.air_orbit(this.handle, dYawDeg, dPitchDeg)); }
-    zoom(factor) { check(w.air_zoom(this.handle, factor)); }
+    advance(seconds) { check(w.render_air_advance(this.handle, seconds)); }
+    orbit(dYawDeg, dPitchDeg) { check(w.render_air_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.render_air_zoom(this.handle, factor)); }
 
     /** One frame's command words, copied out of linear memory. */
     frame(width, height) {
-      const len = check(w.air_encode(this.handle, width, height));
-      return new Uint32Array(w.memory.buffer, w.air_commands_ptr(this.handle), len).slice();
+      const len = check(w.render_air_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.render_air_commands_ptr(this.handle), len).slice();
     }
 
     /** See `airReadoutsFromArray`. */
     readouts() {
-      const len = check(w.air_readouts(this.handle));
-      return airReadoutsFromArray(new Float64Array(w.memory.buffer, w.air_readouts_ptr(this.handle), len));
+      const len = check(w.render_air_readouts(this.handle));
+      return airReadoutsFromArray(new Float64Array(w.memory.buffer, w.render_air_readouts_ptr(this.handle), len));
     }
 
-    free() { check(w.air_free(this.handle)); }
+    free() { check(w.render_air_free(this.handle)); }
   };
 }

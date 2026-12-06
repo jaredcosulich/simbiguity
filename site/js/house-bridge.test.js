@@ -36,8 +36,8 @@ describe("loadHouse", () => {
     const { w } = fakeExports();
     const msg = new TextEncoder().encode("no door 99");
     new Uint8Array(w.memory.buffer, 1024, msg.length).set(msg);
-    w.sb_last_error_ptr = () => 1024;
-    w.sb_last_error_len = () => msg.length;
+    w.house_last_error_ptr = () => 1024;
+    w.house_last_error_len = () => msg.length;
     w.house_set_door = () => -5;
     await withFakeWasm(w, async () => {
       const { House } = await loadHouse("x.wasm");

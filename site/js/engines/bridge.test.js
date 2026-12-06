@@ -1,0 +1,95 @@
+// Tests for the shared bridge loader. They use fake export objects (plain
+// functions and an ArrayBuffer), so they run in node without any .wasm.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { Bridge, BridgeError, BridgeVersionError, bridgeFromExports, checkBridge } from "./bridge.js";
+import * as physics from "./physics.js";
+
+/** A fake physics bridge that reports `version` and has every export. */
+function fakePhysics(version, overrides = {}) {
+  const w = { memory: { buffer: new ArrayBuffer(256) } };
+  for (const name of physics.EXPORTS) w[name] = () => 0;
+  w.physics_abi_version = () => version;
+  return Object.assign(w, overrides);
+}
+
+// wrapper_refuses_an_unsupported_version: a physics.js that speaks version 1,
+// handed a .wasm that speaks version 2 (a file from another release), must
+// refuse to start, and its message must name both versions and say what to
+// do, instead of failing later in a confusing way.
+test("wrapper_refuses_an_unsupported_version", () => {
+  assert.throws(
+    () => physics.physicsFromExports(fakePhysics(2)),
+    (err) =>
+      err instanceof BridgeVersionError &&
+      err.message.includes("version 2") &&
+      err.message.includes("version 1") &&
+      err.message.includes("same release"),
+  );
+});
+
+// A .wasm built before versions existed has no <engine>_abi_version export.
+// That is refused too, and the message says which export is missing.
+test("a bridge without a version export is refused", () => {
+  const w = fakePhysics(1);
+  delete w.physics_abi_version;
+  assert.throws(() => physics.physicsFromExports(w), /no physics_abi_version export/);
+});
+
+// The right version but a missing export (a hand-edited or truncated file)
+// is caught at load time, naming the missing export.
+test("a bridge missing an export is refused by name", () => {
+  const w = fakePhysics(1);
+  delete w.physics_new_box_drop;
+  assert.throws(() => checkBridge(w, { engine: "physics", abiVersion: 1, exports: physics.EXPORTS }), /physics_new_box_drop/);
+});
+
+// A matching bridge loads, and reports its version back.
+test("a matching bridge loads and reports its version", () => {
+  const api = physics.physicsFromExports(fakePhysics(1));
+  assert.equal(api.bridge.abiVersion, 1);
+});
+
+// Negative status codes become BridgeError, carrying the engine, the code and
+// the bridge's own message, read from <engine>_last_error_ptr/len.
+test("a negative code throws the bridge's own message", () => {
+  const message = new TextEncoder().encode("unknown handle 7");
+  const w = fakePhysics(1, {
+    physics_last_error_ptr: () => 16,
+    physics_last_error_len: () => message.length,
+  });
+  new Uint8Array(w.memory.buffer, 16, message.length).set(message);
+  const bridge = bridgeFromExports(w, { engine: "physics", abiVersion: 1, exports: physics.EXPORTS });
+  assert.equal(bridge.check(3), 3);
+  assert.throws(
+    () => bridge.check(-1),
+    (err) => err instanceof BridgeError && err.engine === "physics" && err.code === -1 && err.message.includes("unknown handle 7"),
+  );
+});
+
+// Views read straight from linear memory: write three doubles, read them back.
+test("typed views read linear memory", () => {
+  const w = fakePhysics(1);
+  new Float64Array(w.memory.buffer, 8, 3).set([1.5, -2, 9.81]);
+  const bridge = new Bridge(w, "physics");
+  assert.deepEqual(Array.from(bridge.f64(8, 3)), [1.5, -2, 9.81]);
+});
+
+// The object API calls the renamed exports: create a box drop, step it, and
+// see the fixed dt reach physics_advance unchanged.
+test("World.step passes the fixed dt to physics_advance", () => {
+  const calls = [];
+  const w = fakePhysics(1, {
+    physics_new_box_drop: () => 5,
+    physics_advance: (h, dt) => {
+      calls.push([h, dt]);
+      return 0;
+    },
+  });
+  const { World } = physics.physicsFromExports(w);
+  const world = World.create("box_drop");
+  world.step(1 / 60);
+  assert.deepEqual(calls, [[5, 1 / 60]]);
+});

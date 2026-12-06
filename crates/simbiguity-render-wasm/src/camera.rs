@@ -3,7 +3,7 @@
 //! setting, rendered in high dynamic range with a filmic tone curve and
 //! bloom. The scene itself is built in [`crate::camera_scene`].
 //!
-//! Exports (`cam_*`) follow the same rules as the other views: plain
+//! Exports (`render_camera_*`) follow the same rules as the other views: plain
 //! numbers in, status codes out, bulk data through linear memory.
 
 use std::cell::RefCell;
@@ -18,7 +18,7 @@ use crate::camera_scene::{
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
-/// Values `cam_readouts` reports, in order.
+/// Values `render_camera_readouts` reports, in order.
 pub const CAM_READOUT_COUNT: usize = 7;
 
 /// The camera's three dials.
@@ -152,7 +152,13 @@ fn with(h: u32, f: impl FnOnce(&mut CameraView, &mut [f64; CAM_READOUT_COUNT]) -
 /// A new camera view: aperture f-number, shutter seconds, ISO, daylight
 /// (`0`/`1`), bloom (`0`/`1`). Returns its handle (never `0`).
 #[no_mangle]
-pub extern "C" fn cam_new(aperture: f64, shutter: f64, iso: f64, daylight: u32, bloom: u32) -> u32 {
+pub extern "C" fn render_camera_new(
+    aperture: f64,
+    shutter: f64,
+    iso: f64,
+    daylight: u32,
+    bloom: u32,
+) -> u32 {
     let dials = Dials {
         aperture,
         shutter,
@@ -170,7 +176,7 @@ pub extern "C" fn cam_new(aperture: f64, shutter: f64, iso: f64, daylight: u32, 
 
 /// Frees view `h`.
 #[no_mangle]
-pub extern "C" fn cam_free(h: u32) -> i32 {
+pub extern "C" fn render_camera_free(h: u32) -> i32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
         match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
@@ -183,15 +189,15 @@ pub extern "C" fn cam_free(h: u32) -> i32 {
     })
 }
 
-/// Encodes a frame; returns its word count (words at `cam_commands_ptr`).
+/// Encodes a frame; returns its word count (words at `render_camera_commands_ptr`).
 #[no_mangle]
-pub extern "C" fn cam_encode(h: u32, width: u32, height: u32) -> i32 {
+pub extern "C" fn render_camera_encode(h: u32, width: u32, height: u32) -> i32 {
     with(h, |v, _| v.encode(width, height).len() as i32)
 }
 
 /// Where the last encoded frame's words start.
 #[no_mangle]
-pub extern "C" fn cam_commands_ptr(h: u32) -> *const u32 {
+pub extern "C" fn render_camera_commands_ptr(h: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with(h, |v, _| {
         ptr = v.out.words().as_ptr();
@@ -202,7 +208,7 @@ pub extern "C" fn cam_commands_ptr(h: u32) -> *const u32 {
 
 /// Orbits the camera by degrees.
 #[no_mangle]
-pub extern "C" fn cam_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
+pub extern "C" fn render_camera_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
     with(h, |v, _| {
         v.camera
             .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
@@ -212,7 +218,7 @@ pub extern "C" fn cam_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
 
 /// Zooms the camera by `factor` (below 1 moves closer).
 #[no_mangle]
-pub extern "C" fn cam_zoom(h: u32, factor: f64) -> i32 {
+pub extern "C" fn render_camera_zoom(h: u32, factor: f64) -> i32 {
     with(h, |v, _| {
         v.camera.zoom(factor);
         OK
@@ -221,7 +227,7 @@ pub extern "C" fn cam_zoom(h: u32, factor: f64) -> i32 {
 
 /// Fills the readouts buffer; returns its length.
 #[no_mangle]
-pub extern "C" fn cam_readouts(h: u32) -> i32 {
+pub extern "C" fn render_camera_readouts(h: u32) -> i32 {
     with(h, |v, r| {
         *r = v.readouts();
         CAM_READOUT_COUNT as i32
@@ -230,7 +236,7 @@ pub extern "C" fn cam_readouts(h: u32) -> i32 {
 
 /// Where the readouts buffer starts.
 #[no_mangle]
-pub extern "C" fn cam_readouts_ptr(h: u32) -> *const f64 {
+pub extern "C" fn render_camera_readouts_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
     with(h, |_, r| {
         ptr = r.as_ptr();
@@ -248,13 +254,13 @@ fn with_mesh(h: u32, i: u32, f: impl FnOnce(&Mesh) -> i32) -> i32 {
 
 /// How many meshes the scene has.
 #[no_mangle]
-pub extern "C" fn cam_mesh_count(h: u32) -> i32 {
+pub extern "C" fn render_camera_mesh_count(h: u32) -> i32 {
     with(h, |v, _| v.scene.meshes.len() as i32)
 }
 
 /// Where mesh `i`'s vertex floats start.
 #[no_mangle]
-pub extern "C" fn cam_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
+pub extern "C" fn render_camera_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.vertices.as_ptr();
@@ -265,13 +271,13 @@ pub extern "C" fn cam_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
-pub extern "C" fn cam_mesh_vertices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_camera_mesh_vertices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.vertices.len() as i32)
 }
 
 /// Where mesh `i`'s indices start.
 #[no_mangle]
-pub extern "C" fn cam_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
+pub extern "C" fn render_camera_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.indices.as_ptr();
@@ -282,7 +288,7 @@ pub extern "C" fn cam_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
 
 /// How many indices mesh `i` has.
 #[no_mangle]
-pub extern "C" fn cam_mesh_indices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_camera_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
@@ -373,19 +379,19 @@ mod tests {
     /// an index error, and once freed the handle is refused.
     #[test]
     fn exports_work_through_a_handle() {
-        let h = cam_new(2.0, 1.0 / 30.0, 800.0, 1, 1);
+        let h = render_camera_new(2.0, 1.0 / 30.0, 800.0, 1, 1);
         assert_ne!(h, 0);
-        assert_eq!(cam_readouts(h), CAM_READOUT_COUNT as i32);
-        let n = cam_mesh_count(h);
+        assert_eq!(render_camera_readouts(h), CAM_READOUT_COUNT as i32);
+        let n = render_camera_mesh_count(h);
         assert!(n > 0);
-        assert!(cam_mesh_vertices_len(h, 0) > 0);
-        assert_eq!(cam_mesh_indices_len(h, n as u32), ERR_INDEX);
-        assert!(cam_encode(h, 64, 40) > 2);
-        assert_eq!(cam_orbit(h, 10.0, 5.0), OK);
-        assert_eq!(cam_zoom(h, 0.9), OK);
-        assert_eq!(cam_free(h), OK);
-        assert_eq!(cam_free(h), ERR_HANDLE);
-        assert_eq!(cam_encode(h, 64, 40), ERR_HANDLE);
-        assert_eq!(cam_readouts(0), ERR_HANDLE);
+        assert!(render_camera_mesh_vertices_len(h, 0) > 0);
+        assert_eq!(render_camera_mesh_indices_len(h, n as u32), ERR_INDEX);
+        assert!(render_camera_encode(h, 64, 40) > 2);
+        assert_eq!(render_camera_orbit(h, 10.0, 5.0), OK);
+        assert_eq!(render_camera_zoom(h, 0.9), OK);
+        assert_eq!(render_camera_free(h), OK);
+        assert_eq!(render_camera_free(h), ERR_HANDLE);
+        assert_eq!(render_camera_encode(h, 64, 40), ERR_HANDLE);
+        assert_eq!(render_camera_readouts(0), ERR_HANDLE);
     }
 }

@@ -17,7 +17,7 @@ use crate::readouts;
 /// Points kept per temperature curve: one plot window's worth.
 pub const SAMPLES: usize = 600;
 
-/// The most engine steps one `th_advance` call runs, so a huge speed-up
+/// The most engine steps one `thermal_advance` call runs, so a huge speed-up
 /// cannot freeze the page; simulated time beyond it is dropped.
 pub const MAX_STEPS_PER_CALL: usize = 4000;
 

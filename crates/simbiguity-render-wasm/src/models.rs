@@ -3,11 +3,11 @@
 //! on a plaster floor under a real 800 lumen bulb.
 //!
 //! The page fetches the `.sbmesh` bytes, copies them into linear memory
-//! (`sb_malloc`), and calls [`mdl_new`]. The bytes are decoded by
+//! (`render_mem_alloc`), and calls [`render_model_new`]. The bytes are decoded by
 //! [`Model::decode`]; a corrupt file gives handle `0` and a readable
-//! message at `sb_last_error_ptr()`, never a crash.
+//! message at `render_last_error_ptr()`, never a crash.
 //!
-//! Exports (`mdl_*`) follow the same rules as the other views: plain
+//! Exports (`render_model_*`) follow the same rules as the other views: plain
 //! numbers in, status codes out, bulk data through linear memory.
 
 use std::cell::RefCell;
@@ -26,7 +26,7 @@ pub const ERR_BAD_MODEL: i32 = -7;
 /// Largest `.sbmesh` the bridge accepts, bytes (16 MiB).
 pub const MAX_MODEL_BYTES: usize = 16 << 20;
 
-/// Values `mdl_readouts` reports, in order: parts, vertices, triangles,
+/// Values `render_model_readouts` reports, in order: parts, vertices, triangles,
 /// width, height, depth (metres).
 pub const MDL_READOUT_COUNT: usize = 6;
 
@@ -180,7 +180,7 @@ fn with(h: u32, f: impl FnOnce(&mut ModelView, &mut [f64; MDL_READOUT_COUNT]) ->
 }
 
 /// Builds a view from `bytes`; returns its handle, or `0` with the reason
-/// as the last error. The native twin of [`mdl_new`].
+/// as the last error. The native twin of [`render_model_new`].
 pub fn new_from_bytes(bytes: &[u8]) -> u32 {
     match ModelView::from_bytes(bytes) {
         Ok(v) => VIEWS.with(|t| {
@@ -196,11 +196,11 @@ pub fn new_from_bytes(bytes: &[u8]) -> u32 {
 }
 
 /// Decodes the `.sbmesh` at `ptr` (`len` bytes, written by the caller into
-/// memory from `sb_malloc`) and builds a view. Returns its handle, or `0`
-/// with a readable message at `sb_last_error_ptr()`.
+/// memory from `render_mem_alloc`) and builds a view. Returns its handle, or `0`
+/// with a readable message at `render_last_error_ptr()`.
 #[no_mangle]
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
-pub extern "C" fn mdl_new(ptr: *const u8, len: u32) -> u32 {
+pub extern "C" fn render_model_new(ptr: *const u8, len: u32) -> u32 {
     if ptr.is_null() || len as usize > MAX_MODEL_BYTES {
         fail(
             ERR_BAD_MODEL,
@@ -209,7 +209,7 @@ pub extern "C" fn mdl_new(ptr: *const u8, len: u32) -> u32 {
         return 0;
     }
     // SAFETY: the caller guarantees `ptr` points at `len` initialised bytes
-    // it allocated with `sb_malloc`; null and oversized buffers are refused
+    // it allocated with `render_mem_alloc`; null and oversized buffers are refused
     // above.
     let bytes = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
     new_from_bytes(bytes)
@@ -217,7 +217,7 @@ pub extern "C" fn mdl_new(ptr: *const u8, len: u32) -> u32 {
 
 /// Frees a model view.
 #[no_mangle]
-pub extern "C" fn mdl_free(h: u32) -> i32 {
+pub extern "C" fn render_model_free(h: u32) -> i32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
         match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
@@ -232,13 +232,13 @@ pub extern "C" fn mdl_free(h: u32) -> i32 {
 
 /// Encodes the current frame; returns its length in words.
 #[no_mangle]
-pub extern "C" fn mdl_encode(h: u32, width: u32, height: u32) -> i32 {
+pub extern "C" fn render_model_encode(h: u32, width: u32, height: u32) -> i32 {
     with(h, |v, _| v.encode(width, height).len() as i32)
 }
 
-/// Address of the frame [`mdl_encode`] wrote.
+/// Address of the frame [`render_model_encode`] wrote.
 #[no_mangle]
-pub extern "C" fn mdl_commands_ptr(h: u32) -> *const u32 {
+pub extern "C" fn render_model_commands_ptr(h: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with(h, |v, _| {
         ptr = v.out.words().as_ptr();
@@ -249,7 +249,7 @@ pub extern "C" fn mdl_commands_ptr(h: u32) -> *const u32 {
 
 /// Orbits the camera by degrees.
 #[no_mangle]
-pub extern "C" fn mdl_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
+pub extern "C" fn render_model_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
     with(h, |v, _| {
         v.camera
             .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
@@ -259,7 +259,7 @@ pub extern "C" fn mdl_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
 
 /// Multiplies the camera distance by `factor` (clamped).
 #[no_mangle]
-pub extern "C" fn mdl_zoom(h: u32, factor: f64) -> i32 {
+pub extern "C" fn render_model_zoom(h: u32, factor: f64) -> i32 {
     with(h, |v, _| {
         v.camera.zoom(factor);
         OK
@@ -268,16 +268,16 @@ pub extern "C" fn mdl_zoom(h: u32, factor: f64) -> i32 {
 
 /// Fills the readouts buffer; returns [`MDL_READOUT_COUNT`].
 #[no_mangle]
-pub extern "C" fn mdl_readouts(h: u32) -> i32 {
+pub extern "C" fn render_model_readouts(h: u32) -> i32 {
     with(h, |v, r| {
         *r = v.readouts();
         MDL_READOUT_COUNT as i32
     })
 }
 
-/// Address of the readouts [`mdl_readouts`] filled.
+/// Address of the readouts [`render_model_readouts`] filled.
 #[no_mangle]
-pub extern "C" fn mdl_readouts_ptr(h: u32) -> *const f64 {
+pub extern "C" fn render_model_readouts_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
     with(h, |_, r| {
         ptr = r.as_ptr();
@@ -295,13 +295,13 @@ fn with_mesh(h: u32, i: u32, f: impl FnOnce(&Mesh) -> i32) -> i32 {
 
 /// Number of meshes in the scene (room, model parts, bulb).
 #[no_mangle]
-pub extern "C" fn mdl_mesh_count(h: u32) -> i32 {
+pub extern "C" fn render_model_mesh_count(h: u32) -> i32 {
     with(h, |v, _| v.scene.meshes.len() as i32)
 }
 
 /// Address of mesh `i`'s interleaved vertices.
 #[no_mangle]
-pub extern "C" fn mdl_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
+pub extern "C" fn render_model_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.vertices.as_ptr();
@@ -310,15 +310,15 @@ pub extern "C" fn mdl_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     ptr
 }
 
-/// Number of `f32`s at [`mdl_mesh_vertices_ptr`].
+/// Number of `f32`s at [`render_model_mesh_vertices_ptr`].
 #[no_mangle]
-pub extern "C" fn mdl_mesh_vertices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_model_mesh_vertices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.vertices.len() as i32)
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
-pub extern "C" fn mdl_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
+pub extern "C" fn render_model_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.indices.as_ptr();
@@ -327,9 +327,9 @@ pub extern "C" fn mdl_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     ptr
 }
 
-/// Number of indices at [`mdl_mesh_indices_ptr`].
+/// Number of indices at [`render_model_mesh_indices_ptr`].
 #[no_mangle]
-pub extern "C" fn mdl_mesh_indices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_model_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
@@ -361,28 +361,29 @@ mod tests {
     #[test]
     fn model_bridge_round_trip() {
         let bytes = box_bytes();
-        let h = mdl_new(bytes.as_ptr(), bytes.len() as u32);
+        let h = render_model_new(bytes.as_ptr(), bytes.len() as u32);
         assert_ne!(h, 0);
         // Floor slab (shared by floor and walls), one model part, the bulb.
-        assert_eq!(mdl_mesh_count(h), 3);
-        assert_eq!(mdl_mesh_vertices_len(h, 1), 24 * 6);
-        assert_eq!(mdl_mesh_indices_len(h, 1), 36);
-        assert!(!mdl_mesh_vertices_ptr(h, 1).is_null());
-        assert!(!mdl_mesh_indices_ptr(h, 1).is_null());
+        assert_eq!(render_model_mesh_count(h), 3);
+        assert_eq!(render_model_mesh_vertices_len(h, 1), 24 * 6);
+        assert_eq!(render_model_mesh_indices_len(h, 1), 36);
+        assert!(!render_model_mesh_vertices_ptr(h, 1).is_null());
+        assert!(!render_model_mesh_indices_ptr(h, 1).is_null());
 
-        assert_eq!(mdl_orbit(h, 30.0, -10.0), OK);
-        assert_eq!(mdl_zoom(h, 1.2), OK);
-        let words = mdl_encode(h, 320, 200);
+        assert_eq!(render_model_orbit(h, 30.0, -10.0), OK);
+        assert_eq!(render_model_zoom(h, 1.2), OK);
+        let words = render_model_encode(h, 320, 200);
         assert!(words > 2);
-        assert!(!mdl_commands_ptr(h).is_null());
+        assert!(!render_model_commands_ptr(h).is_null());
 
-        assert_eq!(mdl_readouts(h), MDL_READOUT_COUNT as i32);
-        let r = unsafe { core::slice::from_raw_parts(mdl_readouts_ptr(h), MDL_READOUT_COUNT) };
+        assert_eq!(render_model_readouts(h), MDL_READOUT_COUNT as i32);
+        let r =
+            unsafe { core::slice::from_raw_parts(render_model_readouts_ptr(h), MDL_READOUT_COUNT) };
         assert_eq!(r, [1.0, 24.0, 12.0, 2.0, 1.0, 0.5]);
 
-        assert_eq!(mdl_free(h), OK);
-        assert_eq!(mdl_mesh_count(h), ERR_HANDLE);
-        assert_eq!(mdl_free(h), ERR_HANDLE);
+        assert_eq!(render_model_free(h), OK);
+        assert_eq!(render_model_mesh_count(h), ERR_HANDLE);
+        assert_eq!(render_model_free(h), ERR_HANDLE);
     }
 
     /// Bytes that are not an `.sbmesh` give handle 0 and the decoder's own
@@ -397,7 +398,7 @@ mod tests {
             "{}",
             last_error()
         );
-        assert_eq!(mdl_new(core::ptr::null(), 4), 0);
+        assert_eq!(render_model_new(core::ptr::null(), 4), 0);
         assert!(last_error().contains("bytes"));
     }
 
@@ -456,8 +457,8 @@ mod tests {
     fn bad_mesh_index_and_handle_are_errors() {
         let bytes = box_bytes();
         let h = new_from_bytes(&bytes);
-        assert_eq!(mdl_mesh_vertices_len(h, 99), ERR_INDEX);
-        assert_eq!(mdl_encode(0, 10, 10), ERR_HANDLE);
-        assert_eq!(mdl_free(h), OK);
+        assert_eq!(render_model_mesh_vertices_len(h, 99), ERR_INDEX);
+        assert_eq!(render_model_encode(0, 10, 10), ERR_HANDLE);
+        assert_eq!(render_model_free(h), OK);
     }
 }

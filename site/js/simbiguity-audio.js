@@ -18,7 +18,7 @@ export class AudioBridgeError extends Error {
 /** The octave bands every per-band number is given at, Hz. */
 export const BANDS_HZ = Object.freeze([125, 250, 500, 1000, 2000, 4000]);
 
-/** Layout of the array `au_hear` fills (mirrors `heard` in the bridge). */
+/** Layout of the array `audio_hear` fills (mirrors `heard` in the bridge). */
 const HEARD = Object.freeze({ broadband: 0, direct: 1, pan: 2, cutoff: 3, fromX: 4, fromY: 5, levels: 6, rt60: 12, room: 18, len: 19 });
 
 /**
@@ -37,14 +37,14 @@ export class AcousticsBridge {
     this.w = w;
     this.utf8 = new TextDecoder();
     this.ids = [];
-    for (let i = 0; i < w.au_material_count(); i++) {
-      this.ids.push(this.utf8.decode(new Uint8Array(w.memory.buffer, w.au_material_id_ptr(i), w.au_material_id_len(i))));
+    for (let i = 0; i < w.audio_material_count(); i++) {
+      this.ids.push(this.utf8.decode(new Uint8Array(w.memory.buffer, w.audio_material_id_ptr(i), w.audio_material_id_len(i))));
     }
   }
 
   lastError() {
     const { w } = this;
-    return this.utf8.decode(new Uint8Array(w.memory.buffer, w.sb_last_error_ptr(), w.sb_last_error_len()));
+    return this.utf8.decode(new Uint8Array(w.memory.buffer, w.audio_last_error_ptr(), w.audio_last_error_len()));
   }
 
   status(code) {
@@ -57,17 +57,17 @@ export class AcousticsBridge {
 
   setRoom(room, { length, width, height, floor, walls, ceiling }) {
     const ix = (id) => this.ids.indexOf(id);
-    return this.status(this.w.au_set_room(room, length, width, height, ix(floor), ix(walls), ix(ceiling)));
+    return this.status(this.w.audio_set_room(room, length, width, height, ix(floor), ix(walls), ix(ceiling)));
   }
 
-  setDoor(open) { return this.status(this.w.au_set_door(open)); }
-  setListener(x, y, facing) { return this.status(this.w.au_set_listener(x, y, facing)); }
-  setSource(x, y, powerDb) { return this.status(this.w.au_set_source(x, y, powerDb)); }
+  setDoor(open) { return this.status(this.w.audio_set_door(open)); }
+  setListener(x, y, facing) { return this.status(this.w.audio_set_listener(x, y, facing)); }
+  setSource(x, y, powerDb) { return this.status(this.w.audio_set_source(x, y, powerDb)); }
 
   /** What the listener hears of the clock, as plain numbers. */
   hear() {
-    this.status(this.w.au_hear());
-    const a = new Float64Array(this.w.memory.buffer, this.w.au_heard_ptr(), HEARD.len);
+    this.status(this.w.audio_hear());
+    const a = new Float64Array(this.w.memory.buffer, this.w.audio_heard_ptr(), HEARD.len);
     return {
       broadbandDb: a[HEARD.broadband],
       direct: a[HEARD.direct],
@@ -80,35 +80,35 @@ export class AcousticsBridge {
     };
   }
 
-  rt60(room, band, eyring = false) { return this.w.au_rt60(room, band, eyring ? 1 : 0); }
-  sampleRate() { return this.w.au_sample_rate(); }
+  rt60(room, band, eyring = false) { return this.w.audio_rt60(room, band, eyring ? 1 : 0); }
+  sampleRate() { return this.w.audio_sample_rate(); }
 
   samples(count) {
-    return new Float32Array(this.w.memory.buffer, this.w.au_samples_ptr(), count).slice();
+    return new Float32Array(this.w.memory.buffer, this.w.audio_samples_ptr(), count).slice();
   }
 
   /** Room `room`'s impulse response (for a ConvolverNode). */
-  impulse(room, seed) { return this.samples(this.status(this.w.au_impulse(room, seed))); }
+  impulse(room, seed) { return this.samples(this.status(this.w.audio_impulse(room, seed))); }
 
   /** The dry click of `mass` kg dropped from `height` m onto room `room`'s floor. */
-  impact(room, mass, height) { return this.samples(this.status(this.w.au_impact(room, mass, height))); }
+  impact(room, mass, height) { return this.samples(this.status(this.w.audio_impact(room, mass, height))); }
 
   blit(canvas) {
     const { w } = this;
-    const width = w.au_image_width();
-    const height = w.au_image_height();
-    const bytes = new Uint8ClampedArray(w.memory.buffer, w.au_image_ptr(), width * height * 4).slice();
+    const width = w.audio_image_width();
+    const height = w.audio_image_height();
+    const bytes = new Uint8ClampedArray(w.memory.buffer, w.audio_image_ptr(), width * height * 4).slice();
     canvas.getContext("2d").putImageData(new ImageData(bytes, width, height), 0, 0);
   }
 
   renderPlan(canvas) {
-    this.status(this.w.au_render_plan(canvas.width, canvas.height));
+    this.status(this.w.audio_render_plan(canvas.width, canvas.height));
     this.blit(canvas);
   }
 
   /** Draws both rooms' RT60 bars; returns the chart's top in seconds. */
   renderRt60(canvas) {
-    const top = this.status(this.w.au_render_rt60(canvas.width, canvas.height));
+    const top = this.status(this.w.audio_render_rt60(canvas.width, canvas.height));
     this.blit(canvas);
     return top;
   }

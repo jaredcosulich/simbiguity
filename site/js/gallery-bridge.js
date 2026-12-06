@@ -17,7 +17,7 @@ export function hexHash(hi, lo) {
 }
 
 /**
- * Names the slots of the buffer `gal_readouts` fills. Pure.
+ * Names the slots of the buffer `render_gallery_readouts` fills. Pure.
  * @param {ArrayLike<number>} r at least `GAL_READOUT_COUNT` numbers
  * @returns {{ mode: number, textures: number, bulb: number[], hashes: string[] }}
  */
@@ -46,7 +46,7 @@ export function galleryClass(w, check) {
      * 2 two oak seeds. Textures are `size` texels square, baked from `seed`.
      */
     constructor({ mode = 0, material = 3, seed = 1, size = 256 } = {}) {
-      const h = w.gal_new(mode, material, seed, size);
+      const h = w.render_gallery_new(mode, material, seed, size);
       if (h === 0) check(-7);
       this.handle = h;
     }
@@ -55,14 +55,14 @@ export function galleryClass(w, check) {
     meshes() {
       const h = this.handle;
       const out = [];
-      const count = check(w.gal_mesh_count(h));
+      const count = check(w.render_gallery_mesh_count(h));
       for (let i = 0; i < count; i++) {
         const f32 = (ptr, len) => new Float32Array(w.memory.buffer, ptr, len).slice();
         out.push({
           id: i,
-          vertices: f32(w.gal_mesh_vertices_ptr(h, i), check(w.gal_mesh_vertices_len(h, i))),
-          surface: f32(w.gal_mesh_surface_ptr(h, i), check(w.gal_mesh_surface_len(h, i))),
-          indices: new Uint32Array(w.memory.buffer, w.gal_mesh_indices_ptr(h, i), check(w.gal_mesh_indices_len(h, i))).slice(),
+          vertices: f32(w.render_gallery_mesh_vertices_ptr(h, i), check(w.render_gallery_mesh_vertices_len(h, i))),
+          surface: f32(w.render_gallery_mesh_surface_ptr(h, i), check(w.render_gallery_mesh_surface_len(h, i))),
+          indices: new Uint32Array(w.memory.buffer, w.render_gallery_mesh_indices_ptr(h, i), check(w.render_gallery_mesh_indices_len(h, i))).slice(),
         });
       }
       return out;
@@ -72,36 +72,36 @@ export function galleryClass(w, check) {
     textures() {
       const h = this.handle;
       const out = [];
-      const count = check(w.gal_texture_count(h));
+      const count = check(w.render_gallery_texture_count(h));
       for (let i = 0; i < count; i++) {
-        const len = check(w.gal_texture_pixels_len(h, i));
+        const len = check(w.render_gallery_texture_pixels_len(h, i));
         out.push({
           id: i,
-          width: check(w.gal_texture_width(h, i)),
-          height: check(w.gal_texture_height(h, i)),
-          srgb: check(w.gal_texture_srgb(h, i)) === 1,
-          pixels: new Uint8Array(w.memory.buffer, w.gal_texture_pixels_ptr(h, i), len).slice(),
+          width: check(w.render_gallery_texture_width(h, i)),
+          height: check(w.render_gallery_texture_height(h, i)),
+          srgb: check(w.render_gallery_texture_srgb(h, i)) === 1,
+          pixels: new Uint8Array(w.memory.buffer, w.render_gallery_texture_pixels_ptr(h, i), len).slice(),
         });
       }
       return out;
     }
 
     /** Moves the bulb to where it is `t` seconds into its loop. */
-    setTime(t) { check(w.gal_set_time(this.handle, t)); }
-    orbit(dYawDeg, dPitchDeg) { check(w.gal_orbit(this.handle, dYawDeg, dPitchDeg)); }
-    zoom(factor) { check(w.gal_zoom(this.handle, factor)); }
+    setTime(t) { check(w.render_gallery_set_time(this.handle, t)); }
+    orbit(dYawDeg, dPitchDeg) { check(w.render_gallery_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.render_gallery_zoom(this.handle, factor)); }
 
     frame(width, height) {
-      const len = check(w.gal_encode(this.handle, width, height));
-      return new Uint32Array(w.memory.buffer, w.gal_commands_ptr(this.handle), len).slice();
+      const len = check(w.render_gallery_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.render_gallery_commands_ptr(this.handle), len).slice();
     }
 
     /** `{ mode, textures, bulb: [x, y, z], hashes: [hexA, hexB] }`. */
     readouts() {
-      const len = check(w.gal_readouts(this.handle));
-      return galleryReadoutsFromArray(new Float64Array(w.memory.buffer, w.gal_readouts_ptr(this.handle), len));
+      const len = check(w.render_gallery_readouts(this.handle));
+      return galleryReadoutsFromArray(new Float64Array(w.memory.buffer, w.render_gallery_readouts_ptr(this.handle), len));
     }
 
-    free() { check(w.gal_free(this.handle)); }
+    free() { check(w.render_gallery_free(this.handle)); }
   };
 }

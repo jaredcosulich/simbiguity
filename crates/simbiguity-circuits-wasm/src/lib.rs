@@ -20,7 +20,7 @@
 //! - Nodes and components are `u32` ids in creation order.
 //! - Calls that can fail return `i32`: `>= 0` is the answer, `< 0` a status
 //!   code from [`status`], with a UTF-8 message at
-//!   `sb_last_error_ptr()/sb_last_error_len()`.
+//!   `circuits_last_error_ptr()/circuits_last_error_len()`.
 //! - Bulk results are a `Vec<f64>` in linear memory; JS views it with
 //!   `new Float64Array(memory.buffer, ptr, len)`.
 //!
@@ -44,33 +44,33 @@ use issues::{issue_kind_code, issue_part_index};
 use slot::{with_slot, Slot};
 use status::{fail, output, ERR_KIND, OK};
 
-/// Numbers per component in [`circuit_results_ptr`]: voltage across,
+/// Numbers per component in [`circuits_results_ptr`]: voltage across,
 /// current, power, brightness. `NaN` marks "no value" (a floating part, a
 /// component that is not a bulb, or no solution at all).
 pub const RESULT_STRIDE: usize = 4;
 
 /// Creates an empty circuit and returns its handle (never `0`).
 #[no_mangle]
-pub extern "C" fn circuit_new() -> u32 {
+pub extern "C" fn circuits_new() -> u32 {
     slot::insert_empty()
 }
 
 /// Frees a circuit. Its handle is dead afterwards; freeing it again is
 /// [`status::ERR_HANDLE`], not undefined behaviour.
 #[no_mangle]
-pub extern "C" fn circuit_free(h: u32) -> i32 {
+pub extern "C" fn circuits_free(h: u32) -> i32 {
     slot::remove(h)
 }
 
 /// Adds a node (junction); returns its id.
 #[no_mangle]
-pub extern "C" fn circuit_node(h: u32) -> i32 {
+pub extern "C" fn circuits_node(h: u32) -> i32 {
     with_slot(h, Slot::add_node)
 }
 
 /// An ideal battery with `+` at node `plus`; returns its component id.
 #[no_mangle]
-pub extern "C" fn circuit_add_battery(h: u32, plus: u32, minus: u32, emf: f64) -> i32 {
+pub extern "C" fn circuits_add_battery(h: u32, plus: u32, minus: u32, emf: f64) -> i32 {
     with_slot(h, |s| s.place(Component::battery(emf), plus, minus))
 }
 
@@ -79,7 +79,7 @@ pub extern "C" fn circuit_add_battery(h: u32, plus: u32, minus: u32, emf: f64) -
 /// 0 alkaline AA, 1 NiMH AA, 2 9 V alkaline, 3 12 V lead-acid.
 /// `capacity_ah` is its capacity in amp-hours.
 #[no_mangle]
-pub extern "C" fn circuit_add_cell(
+pub extern "C" fn circuits_add_cell(
     h: u32,
     plus: u32,
     minus: u32,
@@ -105,7 +105,7 @@ pub fn chemistry_from_code(code: u32) -> Option<simbiguity_circuits::Chemistry> 
 /// A battery's state of charge, `0..=1` (`1` full). `NaN` (with a message
 /// in `sb_last_error_*`) for a bad handle or a part that does not run down.
 #[no_mangle]
-pub extern "C" fn circuit_state_of_charge(h: u32, id: u32) -> f64 {
+pub extern "C" fn circuits_state_of_charge(h: u32, id: u32) -> f64 {
     let mut out = f64::NAN;
     with_slot(h, |s| {
         let id = match s.part(id) {
@@ -128,18 +128,18 @@ pub extern "C" fn circuit_state_of_charge(h: u32, id: u32) -> f64 {
 
 /// A resistor of `ohms`; returns its component id.
 #[no_mangle]
-pub extern "C" fn circuit_add_resistor(h: u32, a: u32, b: u32, ohms: f64) -> i32 {
+pub extern "C" fn circuits_add_resistor(h: u32, a: u32, b: u32, ohms: f64) -> i32 {
     with_slot(h, |s| s.place(Component::Resistor { r: ohms }, a, b))
 }
 
 /// A bulb rated `watts` at `volts`; returns its component id.
 #[no_mangle]
-pub extern "C" fn circuit_add_bulb(h: u32, a: u32, b: u32, volts: f64, watts: f64) -> i32 {
+pub extern "C" fn circuits_add_bulb(h: u32, a: u32, b: u32, volts: f64, watts: f64) -> i32 {
     with_slot(h, |s| s.place(Component::bulb(volts, watts), a, b))
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_add_bjt(
+pub extern "C" fn circuits_add_bjt(
     h: u32,
     c: u32,
     b: u32,
@@ -170,7 +170,7 @@ pub extern "C" fn circuit_add_bjt(
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_add_signal(
+pub extern "C" fn circuits_add_signal(
     h: u32,
     a: u32,
     b: u32,
@@ -196,7 +196,7 @@ pub extern "C" fn circuit_add_signal(
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_add_vcvs(
+pub extern "C" fn circuits_add_vcvs(
     h: u32,
     out_plus: u32,
     out_minus: u32,
@@ -216,7 +216,7 @@ pub extern "C" fn circuit_add_vcvs(
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_add_opamp(
+pub extern "C" fn circuits_add_opamp(
     h: u32,
     ctrl_plus: u32,
     ctrl_minus: u32,
@@ -230,7 +230,7 @@ pub extern "C" fn circuit_add_opamp(
 }
 
 #[no_mangle]
-pub extern "C" fn sim_time(h: u32) -> f64 {
+pub extern "C" fn circuits_sim_time(h: u32) -> f64 {
     let mut out = 0.0;
     with_slot(h, |s| {
         out = s.sim.time().0;
@@ -240,7 +240,12 @@ pub extern "C" fn sim_time(h: u32) -> f64 {
 }
 
 #[no_mangle]
-pub extern "C" fn sim_add_probe(h: u32, probe_type: u32, target_id: u32, capacity: u32) -> i32 {
+pub extern "C" fn circuits_sim_add_probe(
+    h: u32,
+    probe_type: u32,
+    target_id: u32,
+    capacity: u32,
+) -> i32 {
     with_slot(h, |s| {
         let probe = if probe_type == 0 {
             if let Ok(id) = s.node(target_id) {
@@ -279,7 +284,7 @@ static mut LAST_PROBE_SAMPLES: std::vec::Vec<f64> = std::vec::Vec::new();
 
 #[allow(static_mut_refs)]
 #[no_mangle]
-pub extern "C" fn sim_probe_samples_ptr(h: u32, probe_id: u32) -> *const f64 {
+pub extern "C" fn circuits_sim_probe_samples_ptr(h: u32, probe_id: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
     with_slot(h, |s| {
         let samples = s
@@ -301,12 +306,12 @@ pub extern "C" fn sim_probe_samples_ptr(h: u32, probe_id: u32) -> *const f64 {
 
 #[allow(static_mut_refs)]
 #[no_mangle]
-pub extern "C" fn sim_probe_samples_len() -> i32 {
+pub extern "C" fn circuits_sim_probe_samples_len() -> i32 {
     unsafe { LAST_PROBE_SAMPLES.len() as i32 }
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_add_diode(h: u32, a: u32, b: u32, is: f64, n: f64) -> i32 {
+pub extern "C" fn circuits_add_diode(h: u32, a: u32, b: u32, is: f64, n: f64) -> i32 {
     with_slot(h, |s| {
         s.place(
             Component::Diode {
@@ -320,7 +325,14 @@ pub extern "C" fn circuit_add_diode(h: u32, a: u32, b: u32, is: f64, n: f64) -> 
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_add_led(h: u32, a: u32, b: u32, rated_amps: f64, is: f64, n: f64) -> i32 {
+pub extern "C" fn circuits_add_led(
+    h: u32,
+    a: u32,
+    b: u32,
+    rated_amps: f64,
+    is: f64,
+    n: f64,
+) -> i32 {
     with_slot(h, |s| {
         s.place(
             Component::Led {
@@ -338,19 +350,19 @@ pub extern "C" fn circuit_add_led(h: u32, a: u32, b: u32, rated_amps: f64, is: f
 
 /// A capacitor of `farads`; returns its component id.
 #[no_mangle]
-pub extern "C" fn circuit_add_capacitor(h: u32, a: u32, b: u32, farads: f64) -> i32 {
+pub extern "C" fn circuits_add_capacitor(h: u32, a: u32, b: u32, farads: f64) -> i32 {
     with_slot(h, |s| s.place(Component::capacitor(farads), a, b))
 }
 
 /// An inductor of `henries`; returns its component id.
 #[no_mangle]
-pub extern "C" fn circuit_add_inductor(h: u32, a: u32, b: u32, henries: f64) -> i32 {
+pub extern "C" fn circuits_add_inductor(h: u32, a: u32, b: u32, henries: f64) -> i32 {
     with_slot(h, |s| s.place(Component::inductor(henries), a, b))
 }
 
 /// A switch, closed when `closed != 0`; returns its component id.
 #[no_mangle]
-pub extern "C" fn circuit_add_switch(h: u32, a: u32, b: u32, closed: i32) -> i32 {
+pub extern "C" fn circuits_add_switch(h: u32, a: u32, b: u32, closed: i32) -> i32 {
     with_slot(h, |s| {
         s.place(
             Component::Switch {
@@ -364,14 +376,14 @@ pub extern "C" fn circuit_add_switch(h: u32, a: u32, b: u32, closed: i32) -> i32
 
 /// An ideal wire between `a` and `b`; returns its component id.
 #[no_mangle]
-pub extern "C" fn circuit_add_wire(h: u32, a: u32, b: u32) -> i32 {
+pub extern "C" fn circuits_add_wire(h: u32, a: u32, b: u32) -> i32 {
     with_slot(h, |s| s.place(Component::Wire, a, b))
 }
 
 /// Flips a switch; returns its new state (`1` closed, `0` open). Takes
-/// effect at the next [`circuit_solve`].
+/// effect at the next [`circuits_solve`].
 #[no_mangle]
-pub extern "C" fn circuit_toggle(h: u32, id: u32) -> i32 {
+pub extern "C" fn circuits_toggle(h: u32, id: u32) -> i32 {
     with_slot(h, |s| {
         let id = match s.part(id) {
             Ok(id) => id,
@@ -393,7 +405,7 @@ pub extern "C" fn circuit_toggle(h: u32, id: u32) -> i32 {
 /// Sets a component's main value (a battery's EMF, a resistor's ohms, a
 /// bulb's rated volts, a switch's state). Takes effect at the next solve.
 #[no_mangle]
-pub extern "C" fn circuit_set_value(h: u32, id: u32, value: f64) -> i32 {
+pub extern "C" fn circuits_set_value(h: u32, id: u32, value: f64) -> i32 {
     with_slot(h, |s| match s.part(id) {
         Ok(id) => {
             s.sim.apply(CircuitInput::SetValue(id, value));
@@ -405,7 +417,7 @@ pub extern "C" fn circuit_set_value(h: u32, id: u32, value: f64) -> i32 {
 
 /// Screws a fresh bulb in place of a blown one. Takes effect at the next solve.
 #[no_mangle]
-pub extern "C" fn circuit_replace_bulb(h: u32, id: u32) -> i32 {
+pub extern "C" fn circuits_replace_bulb(h: u32, id: u32) -> i32 {
     with_slot(h, |s| {
         let id = match s.part(id) {
             Ok(id) => id,
@@ -427,26 +439,26 @@ pub extern "C" fn circuit_replace_bulb(h: u32, id: u32) -> i32 {
 /// Solves the circuit; returns how many issues were found (`0` = all good).
 /// Blown bulbs stay blown until replaced.
 #[no_mangle]
-pub extern "C" fn circuit_solve(h: u32) -> i32 {
+pub extern "C" fn circuits_solve(h: u32) -> i32 {
     with_slot(h, Slot::solve)
 }
 
 /// Steps the circuit forward in time by `dt` seconds, solving the transient response.
 #[no_mangle]
-pub extern "C" fn circuit_step(h: u32, dt: f64) -> i32 {
+pub extern "C" fn circuits_step(h: u32, dt: f64) -> i32 {
     with_slot(h, |s| s.step(dt))
 }
 
 /// `1` if the last solve produced a solution, `0` if a fatal issue stopped it.
 #[no_mangle]
-pub extern "C" fn circuit_has_solution(h: u32) -> i32 {
+pub extern "C" fn circuits_has_solution(h: u32) -> i32 {
     with_slot(h, |s| i32::from(s.sim.state().solution().is_some()))
 }
 
 /// A bulb's brightness `0..=1` from the last solve; `NaN` (with a message
 /// in `sb_last_error_*`) for a bad handle, a non-bulb, or no solution.
 #[no_mangle]
-pub extern "C" fn circuit_bulb_brightness(h: u32, id: u32) -> f64 {
+pub extern "C" fn circuits_bulb_brightness(h: u32, id: u32) -> f64 {
     let mut out = f64::NAN;
     with_slot(h, |s| {
         let id = match s.part(id) {
@@ -471,7 +483,7 @@ pub extern "C" fn circuit_bulb_brightness(h: u32, id: u32) -> f64 {
 /// Address of the last solve's results: [`RESULT_STRIDE`] `f64`s per
 /// component, in id order. Valid until the next call into this circuit.
 #[no_mangle]
-pub extern "C" fn circuit_results_ptr(h: u32) -> *const f64 {
+pub extern "C" fn circuits_results_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
     with_slot(h, |s| {
         ptr = s.results.as_ptr();
@@ -480,16 +492,16 @@ pub extern "C" fn circuit_results_ptr(h: u32) -> *const f64 {
     ptr
 }
 
-/// Number of `f64`s at [`circuit_results_ptr`] (or a negative status).
+/// Number of `f64`s at [`circuits_results_ptr`] (or a negative status).
 #[no_mangle]
-pub extern "C" fn circuit_results_len(h: u32) -> i32 {
+pub extern "C" fn circuits_results_len(h: u32) -> i32 {
     with_slot(h, |s| s.results.len() as i32)
 }
 
 /// The kind of issue `i` (codes listed at [`issues::issue_kind_code`]):
 /// e.g. 1 invalid value, 2 short circuit, 10 flat battery.
 #[no_mangle]
-pub extern "C" fn circuit_issue_kind(h: u32, i: u32) -> i32 {
+pub extern "C" fn circuits_issue_kind(h: u32, i: u32) -> i32 {
     with_slot(h, |s| match s.issue(i) {
         Ok(issue) => issue_kind_code(&issue),
         Err(e) => e,
@@ -499,16 +511,16 @@ pub extern "C" fn circuit_issue_kind(h: u32, i: u32) -> i32 {
 /// The part issue `i` points at: a component id, or a node id for a
 /// floating node.
 #[no_mangle]
-pub extern "C" fn circuit_issue_part(h: u32, i: u32) -> i32 {
+pub extern "C" fn circuits_issue_part(h: u32, i: u32) -> i32 {
     with_slot(h, |s| match s.issue(i) {
         Ok(issue) => issue_part_index(&issue) as i32,
         Err(e) => e,
     })
 }
 
-/// Writes issue `i`'s explanation to `sb_out_ptr()`; returns its length.
+/// Writes issue `i`'s explanation to `circuits_out_ptr()`; returns its length.
 #[no_mangle]
-pub extern "C" fn circuit_issue_message(h: u32, i: u32) -> i32 {
+pub extern "C" fn circuits_issue_message(h: u32, i: u32) -> i32 {
     with_slot(h, |s| match s.issue(i) {
         Ok(issue) => output(issue.to_string()),
         Err(e) => e,
@@ -517,7 +529,7 @@ pub extern "C" fn circuit_issue_message(h: u32, i: u32) -> i32 {
 
 /// Sets the integration method (0 = BackwardEuler, 1 = Trapezoidal).
 #[no_mangle]
-pub extern "C" fn circuit_set_integrator(h: u32, method: i32) -> i32 {
+pub extern "C" fn circuits_set_integrator(h: u32, method: i32) -> i32 {
     with_slot(h, |s| {
         let integrator = if method == 1 {
             simbiguity_circuits::component::Integrator::Trapezoidal
@@ -530,7 +542,7 @@ pub extern "C" fn circuit_set_integrator(h: u32, method: i32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_push(h: u32, v: f64) -> i32 {
+pub extern "C" fn circuits_plot_push(h: u32, v: f64) -> i32 {
     with_slot(h, |s| {
         s.chart_series.push(s.time, v);
         OK
@@ -538,7 +550,7 @@ pub extern "C" fn circuit_plot_push(h: u32, v: f64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_push2(h: u32, v: f64) -> i32 {
+pub extern "C" fn circuits_plot_push2(h: u32, v: f64) -> i32 {
     with_slot(h, |s| {
         s.chart_series2.push(s.time, v);
         OK
@@ -546,7 +558,7 @@ pub extern "C" fn circuit_plot_push2(h: u32, v: f64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_draw(
+pub extern "C" fn circuits_plot_draw(
     h: u32,
     width: f64,
     height: f64,
@@ -608,7 +620,7 @@ pub extern "C" fn circuit_plot_draw(
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_commands_ptr(h: u32) -> *const u32 {
+pub extern "C" fn circuits_plot_commands_ptr(h: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with_slot(h, |s| {
         ptr = s.chart_commands.as_ptr();
@@ -618,17 +630,17 @@ pub extern "C" fn circuit_plot_commands_ptr(h: u32) -> *const u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_commands_len(h: u32) -> i32 {
+pub extern "C" fn circuits_plot_commands_len(h: u32) -> i32 {
     with_slot(h, |s| s.chart_commands.len() as i32)
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_mesh_count(h: u32) -> i32 {
+pub extern "C" fn circuits_plot_mesh_count(h: u32) -> i32 {
     with_slot(h, |s| s.chart_meshes.len() as i32)
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
+pub extern "C" fn circuits_plot_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     let mut ptr = core::ptr::null();
     with_slot(h, |s| {
         if let Some(m) = s.chart_meshes.get(i as usize) {
@@ -640,7 +652,7 @@ pub extern "C" fn circuit_plot_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_mesh_vertices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn circuits_plot_mesh_vertices_len(h: u32, i: u32) -> i32 {
     with_slot(h, |s| {
         if let Some(m) = s.chart_meshes.get(i as usize) {
             m.vertices.len() as i32
@@ -651,7 +663,7 @@ pub extern "C" fn circuit_plot_mesh_vertices_len(h: u32, i: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
+pub extern "C" fn circuits_plot_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with_slot(h, |s| {
         if let Some(m) = s.chart_meshes.get(i as usize) {
@@ -663,7 +675,7 @@ pub extern "C" fn circuit_plot_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_mesh_indices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn circuits_plot_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_slot(h, |s| {
         if let Some(m) = s.chart_meshes.get(i as usize) {
             m.indices.len() as i32
@@ -674,7 +686,7 @@ pub extern "C" fn circuit_plot_mesh_indices_len(h: u32, i: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_labels_ptr(h: u32) -> *const u8 {
+pub extern "C" fn circuits_plot_labels_ptr(h: u32) -> *const u8 {
     let mut ptr = core::ptr::null();
     with_slot(h, |s| {
         ptr = s.chart_labels.as_ptr();
@@ -684,7 +696,7 @@ pub extern "C" fn circuit_plot_labels_ptr(h: u32) -> *const u8 {
 }
 
 #[no_mangle]
-pub extern "C" fn circuit_plot_labels_len(h: u32) -> i32 {
+pub extern "C" fn circuits_plot_labels_len(h: u32) -> i32 {
     with_slot(h, |s| s.chart_labels.len() as i32)
 }
 
@@ -694,74 +706,74 @@ mod tests_circuits_wasm {
     /// Verifies that creating a new circuit through WASM yields a valid ID.
     #[test]
     fn test_circuits_wasm_basic() {
-        let h = circuit_new();
+        let h = circuits_new();
         assert!(h > 0);
-        let n0 = circuit_node(h);
-        let n1 = circuit_node(h);
-        let _ = circuit_add_battery(h, n1 as u32, n0 as u32, 5.0);
-        let _ = circuit_add_resistor(h, n1 as u32, n0 as u32, 10.0);
-        let _ = circuit_add_bulb(h, n1 as u32, n0 as u32, 5.0, 1.0);
-        let _ = circuit_add_bjt(h, n1 as u32, n0 as u32, n0 as u32, 1, 1e-14, 100.0, 1.0);
-        let _ = circuit_add_signal(h, n1 as u32, n0 as u32, 1, 1.0, 1.0, 1.0, 0.0);
-        let _ = circuit_add_vcvs(h, n1 as u32, n0 as u32, n1 as u32, n0 as u32, 1.0);
-        let _ = circuit_add_opamp(h, n1 as u32, n0 as u32, n1 as u32, 1.0, 10.0);
-        let _ = circuit_add_diode(h, n1 as u32, n0 as u32, 1e-14, 1.0);
-        let _ = circuit_add_led(h, n1 as u32, n0 as u32, 0.02, 1e-14, 1.0);
-        let _ = circuit_add_capacitor(h, n1 as u32, n0 as u32, 1.0);
-        let _ = circuit_add_inductor(h, n1 as u32, n0 as u32, 1.0);
-        let _ = circuit_add_switch(h, n1 as u32, n0 as u32, 1);
-        let _ = circuit_add_wire(h, n1 as u32, n0 as u32);
+        let n0 = circuits_node(h);
+        let n1 = circuits_node(h);
+        let _ = circuits_add_battery(h, n1 as u32, n0 as u32, 5.0);
+        let _ = circuits_add_resistor(h, n1 as u32, n0 as u32, 10.0);
+        let _ = circuits_add_bulb(h, n1 as u32, n0 as u32, 5.0, 1.0);
+        let _ = circuits_add_bjt(h, n1 as u32, n0 as u32, n0 as u32, 1, 1e-14, 100.0, 1.0);
+        let _ = circuits_add_signal(h, n1 as u32, n0 as u32, 1, 1.0, 1.0, 1.0, 0.0);
+        let _ = circuits_add_vcvs(h, n1 as u32, n0 as u32, n1 as u32, n0 as u32, 1.0);
+        let _ = circuits_add_opamp(h, n1 as u32, n0 as u32, n1 as u32, 1.0, 10.0);
+        let _ = circuits_add_diode(h, n1 as u32, n0 as u32, 1e-14, 1.0);
+        let _ = circuits_add_led(h, n1 as u32, n0 as u32, 0.02, 1e-14, 1.0);
+        let _ = circuits_add_capacitor(h, n1 as u32, n0 as u32, 1.0);
+        let _ = circuits_add_inductor(h, n1 as u32, n0 as u32, 1.0);
+        let _ = circuits_add_switch(h, n1 as u32, n0 as u32, 1);
+        let _ = circuits_add_wire(h, n1 as u32, n0 as u32);
 
-        let _ = circuit_solve(h);
-        let _ = circuit_step(h, 0.01);
-        let _ = circuit_has_solution(h);
+        let _ = circuits_solve(h);
+        let _ = circuits_step(h, 0.01);
+        let _ = circuits_has_solution(h);
 
-        let _ = circuit_results_ptr(h);
-        let _ = circuit_results_len(h);
+        let _ = circuits_results_ptr(h);
+        let _ = circuits_results_len(h);
 
-        let _ = circuit_set_integrator(h, 1);
+        let _ = circuits_set_integrator(h, 1);
 
-        let _ = circuit_issue_kind(h, 0);
-        let _ = circuit_issue_part(h, 0);
-        let _ = circuit_issue_message(h, 0);
+        let _ = circuits_issue_kind(h, 0);
+        let _ = circuits_issue_part(h, 0);
+        let _ = circuits_issue_message(h, 0);
 
-        let _ = circuit_plot_push(h, 1.0);
-        let _ = circuit_plot_push2(h, 2.0);
-        let _ = circuit_plot_draw(h, 100.0, 100.0, -10.0, 10.0);
+        let _ = circuits_plot_push(h, 1.0);
+        let _ = circuits_plot_push2(h, 2.0);
+        let _ = circuits_plot_draw(h, 100.0, 100.0, -10.0, 10.0);
 
-        let mc = circuit_plot_mesh_count(h);
+        let mc = circuits_plot_mesh_count(h);
         if mc > 0 {
-            let _ = circuit_plot_mesh_vertices_ptr(h, 0);
-            let _ = circuit_plot_mesh_vertices_len(h, 0);
-            let _ = circuit_plot_mesh_indices_ptr(h, 0);
-            let _ = circuit_plot_mesh_indices_len(h, 0);
+            let _ = circuits_plot_mesh_vertices_ptr(h, 0);
+            let _ = circuits_plot_mesh_vertices_len(h, 0);
+            let _ = circuits_plot_mesh_indices_ptr(h, 0);
+            let _ = circuits_plot_mesh_indices_len(h, 0);
         }
-        let _ = circuit_plot_labels_ptr(h);
-        let _ = circuit_plot_labels_len(h);
+        let _ = circuits_plot_labels_ptr(h);
+        let _ = circuits_plot_labels_len(h);
 
-        circuit_free(h);
+        circuits_free(h);
     }
 
     /// Verifies bad handles and invalid operations return correct errors.
     #[test]
     fn bad_handles_are_rejected() {
-        assert_eq!(circuit_free(0), -1);
-        assert_eq!(circuit_free(9999), -1);
-        assert_eq!(circuit_node(9999), -1);
-        assert_eq!(circuit_add_wire(9999, 0, 1), -1);
-        assert_eq!(circuit_add_resistor(9999, 0, 1, 10.0), -1);
-        assert_eq!(circuit_solve(9999), -1);
-        assert_eq!(circuit_step(9999, 0.1), -1);
-        assert!(circuit_bulb_brightness(9999, 0).is_nan());
-        assert_eq!(circuit_toggle(9999, 0), -1);
-        assert_eq!(circuit_set_value(9999, 0, 1.0), -1);
-        assert_eq!(circuit_replace_bulb(9999, 0), -1);
-        assert_eq!(sim_add_probe(9999, 0, 0, 10), -1);
-        assert_eq!(circuit_issue_kind(9999, 0), -1);
+        assert_eq!(circuits_free(0), -1);
+        assert_eq!(circuits_free(9999), -1);
+        assert_eq!(circuits_node(9999), -1);
+        assert_eq!(circuits_add_wire(9999, 0, 1), -1);
+        assert_eq!(circuits_add_resistor(9999, 0, 1, 10.0), -1);
+        assert_eq!(circuits_solve(9999), -1);
+        assert_eq!(circuits_step(9999, 0.1), -1);
+        assert!(circuits_bulb_brightness(9999, 0).is_nan());
+        assert_eq!(circuits_toggle(9999, 0), -1);
+        assert_eq!(circuits_set_value(9999, 0, 1.0), -1);
+        assert_eq!(circuits_replace_bulb(9999, 0), -1);
+        assert_eq!(circuits_sim_add_probe(9999, 0, 0, 10), -1);
+        assert_eq!(circuits_issue_kind(9999, 0), -1);
 
-        let h = circuit_new();
+        let h = circuits_new();
         // Toggle invalid component
-        assert_eq!(circuit_toggle(h, 9999), -3);
-        circuit_free(h);
+        assert_eq!(circuits_toggle(h, 9999), -3);
+        circuits_free(h);
     }
 }

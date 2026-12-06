@@ -1,8 +1,8 @@
 //! Status codes and the readable message behind the last failure.
 //!
 //! Every export that can fail returns an `i32`: `>= 0` is a result, `< 0` is
-//! one of the codes below. After a negative code, `sb_last_error_ptr()` and
-//! `sb_last_error_len()` locate a UTF-8 message in linear memory.
+//! one of the codes below. After a negative code, `render_last_error_ptr()` and
+//! `render_last_error_len()` locate a UTF-8 message in linear memory.
 
 use std::cell::RefCell;
 use std::string::String;
@@ -31,14 +31,23 @@ pub fn last_error() -> String {
 
 /// Address of the last error message (UTF-8).
 #[no_mangle]
-pub extern "C" fn sb_last_error_ptr() -> *const u8 {
+pub extern "C" fn render_last_error_ptr() -> *const u8 {
     LAST_ERROR.with(|e| e.borrow().as_ptr())
 }
 
 /// Length in bytes of the last error message.
 #[no_mangle]
-pub extern "C" fn sb_last_error_len() -> u32 {
+pub extern "C" fn render_last_error_len() -> u32 {
     LAST_ERROR.with(|e| e.borrow().len() as u32)
+}
+
+/// The version of this bridge's browser API. It goes up by one whenever an export is renamed, removed, or changes meaning, so a JavaScript wrapper can refuse to run against a bridge it does not understand.
+pub const ABI_VERSION: u32 = 1;
+
+/// Reports [`ABI_VERSION`] so JavaScript can check compatibility before calling anything else.
+#[no_mangle]
+pub extern "C" fn render_abi_version() -> u32 {
+    ABI_VERSION
 }
 
 #[cfg(test)]
@@ -50,7 +59,17 @@ mod tests {
     fn test_render_status_fail() {
         let code = fail(ERR_HANDLE, String::from("render error"));
         assert_eq!(code, ERR_HANDLE);
-        assert_eq!(sb_last_error_len(), 12);
+        assert_eq!(render_last_error_len(), 12);
         assert_eq!(last_error(), "render error");
+    }
+
+    /// Checks that the render bridge reports API version 1. JavaScript asks
+    /// for this number first: if a page was written for a different version
+    /// of the export names, it can stop with a clear message instead of
+    /// calling a function that no longer exists.
+    #[test]
+    fn render_bridge_reports_abi_version_1() {
+        assert_eq!(render_abi_version(), 1);
+        assert_eq!(render_abi_version(), ABI_VERSION);
     }
 }

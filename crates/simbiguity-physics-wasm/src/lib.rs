@@ -107,7 +107,7 @@ fn create_pendulum() -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_pendulum() -> u32 {
+pub extern "C" fn physics_new_pendulum() -> u32 {
     match create_pendulum() {
         Ok(s) => insert(s),
         Err(e) => {
@@ -149,7 +149,7 @@ fn create_spring_mass() -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_spring_mass() -> u32 {
+pub extern "C" fn physics_new_spring_mass() -> u32 {
     match create_spring_mass() {
         Ok(s) => insert(s),
         Err(e) => {
@@ -195,7 +195,7 @@ fn create_projectile() -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_projectile() -> u32 {
+pub extern "C" fn physics_new_projectile() -> u32 {
     match create_projectile() {
         Ok(s) => insert(s),
         Err(e) => {
@@ -239,7 +239,7 @@ fn create_chain() -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_chain() -> u32 {
+pub extern "C" fn physics_new_chain() -> u32 {
     match create_chain() {
         Ok(s) => insert(s),
         Err(e) => {
@@ -250,7 +250,7 @@ pub extern "C" fn phys_new_chain() -> u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_set_integrator(h: u32, kind: u32) -> i32 {
+pub extern "C" fn physics_set_integrator(h: u32, kind: u32) -> i32 {
     with_session(h, |s| {
         s.world.integrator = match kind {
             0 => Integrator::VelocityVerlet,
@@ -263,7 +263,7 @@ pub extern "C" fn phys_set_integrator(h: u32, kind: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_cradle() -> u32 {
+pub extern "C" fn physics_new_cradle() -> u32 {
     let mut world = World::new();
     world.gravity.acceleration = Vec3::ZERO;
     for i in 0..5 {
@@ -298,7 +298,7 @@ pub extern "C" fn phys_new_cradle() -> u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_ball_pit(count: u32) -> u32 {
+pub extern "C" fn physics_new_ball_pit(count: u32) -> u32 {
     let mut world = World::new();
     world.setup_deterministic_ball_pit(count);
 
@@ -329,7 +329,7 @@ pub extern "C" fn phys_new_ball_pit(count: u32) -> u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_push(h: u32, index: u32, fx: f64, fy: f64, fz: f64) -> i32 {
+pub extern "C" fn physics_push(h: u32, index: u32, fx: f64, fy: f64, fz: f64) -> i32 {
     with_session(h, |s| {
         s.world.apply(PhysicsInput::Push {
             index: index as usize,
@@ -340,7 +340,7 @@ pub extern "C" fn phys_push(h: u32, index: u32, fx: f64, fy: f64, fz: f64) -> i3
 }
 
 #[no_mangle]
-pub extern "C" fn phys_advance(h: u32, dt: f64) -> i32 {
+pub extern "C" fn physics_advance(h: u32, dt: f64) -> i32 {
     with_session(h, |s| {
         #[cfg(not(target_arch = "wasm32"))]
         let start = std::time::Instant::now();
@@ -373,7 +373,7 @@ pub extern "C" fn phys_advance(h: u32, dt: f64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_encode(h: u32, width: u32, height: u32) -> i32 {
+pub extern "C" fn physics_encode(h: u32, width: u32, height: u32) -> i32 {
     with_session(h, |s| {
         s.view.update(&s.world);
         s.commands.clear();
@@ -390,7 +390,7 @@ pub extern "C" fn phys_encode(h: u32, width: u32, height: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_commands_ptr(h: u32) -> *const u32 {
+pub extern "C" fn physics_commands_ptr(h: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with_session(h, |s| {
         ptr = s.commands.words().as_ptr();
@@ -400,12 +400,12 @@ pub extern "C" fn phys_commands_ptr(h: u32) -> *const u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_mesh_count(h: u32) -> i32 {
+pub extern "C" fn physics_mesh_count(h: u32) -> i32 {
     with_session(h, |s| s.view.scene.meshes.len() as i32)
 }
 
 #[no_mangle]
-pub extern "C" fn phys_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
+pub extern "C" fn physics_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     let mut ptr = core::ptr::null();
     with_session(h, |s| {
         if let Some(m) = s.view.scene.meshes.get(i as usize) {
@@ -419,7 +419,7 @@ pub extern "C" fn phys_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_mesh_vertices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn physics_mesh_vertices_len(h: u32, i: u32) -> i32 {
     let mut len = 0;
     with_session(h, |s| {
         if let Some(m) = s.view.scene.meshes.get(i as usize) {
@@ -433,7 +433,7 @@ pub extern "C" fn phys_mesh_vertices_len(h: u32, i: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
+pub extern "C" fn physics_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with_session(h, |s| {
         if let Some(m) = s.view.scene.meshes.get(i as usize) {
@@ -447,7 +447,7 @@ pub extern "C" fn phys_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_mesh_indices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn physics_mesh_indices_len(h: u32, i: u32) -> i32 {
     let mut len = 0;
     with_session(h, |s| {
         if let Some(m) = s.view.scene.meshes.get(i as usize) {
@@ -461,7 +461,7 @@ pub extern "C" fn phys_mesh_indices_len(h: u32, i: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_set_camera(h: u32, yaw_deg: f64, pitch_deg: f64, distance: f64) -> i32 {
+pub extern "C" fn physics_set_camera(h: u32, yaw_deg: f64, pitch_deg: f64, distance: f64) -> i32 {
     with_session(h, |s| {
         let c = &mut s.view.camera;
         c.yaw = yaw_deg.to_radians();
@@ -473,7 +473,7 @@ pub extern "C" fn phys_set_camera(h: u32, yaw_deg: f64, pitch_deg: f64, distance
 }
 
 #[no_mangle]
-pub extern "C" fn phys_results_ptr(h: u32) -> *const f64 {
+pub extern "C" fn physics_results_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
     with_session(h, |s| {
         ptr = s.results.as_ptr();
@@ -483,7 +483,7 @@ pub extern "C" fn phys_results_ptr(h: u32) -> *const f64 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_free(h: u32) -> i32 {
+pub extern "C" fn physics_free(h: u32) -> i32 {
     SLOTS.with(|slots| {
         let mut slots = slots.borrow_mut();
         match (h as usize).checked_sub(1).and_then(|i| slots.get_mut(i)) {
@@ -526,7 +526,7 @@ fn create_orbit() -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_orbit() -> u32 {
+pub extern "C" fn physics_new_orbit() -> u32 {
     match create_orbit() {
         Ok(s) => insert(s),
         Err(e) => {
@@ -566,7 +566,7 @@ fn create_binary() -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_binary() -> u32 {
+pub extern "C" fn physics_new_binary() -> u32 {
     match create_binary() {
         Ok(s) => insert(s),
         Err(e) => {
@@ -606,7 +606,7 @@ fn create_figure_eight() -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_figure_eight() -> u32 {
+pub extern "C" fn physics_new_figure_eight() -> u32 {
     match create_figure_eight() {
         Ok(s) => insert(s),
         Err(e) => {
@@ -617,7 +617,7 @@ pub extern "C" fn phys_new_figure_eight() -> u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_time(h: u32) -> f64 {
+pub extern "C" fn physics_time(h: u32) -> f64 {
     let mut t = 0.0;
     with_session(h, |s| {
         t = s.world.time();
@@ -627,7 +627,7 @@ pub extern "C" fn phys_time(h: u32) -> f64 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_step_time_ms(h: u32) -> f64 {
+pub extern "C" fn physics_step_time_ms(h: u32) -> f64 {
     let mut t = 0.0;
     with_session(h, |s| {
         t = s.step_time_ms;
@@ -637,7 +637,7 @@ pub extern "C" fn phys_step_time_ms(h: u32) -> f64 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_particle_count(h: u32) -> i32 {
+pub extern "C" fn physics_particle_count(h: u32) -> i32 {
     let mut count = 0;
     with_session(h, |s| {
         count = s.world.particles.len() as i32;
@@ -647,7 +647,7 @@ pub extern "C" fn phys_particle_count(h: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_positions_ptr(h: u32) -> *const f64 {
+pub extern "C" fn physics_positions_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
     with_session(h, |s| {
         ptr = s.positions_buf.as_ptr();
@@ -657,7 +657,7 @@ pub extern "C" fn phys_positions_ptr(h: u32) -> *const f64 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_momentum(h: u32) -> f64 {
+pub extern "C" fn physics_momentum(h: u32) -> f64 {
     let mut p = 0.0;
     with_session(h, |s| {
         let mut px = 0.0;
@@ -713,7 +713,7 @@ fn create_double_pendulum(offset: f64) -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_double_pendulum(offset: f64) -> u32 {
+pub extern "C" fn physics_new_double_pendulum(offset: f64) -> u32 {
     match create_double_pendulum(offset) {
         Ok(s) => insert(s),
         Err(e) => {
@@ -757,7 +757,7 @@ fn create_sliding_block() -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_sliding_block() -> u32 {
+pub extern "C" fn physics_new_sliding_block() -> u32 {
     match create_sliding_block() {
         Ok(s) => insert(s),
         Err(e) => {
@@ -820,7 +820,7 @@ fn create_cloth(n: u32) -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_cloth(n: u32) -> u32 {
+pub extern "C" fn physics_new_cloth(n: u32) -> u32 {
     match create_cloth(n) {
         Ok(s) => insert(s),
         Err(e) => {
@@ -831,12 +831,12 @@ pub extern "C" fn phys_new_cloth(n: u32) -> u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_set_time_scale(_h: u32, _scale: f64) -> i32 {
+pub extern "C" fn physics_set_time_scale(_h: u32, _scale: f64) -> i32 {
     OK
 }
 
 #[no_mangle]
-pub extern "C" fn phys_set_restitution(h: u32, r: f64) -> i32 {
+pub extern "C" fn physics_set_restitution(h: u32, r: f64) -> i32 {
     with_session(h, |s| {
         if let Some(ref mut g) = s.world.ground {
             g.restitution = r;
@@ -849,7 +849,7 @@ pub extern "C" fn phys_set_restitution(h: u32, r: f64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_set_friction(h: u32, f: f64) -> i32 {
+pub extern "C" fn physics_set_friction(h: u32, f: f64) -> i32 {
     with_session(h, |s| {
         if let Some(ref mut g) = s.world.ground {
             g.friction = f;
@@ -909,7 +909,13 @@ fn create_driven_oscillator(
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_driven_oscillator(m: f64, k: f64, c: f64, f0: f64, omega: f64) -> u32 {
+pub extern "C" fn physics_new_driven_oscillator(
+    m: f64,
+    k: f64,
+    c: f64,
+    f0: f64,
+    omega: f64,
+) -> u32 {
     match create_driven_oscillator(m, k, c, f0, omega) {
         Ok(s) => insert(s),
         Err(e) => {
@@ -920,7 +926,7 @@ pub extern "C" fn phys_new_driven_oscillator(m: f64, k: f64, c: f64, f0: f64, om
 }
 
 #[no_mangle]
-pub extern "C" fn phys_set_driven_oscillator_omega(h: u32, omega: f64) -> i32 {
+pub extern "C" fn physics_set_driven_oscillator_omega(h: u32, omega: f64) -> i32 {
     with_session(h, |s| {
         if let Some((_, drive)) = s.world.drives.first_mut() {
             drive.omega = omega;
@@ -930,7 +936,7 @@ pub extern "C" fn phys_set_driven_oscillator_omega(h: u32, omega: f64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_set_driven_oscillator_c(h: u32, c: f64) -> i32 {
+pub extern "C" fn physics_set_driven_oscillator_c(h: u32, c: f64) -> i32 {
     with_session(h, |s| {
         if let Some((_, drag)) = s.world.drags.first_mut() {
             *drag = c;
@@ -955,7 +961,7 @@ fn create_tennis_racket() -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_tennis_racket() -> u32 {
+pub extern "C" fn physics_new_tennis_racket() -> u32 {
     match create_tennis_racket() {
         Ok(s) => insert(s),
         Err(e) => {
@@ -981,7 +987,7 @@ fn create_rolling_ramp() -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_rolling_ramp() -> u32 {
+pub extern "C" fn physics_new_rolling_ramp() -> u32 {
     match create_rolling_ramp() {
         Ok(s) => insert(s),
         Err(e) => {
@@ -1007,7 +1013,7 @@ fn create_box_drop() -> Result<Session, PhysicsError> {
 }
 
 #[no_mangle]
-pub extern "C" fn phys_new_box_drop() -> u32 {
+pub extern "C" fn physics_new_box_drop() -> u32 {
     match create_box_drop() {
         Ok(s) => insert(s),
         Err(e) => {
@@ -1027,16 +1033,16 @@ mod tests {
     /// then free it. Bridge functions are plain Rust, so they test natively.
     #[test]
     fn test_bridge_exports() {
-        let h = phys_new_pendulum();
-        assert!(phys_time(h) == 0.0);
-        assert!(phys_particle_count(h) == 2);
-        assert!(phys_momentum(h) == 0.0);
-        let ptr = phys_positions_ptr(h);
+        let h = physics_new_pendulum();
+        assert!(physics_time(h) == 0.0);
+        assert!(physics_particle_count(h) == 2);
+        assert!(physics_momentum(h) == 0.0);
+        let ptr = physics_positions_ptr(h);
         assert!(!ptr.is_null());
-        phys_advance(h, 0.016);
-        assert!(phys_time(h) > 0.0);
-        assert!(phys_step_time_ms(h) >= 0.0);
-        phys_free(h);
+        physics_advance(h, 0.016);
+        assert!(physics_time(h) > 0.0);
+        assert!(physics_step_time_ms(h) >= 0.0);
+        physics_free(h);
     }
 
     /// The pendulum demo can run for 10 seconds of frames (600 steps at
@@ -1044,12 +1050,12 @@ mod tests {
     /// whole page, so the demo must never hit one in normal use.
     #[test]
     fn pendulum_preset_steps_without_panicking() {
-        let h = phys_new_pendulum();
+        let h = physics_new_pendulum();
         assert_ne!(h, 0);
         for _ in 0..600 {
-            assert!(phys_advance(h, 1.0 / 60.0) >= 0);
+            assert!(physics_advance(h, 1.0 / 60.0) >= 0);
         }
-        phys_free(h);
+        physics_free(h);
     }
 
     /// The bridge survives careless callers. 10,000 seeded-random calls
@@ -1073,28 +1079,28 @@ mod tests {
         for _ in 0..10000 {
             let op = rng.next() % 6;
             let h = if rng.chance(0.8) {
-                phys_new_pendulum()
+                physics_new_pendulum()
             } else {
                 0
             };
             match op {
                 0 => {
-                    phys_advance(h, 0.016);
+                    physics_advance(h, 0.016);
                 }
                 1 => {
-                    phys_free(h);
+                    physics_free(h);
                 }
                 2 => {
-                    phys_push(h, 0, 1.0, 0.0, 0.0);
+                    physics_push(h, 0, 1.0, 0.0, 0.0);
                 }
                 3 => {
-                    phys_encode(h, 800, 600);
+                    physics_encode(h, 800, 600);
                 }
                 4 => {
-                    phys_results_ptr(h);
+                    physics_results_ptr(h);
                 }
                 5 => {
-                    phys_mesh_count(h);
+                    physics_mesh_count(h);
                 }
                 _ => unreachable!(),
             }
@@ -1107,12 +1113,12 @@ mod tests {
     /// it must be back at (1, 0) to within 0.001.
     #[test]
     fn orbit_returns_to_start() {
-        let h = phys_new_orbit();
+        let h = physics_new_orbit();
         assert_ne!(h, 0);
         let dt = 1e-3;
         let steps = (core::f64::consts::TAU / dt) as usize;
         for _ in 0..steps {
-            phys_advance(h, dt);
+            physics_advance(h, dt);
         }
         with_session(h, |s| {
             let pos = s.world.particles[0].position;
@@ -1120,7 +1126,7 @@ mod tests {
             assert!((pos.y - 0.0).abs() < 1e-3);
             OK
         });
-        phys_free(h);
+        physics_free(h);
     }
 
     /// Two equal stars circle their shared centre. Each 1 kg star is 1 m
@@ -1129,13 +1135,13 @@ mod tests {
     /// After one period the first star is back at (1, 0).
     #[test]
     fn binary_returns_to_start() {
-        let h = phys_new_binary();
+        let h = physics_new_binary();
         assert_ne!(h, 0);
         let dt = 1e-3;
         // Separation = 2, G=1, mass=1. Orbit velocity is 0.5. Period = 2*pi*r / v = 2*pi*1 / 0.5 = 4*pi.
         let steps = (4.0 * core::f64::consts::PI / dt) as usize;
         for _ in 0..steps {
-            phys_advance(h, dt);
+            physics_advance(h, dt);
         }
         with_session(h, |s| {
             let pos = s.world.particles[0].position;
@@ -1143,7 +1149,7 @@ mod tests {
             assert!((pos.y - 0.0).abs() < 1e-2);
             OK
         });
-        phys_free(h);
+        physics_free(h);
     }
 
     /// The figure-eight three-body orbit (found by Chenciner and Montgomery
@@ -1153,13 +1159,13 @@ mod tests {
     /// Three-body motion is chaotic, so this checks the integrator closely.
     #[test]
     fn figure_eight_returns_to_start() {
-        let h = phys_new_figure_eight();
+        let h = physics_new_figure_eight();
         assert_ne!(h, 0);
         let dt = 1e-3;
         let t = 6.32591; // from plan
         let steps = (t / dt) as usize;
         for _ in 0..steps {
-            phys_advance(h, dt);
+            physics_advance(h, dt);
         }
         with_session(h, |s| {
             let pos = s.world.particles[0].position;
@@ -1167,7 +1173,7 @@ mod tests {
             assert!((pos.y - -0.24308753).abs() < 1e-2);
             OK
         });
-        phys_free(h);
+        physics_free(h);
     }
 
     /// Why the engine uses Verlet: run the same orbit for 1,000 steps of
@@ -1176,11 +1182,11 @@ mod tests {
     /// constant. The Verlet run's energy drift must be smaller.
     #[test]
     fn orbit_preset_energy_drift_euler_vs_verlet() {
-        let euler = phys_new_orbit();
-        phys_set_integrator(euler, 2); // 2 = explicit euler
+        let euler = physics_new_orbit();
+        physics_set_integrator(euler, 2); // 2 = explicit euler
 
-        let verlet = phys_new_orbit();
-        phys_set_integrator(verlet, 0); // 0 = verlet (default)
+        let verlet = physics_new_orbit();
+        physics_set_integrator(verlet, 0); // 0 = verlet (default)
 
         let dt = 0.01;
         let steps = 1000;
@@ -1194,7 +1200,7 @@ mod tests {
             OK
         });
         for _ in 0..steps {
-            phys_advance(euler, dt);
+            physics_advance(euler, dt);
         }
         with_session(euler, |s| {
             let e1 = s.world.compute_energy().total();
@@ -1208,7 +1214,7 @@ mod tests {
             OK
         });
         for _ in 0..steps {
-            phys_advance(verlet, dt);
+            physics_advance(verlet, dt);
         }
         with_session(verlet, |s| {
             let e1 = s.world.compute_energy().total();
@@ -1216,8 +1222,8 @@ mod tests {
             OK
         });
 
-        phys_free(euler);
-        phys_free(verlet);
+        physics_free(euler);
+        physics_free(verlet);
 
         assert!(
             verlet_drift < euler_drift,
@@ -1236,7 +1242,7 @@ mod tests_physics_wasm_extra {
     /// an error with a simple `if (h === 0)`.
     #[test]
     fn test_phys_wasm_basic() {
-        assert!(phys_new_pendulum() > 0);
+        assert!(physics_new_pendulum() > 0);
     }
 
     /// The double pendulum hangs from a pivot at y = 5 on two 2 m rods, so
@@ -1269,16 +1275,16 @@ mod tests_physics_wasm_extra {
 mod tests_driven_oscillator {
     use super::*;
 
-    /// Verifies phys_new_driven_oscillator returns correct amplitude for a driven oscillator
+    /// Verifies physics_new_driven_oscillator returns correct amplitude for a driven oscillator
     #[test]
-    fn test_phys_new_driven_oscillator() {
-        let h = phys_new_driven_oscillator(1.0, 100.0, 0.2, 1.0, 10.0);
+    fn test_physics_new_driven_oscillator() {
+        let h = physics_new_driven_oscillator(1.0, 100.0, 0.2, 1.0, 10.0);
         assert_ne!(h, 0);
 
         let dt = 1e-4;
         let discard_steps = (300.0 / dt) as usize;
         for _ in 0..discard_steps {
-            phys_advance(h, dt);
+            physics_advance(h, dt);
         }
 
         let period = 2.0 * core::f64::consts::PI / 10.0;
@@ -1288,7 +1294,7 @@ mod tests_driven_oscillator {
         let mut min_x = f64::INFINITY;
 
         for _ in 0..measure_steps {
-            phys_advance(h, dt);
+            physics_advance(h, dt);
             with_session(h, |s| {
                 let x = s.world.particles[1].position.x - 1.0;
                 if x > max_x {
@@ -1312,88 +1318,88 @@ mod tests_driven_oscillator {
             err
         );
 
-        phys_free(h);
+        physics_free(h);
     }
 
     /// Tests all phys wasm bridges
     #[test]
     fn test_phys_bridges() {
         let fns = [
-            phys_new_pendulum,
-            phys_new_spring_mass,
-            phys_new_projectile,
-            phys_new_chain,
-            phys_new_cradle,
-            phys_new_orbit,
-            phys_new_binary,
-            phys_new_figure_eight,
-            phys_new_sliding_block,
+            physics_new_pendulum,
+            physics_new_spring_mass,
+            physics_new_projectile,
+            physics_new_chain,
+            physics_new_cradle,
+            physics_new_orbit,
+            physics_new_binary,
+            physics_new_figure_eight,
+            physics_new_sliding_block,
         ];
         for f in fns {
             let h = f();
             assert_ne!(h, 0);
-            let _ = phys_advance(h, 0.016);
-            let _ = phys_encode(h, 800, 600);
-            let _ = phys_particle_count(h);
-            let _ = phys_positions_ptr(h);
-            let _ = phys_momentum(h);
-            let _ = phys_time(h);
-            let _ = phys_step_time_ms(h);
-            let _ = phys_set_restitution(h, 0.5);
-            let _ = phys_set_friction(h, 0.5);
-            let _ = phys_set_integrator(h, 1);
-            let _ = phys_set_camera(h, 0.0, 0.0, 10.0);
+            let _ = physics_advance(h, 0.016);
+            let _ = physics_encode(h, 800, 600);
+            let _ = physics_particle_count(h);
+            let _ = physics_positions_ptr(h);
+            let _ = physics_momentum(h);
+            let _ = physics_time(h);
+            let _ = physics_step_time_ms(h);
+            let _ = physics_set_restitution(h, 0.5);
+            let _ = physics_set_friction(h, 0.5);
+            let _ = physics_set_integrator(h, 1);
+            let _ = physics_set_camera(h, 0.0, 0.0, 10.0);
 
-            let mc = phys_mesh_count(h);
+            let mc = physics_mesh_count(h);
             if mc > 0 {
-                let _ = phys_mesh_vertices_ptr(h, 0);
-                let _ = phys_mesh_vertices_len(h, 0);
-                let _ = phys_mesh_indices_ptr(h, 0);
-                let _ = phys_mesh_indices_len(h, 0);
+                let _ = physics_mesh_vertices_ptr(h, 0);
+                let _ = physics_mesh_vertices_len(h, 0);
+                let _ = physics_mesh_indices_ptr(h, 0);
+                let _ = physics_mesh_indices_len(h, 0);
             }
-            phys_free(h);
+            physics_free(h);
         }
 
-        let h = phys_new_ball_pit(5);
-        phys_free(h);
+        let h = physics_new_ball_pit(5);
+        physics_free(h);
 
-        let h = phys_new_double_pendulum(0.1);
-        phys_free(h);
+        let h = physics_new_double_pendulum(0.1);
+        physics_free(h);
 
-        let h = phys_new_cloth(2);
-        phys_free(h);
+        let h = physics_new_cloth(2);
+        physics_free(h);
 
-        let h = phys_new_driven_oscillator(1.0, 1.0, 0.1, 1.0, 1.0);
-        let _ = phys_set_driven_oscillator_omega(h, 2.0);
-        let _ = phys_set_driven_oscillator_c(h, 0.2);
-        phys_free(h);
+        let h = physics_new_driven_oscillator(1.0, 1.0, 0.1, 1.0, 1.0);
+        let _ = physics_set_driven_oscillator_omega(h, 2.0);
+        let _ = physics_set_driven_oscillator_c(h, 0.2);
+        physics_free(h);
 
-        let h = phys_new_tennis_racket();
+        let h = physics_new_tennis_racket();
         assert!(h > 0);
-        phys_free(h);
+        physics_free(h);
 
-        let h = phys_new_rolling_ramp();
+        let h = physics_new_rolling_ramp();
         assert!(h > 0);
-        phys_free(h);
+        physics_free(h);
 
-        let h = phys_new_box_drop();
+        let h = physics_new_box_drop();
         assert!(h > 0);
-        phys_free(h);
+        physics_free(h);
     }
 
     /// Rejects invalid handles.
     #[test]
     fn bad_handles_are_rejected() {
-        assert_eq!(phys_free(0), ERR_HANDLE);
-        assert_eq!(phys_free(9999), ERR_HANDLE);
-        assert_eq!(phys_advance(9999, 0.016), ERR_HANDLE);
-        assert_eq!(phys_encode(9999, 800, 600), ERR_HANDLE);
-        assert_eq!(phys_push(9999, 0, 1.0, 1.0, 1.0), ERR_HANDLE);
-        assert_eq!(phys_set_camera(9999, 0.0, 0.0, 10.0), ERR_HANDLE);
+        assert_eq!(physics_free(0), ERR_HANDLE);
+        assert_eq!(physics_free(9999), ERR_HANDLE);
+        assert_eq!(physics_advance(9999, 0.016), ERR_HANDLE);
+        assert_eq!(physics_encode(9999, 800, 600), ERR_HANDLE);
+        assert_eq!(physics_push(9999, 0, 1.0, 1.0, 1.0), ERR_HANDLE);
+        assert_eq!(physics_set_camera(9999, 0.0, 0.0, 10.0), ERR_HANDLE);
 
-        let h = phys_new_pendulum();
+        let h = physics_new_pendulum();
         // invalid push index (ignored by apply_external_pushes)
-        assert_eq!(phys_push(h, 9999, 1.0, 0.0, 0.0), 0);
-        phys_free(h);
+        assert_eq!(physics_push(h, 9999, 1.0, 0.0, 0.0), 0);
+        physics_free(h);
     }
 }

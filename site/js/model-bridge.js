@@ -6,11 +6,11 @@
 /** `f64`s in the model readouts buffer (MDL_READOUT_COUNT in models.rs). */
 export const MDL_READOUT_COUNT = 6;
 
-/** The status `mdl_new` stands for when it hands back handle 0 (ERR_BAD_MODEL). */
+/** The status `render_model_new` stands for when it hands back handle 0 (ERR_BAD_MODEL). */
 export const ERR_BAD_MODEL = -7;
 
 /**
- * Names the slots of the buffer `mdl_readouts` fills. Pure.
+ * Names the slots of the buffer `render_model_readouts` fills. Pure.
  * @param {ArrayLike<number>} r at least `MDL_READOUT_COUNT` numbers
  * @returns {{ parts: number, vertices: number, triangles: number, size: number[] }}
  *   size is the model's bounding box `[width, height, depth]` in metres
@@ -38,10 +38,10 @@ export function modelClass(w, check) {
     static fromBytes(bytes) {
       const src = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
       const len = src.length;
-      const ptr = w.sb_malloc(len);
+      const ptr = w.render_mem_alloc(len);
       new Uint8Array(w.memory.buffer, ptr, len).set(src);
-      const handle = w.mdl_new(ptr, len);
-      w.sb_free(ptr, len);
+      const handle = w.render_model_new(ptr, len);
+      w.render_mem_free(ptr, len);
       if (handle === 0) check(ERR_BAD_MODEL);
       return new Model(handle);
     }
@@ -57,33 +57,33 @@ export function modelClass(w, check) {
     meshes() {
       const h = this.handle;
       const out = [];
-      const count = check(w.mdl_mesh_count(h));
+      const count = check(w.render_model_mesh_count(h));
       for (let i = 0; i < count; i++) {
-        const vlen = check(w.mdl_mesh_vertices_len(h, i));
-        const ilen = check(w.mdl_mesh_indices_len(h, i));
+        const vlen = check(w.render_model_mesh_vertices_len(h, i));
+        const ilen = check(w.render_model_mesh_indices_len(h, i));
         out.push({
           id: i,
-          vertices: new Float32Array(w.memory.buffer, w.mdl_mesh_vertices_ptr(h, i), vlen).slice(),
-          indices: new Uint32Array(w.memory.buffer, w.mdl_mesh_indices_ptr(h, i), ilen).slice(),
+          vertices: new Float32Array(w.memory.buffer, w.render_model_mesh_vertices_ptr(h, i), vlen).slice(),
+          indices: new Uint32Array(w.memory.buffer, w.render_model_mesh_indices_ptr(h, i), ilen).slice(),
         });
       }
       return out;
     }
 
-    orbit(dYawDeg, dPitchDeg) { check(w.mdl_orbit(this.handle, dYawDeg, dPitchDeg)); }
-    zoom(factor) { check(w.mdl_zoom(this.handle, factor)); }
+    orbit(dYawDeg, dPitchDeg) { check(w.render_model_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.render_model_zoom(this.handle, factor)); }
 
     frame(width, height) {
-      const len = check(w.mdl_encode(this.handle, width, height));
-      return new Uint32Array(w.memory.buffer, w.mdl_commands_ptr(this.handle), len).slice();
+      const len = check(w.render_model_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.render_model_commands_ptr(this.handle), len).slice();
     }
 
     /** `{ parts, vertices, triangles, size: [w, h, d] }` of the model, metres. */
     readouts() {
-      const len = check(w.mdl_readouts(this.handle));
-      return modelReadoutsFromArray(new Float64Array(w.memory.buffer, w.mdl_readouts_ptr(this.handle), len));
+      const len = check(w.render_model_readouts(this.handle));
+      return modelReadoutsFromArray(new Float64Array(w.memory.buffer, w.render_model_readouts_ptr(this.handle), len));
     }
 
-    free() { check(w.mdl_free(this.handle)); }
+    free() { check(w.render_model_free(this.handle)); }
   };
 }

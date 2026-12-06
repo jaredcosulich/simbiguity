@@ -3,7 +3,8 @@
 # then tungsten filament bulbs: temperature-dependent resistance,
 # Newton linearisation and the implicit thermal step for tungsten bulbs, +3.2 KB;
 # reason: batteries that run down: chemistry discharge tables, coulomb counting, drained/refused-charge diagnostics, cell exports (measured 163.2 KB), +4.3 KB
-simbiguity_circuits_wasm.wasm 163500
+# reason: the browser API's longer export names (circuit_*/sb_* became circuits_*) and the circuits_abi_version export (measured 163619 bytes), +0.3 KB
+simbiguity_circuits_wasm.wasm 163800
 
 # The circuits engine seen in 3D gets its own bridge, so neither the renderer
 # nor the lean circuits bridge (the .wasm learners copy to embed a circuit)
@@ -30,7 +31,8 @@ simbiguity_circuits_view_wasm.wasm 314000
 # reason: then simbiguity-weather (seeded/scripted weather, Magnus, Kasten–Czeplak, Gunn–Kinzer), rain on glass and wet surfaces, the XPBD cloth curtain from simbiguity-physics and the wx_* weather demo exports (measured 247.1 KB), +44 KB;
 # then light in the air: the medium, the air passes, seeded dust motes and the air_* demo's three rooms (measured 264.2 KB), +17 KB;
 # reason: then shapes built once in simbiguity-geometry (f64 TriMesh builders, the shared .sbmesh decoder) and picking through the shared BVH (measured 268.1 KB), +3.5 KB
-simbiguity_render_wasm.wasm 269000
+# reason: the browser API's render_<object>_* export names (sh_*, su_*, gal_*, cam_* … became render_shadows_*, render_sun_* …) and render_abi_version (measured 269365 bytes), +0.6 KB
+simbiguity_render_wasm.wasm 269600
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -48,7 +50,8 @@ simbiguity_waves_wasm.wasm 85000
 simbiguity_audio_wasm.wasm 78000
 
 # reason: new heat bridge: thermal networks, three scenes, the plot chart and readout text (measured 100.9 KB)
-simbiguity_thermal_wasm.wasm 102500
+# reason: the browser API's thermal_* error/memory export names and thermal_abi_version (measured 102740 bytes), +0.4 KB
+simbiguity_thermal_wasm.wasm 102900
 
 # The walkable house gets its own bridge so it never weighs down the other 3D demos.
 # First-person camera, frustum and portal culling, per-room lights, LOD (measured 121.9 KB);

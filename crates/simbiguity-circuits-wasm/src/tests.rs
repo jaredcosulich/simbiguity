@@ -4,10 +4,10 @@ use std::string::String;
 use std::vec::Vec;
 
 use super::*;
-use crate::alloc::{sb_alloc, sb_free};
+use crate::alloc::{circuits_mem_alloc, circuits_mem_free};
 use crate::status::{
-    last_error, sb_last_error_len, sb_out_len, sb_out_ptr, ERR_COMPONENT, ERR_HANDLE, ERR_INDEX,
-    ERR_NODE,
+    circuits_last_error_len, circuits_out_len, circuits_out_ptr, last_error, ERR_COMPONENT,
+    ERR_HANDLE, ERR_INDEX, ERR_NODE,
 };
 
 /// The hello-circuit demo: battery → main switch → bulb, with a bypass
@@ -21,24 +21,24 @@ struct Hello {
 }
 
 fn hello(volts: f64, closed: bool, short: bool) -> Hello {
-    let h = circuit_new();
-    let plus = circuit_node(h) as u32;
-    let minus = circuit_node(h) as u32;
-    let top = circuit_node(h) as u32;
+    let h = circuits_new();
+    let plus = circuits_node(h) as u32;
+    let minus = circuits_node(h) as u32;
+    let top = circuits_node(h) as u32;
     Hello {
         h,
-        battery: circuit_add_battery(h, plus, minus, volts) as u32,
-        main: circuit_add_switch(h, plus, top, i32::from(closed)) as u32,
-        bulb: circuit_add_bulb(h, top, minus, 12.0, 6.0) as u32,
-        bypass: circuit_add_switch(h, top, minus, i32::from(short)) as u32,
+        battery: circuits_add_battery(h, plus, minus, volts) as u32,
+        main: circuits_add_switch(h, plus, top, i32::from(closed)) as u32,
+        bulb: circuits_add_bulb(h, top, minus, 12.0, 6.0) as u32,
+        bypass: circuits_add_switch(h, top, minus, i32::from(short)) as u32,
     }
 }
 
 /// The results buffer as JS sees it.
 fn results(h: u32) -> Vec<f64> {
-    let len = circuit_results_len(h) as usize;
+    let len = circuits_results_len(h) as usize;
     // SAFETY: the bridge guarantees `len` f64s at the pointer until the next call.
-    unsafe { std::slice::from_raw_parts(circuit_results_ptr(h), len) }.to_vec()
+    unsafe { std::slice::from_raw_parts(circuits_results_ptr(h), len) }.to_vec()
 }
 
 /// One component's row: across, current, power, brightness.
@@ -50,14 +50,14 @@ fn row(h: u32, id: u32) -> [f64; RESULT_STRIDE] {
 
 fn issue_kinds(h: u32, count: i32) -> Vec<i32> {
     (0..count as u32)
-        .map(|i| circuit_issue_kind(h, i))
+        .map(|i| circuits_issue_kind(h, i))
         .collect()
 }
 
 fn out_string() -> String {
-    let len = sb_out_len() as usize;
-    // SAFETY: OUT holds `len` bytes of UTF-8 at `sb_out_ptr()`.
-    let bytes = unsafe { std::slice::from_raw_parts(sb_out_ptr(), len) };
+    let len = circuits_out_len() as usize;
+    // SAFETY: OUT holds `len` bytes of UTF-8 at `circuits_out_ptr()`.
+    let bytes = unsafe { std::slice::from_raw_parts(circuits_out_ptr(), len) };
     String::from_utf8(bytes.to_vec()).unwrap()
 }
 
@@ -68,8 +68,8 @@ fn close(a: f64, b: f64) -> bool {
 // A new circuit gets a non-zero handle, and handles are distinct.
 #[test]
 fn circuit_new_returns_distinct_nonzero_handles() {
-    let a = circuit_new();
-    let b = circuit_new();
+    let a = circuits_new();
+    let b = circuits_new();
     assert_ne!(a, 0);
     assert_ne!(b, 0);
     assert_ne!(a, b);
@@ -78,22 +78,22 @@ fn circuit_new_returns_distinct_nonzero_handles() {
 // Freeing twice, or freeing handle 0, is ERR_HANDLE with a readable message.
 #[test]
 fn circuit_free_rejects_dead_and_zero_handles() {
-    let h = circuit_new();
-    assert_eq!(circuit_free(h), OK);
-    assert_eq!(circuit_free(h), ERR_HANDLE);
+    let h = circuits_new();
+    assert_eq!(circuits_free(h), OK);
+    assert_eq!(circuits_free(h), ERR_HANDLE);
     assert!(last_error().contains(&std::format!("handle {h}")));
-    assert_eq!(sb_last_error_len() as usize, last_error().len());
-    assert_eq!(circuit_free(0), ERR_HANDLE);
+    assert_eq!(circuits_last_error_len() as usize, last_error().len());
+    assert_eq!(circuits_free(0), ERR_HANDLE);
 }
 
 // A freed handle is never reused, so it cannot alias a newer circuit.
 #[test]
 fn freed_handle_stays_dead_after_new_circuits() {
-    let h = circuit_new();
-    circuit_free(h);
-    let next = circuit_new();
+    let h = circuits_new();
+    circuits_free(h);
+    let next = circuits_new();
     assert_ne!(next, h);
-    assert_eq!(circuit_node(h), ERR_HANDLE);
+    assert_eq!(circuits_node(h), ERR_HANDLE);
 }
 
 // Nodes and components are numbered from 0 in creation order.
@@ -105,28 +105,28 @@ fn ids_count_up_in_creation_order() {
         (0, 1, 2, 3),
         "component ids"
     );
-    assert_eq!(circuit_node(c.h), 3, "fourth node");
+    assert_eq!(circuits_node(c.h), 3, "fourth node");
 }
 
 // Placing a part on a node that does not exist is ERR_NODE.
 #[test]
 fn place_rejects_unknown_node() {
-    let h = circuit_new();
-    let a = circuit_node(h) as u32;
-    assert_eq!(circuit_add_resistor(h, a, 9, 10.0), ERR_NODE);
+    let h = circuits_new();
+    let a = circuits_node(h) as u32;
+    assert_eq!(circuits_add_resistor(h, a, 9, 10.0), ERR_NODE);
     assert!(last_error().contains("no node 9"));
-    assert_eq!(circuit_add_wire(h, 7, a), ERR_NODE);
+    assert_eq!(circuits_add_wire(h, 7, a), ERR_NODE);
 }
 
 // An unknown component id is ERR_COMPONENT; the wrong kind is ERR_KIND.
 #[test]
 fn component_calls_check_id_and_kind() {
     let c = hello(12.0, false, false);
-    assert_eq!(circuit_toggle(c.h, 99), ERR_COMPONENT);
-    assert_eq!(circuit_set_value(c.h, 99, 1.0), ERR_COMPONENT);
-    assert_eq!(circuit_toggle(c.h, c.bulb), ERR_KIND);
+    assert_eq!(circuits_toggle(c.h, 99), ERR_COMPONENT);
+    assert_eq!(circuits_set_value(c.h, 99, 1.0), ERR_COMPONENT);
+    assert_eq!(circuits_toggle(c.h, c.bulb), ERR_KIND);
     assert!(last_error().contains("not a switch"));
-    assert_eq!(circuit_replace_bulb(c.h, c.battery), ERR_KIND);
+    assert_eq!(circuits_replace_bulb(c.h, c.battery), ERR_KIND);
     assert!(last_error().contains("not a bulb"));
 }
 
@@ -134,8 +134,8 @@ fn component_calls_check_id_and_kind() {
 #[test]
 fn circuit_toggle_returns_new_state() {
     let c = hello(12.0, false, false);
-    assert_eq!(circuit_toggle(c.h, c.main), 1);
-    assert_eq!(circuit_toggle(c.h, c.main), 0);
+    assert_eq!(circuits_toggle(c.h, c.main), 1);
+    assert_eq!(circuits_toggle(c.h, c.main), 0);
 }
 
 // With the switch open the loop is broken: no current, a dark bulb, and
@@ -143,8 +143,8 @@ fn circuit_toggle_returns_new_state() {
 #[test]
 fn open_switch_carries_no_current() {
     let c = hello(12.0, false, false);
-    let issues = circuit_solve(c.h);
-    assert_eq!(circuit_has_solution(c.h), 1);
+    let issues = circuits_solve(c.h);
+    assert_eq!(circuits_has_solution(c.h), 1);
     assert_eq!(results(c.h).len(), 4 * RESULT_STRIDE);
     let [_, amps, _, bright] = row(c.h, c.bulb);
     assert!(close(amps, 0.0), "bulb current {amps}");
@@ -156,13 +156,13 @@ fn open_switch_carries_no_current() {
 #[test]
 fn closed_loop_lights_bulb_at_rating() {
     let c = hello(12.0, true, false);
-    assert_eq!(circuit_solve(c.h), 0);
+    assert_eq!(circuits_solve(c.h), 0);
     let [across, amps, watts, bright] = row(c.h, c.bulb);
     assert!(close(across, 12.0), "across {across}");
     assert!(close(amps, 0.5), "current {amps}");
     assert!(close(watts, 6.0), "power {watts}");
     assert!(close(bright, 1.0), "brightness {bright}");
-    assert!(close(circuit_bulb_brightness(c.h, c.bulb), 1.0));
+    assert!(close(circuits_bulb_brightness(c.h, c.bulb), 1.0));
     assert!(
         row(c.h, c.battery)[3].is_nan(),
         "a battery has no brightness"
@@ -173,8 +173,8 @@ fn closed_loop_lights_bulb_at_rating() {
 #[test]
 fn circuit_set_value_changes_next_solve() {
     let c = hello(12.0, true, false);
-    assert_eq!(circuit_set_value(c.h, c.battery, 6.0), OK);
-    circuit_solve(c.h);
+    assert_eq!(circuits_set_value(c.h, c.battery, 6.0), OK);
+    circuits_solve(c.h);
     assert!(close(row(c.h, c.bulb)[2], 1.5));
 }
 
@@ -182,19 +182,19 @@ fn circuit_set_value_changes_next_solve() {
 #[test]
 fn overvoltage_blows_bulb_until_replaced() {
     let c = hello(20.0, true, false);
-    let n = circuit_solve(c.h);
+    let n = circuits_solve(c.h);
     assert!(issue_kinds(c.h, n).contains(&6), "blown-bulb issue");
     let blown = (0..n as u32)
-        .find(|&i| circuit_issue_kind(c.h, i) == 6)
+        .find(|&i| circuits_issue_kind(c.h, i) == 6)
         .unwrap();
-    assert_eq!(circuit_issue_part(c.h, blown) as u32, c.bulb);
+    assert_eq!(circuits_issue_part(c.h, blown) as u32, c.bulb);
 
-    circuit_set_value(c.h, c.battery, 12.0);
-    let n = circuit_solve(c.h);
+    circuits_set_value(c.h, c.battery, 12.0);
+    let n = circuits_solve(c.h);
     assert!(issue_kinds(c.h, n).contains(&6), "still blown at 12 V");
 
-    assert_eq!(circuit_replace_bulb(c.h, c.bulb), OK);
-    assert_eq!(circuit_solve(c.h), 0);
+    assert_eq!(circuits_replace_bulb(c.h, c.bulb), OK);
+    assert_eq!(circuits_solve(c.h), 0);
     assert!(close(row(c.h, c.bulb)[3], 1.0));
 }
 
@@ -202,11 +202,11 @@ fn overvoltage_blows_bulb_until_replaced() {
 #[test]
 fn bypass_short_has_no_solution() {
     let c = hello(12.0, true, true);
-    let n = circuit_solve(c.h);
-    assert_eq!(circuit_has_solution(c.h), 0);
+    let n = circuits_solve(c.h);
+    assert_eq!(circuits_has_solution(c.h), 0);
     assert!(issue_kinds(c.h, n).contains(&2), "short-circuit issue");
     assert!(results(c.h).iter().all(|x| x.is_nan()));
-    assert!(circuit_bulb_brightness(c.h, c.bulb).is_nan());
+    assert!(circuits_bulb_brightness(c.h, c.bulb).is_nan());
     assert!(last_error().contains("no solution"));
 }
 
@@ -214,30 +214,30 @@ fn bypass_short_has_no_solution() {
 #[test]
 fn issue_messages_and_index_bounds() {
     let c = hello(12.0, true, true);
-    let n = circuit_solve(c.h);
-    let len = circuit_issue_message(c.h, 0);
+    let n = circuits_solve(c.h);
+    let len = circuits_issue_message(c.h, 0);
     assert!(len > 0);
     assert_eq!(out_string().len(), len as usize);
     assert!(!out_string().is_empty());
-    assert_eq!(circuit_issue_kind(c.h, n as u32), ERR_INDEX);
-    assert_eq!(circuit_issue_part(c.h, n as u32), ERR_INDEX);
-    assert_eq!(circuit_issue_message(c.h, n as u32), ERR_INDEX);
+    assert_eq!(circuits_issue_kind(c.h, n as u32), ERR_INDEX);
+    assert_eq!(circuits_issue_part(c.h, n as u32), ERR_INDEX);
+    assert_eq!(circuits_issue_message(c.h, n as u32), ERR_INDEX);
 }
 
 // Calls on a bad handle fail cleanly, including the pointer and float exports.
 #[test]
 fn bad_handle_fails_every_export() {
-    assert_eq!(circuit_solve(0), ERR_HANDLE);
-    assert_eq!(circuit_results_len(0), ERR_HANDLE);
-    assert!(circuit_results_ptr(0).is_null());
-    assert!(circuit_bulb_brightness(0, 0).is_nan());
+    assert_eq!(circuits_solve(0), ERR_HANDLE);
+    assert_eq!(circuits_results_len(0), ERR_HANDLE);
+    assert!(circuits_results_ptr(0).is_null());
+    assert!(circuits_bulb_brightness(0, 0).is_nan());
 }
 
 // The issue mapping agrees with IssueKind in site/js/simbiguity.js.
 #[test]
 fn issue_kind_code_and_part_match_the_engine() {
     let c = hello(12.0, true, true);
-    circuit_solve(c.h);
+    circuits_solve(c.h);
     with_slot(c.h, |s| {
         let issue = s.issue(0).unwrap();
         assert_eq!(issue_kind_code(&issue), 2);
@@ -247,7 +247,7 @@ fn issue_kind_code_and_part_match_the_engine() {
     // The blown filament leaves a gap, so this solve reports the open
     // circuit (5, at the battery) as well as the blown bulb (6, at the bulb).
     let c = hello(20.0, true, false);
-    let n = circuit_solve(c.h) as u32;
+    let n = circuits_solve(c.h) as u32;
     with_slot(c.h, |s| {
         let mapped: Vec<(i32, u32)> = (0..n)
             .map(|i| {
@@ -261,29 +261,29 @@ fn issue_kind_code_and_part_match_the_engine() {
     });
 }
 
-// A buffer from sb_alloc is writable and can be freed; null frees are no-ops.
+// A buffer from circuits_mem_allocis writable and can be freed; null frees are no-ops.
 #[test]
 fn sb_alloc_round_trip() {
-    let p = sb_alloc(16);
+    let p = circuits_mem_alloc(16);
     assert!(!p.is_null());
-    // SAFETY: sb_alloc(16) returned 16 writable bytes.
+    // SAFETY: circuits_mem_alloc(16) returned 16 writable bytes.
     unsafe {
         p.write_bytes(0xAB, 16);
         assert_eq!(*p.add(15), 0xAB);
-        sb_free(p, 16);
-        sb_free(core::ptr::null_mut(), 0);
+        circuits_mem_free(p, 16);
+        circuits_mem_free(core::ptr::null_mut(), 0);
     }
 }
 
-// NaN/inf labels are dropped and strings are escaped in circuit_plot_draw.
+// NaN/inf labels are dropped and strings are escaped in circuits_plot_draw.
 #[test]
 fn circuit_plot_draw_escapes_and_drops_nan() {
-    let h = circuit_new();
-    circuit_plot_push(h, 1.0);
-    circuit_plot_push(h, f64::NAN);
-    circuit_plot_push(h, 3.0);
-    assert_eq!(circuit_plot_draw(h, 100.0, 100.0, -1.0, 1.0), OK);
-    // Well, circuit_plot_draw doesn't export labels to native test directly easily unless we access slot.
+    let h = circuits_new();
+    circuits_plot_push(h, 1.0);
+    circuits_plot_push(h, f64::NAN);
+    circuits_plot_push(h, 3.0);
+    assert_eq!(circuits_plot_draw(h, 100.0, 100.0, -1.0, 1.0), OK);
+    // Well, circuits_plot_drawdoesn't export labels to native test directly easily unless we access slot.
     with_slot(h, |s| {
         // Just verify it doesn't crash and maybe check the string
         assert!(!s.chart_labels.contains("NaN"));
@@ -300,30 +300,30 @@ fn bridge_stress_test() {
     // 10000 seeded random calls, no panics
     for _ in 0..10000 {
         let op = rng.next_u32() % 6;
-        let h = if rng.chance(0.8) { circuit_new() } else { 0 };
+        let h = if rng.chance(0.8) { circuits_new() } else { 0 };
         let h2 = if rng.chance(0.8) {
-            circuit_new()
+            circuits_new()
         } else {
             999999
         };
         match op {
             0 => {
-                circuit_solve(h);
+                circuits_solve(h);
             }
             1 => {
-                circuit_free(h);
+                circuits_free(h);
             }
             2 => {
-                circuit_add_battery(h, rng.next_u32() % 10, rng.next_u32() % 10, f64::NAN);
+                circuits_add_battery(h, rng.next_u32() % 10, rng.next_u32() % 10, f64::NAN);
             }
             3 => {
-                circuit_results_len(h2);
+                circuits_results_len(h2);
             }
             4 => {
-                circuit_results_ptr(h);
+                circuits_results_ptr(h);
             }
             5 => {
-                circuit_issue_message(h2, rng.next_u32() % 10);
+                circuits_issue_message(h2, rng.next_u32() % 10);
             }
             _ => unreachable!(),
         }
@@ -333,18 +333,18 @@ fn bridge_stress_test() {
 /// Verifies that a BJT in forward active mode properly amplifies current through the bridge layer.
 #[test]
 fn bridge_test_bjt_forward_active() {
-    let h = circuit_new();
-    let vcc = circuit_node(h) as u32;
-    let base = circuit_node(h) as u32;
-    let col = circuit_node(h) as u32;
-    let gnd = circuit_node(h) as u32;
+    let h = circuits_new();
+    let vcc = circuits_node(h) as u32;
+    let base = circuits_node(h) as u32;
+    let col = circuits_node(h) as u32;
+    let gnd = circuits_node(h) as u32;
 
-    circuit_add_battery(h, vcc, gnd, 9.0);
-    circuit_add_resistor(h, vcc, base, 470_000.0);
-    circuit_add_resistor(h, vcc, col, 1_000.0);
-    circuit_add_bjt(h, col, base, gnd, 0, 1e-14, 100.0, 1.0);
+    circuits_add_battery(h, vcc, gnd, 9.0);
+    circuits_add_resistor(h, vcc, base, 470_000.0);
+    circuits_add_resistor(h, vcc, col, 1_000.0);
+    circuits_add_bjt(h, col, base, gnd, 0, 1e-14, 100.0, 1.0);
 
-    let issues = circuit_solve(h);
+    let issues = circuits_solve(h);
     assert_eq!(issues, 0);
 
     with_slot(h, |s| {
@@ -394,56 +394,56 @@ fn part_probe_maps_type_numbers_to_probes() {
 /// is an error (NaN plus a kind error message).
 #[test]
 fn bridge_cell_runs_down_and_reports_state_of_charge() {
-    let h = circuit_new();
-    let plus = circuit_node(h) as u32;
-    let minus = circuit_node(h) as u32;
-    let cell = circuit_add_cell(h, plus, minus, 1, 2.0);
+    let h = circuits_new();
+    let plus = circuits_node(h) as u32;
+    let minus = circuits_node(h) as u32;
+    let cell = circuits_add_cell(h, plus, minus, 1, 2.0);
     assert!(cell >= 0);
-    let bulb = circuit_add_bulb(h, plus, minus, 1.5, 0.75) as u32;
-    assert_eq!(circuit_state_of_charge(h, cell as u32), 1.0);
+    let bulb = circuits_add_bulb(h, plus, minus, 1.5, 0.75) as u32;
+    assert_eq!(circuits_state_of_charge(h, cell as u32), 1.0);
     for _ in 0..60 {
-        circuit_step(h, 60.0);
+        circuits_step(h, 60.0);
     }
-    let soc = circuit_state_of_charge(h, cell as u32);
+    let soc = circuits_state_of_charge(h, cell as u32);
     assert!(soc < 1.0 && soc > 0.0, "soc {soc}");
-    assert!(circuit_state_of_charge(h, bulb).is_nan());
+    assert!(circuits_state_of_charge(h, bulb).is_nan());
     assert!(last_error().contains("not a battery that runs down"));
-    circuit_free(h);
+    circuits_free(h);
 }
 
 /// An unknown chemistry number is refused with `ERR_KIND`, and nothing is
 /// placed.
 #[test]
 fn bridge_refuses_an_unknown_chemistry() {
-    let h = circuit_new();
-    let plus = circuit_node(h) as u32;
-    let minus = circuit_node(h) as u32;
-    assert_eq!(circuit_add_cell(h, plus, minus, 9, 2.0), status::ERR_KIND);
+    let h = circuits_new();
+    let plus = circuits_node(h) as u32;
+    let minus = circuits_node(h) as u32;
+    assert_eq!(circuits_add_cell(h, plus, minus, 9, 2.0), status::ERR_KIND);
     assert!(last_error().contains("unknown chemistry 9"));
-    circuit_free(h);
+    circuits_free(h);
 }
 
 /// A flat cell's issue reaches JS as kind 10 (flat battery), pointing at
 /// the cell.
 #[test]
 fn bridge_reports_a_flat_cell_as_issue_ten() {
-    let h = circuit_new();
-    let plus = circuit_node(h) as u32;
-    let minus = circuit_node(h) as u32;
-    let cell = circuit_add_cell(h, plus, minus, 0, 2.5) as u32;
-    circuit_add_bulb(h, plus, minus, 1.5, 0.75);
+    let h = circuits_new();
+    let plus = circuits_node(h) as u32;
+    let minus = circuits_node(h) as u32;
+    let cell = circuits_add_cell(h, plus, minus, 0, 2.5) as u32;
+    circuits_add_bulb(h, plus, minus, 1.5, 0.75);
     let mut flat_at = None;
     for i in 0..2000 {
-        let issues = circuit_step(h, 60.0);
-        if (0..issues.max(0) as u32).any(|k| circuit_issue_kind(h, k) == 10) {
+        let issues = circuits_step(h, 60.0);
+        if (0..issues.max(0) as u32).any(|k| circuits_issue_kind(h, k) == 10) {
             flat_at = Some(i);
             let k = (0..issues as u32)
-                .find(|&k| circuit_issue_kind(h, k) == 10)
+                .find(|&k| circuits_issue_kind(h, k) == 10)
                 .unwrap();
-            assert_eq!(circuit_issue_part(h, k), cell as i32);
+            assert_eq!(circuits_issue_part(h, k), cell as i32);
             break;
         }
     }
     assert!(flat_at.is_some(), "the cell never went flat");
-    circuit_free(h);
+    circuits_free(h);
 }

@@ -10,13 +10,13 @@ use simbiguity_render::mesh::VERTEX_STRIDE;
 
 /// Number of meshes in the view's scene.
 #[no_mangle]
-pub extern "C" fn c3d_mesh_count(h: u32) -> i32 {
+pub extern "C" fn circuits_view_mesh_count(h: u32) -> i32 {
     with_view(h, |s| s.view.scene().meshes.len() as i32)
 }
 
 /// Address of mesh `i`'s interleaved vertices (`f32`: position, normal).
 #[no_mangle]
-pub extern "C" fn c3d_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
+pub extern "C" fn circuits_view_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.vertices.as_ptr();
@@ -25,15 +25,15 @@ pub extern "C" fn c3d_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     ptr
 }
 
-/// Number of `f32`s at [`c3d_mesh_vertices_ptr`] (6 per vertex).
+/// Number of `f32`s at [`circuits_view_mesh_vertices_ptr`] (6 per vertex).
 #[no_mangle]
-pub extern "C" fn c3d_mesh_vertices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn circuits_view_mesh_vertices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.vertices.len() as i32)
 }
 
 /// Address of mesh `i`'s `u32` triangle indices.
 #[no_mangle]
-pub extern "C" fn c3d_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
+pub extern "C" fn circuits_view_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.indices.as_ptr();
@@ -42,14 +42,14 @@ pub extern "C" fn c3d_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     ptr
 }
 
-/// Number of indices at [`c3d_mesh_indices_ptr`].
+/// Number of indices at [`circuits_view_mesh_indices_ptr`].
 #[no_mangle]
-pub extern "C" fn c3d_mesh_indices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn circuits_view_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
 /// `f32`s per vertex in the mesh buffers.
 #[no_mangle]
-pub extern "C" fn c3d_vertex_stride() -> u32 {
+pub extern "C" fn circuits_view_vertex_stride() -> u32 {
     VERTEX_STRIDE as u32
 }

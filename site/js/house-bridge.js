@@ -19,7 +19,7 @@ export async function loadHouse(url) {
   const utf8 = new TextDecoder();
   function check(status) {
     if (status < 0) {
-      const msg = utf8.decode(new Uint8Array(w.memory.buffer, w.sb_last_error_ptr(), w.sb_last_error_len()));
+      const msg = utf8.decode(new Uint8Array(w.memory.buffer, w.house_last_error_ptr(), w.house_last_error_len()));
       throw new SimbiguityError(status, msg);
     }
     return status;

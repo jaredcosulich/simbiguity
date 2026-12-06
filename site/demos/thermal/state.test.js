@@ -97,7 +97,7 @@ describe("hashFromState", () => {
 });
 
 describe("sceneCode", () => {
-  // The bridge numbers its scenes tea 0, room 1, lamp 2 (`th_new`).
+  // The bridge numbers its scenes tea 0, room 1, lamp 2 (`thermal_new`).
   it("matches the bridge's numbering", () => {
     assert.deepEqual(["tea", "room", "lamp"].map(sceneCode), [0, 1, 2]);
   });

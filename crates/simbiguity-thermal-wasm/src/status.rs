@@ -2,7 +2,7 @@
 //!
 //! A call that can fail returns an `i32`: zero or more is success, a negative
 //! number is one of the codes below. The human-readable reason waits at
-//! `th_last_error_ptr()/th_last_error_len()` as UTF-8.
+//! `thermal_last_error_ptr()/thermal_last_error_len()` as UTF-8.
 
 use std::cell::RefCell;
 use std::string::String;
@@ -24,15 +24,24 @@ pub(crate) fn fail(code: i32, message: String) -> i32 {
     code
 }
 
+/// The version of this bridge's browser API. It goes up by one whenever an export is renamed, removed, or changes meaning, so a JavaScript wrapper can refuse to run against a bridge it does not understand.
+pub const ABI_VERSION: u32 = 1;
+
+/// Reports [`ABI_VERSION`] so JavaScript can check compatibility before calling anything else.
+#[no_mangle]
+pub extern "C" fn thermal_abi_version() -> u32 {
+    ABI_VERSION
+}
+
 /// The last error message's address in linear memory.
 #[no_mangle]
-pub extern "C" fn th_last_error_ptr() -> *const u8 {
+pub extern "C" fn thermal_last_error_ptr() -> *const u8 {
     LAST_ERROR.with(|e| e.borrow().as_ptr())
 }
 
 /// The last error message's length in bytes.
 #[no_mangle]
-pub extern "C" fn th_last_error_len() -> u32 {
+pub extern "C" fn thermal_last_error_len() -> u32 {
     LAST_ERROR.with(|e| e.borrow().len() as u32)
 }
 
@@ -54,8 +63,18 @@ mod tests {
         assert_eq!(last_error(), "bad area");
         // SAFETY: ptr/len describe the current error string.
         let bytes = unsafe {
-            std::slice::from_raw_parts(th_last_error_ptr(), th_last_error_len() as usize)
+            std::slice::from_raw_parts(thermal_last_error_ptr(), thermal_last_error_len() as usize)
         };
         assert_eq!(bytes, b"bad area");
+    }
+
+    /// A web page asks the bridge which version of its API it speaks before
+    /// calling anything else. This proves the export reports the same number
+    /// as the `ABI_VERSION` constant, and that this first named version is 1;
+    /// if an export is ever renamed, both must go up together.
+    #[test]
+    fn thermal_bridge_reports_abi_version_1() {
+        assert_eq!(thermal_abi_version(), ABI_VERSION);
+        assert_eq!(ABI_VERSION, 1);
     }
 }

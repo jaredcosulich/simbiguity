@@ -2,10 +2,10 @@
 //! wallpaper and brass under a moving bulb. The scenes are built in
 //! [`crate::gallery_scene`].
 //!
-//! Exports (`gal_*`) follow the same rules as the other views: plain
+//! Exports (`render_gallery_*`) follow the same rules as the other views: plain
 //! numbers in, status codes out, bulk data (meshes, texture pixels, the
 //! frame) through linear memory. Meshes and textures are static: read them
-//! once after `gal_new` and upload them.
+//! once after `render_gallery_new` and upload them.
 
 use std::cell::RefCell;
 use std::vec::Vec;
@@ -19,7 +19,7 @@ use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 /// Error code for a texture size the generator refuses.
 pub const ERR_TEXTURE_SIZE: i32 = -7;
 
-/// Values `gal_readouts` reports, in order: mode, texture count, bulb
+/// Values `render_gallery_readouts` reports, in order: mode, texture count, bulb
 /// x, y, z, then the first two baked albedo hashes as (high, low) 32-bit
 /// halves (`0` when there is no second material).
 pub const GAL_READOUT_COUNT: usize = 9;
@@ -142,7 +142,7 @@ fn with(h: u32, f: impl FnOnce(&mut GalleryView, &mut [f64; GAL_READOUT_COUNT]) 
 /// from `seed`. Returns a handle (never `0`), or `0` with the reason as the
 /// last error when the size is refused.
 #[no_mangle]
-pub extern "C" fn gal_new(mode: u32, material: u32, seed: u32, size: u32) -> u32 {
+pub extern "C" fn render_gallery_new(mode: u32, material: u32, seed: u32, size: u32) -> u32 {
     match GalleryView::new(Mode::from_ids(mode, material), u64::from(seed), size) {
         Ok(v) => VIEWS.with(|t| {
             let mut t = t.borrow_mut();
@@ -161,7 +161,7 @@ pub extern "C" fn gal_new(mode: u32, material: u32, seed: u32, size: u32) -> u32
 
 /// Frees a gallery view.
 #[no_mangle]
-pub extern "C" fn gal_free(h: u32) -> i32 {
+pub extern "C" fn render_gallery_free(h: u32) -> i32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
         match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
@@ -176,7 +176,7 @@ pub extern "C" fn gal_free(h: u32) -> i32 {
 
 /// Moves the bulb to where it is `t` seconds into its loop.
 #[no_mangle]
-pub extern "C" fn gal_set_time(h: u32, t: f64) -> i32 {
+pub extern "C" fn render_gallery_set_time(h: u32, t: f64) -> i32 {
     with(h, |v, _| {
         v.gallery.set_time(t);
         OK
@@ -185,13 +185,13 @@ pub extern "C" fn gal_set_time(h: u32, t: f64) -> i32 {
 
 /// Encodes the current frame; returns its length in words.
 #[no_mangle]
-pub extern "C" fn gal_encode(h: u32, width: u32, height: u32) -> i32 {
+pub extern "C" fn render_gallery_encode(h: u32, width: u32, height: u32) -> i32 {
     with(h, |v, _| v.encode(width, height).len() as i32)
 }
 
-/// Address of the frame [`gal_encode`] wrote.
+/// Address of the frame [`render_gallery_encode`] wrote.
 #[no_mangle]
-pub extern "C" fn gal_commands_ptr(h: u32) -> *const u32 {
+pub extern "C" fn render_gallery_commands_ptr(h: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with(h, |v, _| {
         ptr = v.out.words().as_ptr();
@@ -202,7 +202,7 @@ pub extern "C" fn gal_commands_ptr(h: u32) -> *const u32 {
 
 /// Orbits the camera by degrees.
 #[no_mangle]
-pub extern "C" fn gal_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
+pub extern "C" fn render_gallery_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
     with(h, |v, _| {
         v.camera
             .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
@@ -212,7 +212,7 @@ pub extern "C" fn gal_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
 
 /// Multiplies the camera distance by `factor` (clamped).
 #[no_mangle]
-pub extern "C" fn gal_zoom(h: u32, factor: f64) -> i32 {
+pub extern "C" fn render_gallery_zoom(h: u32, factor: f64) -> i32 {
     with(h, |v, _| {
         v.camera.zoom(factor);
         OK
@@ -221,16 +221,16 @@ pub extern "C" fn gal_zoom(h: u32, factor: f64) -> i32 {
 
 /// Fills the readouts buffer; returns [`GAL_READOUT_COUNT`].
 #[no_mangle]
-pub extern "C" fn gal_readouts(h: u32) -> i32 {
+pub extern "C" fn render_gallery_readouts(h: u32) -> i32 {
     with(h, |v, r| {
         *r = v.readouts();
         GAL_READOUT_COUNT as i32
     })
 }
 
-/// Address of the readouts [`gal_readouts`] filled.
+/// Address of the readouts [`render_gallery_readouts`] filled.
 #[no_mangle]
-pub extern "C" fn gal_readouts_ptr(h: u32) -> *const f64 {
+pub extern "C" fn render_gallery_readouts_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
     with(h, |_, r| {
         ptr = r.as_ptr();
@@ -255,13 +255,13 @@ fn with_texture(h: u32, i: u32, f: impl FnOnce(&Texture) -> i32) -> i32 {
 
 /// Number of meshes in the scene.
 #[no_mangle]
-pub extern "C" fn gal_mesh_count(h: u32) -> i32 {
+pub extern "C" fn render_gallery_mesh_count(h: u32) -> i32 {
     with(h, |v, _| v.gallery.scene.meshes.len() as i32)
 }
 
 /// Address of mesh `i`'s interleaved position + normal floats.
 #[no_mangle]
-pub extern "C" fn gal_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
+pub extern "C" fn render_gallery_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.vertices.as_ptr();
@@ -270,15 +270,15 @@ pub extern "C" fn gal_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     ptr
 }
 
-/// Number of `f32`s at [`gal_mesh_vertices_ptr`].
+/// Number of `f32`s at [`render_gallery_mesh_vertices_ptr`].
 #[no_mangle]
-pub extern "C" fn gal_mesh_vertices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_gallery_mesh_vertices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.vertices.len() as i32)
 }
 
 /// Address of mesh `i`'s interleaved UV + tangent floats.
 #[no_mangle]
-pub extern "C" fn gal_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
+pub extern "C" fn render_gallery_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.surface.as_ptr();
@@ -287,15 +287,15 @@ pub extern "C" fn gal_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
     ptr
 }
 
-/// Number of `f32`s at [`gal_mesh_surface_ptr`] (`0` for an untextured mesh).
+/// Number of `f32`s at [`render_gallery_mesh_surface_ptr`] (`0` for an untextured mesh).
 #[no_mangle]
-pub extern "C" fn gal_mesh_surface_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_gallery_mesh_surface_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.surface.len() as i32)
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
-pub extern "C" fn gal_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
+pub extern "C" fn render_gallery_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.indices.as_ptr();
@@ -304,39 +304,39 @@ pub extern "C" fn gal_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     ptr
 }
 
-/// Number of indices at [`gal_mesh_indices_ptr`].
+/// Number of indices at [`render_gallery_mesh_indices_ptr`].
 #[no_mangle]
-pub extern "C" fn gal_mesh_indices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_gallery_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
 /// Number of textures in the scene.
 #[no_mangle]
-pub extern "C" fn gal_texture_count(h: u32) -> i32 {
+pub extern "C" fn render_gallery_texture_count(h: u32) -> i32 {
     with(h, |v, _| v.gallery.scene.textures.len() as i32)
 }
 
 /// Width of texture `i`, texels.
 #[no_mangle]
-pub extern "C" fn gal_texture_width(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_gallery_texture_width(h: u32, i: u32) -> i32 {
     with_texture(h, i, |t| t.width as i32)
 }
 
 /// Height of texture `i`, texels.
 #[no_mangle]
-pub extern "C" fn gal_texture_height(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_gallery_texture_height(h: u32, i: u32) -> i32 {
     with_texture(h, i, |t| t.height as i32)
 }
 
 /// `1` if texture `i` is sRGB colour, `0` if it is linear data.
 #[no_mangle]
-pub extern "C" fn gal_texture_srgb(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_gallery_texture_srgb(h: u32, i: u32) -> i32 {
     with_texture(h, i, |t| i32::from(t.srgb))
 }
 
 /// Address of texture `i`'s RGBA8 bytes.
 #[no_mangle]
-pub extern "C" fn gal_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
+pub extern "C" fn render_gallery_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
     let mut ptr = core::ptr::null();
     with_texture(h, i, |t| {
         ptr = t.pixels.as_ptr();
@@ -345,9 +345,9 @@ pub extern "C" fn gal_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
     ptr
 }
 
-/// Number of bytes at [`gal_texture_pixels_ptr`].
+/// Number of bytes at [`render_gallery_texture_pixels_ptr`].
 #[no_mangle]
-pub extern "C" fn gal_texture_pixels_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_gallery_texture_pixels_len(h: u32, i: u32) -> i32 {
     with_texture(h, i, |t| t.pixels.len() as i32)
 }
 
@@ -362,38 +362,53 @@ mod tests {
     /// error, not a crash.
     #[test]
     fn gallery_bridge_round_trip() {
-        let h = gal_new(1, 3, 5, 16);
+        let h = render_gallery_new(1, 3, 5, 16);
         assert_ne!(h, 0);
-        let meshes = gal_mesh_count(h);
+        let meshes = render_gallery_mesh_count(h);
         assert!(meshes >= 2);
-        assert_eq!(gal_mesh_surface_len(h, 0), gal_mesh_vertices_len(h, 0));
-        assert!(gal_mesh_indices_len(h, 0) > 0);
-        assert_eq!(gal_texture_count(h), 3);
         assert_eq!(
-            (gal_texture_width(h, 0), gal_texture_height(h, 0)),
+            render_gallery_mesh_surface_len(h, 0),
+            render_gallery_mesh_vertices_len(h, 0)
+        );
+        assert!(render_gallery_mesh_indices_len(h, 0) > 0);
+        assert_eq!(render_gallery_texture_count(h), 3);
+        assert_eq!(
+            (
+                render_gallery_texture_width(h, 0),
+                render_gallery_texture_height(h, 0)
+            ),
             (16, 16)
         );
-        assert_eq!(gal_texture_pixels_len(h, 2), 16 * 16 * 4);
-        assert_eq!((gal_texture_srgb(h, 0), gal_texture_srgb(h, 2)), (1, 0));
-        assert!(!gal_texture_pixels_ptr(h, 0).is_null());
+        assert_eq!(render_gallery_texture_pixels_len(h, 2), 16 * 16 * 4);
+        assert_eq!(
+            (
+                render_gallery_texture_srgb(h, 0),
+                render_gallery_texture_srgb(h, 2)
+            ),
+            (1, 0)
+        );
+        assert!(!render_gallery_texture_pixels_ptr(h, 0).is_null());
 
-        assert_eq!(gal_set_time(h, 1.5), OK);
-        let words = gal_encode(h, 320, 200);
+        assert_eq!(render_gallery_set_time(h, 1.5), OK);
+        let words = render_gallery_encode(h, 320, 200);
         assert!(words > 2);
-        let frame = unsafe { core::slice::from_raw_parts(gal_commands_ptr(h), words as usize) };
+        let frame =
+            unsafe { core::slice::from_raw_parts(render_gallery_commands_ptr(h), words as usize) };
         let cs = CommandBuffer::decode(frame).unwrap_or_default();
         assert!(cs
             .iter()
             .any(|c| matches!(c, simbiguity_render::Command::BindTextures([0, 1, 2]))));
 
-        assert_eq!(gal_readouts(h), GAL_READOUT_COUNT as i32);
-        let r = unsafe { core::slice::from_raw_parts(gal_readouts_ptr(h), GAL_READOUT_COUNT) };
+        assert_eq!(render_gallery_readouts(h), GAL_READOUT_COUNT as i32);
+        let r = unsafe {
+            core::slice::from_raw_parts(render_gallery_readouts_ptr(h), GAL_READOUT_COUNT)
+        };
         assert_eq!((r[0], r[1]), (1.0, 3.0));
         assert_eq!((r[7], r[8]), (0.0, 0.0), "no second material");
 
-        assert_eq!(gal_free(h), OK);
-        assert_eq!(gal_mesh_count(h), ERR_HANDLE);
-        assert_eq!(gal_free(h), ERR_HANDLE);
+        assert_eq!(render_gallery_free(h), OK);
+        assert_eq!(render_gallery_mesh_count(h), ERR_HANDLE);
+        assert_eq!(render_gallery_free(h), ERR_HANDLE);
     }
 
     /// The readouts carry each 64-bit albedo hash as two 32-bit halves
@@ -417,25 +432,25 @@ mod tests {
     /// error.
     #[test]
     fn bad_size_and_bad_index_are_errors() {
-        assert_eq!(gal_new(0, 0, 1, 0), 0);
+        assert_eq!(render_gallery_new(0, 0, 1, 0), 0);
         assert!(last_error().contains("cannot bake"), "{}", last_error());
-        let h = gal_new(2, 0, 1, 8);
-        assert_eq!(gal_texture_width(h, 99), ERR_INDEX);
-        assert_eq!(gal_mesh_vertices_len(h, 99), ERR_INDEX);
-        assert_eq!(gal_free(h), OK);
+        let h = render_gallery_new(2, 0, 1, 8);
+        assert_eq!(render_gallery_texture_width(h, 99), ERR_INDEX);
+        assert_eq!(render_gallery_mesh_vertices_len(h, 99), ERR_INDEX);
+        assert_eq!(render_gallery_free(h), OK);
     }
 
     /// Orbiting and zooming move the camera within its limits.
     #[test]
     fn orbit_and_zoom_move_the_camera() {
-        let h = gal_new(0, 0, 1, 8);
+        let h = render_gallery_new(0, 0, 1, 8);
         let before = with_camera(h);
-        assert_eq!(gal_orbit(h, 30.0, 0.0), OK);
-        assert_eq!(gal_zoom(h, 100.0), OK);
+        assert_eq!(render_gallery_orbit(h, 30.0, 0.0), OK);
+        assert_eq!(render_gallery_zoom(h, 100.0), OK);
         let after = with_camera(h);
         assert!((after.yaw - before.yaw - 30f64.to_radians()).abs() < 1e-9);
         assert_eq!(after.distance, after.max_distance);
-        assert_eq!(gal_free(h), OK);
+        assert_eq!(render_gallery_free(h), OK);
     }
 
     fn with_camera(h: u32) -> OrbitCamera {

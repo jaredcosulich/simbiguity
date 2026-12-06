@@ -13,7 +13,7 @@ export const HAZES = Object.freeze(["crisp", "clear", "hazy"]);
 export const FACINGS = Object.freeze(["n", "e", "s", "w"]);
 
 /**
- * Names the slots of the buffer `su_readouts` fills. Pure.
+ * Names the slots of the buffer `render_sun_readouts` fills. Pure.
  * @param {ArrayLike<number>} r at least `SU_READOUT_COUNT` numbers
  */
 export function sunReadoutsFromArray(r) {
@@ -49,44 +49,44 @@ export function sunClass(w, check) {
   return class Sun {
     /** `state` as in site/demos/sun/state.js. */
     constructor(state = {}) {
-      this.handle = check(w.su_new(...sunArgs({ hour: 17, ...state })));
+      this.handle = check(w.render_sun_new(...sunArgs({ hour: 17, ...state })));
     }
 
     /** Relights the room for `state`, keeping meshes and camera. */
-    set(state) { check(w.su_set(this.handle, ...sunArgs(state))); }
+    set(state) { check(w.render_sun_set(this.handle, ...sunArgs(state))); }
 
     /** Every mesh's vertex floats and indices, copied out for upload. */
     meshes() {
       const h = this.handle;
       const out = [];
-      const count = check(w.su_mesh_count(h));
+      const count = check(w.render_sun_mesh_count(h));
       for (let i = 0; i < count; i++) {
-        const vlen = check(w.su_mesh_vertices_len(h, i));
-        const ilen = check(w.su_mesh_indices_len(h, i));
+        const vlen = check(w.render_sun_mesh_vertices_len(h, i));
+        const ilen = check(w.render_sun_mesh_indices_len(h, i));
         out.push({
           id: i,
-          vertices: new Float32Array(w.memory.buffer, w.su_mesh_vertices_ptr(h, i), vlen).slice(),
-          indices: new Uint32Array(w.memory.buffer, w.su_mesh_indices_ptr(h, i), ilen).slice(),
+          vertices: new Float32Array(w.memory.buffer, w.render_sun_mesh_vertices_ptr(h, i), vlen).slice(),
+          indices: new Uint32Array(w.memory.buffer, w.render_sun_mesh_indices_ptr(h, i), ilen).slice(),
         });
       }
       return out;
     }
 
-    orbit(dYawDeg, dPitchDeg) { check(w.su_orbit(this.handle, dYawDeg, dPitchDeg)); }
-    zoom(factor) { check(w.su_zoom(this.handle, factor)); }
+    orbit(dYawDeg, dPitchDeg) { check(w.render_sun_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.render_sun_zoom(this.handle, factor)); }
 
     /** One frame's command words, copied out of linear memory. */
     frame(width, height) {
-      const len = check(w.su_encode(this.handle, width, height));
-      return new Uint32Array(w.memory.buffer, w.su_commands_ptr(this.handle), len).slice();
+      const len = check(w.render_sun_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.render_sun_commands_ptr(this.handle), len).slice();
     }
 
     /** See `sunReadoutsFromArray`. */
     readouts() {
-      const len = check(w.su_readouts(this.handle));
-      return sunReadoutsFromArray(new Float64Array(w.memory.buffer, w.su_readouts_ptr(this.handle), len));
+      const len = check(w.render_sun_readouts(this.handle));
+      return sunReadoutsFromArray(new Float64Array(w.memory.buffer, w.render_sun_readouts_ptr(this.handle), len));
     }
 
-    free() { check(w.su_free(this.handle)); }
+    free() { check(w.render_sun_free(this.handle)); }
   };
 }

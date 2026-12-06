@@ -24,7 +24,7 @@ describe("sunReadoutsFromArray", () => {
 
 describe("sunArgs", () => {
   // Each choice becomes its index in the bridge's tables, in the order
-  // su_new takes them: place, date, hour, haze, facing.
+  // render_sun_new takes them: place, date, hour, haze, facing.
   it("turns a page state into bridge indices", () => {
     assert.deepEqual(sunArgs({ place: "tromso", date: "dec", hour: 9.5, haze: "hazy", facing: "s" }), [3, 3, 9.5, 2, 2]);
   });
@@ -51,17 +51,17 @@ function fakeExports() {
   const calls = [];
   const w = {
     memory,
-    su_new: (...a) => { calls.push(["new", ...a]); return 5; },
-    su_set: (...a) => { calls.push(["set", ...a]); return 0; },
-    su_mesh_count: () => 1,
-    su_mesh_vertices_ptr: () => 0, su_mesh_vertices_len: () => 9,
-    su_mesh_indices_ptr: () => 128, su_mesh_indices_len: () => 3,
-    su_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
-    su_commands_ptr: () => 256,
-    su_readouts: () => 13, su_readouts_ptr: () => 512,
-    su_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
-    su_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
-    su_free: (h) => { calls.push(["free", h]); return -1; },
+    render_sun_new: (...a) => { calls.push(["new", ...a]); return 5; },
+    render_sun_set: (...a) => { calls.push(["set", ...a]); return 0; },
+    render_sun_mesh_count: () => 1,
+    render_sun_mesh_vertices_ptr: () => 0, render_sun_mesh_vertices_len: () => 9,
+    render_sun_mesh_indices_ptr: () => 128, render_sun_mesh_indices_len: () => 3,
+    render_sun_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
+    render_sun_commands_ptr: () => 256,
+    render_sun_readouts: () => 13, render_sun_readouts_ptr: () => 512,
+    render_sun_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
+    render_sun_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
+    render_sun_free: (h) => { calls.push(["free", h]); return -1; },
   };
   return { w, calls };
 }

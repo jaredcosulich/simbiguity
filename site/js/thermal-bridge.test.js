@@ -23,9 +23,9 @@ function fakeExports() {
   new Uint32Array(memory.buffer, 3072, 2).set([7, 8]);
   const w = {
     memory,
-    th_new: (code) => (code === 9 ? 0 : 5),
-    th_free: (h) => calls.push(["free", h]),
-    th_advance: (h, s) => {
+    thermal_new: (code) => (code === 9 ? 0 : 5),
+    thermal_free: (h) => calls.push(["free", h]),
+    thermal_advance: (h, s) => {
       calls.push(["advance", h, s]);
       if (s < 0) {
         errorLen = put(0, "invalid parameter: seconds to advance");
@@ -33,21 +33,21 @@ function fakeExports() {
       }
       return 3;
     },
-    th_set_heater: (h, on) => calls.push(["heater", h, on]) && 0,
-    th_readouts: () => readoutsLen,
-    th_text_ptr: () => 256,
-    th_draw: () => 0,
-    th_mesh_count: () => 1,
-    th_mesh_vertices_ptr: () => 1024,
-    th_mesh_vertices_len: () => 3,
-    th_mesh_indices_ptr: () => 2048,
-    th_mesh_indices_len: () => 3,
-    th_commands_ptr: () => 3072,
-    th_commands_len: () => 2,
-    th_labels_ptr: () => 512,
-    th_labels_len: () => labelsLen,
-    th_last_error_ptr: () => 0,
-    th_last_error_len: () => errorLen,
+    thermal_set_heater: (h, on) => calls.push(["heater", h, on]) && 0,
+    thermal_readouts: () => readoutsLen,
+    thermal_text_ptr: () => 256,
+    thermal_draw: () => 0,
+    thermal_mesh_count: () => 1,
+    thermal_mesh_vertices_ptr: () => 1024,
+    thermal_mesh_vertices_len: () => 3,
+    thermal_mesh_indices_ptr: () => 2048,
+    thermal_mesh_indices_len: () => 3,
+    thermal_commands_ptr: () => 3072,
+    thermal_commands_len: () => 2,
+    thermal_labels_ptr: () => 512,
+    thermal_labels_len: () => labelsLen,
+    thermal_last_error_ptr: () => 0,
+    thermal_last_error_len: () => errorLen,
   };
   return { w, calls, put, setErrorLen: (n) => (errorLen = n) };
 }

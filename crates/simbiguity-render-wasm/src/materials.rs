@@ -2,7 +2,7 @@
 //! plaster under real light bulbs, exposed like a camera would expose them.
 //! The scene itself is built in [`crate::materials_scene`].
 //!
-//! Exports (`mat_*`) follow the same rules as the circuit view: plain
+//! Exports (`render_materials_*`) follow the same rules as the circuit view: plain
 //! numbers in, status codes out, bulk data through linear memory.
 
 use std::cell::RefCell;
@@ -23,7 +23,7 @@ use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 /// Error code for a ninth light.
 pub const ERR_TOO_MANY_LIGHTS: i32 = -6;
 
-/// Values `mat_readouts` reports, in order.
+/// Values `render_materials_readouts` reports, in order.
 pub const MAT_READOUT_COUNT: usize = 5;
 
 /// One materials scene and its frame buffers.
@@ -126,7 +126,7 @@ pub fn light_refusal(e: &DecodeError) -> String {
     }
 }
 
-/// A live view and the readouts buffer `mat_readouts` fills for it.
+/// A live view and the readouts buffer `render_materials_readouts` fills for it.
 type Slot = (MaterialsView, [f64; MAT_READOUT_COUNT]);
 
 thread_local! {
@@ -154,7 +154,7 @@ fn with(h: u32, f: impl FnOnce(&mut MaterialsView, &mut [f64; MAT_READOUT_COUNT]
 /// bulbs (1 = one tungsten bulb, 2..=8 = a coloured ring). Returns a handle
 /// (never `0`).
 #[no_mangle]
-pub extern "C" fn mat_new(distance: f64, lights: u32) -> u32 {
+pub extern "C" fn render_materials_new(distance: f64, lights: u32) -> u32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
         t.push(Some((
@@ -167,7 +167,7 @@ pub extern "C" fn mat_new(distance: f64, lights: u32) -> u32 {
 
 /// Frees a materials view.
 #[no_mangle]
-pub extern "C" fn mat_free(h: u32) -> i32 {
+pub extern "C" fn render_materials_free(h: u32) -> i32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
         match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
@@ -185,13 +185,13 @@ pub extern "C" fn mat_free(h: u32) -> i32 {
 
 /// Encodes the current frame; returns its length in words.
 #[no_mangle]
-pub extern "C" fn mat_encode(h: u32, width: u32, height: u32) -> i32 {
+pub extern "C" fn render_materials_encode(h: u32, width: u32, height: u32) -> i32 {
     with(h, |v, _| v.encode(width, height).len() as i32)
 }
 
-/// Address of the frame [`mat_encode`] wrote.
+/// Address of the frame [`render_materials_encode`] wrote.
 #[no_mangle]
-pub extern "C" fn mat_commands_ptr(h: u32) -> *const u32 {
+pub extern "C" fn render_materials_commands_ptr(h: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with(h, |v, _| {
         ptr = v.out.words().as_ptr();
@@ -202,7 +202,7 @@ pub extern "C" fn mat_commands_ptr(h: u32) -> *const u32 {
 
 /// Orbits the camera by degrees.
 #[no_mangle]
-pub extern "C" fn mat_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
+pub extern "C" fn render_materials_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
     with(h, |v, _| {
         v.camera
             .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
@@ -212,7 +212,7 @@ pub extern "C" fn mat_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
 
 /// Multiplies the camera distance by `factor` (clamped).
 #[no_mangle]
-pub extern "C" fn mat_zoom(h: u32, factor: f64) -> i32 {
+pub extern "C" fn render_materials_zoom(h: u32, factor: f64) -> i32 {
     with(h, |v, _| {
         v.camera.zoom(factor);
         OK
@@ -221,16 +221,16 @@ pub extern "C" fn mat_zoom(h: u32, factor: f64) -> i32 {
 
 /// Fills the readouts buffer; returns [`MAT_READOUT_COUNT`].
 #[no_mangle]
-pub extern "C" fn mat_readouts(h: u32) -> i32 {
+pub extern "C" fn render_materials_readouts(h: u32) -> i32 {
     with(h, |v, r| {
         *r = v.readouts();
         MAT_READOUT_COUNT as i32
     })
 }
 
-/// Address of the readouts [`mat_readouts`] filled.
+/// Address of the readouts [`render_materials_readouts`] filled.
 #[no_mangle]
-pub extern "C" fn mat_readouts_ptr(h: u32) -> *const f64 {
+pub extern "C" fn render_materials_readouts_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
     with(h, |_, r| {
         ptr = r.as_ptr();
@@ -241,7 +241,7 @@ pub extern "C" fn mat_readouts_ptr(h: u32) -> *const f64 {
 
 /// See [`check_lights`].
 #[no_mangle]
-pub extern "C" fn mat_check_lights(n: u32) -> i32 {
+pub extern "C" fn render_materials_check_lights(n: u32) -> i32 {
     check_lights(n)
 }
 
@@ -254,13 +254,13 @@ fn with_mesh(h: u32, i: u32, f: impl FnOnce(&Mesh) -> i32) -> i32 {
 
 /// Number of meshes in the scene.
 #[no_mangle]
-pub extern "C" fn mat_mesh_count(h: u32) -> i32 {
+pub extern "C" fn render_materials_mesh_count(h: u32) -> i32 {
     with(h, |v, _| v.scene.meshes.len() as i32)
 }
 
 /// Address of mesh `i`'s interleaved vertices.
 #[no_mangle]
-pub extern "C" fn mat_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
+pub extern "C" fn render_materials_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.vertices.as_ptr();
@@ -269,15 +269,15 @@ pub extern "C" fn mat_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     ptr
 }
 
-/// Number of `f32`s at [`mat_mesh_vertices_ptr`].
+/// Number of `f32`s at [`render_materials_mesh_vertices_ptr`].
 #[no_mangle]
-pub extern "C" fn mat_mesh_vertices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_materials_mesh_vertices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.vertices.len() as i32)
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
-pub extern "C" fn mat_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
+pub extern "C" fn render_materials_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.indices.as_ptr();
@@ -286,9 +286,9 @@ pub extern "C" fn mat_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     ptr
 }
 
-/// Number of indices at [`mat_mesh_indices_ptr`].
+/// Number of indices at [`render_materials_mesh_indices_ptr`].
 #[no_mangle]
-pub extern "C" fn mat_mesh_indices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_materials_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
@@ -359,22 +359,22 @@ mod tests {
     /// refused with `ERR_HANDLE` instead of touching memory.
     #[test]
     fn bridge_round_trip_and_bad_handles() {
-        let h = mat_new(1.0, 8);
+        let h = render_materials_new(1.0, 8);
         assert!(h > 0);
-        assert!(mat_encode(h, 64, 48) > 2);
-        assert!(!mat_commands_ptr(h).is_null());
-        assert_eq!(mat_readouts(h), MAT_READOUT_COUNT as i32);
-        assert!(!mat_readouts_ptr(h).is_null());
-        assert_eq!(mat_mesh_count(h), 3);
-        assert!(mat_mesh_vertices_len(h, 0) > 0);
-        assert!(mat_mesh_indices_len(h, 0) > 0);
-        assert_eq!(mat_mesh_vertices_len(h, 99), ERR_INDEX);
-        assert_eq!(mat_orbit(h, 10.0, 5.0), OK);
-        assert_eq!(mat_zoom(h, 1.1), OK);
-        assert_eq!(mat_free(h), OK);
-        assert_eq!(mat_free(h), ERR_HANDLE);
-        assert_eq!(mat_encode(h, 64, 48), ERR_HANDLE);
-        assert_eq!(mat_readouts(0), ERR_HANDLE);
-        assert!(mat_commands_ptr(0).is_null());
+        assert!(render_materials_encode(h, 64, 48) > 2);
+        assert!(!render_materials_commands_ptr(h).is_null());
+        assert_eq!(render_materials_readouts(h), MAT_READOUT_COUNT as i32);
+        assert!(!render_materials_readouts_ptr(h).is_null());
+        assert_eq!(render_materials_mesh_count(h), 3);
+        assert!(render_materials_mesh_vertices_len(h, 0) > 0);
+        assert!(render_materials_mesh_indices_len(h, 0) > 0);
+        assert_eq!(render_materials_mesh_vertices_len(h, 99), ERR_INDEX);
+        assert_eq!(render_materials_orbit(h, 10.0, 5.0), OK);
+        assert_eq!(render_materials_zoom(h, 1.1), OK);
+        assert_eq!(render_materials_free(h), OK);
+        assert_eq!(render_materials_free(h), ERR_HANDLE);
+        assert_eq!(render_materials_encode(h, 64, 48), ERR_HANDLE);
+        assert_eq!(render_materials_readouts(0), ERR_HANDLE);
+        assert!(render_materials_commands_ptr(0).is_null());
     }
 }

@@ -15,7 +15,7 @@ async function main() {
   let audio = null;
   const listen = (samples) => {
     audio ??= new AudioContext();
-    play(audio, samples, waves.w.wv_sample_rate());
+    play(audio, samples, waves.w.waves_sample_rate());
   };
   const saved = () => history.replaceState(null, "", hashFromState(state) || location.pathname);
 

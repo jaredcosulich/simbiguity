@@ -29,22 +29,22 @@ function fakeBridge(overrides = {}) {
   };
   const w = {
     memory,
-    sb_last_error_ptr: () => 0,
-    sb_last_error_len: () => message.length,
-    au_material_count: () => 2,
-    au_material_id_ptr: (i) => 64 + 16 * i,
-    au_material_id_len: (i) => ids[i].length,
-    au_set_room: log("au_set_room", 0),
-    au_set_door: log("au_set_door", 0),
-    au_set_listener: log("au_set_listener", 1),
-    au_set_source: log("au_set_source", 0),
-    au_hear: log("au_hear", 0),
-    au_heard_ptr: () => 1024,
-    au_rt60: log("au_rt60", 1.25),
-    au_sample_rate: () => 44100,
-    au_impulse: log("au_impulse", 3),
-    au_impact: log("au_impact", 3),
-    au_samples_ptr: () => 2048,
+    audio_last_error_ptr: () => 0,
+    audio_last_error_len: () => message.length,
+    audio_material_count: () => 2,
+    audio_material_id_ptr: (i) => 64 + 16 * i,
+    audio_material_id_len: (i) => ids[i].length,
+    audio_set_room: log("audio_set_room", 0),
+    audio_set_door: log("audio_set_door", 0),
+    audio_set_listener: log("audio_set_listener", 1),
+    audio_set_source: log("audio_set_source", 0),
+    audio_hear: log("audio_hear", 0),
+    audio_heard_ptr: () => 1024,
+    audio_rt60: log("audio_rt60", 1.25),
+    audio_sample_rate: () => 44100,
+    audio_impulse: log("audio_impulse", 3),
+    audio_impact: log("audio_impact", 3),
+    audio_samples_ptr: () => 2048,
     ...overrides,
   };
   return { w, calls };
@@ -63,13 +63,13 @@ describe("AcousticsBridge", () => {
   it("passes materials across as indices", () => {
     const { w, calls } = fakeBridge();
     new AcousticsBridge(w).setRoom(1, { length: 8, width: 8, height: 3, floor: "wool-carpet", walls: "brick", ceiling: "brick" });
-    assert.deepEqual(calls[0], ["au_set_room", 1, 8, 8, 3, 1, 0, 0]);
+    assert.deepEqual(calls[0], ["audio_set_room", 1, 8, 8, 3, 1, 0, 0]);
   });
 
   // A negative code means Rust refused; the bridge throws with Rust's own
   // words so the page can show them.
   it("throws the engine's reason when a call is refused", () => {
-    const { w } = fakeBridge({ au_set_door: () => -2 });
+    const { w } = fakeBridge({ audio_set_door: () => -2 });
     assert.throws(() => new AcousticsBridge(w).setDoor(2), (e) => e instanceof AudioBridgeError && e.message === "invalid parameter: room length");
   });
 

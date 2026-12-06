@@ -29,10 +29,10 @@ pub struct RoomSpec {
     pub ceiling: usize,
 }
 
-/// How many `f64`s `au_hear` writes.
+/// How many `f64`s `audio_hear` writes.
 pub const HEARD_LEN: usize = 19;
 
-/// The layout of the `au_heard_ptr` array.
+/// The layout of the `audio_heard_ptr` array.
 pub mod heard {
     /// Total level, dB.
     pub const BROADBAND_DB: usize = 0;
@@ -68,7 +68,7 @@ pub struct State {
     pub source: [f64; 2],
     /// The clock's sound power level, dB.
     pub source_power: f64,
-    /// The last `au_hear` result.
+    /// The last `audio_hear` result.
     pub heard: [f64; HEARD_LEN],
     /// The last generated samples.
     pub samples: Vec<f32>,

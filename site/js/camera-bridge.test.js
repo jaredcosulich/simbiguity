@@ -42,16 +42,16 @@ function fakeExports({ meshCount = 1 } = {}) {
   const calls = [];
   const w = {
     memory,
-    cam_new: (...a) => { calls.push(["new", ...a]); return 3; },
-    cam_mesh_count: () => meshCount,
-    cam_mesh_vertices_ptr: () => 0, cam_mesh_vertices_len: () => 9,
-    cam_mesh_indices_ptr: () => 128, cam_mesh_indices_len: () => 3,
-    cam_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
-    cam_commands_ptr: () => 256,
-    cam_readouts: () => 7, cam_readouts_ptr: () => 512,
-    cam_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
-    cam_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
-    cam_free: (h) => { calls.push(["free", h]); return -1; },
+    render_camera_new: (...a) => { calls.push(["new", ...a]); return 3; },
+    render_camera_mesh_count: () => meshCount,
+    render_camera_mesh_vertices_ptr: () => 0, render_camera_mesh_vertices_len: () => 9,
+    render_camera_mesh_indices_ptr: () => 128, render_camera_mesh_indices_len: () => 3,
+    render_camera_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
+    render_camera_commands_ptr: () => 256,
+    render_camera_readouts: () => 7, render_camera_readouts_ptr: () => 512,
+    render_camera_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
+    render_camera_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
+    render_camera_free: (h) => { calls.push(["free", h]); return -1; },
   };
   return { w, calls };
 }

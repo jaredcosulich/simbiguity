@@ -23,7 +23,7 @@ describe("weatherReadoutsFromArray", () => {
 
 describe("weatherArgs", () => {
   // Each choice becomes its index in the bridge's tables, in the order
-  // wx_new takes them: place, date, hour, facing, sky, seed.
+  // render_weather_new takes them: place, date, hour, facing, sky, seed.
   it("turns a page state into bridge arguments", () => {
     assert.deepEqual(
       weatherArgs({ place: "tromso", date: "dec", hour: 21, facing: "s", sky: "storm", seed: 56 }),
@@ -55,18 +55,18 @@ function fakeExports() {
   const calls = [];
   const w = {
     memory,
-    wx_new: (...a) => { calls.push(["new", ...a]); return 7; },
-    wx_set: (...a) => { calls.push(["set", ...a]); return 0; },
-    wx_tick: (...a) => { calls.push(["tick", ...a]); return 0; },
-    wx_mesh_count: () => 1,
-    wx_mesh_vertices_ptr: () => 0, wx_mesh_vertices_len: () => 9,
-    wx_mesh_indices_ptr: () => 128, wx_mesh_indices_len: () => 3,
-    wx_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
-    wx_commands_ptr: () => 256,
-    wx_readouts: () => WX_READOUT_COUNT, wx_readouts_ptr: () => 512,
-    wx_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
-    wx_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
-    wx_free: (h) => { calls.push(["free", h]); return -1; },
+    render_weather_new: (...a) => { calls.push(["new", ...a]); return 7; },
+    render_weather_set: (...a) => { calls.push(["set", ...a]); return 0; },
+    render_weather_tick: (...a) => { calls.push(["tick", ...a]); return 0; },
+    render_weather_mesh_count: () => 1,
+    render_weather_mesh_vertices_ptr: () => 0, render_weather_mesh_vertices_len: () => 9,
+    render_weather_mesh_indices_ptr: () => 128, render_weather_mesh_indices_len: () => 3,
+    render_weather_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
+    render_weather_commands_ptr: () => 256,
+    render_weather_readouts: () => WX_READOUT_COUNT, render_weather_readouts_ptr: () => 512,
+    render_weather_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
+    render_weather_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
+    render_weather_free: (h) => { calls.push(["free", h]); return -1; },
   };
   return { w, calls };
 }

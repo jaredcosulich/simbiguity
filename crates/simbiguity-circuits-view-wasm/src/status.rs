@@ -1,8 +1,11 @@
 //! Status codes and the readable message behind the last failure.
 //!
 //! Every export that can fail returns an `i32`: `>= 0` is a result, `< 0` is
-//! one of the codes below. After a negative code, `sb_last_error_ptr()` and
-//! `sb_last_error_len()` locate a UTF-8 message in linear memory.
+//! one of the codes below. After a negative code,
+//! `circuits_view_last_error_ptr()` and `circuits_view_last_error_len()`
+//! locate a UTF-8 message in linear memory. [`circuits_view_abi_version`]
+//! reports which version of this browser API the bridge speaks, so JavaScript
+//! can check it before calling anything else.
 
 use std::cell::RefCell;
 use std::string::String;
@@ -31,14 +34,23 @@ pub fn last_error() -> String {
 
 /// Address of the last error message (UTF-8).
 #[no_mangle]
-pub extern "C" fn sb_last_error_ptr() -> *const u8 {
+pub extern "C" fn circuits_view_last_error_ptr() -> *const u8 {
     LAST_ERROR.with(|e| e.borrow().as_ptr())
 }
 
 /// Length in bytes of the last error message.
 #[no_mangle]
-pub extern "C" fn sb_last_error_len() -> u32 {
+pub extern "C" fn circuits_view_last_error_len() -> u32 {
     LAST_ERROR.with(|e| e.borrow().len() as u32)
+}
+
+/// The version of this bridge's browser API. It goes up by one whenever an export is renamed, removed, or changes meaning, so a JavaScript wrapper can refuse to run against a bridge it does not understand.
+pub const ABI_VERSION: u32 = 1;
+
+/// Reports [`ABI_VERSION`] so JavaScript can check compatibility before calling anything else.
+#[no_mangle]
+pub extern "C" fn circuits_view_abi_version() -> u32 {
+    ABI_VERSION
 }
 
 #[cfg(test)]
@@ -51,7 +63,19 @@ mod tests {
     fn fail_records_the_message_for_js() {
         let code = fail(ERR_HANDLE, "no 3D view with handle 9");
         assert_eq!(code, ERR_HANDLE);
-        assert_eq!(sb_last_error_len(), 24);
+        assert_eq!(circuits_view_last_error_len(), 24);
         assert_eq!(last_error(), "no 3D view with handle 9");
+    }
+
+    /// A program that talks to this bridge from outside (a web page, say)
+    /// first asks which version of the API it speaks. This first published
+    /// naming, where every export starts with `circuits_view_`, is version 1;
+    /// the number only changes when an export is renamed, removed, or changes
+    /// meaning, so a wrapper written for version 1 knows it can trust every
+    /// name it calls.
+    #[test]
+    fn circuits_view_bridge_reports_abi_version_1() {
+        assert_eq!(circuits_view_abi_version(), 1);
+        assert_eq!(circuits_view_abi_version(), ABI_VERSION);
     }
 }

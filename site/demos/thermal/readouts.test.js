@@ -46,7 +46,7 @@ describe("fillTable", () => {
   });
 });
 
-// A trimmed copy of what the bridge's `th_readouts` writes for the room.
+// A trimmed copy of what the bridge's `thermal_readouts` writes for the room.
 const ROOM = {
   time: "1 min 00 s",
   heater: "on",

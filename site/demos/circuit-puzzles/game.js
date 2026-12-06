@@ -35,15 +35,15 @@ async function main() {
     if (shareCode) {
         const encoder = new TextEncoder();
         const codeEncoded = encoder.encode(shareCode + '\0');
-        const codePtr = w.sb_malloc(codeEncoded.length);
+        const codePtr = w.circuits_view_mem_alloc(codeEncoded.length);
         new Uint8Array(w.memory.buffer, codePtr, codeEncoded.length).set(codeEncoded);
         
-        const res = w.puzzle_load_share(handle, codePtr);
-        w.sb_free(codePtr, codeEncoded.length);
+        const res = w.circuits_view_puzzle_load_share(handle, codePtr);
+        w.circuits_view_mem_free(codePtr, codeEncoded.length);
         
         if (res < 0) {
-            const ptr = w.sb_last_error_ptr();
-            const len = w.sb_last_error_len();
+            const ptr = w.circuits_view_last_error_ptr();
+            const len = w.circuits_view_last_error_len();
             const errMsg = new TextDecoder().decode(new Uint8Array(w.memory.buffer, ptr, len));
             showExplanation("Error", errMsg, true);
         } else {
@@ -55,7 +55,7 @@ async function main() {
     for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
     
     // Set level title
-    if (w.puzzle_level_title(parseInt(id) - 1) === 0) {
+    if (w.circuits_view_puzzle_level_title(parseInt(id) - 1) === 0) {
        $("level-desc").textContent = stringFromWasm(w);
     }
 

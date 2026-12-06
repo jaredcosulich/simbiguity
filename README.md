@@ -39,7 +39,10 @@ engine: see [ARCHITECTURE.md](ARCHITECTURE.md). Those rules are checked by
 - **Readable** — the source is part of the lesson.
 - **Portable** — engines run natively or in the browser. Web embedding uses a
   hand-written WASM interface (plain `extern "C"` exports and shared memory buffers)
-  and a from-scratch WebGL2 renderer; no `wasm-bindgen`.
+  and a from-scratch WebGL2 renderer; no `wasm-bindgen`. To use the engines from your
+  own page or game, see the [browser API guide](site/docs/browser-api.md) and the
+  standalone [box-drop example](site/examples/box-drop/); tagged releases (`v*`) attach
+  the `.wasm` files and JS modules as one download.
 
 ## Demos
 

@@ -10,7 +10,7 @@ export const SH_READOUT_COUNT = 4;
 export const ROOMS = Object.freeze(["bulb", "window", "lattice"]);
 
 /**
- * Names the slots of the buffer `sh_readouts` fills. Pure.
+ * Names the slots of the buffer `render_shadows_readouts` fills. Pure.
  * @param {ArrayLike<number>} r at least `SH_READOUT_COUNT` numbers
  * @returns {{ room: string, size: number, penumbraCm: number, seatDrop: number }}
  */
@@ -31,41 +31,41 @@ export function shadowsClass(w, check) {
   return class Shadows {
     /** `room` one of ROOMS; `size` the light-size index 0..3. */
     constructor({ room = "bulb", size = 2 } = {}) {
-      this.handle = check(w.sh_new(Math.max(0, ROOMS.indexOf(room)), size));
+      this.handle = check(w.render_shadows_new(Math.max(0, ROOMS.indexOf(room)), size));
     }
 
     /** Every mesh's vertex floats and indices, copied out for upload. */
     meshes() {
       const h = this.handle;
       const out = [];
-      const count = check(w.sh_mesh_count(h));
+      const count = check(w.render_shadows_mesh_count(h));
       for (let i = 0; i < count; i++) {
-        const vlen = check(w.sh_mesh_vertices_len(h, i));
-        const ilen = check(w.sh_mesh_indices_len(h, i));
+        const vlen = check(w.render_shadows_mesh_vertices_len(h, i));
+        const ilen = check(w.render_shadows_mesh_indices_len(h, i));
         out.push({
           id: i,
-          vertices: new Float32Array(w.memory.buffer, w.sh_mesh_vertices_ptr(h, i), vlen).slice(),
-          indices: new Uint32Array(w.memory.buffer, w.sh_mesh_indices_ptr(h, i), ilen).slice(),
+          vertices: new Float32Array(w.memory.buffer, w.render_shadows_mesh_vertices_ptr(h, i), vlen).slice(),
+          indices: new Uint32Array(w.memory.buffer, w.render_shadows_mesh_indices_ptr(h, i), ilen).slice(),
         });
       }
       return out;
     }
 
-    orbit(dYawDeg, dPitchDeg) { check(w.sh_orbit(this.handle, dYawDeg, dPitchDeg)); }
-    zoom(factor) { check(w.sh_zoom(this.handle, factor)); }
+    orbit(dYawDeg, dPitchDeg) { check(w.render_shadows_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.render_shadows_zoom(this.handle, factor)); }
 
     /** One frame's command words, copied out of linear memory. */
     frame(width, height) {
-      const len = check(w.sh_encode(this.handle, width, height));
-      return new Uint32Array(w.memory.buffer, w.sh_commands_ptr(this.handle), len).slice();
+      const len = check(w.render_shadows_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.render_shadows_commands_ptr(this.handle), len).slice();
     }
 
     /** See `shadowsReadoutsFromArray`. */
     readouts() {
-      const len = check(w.sh_readouts(this.handle));
-      return shadowsReadoutsFromArray(new Float64Array(w.memory.buffer, w.sh_readouts_ptr(this.handle), len));
+      const len = check(w.render_shadows_readouts(this.handle));
+      return shadowsReadoutsFromArray(new Float64Array(w.memory.buffer, w.render_shadows_readouts_ptr(this.handle), len));
     }
 
-    free() { check(w.sh_free(this.handle)); }
+    free() { check(w.render_shadows_free(this.handle)); }
   };
 }

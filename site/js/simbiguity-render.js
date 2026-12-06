@@ -3,7 +3,7 @@
 // plain function over numbers.
 //
 // Each class wraps the exports of whichever bridge you load:
-//   - Circuit3D (c3d_*, plus the puzzle_* / sandbox_* boards): the 3D
+//   - Circuit3D (circuits_view_*, plus the puzzle / sandbox boards): the 3D
 //     circuit bridge, pkg/simbiguity_circuits_view_wasm.wasm
 //     (crates/simbiguity-circuits-view-wasm).
 //   - Materials, Model, Camera, Gallery, Shadows, Sun, Air: the renderer's
@@ -31,7 +31,7 @@ export const Pick = Object.freeze({ NOTHING: 0, BATTERY: 1, SWITCH: 2, BULB: 3 }
 export const READOUT_COUNT = 14;
 
 /**
- * Names the slots of the readouts buffer `c3d_readouts` fills. Pure.
+ * Names the slots of the readouts buffer `circuits_view_readouts` fills. Pure.
  * @param {ArrayLike<number>} r at least `READOUT_COUNT` numbers
  */
 export function readoutsFromArray(r) {
@@ -75,13 +75,25 @@ export async function loadCircuit3D(url) {
   } else {
     instance = (await WebAssembly.instantiate(url, {})).instance;
   }
-  const w = instance.exports;
+  return viewClasses(instance.exports);
+}
+
+/**
+ * The 3D view classes over already-instantiated exports `w`, from either
+ * bridge: `Circuit3D` needs the circuits view bridge, the scene classes the
+ * render bridge. (engines/circuits-view.js and engines/render.js use this
+ * after checking the bridge's version.)
+ * @param {WebAssembly.Exports} w
+ */
+export function viewClasses(w) {
   const utf8 = new TextDecoder();
+  // Each bridge names its last-error exports after its own engine.
+  const engine = typeof w.circuits_view_last_error_ptr === "function" ? "circuits_view" : "render";
 
   // Views of memory.buffer go stale when memory grows: build them fresh.
   function check(status) {
     if (status < 0) {
-      const msg = utf8.decode(new Uint8Array(w.memory.buffer, w.sb_last_error_ptr(), w.sb_last_error_len()));
+      const msg = utf8.decode(new Uint8Array(w.memory.buffer, w[`${engine}_last_error_ptr`](), w[`${engine}_last_error_len`]()));
       throw new SimbiguityError(status, msg);
     }
     return status;
@@ -90,43 +102,43 @@ export async function loadCircuit3D(url) {
   /** The 3D hello circuit living inside WASM. */
   class Circuit3D {
     constructor({ volts = 12, closed = false, handle = null } = {}) {
-      this.handle = handle !== null ? handle : w.c3d_new(volts, closed ? 1 : 0);
+      this.handle = handle !== null ? handle : w.circuits_view_new(volts, closed ? 1 : 0);
     }
 
     /** Every mesh, copied out of linear memory, for upload. */
     meshes() {
       const h = this.handle;
       const out = [];
-      const count = check(w.c3d_mesh_count(h));
+      const count = check(w.circuits_view_mesh_count(h));
       for (let i = 0; i < count; i++) {
-        const vlen = check(w.c3d_mesh_vertices_len(h, i));
-        const ilen = check(w.c3d_mesh_indices_len(h, i));
+        const vlen = check(w.circuits_view_mesh_vertices_len(h, i));
+        const ilen = check(w.circuits_view_mesh_indices_len(h, i));
         out.push({
           id: i,
-          vertices: new Float32Array(w.memory.buffer, w.c3d_mesh_vertices_ptr(h, i), vlen).slice(),
-          indices: new Uint32Array(w.memory.buffer, w.c3d_mesh_indices_ptr(h, i), ilen).slice(),
+          vertices: new Float32Array(w.memory.buffer, w.circuits_view_mesh_vertices_ptr(h, i), vlen).slice(),
+          indices: new Uint32Array(w.memory.buffer, w.circuits_view_mesh_indices_ptr(h, i), ilen).slice(),
         });
       }
       return out;
     }
 
-    toggle() { return check(w.c3d_toggle(this.handle)) === 1; }
-    setVolts(v) { check(w.c3d_set_volts(this.handle, v)); }
-    replaceBulb() { check(w.c3d_replace_bulb(this.handle)); }
+    toggle() { return check(w.circuits_view_toggle(this.handle)) === 1; }
+    setVolts(v) { check(w.circuits_view_set_volts(this.handle, v)); }
+    replaceBulb() { check(w.circuits_view_replace_bulb(this.handle)); }
     /** Advances by wall-clock seconds (fixed internal steps). */
-    advance(dt) { check(w.c3d_advance(this.handle, dt)); }
+    advance(dt) { check(w.circuits_view_advance(this.handle, dt)); }
     /** Restarts the animation and runs it to exactly `t` seconds. */
-    seek(t) { check(w.c3d_seek(this.handle, t)); }
-    setCamera(yawDeg, pitchDeg, distance) { check(w.c3d_set_camera(this.handle, yawDeg, pitchDeg, distance)); }
-    orbit(dYawDeg, dPitchDeg) { check(w.c3d_orbit(this.handle, dYawDeg, dPitchDeg)); }
-    zoom(factor) { check(w.c3d_zoom(this.handle, factor)); }
+    seek(t) { check(w.circuits_view_seek(this.handle, t)); }
+    setCamera(yawDeg, pitchDeg, distance) { check(w.circuits_view_set_camera(this.handle, yawDeg, pitchDeg, distance)); }
+    orbit(dYawDeg, dPitchDeg) { check(w.circuits_view_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.circuits_view_zoom(this.handle, factor)); }
 
     addProbe(isCurrent, targetId, capacity) {
-      const probeId = check(w.c3d_add_probe(this.handle, isCurrent ? 1 : 0, targetId, capacity));
+      const probeId = check(w.circuits_view_add_probe(this.handle, isCurrent ? 1 : 0, targetId, capacity));
       return {
         read: () => {
-          const ptr = w.c3d_probe_samples_ptr(this.handle, probeId);
-          const len = w.c3d_probe_samples_len();
+          const ptr = w.circuits_view_probe_samples_ptr(this.handle, probeId);
+          const len = w.circuits_view_probe_samples_len();
           return new Float64Array(w.memory.buffer, ptr, len);
         }
       };
@@ -134,20 +146,20 @@ export async function loadCircuit3D(url) {
 
     /** One frame's draw commands (a copy, safe to keep). */
     frame(width, height) {
-      const len = check(w.c3d_encode(this.handle, width, height));
-      return new Uint32Array(w.memory.buffer, w.c3d_commands_ptr(this.handle), len).slice();
+      const len = check(w.circuits_view_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.circuits_view_commands_ptr(this.handle), len).slice();
     }
 
     /** What is under canvas pixel (x, y): one of `Pick`. */
-    pick(x, y, width, height) { return check(w.c3d_pick(this.handle, x, y, width, height)); }
+    pick(x, y, width, height) { return check(w.circuits_view_pick(this.handle, x, y, width, height)); }
 
     /** The engine's numbers and the animation/camera state. */
     readouts() {
-      const len = check(w.c3d_readouts(this.handle));
-      return readoutsFromArray(new Float64Array(w.memory.buffer, w.c3d_readouts_ptr(this.handle), len));
+      const len = check(w.circuits_view_readouts(this.handle));
+      return readoutsFromArray(new Float64Array(w.memory.buffer, w.circuits_view_readouts_ptr(this.handle), len));
     }
 
-    free() { check(w.c3d_free(this.handle)); }
+    free() { check(w.circuits_view_free(this.handle)); }
   }
 
   /**
@@ -157,41 +169,41 @@ export async function loadCircuit3D(url) {
   class Materials {
     /** `distance`: metres from the bulb to the spheres; `lights`: 1 bulb, or 2..8 in a ring. */
     constructor({ distance = 1, lights = 1 } = {}) {
-      this.handle = w.mat_new(distance, lights);
+      this.handle = w.render_materials_new(distance, lights);
     }
 
     meshes() {
       const h = this.handle;
       const out = [];
-      const count = check(w.mat_mesh_count(h));
+      const count = check(w.render_materials_mesh_count(h));
       for (let i = 0; i < count; i++) {
-        const vlen = check(w.mat_mesh_vertices_len(h, i));
-        const ilen = check(w.mat_mesh_indices_len(h, i));
+        const vlen = check(w.render_materials_mesh_vertices_len(h, i));
+        const ilen = check(w.render_materials_mesh_indices_len(h, i));
         out.push({
           id: i,
-          vertices: new Float32Array(w.memory.buffer, w.mat_mesh_vertices_ptr(h, i), vlen).slice(),
-          indices: new Uint32Array(w.memory.buffer, w.mat_mesh_indices_ptr(h, i), ilen).slice(),
+          vertices: new Float32Array(w.memory.buffer, w.render_materials_mesh_vertices_ptr(h, i), vlen).slice(),
+          indices: new Uint32Array(w.memory.buffer, w.render_materials_mesh_indices_ptr(h, i), ilen).slice(),
         });
       }
       return out;
     }
 
-    orbit(dYawDeg, dPitchDeg) { check(w.mat_orbit(this.handle, dYawDeg, dPitchDeg)); }
-    zoom(factor) { check(w.mat_zoom(this.handle, factor)); }
+    orbit(dYawDeg, dPitchDeg) { check(w.render_materials_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.render_materials_zoom(this.handle, factor)); }
 
     frame(width, height) {
-      const len = check(w.mat_encode(this.handle, width, height));
-      return new Uint32Array(w.memory.buffer, w.mat_commands_ptr(this.handle), len).slice();
+      const len = check(w.render_materials_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.render_materials_commands_ptr(this.handle), len).slice();
     }
 
     /** `{ lights, lumens, candela, lux, ev100 }` for the first light. */
     readouts() {
-      const len = check(w.mat_readouts(this.handle));
-      const r = new Float64Array(w.memory.buffer, w.mat_readouts_ptr(this.handle), len);
+      const len = check(w.render_materials_readouts(this.handle));
+      const r = new Float64Array(w.memory.buffer, w.render_materials_readouts_ptr(this.handle), len);
       return { lights: r[0], lumens: r[1], candela: r[2], lux: r[3], ev100: r[4] };
     }
 
-    free() { check(w.mat_free(this.handle)); }
+    free() { check(w.render_materials_free(this.handle)); }
 
     /**
      * Asks the Rust decoder whether a frame may carry `n` lights. Returns
@@ -199,7 +211,7 @@ export async function loadCircuit3D(url) {
      */
     static checkLights(n) {
       try {
-        check(w.mat_check_lights(n));
+        check(w.render_materials_check_lights(n));
         return null;
       } catch (e) {
         return e.message;

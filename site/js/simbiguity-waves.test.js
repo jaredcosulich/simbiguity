@@ -19,20 +19,20 @@ function fakeBridge(overrides = {}) {
   };
   const w = {
     memory,
-    sb_last_error_ptr: () => 0,
-    sb_last_error_len: () => message.length,
-    wv_sample_rate: () => 4,
-    wv_string_new: log("wv_string_new", 1),
-    wv_pipe_new: log("wv_pipe_new", 2),
-    wv_tank_double_slit: log("wv_tank_double_slit", 3),
-    wv_excite: log("wv_excite", 0),
-    wv_record: log("wv_record", (h, n) => n),
-    wv_audio_ptr: () => 1024,
-    wv_free: log("wv_free", 0),
-    wv_tank_advance: log("wv_tank_advance", -2),
-    wv_tank_predicted_spacing: () => 0.18,
-    wv_image_width: () => 0,
-    wv_image_height: () => 0,
+    waves_last_error_ptr: () => 0,
+    waves_last_error_len: () => message.length,
+    waves_sample_rate: () => 4,
+    waves_string_new: log("waves_string_new", 1),
+    waves_pipe_new: log("waves_pipe_new", 2),
+    waves_tank_double_slit: log("waves_tank_double_slit", 3),
+    waves_excite: log("waves_excite", 0),
+    waves_record: log("waves_record", (h, n) => n),
+    waves_audio_ptr: () => 1024,
+    waves_free: log("waves_free", 0),
+    waves_tank_advance: log("waves_tank_advance", -2),
+    waves_tank_predicted_spacing: () => 0.18,
+    waves_image_width: () => 0,
+    waves_image_height: () => 0,
     ...overrides,
   };
   return { w, calls };
@@ -42,7 +42,7 @@ describe("Waves", () => {
   // A refused build (handle 0) becomes a WavesError carrying the engine's
   // own explanation, read out of WASM memory as UTF-8.
   it("turns a refused build into a WavesError with the engine's message", () => {
-    const { w } = fakeBridge({ wv_tank_double_slit: () => 0 });
+    const { w } = fakeBridge({ waves_tank_double_slit: () => 0 });
     const waves = new Waves(w);
     assert.throws(
       () => waves.doubleSlit({ separation: 0.2, wavelength: 0.04, courant: 1 }),
@@ -56,9 +56,9 @@ describe("Waves", () => {
     const waves = new Waves(w);
     waves.pipe({ length: 0.6, radius: 0.02, closed: true });
     waves.pipe({ length: 0.6, radius: 0.02, closed: false, damping: 2 });
-    assert.deepEqual(calls.filter((c) => c[0] === "wv_pipe_new"), [
-      ["wv_pipe_new", 0.6, 0.02, 1, 0],
-      ["wv_pipe_new", 0.6, 0.02, 0, 2],
+    assert.deepEqual(calls.filter((c) => c[0] === "waves_pipe_new"), [
+      ["waves_pipe_new", 0.6, 0.02, 1, 0],
+      ["waves_pipe_new", 0.6, 0.02, 0, 2],
     ]);
   });
 
@@ -76,7 +76,7 @@ describe("Waves", () => {
     const { w, calls } = fakeBridge();
     const s = new Waves(w).string({ length: 0.65, waveSpeed: 143 });
     const samples = s.record(1);
-    assert.deepEqual(calls.at(-1), ["wv_record", 1, 4]);
+    assert.deepEqual(calls.at(-1), ["waves_record", 1, 4]);
     assert.deepEqual([...samples].map((x) => Math.round(x * 10) / 10), [0.1, -0.2, 0.3, -0.4]);
     new Float32Array(w.memory.buffer, 1024, 4).fill(0);
     assert.notEqual(samples[0], 0);

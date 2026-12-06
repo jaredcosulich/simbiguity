@@ -41,16 +41,16 @@ function fakeExports() {
   const calls = [];
   const w = {
     memory,
-    sh_new: (...a) => { calls.push(["new", ...a]); return 5; },
-    sh_mesh_count: () => 1,
-    sh_mesh_vertices_ptr: () => 0, sh_mesh_vertices_len: () => 9,
-    sh_mesh_indices_ptr: () => 128, sh_mesh_indices_len: () => 3,
-    sh_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
-    sh_commands_ptr: () => 256,
-    sh_readouts: () => 4, sh_readouts_ptr: () => 512,
-    sh_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
-    sh_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
-    sh_free: (h) => { calls.push(["free", h]); return -1; },
+    render_shadows_new: (...a) => { calls.push(["new", ...a]); return 5; },
+    render_shadows_mesh_count: () => 1,
+    render_shadows_mesh_vertices_ptr: () => 0, render_shadows_mesh_vertices_len: () => 9,
+    render_shadows_mesh_indices_ptr: () => 128, render_shadows_mesh_indices_len: () => 3,
+    render_shadows_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
+    render_shadows_commands_ptr: () => 256,
+    render_shadows_readouts: () => 4, render_shadows_readouts_ptr: () => 512,
+    render_shadows_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
+    render_shadows_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
+    render_shadows_free: (h) => { calls.push(["free", h]); return -1; },
   };
   return { w, calls };
 }

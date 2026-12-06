@@ -62,7 +62,7 @@ fn update_view(slot: &mut Slot) {
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_new() -> u32 {
+pub extern "C" fn circuits_view_sandbox_new() -> u32 {
     let session = SandboxSession::new();
     let view = build_sandbox_view(&session);
     let h = insert(view);
@@ -74,7 +74,7 @@ pub extern "C" fn sandbox_new() -> u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> i32 {
+pub extern "C" fn circuits_view_sandbox_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.sandbox else {
             return -1;
@@ -118,7 +118,7 @@ pub extern "C" fn sandbox_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> 
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_remove(h: u32, x: i32, z: i32) -> i32 {
+pub extern "C" fn circuits_view_sandbox_remove(h: u32, x: i32, z: i32) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.sandbox else {
             return -1;
@@ -131,7 +131,7 @@ pub extern "C" fn sandbox_remove(h: u32, x: i32, z: i32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_set_value(h: u32, x: i32, z: i32, v1: f64) -> i32 {
+pub extern "C" fn circuits_view_sandbox_set_value(h: u32, x: i32, z: i32, v1: f64) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.sandbox else {
             return -1;
@@ -144,7 +144,7 @@ pub extern "C" fn sandbox_set_value(h: u32, x: i32, z: i32, v1: f64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_undo(h: u32) -> i32 {
+pub extern "C" fn circuits_view_sandbox_undo(h: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &mut slot.sandbox {
             session.undo();
@@ -155,7 +155,7 @@ pub extern "C" fn sandbox_undo(h: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_redo(h: u32) -> i32 {
+pub extern "C" fn circuits_view_sandbox_redo(h: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &mut slot.sandbox {
             session.redo();
@@ -166,7 +166,7 @@ pub extern "C" fn sandbox_redo(h: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_reset(h: u32) -> i32 {
+pub extern "C" fn circuits_view_sandbox_reset(h: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &mut slot.sandbox {
             session.reset();
@@ -177,7 +177,7 @@ pub extern "C" fn sandbox_reset(h: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_issue_text(h: u32) -> i32 {
+pub extern "C" fn circuits_view_sandbox_issue_text(h: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &slot.sandbox {
             let level = Level {
@@ -217,7 +217,7 @@ pub extern "C" fn sandbox_issue_text(h: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_share(h: u32) -> i32 {
+pub extern "C" fn circuits_view_sandbox_share(h: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &slot.sandbox {
             let code = encode_share_v2(session);
@@ -230,7 +230,7 @@ pub extern "C" fn sandbox_share(h: u32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_load_share(h: u32, s_ptr: *const core::ffi::c_char) -> i32 {
+pub extern "C" fn circuits_view_sandbox_load_share(h: u32, s_ptr: *const core::ffi::c_char) -> i32 {
     let code = unsafe { CStr::from_ptr(s_ptr) }.to_str().unwrap_or("");
     with_view(h, |slot| match decode_share_v2(code) {
         Ok(session) => {
@@ -243,7 +243,7 @@ pub extern "C" fn sandbox_load_share(h: u32, s_ptr: *const core::ffi::c_char) ->
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_pick_cell(
+pub extern "C" fn circuits_view_sandbox_pick_cell(
     h: u32,
     x: f64,
     y: f64,
@@ -252,11 +252,11 @@ pub extern "C" fn sandbox_pick_cell(
     out_x: *mut i32,
     out_z: *mut i32,
 ) -> i32 {
-    super::puzzle::puzzle_pick_cell(h, x, y, width, height, out_x, out_z)
+    super::puzzle::circuits_view_puzzle_pick_cell(h, x, y, width, height, out_x, out_z)
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_part_cell(
+pub extern "C" fn circuits_view_sandbox_part_cell(
     h: u32,
     cid_plus_1: u32,
     out_x: *mut i32,
@@ -297,7 +297,7 @@ pub extern "C" fn sandbox_part_cell(
 }
 
 #[no_mangle]
-pub extern "C" fn sandbox_part_info(
+pub extern "C" fn circuits_view_sandbox_part_info(
     h: u32,
     cid_plus_1: u32,
     out_v1: *mut f64,
@@ -371,41 +371,41 @@ mod tests {
     // Ensure sandbox module initializes properly and handles basic lifecycle
     #[test]
     fn test_sandbox_lifecycle() {
-        let h = sandbox_new();
+        let h = circuits_view_sandbox_new();
         assert_ne!(h, 0);
 
-        let res = sandbox_place(h, 1, 0, 0, 0);
+        let res = circuits_view_sandbox_place(h, 1, 0, 0, 0);
         assert_eq!(res, OK);
 
-        let res = sandbox_place(999, 1, 0, 0, 0);
+        let res = circuits_view_sandbox_place(999, 1, 0, 0, 0);
         assert_ne!(res, OK);
 
-        let res = sandbox_remove(h, 0, 0);
+        let res = circuits_view_sandbox_remove(h, 0, 0);
         assert_eq!(res, OK);
 
-        let res = sandbox_set_value(h, 0, 0, 10.0);
+        let res = circuits_view_sandbox_set_value(h, 0, 0, 10.0);
         // Might not find part, but runs code
         let _ = res;
 
-        let res = sandbox_undo(h);
+        let res = circuits_view_sandbox_undo(h);
         assert_eq!(res, OK);
 
-        let res = sandbox_redo(h);
+        let res = circuits_view_sandbox_redo(h);
         assert_eq!(res, OK);
 
-        let res = sandbox_reset(h);
+        let res = circuits_view_sandbox_reset(h);
         assert_eq!(res, OK);
 
-        let res = sandbox_issue_text(h);
+        let res = circuits_view_sandbox_issue_text(h);
         // 0 if ok, or negative
         let _ = res;
 
-        let res = sandbox_share(h);
+        let res = circuits_view_sandbox_share(h);
         let _ = res;
 
         let s = "v2:0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0";
         let c_str = std::ffi::CString::new(s).unwrap();
-        let res = sandbox_load_share(h, c_str.as_ptr());
+        let res = circuits_view_sandbox_load_share(h, c_str.as_ptr());
         let _ = res;
     }
 }

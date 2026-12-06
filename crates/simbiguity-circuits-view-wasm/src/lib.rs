@@ -24,18 +24,18 @@
 //! Two bridges, one per crate they serve, like `simbiguity-house-wasm`.
 //!
 //! **The contract.**
-//! - `c3d_new` builds a 3D hello circuit and returns its handle (never `0`).
+//! - `circuits_view_new` builds a 3D hello circuit and returns its handle (never `0`).
 //! - Meshes are static: read them once with `c3d_mesh_*` and upload them.
-//! - Each frame: `c3d_advance(dt)` (or `c3d_seek(t)` for a fixed moment),
-//!   then `c3d_encode(w, h)` returns the word count of a draw-command
-//!   buffer at `c3d_commands_ptr` (layout: `simbiguity_render::commands`).
+//! - Each frame: `circuits_view_advance(dt)` (or `circuits_view_seek(t)` for a fixed moment),
+//!   then `circuits_view_encode(w, h)` returns the word count of a draw-command
+//!   buffer at `circuits_view_commands_ptr` (layout: `simbiguity_render::commands`).
 //!   `site/js/webgl2-executor.js` replays it.
-//! - `c3d_pick(x, y, w, h)` returns what is under a pixel (`0` nothing,
+//! - `circuits_view_pick(x, y, w, h)` returns what is under a pixel (`0` nothing,
 //!   `1` battery, `2` switch, `3` bulb).
 //! - `puzzle_*` and `sandbox_*` boards are 3D views too: their handles work
 //!   with every `c3d_*` export.
 //! - Calls that can fail return `i32 < 0` with a message at
-//!   `sb_last_error_ptr()/sb_last_error_len()`.
+//!   `circuits_view_last_error_ptr()/circuits_view_last_error_len()`.
 
 pub mod memory;
 pub mod meshes;
@@ -52,12 +52,14 @@ mod tests;
 use simbiguity_circuits_view::board_layout::BoardLayout;
 use simbiguity_circuits_view::CircuitView;
 
-pub use memory::{sb_free, sb_malloc};
+pub use memory::{circuits_view_mem_alloc, circuits_view_mem_free};
 pub use meshes::{
-    c3d_mesh_count, c3d_mesh_indices_len, c3d_mesh_indices_ptr, c3d_mesh_vertices_len,
-    c3d_mesh_vertices_ptr, c3d_vertex_stride,
+    circuits_view_mesh_count, circuits_view_mesh_indices_len, circuits_view_mesh_indices_ptr,
+    circuits_view_mesh_vertices_len, circuits_view_mesh_vertices_ptr, circuits_view_vertex_stride,
 };
-pub use probes::{c3d_add_probe, c3d_probe_samples_len, c3d_probe_samples_ptr};
+pub use probes::{
+    circuits_view_add_probe, circuits_view_probe_samples_len, circuits_view_probe_samples_ptr,
+};
 pub use readouts::{pack_readouts, READOUT_COUNT};
 use slot::with_view;
 pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
@@ -65,7 +67,7 @@ pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
 /// Builds a 3D hello circuit at `volts` with the switch closed when
 /// `closed != 0`; returns its handle.
 #[no_mangle]
-pub extern "C" fn c3d_new(volts: f64, closed: i32) -> u32 {
+pub extern "C" fn circuits_view_new(volts: f64, closed: i32) -> u32 {
     slot::insert(CircuitView::new(volts, closed != 0))
 }
 
@@ -77,13 +79,13 @@ pub const MAX_LAYOUT_WORDS: usize = 65536;
 /// `sb_last_error_*` when the buffer is not a valid layout.
 #[no_mangle]
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
-pub extern "C" fn c3d_new_from_layout(ptr: *const u32, len: u32) -> u32 {
+pub extern "C" fn circuits_view_new_from_layout(ptr: *const u32, len: u32) -> u32 {
     if ptr.is_null() || len as usize > MAX_LAYOUT_WORDS {
         let _ = status::fail(-2, "invalid layout buffer");
         return 0;
     }
     // SAFETY: The caller guarantees `ptr` points to `len` consecutive valid `u32`s
-    // allocated by `sb_malloc`. We enforce a non-null pointer and a maximum length
+    // allocated by `circuits_view_mem_alloc`. We enforce a non-null pointer and a maximum length
     // to bound the slice within reasonable memory limits.
     let words = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
     match view_from_layout_words(words) {
@@ -105,20 +107,20 @@ pub fn view_from_layout_words(words: &[u32]) -> Result<CircuitView, &'static str
 
 /// Flips part `id` if it can be flipped (a switch); returns `1` if it did.
 #[no_mangle]
-pub extern "C" fn c3d_toggle_part(h: u32, id: u32) -> i32 {
+pub extern "C" fn circuits_view_toggle_part(h: u32, id: u32) -> i32 {
     with_view(h, |s| i32::from(s.view.toggle_part_by_index(id as usize)))
 }
 
 /// Number of parts in the view's circuit.
 #[no_mangle]
-pub extern "C" fn c3d_part_count(h: u32) -> i32 {
+pub extern "C" fn circuits_view_part_count(h: u32) -> i32 {
     with_view(h, |s| s.view.circuit().parts().len() as i32)
 }
 
 /// What part `id` is: `1` battery, `2` switch, `3` bulb, `4` wire, `0`
 /// anything else (or no such part).
 #[no_mangle]
-pub extern "C" fn c3d_part_kind(h: u32, id: u32) -> i32 {
+pub extern "C" fn circuits_view_part_kind(h: u32, id: u32) -> i32 {
     with_view(h, |s| {
         s.view
             .circuit()
@@ -130,19 +132,19 @@ pub extern "C" fn c3d_part_kind(h: u32, id: u32) -> i32 {
 
 /// Frees a view. Freeing it again is [`status::ERR_HANDLE`].
 #[no_mangle]
-pub extern "C" fn c3d_free(h: u32) -> i32 {
+pub extern "C" fn circuits_view_free(h: u32) -> i32 {
     slot::remove(h)
 }
 
 /// Flips the switch; returns `1` if now closed, `0` if open.
 #[no_mangle]
-pub extern "C" fn c3d_toggle(h: u32) -> i32 {
+pub extern "C" fn circuits_view_toggle(h: u32) -> i32 {
     with_view(h, |s| i32::from(s.view.toggle_switch()))
 }
 
 /// Sets the battery voltage.
 #[no_mangle]
-pub extern "C" fn c3d_set_volts(h: u32, volts: f64) -> i32 {
+pub extern "C" fn circuits_view_set_volts(h: u32, volts: f64) -> i32 {
     with_view(h, |s| {
         s.view.set_volts(volts);
         OK
@@ -151,7 +153,7 @@ pub extern "C" fn c3d_set_volts(h: u32, volts: f64) -> i32 {
 
 /// Screws in a fresh bulb.
 #[no_mangle]
-pub extern "C" fn c3d_replace_bulb(h: u32) -> i32 {
+pub extern "C" fn circuits_view_replace_bulb(h: u32) -> i32 {
     with_view(h, |s| {
         s.view.replace_bulb();
         OK
@@ -160,7 +162,7 @@ pub extern "C" fn c3d_replace_bulb(h: u32) -> i32 {
 
 /// Advances the animation by `dt` seconds of wall-clock time.
 #[no_mangle]
-pub extern "C" fn c3d_advance(h: u32, dt: f64) -> i32 {
+pub extern "C" fn circuits_view_advance(h: u32, dt: f64) -> i32 {
     with_view(h, |s| {
         s.view.advance(dt);
         OK
@@ -169,7 +171,7 @@ pub extern "C" fn c3d_advance(h: u32, dt: f64) -> i32 {
 
 /// Restarts the animation and runs it to exactly `t` seconds.
 #[no_mangle]
-pub extern "C" fn c3d_seek(h: u32, t: f64) -> i32 {
+pub extern "C" fn circuits_view_seek(h: u32, t: f64) -> i32 {
     with_view(h, |s| {
         s.view.seek(t);
         OK
@@ -179,7 +181,12 @@ pub extern "C" fn c3d_seek(h: u32, t: f64) -> i32 {
 /// Places the camera: yaw and pitch in degrees, distance in board units
 /// (clamped to the camera's limits).
 #[no_mangle]
-pub extern "C" fn c3d_set_camera(h: u32, yaw_deg: f64, pitch_deg: f64, distance: f64) -> i32 {
+pub extern "C" fn circuits_view_set_camera(
+    h: u32,
+    yaw_deg: f64,
+    pitch_deg: f64,
+    distance: f64,
+) -> i32 {
     with_view(h, |s| {
         let c = &mut s.view.camera;
         c.yaw = yaw_deg.to_radians();
@@ -192,7 +199,7 @@ pub extern "C" fn c3d_set_camera(h: u32, yaw_deg: f64, pitch_deg: f64, distance:
 
 /// Orbits the camera by degrees (pitch is clamped).
 #[no_mangle]
-pub extern "C" fn c3d_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
+pub extern "C" fn circuits_view_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
     with_view(h, |s| {
         s.view
             .camera
@@ -203,7 +210,7 @@ pub extern "C" fn c3d_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
 
 /// Multiplies the camera distance by `factor` (clamped).
 #[no_mangle]
-pub extern "C" fn c3d_zoom(h: u32, factor: f64) -> i32 {
+pub extern "C" fn circuits_view_zoom(h: u32, factor: f64) -> i32 {
     with_view(h, |s| {
         s.view.camera.zoom(factor);
         OK
@@ -212,14 +219,14 @@ pub extern "C" fn c3d_zoom(h: u32, factor: f64) -> i32 {
 
 /// Encodes the current frame; returns its length in `u32` words.
 #[no_mangle]
-pub extern "C" fn c3d_encode(h: u32, width: u32, height: u32) -> i32 {
+pub extern "C" fn circuits_view_encode(h: u32, width: u32, height: u32) -> i32 {
     with_view(h, |s| s.view.encode(width, height).len() as i32)
 }
 
-/// Address of the frame [`c3d_encode`] wrote. Valid until the next call
+/// Address of the frame [`circuits_view_encode`] wrote. Valid until the next call
 /// into this view.
 #[no_mangle]
-pub extern "C" fn c3d_commands_ptr(h: u32) -> *const u32 {
+pub extern "C" fn circuits_view_commands_ptr(h: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with_view(h, |s| {
         ptr = s.view.commands().as_ptr();
@@ -231,7 +238,7 @@ pub extern "C" fn c3d_commands_ptr(h: u32) -> *const u32 {
 /// What is under pixel `(x, y)` of a `width × height` view: `0` nothing,
 /// otherwise a pick tag (`1` battery, `2` switch, `3` bulb).
 #[no_mangle]
-pub extern "C" fn c3d_pick(h: u32, x: f64, y: f64, width: f64, height: f64) -> i32 {
+pub extern "C" fn circuits_view_pick(h: u32, x: f64, y: f64, width: f64, height: f64) -> i32 {
     with_view(h, |s| {
         s.view.pick(x, y, width, height).map_or(0, |t| t as i32)
     })
@@ -239,16 +246,16 @@ pub extern "C" fn c3d_pick(h: u32, x: f64, y: f64, width: f64, height: f64) -> i
 
 /// Refreshes the readouts buffer; returns its length ([`READOUT_COUNT`]).
 #[no_mangle]
-pub extern "C" fn c3d_readouts(h: u32) -> i32 {
+pub extern "C" fn circuits_view_readouts(h: u32) -> i32 {
     with_view(h, |s| {
         s.readouts = pack_readouts(&s.view.readouts(), &s.view.camera, s.view.time());
         READOUT_COUNT as i32
     })
 }
 
-/// Address of the readouts [`c3d_readouts`] filled.
+/// Address of the readouts [`circuits_view_readouts`] filled.
 #[no_mangle]
-pub extern "C" fn c3d_readouts_ptr(h: u32) -> *const f64 {
+pub extern "C" fn circuits_view_readouts_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
     with_view(h, |s| {
         ptr = s.readouts.as_ptr();

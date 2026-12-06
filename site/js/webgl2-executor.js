@@ -8,7 +8,7 @@
 //
 //   const exec = await WebGL2Executor.create(canvas.getContext("webgl2"));
 //   exec.uploadMesh(0, vertices /* Float32Array */, indices /* Uint32Array */);
-//   exec.execute(words /* Uint32Array from c3d_encode */);
+//   exec.execute(words /* Uint32Array from any bridge's …_encode */);
 //
 // The byte layout is documented in crates/simbiguity-render/src/commands.rs;
 // decoding lives in command-decode.js and GL setup in gl-setup.js.

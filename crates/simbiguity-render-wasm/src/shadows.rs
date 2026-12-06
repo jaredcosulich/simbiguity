@@ -1,7 +1,7 @@
 //! The shadows demo's browser bridge: three rooms ([`crate::shadows_scene`])
 //! whose lights cast soft shadows, with the light's size as the one dial.
 //!
-//! Exports (`sh_*`) follow the same rules as the other views: plain
+//! Exports (`render_shadows_*`) follow the same rules as the other views: plain
 //! numbers in, status codes out, bulk data through linear memory.
 
 use std::cell::RefCell;
@@ -13,7 +13,7 @@ use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, OrbitCamera
 use crate::shadows_scene::{seat_penumbra, shadows_scene, Room, BULB_AT, SEAT_TOP, SIZES};
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
-/// Values `sh_readouts` reports, in order.
+/// Values `render_shadows_readouts` reports, in order.
 pub const SH_READOUT_COUNT: usize = 4;
 
 /// One shadows-demo room and its frame buffers.
@@ -136,7 +136,7 @@ fn with(h: u32, f: impl FnOnce(&mut ShadowsView, &mut [f64; SH_READOUT_COUNT]) -
 /// size index (`0..4`). Returns its handle (never `0`), or [`ERR_INDEX`]
 /// for a room that does not exist.
 #[no_mangle]
-pub extern "C" fn sh_new(room: u32, size: u32) -> i32 {
+pub extern "C" fn render_shadows_new(room: u32, size: u32) -> i32 {
     let Some(room) = Room::from_index(room) else {
         return fail(ERR_INDEX, std::format!("no room {room}"));
     };
@@ -152,7 +152,7 @@ pub extern "C" fn sh_new(room: u32, size: u32) -> i32 {
 
 /// Frees view `h`.
 #[no_mangle]
-pub extern "C" fn sh_free(h: u32) -> i32 {
+pub extern "C" fn render_shadows_free(h: u32) -> i32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
         match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
@@ -165,15 +165,15 @@ pub extern "C" fn sh_free(h: u32) -> i32 {
     })
 }
 
-/// Encodes a frame; returns its word count (words at `sh_commands_ptr`).
+/// Encodes a frame; returns its word count (words at `render_shadows_commands_ptr`).
 #[no_mangle]
-pub extern "C" fn sh_encode(h: u32, width: u32, height: u32) -> i32 {
+pub extern "C" fn render_shadows_encode(h: u32, width: u32, height: u32) -> i32 {
     with(h, |v, _| v.encode(width, height).len() as i32)
 }
 
 /// Where the last encoded frame's words start.
 #[no_mangle]
-pub extern "C" fn sh_commands_ptr(h: u32) -> *const u32 {
+pub extern "C" fn render_shadows_commands_ptr(h: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with(h, |v, _| {
         ptr = v.out.words().as_ptr();
@@ -184,7 +184,7 @@ pub extern "C" fn sh_commands_ptr(h: u32) -> *const u32 {
 
 /// Orbits the camera by degrees.
 #[no_mangle]
-pub extern "C" fn sh_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
+pub extern "C" fn render_shadows_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
     with(h, |v, _| {
         v.camera
             .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
@@ -194,7 +194,7 @@ pub extern "C" fn sh_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
 
 /// Zooms the camera by `factor` (below 1 moves closer).
 #[no_mangle]
-pub extern "C" fn sh_zoom(h: u32, factor: f64) -> i32 {
+pub extern "C" fn render_shadows_zoom(h: u32, factor: f64) -> i32 {
     with(h, |v, _| {
         v.camera.zoom(factor);
         OK
@@ -203,7 +203,7 @@ pub extern "C" fn sh_zoom(h: u32, factor: f64) -> i32 {
 
 /// Fills the readouts buffer; returns its length.
 #[no_mangle]
-pub extern "C" fn sh_readouts(h: u32) -> i32 {
+pub extern "C" fn render_shadows_readouts(h: u32) -> i32 {
     with(h, |v, r| {
         *r = v.readouts();
         SH_READOUT_COUNT as i32
@@ -212,7 +212,7 @@ pub extern "C" fn sh_readouts(h: u32) -> i32 {
 
 /// Where the readouts buffer starts.
 #[no_mangle]
-pub extern "C" fn sh_readouts_ptr(h: u32) -> *const f64 {
+pub extern "C" fn render_shadows_readouts_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
     with(h, |_, r| {
         ptr = r.as_ptr();
@@ -230,13 +230,13 @@ fn with_mesh(h: u32, i: u32, f: impl FnOnce(&Mesh) -> i32) -> i32 {
 
 /// How many meshes the scene has.
 #[no_mangle]
-pub extern "C" fn sh_mesh_count(h: u32) -> i32 {
+pub extern "C" fn render_shadows_mesh_count(h: u32) -> i32 {
     with(h, |v, _| v.scene.meshes.len() as i32)
 }
 
 /// Where mesh `i`'s vertex floats start.
 #[no_mangle]
-pub extern "C" fn sh_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
+pub extern "C" fn render_shadows_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.vertices.as_ptr();
@@ -247,13 +247,13 @@ pub extern "C" fn sh_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
-pub extern "C" fn sh_mesh_vertices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_shadows_mesh_vertices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.vertices.len() as i32)
 }
 
 /// Where mesh `i`'s indices start.
 #[no_mangle]
-pub extern "C" fn sh_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
+pub extern "C" fn render_shadows_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
     with_mesh(h, i, |m| {
         ptr = m.indices.as_ptr();
@@ -264,7 +264,7 @@ pub extern "C" fn sh_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
 
 /// How many indices mesh `i` has.
 #[no_mangle]
-pub extern "C" fn sh_mesh_indices_len(h: u32, i: u32) -> i32 {
+pub extern "C" fn render_shadows_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
@@ -274,20 +274,21 @@ mod tests {
     use simbiguity_render::Command;
 
     fn frame(h: u32) -> Vec<Command> {
-        let n = sh_encode(h, 320, 200);
+        let n = render_shadows_encode(h, 320, 200);
         assert!(n > 0);
         // SAFETY: the view is alive and its buffer holds `n` words until the
         // next encode on this thread.
-        let words = unsafe { core::slice::from_raw_parts(sh_commands_ptr(h), n as usize) };
+        let words =
+            unsafe { core::slice::from_raw_parts(render_shadows_commands_ptr(h), n as usize) };
         CommandBuffer::decode(words).unwrap_or_default()
     }
 
     fn readouts(h: u32) -> [f64; SH_READOUT_COUNT] {
-        assert_eq!(sh_readouts(h), SH_READOUT_COUNT as i32);
+        assert_eq!(render_shadows_readouts(h), SH_READOUT_COUNT as i32);
         let mut r = [0.0; SH_READOUT_COUNT];
         // SAFETY: the readouts buffer of a live view is SH_READOUT_COUNT long.
         r.copy_from_slice(unsafe {
-            core::slice::from_raw_parts(sh_readouts_ptr(h), SH_READOUT_COUNT)
+            core::slice::from_raw_parts(render_shadows_readouts_ptr(h), SH_READOUT_COUNT)
         });
         r
     }
@@ -297,7 +298,7 @@ mod tests {
     /// picture), orbit and zoom, free it, and find the handle gone after.
     #[test]
     fn a_view_draws_its_shadows_and_frees() {
-        let h = sh_new(0, 2);
+        let h = render_shadows_new(0, 2);
         assert!(h > 0);
         let h = h as u32;
         let faces = frame(h)
@@ -305,11 +306,11 @@ mod tests {
             .filter(|c| matches!(c, Command::BindCubeFace { .. }))
             .count();
         assert_eq!(faces, 6);
-        assert_eq!(sh_orbit(h, 10.0, 5.0), OK);
-        assert_eq!(sh_zoom(h, 0.9), OK);
-        assert_eq!(sh_free(h), OK);
-        assert_eq!(sh_free(h), ERR_HANDLE);
-        assert_eq!(sh_encode(h, 320, 200), ERR_HANDLE);
+        assert_eq!(render_shadows_orbit(h, 10.0, 5.0), OK);
+        assert_eq!(render_shadows_zoom(h, 0.9), OK);
+        assert_eq!(render_shadows_free(h), OK);
+        assert_eq!(render_shadows_free(h), ERR_HANDLE);
+        assert_eq!(render_shadows_encode(h, 320, 200), ERR_HANDLE);
     }
 
     /// Handles and indices from the page are checked: there is no room 3,
@@ -317,17 +318,17 @@ mod tests {
     /// read of memory that is not a mesh.
     #[test]
     fn bad_rooms_handles_and_meshes_are_refused() {
-        assert_eq!(sh_new(3, 0), ERR_INDEX);
-        assert_eq!(sh_readouts(0), ERR_HANDLE);
-        let h = sh_new(1, 0) as u32;
-        let meshes = sh_mesh_count(h);
+        assert_eq!(render_shadows_new(3, 0), ERR_INDEX);
+        assert_eq!(render_shadows_readouts(0), ERR_HANDLE);
+        let h = render_shadows_new(1, 0) as u32;
+        let meshes = render_shadows_mesh_count(h);
         assert!(meshes > 0);
-        assert!(sh_mesh_vertices_len(h, 0) > 0);
-        assert!(sh_mesh_indices_len(h, 0) > 0);
-        assert!(!sh_mesh_vertices_ptr(h, 0).is_null());
-        assert!(!sh_mesh_indices_ptr(h, 0).is_null());
-        assert_eq!(sh_mesh_indices_len(h, meshes as u32), ERR_INDEX);
-        assert_eq!(sh_free(h), OK);
+        assert!(render_shadows_mesh_vertices_len(h, 0) > 0);
+        assert!(render_shadows_mesh_indices_len(h, 0) > 0);
+        assert!(!render_shadows_mesh_vertices_ptr(h, 0).is_null());
+        assert!(!render_shadows_mesh_indices_ptr(h, 0).is_null());
+        assert_eq!(render_shadows_mesh_indices_len(h, meshes as u32), ERR_INDEX);
+        assert_eq!(render_shadows_free(h), OK);
     }
 
     /// The window room reports the sun's size in degrees (the smallest
@@ -335,12 +336,12 @@ mod tests {
     /// is no chair under a bulb to measure.
     #[test]
     fn window_readouts_give_the_sun_in_degrees() {
-        let h = sh_new(1, 0) as u32;
+        let h = render_shadows_new(1, 0) as u32;
         let r = readouts(h);
         assert_eq!(r[0], 1.0);
         assert!((r[1] - 0.266).abs() < 1e-3, "{r:?}");
         assert_eq!(r[2], 0.0);
-        assert_eq!(sh_free(h), OK);
+        assert_eq!(render_shadows_free(h), OK);
     }
 
     /// Under the bulb, a bigger bulb casts a wider penumbra: each size step

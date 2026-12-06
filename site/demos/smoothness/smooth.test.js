@@ -13,7 +13,7 @@ describe("hashHex", () => {
   });
 });
 
-/** Fake `smooth_*` exports over a tiny memory, recording calls. */
+/** Fake `physics_smooth_*` exports over a tiny memory, recording calls. */
 function fakeExports({ fail = false } = {}) {
   const memory = new WebAssembly.Memory({ initial: 1 });
   const bytes = new Uint8Array(memory.buffer);
@@ -24,14 +24,14 @@ function fakeExports({ fail = false } = {}) {
   return {
     calls,
     memory,
-    sb_last_error_ptr: () => 0,
-    sb_last_error_len: () => msg.length,
-    smooth_new: () => (fail ? 0 : 7),
-    smooth_frame: (h, dt) => { calls.push(["frame", h, dt]); return 1; },
-    smooth_set: (h, which, on) => { calls.push(["set", h, which, on]); return which > 4 ? -2 : 0; },
-    smooth_idle: () => 1,
-    smooth_readout: (h, i) => readouts[i],
-    smooth_free: () => -1,
+    physics_last_error_ptr: () => 0,
+    physics_last_error_len: () => msg.length,
+    physics_smooth_new: () => (fail ? 0 : 7),
+    physics_smooth_frame: (h, dt) => { calls.push(["frame", h, dt]); return 1; },
+    physics_smooth_set: (h, which, on) => { calls.push(["set", h, which, on]); return which > 4 ? -2 : 0; },
+    physics_smooth_idle: () => 1,
+    physics_smooth_readout: (h, i) => readouts[i],
+    physics_smooth_free: () => -1,
   };
 }
 

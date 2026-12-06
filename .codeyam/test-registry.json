@@ -2061,6 +2061,114 @@
       "runner": "cargo"
     },
     {
+      "description": "A missing item names its array and index, so the error points at the broken reference.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::a_missing_item_names_itself",
+      "line": 203,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An accessor with no buffer view is all zeros, as the specification says.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::accessor_without_a_view_is_zeros",
+      "line": 194,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bad JSON inside a good container reports the JSON error and its byte.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::bad_json_chunk_is_a_json_error",
+      "line": 78,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Accessor::get` copies only the components the accessor has, so reading a VEC2 as `[f64; 3]` leaves the third zero rather than reading the next element.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::get_pads_missing_components_with_zero",
+      "line": 215,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The header is checked before anything else: not `glTF`, version 1, a length longer than the file, or a first chunk that is not JSON are each their own error, so the message can say what to fix in Blender.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::header_problems_are_distinct_errors",
+      "line": 55,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`byteStride` skips the bytes between elements: here two `f32` positions are interleaved with an unrelated `f32` each (stride 16 bytes), the way exporters pack several attributes into one buffer view.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::honours_byte_stride",
+      "line": 101,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A `normalized` unsigned byte maps 0..=255 onto 0..=1 (255 → 1, 51 → 0.2), and a normalized signed short maps −32767..=32767 onto −1..=1.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::maps_normalized_integers_to_unit_range",
+      "line": 120,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An accessor whose last element ends past its buffer view is refused, not read out of bounds.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::reading_past_the_view_is_invalid",
+      "line": 158,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A VEC3 of `f32`s reads back as three numbers per element.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::reads_a_vec3_float_accessor",
+      "line": 86,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Without `normalized`, integers are read as whole numbers: how indices are stored (here `u16` 0, 1, 65535).",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::reads_integer_indices_unscaled",
+      "line": 142,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Sparse accessors (edited or morph data) are refused with a hint to apply the modifier in Blender; an unknown type or component type is invalid.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::sparse_and_unknown_accessors_are_refused",
+      "line": 171,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A file split into its two chunks: the JSON is parsed and the BIN bytes are kept as they are.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::splits_a_glb_into_json_and_bin",
+      "line": 45,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that the native WASM engine produces deterministic outputs matching golden hashes.",
       "file": "crates/simbiguity-circuits-wasm/src/golden.rs",
       "format": "cargo",
@@ -2211,6 +2319,303 @@
       "key": "image::tests::unorm8_rounds_and_clamps",
       "line": 195,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A node that is its own child would loop forever; the importer stops with an error instead.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::a_node_cycle_is_an_error",
+      "line": 270,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A node's `matrix` is used as given (column-major, like glTF): a matrix whose last column is (1, 2, 3) translates by (1, 2, 3).",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::a_node_matrix_is_column_major",
+      "line": 345,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A scene with no meshes imports as an empty model and says so.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::an_empty_scene_warns",
+      "line": 284,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The chair's three materials (oak, fabric, brass) become three parts: every primitive sharing a material is merged into one part.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::chair_merges_primitives_by_material",
+      "line": 97,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A typical furniture piece stays small: the sample chair encodes to well under the 200 KB budget. (Advisory row: chair_sbmesh_size ≤ 200 KB.)",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::chair_sbmesh_size",
+      "line": 89,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A flat-shaded cube has 6 faces × 4 corners = 24 vertices (corners are not shared, so each face keeps its own normal) and 6 faces × 2 = 12 triangles. (Acceptance row: cube_glb_imports_24_vertices_12_triangles = 12.)",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::cube_glb_imports_24_vertices_12_triangles",
+      "line": 62,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Importing the cube restores its UVs: glTF stores `v` flipped, and the importer flips it back, so the original mesh comes through unchanged.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::cube_round_trips_through_gltf",
+      "line": 73,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Material factors come across: base colour, alpha, roughness and metalness of a brass material land in the part's material.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::material_factors_are_kept",
+      "line": 246,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A mirroring scale (x × −1) flips the triangle's winding, so the face that pointed out still points out: indices 0, 1, 2 become 0, 2, 1.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::mirroring_flips_the_winding",
+      "line": 208,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A primitive with no material gets glTF's default material.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::no_material_means_the_default",
+      "line": 262,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bytes that are not a `.glb` are refused with the container error.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::non_glb_bytes_are_refused",
+      "line": 300,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Under a non-uniform scale normals move by the inverse transpose, not the matrix: a 45° slope stretched ×2 along x gets flatter, so its normal must tilt *toward* y, staying perpendicular to the surface.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::normals_use_the_inverse_transpose",
+      "line": 177,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A child's world transform is its parent's times its own: a parent scaled ×2 holding a child moved by (1, 0, 0) puts the child's corner at x = 2, not 1.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::parent_transforms_multiply_into_children",
+      "line": 135,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Prim::from_mesh` copies a mesh into glTF's shape: one position, normal and UV per vertex, the same indices, and `v` flipped to `1 − v` because glTF measures `v` from the top of an image. A mesh without UVs gets none.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::prim_from_mesh_flips_v_for_gltf",
+      "line": 13,
+      "registeredAt": "2026-12-06T15:58:01.699312677+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A required extension (Draco compression) cannot be skipped, so the file is refused with a hint; a merely *used* one is skipped with a warning.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::required_extensions_refuse_used_ones_warn",
+      "line": 307,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With no scenes, every node that is nobody's child is a root.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::roots_without_scenes_are_parentless_nodes",
+      "line": 335,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A quarter turn about y (quaternion (0, sin 45°, 0, cos 45°)) carries +x to −z, and the normal turns with it: +z becomes +x.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::rotation_turns_positions_and_normals",
+      "line": 161,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A mesh used by two nodes (the chair's four legs share one) is copied once per node, each with its own transform.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::shared_meshes_are_instanced_per_node",
+      "line": 221,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A rigged cube imports in its rest pose with a warning for the skin and for each skinning attribute, so the artist knows why it does not move.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::skinned_cube_warns_and_imports_at_rest",
+      "line": 106,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Animations, cameras and texture images are each counted in a warning.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::top_level_features_are_counted_in_warnings",
+      "line": 323,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A node's translation is baked into its vertices: the triangle moved by (2, 0, −1) has its first corner at (2, 0, −1).",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::translation_is_baked_in",
+      "line": 121,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A quad with normals and UVs keeps its 4 shared vertices and 2 triangles, and gets one UV + tangent record per vertex.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::a_full_quad_keeps_its_vertices",
+      "line": 51,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Unknown attributes warn once each (not once per primitive), skinning attributes say why, and morph targets warn that shape keys are at rest.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::attribute_warnings_name_what_was_dropped",
+      "line": 180,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Indices must be whole triangles and only name existing vertices.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::bad_indices_are_refused",
+      "line": 133,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Tangents computed from UVs point where `u` grows: along +x for this quad, with sign +1 because `v` grows along normal × tangent = +y.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::computed_tangents_follow_u",
+      "line": 71,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`det3` is the determinant of the 3×3 part: 1 for the identity, 2 × 3 × 4 = 24 for a scale, and negative for a mirror.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::det3_detects_mirroring",
+      "line": 111,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Under a mirror the flat normal is computed from the flipped face, so it still points out of the front: +z stays +z after x × −1.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::flat_normals_survive_mirroring",
+      "line": 98,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`flatten` gives every triangle its own three corners and the face normal from the right-hand rule: (1,0,0) × (0,1,0) = +z.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::flatten_unwelds_with_face_normals",
+      "line": 121,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Without normals glTF asks for flat shading: the two triangles are unwelded into 6 vertices each carrying the face normal, a warning says so, and (since the UVs no longer line up) no surface stream is made.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::missing_normals_unweld_into_flat_triangles",
+      "line": 84,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A primitive with no index list uses its vertices in order, three at a time.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::no_indices_means_in_order",
+      "line": 154,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Points, lines and strips (modes other than 4) are skipped with a warning.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::non_triangle_modes_are_skipped",
+      "line": 198,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every stream must have one value per position; a short normal list is an error naming both counts.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::stream_counts_must_match",
+      "line": 166,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "glTF puts `v = 0` at the top of an image; simbiguity at the bottom, so `v` becomes `1 − v`: the corner stored at v = 1 reads back at v = 0.",
+      "file": "xtask/src/import_prim_tests.rs",
+      "format": "cargo",
+      "key": "import_prim::tests::texture_v_is_flipped",
+      "line": 62,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
     {
@@ -2418,6 +2823,87 @@
       "key": "issues::tests::issue_part_index_solver_failure",
       "line": 86,
       "registeredAt": "2026-11-26T21:39:50.102256635+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Whitespace around and between tokens is allowed; anything after the one document is an error, so a truncated or concatenated file is caught.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::allows_whitespace_but_not_trailing_text",
+      "line": 37,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`as_usize` accepts only whole, non-negative numbers: glTF counts and indices are numbers in JSON, and `1.5` or `-1` must not become an index.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::as_usize_only_accepts_whole_non_negative_numbers",
+      "line": 69,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every escape decodes, including a `\\uXXXX` surrogate pair: `🪑` is the two halves of one emoji (U+1FA91, a chair), which UTF-16 needs two code units to spell.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::decodes_escapes_and_surrogate_pairs",
+      "line": 29,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`floats::<N>` reads a fixed-length numeric array (a translation, a quaternion, a 4×4 matrix) and refuses the wrong length or a non-number.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::floats_reads_exact_length_numeric_arrays",
+      "line": 80,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Objects keep their keys in file order, which keeps import warnings in a stable, readable order.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::keeps_object_keys_in_file_order",
+      "line": 20,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Asking an object for a missing key, or a non-object for any key, gives `None`; `items` and `keys` of the wrong kind are empty, so lookups chain without panicking.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::lookups_on_the_wrong_kind_are_empty",
+      "line": 91,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Malformed documents return an error naming the byte offset, never a panic: an unclosed array, a missing colon, a bare word and an unclosed string.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::malformed_json_is_an_error_with_a_position",
+      "line": 47,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The six kinds of JSON value each parse to their own variant: this is the whole grammar of JSON in one line, read by recursive descent.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::parses_every_kind_of_value",
+      "line": 6,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Nesting is capped, so a hostile file of ten thousand `[` cannot overflow the stack of a recursive parser.",
+      "file": "xtask/src/json_tests.rs",
+      "format": "cargo",
+      "key": "json::tests::refuses_nesting_deeper_than_the_cap",
+      "line": 59,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
     {
@@ -3549,6 +4035,60 @@
       "runner": "cargo"
     },
     {
+      "description": "Bytes that are not an `.sbmesh` give handle 0 and the decoder's own sentence as the last error, which the page shows to the learner.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::bad_bytes_give_handle_zero_and_a_message",
+      "line": 391,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A mesh index past the end of the scene is an index error, and an unknown handle is a handle error.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::bad_mesh_index_and_handle_are_errors",
+      "line": 456,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The whole round trip the page makes: copy bytes in, build the view, read the meshes out, encode a frame, read the readouts, free. Calling the freed handle is an error, not a crash.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::model_bridge_round_trip",
+      "line": 362,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The demo's chair loads: three parts (oak, fabric, brass), standing on the floor with its seat at 0.45 m, so it is under a metre tall.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::the_demo_chair_loads",
+      "line": 418,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The demo's damaged file (the chair cut at 4000 bytes) is refused as ending early inside part 0: the page's \"could not be loaded\" card.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::the_demo_corrupt_file_is_refused",
+      "line": 407,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The model is placed with its feet on the floor (y = 0) and its footprint centred, whatever coordinates it was modelled at, and the camera looks at its middle.",
+      "file": "crates/simbiguity-render-wasm/src/models.rs",
+      "format": "cargo",
+      "key": "models::tests::the_model_stands_centred_on_the_floor",
+      "line": 432,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "In series, only the most overloaded bulb blows; that opens the loop and saves the other one.",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -4566,6 +5106,132 @@
       "runner": "cargo"
     },
     {
+      "description": "A file that does not start with \"SBMS\" is refused as `BadMagic`, naming the four bytes it found: a `.glb` passed by mistake starts \"glTF\". (Acceptance row: bad_magic_is_an_error = 1.)",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::bad_magic_is_an_error",
+      "line": 542,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Counts and bounds add up over parts: a 1 × 2 × 0.5 box (24 vertices, 12 triangles) plus one triangle gives 27 vertices and 13 triangles, and the bounds reach from the box's corner to its opposite corner.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::counts_and_bounds_cover_every_part",
+      "line": 661,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "glTF's default material is white, fully rough and (surprisingly) fully metallic; it becomes a PBR renderer material.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::default_material_follows_gltf",
+      "line": 675,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Cutting the file anywhere inside a part says which part ran out; the decoder never reads past the end or panics. (The demo's damaged file is the chair cut to 4000 bytes.)",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::every_truncation_is_reported_not_panicked",
+      "line": 575,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A vertex count too large for the file is caught before any memory is allocated for it, so a corrupt count cannot ask for gigabytes.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::huge_counts_are_truncated_not_allocated",
+      "line": 593,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An index count that is not a multiple of three cannot be triangles.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::index_count_must_be_whole_triangles",
+      "line": 615,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Past 65 536 vertices an index no longer fits in 16 bits, so the part switches to u32 indices, and still round-trips.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::large_parts_use_u32_indices",
+      "line": 518,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A worked byte count for one triangle: 16 header, plus 12 counts and flags, plus 28 material (7 × 4), plus 72 vertices (3 × 6 × 4), plus 6 index bytes (3 × u16), plus 2 padding bytes, is 136 bytes.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::one_triangle_is_136_bytes",
+      "line": 506,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An index naming a vertex that does not exist (vertex 7 of 3) is refused, so the renderer can never read past a vertex buffer.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::out_of_range_index_is_refused",
+      "line": 630,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Encode → decode → encode gives the very same bytes (a difference of 0): nothing is lost or reordered on the way through, so a model can be checked, cached or hashed by its file alone. (Acceptance row: sbmesh_round_trips = 0.)",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::sbmesh_round_trips",
+      "line": 491,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Fewer than 16 bytes cannot even hold the header.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::short_header_is_missing_header",
+      "line": 556,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Extra bytes after the last part mean the file is not what its header says, so they are an error rather than silently ignored.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::trailing_bytes_are_refused",
+      "line": 649,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Flag bits this version does not define (here bit 2) are an error, so a file from a future version is not misread as this one.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::unknown_flags_are_refused",
+      "line": 605,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A version number this reader does not know is refused, not guessed at.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::unknown_version_is_refused",
+      "line": 563,
+      "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A ray that misses everything picks nothing.",
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
@@ -5207,6 +5873,15 @@
       "runner": "node"
     },
     {
+      "description": "The importer's lines come first, then a warning with the refused byte count.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › appends the refused byte count",
+      "line": 77,
+      "registeredAt": "2026-12-06T15:49:52.138090580+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › appends to an existing query",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -5317,6 +5992,24 @@
       "key": "test › converts samples to x, y coordinate pairs",
       "line": 28,
       "registeredAt": "2026-11-28T20:02:05.606046864+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "fromBytes copies the file into linear memory, hands it to mdl_new, then frees the copy: the decoded model lives on in Rust, the bytes do not.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › copies bytes in and frees them after decoding",
+      "line": 69,
+      "registeredAt": "2026-12-06T15:49:52.137892834+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Meshes are copied out of linear memory so they survive the memory growing.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › copies meshes out",
+      "line": 88,
+      "registeredAt": "2026-12-06T15:49:52.137919053+00:00",
       "runner": "node"
     },
     {
@@ -5469,6 +6162,15 @@
       "runner": "node"
     },
     {
+      "description": "An empty hash is the default view: the chair.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults to the chair",
+      "line": 8,
+      "registeredAt": "2026-12-06T15:49:52.137962909+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Test demo.js history replaceState hash write",
       "file": "site/demos/circuit-3d/demo.test.js",
       "format": "junit-xml",
@@ -5540,6 +6242,15 @@
       "format": "junit-xml",
       "key": "test › drops an unknown status",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Blank lines and surrounding spaces (including Windows line endings) are dropped.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › drops blank lines and trims",
+      "line": 49,
+      "registeredAt": "2026-12-06T15:49:52.138039173+00:00",
       "runner": "node"
     },
     {
@@ -5658,6 +6369,15 @@
       "runner": "node"
     },
     {
+      "description": "An unknown name falls back to the chair, so a typo never loads a missing file.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back on unknown models",
+      "line": 19,
+      "registeredAt": "2026-12-06T15:49:52.137988778+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › falls back to rated volts for an unreadable v token",
       "file": "site/demos/hello-circuit/state.test.js",
       "format": "junit-xml",
@@ -5671,6 +6391,15 @@
       "format": "junit-xml",
       "key": "test › falls back when the parameter is empty",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A loaded model's readouts fill every slot, formatted for reading.",
+      "file": "site/demos/imported-model/readouts-panel.test.js",
+      "format": "junit-xml",
+      "key": "test › fills every readout slot",
+      "line": 14,
+      "registeredAt": "2026-12-06T15:53:52.242146983+00:00",
       "runner": "node"
     },
     {
@@ -5745,6 +6474,15 @@
       "format": "junit-xml",
       "key": "test › formats an ISO timestamp as a short date",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Counts get thousands separators and the size reads w × h × d in metres to the centimetre.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › formats counts and size",
+      "line": 93,
+      "registeredAt": "2026-12-06T15:49:52.138115808+00:00",
       "runner": "node"
     },
     {
@@ -5849,6 +6587,15 @@
       "runner": "node"
     },
     {
+      "description": "Extra numbers past the six named slots are ignored, not an error.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › ignores trailing numbers",
+      "line": 22,
+      "registeredAt": "2026-12-06T15:49:52.137867015+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › ignores unknown tokens",
       "file": "site/demos/hello-circuit/state.test.js",
       "format": "junit-xml",
@@ -5871,6 +6618,15 @@
       "format": "junit-xml",
       "key": "test › interleaves position and normal attributes",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "A missing log file reaches here as \"\" and gives an empty list.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › is empty for an empty log",
+      "line": 57,
+      "registeredAt": "2026-12-06T15:49:52.138051662+00:00",
       "runner": "node"
     },
     {
@@ -5976,6 +6732,15 @@
       "runner": "node"
     },
     {
+      "description": "When the size is already right the canvas is left alone, because assigning width or height clears what was drawn.",
+      "file": "site/demos/imported-model/fit-canvas.test.js",
+      "format": "junit-xml",
+      "key": "test › leaves an already-fitted canvas untouched",
+      "line": 16,
+      "registeredAt": "2026-12-06T15:52:44.365489990+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Parts the card does not have are left out of the line.",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -6061,6 +6826,15 @@
       "runner": "node"
     },
     {
+      "description": "Each log line becomes one list item with its text; warnings get the \"warning\" class that draws the caution marker, plain lines get none.",
+      "file": "site/demos/imported-model/log-list.test.js",
+      "format": "junit-xml",
+      "key": "test › makes one item per line and marks warnings",
+      "line": 19,
+      "registeredAt": "2026-12-06T15:53:52.242111960+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › makes the demo relative to the status page",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -6111,11 +6885,38 @@
       "runner": "node"
     },
     {
+      "description": "Every slot gets its name: part count, vertex count, triangle count and the bounding box's width, height and depth in metres.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › names every model readout slot",
+      "line": 9,
+      "registeredAt": "2026-12-06T15:49:52.137832663+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › names every slot",
       "file": "site/js/simbiguity-render.test.js",
       "format": "junit-xml",
       "key": "test › names every slot",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The file slot names the .sbmesh being read.",
+      "file": "site/demos/imported-model/readouts-panel.test.js",
+      "format": "junit-xml",
+      "key": "test › names the sbmesh file",
+      "line": 35,
+      "registeredAt": "2026-12-06T15:53:52.242172551+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A collapsed canvas, hidden behind the failure card, is still one pixel.",
+      "file": "site/demos/imported-model/fit-canvas.test.js",
+      "format": "junit-xml",
+      "key": "test › never sizes a hidden canvas to zero",
+      "line": 31,
+      "registeredAt": "2026-12-06T15:52:44.365504142+00:00",
       "runner": "node"
     },
     {
@@ -6166,6 +6967,15 @@
       "format": "junit-xml",
       "key": "test › omits empty filters",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The default (chair) is left out, so the plain page URL has no hash at all.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › omits the default chair",
+      "line": 27,
+      "registeredAt": "2026-12-06T15:49:52.138001567+00:00",
       "runner": "node"
     },
     {
@@ -6287,6 +7097,15 @@
       "runner": "node"
     },
     {
+      "description": "Exactly the shown model's button reads as pressed to screen readers and the stylesheet; the others read as not pressed.",
+      "file": "site/demos/imported-model/model-picker.test.js",
+      "format": "junit-xml",
+      "key": "test › presses only the shown model",
+      "line": 21,
+      "registeredAt": "2026-12-06T15:53:52.242214434+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A section is a small heading followed by the body it was given.",
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
@@ -6312,12 +7131,30 @@
       "runner": "node"
     },
     {
+      "description": "The decoder's sentence is quoted with exactly one full stop at the end.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › quotes the reader with one full stop",
+      "line": 64,
+      "registeredAt": "2026-12-06T15:49:52.138064722+00:00",
+      "runner": "node"
+    },
+    {
       "description": "checks rc amplitude",
       "file": "site/demos/circuit-lab/experiments.test.js",
       "format": "junit-xml",
       "key": "test › rc at 159.15 Hz",
       "line": 86,
       "registeredAt": "2026-12-01T05:10:44.916740706+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A typed array from linear memory reads the same as a plain array.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › reads a Float64Array",
+      "line": 15,
+      "registeredAt": "2026-12-06T15:49:52.137853755+00:00",
       "runner": "node"
     },
     {
@@ -6386,6 +7223,15 @@
       "runner": "node"
     },
     {
+      "description": "Every model the page offers can be read back from a shared link.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads every offered model",
+      "line": 14,
+      "registeredAt": "2026-12-06T15:49:52.137975768+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › reads every token",
       "file": "site/demos/circuit-3d/state.test.js",
       "format": "junit-xml",
@@ -6399,6 +7245,15 @@
       "format": "junit-xml",
       "key": "test › reads flags as booleans",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Readouts come back named; orbit, zoom, frame and free reach the bridge with the model's handle.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › reads model readouts and forwards orbit, zoom, frame and free",
+      "line": 99,
+      "registeredAt": "2026-12-06T15:50:34.728644753+00:00",
       "runner": "node"
     },
     {
@@ -6521,6 +7376,15 @@
       "key": "test › rejects a short gallery readout buffer",
       "line": 30,
       "registeredAt": "2026-12-06T14:32:50.618363579+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A short buffer is a bridge mismatch, reported instead of read as zeros.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects a short model readout buffer",
+      "line": 27,
+      "registeredAt": "2026-12-06T15:49:52.137880265+00:00",
       "runner": "node"
     },
     {
@@ -6659,11 +7523,29 @@
       "runner": "node"
     },
     {
+      "description": "Rendering again replaces the old items instead of appending to them, so switching models never shows a stale log.",
+      "file": "site/demos/imported-model/log-list.test.js",
+      "format": "junit-xml",
+      "key": "test › replaces the previous log",
+      "line": 33,
+      "registeredAt": "2026-12-06T15:53:52.242131930+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/demos/materials/readouts.test.js",
       "format": "junit-xml",
       "key": "test › reports a refusal as an error",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "Clicking a button reports that button's model name.",
+      "file": "site/demos/imported-model/model-picker.test.js",
+      "format": "junit-xml",
+      "key": "test › reports the clicked model",
+      "line": 30,
+      "registeredAt": "2026-12-06T15:53:52.242226832+00:00",
       "runner": "node"
     },
     {
@@ -6680,6 +7562,15 @@
       "format": "junit-xml",
       "key": "test › requires every active filter to match",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Null brings the canvas and hint back and hides the card, so loading a good model after a damaged one restores the view.",
+      "file": "site/demos/imported-model/failure-card.test.js",
+      "format": "junit-xml",
+      "key": "test › restores the canvas for a good model",
+      "line": 30,
+      "registeredAt": "2026-12-06T15:53:52.242200082+00:00",
       "runner": "node"
     },
     {
@@ -6899,6 +7790,15 @@
       "runner": "node"
     },
     {
+      "description": "Any other model round-trips through the hash.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips the other models",
+      "line": 32,
+      "registeredAt": "2026-12-06T15:49:52.138013915+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › round-trips through parseFilters",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -7029,6 +7929,15 @@
       "runner": "node"
     },
     {
+      "description": "With no model (a damaged file) every slot shows a dash rather than the previous model's numbers.",
+      "file": "site/demos/imported-model/readouts-panel.test.js",
+      "format": "junit-xml",
+      "key": "test › shows dashes when no model loaded",
+      "line": 25,
+      "registeredAt": "2026-12-06T15:53:52.242159692+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › shows dashes when there is no solution",
       "file": "site/demos/hello-circuit/readouts.test.js",
       "format": "junit-xml",
@@ -7042,6 +7951,15 @@
       "format": "junit-xml",
       "key": "test › shows replace only for a blown bulb",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A reason hides the canvas and its hint and shows the card with the reader's sentence in it.",
+      "file": "site/demos/imported-model/failure-card.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the card in place of the canvas",
+      "line": 19,
+      "registeredAt": "2026-12-06T15:53:52.242186912+00:00",
       "runner": "node"
     },
     {
@@ -7071,6 +7989,15 @@
       "runner": "node"
     },
     {
+      "description": "A 480 × 300 CSS canvas on a 2× screen needs a 960 × 600 backing store.",
+      "file": "site/demos/imported-model/fit-canvas.test.js",
+      "format": "junit-xml",
+      "key": "test › sizes the backing store to CSS size times pixel ratio",
+      "line": 8,
+      "registeredAt": "2026-12-06T15:52:44.365470962+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › skips ids the report does not contain",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -7093,6 +8020,15 @@
       "key": "test › smoke test all demos resolve their imports",
       "line": 48,
       "registeredAt": "2026-11-28T15:53:02.120477740+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Lines starting \"warning: \" are flagged and lose the prefix; others are plain.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › splits warnings from plain lines",
+      "line": 41,
+      "registeredAt": "2026-12-06T15:49:52.138026524+00:00",
       "runner": "node"
     },
     {
@@ -7154,6 +8090,15 @@
       "runner": "node"
     },
     {
+      "description": "Handle 0 means the decoder refused the file: it throws with the bad-model status instead of handing back a dead view, and still frees the copied bytes.",
+      "file": "site/js/model-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › throws the bad-model status for a refused file",
+      "line": 80,
+      "registeredAt": "2026-12-06T15:49:52.137906164+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
@@ -7192,6 +8137,15 @@
       "format": "junit-xml",
       "key": "test › treats a bare hash mark as no filters",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Stray whitespace around the message does not show up in the sentence.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › trims the message",
+      "line": 70,
+      "registeredAt": "2026-12-06T15:49:52.138077461+00:00",
       "runner": "node"
     },
     {
@@ -7276,6 +8230,15 @@
       "key": "test › wires uv and tangent attributes when given a surface",
       "line": 95,
       "registeredAt": "2026-12-06T14:32:41.484507717+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "With no log file at all, the byte-count warning still appears on its own.",
+      "file": "site/demos/imported-model/state.test.js",
+      "format": "junit-xml",
+      "key": "test › works without an import log",
+      "line": 85,
+      "registeredAt": "2026-12-06T15:49:52.138103269+00:00",
       "runner": "node"
     },
     {
@@ -7688,6 +8651,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Wrong argument counts print the usage line; an unknown sample name and a missing input file are errors that name the problem.",
+      "file": "xtask/src/main_tests.rs",
+      "format": "cargo",
+      "key": "tests::import_and_sample_commands_report_bad_input",
+      "line": 158,
+      "registeredAt": "2026-12-06T15:54:19.983667213+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bytes that are not a `.glb` are refused with the importer's sentence, prefixed by the file name, and no `.sbmesh` is written.",
+      "file": "xtask/src/main_tests.rs",
+      "format": "cargo",
+      "key": "tests::import_refuses_a_non_glb_file",
+      "line": 179,
+      "registeredAt": "2026-12-06T15:54:19.983667213+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Toggle reports the new switch state and volts, replace and seek reach the view.",
       "file": "crates/simbiguity-render-wasm/src/tests.rs",
       "format": "cargo",
@@ -7865,6 +8846,15 @@
       "key": "tests::puzzle_bridge_tests",
       "line": 230,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The whole offline pipeline as an artist runs it: `sample-glb skinned` writes a `.glb`, then `import-mesh` writes the `.sbmesh` beside a `.import.txt` log whose lines start `warning: ` for what was dropped and end with a summary naming the source file. The page reads that log.",
+      "file": "xtask/src/main_tests.rs",
+      "format": "cargo",
+      "key": "tests::sample_then_import_writes_model_and_log",
+      "line": 131,
+      "registeredAt": "2026-12-06T15:54:19.983667213+00:00",
       "runner": "cargo"
     },
     {

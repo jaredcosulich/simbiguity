@@ -169,6 +169,21 @@
     ]
   },
   {
+    "description": "The Models from Blender demo page: a Blender-style model imported offline from .glb into .sbmesh, lit with PBR materials, with readouts, a model picker and the importer log; a damaged file shows a readable error card.",
+    "filePath": "site/demos/imported-model/index.html",
+    "name": "ImportedModelPage",
+    "scenarios": [
+      "models-from-blender-chair",
+      "models-from-blender-rigged-cube-warnings",
+      "models-from-blender-damaged-file"
+    ],
+    "tags": [
+      "model-import",
+      "demo",
+      "3d-rendering"
+    ]
+  },
+  {
     "description": "The project landing page with the Demos list.",
     "filePath": "site/index.html",
     "name": "LandingPage",
@@ -734,6 +749,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Warns once per dropped attribute stream, saying when it is skinning, and about morph targets imported at rest.",
+    "filePath": "xtask/src/import_prim.rs",
+    "name": "attribute_warnings",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
     "description": "Back ease-in: pulls slightly backwards before accelerating forward.",
     "filePath": "crates/simbiguity-anim/src/easing.rs",
     "name": "back_in",
@@ -850,6 +875,16 @@
       "justification": "Event binding wrapper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Calls back with the model name when one of the Chair, Rigged cube or Damaged file buttons is clicked.",
+    "filePath": "site/demos/imported-model/model-picker.js",
+    "name": "bindPicker",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/model-picker.test.js"
   },
   {
     "description": "Deterministic bisection root finder used for the filament heat balances.",
@@ -1386,6 +1421,16 @@
     "testFile": "crates/simbiguity-texture/src/noise.rs"
   },
   {
+    "description": "Sample .glb document: a dining chair as a node hierarchy with a shared leg mesh, an 8 degree tilted back and oak, fabric and brass materials.",
+    "filePath": "xtask/src/glb_write.rs",
+    "name": "chair",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
     "description": "The colour and strength of the charge particles for a loop current.",
     "filePath": "crates/simbiguity-circuits-view/src/look.rs",
     "name": "charge_look",
@@ -1423,6 +1468,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Refuses glTF extensions the file requires, like Draco compression, and warns about used ones it ignores.",
+    "filePath": "xtask/src/import_mesh.rs",
+    "name": "check_extensions",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
     "description": "Whether a solved filament current lies on its steady-state curve at the solved voltage, to 1e-12 A plus 1e-9 relative.",
@@ -1949,6 +2004,16 @@
     "testFile": "crates/simbiguity-physics/src/world.rs"
   },
   {
+    "description": "Per-vertex tangents from UVs by Lengyel's method: accumulate each triangle's direction of increasing u, make it perpendicular to the normal, and record the bitangent sign.",
+    "filePath": "xtask/src/import_prim.rs",
+    "name": "compute_tangents",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
     "description": "Computes uniform gravity potential energy",
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "compute_uniform_gravity_potential",
@@ -2143,6 +2208,16 @@
     "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
   },
   {
+    "description": "Sample .glb document: a 1 m flat-shaded cube, 24 vertices and 12 triangles, the importer's worked example.",
+    "filePath": "xtask/src/glb_write.rs",
+    "name": "cube",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
     "description": "The cursor over a picked part: pointer where a click acts, otherwise grab.",
     "filePath": "site/demos/circuit-3d/pointer.js",
     "name": "cursorFor",
@@ -2255,6 +2330,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
+    "description": "Determinant of a transform's 3x3 part; negative means the transform mirrors and the winding must flip.",
+    "filePath": "xtask/src/import_prim.rs",
+    "name": "det3",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
     "description": "Names a doc-test by its item and file:line with a generated description.",
@@ -2493,6 +2578,26 @@
     "testFile": "crates/simbiguity-render-wasm/src/tests.rs"
   },
   {
+    "description": "The sentence under could-not-be-loaded: the reader's error message quoted, trimmed, ending in exactly one full stop.",
+    "filePath": "site/demos/imported-model/state.js",
+    "name": "failedReason",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/state.test.js"
+  },
+  {
+    "description": "The log for a refused file: the importer's lines, then a warning naming how many bytes the reader refused.",
+    "filePath": "site/demos/imported-model/state.js",
+    "name": "failureLog",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/state.test.js"
+  },
+  {
     "description": "Fetches a shader source file next to the executor module.",
     "filePath": "site/js/webgl2-executor.js",
     "name": "fetchText",
@@ -2586,6 +2691,26 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Resizes a canvas's backing store to its CSS size times the device pixel ratio only when it changed, since resizing clears it, and returns the size to draw at.",
+    "filePath": "site/demos/imported-model/fit-canvas.js",
+    "name": "fitCanvas",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/fit-canvas.test.js"
+  },
+  {
+    "description": "Unwelds an indexed mesh so every triangle has its own three vertices carrying the right-hand-rule face normal, reversed under a mirror.",
+    "filePath": "xtask/src/import_prim.rs",
+    "name": "flatten",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
     "description": "Reports one FloatingNode per connected island that has components but no battery or ground, naming its lowest node.",
@@ -3092,6 +3217,16 @@
     "testFile": "site/demos/hello-circuit/state.test.js"
   },
   {
+    "description": "URL hash for the imported-model demo state; the default chair has none, others are #model=name.",
+    "filePath": "site/demos/imported-model/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/state.test.js"
+  },
+  {
     "description": "Writes a material library page state as a URL hash, leaving defaults out.",
     "filePath": "site/demos/material-library/state.js",
     "name": "hashFromState",
@@ -3165,6 +3300,26 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Imports the default scene of a .glb: walks the node tree multiplying transforms, bakes each mesh into world space, merges primitives by material into parts and collects warnings for everything skipped.",
+    "filePath": "xtask/src/import_mesh.rs",
+    "name": "import_glb",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
+    "description": "The import-mesh in.glb out.sbmesh subcommand: imports, writes the .sbmesh and a .import.txt log of warnings and a summary.",
+    "filePath": "xtask/src/main.rs",
+    "name": "import_mesh_cmd",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/main_tests.rs"
+  },
+  {
     "description": "Builds an ease-in-out curve: the in curve for the first half, its mirror for the second.",
     "filePath": "crates/simbiguity-anim/src/easing.rs",
     "name": "in_out",
@@ -3229,6 +3384,16 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-render/src/blackbody.rs"
+  },
+  {
+    "description": "Builds GltfError::Invalid from a message.",
+    "filePath": "xtask/src/gltf.rs",
+    "name": "invalid",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/gltf_tests.rs"
   },
   {
     "description": "Lists an InvalidValue issue for each component with a non-physical value, in order.",
@@ -3468,6 +3633,16 @@
     "testFile": "site/js/gl-setup.test.js"
   },
   {
+    "description": "Joins items into a JSON array string for the sample glTF writer.",
+    "filePath": "xtask/src/glb_write.rs",
+    "name": "list",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
     "description": "Deterministic natural log within 2 ulp via mantissa split and the atanh series.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "ln",
@@ -3543,6 +3718,26 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-render/src/blackbody.rs"
+  },
+  {
+    "description": "A glTF node's own transform: its column-major matrix, or translation times rotation times scale.",
+    "filePath": "xtask/src/import_mesh.rs",
+    "name": "local_transform",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
+    "description": "Splits the importer's .import.txt into list items, flagging lines that start with warning: and dropping blanks.",
+    "filePath": "site/demos/imported-model/state.js",
+    "name": "logLines",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/state.test.js"
   },
   {
     "description": "One-call dense solve of A x = b by LU with partial pivoting.",
@@ -3659,6 +3854,19 @@
     ]
   },
   {
+    "description": "Wires the Models from Blender demo page: loads the render WASM and WebGL2 executor, fetches the chosen .sbmesh and its import log, and composes the picker, failure card, readouts panel and log list.",
+    "filePath": "site/demos/imported-model/demo.js",
+    "name": "main",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "page bootstrap over fetch, WebGL2 and the DOM; behaviour covered by the imported-model scenarios",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Boots the material library demo: loads the bridge and WebGL executor, uploads meshes and textures, and wires the view buttons, picker, bulb clock and camera input.",
     "filePath": "site/demos/material-library/demo.js",
     "name": "main",
@@ -3753,6 +3961,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Marks the model button for the shown model pressed and the others not.",
+    "filePath": "site/demos/imported-model/model-picker.js",
+    "name": "markPressed",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/model-picker.test.js"
   },
   {
     "description": "Narrows a column-major f64 Mat4 to the f32 array the command buffer carries.",
@@ -3932,6 +4150,146 @@
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
   },
   {
+    "description": "WASM export: address of the frame mdl_encode wrote, for the JS executor to copy out.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_commands_ptr",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: encodes one frame of the model in its plaster room and returns the draw-command length in words.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_encode",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: frees a model view; a second free or an unknown handle is ERR_HANDLE, not a crash.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_free",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: number of meshes in the model view's scene: room slab, model parts and bulb.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_mesh_count",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: number of triangle indices of mesh i.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_mesh_indices_len",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: address of mesh i's triangle indices.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_mesh_indices_ptr",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: number of vertex floats of mesh i; an index past the end is ERR_INDEX.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_mesh_vertices_len",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: address of mesh i's interleaved position and normal floats.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_mesh_vertices_ptr",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: decodes .sbmesh bytes the page copied into linear memory and builds a model view; returns its handle, or 0 with the decoder's sentence as the last error.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_new",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: orbits the model view's camera by yaw and pitch in degrees.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_orbit",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: fills the readouts buffer with parts, vertices, triangles and the model's width, height and depth in metres.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_readouts",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: address of the readouts buffer mdl_readouts filled.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_readouts_ptr",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export: multiplies the model view's camera distance by a factor, clamped.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "mdl_zoom",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Every triangle primitive of a glTF mesh as a world-space Mesh with its material index, skipping non-triangle modes with a warning.",
+    "filePath": "xtask/src/import_prim.rs",
+    "name": "mesh_primitives",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
     "description": "Lists which required model-card parts a capability lacks: model, assumptions, references. Empty means complete.",
     "filePath": "xtask/src/capabilities.rs",
     "name": "missing_card_fields",
@@ -3967,6 +4325,26 @@
       "model-cards"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Builds the JS Model class over the render WASM exports: fromBytes and load decode an .sbmesh, then meshes, orbit, zoom, frame, readouts and free call the mdl_* bridge.",
+    "filePath": "site/js/model-bridge.js",
+    "name": "modelClass",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "site/js/model-bridge.test.js"
+  },
+  {
+    "description": "Names the six slots of the mdl_readouts buffer: parts, vertices, triangles and size; a short buffer is a RangeError.",
+    "filePath": "site/js/model-bridge.js",
+    "name": "modelReadoutsFromArray",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "site/js/model-bridge.test.js"
   },
   {
     "description": "One line per capability in a simulation crate that lacks a complete model card, naming crate, capability and missing parts.",
@@ -4030,6 +4408,16 @@
       "model-cards"
     ],
     "testFile": "xtask/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Native twin of mdl_new: builds a model view from .sbmesh bytes and returns its handle, or 0 with the reason as the last error.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "new_from_bytes",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
   },
   {
     "description": "The hash to write after a filter change, or null when the URL already says the same.",
@@ -4121,6 +4509,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Formats a number for the sample glTF JSON, writing non-finite values as 0.",
+    "filePath": "xtask/src/glb_write.rs",
+    "name": "num",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
     "description": "Starts a demo iframe loading once its card scrolls near the viewport.",
@@ -4240,6 +4638,16 @@
     "testFile": "xtask/src/capabilities_tests.rs"
   },
   {
+    "description": "Parses one JSON document by recursive descent into Json values, with byte-offset errors and a nesting cap; the xtask's hand-written glTF JSON reader.",
+    "filePath": "xtask/src/json.rs",
+    "name": "parse",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/json_tests.rs"
+  },
+  {
     "description": "Parses a cargo test log into one result per test, attributed to the test binary it ran in.",
     "filePath": "xtask/src/libtest_output.rs",
     "name": "parse",
@@ -4346,6 +4754,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Converts a glTF PBR metallic-roughness material to part material factors, warning about textures and alpha MASK it cannot carry.",
+    "filePath": "xtask/src/import_mesh.rs",
+    "name": "part_material",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
     "description": "Evenly spaced charge positions along the loop from a phase, keeping only those on visible wires.",
@@ -4865,6 +5283,26 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Appends an f32 to the .sbmesh output in little-endian byte order.",
+    "filePath": "crates/simbiguity-render/src/sbmesh.rs",
+    "name": "put_f32",
+    "tags": [
+      "model-import",
+      "sbmesh"
+    ],
+    "testFile": "crates/simbiguity-render/src/sbmesh.rs"
+  },
+  {
+    "description": "Appends a u32 to the .sbmesh output in little-endian byte order.",
+    "filePath": "crates/simbiguity-render/src/sbmesh.rs",
+    "name": "put_u32",
+    "tags": [
+      "model-import",
+      "sbmesh"
+    ],
+    "testFile": "crates/simbiguity-render/src/sbmesh.rs"
+  },
+  {
     "description": "Helper for puzzle_goal_count",
     "filePath": "crates/simbiguity-render-wasm/src/puzzle.rs",
     "name": "puzzle_goal_count",
@@ -5041,6 +5479,46 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "A primitive's index list, or vertices in order when it has none, checked to be whole triangles naming only existing vertices.",
+    "filePath": "xtask/src/import_prim.rs",
+    "name": "read_indices",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
+    "description": "Decodes one .sbmesh part: counts, flags, material and arrays, checking flags, whole triangles, the bytes left and every index before allocating, so corrupt input is an SbmeshError, never a panic.",
+    "filePath": "crates/simbiguity-render/src/sbmesh.rs",
+    "name": "read_part",
+    "tags": [
+      "model-import",
+      "sbmesh"
+    ],
+    "testFile": "crates/simbiguity-render/src/sbmesh.rs"
+  },
+  {
+    "description": "Reads a primitive's POSITION, NORMAL, TEXCOORD_0 and TANGENT accessors, requiring POSITION and one value per position in every other stream.",
+    "filePath": "xtask/src/import_prim.rs",
+    "name": "read_streams",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
+    "description": "Model readouts as display strings: counts with thousands separators, size as w x h x d metres to the centimetre.",
+    "filePath": "site/demos/imported-model/state.js",
+    "name": "readoutText",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/state.test.js"
   },
   {
     "description": "The materials readout strings for one frame, with dashes for distance and lux in ring mode.",
@@ -5230,6 +5708,16 @@
     ]
   },
   {
+    "description": "Shows which .sbmesh file the page is reading in the readouts panel.",
+    "filePath": "site/demos/imported-model/readouts-panel.js",
+    "name": "renderFileName",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/readouts-panel.test.js"
+  },
+  {
     "description": "The build identity line and headline numbers at the top of the status page.",
     "filePath": "site/status/header.js",
     "name": "renderHeader",
@@ -5261,6 +5749,16 @@
     "tags": [
       "engine-status"
     ]
+  },
+  {
+    "description": "Replaces the What-the-importer-said list with one item per log line, marking warnings.",
+    "filePath": "site/demos/imported-model/log-list.js",
+    "name": "renderLog",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/log-list.test.js"
   },
   {
     "description": "A capability's model card: the one-line model, then a disclosure summarising and listing its assumptions, valid range and references. Nothing without a model.",
@@ -5326,6 +5824,16 @@
     "tags": [
       "engine-status"
     ]
+  },
+  {
+    "description": "Fills the parts, vertices, triangles and size readouts from a model's readouts, or dashes when no model loaded.",
+    "filePath": "site/demos/imported-model/readouts-panel.js",
+    "name": "renderReadouts",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/readouts-panel.test.js"
   },
   {
     "description": "Numbered citations for a model, each a link that opens in a new tab; nothing when there are none.",
@@ -5534,6 +6042,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
   },
   {
+    "description": "Root nodes of the default scene, or with no scenes every node that is nobody's child.",
+    "filePath": "xtask/src/import_mesh.rs",
+    "name": "roots",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
     "description": "Rounds to nearest integer, halfway cases away from zero.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "round",
@@ -5608,6 +6126,16 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "The sample-glb cube, chair or skinned subcommand: writes a generated sample .glb for the importer.",
+    "filePath": "xtask/src/main.rs",
+    "name": "sample_glb_cmd",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/main_tests.rs"
   },
   {
     "description": "Helper for sandbox_issue_text",
@@ -6065,6 +6593,16 @@
     ]
   },
   {
+    "description": "Shows the dashed could-not-be-loaded card with the reader's sentence in place of the canvas, or hides it and shows the canvas again when the reason is null.",
+    "filePath": "site/demos/imported-model/failure-card.js",
+    "name": "showFailure",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/failure-card.test.js"
+  },
+  {
     "description": "Replaces the 3D demo explanation panel with the reason the WASM bridge or WebGL2 could not start.",
     "filePath": "site/demos/circuit-3d/explain-panel.js",
     "name": "showLoadError",
@@ -6174,6 +6712,16 @@
       "pbr-lighting"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Sample .glb document: the cube rigged to one bone with JOINTS_0, WEIGHTS_0 and a skin, which the importer must warn about and import at rest.",
+    "filePath": "xtask/src/glb_write.rs",
+    "name": "skinned_cube",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
     "description": "Slerp blend weights with a lerp fallback for nearly identical rotations.",
@@ -6377,6 +6925,16 @@
     "testFile": "site/demos/hello-circuit/state.test.js"
   },
   {
+    "description": "Reads which model the imported-model demo shows from the URL hash; anything unknown falls back to the chair.",
+    "filePath": "site/demos/imported-model/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "model-import",
+      "demo"
+    ],
+    "testFile": "site/demos/imported-model/state.test.js"
+  },
+  {
     "description": "Reads a material library page state from a URL hash, falling back field by field on bad values.",
     "filePath": "site/demos/material-library/state.js",
     "name": "stateFromHash",
@@ -6528,6 +7086,16 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "UV and tangent floats per vertex: flips v to 1 - v, moves given tangents into world space with a corrected sign, or computes them from the UVs.",
+    "filePath": "xtask/src/import_prim.rs",
+    "name": "surface_stream",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
     "description": "Writes the material library state and readouts into the page: hashes, caption, pressed view button, material picker and bulb button.",
     "filePath": "site/demos/material-library/panel.js",
     "name": "syncPanel",
@@ -6618,6 +7186,16 @@
     "testFile": "crates/simbiguity-core/src/clock.rs"
   },
   {
+    "description": "Warns about skins, animations, cameras and texture images in the file, each with a count.",
+    "filePath": "xtask/src/import_mesh.rs",
+    "name": "top_level_warnings",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
     "description": "Marks which nodes have at least one component attached.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "touched_nodes",
@@ -6636,6 +7214,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Reads a little-endian u32 at an offset of a .glb, or Truncated past the end.",
+    "filePath": "xtask/src/gltf.rs",
+    "name": "u32_at",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/gltf_tests.rs"
+  },
+  {
     "description": "Helper for u8_to_part_kind",
     "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
     "name": "u8_to_part_kind",
@@ -6652,6 +7240,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/decode.rs"
+  },
+  {
+    "description": "Normalises a vector, or returns a fallback when it is nearly zero.",
+    "filePath": "xtask/src/import_prim.rs",
+    "name": "unit",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
     "description": "sqrt of 1 minus x squared, factored for precision near plus or minus 1; shared by acos and asin.",
@@ -6808,6 +7406,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
+    "description": "Looks up a model view by handle and runs a closure on it and its readouts buffer; an unknown handle is ERR_HANDLE.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "with",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
     "description": "Runs a closure on mesh i of a gallery view, failing with ERR_INDEX when there is no such mesh.",
     "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
     "name": "with_mesh",
@@ -6826,6 +7434,16 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Looks up mesh i of a model view's scene and runs a closure on it; a missing mesh is ERR_INDEX.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "with_mesh",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
   },
   {
     "description": "Runs a closure on one mesh of a 3D view, or reports a mesh index out of range.",
@@ -6893,6 +7511,16 @@
       "justification": "filesystem read",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "World-space positions and unit normals: positions by the matrix, normals by its inverse transpose; with no normals, unwelds into flat-shaded triangles and warns.",
+    "filePath": "xtask/src/import_prim.rs",
+    "name": "world_vertices",
+    "tags": [
+      "model-import",
+      "gltf"
+    ],
+    "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
     "description": "Wraps a value into the half-open interval from 0 to the period.",

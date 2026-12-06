@@ -9,6 +9,7 @@
 //   executor.execute(view.frame(width, height));
 
 import { galleryClass } from "./gallery-bridge.js";
+import { modelClass } from "./model-bridge.js";
 import { SimbiguityError } from "./simbiguity.js";
 
 /** What `pick` can return. */
@@ -193,5 +194,5 @@ export async function loadCircuit3D(url) {
     }
   }
 
-  return { Circuit3D, Materials, Gallery: galleryClass(w, check), exports: w };
+  return { Circuit3D, Materials, Model: modelClass(w, check), Gallery: galleryClass(w, check), exports: w };
 }

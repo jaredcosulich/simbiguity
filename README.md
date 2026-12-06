@@ -59,6 +59,10 @@ double as the reference for how your own project can embed the engines.
   damask wallpaper, plaster, oak, walnut and brass, every texel computed from a seed by
   [`crates/simbiguity-texture`](crates/simbiguity-texture): tileable noise, normal maps
   from height maps, and the same pixels on every machine.
+- [Models from Blender](site/demos/imported-model/) — a dining chair exported as `.glb`,
+  converted offline by `cargo run -p xtask -- import-mesh in.glb out.sbmesh` into a small
+  `.sbmesh` file, and lit with PBR materials; a rigged cube shows the importer's warnings,
+  and a damaged file shows a readable error instead of a crash.
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

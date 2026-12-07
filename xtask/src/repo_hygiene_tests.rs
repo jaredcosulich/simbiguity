@@ -96,19 +96,42 @@ mod tests {
         }
     }
 
+    fn editor_static_checks() -> Vec<crate::json::Json> {
+        let root = repo_root();
+        let text = std::fs::read_to_string(root.join(".codeyam/editor.json"))
+            .expect(".codeyam/editor.json must be readable");
+        let parsed = crate::json::parse(&text).expect(".codeyam/editor.json must be valid JSON");
+        parsed
+            .get("staticChecks")
+            .expect("staticChecks key must exist")
+            .items()
+            .to_vec()
+    }
+
+    fn string_array_field<'a>(
+        entry: &'a crate::json::Json,
+        check_name: &str,
+        key: &str,
+    ) -> Vec<&'a str> {
+        entry
+            .get(key)
+            .unwrap_or_else(|| panic!("static check '{check_name}' must declare '{key}'"))
+            .items()
+            .iter()
+            .map(|item| {
+                item.as_str().unwrap_or_else(|| {
+                    panic!("static check '{check_name}' field '{key}' must contain only strings")
+                })
+            })
+            .collect()
+    }
+
     /// `.codeyam/editor.json` points the editor's static check at
     /// `scripts/check-extra.sh` under the name `check-extra` rather than
     /// `check-all`, while keeping `cargo-fmt`, `cargo-clippy`, and `build-site`.
     #[test]
     fn test_editor_static_checks_uses_check_extra() {
-        let root = repo_root();
-        let text = std::fs::read_to_string(root.join(".codeyam/editor.json"))
-            .expect(".codeyam/editor.json must be readable");
-        let parsed = crate::json::parse(&text).expect(".codeyam/editor.json must be valid JSON");
-        let checks = parsed
-            .get("staticChecks")
-            .expect("staticChecks key must exist")
-            .items();
+        let checks = editor_static_checks();
 
         let entries: Vec<(&str, &str)> = checks
             .iter()
@@ -134,6 +157,144 @@ mod tests {
             assert!(
                 entries.iter().any(|(name, _)| *name == kept),
                 "staticChecks must keep {kept}, got {entries:?}"
+            );
+        }
+    }
+
+    /// Every static check in `.codeyam/editor.json` declares non-empty,
+    /// matching `inputs` and `filePatterns` arrays containing the core Rust
+    /// toolchain globs and excluding JavaScript paths, so `verify-build` skips
+    /// Rust checks on JS-only changes without advisory warnings.
+    #[test]
+    fn test_editor_static_checks_declare_matching_inputs_and_file_patterns() {
+        const RUST_CORE_GLOBS: &[&str] = &[
+            "**/*.rs",
+            "**/Cargo.toml",
+            "**/Cargo.lock",
+            "**/rust-toolchain.toml",
+            "**/rust-toolchain",
+            "**/.cargo/config.toml",
+            "**/rustfmt.toml",
+            "**/.rustfmt.toml",
+            "**/clippy.toml",
+        ];
+
+        let checks = editor_static_checks();
+        assert!(!checks.is_empty(), "staticChecks must not be empty");
+
+        for entry in &checks {
+            let name = entry
+                .get("name")
+                .and_then(|v| v.as_str())
+                .expect("every staticChecks entry must have a string name");
+            let inputs = string_array_field(entry, name, "inputs");
+            let file_patterns = string_array_field(entry, name, "filePatterns");
+
+            assert!(
+                !inputs.is_empty(),
+                "static check '{name}' must declare non-empty inputs"
+            );
+            assert_eq!(
+                inputs, file_patterns,
+                "static check '{name}' must keep inputs and filePatterns identical so verify-build both skips non-matching files and suppresses advisories"
+            );
+
+            for required in RUST_CORE_GLOBS {
+                assert!(
+                    inputs.contains(required),
+                    "static check '{name}' is missing required Rust glob '{required}'"
+                );
+            }
+
+            for glob in &inputs {
+                assert!(
+                    *glob != "**/*"
+                        && *glob != "*"
+                        && *glob != "site/**"
+                        && !glob.contains("site/js")
+                        && !glob.ends_with(".js"),
+                    "static check '{name}' must not match JavaScript files via glob '{glob}'"
+                );
+            }
+        }
+    }
+
+    /// Each Rust static check over-covers the non-Rust files it reads (shell
+    /// scripts, budget files, and compile-time `include_str!`/`include_bytes!`
+    /// assets) while keeping script/budget globs scoped to the check that reads
+    /// them.
+    #[test]
+    fn test_editor_static_checks_cover_scripts_budgets_and_embedded_data() {
+        let checks = editor_static_checks();
+        let find_inputs = |target_name: &str| -> Vec<&str> {
+            let entry = checks
+                .iter()
+                .find(|e| e.get("name").and_then(|v| v.as_str()) == Some(target_name))
+                .unwrap_or_else(|| panic!("missing static check '{target_name}'"));
+            string_array_field(entry, target_name, "inputs")
+        };
+
+        let expected: &[(&str, &[&str])] = &[
+            (
+                "cargo-clippy",
+                &[
+                    "crates/simbiguity-sky/data/**",
+                    "crates/simbiguity-circuits-puzzle/levels/**",
+                    "site/models/*.sbmesh",
+                ],
+            ),
+            (
+                "check-extra",
+                &[
+                    "crates/simbiguity-sky/data/**",
+                    "crates/simbiguity-circuits-puzzle/levels/**",
+                    "site/models/*.sbmesh",
+                    "scripts/check-extra.sh",
+                ],
+            ),
+            (
+                "build-site",
+                &[
+                    "crates/simbiguity-sky/data/**",
+                    "crates/simbiguity-circuits-puzzle/levels/**",
+                    "scripts/build-site.sh",
+                    "scripts/check-budgets.sh",
+                    "site/pkg-budget.txt",
+                    "site/bench-budget.txt",
+                ],
+            ),
+        ];
+
+        for (check_name, required_globs) in expected {
+            let inputs = find_inputs(check_name);
+            for glob in *required_globs {
+                assert!(
+                    inputs.contains(glob),
+                    "static check '{check_name}' must include '{glob}', got {inputs:?}"
+                );
+            }
+        }
+
+        for non_budget_check in ["cargo-fmt", "cargo-clippy", "check-extra"] {
+            let inputs = find_inputs(non_budget_check);
+            for build_only in [
+                "scripts/build-site.sh",
+                "scripts/check-budgets.sh",
+                "site/pkg-budget.txt",
+                "site/bench-budget.txt",
+            ] {
+                assert!(
+                    !inputs.contains(&build_only),
+                    "static check '{non_budget_check}' should not trigger on build-site-only input '{build_only}'"
+                );
+            }
+        }
+
+        for non_extra_check in ["cargo-fmt", "cargo-clippy", "build-site"] {
+            let inputs = find_inputs(non_extra_check);
+            assert!(
+                !inputs.contains(&"scripts/check-extra.sh"),
+                "static check '{non_extra_check}' should not trigger on scripts/check-extra.sh"
             );
         }
     }

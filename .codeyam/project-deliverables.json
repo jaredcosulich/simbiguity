@@ -9444,6 +9444,68 @@
           "value": "scripts/check-extra.sh"
         }
       ]
+    },
+    {
+      "id": "plan-1-c63b-declare-inputs",
+      "text": "1. Declare inputs",
+      "status": "delivered",
+      "resolvedAt": "2026-12-07T23:17:14.950867791+00:00",
+      "resolvedInFeature": "perf -- JavaScript-only changes skip the Rust checks",
+      "planSlug": null,
+      "note": "Declared matching inputs and filePatterns on cargo-fmt, cargo-clippy, check-extra, and build-site in .codeyam/editor.json (+114 lines; excluded from review diff because .codeyam/ is filtered).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--javascript-only-changes-skip-the-rust-checks"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "xtask/src/repo_hygiene_tests.rs:169",
+      "reviewReason": "Tests require every static check to declare `inputs`, but the diff contains no change to .codeyam/editor.json, so the declarations themselves are not shown",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "repo_hygiene_tests::tests::test_editor_static_checks_declare_matching_inputs_and_file_patterns"
+        },
+        {
+          "kind": "test",
+          "value": "repo_hygiene_tests::tests::test_editor_static_checks_cover_scripts_budgets_and_embedded_data"
+        },
+        {
+          "kind": "file",
+          "value": ".codeyam/editor.json"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-c63b-prove-the-skip-and-the-run",
+      "text": "2. Prove the skip and the run",
+      "status": "delivered",
+      "resolvedAt": "2026-12-07T23:17:15.514806931+00:00",
+      "resolvedInFeature": "perf -- JavaScript-only changes skip the Rust checks",
+      "planSlug": null,
+      "note": "Verified live with verify-build: --changed site/js/frame-pacer.js skipped 4/4 (runId 8d5fa237-a60e-4e98-959e-bdb87f1dec6b, CODEYAM_VERIFY_BUILD: SKIPPED); Rust diff ran 4/4 PASS (runId 054eca0f-4bc5-44e0-b141-4acb854a14da); Prototype also verified --changed crates/simbiguity-math/src/lib.rs (4/4), site/pkg-budget.txt (1/4 build-site), and scripts/check-extra.sh (1/4 check-extra). Unit tests cannot invoke codeyam-editor directly because CI lacks the editor binary.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--javascript-only-changes-skip-the-rust-checks"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "xtask/src/repo_hygiene_tests.rs:226",
+      "reviewReason": "Only static glob assertions on the config; nothing runs verify-build to show a site/js-only change skips the four checks or that a .rs edit runs them",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "repo_hygiene_tests::tests::test_editor_static_checks_declare_matching_inputs_and_file_patterns"
+        },
+        {
+          "kind": "test",
+          "value": "repo_hygiene_tests::tests::test_editor_static_checks_cover_scripts_budgets_and_embedded_data"
+        },
+        {
+          "kind": "file",
+          "value": ".codeyam/editor.json"
+        }
+      ]
     }
   ]
 }

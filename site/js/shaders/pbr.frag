@@ -59,6 +59,17 @@ uniform samplerCube u_shadowCube0;
 uniform samplerCube u_shadowCube1;
 uniform samplerCube u_shadowCube2;
 uniform samplerCube u_shadowCube3;
+// Irradiance probes (crates/simbiguity-render/src/probes.rs,
+// Probes::uniforms and Probes::write_texels). One atlas: per probe an
+// 8x8 tile (6x6 octahedral texels inside a wrapped border), irradiance
+// (lux) in the top half and (mean, mean^2) distance in the bottom half.
+uniform vec4 u_probeOrigin;   // first probe xyz, normal bias w
+uniform vec4 u_probeSpacing;  // spacing xyz, tiles per row w
+uniform vec4 u_probeCounts;   // probes per axis xyz, on w
+uniform sampler2D u_probes;
+// x: 1 = the screen-space passes run, so write indirect light to its own
+// images (o_surface, o_indirect) instead of adding it here.
+uniform vec4 u_gi;
 
 // shadow.rs constants.
 const float MAX_FILTER_TEXELS = 24.0;
@@ -80,6 +91,90 @@ in vec4 v_tangent;
 
 layout(location = 0) out vec4 o_color;
 layout(location = 1) out vec4 o_emissive;
+// A GI scene target's images (pipeline.rs): specular reflectance rgb +
+// roughness a, and the diffuse indirect light (exposed).
+layout(location = 2) out vec4 o_surface;
+layout(location = 3) out vec4 o_indirect;
+
+const float PROBE_INNER = 6.0;
+const float PROBE_TILE = 8.0;
+
+// probes.rs `oct_encode`.
+vec2 oct_encode(vec3 d) {
+  d /= abs(d.x) + abs(d.y) + abs(d.z);
+  vec2 p = d.xy;
+  if (d.z < 0.0) p = (1.0 - abs(p.yx)) * vec2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
+  return p;
+}
+
+// Probe `i`'s tile toward direction d: irradiance (part 0) or distances
+// (part 1), filtered by the GPU across the tile's wrapped border.
+vec4 probe_texel(float i, vec3 d, float part) {
+  vec2 size = vec2(textureSize(u_probes, 0));
+  float cols = u_probeSpacing.w;
+  vec2 tile = vec2(mod(i, cols), floor(i / cols)) * PROBE_TILE;
+  tile.y += part * size.y * 0.5;
+  vec2 px = tile + 1.0 + (oct_encode(d) * 0.5 + 0.5) * PROBE_INNER;
+  return textureLod(u_probes, px / size, 0.0);
+}
+
+// probes.rs `ProbeGrid::coverage`: is x in the room the probes look after?
+bool probe_covers(vec3 x) {
+  if (u_probeCounts.w < 0.5) return false;
+  vec3 lo = u_probeOrigin.xyz - 0.5 * u_probeSpacing.xyz;
+  vec3 hi = u_probeOrigin.xyz + (u_probeCounts.xyz - 0.5) * u_probeSpacing.xyz;
+  return all(greaterThanEqual(x, lo - 1e-4)) && all(lessThanEqual(x, hi + 1e-4));
+}
+
+// probes.rs `Probes::irradiance`: the eight probes around x, weighted by
+// trilinear closeness, facing and Chebyshev visibility. Lux.
+vec3 probe_irradiance(vec3 x, vec3 n) {
+  vec3 biased = x + n * u_probeOrigin.w;
+  vec3 counts = u_probeCounts.xyz;
+  vec3 c = clamp((biased - u_probeOrigin.xyz) / u_probeSpacing.xyz, vec3(0.0), counts - 1.0);
+  vec3 base = clamp(floor(c), vec3(0.0), counts - 2.0);
+  vec3 alpha = clamp(c - base, 0.0, 1.0);
+  vec3 sum = vec3(0.0);
+  float total = 0.0;
+  for (int k = 0; k < 8; k++) {
+    vec3 off = vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+    vec3 g = base + off;
+    float idx = g.x + counts.x * (g.y + counts.y * g.z);
+    vec3 probe = u_probeOrigin.xyz + g * u_probeSpacing.xyz;
+    vec3 tri = mix(1.0 - alpha, alpha, off);
+    vec3 toProbe = probe - x;
+    float lt = length(toProbe);
+    vec3 dirTo = lt > 1e-9 ? toProbe / lt : n;
+    float facing = (dot(dirTo, n) + 1.0) * 0.5;
+    float w = facing * facing + 0.2;
+    vec3 fromProbe = biased - probe;
+    float d = length(fromProbe);
+    if (d > 1e-9) {
+      vec2 m = probe_texel(idx, fromProbe / d, 1.0).rg;
+      if (d > m.x) {
+        float variance = abs(m.y - m.x * m.x);
+        float gap = d - m.x;
+        float cheb = variance / max(variance + gap * gap, 1e-12);
+        w *= max(cheb * cheb * cheb, 0.05);
+      }
+    }
+    if (w < 0.2) w = w * w * w / 0.04;
+    w = max(w * tri.x * tri.y * tri.z, 0.0);
+    sum += w * probe_texel(idx, n, 0.0).rgb;
+    total += w;
+  }
+  return total > 1e-12 ? sum / total : vec3(0.0);
+}
+
+// screen_gi.rs `env_brdf`: specular reflectance under even surroundings.
+vec3 env_brdf(vec3 f0, float roughness, float nv) {
+  const vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
+  const vec4 c1 = vec4(1.0, 0.0425, 1.04, -0.04);
+  vec4 r = roughness * c0 + c1;
+  float a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
+  vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw;
+  return clamp(f0 * ab.x + ab.y, 0.0, 1.0);
+}
 
 float ggx_d(float nh, float a) {
   float a2 = a * a;
@@ -274,11 +369,24 @@ void main() {
   float a = r * r;
   float metallic = clamp(u_surface.y * mr.b, 0.0, 1.0);
 
-  // Ambient (brdf.rs `ambient`): an even glow of radiance u_ambient / PI,
-  // returned diffusely and, through Fresnel at the view angle, as a mirror.
+  // Indirect light. Without probes (brdf.rs `ambient`): an even glow of
+  // radiance u_ambient / PI, returned diffusely and, through Fresnel at the
+  // view angle, as a mirror. Inside a probe grid the probes give the light
+  // arriving around the normal instead, and the mirror part uses the
+  // split-sum reflectance (screen_gi.rs `env_brdf`).
   vec3 f0 = DIELECTRIC_F0 * (1.0 - metallic) + color * metallic;
-  vec3 fv = schlick_f(f0, clamp(dot(n, v), 0.0, 1.0));
-  vec3 nits = ((1.0 - fv) * color * (1.0 - metallic) + fv) * (u_ambient / PI);
+  float nv = clamp(dot(n, v), 0.0, 1.0);
+  vec3 fv = schlick_f(f0, nv);
+  bool probed = probe_covers(v_world);
+  vec3 irradiance = probed ? probe_irradiance(v_world, n) : vec3(u_ambient);
+  vec3 spec = probed ? env_brdf(f0, r, nv) : fv;
+  vec3 diffuseIndirect = (1.0 - fv) * color * (1.0 - metallic) * irradiance / PI;
+  // With the screen-space passes the indirect light is put on later (the
+  // diffuse part darkened by ambient occlusion, the mirror part replaced by
+  // reflections where they find something); glass, which they cannot see
+  // through, keeps it here.
+  bool split = u_gi.x > 0.5 && u_color.a >= 1.0;
+  vec3 nits = split ? vec3(0.0) : diffuseIndirect + spec * irradiance / PI;
 
   for (int i = 0; i < MAX_LIGHTS; i++) {
     if (i >= u_lightCount) break;
@@ -310,4 +418,6 @@ void main() {
   vec3 light = nits * u_exposure + glow;
   o_color = vec4(u_linearOut > 0.5 ? light : srgb(light), u_color.a);
   o_emissive = vec4(glow, 1.0);
+  o_surface = split ? vec4(spec, r) : vec4(0.0);
+  o_indirect = split ? vec4(diffuseIndirect * u_exposure, 1.0) : vec4(0.0);
 }

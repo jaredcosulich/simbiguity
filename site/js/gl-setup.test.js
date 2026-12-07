@@ -1,8 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { TARGET_COLOR, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS } from "./command-decode.js";
-import { createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
+import {
+  TARGET_COLOR, TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS,
+} from "./command-decode.js";
+import { colorImages, createTarget, deleteTarget, linkProgram, uploadProbeTexture } from "./gl-setup.js";
 
 /**
  * A fake WebGL2 context; `compiles` and `links` decide whether the driver
@@ -15,6 +17,7 @@ function fakeGl({ compiles = true, links = true, complete = true } = {}) {
     COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 0x8cd5,
     TEXTURE_2D: "2D", TEXTURE_CUBE_MAP: "CUBE", TEXTURE_CUBE_MAP_POSITIVE_X: 34069, R32F: "R32F",
     DEPTH_ATTACHMENT: 0x8d00, DEPTH_COMPONENT24: 0x81a6,
+    RGBA: "RGBA", RGBA16F: "RGBA16F", FLOAT: "FLOAT", LINEAR: "LINEAR",
   };
   const gl = new Proxy(consts, {
     get(target, name) {
@@ -143,5 +146,74 @@ describe("createTarget", () => {
     assert.equal(calls.find((c) => c[0] === "framebufferTexture2D")[3], 34069);
     assert.equal(t.cube, true);
     assert.equal(t.textures.length, 1);
+  });
+
+  // A GI scene target is a scene target plus two more half-float images:
+  // the surface (normals and depth for the screen-space passes) and the
+  // indirect light. They draw through colour attachments 2 and 3, all
+  // four colour images at once, while in `textures` they sit after the
+  // depth image, at 3 and 4.
+  it("gives a GI scene target four colour images and a depth image", () => {
+    const { gl, calls } = fakeGl();
+    const t = createTarget(gl, 320, 200, TARGET_GI_SCENE);
+    const images = calls.filter((c) => c[0] === "texImage2D");
+    assert.equal(images.length, 5);
+    assert.ok(images.every((c) => c[4] === 320 && c[5] === 200));
+    const attached = calls.filter((c) => c[0] === "framebufferTexture2D").map((c) => c[2]);
+    assert.deepEqual(attached, [0x8ce0, 0x8ce1, 0x8d00, 0x8ce2, 0x8ce3]);
+    assert.deepEqual(calls.find((c) => c[0] === "drawBuffers")[1], [0x8ce0, 0x8ce1, 0x8ce2, 0x8ce3]);
+    assert.equal(t.textures.length, 5);
+    assert.equal(t.format, TARGET_GI_SCENE);
+  });
+
+  // An incomplete GI scene framebuffer frees all five of its images, not
+  // just the three a plain scene target has.
+  it("frees every GI scene image on an incomplete framebuffer", () => {
+    const { gl, calls } = fakeGl({ complete: false });
+    assert.throws(() => createTarget(gl, 8, 8, TARGET_GI_SCENE), /is incomplete/);
+    assert.equal(calls.filter((c) => c[0] === "deleteTexture").length, 5);
+  });
+});
+
+describe("colorImages", () => {
+  // How many colour images each target format draws into at once: a
+  // colour target one, a scene two (light and glow), a GI scene four
+  // (light, glow, surface and indirect light); shadow maps one.
+  it("counts the colour images of each target format", () => {
+    assert.equal(colorImages(TARGET_COLOR), 1);
+    assert.equal(colorImages(TARGET_SCENE), 2);
+    assert.equal(colorImages(TARGET_GI_SCENE), 4);
+    assert.equal(colorImages(TARGET_SHADOW), 1);
+    assert.equal(colorImages(TARGET_SHADOW_CUBE), 1);
+  });
+});
+
+describe("uploadProbeTexture", () => {
+  // The first upload makes a new half-float RGBA texture of the atlas's
+  // size from 32-bit floats, filtered bilinearly so the shader can blend
+  // between neighbouring probe texels, and returns it.
+  it("allocates a new bilinear half-float texture for a new size", () => {
+    const { gl, calls } = fakeGl();
+    const texels = new Float32Array(2 * 3 * 4);
+    const tex = uploadProbeTexture(gl, 2, 3, texels);
+    assert.ok(calls.some((c) => c[0] === "createTexture"));
+    assert.deepEqual(calls.find((c) => c[0] === "bindTexture"), ["bindTexture", "2D", tex]);
+    assert.deepEqual(calls.find((c) => c[0] === "texImage2D"), ["texImage2D", "2D", 0, "RGBA16F", 2, 3, 0, "RGBA", "FLOAT", texels]);
+    const filters = calls.filter((c) => c[0] === "texParameteri").map((c) => c[3]);
+    assert.deepEqual(filters.slice(0, 2), ["LINEAR", "LINEAR"]);
+    assert.ok(!calls.some((c) => c[0] === "texSubImage2D"));
+  });
+
+  // When the atlas keeps its size, the existing texture is rewritten in
+  // place with texSubImage2D: no new texture, no reallocation, so a probe
+  // update every frame costs only the copy.
+  it("rewrites a same-sized texture in place", () => {
+    const { gl, calls } = fakeGl();
+    const texels = new Float32Array(4);
+    const old = { name: "probes" };
+    const tex = uploadProbeTexture(gl, 1, 1, texels, old, true);
+    assert.equal(tex, old);
+    assert.deepEqual(calls.map((c) => c[0]), ["bindTexture", "texSubImage2D"]);
+    assert.deepEqual(calls[1], ["texSubImage2D", "2D", 0, 0, 0, 1, 1, "RGBA", "FLOAT", texels]);
   });
 });

@@ -1,0 +1,90 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { EFFECTS, hashFromState, stateFromHash } from "./state.js";
+
+const ALL_ON = { probes: true, ao: true, reflections: true };
+
+describe("EFFECTS", () => {
+  // The page lists the effects in this order: probes, then ambient
+  // occlusion, then reflections.
+  it("lists the three effects in page order", () => {
+    assert.deepEqual(EFFECTS, ["probes", "ao", "reflections"]);
+  });
+});
+
+describe("stateFromHash", () => {
+  // An empty hash is the default view: the foyer with the chandelier on,
+  // time running live, every effect on and float targets used.
+  it("reads an empty hash as the lit foyer with every effect on", () => {
+    assert.deepEqual(stateFromHash(""), { shot: "foyer", light: true, t: null, effects: ALL_ON, noFloat: false });
+  });
+
+  // Every setting can be named in the hash, so any view is a link.
+  it("reads every setting from the hash", () => {
+    assert.deepEqual(stateFromHash("#shot=floor&light=off&t=0.25&probes=off&ao=off&reflections=off&nofloat"), {
+      shot: "floor",
+      light: false,
+      t: 0.25,
+      effects: { probes: false, ao: false, reflections: false },
+      noFloat: true,
+    });
+  });
+
+  // Each effect is switched off on its own; the others stay on.
+  it("switches off only the effects the hash names", () => {
+    assert.deepEqual(stateFromHash("#ao=off").effects, { probes: true, ao: false, reflections: true });
+  });
+
+  // A shot that does not exist falls back to the foyer instead of
+  // breaking the page.
+  it("ignores an unknown shot", () => {
+    assert.equal(stateFromHash("#shot=attic").shot, "foyer");
+  });
+
+  // A time that is negative, not a number, infinite or empty means live
+  // time, not a held picture.
+  it("ignores bad held times", () => {
+    for (const t of ["-1", "soon", "Infinity", ""]) assert.equal(stateFromHash(`#t=${t}`).t, null, t);
+  });
+
+  // Time zero is a real held time, the instant of the switch, not the
+  // same as no time at all.
+  it("keeps a held time of zero", () => {
+    assert.equal(stateFromHash("#t=0").t, 0);
+  });
+
+  // nofloat is a bare flag: its presence alone turns float targets off.
+  it("reads nofloat as a bare flag", () => {
+    assert.equal(stateFromHash("#nofloat").noFloat, true);
+    assert.equal(stateFromHash("nofloat").noFloat, true);
+  });
+});
+
+describe("hashFromState", () => {
+  // The default view has an empty hash, so the plain page URL stays clean.
+  it("writes the default view as an empty hash", () => {
+    assert.equal(hashFromState({ shot: "foyer", light: true, t: null, effects: ALL_ON, noFloat: false }), "");
+    assert.equal(hashFromState({}), "");
+  });
+
+  // Only what differs from the default is written, in a fixed order.
+  it("writes only the settings that differ from the default", () => {
+    assert.equal(
+      hashFromState({ shot: "floor", light: false, t: 0.5, effects: { probes: false, reflections: false }, noFloat: true }),
+      "#shot=floor&light=off&t=0.5&probes=off&reflections=off&nofloat",
+    );
+    assert.equal(hashFromState({ effects: { ao: false } }), "#ao=off");
+  });
+
+  // Reading back a written hash gives the same state, so a shared link
+  // opens exactly the view it was copied from.
+  it("round-trips every state through the hash", () => {
+    const states = [
+      { shot: "foyer", light: true, t: null, effects: ALL_ON, noFloat: false },
+      { shot: "floor", light: false, t: 0, effects: { probes: false, ao: true, reflections: false }, noFloat: true },
+      { shot: "floor", light: true, t: 1.75, effects: { probes: true, ao: false, reflections: true }, noFloat: false },
+    ];
+    for (const s of states) assert.deepEqual(stateFromHash(hashFromState(s)), s);
+  });
+});

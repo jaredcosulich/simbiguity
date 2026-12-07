@@ -39,6 +39,21 @@ pub const AIR_TARGET: u32 = 24;
 /// The full-resolution target holding the scene with its air applied.
 pub const AIR_LIT_TARGET: u32 = 25;
 
+/// The full-resolution target [`Program::Gtao`] writes: the visible
+/// fraction of each pixel's surroundings, in r.
+pub const AO_TARGET: u32 = 26;
+
+/// The full-resolution target holding the scene with its indirect light
+/// (occluded diffuse, reflections) added by [`Program::Ssr`].
+pub const GI_LIT_TARGET: u32 = 27;
+
+/// A [`TargetFormat::GiScene`] target's specular reflectance (rgb) and
+/// roughness (a) image.
+pub const SURFACE_ATTACHMENT: u32 = 3;
+
+/// A [`TargetFormat::GiScene`] target's diffuse indirect light image.
+pub const INDIRECT_ATTACHMENT: u32 = 4;
+
 /// The target holding bloom level `level` on the way down (`1..=5`, level
 /// 1 is half the viewport).
 pub fn down_target(level: usize) -> u32 {
@@ -168,17 +183,25 @@ impl HdrPipeline {
     /// Makes every target and points drawing at the scene target, with the
     /// viewport set to it. Draw the scene next, then call [`Self::finish`].
     pub fn begin(&self, out: &mut CommandBuffer) {
+        self.begin_with(false, out);
+    }
+
+    /// [`Self::begin`], with a [`TargetFormat::GiScene`] scene target when
+    /// `gi` is set, for the screen-space indirect light passes
+    /// ([`Self::gi_passes`]).
+    pub fn begin_with(&self, gi: bool, out: &mut CommandBuffer) {
         let target = |id, (width, height), format| Command::CreateTarget {
             id,
             width,
             height,
             format,
         };
-        out.push(&target(
-            SCENE_TARGET,
-            self.level_size(0),
-            TargetFormat::Scene,
-        ));
+        let scene = if gi {
+            TargetFormat::GiScene
+        } else {
+            TargetFormat::Scene
+        };
+        out.push(&target(SCENE_TARGET, self.level_size(0), scene));
         for level in 1..=LEVELS {
             let size = self.level_size(level);
             out.push(&target(down_target(level), size, TargetFormat::Color));
@@ -251,9 +274,11 @@ impl HdrPipeline {
     }
 
     /// The two air passes (see [`Self::air_begin`]), with [`Program::Air`]
-    /// already bound. Returns the target now holding the scene's light, to
-    /// hand to [`Self::finish_from`].
-    pub fn air_passes(&self, out: &mut CommandBuffer) -> u32 {
+    /// already bound, over the scene's light in target `source` (the scene
+    /// target, or [`GI_LIT_TARGET`] after [`Self::gi_passes`]). Returns the
+    /// target now holding the scene's light, to hand to
+    /// [`Self::finish_from`].
+    pub fn air_passes(&self, source: u32, out: &mut CommandBuffer) -> u32 {
         self.pass_into(Some(AIR_TARGET), 1, out);
         out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
         out.push(&self.params(1, [0.0, 0.0]));
@@ -261,11 +286,57 @@ impl HdrPipeline {
 
         out.push(&Command::SetProgram(Program::AirApply));
         self.pass_into(Some(AIR_LIT_TARGET), 0, out);
-        out.push(&texture(0, SCENE_TARGET, 0));
+        out.push(&texture(0, source, 0));
         out.push(&texture(1, AIR_TARGET, 0));
         out.push(&self.params(0, [0.0, 0.0]));
         out.push(&Command::FullscreenPass(Program::AirApply));
         AIR_LIT_TARGET
+    }
+
+    /// Makes the screen-space indirect light targets ([`AO_TARGET`],
+    /// [`GI_LIT_TARGET`]) and turns depth and blending off. Call it, then
+    /// [`Self::gtao_pass`] (if occlusion is on) and [`Self::gi_passes`],
+    /// each with its program bound and its uniforms set.
+    pub fn gi_begin(&self, out: &mut CommandBuffer) {
+        let (width, height) = self.level_size(0);
+        for id in [AO_TARGET, GI_LIT_TARGET] {
+            out.push(&Command::CreateTarget {
+                id,
+                width,
+                height,
+                format: TargetFormat::Color,
+            });
+        }
+        out.push(&Command::SetDepth {
+            test: false,
+            write: false,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+    }
+
+    /// Ground-truth ambient occlusion ([`Program::Gtao`], already bound)
+    /// from the scene's depth (unit 2) into [`AO_TARGET`].
+    pub fn gtao_pass(&self, out: &mut CommandBuffer) {
+        self.pass_into(Some(AO_TARGET), 0, out);
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push(&self.params(0, [0.0, 0.0]));
+        out.push(&Command::FullscreenPass(Program::Gtao));
+    }
+
+    /// The indirect light pass ([`Program::Ssr`], already bound) into
+    /// [`GI_LIT_TARGET`]: reads the scene's light (unit 0), surface (1),
+    /// depth (2), occlusion (3) and diffuse indirect light (4). Returns
+    /// the target now holding the scene's light.
+    pub fn gi_passes(&self, out: &mut CommandBuffer) -> u32 {
+        self.pass_into(Some(GI_LIT_TARGET), 0, out);
+        out.push(&texture(0, SCENE_TARGET, 0));
+        out.push(&texture(1, SCENE_TARGET, SURFACE_ATTACHMENT));
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push(&texture(3, AO_TARGET, 0));
+        out.push(&texture(4, SCENE_TARGET, INDIRECT_ATTACHMENT));
+        out.push(&self.params(0, [0.0, 0.0]));
+        out.push(&Command::FullscreenPass(Program::Ssr));
+        GI_LIT_TARGET
     }
 
     /// [`Self::finish_with`] reading the scene's light from target `source`
@@ -678,7 +749,7 @@ mod tests {
             let p = HdrPipeline::new(640, 400);
             p.air_begin(o);
             o.push(&Command::SetProgram(Program::Air));
-            let lit = p.air_passes(o);
+            let lit = p.air_passes(SCENE_TARGET, o);
             p.finish_from(&Post::filmic(), Some(&taa), true, lit, o);
         })
     }
@@ -810,5 +881,93 @@ mod tests {
             HdrPipeline::new(64, 40).finish_seen(&post, None, true, SCENE_TARGET, [0.0; 4], o)
         });
         assert_eq!(a, b);
+    }
+
+    /// The screen-space indirect light needs more than colour and depth
+    /// from the scene: `begin_with(true)` makes the scene target a
+    /// `GiScene` target (with surface and diffuse-indirect images), and
+    /// plain `begin` is exactly `begin_with(false)`.
+    #[test]
+    fn begin_with_gi_makes_a_gi_scene_target() {
+        let scene_format = |gi| {
+            commands(|o| HdrPipeline::new(64, 40).begin_with(gi, o))
+                .into_iter()
+                .find_map(|c| match c {
+                    Command::CreateTarget { id, format, .. } if id == SCENE_TARGET => Some(format),
+                    _ => None,
+                })
+        };
+        assert_eq!(scene_format(true), Some(TargetFormat::GiScene));
+        assert_eq!(scene_format(false), Some(TargetFormat::Scene));
+        assert_eq!(
+            commands(|o| HdrPipeline::new(64, 40).begin(o)),
+            commands(|o| HdrPipeline::new(64, 40).begin_with(false, o))
+        );
+    }
+
+    /// Occlusion is worked out from depth alone into its own full-size
+    /// target; the indirect light pass then reads the scene's light,
+    /// surface, depth, that occlusion and the diffuse indirect light, on
+    /// units 0 to 4, and writes the lit result into `GI_LIT_TARGET`.
+    #[test]
+    fn gi_passes_wire_their_inputs() {
+        let mut lit = 0;
+        let cmds = commands(|o| {
+            let p = HdrPipeline::new(64, 40);
+            p.gi_begin(o);
+            p.gtao_pass(o);
+            lit = p.gi_passes(o);
+        });
+        assert_eq!(lit, GI_LIT_TARGET);
+        let made: Vec<u32> = cmds
+            .iter()
+            .filter_map(|c| match c {
+                Command::CreateTarget {
+                    id,
+                    width: 64,
+                    height: 40,
+                    ..
+                } => Some(*id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(made, alloc::vec![AO_TARGET, GI_LIT_TARGET]);
+        let bound: Vec<(u32, u32, u32)> = cmds
+            .iter()
+            .filter_map(|c| match c {
+                Command::BindTexture {
+                    unit,
+                    target,
+                    attachment,
+                } => Some((*unit, *target, *attachment)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            bound,
+            alloc::vec![
+                (2, SCENE_TARGET, DEPTH_ATTACHMENT),
+                (0, SCENE_TARGET, 0),
+                (1, SCENE_TARGET, SURFACE_ATTACHMENT),
+                (2, SCENE_TARGET, DEPTH_ATTACHMENT),
+                (3, AO_TARGET, 0),
+                (4, SCENE_TARGET, INDIRECT_ATTACHMENT),
+            ]
+        );
+    }
+
+    /// After the indirect light, the air applies over `GI_LIT_TARGET`
+    /// rather than the bare scene, so the haze sits on top of the bounce
+    /// light instead of replacing it.
+    #[test]
+    fn air_applies_over_the_given_source() {
+        let cmds = commands(|o| {
+            HdrPipeline::new(64, 40).air_passes(GI_LIT_TARGET, o);
+        });
+        assert!(cmds.contains(&Command::BindTexture {
+            unit: 0,
+            target: GI_LIT_TARGET,
+            attachment: 0,
+        }));
     }
 }

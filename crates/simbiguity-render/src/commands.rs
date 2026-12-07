@@ -37,6 +37,7 @@
 //! | 21 | `UpdateMesh`     | mesh id (`u32`), then 6 × `f32` per vertex |
 //! | 22 | `BindVolume`     | volume id (`u32`)                         |
 //! | 23 | `BindProjector`  | texture id (`u32`) a projector light throws |
+//! | 24 | `UploadProbes`   | width height (`u32`), then `width · height · 4` `f32` |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -98,6 +99,16 @@ pub enum Program {
     /// Beer–Lambert absorption (`u_color` tints it, `u_scale` turns density
     /// into extinction per metre).
     Volume = 13,
+    /// Full-screen pass: ground-truth ambient occlusion from the scene's
+    /// depth ([`crate::screen_gi::gtao_slice`]). Writes the visible
+    /// fraction (`0..1`) in r.
+    Gtao = 14,
+    /// Full-screen pass: puts the indirect light on the picture. Adds the
+    /// probes' diffuse light (darkened by the ambient occlusion) and the
+    /// specular reflections: marched through the depth image where the
+    /// mirrored ray finds something on screen, from the probes where it
+    /// does not ([`crate::screen_gi`]).
+    Ssr = 15,
 }
 
 impl Program {
@@ -112,6 +123,8 @@ impl Program {
                 | Program::Taa
                 | Program::Air
                 | Program::AirApply
+                | Program::Gtao
+                | Program::Ssr
         )
     }
 }
@@ -200,11 +213,25 @@ pub enum Uniform {
     /// ([`crate::vision::uniform`]): x = 1 / exposure (0 = off), y = pixels
     /// per degree.
     Vision = 31,
+    /// `vec4 u_probeOrigin`: the first irradiance probe's position, and
+    /// the normal bias in w ([`crate::probes::Probes::uniforms`]).
+    ProbeOrigin = 32,
+    /// `vec4 u_probeSpacing`: metres between probes per axis, and the
+    /// probe tiles per atlas row in w.
+    ProbeSpacing = 33,
+    /// `vec4 u_probeCounts`: probes per axis, and `1` in w when the
+    /// probes are on (`0`: shade with the even ambient light instead).
+    ProbeCounts = 34,
+    /// `vec4 u_gi`: x `1` when the screen-space passes run (the PBR
+    /// shader then writes its indirect light into the scene target's
+    /// own images instead of adding it), y the occlusion radius (m),
+    /// z the reflection distance (m), w `1` when reflections are on.
+    Gi = 35,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 32;
+    pub const COUNT: u32 = 36;
 
     /// The medium's uniform slots, in [`crate::media::Medium::uniforms`]
     /// order.
@@ -255,6 +282,12 @@ pub enum TargetFormat {
     /// of a cube, and one depth buffer they share. Drawn one face at a time
     /// ([`Command::BindCubeFace`]).
     ShadowCube = 3,
+    /// A [`TargetFormat::Scene`] with two more half-float images for the
+    /// screen-space indirect light ([`crate::screen_gi`]): attachment 3
+    /// each pixel's specular reflectance (rgb) and roughness (a), and
+    /// attachment 4 its diffuse indirect light, both written by the PBR
+    /// shader. Attachments 0–2 are as in a scene target.
+    GiScene = 4,
 }
 
 /// The [`Command::BindTarget`] word that means "the screen".
@@ -405,6 +438,20 @@ pub enum Command {
     /// [`crate::LightSource::Projector`] throws (`u_projMap` in the PBR
     /// shader). Sent after [`Command::SetLights`] when a projector is lit.
     BindProjector(u32),
+    /// Uploads the irradiance probes' texture atlas
+    /// ([`crate::probes::Probes::write_texels`]): `width × height` RGBA
+    /// texels as `f32`s, rows from the top. The backend keeps it (half
+    /// float, bilinear) and binds it as `u_probes` for every program that
+    /// reads probes, until the next upload: a frame sends it only when the
+    /// probes have changed, like [`Command::UpdateMesh`].
+    UploadProbes {
+        /// Texels across.
+        width: u32,
+        /// Texels down.
+        height: u32,
+        /// `width · height · 4` floats.
+        texels: Vec<f32>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -548,9 +595,30 @@ impl CommandBuffer {
                 w.push(*id);
                 23
             }
+            Command::UploadProbes {
+                width,
+                height,
+                texels,
+            } => {
+                w.extend([*width, *height]);
+                w.extend(texels.iter().map(|f| f.to_bits()));
+                24
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
+    }
+
+    /// Appends an UploadProbes command straight from a texel slice, without
+    /// building a `Vec` first.
+    pub fn push_upload_probes(&mut self, width: u32, height: u32, texels: &[f32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.push(0);
+        w.extend([width, height]);
+        w.extend(texels.iter().map(|f| f.to_bits()));
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 24 | (payload << 8);
     }
 
     /// Appends a DrawInstanced command directly.
@@ -648,15 +716,18 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (the night-vision
-    /// stage's, 31, after the air's last density box at 30).
+    /// new. Uniform::COUNT is one past the last slot (the indirect light
+    /// switches `u_gi`, which follow the night-vision stage's 31, after the
+    /// air's last density box at 30); TAA's reprojection matrix, 23,
+    /// follows the shadow light at 22.
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Vision as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Gi as u32 + 1);
+        assert_eq!(Uniform::ProbeOrigin as u32, Uniform::Vision as u32 + 1);
         assert_eq!(Uniform::Vision as u32, Uniform::AirVolume1Max as u32 + 1);
         assert_eq!(Uniform::Reproject as u32, Uniform::ShadowLight as u32 + 1);
         assert_eq!(Uniform::InvViewProj as u32, Uniform::Reproject as u32 + 1);
@@ -704,5 +775,30 @@ mod tests {
             built.push(&Command::SetLights(lights[..n].to_vec()));
             assert_eq!(streamed.words(), built.words(), "{n} lights");
         }
+    }
+
+    /// `push_upload_probes` sends the probe atlas straight from the probes'
+    /// own texel slice, but writes exactly the words of an `UploadProbes`
+    /// command: opcode 24, the size, then every float as its bits.
+    #[test]
+    fn push_upload_probes_matches_enum() {
+        let texels = [0.5, 1.0, 2.0, 1.0, 0.25, 0.0, 0.0, 1.0];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_probes(2, 1, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadProbes {
+            width: 2,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 24 | (10 << 8));
+    }
+
+    /// Ambient occlusion and reflections are drawn over the whole screen,
+    /// like the bloom and tone-map passes.
+    #[test]
+    fn gi_programs_are_fullscreen() {
+        assert!(Program::Gtao.is_fullscreen() && Program::Ssr.is_fullscreen());
     }
 }

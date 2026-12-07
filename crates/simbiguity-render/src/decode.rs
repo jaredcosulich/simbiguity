@@ -198,6 +198,7 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                     1 => TargetFormat::Color,
                     2 => TargetFormat::ShadowMap,
                     3 => TargetFormat::ShadowCube,
+                    4 => TargetFormat::GiScene,
                     _ => return Err(bad),
                 },
             }
@@ -258,6 +259,23 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             need(1)?;
             Command::BindProjector(p[0])
         }
+        24 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(2).ok_or(length)?;
+            let (width, height) = (p[0], p[1]);
+            if (width as usize)
+                .checked_mul(height as usize)
+                .and_then(|n| n.checked_mul(4))
+                != Some(texels)
+            {
+                return Err(length);
+            }
+            Command::UploadProbes {
+                width,
+                height,
+                texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -278,6 +296,8 @@ fn program(v: u32) -> Option<Program> {
         11 => Program::AirApply,
         12 => Program::Motes,
         13 => Program::Volume,
+        14 => Program::Gtao,
+        15 => Program::Ssr,
         _ => return None,
     })
 }
@@ -317,6 +337,10 @@ fn uniform(v: u32) -> Option<Uniform> {
         AirVolume1Min,
         AirVolume1Max,
         Vision,
+        ProbeOrigin,
+        ProbeSpacing,
+        ProbeCounts,
+        Gi,
     ]
     .get(v as usize)
     .copied()
@@ -422,7 +446,52 @@ mod tests {
             Command::SetProgram(Program::Volume),
             Command::BindVolume(3),
             Command::BindProjector(5),
+            Command::SetProgram(Program::Gtao),
+            Command::FullscreenPass(Program::Ssr),
+            Command::SetUniformVec4(Uniform::ProbeOrigin, [0.5, 0.5, -5.5, 0.15]),
+            Command::SetUniformVec4(Uniform::ProbeSpacing, [1.2, 1.0, 1.2, 25.0]),
+            Command::SetUniformVec4(Uniform::ProbeCounts, [5.0, 3.0, 5.0, 1.0]),
+            Command::SetUniformVec4(Uniform::Gi, [1.0, 0.6, 8.0, 1.0]),
+            Command::CreateTarget {
+                id: 2,
+                width: 1280,
+                height: 800,
+                format: TargetFormat::GiScene,
+            },
+            Command::UploadProbes {
+                width: 2,
+                height: 1,
+                texels: vec![1.0, 2.0, 3.0, 1.0, 0.5, 0.25, 0.0, 1.0],
+            },
         ]
+    }
+
+    /// The probe atlas (opcode 24) is a width, a height and then exactly
+    /// width × height × 4 floats. A 2 × 1 atlas with only one texel's
+    /// worth of floats is a length error, not a half-filled texture.
+    #[test]
+    fn upload_probes_needs_every_texel() {
+        let mut b = CommandBuffer::new();
+        b.push_upload_probes(2, 1, &[0.0; 8]);
+        let good = b.words().to_vec();
+        assert!(matches!(
+            CommandBuffer::decode(&good).unwrap()[0],
+            Command::UploadProbes {
+                width: 2,
+                height: 1,
+                ..
+            }
+        ));
+        let short = [MAGIC, VERSION, 24 | (6 << 8), 2, 1, 0, 0, 0, 0];
+        assert_eq!(
+            CommandBuffer::decode(&short),
+            Err(DecodeError::BadLength { op: 24, at: 2 })
+        );
+        let empty = [MAGIC, VERSION, 24 | (1 << 8), 2];
+        assert_eq!(
+            CommandBuffer::decode(&empty),
+            Err(DecodeError::BadLength { op: 24, at: 2 })
+        );
     }
 
     fn lights(n: usize) -> Vec<u32> {
@@ -537,16 +606,17 @@ mod tests {
     }
 
     /// Out-of-range program, uniform and blend values are rejected.
-    /// Program 13 is the smoke volume, the last one; 14 does not exist.
+    /// Program 15 is the screen-space reflections pass, the last one; 16
+    /// does not exist.
     #[test]
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 13]),
-            Ok(alloc::vec![Command::SetProgram(Program::Volume)])
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 15]),
+            Ok(alloc::vec![Command::SetProgram(Program::Ssr)])
         );
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 14]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 16]),
             bad
         );
         assert_eq!(
@@ -633,6 +703,15 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 15 | (4 << 8), 3, 64, 32, 4]),
+            Ok(vec![Command::CreateTarget {
+                id: 3,
+                width: 64,
+                height: 32,
+                format: TargetFormat::GiScene
+            }])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (4 << 8), 3, 64, 32, 5]),
             Err(DecodeError::BadValue { at: 2 })
         );
         assert_eq!(
@@ -677,9 +756,9 @@ mod tests {
         assert_eq!(uniform(23), Some(Uniform::Reproject));
     }
 
-    /// The light-in-the-air uniforms come last: the clip-to-world matrix
-    /// the air pass turns pixels into rays with (24), the medium (25), the
-    /// froxel grid (26), then two density boxes as min/max pairs (27–30).
+    /// The light-in-the-air uniforms: the clip-to-world matrix the air
+    /// pass turns pixels into rays with (24), the medium (25), the froxel
+    /// grid (26), then two density boxes as min/max pairs (27–30).
     #[test]
     fn air_uniforms_are_twenty_four_to_thirty() {
         assert_eq!(uniform(24), Some(Uniform::InvViewProj));
@@ -690,13 +769,24 @@ mod tests {
     }
 
     /// The night-vision stage's parameters (1 / exposure and pixels per
-    /// degree) take slot 31, the last one. Slot 32 does not exist, so the
-    /// JS table must stop at 31 too.
+    /// degree) take slot 31, straight after the air's last density box.
     #[test]
-    fn vision_uniform_is_slot_thirty_one_and_last() {
+    fn vision_uniform_is_slot_thirty_one() {
         assert_eq!(uniform(31), Some(Uniform::Vision));
-        assert_eq!(uniform(32), None);
-        assert_eq!(Uniform::COUNT, 32);
+    }
+
+    /// The indirect light uniforms come last: where the probes start (32),
+    /// their spacing (33), their counts (34), and the screen-space switches
+    /// `u_gi` (35). Slot 36 does not exist, so the JS table must stop at 35
+    /// too.
+    #[test]
+    fn gi_uniforms_are_thirty_two_to_thirty_five() {
+        assert_eq!(uniform(32), Some(Uniform::ProbeOrigin));
+        assert_eq!(uniform(33), Some(Uniform::ProbeSpacing));
+        assert_eq!(uniform(34), Some(Uniform::ProbeCounts));
+        assert_eq!(uniform(35), Some(Uniform::Gi));
+        assert_eq!(uniform(36), None);
+        assert_eq!(Uniform::COUNT, 36);
     }
 
     /// A cube map has six faces and a frame has four shadow slots: face 6

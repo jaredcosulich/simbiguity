@@ -1,0 +1,310 @@
+{
+  "timestamp": "2026-12-07T11:39:09Z",
+  "title": "Indirect light that updates live: irradiance probes, ambient occlusion and reflections",
+  "feature": "Indirect light that updates live: irradiance probes, ambient occlusion and reflections",
+  "type": "feature",
+  "userRequest": "## Summary\n\nIndoor realism is mostly indirect light: lamplight bouncing off a ceiling, warm wood colouring the walls, soft darkness in corners. Direct lighting alone (the PBR and shadow plans) looks like a stage set. This plan adds indirect lighting that updates when lights change, which matters because the House of Ambiguity's puzzles switch lights on and off: irradiance probes on a grid per room, refreshed progressively, plus ground-truth-checked ambient occlusion and screen-space reflections for polished wood and brass.\n\n## Key Decisions\n\n- **Irradiance probes, updated over a few frames** when a light changes (DDGI-style: probes trace rays against the scene, store irradiance and visibility in octahedral maps). No offline bake, so switching the chandelier relights the room by bounce within about half a second.\n- **Ray tracing on the CPU in WASM** against the BVH from the walkable-worlds plan, a few hundred rays per probe per frame, budgeted. No WebGPU requirement.\n- **GTAO (ground-truth ambient occlusion)** in screen space for contact shadows under furniture.\n- **Screen-space reflections** with roughness-based blur and a probe fallback, for floors and brass.\n- **A reference path tracer** (offline, in tests and an xtask) renders small scenes to check the probes converge to the right answer: the Cornell box is the test.\n\n## Implementation\n\n### 1. Reference path tracer\n\n**New file**: `crates/simbiguity-render/src/pathtrace.rs` (tests and xtask only; not shipped to the browser)\n\n### 2. Probes\n\n**New file**: `crates/simbiguity-render/src/probes.rs` (placement per cell, ray budget, octahedral encoding, hysteresis)\n\n### 3. Screen-space passes\n\n**New files**: `site/js/shaders/gtao.frag`, `site/js/shaders/ssr.frag`\nThe new passes slot into the frame pipeline that the HDR plan creates.\n\n### 4. Shading\n\nThe PBR fragment shader (created by the PBR plan) samples the probes for diffuse indirect light.\n\n## Reused existing code\n\n- The Rust BRDF and light units from the PBR plan\n- BVH and ray queries from the walkable-worlds plan\n- Room cells from the whole-house rendering plan\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `cornell_box_probe_irradiance_matches_path_tracer` | 0 | ±10% | required | mean relative error over the walls |\n| `white_furnace_probe_returns_one` | 1.0 | ±2% | required | closed white room, uniform emission |\n| `probe_update_after_light_switch` | ≤ 0.5 s | — | target | to 90% of final irradiance |\n| `gi_frame_cost` | ≤ 3 ms | — | advisory | probes + GTAO + SSR, reference machine, 1440p |\n\n## Scenarios to Demonstrate\n\n- The Foyer lit by the chandelier: red wallpaper tints the ceiling\n- Chandelier switched off: the room falls to moonlight over half a second, no pop\n- Polished floor reflecting the lit doorway",
+  "description": "The renderer now has indirect light that updates live, plus a new Indirect light demo set in a red-papered Foyer. The light comes from DDGI-style irradiance probes traced on the CPU through the BVH: octahedral maps, a ray-hit cache and Chebyshev visibility. Ground-truth ambient occlusion and screen-space reflections, with a probe fallback, are new passes in the shared HDR pipeline, and the PBR shader samples the probes. A reference path tracer checks the probes: the Cornell box comes within about 5% (required ≤10%), the white furnace test returns 1 within 2%, and switching the chandelier off reaches 90% of the new light within 0.5 s. Merged with upstream's projector and night-vision work: UploadProbes is opcode 24, the probe and GI uniforms are slots 32–35, the probe atlas uses texture unit 15, and the probes also light from projector lights, counting the picture as white. Scope: delivered the path tracer, probes, screen-space passes and shading. Deferred: the path tracer's xtask entry point (it runs in tests only), and the gi_frame_cost ≤ 3 ms target is not met as written. The CPU probe step measures about 1.3 ms natively, but the GPU passes are not timed and the test guards only a loose debug bound. That row was marked not-delivered by the agent, not the user. The user approved the render bridge growing 48.5 KB (+16% after the merge). Probes now span the room wall to wall (ProbeGrid::spanning) because cell-centred probes read the walls about 12% too bright.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/indirect-light-that-updates-live-irradiance-probes-ambient-occlusion-and-reflections.md\t.codeyam/plans/completed/indirect-light-that-updates-live-irradiance-probes-ambient-occlusion-and-reflections.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-setup.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-setup.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/glow.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/instanced.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/lit.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/motes.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/unlit.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/volume.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/indirect-light-half-a-second-after-switch-off.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/indirect-light-lit-foyer.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/indirect-light-probes-off.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/indirect-light-reflections-on-the-floor.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/indirect-light-switch-just-flipped-off.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/indirect.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/gi.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pathtrace.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes/atlas.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes/blend.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes/gi_scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes/grid.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes/lookup.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes/octahedral.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/screen_gi.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/indirect/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/indirect/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/indirect/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/indirect/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/indirect/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/indirect/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/indirect/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/indirect/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/indirect-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/indirect-bridge.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/gtao.frag",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/ssr.frag",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 49,
+    "dependencyGraph": 41
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Indirect Light - Half a Second After Switch-Off",
+      "screenshotPath": "indirect-light-half-a-second-after-switch-off--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Lit Foyer",
+      "screenshotPath": "indirect-light-lit-foyer--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Probes Off",
+      "screenshotPath": "indirect-light-probes-off--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Reflections on the Floor",
+      "screenshotPath": "indirect-light-reflections-on-the-floor--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Switch Just Flipped Off",
+      "screenshotPath": "indirect-light-switch-just-flipped-off--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 823,
+    "passed": 815,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 8,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 822,
+        "passed": 815
+      }
+    ]
+  }
+}

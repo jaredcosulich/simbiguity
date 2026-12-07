@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Indirect light — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .frame { position: relative; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; cursor: grab; touch-action: none; }
+    .unsupported { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; border-radius: 0.75rem;
+      background: #111; color: #eee; text-align: center; }
+    .unsupported h2 { margin: 0 0 0.5rem; color: #ffa94d; font-size: 1.1rem; }
+    .unsupported p { margin: 0; max-width: 34rem; }
+    .unsupported[hidden] { display: none; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; min-width: 0; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Indirect light</h1>
+  <p class="lede">
+    A foyer with red wallpaper, a white ceiling and a polished floor, lit by a chandelier. Most of the light you see
+    has bounced at least once: off the red walls onto the ceiling, off the floor into the corners. Switch the chandelier
+    off and watch the bounce light fade with it, leaving the room to the moonlight from the window.
+  </p>
+
+  <div class="stage">
+    <div>
+      <div class="frame">
+        <canvas id="view" aria-label="A foyer with red walls lit by a chandelier, its ceiling tinted by light bounced off the walls."></canvas>
+        <div class="unsupported" id="unsupported" hidden>
+          <div>
+            <h2>This browser cannot draw these frames</h2>
+            <p></p>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Drag to look around, scroll to zoom.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Chandelier</dt><dd id="r-light">–</dd>
+        <dt>Probes</dt><dd id="r-probes">–</dd>
+        <dt>Bounce light, ceiling</dt><dd id="r-ceiling">–</dd>
+        <dt>Ceiling's tint</dt><dd id="r-tint">–</dd>
+        <dt>Bounce light, floor</dt><dd id="r-floor">–</dd>
+        <dt>Since the switch</dt><dd id="r-since">–</dd>
+        <dt>Probe work a frame</dt><dd id="r-cost">–</dd>
+      </dl>
+      <div class="controls">
+        <h2>Chandelier</h2>
+        <div class="row">
+          <button type="button" data-light="on" aria-pressed="false">On</button>
+          <button type="button" data-light="off" aria-pressed="false">Off</button>
+        </div>
+        <h2>Look at</h2>
+        <div class="row">
+          <button type="button" data-shot="foyer" aria-pressed="false">The ceiling</button>
+          <button type="button" data-shot="floor" aria-pressed="false">The floor</button>
+        </div>
+        <h2>Indirect light</h2>
+        <div class="row">
+          <button type="button" data-effect="probes" aria-pressed="false">Probes</button>
+          <button type="button" data-effect="ao" aria-pressed="false">Occlusion</button>
+          <button type="button" data-effect="reflections" aria-pressed="false">Reflections</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Light that bounces</h2>
+    <p>
+      A lamp lights a wall; the wall, lit, lights everything that can see it. Red wallpaper reflects mostly red, so the
+      white ceiling above it turns faintly pink. Turn the <strong>probes</strong> off to see the room with only the light
+      that comes straight from the lamps, plus a flat, even glow standing in for everything else. That is how a stage set looks.
+    </p>
+    <h2>Probes that update while you watch</h2>
+    <p>
+      A hundred and eight <strong>irradiance probes</strong> float in the room on a grid that runs from wall to wall,
+      the outermost a hand's width from each wall, so they see what the walls see. Each one knows how much light arrives
+      from every direction, stored in a tiny square map made by folding a sphere onto an octahedron. Every frame, every
+      probe sends 48 rays into the room. Where a ray lands, it asks how much light leaves that spot: the lamps' light
+      (worked out with a shadow ray), plus the probes' own light at that spot. Feeding the probes back into themselves
+      adds one more bounce each frame. Each update keeps 80&nbsp;% of the old answer, so when the chandelier goes out the
+      bounce light fades over under half a second instead of snapping off.
+    </p>
+    <p>
+      The walls never move, so a ray fired the same way always lands in the same place. The probes remember where their
+      rays landed and how much of each lamp reached that spot. Dimming a lamp then only scales those numbers, so the work
+      a frame is shading 5,184 rays, not tracing them.
+    </p>
+    <h2>Darkness in the corners</h2>
+    <p>
+      The probes are more than a metre apart, too far apart to see the crease where the table meets the wall.
+      <strong>Ground-truth ambient occlusion</strong> finds it in the picture itself: for each pixel, look along a few
+      lines across the screen for the highest nearby surface on each side. Light from below those horizons is blocked,
+      and the fraction that gets through has an exact formula.
+    </p>
+    <h2>Reflections on the floor</h2>
+    <p>
+      The polished floor is a dim mirror. For each pixel, <strong>screen-space reflections</strong> follow the mirrored
+      view ray through the depth image until it passes behind something, and use what is drawn there. Rougher
+      surfaces blur it. Where the ray leaves the screen, the probes stand in.
+    </p>
+    <h2>Checked against the right answer</h2>
+    <p>
+      A slow reference path tracer, run in the tests, follows thousands of random light paths around a Cornell box until
+      they settle on the true answer. The probes must land within 10&nbsp;% of it on every wall. In a closed white room
+      glowing evenly, they must give exactly the irradiance the physics predicts, to 2&nbsp;%.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-render/src/probes.rs</code>,
+    <code>crates/simbiguity-render/src/screen_gi.rs</code>, <code>crates/simbiguity-render/src/pathtrace.rs</code>,
+    <code>site/js/shaders/gtao.frag</code>, <code>site/js/shaders/ssr.frag</code>,
+    <code>crates/simbiguity-render-wasm/src/indirect_scene.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

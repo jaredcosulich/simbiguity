@@ -37,6 +37,10 @@ in vec3 v_world;
 
 layout(location = 0) out vec4 o_color;
 layout(location = 1) out vec4 o_emissive;
+// A GI scene target's surface and indirect images (pipeline.rs): adds
+// nothing (zero alpha under any blend).
+layout(location = 2) out vec4 o_surface;
+layout(location = 3) out vec4 o_indirect;
 
 float stored(int s, int kind, vec3 q, vec3 lp) {
   if (kind == 2) {
@@ -128,4 +132,6 @@ void main() {
   vec3 light = u_color.rgb * s * u_exposure * edge * edge;
   o_color = vec4(light, 1.0);
   o_emissive = vec4(0.0);
+  o_surface = vec4(0.0);
+  o_indirect = vec4(0.0);
 }

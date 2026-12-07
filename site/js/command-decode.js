@@ -17,6 +17,7 @@ export const UNIFORMS = Object.freeze([
   "u_invViewProj", "u_airMedium", "u_airGrid",
   "u_airVolume0Min", "u_airVolume0Max", "u_airVolume1Min", "u_airVolume1Max",
   "u_vision",
+  "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -34,6 +35,8 @@ export const TARGET_SCENE = 0;
 export const TARGET_COLOR = 1;
 export const TARGET_SHADOW = 2;
 export const TARGET_SHADOW_CUBE = 3;
+/** A scene target plus its surface (3) and indirect light (4) images. */
+export const TARGET_GI_SCENE = 4;
 
 /** The most shadow-casting lights a frame may bind (BindShadow slots). */
 export const MAX_SHADOWS = 4;
@@ -45,7 +48,7 @@ export const MAX_LIGHTS = 8;
 /** Floats per vertex in an UpdateMesh payload: position + normal. */
 export const VERTEX_STRIDE = 6;
 
-/** Payload sizes in words for fixed-size opcodes (9, 13 and 21 are variable). */
+/** Payload sizes in words for fixed-size opcodes (9, 13, 21 and 24 are variable). */
 const FIXED = Object.freeze({
   1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1,
 });
@@ -57,6 +60,9 @@ function variableLengthOk(op, len) {
   if (op === 21) return len >= 1 && (len - 1) % VERTEX_STRIDE === 0;
   return false;
 }
+
+/** The variable-size opcodes. */
+const VARIABLE = new Set([9, 13, 21, 24]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -85,8 +91,11 @@ export function decodeCommands(words) {
     const len = words[i] >>> 8;
     const p = i + 1;
     if (p + len > words.length) throw new CommandBufferError(`truncated command at word ${i}`);
-    const variable = op === 9 || op === 13 || op === 21;
-    if (variable ? !variableLengthOk(op, len) : FIXED[op] !== len) {
+    const variable = VARIABLE.has(op);
+    const lengthOk = op === 24
+      ? len >= 2 && words[p] * words[p + 1] * 4 === len - 2
+      : variable ? variableLengthOk(op, len) : FIXED[op] === len;
+    if (!lengthOk) {
       if (FIXED[op] === undefined && !variable) throw new CommandBufferError(`unknown opcode ${op} at word ${i}`);
       throw new CommandBufferError(`bad length ${len} for opcode ${op} at word ${i}`);
     }
@@ -108,7 +117,7 @@ export function decodeCommands(words) {
       case 13: out.push({ op: "lights", count: len / LIGHT_STRIDE, value: f32.slice(p, p + len) }); break;
       case 14: out.push({ op: "textures", ids: [words[p], words[p + 1], words[p + 2]] }); break;
       case 15:
-        if (words[p + 3] > TARGET_SHADOW_CUBE) throw new CommandBufferError(`unknown target format ${words[p + 3]} at word ${i}`);
+        if (words[p + 3] > TARGET_GI_SCENE) throw new CommandBufferError(`unknown target format ${words[p + 3]} at word ${i}`);
         out.push({ op: "target", id: words[p], width: words[p + 1], height: words[p + 2], format: words[p + 3] });
         break;
       case 16: out.push({ op: "bindTarget", id: words[p] === SCREEN ? null : words[p] }); break;
@@ -125,6 +134,9 @@ export function decodeCommands(words) {
       case 21: out.push({ op: "updateMesh", id: words[p], vertices: f32.slice(p + 1, p + len) }); break;
       case 22: out.push({ op: "volume", id: words[p] }); break;
       case 23: out.push({ op: "projector", id: words[p] }); break;
+      case 24:
+        out.push({ op: "probes", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) });
+        break;
     }
     i = p + len;
   }

@@ -26,7 +26,7 @@
 //! - Every export starts with the engine name `render_`, then the demo:
 //!   (`render_materials_`, `render_gallery_`, `render_model_`,
 //!   `render_camera_`, `render_shadows_`, `render_sun_`, `render_air_`,
-//!   `render_weather_`, `render_night_`):
+//!   `render_weather_`, `render_night_`, `render_indirect_`):
 //!   `*_new` returns a handle (never `0`), `*_encode(h, w, h)` returns the
 //!   word count of a draw-command buffer at `*_commands_ptr` (layout:
 //!   `simbiguity_render::commands`), which `site/js/webgl2-executor.js`
@@ -42,6 +42,8 @@ pub mod camera;
 pub mod camera_scene;
 pub mod gallery;
 pub mod gallery_scene;
+pub mod indirect;
+pub mod indirect_scene;
 pub mod materials;
 pub mod materials_scene;
 pub mod models;

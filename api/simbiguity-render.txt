@@ -101,6 +101,8 @@ commands.rs: Program :: Air = 10
 commands.rs: Program :: AirApply = 11
 commands.rs: Program :: Motes = 12
 commands.rs: Program :: Volume = 13
+commands.rs: Program :: Gtao = 14
+commands.rs: Program :: Ssr = 15
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -135,7 +137,11 @@ commands.rs: Uniform :: AirVolume0Max = 28
 commands.rs: Uniform :: AirVolume1Min = 29
 commands.rs: Uniform :: AirVolume1Max = 30
 commands.rs: Uniform :: Vision = 31
-commands.rs: impl Uniform :: pub const COUNT: u32 = 32
+commands.rs: Uniform :: ProbeOrigin = 32
+commands.rs: Uniform :: ProbeSpacing = 33
+commands.rs: Uniform :: ProbeCounts = 34
+commands.rs: Uniform :: Gi = 35
+commands.rs: impl Uniform :: pub const COUNT: u32 = 36
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
 commands.rs: impl Uniform :: pub fn shadow_mat(s: usize) -> Uniform
 commands.rs: impl Uniform :: pub fn shadow_params(s: usize) -> Uniform
@@ -144,6 +150,7 @@ commands.rs: TargetFormat :: Scene = 0
 commands.rs: TargetFormat :: Color = 1
 commands.rs: TargetFormat :: ShadowMap = 2
 commands.rs: TargetFormat :: ShadowCube = 3
+commands.rs: TargetFormat :: GiScene = 4
 commands.rs: pub const SCREEN: u32 = u32::MAX
 commands.rs: pub const LIGHT_STRIDE: usize = 16
 commands.rs: pub enum Blend
@@ -173,11 +180,13 @@ commands.rs: Command :: BindShadow
 commands.rs: Command :: UpdateMesh
 commands.rs: Command :: BindVolume(u32)
 commands.rs: Command :: BindProjector(u32)
+commands.rs: Command :: UploadProbes
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
 commands.rs: impl CommandBuffer :: pub fn words(&self) -> &[u32]
 commands.rs: impl CommandBuffer :: pub fn push(&mut self, c: &Command)
+commands.rs: impl CommandBuffer :: pub fn push_upload_probes(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_draw_instanced(&mut self, count: u32, offsets: &[[f32; 3]])
 commands.rs: impl CommandBuffer :: pub fn push_lights(&mut self, lights: impl Iterator<Item = [f32; LIGHT_STRIDE]>)
 commands.rs: impl CommandBuffer :: pub fn push_update_mesh(&mut self, mesh: u32, vertices: &[f32])
@@ -228,6 +237,7 @@ frame.rs: struct FrameBuf :: pub glass: Vec<usize>
 frame.rs: struct FrameBuf :: pub glows: Vec<usize>
 frame.rs: struct FrameBuf :: pub offsets: Vec<[f32; 3]>
 frame.rs: struct FrameBuf :: pub taa: TaaHistory
+frame.rs: struct FrameBuf :: pub probes_sent: Option<u64>
 frame.rs: impl FrameBuf :: pub fn new() -> Self
 frame.rs: impl FrameBuf :: pub fn clear(&mut self)
 frame.rs: impl FrameBuf :: pub fn capacity(&self) -> usize
@@ -249,13 +259,16 @@ lib.rs: pub mod media
 lib.rs: pub mod mesh
 lib.rs: pub mod motes
 lib.rs: pub mod path
+lib.rs: pub mod pathtrace
 lib.rs: pub mod pick
 lib.rs: pub mod pipeline
 lib.rs: pub mod portals
+lib.rs: pub mod probes
 lib.rs: pub mod projector
 lib.rs: pub mod rain
 lib.rs: pub mod sbmesh
 lib.rs: pub mod scene
+lib.rs: pub mod screen_gi
 lib.rs: pub mod shadow
 lib.rs: pub mod shadow_pass
 lib.rs: pub mod spectral
@@ -274,8 +287,10 @@ lib.rs: pub use motes::Motes
 lib.rs: pub use pick::{Aabb, Hit, Ray}
 lib.rs: pub use pipeline::{HdrPipeline, Post, Tone}
 lib.rs: pub use portals::{Cell, CellId, Level, Portal, Visibility}
+lib.rs: pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes}
 lib.rs: pub use sbmesh::{Model, Part, PartMaterial, SbmeshError}
 lib.rs: pub use scene::{Daylight, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
+lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 media.rs: pub const MAX_VOLUMES: usize = 2
 media.rs: pub struct DensityVolume
@@ -364,6 +379,14 @@ motes.rs: impl Motes :: pub fn restore(&mut self, snapshot: &MotesState)
 motes.rs: impl Motes :: pub fn step(&mut self, dt: f64)
 path.rs: pub fn path_length(path: &[Vec3]) -> f64
 path.rs: pub fn point_along(path: &[Vec3], distance: f64) -> Vec3
+pathtrace.rs: pub const MIN_BOUNCES: usize = 3
+pathtrace.rs: pub const MAX_BOUNCES: usize = 64
+pathtrace.rs: pub const MAX_DISTANCE: f64 = 1.0e4
+pathtrace.rs: pub fn basis(n: Vec3) -> (Vec3, Vec3)
+pathtrace.rs: pub fn cosine_direction(n: Vec3, rng: &mut Rng) -> Vec3
+pathtrace.rs: pub fn radiance(scene: &GiScene, origin: Vec3, dir: Vec3, rng: &mut Rng) -> [f64; 3]
+pathtrace.rs: pub fn irradiance(scene: &GiScene, point: Vec3, normal: Vec3, samples: usize, seed: u64) -> [f64; 3]
+pathtrace.rs: pub fn indirect_irradiance(scene: &GiScene, point: Vec3, normal: Vec3, samples: usize, seed: u64) -> [f64; 3]
 pick.rs: pub use simbiguity_geometry::{Aabb, Ray}
 pick.rs: pub struct Hit
 pick.rs: struct Hit :: pub tag: u32
@@ -372,6 +395,10 @@ pipeline.rs: pub const SCENE_TARGET: u32 = 0
 pipeline.rs: pub const DEPTH_ATTACHMENT: u32 = 2
 pipeline.rs: pub const AIR_TARGET: u32 = 24
 pipeline.rs: pub const AIR_LIT_TARGET: u32 = 25
+pipeline.rs: pub const AO_TARGET: u32 = 26
+pipeline.rs: pub const GI_LIT_TARGET: u32 = 27
+pipeline.rs: pub const SURFACE_ATTACHMENT: u32 = 3
+pipeline.rs: pub const INDIRECT_ATTACHMENT: u32 = 4
 pipeline.rs: pub fn down_target(level: usize) -> u32
 pipeline.rs: pub fn up_target(level: usize) -> u32
 pipeline.rs: pub enum Tone
@@ -393,10 +420,14 @@ pipeline.rs: struct HdrPipeline :: pub height: u32
 pipeline.rs: impl HdrPipeline :: pub fn new(width: u32, height: u32) -> HdrPipeline
 pipeline.rs: impl HdrPipeline :: pub fn level_size(&self, level: usize) -> (u32, u32)
 pipeline.rs: impl HdrPipeline :: pub fn begin(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn begin_with(&self, gi: bool, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish(&self, post: &Post, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_with(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn air_begin(&self, out: &mut CommandBuffer)
-pipeline.rs: impl HdrPipeline :: pub fn air_passes(&self, out: &mut CommandBuffer) -> u32
+pipeline.rs: impl HdrPipeline :: pub fn air_passes(&self, source: u32, out: &mut CommandBuffer) -> u32
+pipeline.rs: impl HdrPipeline :: pub fn gi_begin(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn gtao_pass(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn gi_passes(&self, out: &mut CommandBuffer) -> u32
 pipeline.rs: impl HdrPipeline :: pub fn finish_from(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_seen(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], out: &mut CommandBuffer)
 portals.rs: pub struct CellId(pub usize)
@@ -439,6 +470,85 @@ portals.rs: impl Level :: pub fn lights_in_cell(&self, scene: &Scene, cell: Cell
 portals.rs: impl Level :: pub fn frame_lights(&self, scene: &Scene, eye: Vec3, seen: &[bool]) -> Vec<usize>
 portals.rs: impl Level :: pub fn segment_clear(&self, from: Vec3, to: Vec3) -> bool
 portals.rs: pub fn view_frustum(view_projection: &Mat4) -> Frustum
+probes/atlas.rs: impl Probes :: pub fn atlas_size(&self) -> (u32, u32)
+probes/atlas.rs: impl Probes :: pub fn write_texels(&self, out: &mut Vec<f32>)
+probes/atlas.rs: impl Probes :: pub fn uniforms(&self) -> [[f32; 4]; 3]
+probes/blend.rs: pub const DEPTH_SHARPNESS: i32 = 8
+probes/gi_scene.rs: pub const EPSILON: f64 = 1e-4
+probes/gi_scene.rs: pub struct GiBox
+probes/gi_scene.rs: struct GiBox :: pub bounds: Aabb
+probes/gi_scene.rs: struct GiBox :: pub albedo: [f64; 3]
+probes/gi_scene.rs: struct GiBox :: pub emission: [f64; 3]
+probes/gi_scene.rs: pub struct SurfaceHit
+probes/gi_scene.rs: struct SurfaceHit :: pub distance: f64
+probes/gi_scene.rs: struct SurfaceHit :: pub point: Vec3
+probes/gi_scene.rs: struct SurfaceHit :: pub normal: Vec3
+probes/gi_scene.rs: struct SurfaceHit :: pub index: usize
+probes/gi_scene.rs: struct SurfaceHit :: pub inside: bool
+probes/gi_scene.rs: pub struct GiScene
+probes/gi_scene.rs: struct GiScene :: pub boxes: Vec<GiBox>
+probes/gi_scene.rs: struct GiScene :: pub lights: Vec<LightSource>
+probes/gi_scene.rs: struct GiScene :: pub sky: [f64; 3]
+probes/gi_scene.rs: struct GiScene :: pub ambient_lux: f64
+probes/gi_scene.rs: impl GiScene :: pub fn new(boxes: Vec<GiBox>, lights: Vec<LightSource>) -> GiScene
+probes/gi_scene.rs: impl GiScene :: pub fn from_scene(scene: &Scene) -> GiScene
+probes/gi_scene.rs: impl GiScene :: pub fn cast(&self, origin: Vec3, dir: Vec3, max: f64) -> Option<SurfaceHit>
+probes/gi_scene.rs: impl GiScene :: pub fn clear(&self, from: Vec3, dir: Vec3, distance: f64) -> bool
+probes/gi_scene.rs: impl GiScene :: pub fn direct(&self, point: Vec3, normal: Vec3) -> [f64; 3]
+probes/gi_scene.rs: impl GiScene :: pub fn unit_direct(&self, point: Vec3, normal: Vec3, light: &LightSource) -> f64
+probes/gi_scene.rs: pub fn unit_light(light: &LightSource) -> (LightSource, f64, [f32; 3])
+probes/grid.rs: pub struct ProbeGrid
+probes/grid.rs: struct ProbeGrid :: pub origin: Vec3
+probes/grid.rs: struct ProbeGrid :: pub spacing: Vec3
+probes/grid.rs: struct ProbeGrid :: pub counts: [usize; 3]
+probes/grid.rs: impl ProbeGrid :: pub fn in_cell(bounds: &Aabb, spacing: f64) -> ProbeGrid
+probes/grid.rs: impl ProbeGrid :: pub fn spanning(bounds: &Aabb, spacing: f64, inset: f64) -> ProbeGrid
+probes/grid.rs: impl ProbeGrid :: pub fn len(&self) -> usize
+probes/grid.rs: impl ProbeGrid :: pub fn is_empty(&self) -> bool
+probes/grid.rs: impl ProbeGrid :: pub fn index(&self, x: usize, y: usize, z: usize) -> usize
+probes/grid.rs: impl ProbeGrid :: pub fn position(&self, i: usize) -> Vec3
+probes/grid.rs: impl ProbeGrid :: pub fn coverage(&self) -> Aabb
+probes/grid.rs: pub struct ProbeSettings
+probes/grid.rs: struct ProbeSettings :: pub rays_per_probe: usize
+probes/grid.rs: struct ProbeSettings :: pub rays_per_frame: usize
+probes/grid.rs: struct ProbeSettings :: pub hysteresis: f64
+probes/grid.rs: struct ProbeSettings :: pub max_distance: f64
+probes/grid.rs: struct ProbeSettings :: pub normal_bias: f64
+probes/grid.rs: struct ProbeSettings :: pub seed: u64
+probes/lookup.rs: pub struct Lookup
+probes/lookup.rs: struct Lookup :: pub probes: [u32; 8]
+probes/lookup.rs: struct Lookup :: pub weights: [f64; 8]
+probes/lookup.rs: struct Lookup :: pub texels: [u8; 4]
+probes/lookup.rs: struct Lookup :: pub taps: [f64; 4]
+probes/lookup.rs: impl Probes :: pub fn irradiance_or(&self, ambient: f64, point: Vec3, normal: Vec3) -> [f64; 3]
+probes/lookup.rs: impl Probes :: pub fn irradiance(&self, point: Vec3, normal: Vec3) -> [f64; 3]
+probes/lookup.rs: impl Probes :: pub fn read(&self, l: &Lookup) -> [f64; 3]
+probes/lookup.rs: impl Probes :: pub fn lookup(&self, point: Vec3, normal: Vec3) -> Option<Lookup>
+probes/lookup.rs: impl Probes :: pub fn sample_irradiance(&self, p: usize, dir: Vec3) -> [f64; 3]
+probes/lookup.rs: impl Probes :: pub fn sample_distance(&self, p: usize, dir: Vec3) -> [f64; 2]
+probes/octahedral.rs: pub const INNER: usize = 6
+probes/octahedral.rs: pub const TILE: usize = INNER + 2
+probes/octahedral.rs: pub fn oct_encode(d: Vec3) -> [f64; 2]
+probes/octahedral.rs: pub fn oct_decode(p: [f64; 2]) -> Vec3
+probes/octahedral.rs: pub fn texel_direction(i: usize, j: usize) -> Vec3
+probes/octahedral.rs: pub fn fibonacci_direction(k: usize, n: usize) -> Vec3
+probes.rs: pub use blend::DEPTH_SHARPNESS
+probes.rs: pub use gi_scene::{unit_light, GiBox, GiScene, SurfaceHit, EPSILON}
+probes.rs: pub use grid::{ProbeGrid, ProbeSettings}
+probes.rs: pub use lookup::Lookup
+probes.rs: pub use octahedral::{fibonacci_direction, oct_decode, oct_encode, texel_direction, INNER, TILE}
+probes.rs: pub const ROTATIONS: usize = 4
+probes.rs: pub struct Probes
+probes.rs: struct Probes :: pub grid: ProbeGrid
+probes.rs: struct Probes :: pub settings: ProbeSettings
+probes.rs: impl Probes :: pub fn new(grid: ProbeGrid, settings: ProbeSettings) -> Probes
+probes.rs: impl Probes :: pub fn texels(&self) -> &[f32]
+probes.rs: impl Probes :: pub fn forget_rays(&mut self)
+probes.rs: impl Probes :: pub fn version(&self) -> u64
+probes.rs: impl Probes :: pub fn frame(&self) -> u64
+probes.rs: impl Probes :: pub fn probes_per_frame(&self) -> usize
+probes.rs: impl Probes :: pub fn update(&mut self, scene: &GiScene) -> usize
+probes.rs: impl Probes :: pub fn updated_count(&self) -> usize
 projector.rs: pub fn frame(axis: Vec3) -> Option<(Vec3, Vec3)>
 projector.rs: pub fn picture_coords(position: Vec3, axis: Vec3, half_width: f64, half_height: f64, point: Vec3) -> Option<[f64; 2]>
 projector.rs: pub fn centre_candela(lux: f64, throw: f64) -> f64
@@ -569,6 +679,8 @@ scene.rs: struct Scene :: pub outdoor: Vec<(NodeId, Material)>
 scene.rs: struct Scene :: pub medium: Medium
 scene.rs: struct Scene :: pub motes: Option<Motes>
 scene.rs: struct Scene :: pub spectral: crate::spectral::Spectral
+scene.rs: struct Scene :: pub probes: Option<Probes>
+scene.rs: struct Scene :: pub screen_gi: ScreenGi
 scene.rs: pub struct Daylight
 scene.rs: struct Daylight :: pub sun_toward: Vec3
 scene.rs: struct Daylight :: pub sun_lux: f64
@@ -583,6 +695,15 @@ scene.rs: impl Scene :: pub fn node(&self, id: NodeId) -> &Node
 scene.rs: impl Scene :: pub fn node_mut(&mut self, id: NodeId) -> &mut Node
 scene.rs: impl Scene :: pub fn world_bounds(&self, id: NodeId) -> Aabb
 scene.rs: impl Scene :: pub fn pick(&self, ray: &Ray) -> Option<Hit>
+screen_gi.rs: pub struct ScreenGi
+screen_gi.rs: struct ScreenGi :: pub ao: bool
+screen_gi.rs: struct ScreenGi :: pub reflections: bool
+screen_gi.rs: struct ScreenGi :: pub ao_radius: f64
+screen_gi.rs: struct ScreenGi :: pub reflection_distance: f64
+screen_gi.rs: impl ScreenGi :: pub fn on() -> ScreenGi
+screen_gi.rs: impl ScreenGi :: pub fn active(&self) -> bool
+screen_gi.rs: pub fn gtao_slice(h1: f64, h2: f64, n: f64) -> f64
+screen_gi.rs: pub fn env_brdf(f0: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3]
 shadow.rs: pub const MAX_SHADOWS: usize = 4
 shadow.rs: pub const MAP_SIZE: u32 = 1024
 shadow.rs: pub const CUBE_SIZE: u32 = 512

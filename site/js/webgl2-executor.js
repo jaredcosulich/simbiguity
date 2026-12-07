@@ -15,13 +15,15 @@
 // decoding lives in command-decode.js and GL setup in gl-setup.js.
 
 import {
-  CommandBufferError, NO_TEXTURE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, decodeCommands,
+  CommandBufferError, NO_TEXTURE, TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, decodeCommands,
 } from "./command-decode.js";
 import {
   createMesh, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults, updateMeshVertices,
   uploadVolumeTexture,
 } from "./gl-ops.js";
-import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
+import {
+  HdrUnsupportedError, colorImages, createTarget, deleteTarget, linkProgram, uploadProbeTexture,
+} from "./gl-setup.js";
 
 export {
   CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
@@ -38,10 +40,27 @@ export { FrameHistogram, FramePacer, startFrameLoop } from "./frame-pacer.js";
 export const TEXTURE_SLOTS = Object.freeze(["u_albedoMap", "u_metalRoughMap", "u_normalMap"]);
 
 /**
- * The samplers a full-screen pass reads: BindTexture units 0, 1 and 2
- * (TAA reads the scene, its history and the scene's depth).
+ * The samplers a full-screen pass reads, by BindTexture unit: 0, 1 and 2
+ * (TAA reads the scene, its history and the scene's depth), and 3 and 4
+ * (the indirect light pass also reads the occlusion and the indirect
+ * light).
  */
-export const PASS_SLOTS = Object.freeze(["u_src0", "u_src1", "u_src2"]);
+export const PASS_SLOTS = Object.freeze(["u_src0", "u_src1", "u_src2", "u_src3", "u_src4"]);
+
+/**
+ * The GL texture unit behind each PASS_SLOTS entry. Slots 3 and 4 sit
+ * above the shadow and volume units, so a pass can read them while the
+ * shadow maps stay bound (the air pass reads both).
+ */
+export const PASS_UNITS = Object.freeze([0, 1, 2, 13, 14]);
+
+/**
+ * The texture unit the probes' atlas (`u_probes`) is bound on: unit 15,
+ * the last of the 16 every WebGL2 fragment shader is guaranteed, because
+ * every lower one has a job (the projector's picture holds 12). The atlas
+ * stays bound across frames, so no other command may share its unit.
+ */
+export const PROBE_UNIT = 15;
 
 /**
  * The samplers the PBR shader reads shadow slot `s` through: a flat map
@@ -90,13 +109,15 @@ export const PROGRAMS = Object.freeze([
   ["fullscreen.vert", "air_apply.frag"],
   ["instanced.vert", "motes.frag"],
   ["mesh.vert", "volume.frag"],
+  ["fullscreen.vert", "gtao.frag"],
+  ["fullscreen.vert", "ssr.frag"],
 ]);
 
 /**
  * The full-screen program ids: every program drawn with fullscreen.vert
- * (bloom down/up, tone map, the TAA resolve and the two air passes — 5,
- * 6, 7, 9, 10 and 11; the shadow depth program 8 and the dust motes 12
- * draw meshes).
+ * (bloom down/up, tone map, the TAA resolve, the two air passes and the
+ * two indirect light passes — 5, 6, 7, 9, 10, 11, 14 and 15; the shadow
+ * depth program 8 and the dust motes 12 draw meshes).
  */
 export const PASS_PROGRAMS = Object.freeze(
   new Set(PROGRAMS.flatMap(([vs], id) => (vs === "fullscreen.vert" ? [id] : []))),
@@ -141,13 +162,23 @@ export class WebGL2Executor {
     gl.cullFace(gl.BACK);
     setSurfaceDefaults(gl);
     this.neutral = NEUTRAL.map((rgba, k) => createTexture(gl, 1, 1, new Uint8Array(rgba), k === 0));
+    // Until a frame uploads probes, u_probes reads one dark texel.
+    gl.activeTexture(gl.TEXTURE0 + PROBE_UNIT);
+    this.probes = { tex: uploadProbeTexture(gl, 1, 1, new Float32Array(4)), width: 1, height: 1 };
+    gl.activeTexture(gl.TEXTURE0);
     // Point each program's samplers at their texture units, once.
     for (const { prog } of this.programs) {
       gl.useProgram(prog);
-      [...TEXTURE_SLOTS, ...PASS_SLOTS].forEach((name, k) => {
+      TEXTURE_SLOTS.forEach((name, k) => {
         const loc = gl.getUniformLocation(prog, name);
-        if (loc) gl.uniform1i(loc, k < TEXTURE_SLOTS.length ? k : k - TEXTURE_SLOTS.length);
+        if (loc) gl.uniform1i(loc, k);
       });
+      PASS_SLOTS.forEach((name, k) => {
+        const loc = gl.getUniformLocation(prog, name);
+        if (loc) gl.uniform1i(loc, PASS_UNITS[k]);
+      });
+      const probes = gl.getUniformLocation(prog, "u_probes");
+      if (probes) gl.uniform1i(probes, PROBE_UNIT);
       for (const [names, first] of [[SHADOW_SLOTS, SHADOW_UNIT], [SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT]]) {
         names.forEach((name, s) => {
           const loc = gl.getUniformLocation(prog, name);
@@ -211,7 +242,7 @@ export class WebGL2Executor {
     // Every frame starts on the screen with nothing bound for a pass to
     // read, so no target can be both drawn into and sampled.
     this.#bindTarget(null);
-    for (let unit = 0; unit < PASS_SLOTS.length; unit++) {
+    for (const unit of PASS_UNITS) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, null);
     }
@@ -234,8 +265,11 @@ export class WebGL2Executor {
           gl.depthMask(true);
           gl.clearColor(...c.rgba);
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-          // The background is not light: keep it out of a scene's glow image.
-          if (this.bound?.format === TARGET_SCENE) gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
+          // The background is not light: keep it out of a scene's glow
+          // image (and a GI scene's surface and indirect images).
+          if (this.bound?.format === TARGET_SCENE || this.bound?.format === TARGET_GI_SCENE) {
+            for (let k = 1; k < colorImages(this.bound.format); k++) gl.clearBufferfv(gl.COLOR, k, [0, 0, 0, 0]);
+          }
           break;
         case "viewport": gl.viewport(0, 0, c.width, c.height); break;
         case "program":
@@ -288,7 +322,8 @@ export class WebGL2Executor {
           const t = this.#target(c.target);
           const tex = t.textures[c.attachment];
           if (!tex) throw new CommandBufferError(`target ${c.target} has no image ${c.attachment}`);
-          gl.activeTexture(gl.TEXTURE0 + c.unit);
+          if (c.unit >= PASS_UNITS.length) throw new CommandBufferError(`no pass texture unit ${c.unit}`);
+          gl.activeTexture(gl.TEXTURE0 + PASS_UNITS[c.unit]);
           gl.bindTexture(gl.TEXTURE_2D, tex);
           gl.activeTexture(gl.TEXTURE0);
           break;
@@ -323,6 +358,18 @@ export class WebGL2Executor {
           if (!tex) throw new CommandBufferError(`texture ${c.id} was never uploaded`);
           gl.activeTexture(gl.TEXTURE0 + PROJECTOR_UNIT);
           gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.activeTexture(gl.TEXTURE0);
+          break;
+        }
+        case "probes": {
+          // Kept until the next upload: frames send the atlas only when
+          // the probes change.
+          const p = this.probes;
+          const same = p.width === c.width && p.height === c.height;
+          gl.activeTexture(gl.TEXTURE0 + PROBE_UNIT);
+          if (!same) gl.deleteTexture(p.tex);
+          const tex = uploadProbeTexture(gl, c.width, c.height, c.texels, same ? p.tex : null, same);
+          this.probes = { tex, width: c.width, height: c.height };
           gl.activeTexture(gl.TEXTURE0);
           break;
         }

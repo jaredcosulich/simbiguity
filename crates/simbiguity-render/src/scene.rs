@@ -10,6 +10,8 @@ use crate::mesh::Mesh;
 use crate::motes::Motes;
 use crate::pick::{Aabb, Hit, Ray};
 use crate::pipeline::Post;
+use crate::probes::Probes;
+use crate::screen_gi::ScreenGi;
 use crate::shadow::Shadow;
 
 /// A mesh registered with a [`Scene`]. Backends upload meshes once, by id.
@@ -583,6 +585,17 @@ pub struct Scene {
     /// The lights and surfaces that carry spectra and are shaded band by
     /// band ([`crate::spectral`]). Empty by default: everything is RGB.
     pub spectral: crate::spectral::Spectral,
+    /// Irradiance probes carrying the light that has bounced
+    /// ([`crate::probes`]). Where they cover a surface, the PBR shader
+    /// reads its indirect light from them instead of the even
+    /// [`Self::ambient_lux`]. `None` for none. Whoever owns the scene
+    /// updates them ([`crate::probes::Probes::update`]); the frame sends
+    /// them to the GPU whenever they change.
+    pub probes: Option<Probes>,
+    /// Screen-space ambient occlusion and reflections
+    /// ([`crate::screen_gi`]), drawn under the physical camera. Off by
+    /// default.
+    pub screen_gi: ScreenGi,
 }
 
 impl Default for Scene {
@@ -605,6 +618,8 @@ impl Default for Scene {
             medium: Medium::default(),
             motes: None,
             spectral: crate::spectral::Spectral::default(),
+            probes: None,
+            screen_gi: ScreenGi::default(),
         }
     }
 }

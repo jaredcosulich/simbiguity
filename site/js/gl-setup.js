@@ -4,7 +4,27 @@
 // which targets exist, their sizes and what reads them are all decided in
 // crates/simbiguity-render/src/pipeline.rs.
 
-import { TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS } from "./command-decode.js";
+import { TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS } from "./command-decode.js";
+
+/**
+ * Uploads the irradiance probes' atlas (an UploadProbes command) as a
+ * half-float RGBA texture, bilinearly filtered: into `tex` when it already
+ * has this size, otherwise into a new texture. Returns the texture.
+ */
+export function uploadProbeTexture(gl, width, height, texels, tex = null, sameSize = false) {
+  const t = tex ?? gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  if (sameSize) {
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.FLOAT, texels);
+  } else {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.FLOAT, texels);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  return t;
+}
 
 /**
  * Thrown when this browser cannot draw HDR frames: its WebGL2 lacks
@@ -130,12 +150,19 @@ function createShadowTarget(gl, width, height, format) {
   return { fbo, textures: [tex], depth, width, height, format, cube };
 }
 
+/** How many colour images a target of `format` draws into. */
+export function colorImages(format) {
+  if (format === TARGET_GI_SCENE) return 4;
+  return format === TARGET_SCENE ? 2 : 1;
+}
+
 /**
  * Allocates a render target for a CreateTarget command: a framebuffer with
  * one half-float image (format 1), or two plus a depth image for a scene
- * (format 0: attachment 0 the light, 1 the glow, 2 the depth). Throws if
- * the driver reports the framebuffer incomplete, rather than drawing
- * nothing silently.
+ * (format 0: attachment 0 the light, 1 the glow, 2 the depth), or for a GI
+ * scene (format 4) those plus the surface (3) and indirect light (4)
+ * images. Throws if the driver reports the framebuffer incomplete, rather
+ * than drawing nothing silently.
  * @returns {{ fbo, textures: WebGLTexture[], width, height, format }}
  */
 export function createTarget(gl, width, height, format) {
@@ -143,14 +170,16 @@ export function createTarget(gl, width, height, format) {
   if (format === TARGET_SHADOW || format === TARGET_SHADOW_CUBE) {
     t = createShadowTarget(gl, width, height, format);
   } else {
-    const scene = format === TARGET_SCENE;
+    const images = colorImages(format);
+    const scene = images > 1;
     const fbo = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    const textures = (scene ? [0, 1] : [0]).map((k) => {
+    const attach = (k) => {
       const tex = floatTexture(gl, width, height);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + k, gl.TEXTURE_2D, tex, 0);
       return tex;
-    });
+    };
+    const textures = (scene ? [0, 1] : [0]).map(attach);
     if (scene) {
       // The scene's depth is a texture (attachment 2), so the TAA pass can
       // read each pixel's depth to find where it was last frame.
@@ -158,7 +187,10 @@ export function createTarget(gl, width, height, format) {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
       textures.push(depth);
     }
-    gl.drawBuffers(scene ? [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT0 + 1] : [gl.COLOR_ATTACHMENT0]);
+    // A GI scene's surface and indirect images draw through colour
+    // attachments 2 and 3 but are read as attachments 3 and 4.
+    for (let k = 2; k < images; k++) textures.push(attach(k));
+    gl.drawBuffers(Array.from({ length: images }, (_, k) => gl.COLOR_ATTACHMENT0 + k));
     t = { fbo, textures, depth: null, width, height, format, cube: false };
   }
   const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);

@@ -5,7 +5,7 @@
 //   const sun = new render.Sun();          // one scene, living inside WASM
 //
 // The bridge (crates/simbiguity-render-wasm) hosts the renderer's scenes:
-// air, camera, gallery, materials, model, shadows, sun and weather. Each
+// air, camera, gallery, indirect, materials, model, shadows, sun and weather. Each
 // builds a draw-command buffer in Rust; `WebGL2Executor` (../webgl2-executor.js)
 // replays it. The per-scene classes live in ../<scene>-bridge.js; this module
 // loads and checks the bridge and hands them out together.
@@ -13,6 +13,7 @@
 import { airClass } from "../air-bridge.js";
 import { cameraClass } from "../camera-bridge.js";
 import { galleryClass } from "../gallery-bridge.js";
+import { indirectClass } from "../indirect-bridge.js";
 import { modelClass } from "../model-bridge.js";
 import { shadowsClass } from "../shadows-bridge.js";
 import { viewClasses } from "../simbiguity-render.js";
@@ -45,6 +46,12 @@ export const EXPORTS = Object.freeze([
   "render_gallery_texture_count", "render_gallery_texture_height",
   "render_gallery_texture_pixels_len", "render_gallery_texture_pixels_ptr",
   "render_gallery_texture_srgb", "render_gallery_texture_width", "render_gallery_zoom",
+  "render_indirect_advance", "render_indirect_commands_ptr", "render_indirect_encode",
+  "render_indirect_free", "render_indirect_mesh_count", "render_indirect_mesh_indices_len",
+  "render_indirect_mesh_indices_ptr", "render_indirect_mesh_vertices_len",
+  "render_indirect_mesh_vertices_ptr", "render_indirect_new", "render_indirect_orbit",
+  "render_indirect_readouts", "render_indirect_readouts_ptr", "render_indirect_set_flags",
+  "render_indirect_set_light", "render_indirect_zoom",
   "render_last_error_len", "render_last_error_ptr", "render_materials_check_lights",
   "render_materials_commands_ptr", "render_materials_encode", "render_materials_free",
   "render_materials_mesh_count", "render_materials_mesh_indices_len",
@@ -107,6 +114,7 @@ function renderApi(bridge) {
     Air: airClass(w, check),
     Camera: cameraClass(w, check),
     Gallery: galleryClass(w, check),
+    Indirect: indirectClass(w, check),
     Materials: viewClasses(w).Materials,
     Model: modelClass(w, check),
     Shadows: shadowsClass(w, check),

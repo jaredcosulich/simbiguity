@@ -31,6 +31,10 @@ in vec3 v_world;
 
 layout(location = 0) out vec4 o_color;
 layout(location = 1) out vec4 o_emissive;
+// A GI scene target's surface and indirect images (pipeline.rs): adds
+// nothing (zero alpha under any blend).
+layout(location = 2) out vec4 o_surface;
+layout(location = 3) out vec4 o_indirect;
 
 // Equal steps from where the ray enters the box to where it leaves.
 const int STEPS = 64;
@@ -78,4 +82,6 @@ void main() {
   // the alpha blend multiplies by alpha again.
   o_color = vec4(accum / max(alpha, 1e-4), alpha * u_color.a);
   o_emissive = vec4(0.0, 0.0, 0.0, 0.0);
+  o_surface = vec4(0.0);
+  o_indirect = vec4(0.0);
 }

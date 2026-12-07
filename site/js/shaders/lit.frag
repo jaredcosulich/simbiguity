@@ -13,6 +13,9 @@ in vec3 v_normal;
 
 layout(location = 0) out vec4 o_color;
 layout(location = 1) out vec4 o_emissive;
+// A GI scene target's surface and indirect images (pipeline.rs): unused.
+layout(location = 2) out vec4 o_surface;
+layout(location = 3) out vec4 o_indirect;
 
 void main() {
   vec3 n = normalize(v_normal);
@@ -29,4 +32,6 @@ void main() {
     + base * u_emissive;
   o_color = vec4(lit, u_color.a);
   o_emissive = vec4(base * u_emissive, 1.0);
+  o_surface = vec4(0.0);
+  o_indirect = vec4(0.0);
 }

@@ -2,8 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, FramePacer, HdrUnsupportedError, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS, PROGRAMS,
-  PROJECTOR_UNIT, TEXTURE_SLOTS,
+  CommandBufferError, FramePacer, HdrUnsupportedError, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS, PASS_UNITS,
+  PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
 
@@ -85,11 +85,14 @@ describe("UNIFORMS", () => {
   // light a depth pass measures from; the last is the TAA pass's
   // reprojection matrix.
   // After it come the air pass's slots: clip → world, the medium, the
-  // froxel grid and two density boxes; the very last is the night-vision
-  // stage's parameters.
-  it("lists the thirty-two slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 32);
+  // froxel grid and two density boxes, the night-vision stage's parameters,
+  // then the indirect light's four: the probe grid's origin, spacing and
+  // counts, and the GI settings.
+  it("lists the thirty-six slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 36);
     assert.equal(UNIFORMS[31], "u_vision");
+    assert.equal(UNIFORMS[32], "u_probeOrigin");
+    assert.equal(UNIFORMS[35], "u_gi");
     assert.equal(UNIFORMS[24], "u_invViewProj");
     assert.equal(UNIFORMS[30], "u_airVolume1Max");
     assert.equal(UNIFORMS[14], "u_shadowMat[0]");
@@ -289,7 +292,8 @@ describe("WebGL2Executor", () => {
   });
 
   // The four new opcodes decode to target, bindTarget (0xFFFFFFFF is the
-  // screen, null), bindTexture and pass.
+  // screen, null), bindTexture and pass. Target formats run 0 to 4 (4 is
+  // the GI scene), so format 5 is refused.
   it("decodes the target and pass opcodes", () => {
     assert.deepEqual(decodeCommands(words(
       [head(15, 4), 2, 320, 200, 1],
@@ -304,7 +308,7 @@ describe("WebGL2Executor", () => {
       { op: "bindTexture", unit: 1, target: 2, attachment: 0 },
       { op: "pass", id: 7 },
     ]);
-    assert.throws(() => decodeCommands(words([head(15, 4), 0, 1, 1, 4])), /unknown target format 4/);
+    assert.throws(() => decodeCommands(words([head(15, 4), 0, 1, 1, 5])), /unknown target format 5/);
   });
 
   // Shadows add two opcodes: 19 draws into one face (0..5) of a cube
@@ -399,6 +403,25 @@ describe("WebGL2Executor", () => {
     exec.execute(hdrFrame());
     exec.execute(hdrFrame());
     assert.equal(log.lookups, afterFirst);
+  }));
+
+  // A GI scene target draws into four colour images. The clear colour is
+  // background, so the glow, surface and indirect light images (draw
+  // buffers 1, 2 and 3) are all reset to zero after it; only the light
+  // image keeps the background colour.
+  it("keeps the background out of a GI scene's extra images", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(words(
+      [head(15, 4), 0, 64, 64, 4],
+      [head(16, 1), 0],
+      [head(1, 4), f(0.1), f(0.1), f(0.12), f(1)],
+    ));
+    const clear = log.calls.indexOf("clear");
+    assert.deepEqual(log.calls.slice(clear + 1, clear + 4), [
+      "clearBufferfv 6144 1 0,0,0,0", "clearBufferfv 6144 2 0,0,0,0", "clearBufferfv 6144 3 0,0,0,0",
+    ]);
+    assert.deepEqual(log.clearBuffers, [1, 2, 3]);
   }));
 });
 
@@ -581,10 +604,13 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   // the tenth, id 9, is the TAA resolve, a full-screen pass, after the
   // shadow depth program at 8.
   // After it, 10 and 11 are the air march and the pass that lays the air
-  // over the picture, 12 the instanced dust motes, and 13 the smoke volume
-  // ray-marcher.
+  // over the picture, 12 the instanced dust motes, 13 the smoke volume
+  // ray-marcher, and 14 and 15 the indirect light's ambient occlusion and
+  // reflection passes.
   it("puts the TAA resolve at program 9 and the air after it", () => {
-    assert.equal(PROGRAMS.length, 14);
+    assert.equal(PROGRAMS.length, 16);
+    assert.deepEqual(PROGRAMS[14], ["fullscreen.vert", "gtao.frag"]);
+    assert.deepEqual(PROGRAMS[15], ["fullscreen.vert", "ssr.frag"]);
     assert.deepEqual(PROGRAMS[9], ["fullscreen.vert", "taa.frag"]);
     assert.deepEqual(PROGRAMS[10], ["fullscreen.vert", "air.frag"]);
     assert.deepEqual(PROGRAMS[11], ["fullscreen.vert", "air_apply.frag"]);
@@ -593,16 +619,37 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   });
 
   // Full-screen passes are the programs drawn with fullscreen.vert: bloom
-  // down and up, the tone map, TAA and the two air passes. The depth
-  // program and the motes draw meshes, so a pass of either is refused.
+  // down and up, the tone map, TAA, the two air passes and the two
+  // indirect light passes. The depth program and the motes draw meshes,
+  // so a pass of either is refused.
   it("treats exactly the fullscreen.vert programs as passes", () => {
-    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9, 10, 11]);
+    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9, 10, 11, 14, 15]);
   });
 
-  // A full-screen pass can read three images: TAA needs the scene, last
-  // frame's history and the scene's depth at once.
-  it("gives full-screen passes three source slots", () => {
-    assert.deepEqual([...PASS_SLOTS], ["u_src0", "u_src1", "u_src2"]);
+  // A full-screen pass can read five images: TAA needs the scene, last
+  // frame's history and the scene's depth at once, and the reflection
+  // pass also reads the occlusion and the indirect light.
+  it("gives full-screen passes five source slots", () => {
+    assert.deepEqual([...PASS_SLOTS], ["u_src0", "u_src1", "u_src2", "u_src3", "u_src4"]);
+  });
+
+  // Each source slot has its own GL texture unit. Slots 3 and 4 sit on
+  // units 13 and 14, above the shadow maps, cubes, smoke volume and
+  // projector picture, and the probe atlas takes 15, the last of the 16
+  // units WebGL2 promises a fragment shader. No two samplers share a
+  // unit, so a pass can read its sources while the shadow maps stay bound
+  // and the probe atlas is never replaced by another binding.
+  it("gives every sampler its own texture unit within the sixteen WebGL2 guarantees", () => {
+    assert.deepEqual([...PASS_UNITS], [0, 1, 2, 13, 14]);
+    assert.equal(PASS_UNITS.length, PASS_SLOTS.length);
+    const others = [
+      ...[0, 1, 2, 3].map((s) => SHADOW_UNIT + s), ...[0, 1, 2, 3].map((s) => SHADOW_CUBE_UNIT + s),
+      VOLUME_UNIT, PROJECTOR_UNIT, PROBE_UNIT,
+    ];
+    assert.equal(PROBE_UNIT, 15);
+    assert.ok(PASS_UNITS.every((u) => !others.includes(u)));
+    assert.equal(new Set(others).size, others.length);
+    assert.ok([...PASS_UNITS, ...others].every((u) => u < 16));
   });
 
   // Pages get frame pacing from the executor module, beside the renderer
@@ -702,4 +749,111 @@ describe("WebGL2Executor.uploadVolume", () => {
     assert.equal(calls.filter((c) => c === "deleteTexture").length, 1);
     assert.deepEqual([host.volumes.get(0).width, host.volumes.get(0).depth], [3, 3]);
   });
+});
+
+describe("WebGL2Executor indirect light", () => {
+  /** A fake GL that tracks the active unit, numbered textures, float uploads and sampler units. */
+  const giGl = () => {
+    const log = { binds: [], deleted: [], uploads: [], samplers: {} };
+    let next = 0;
+    let unit = 0;
+    const noop = () => {};
+    const gl = new Proxy({
+      TEXTURE0: 33984, TEXTURE_2D: "2D", COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 36053,
+      checkFramebufferStatus: () => 36053,
+      createTexture: () => ({ tex: next++ }),
+      deleteTexture: (t) => log.deleted.push(t.tex),
+      activeTexture: (u) => { unit = u - 33984; },
+      bindTexture: (_target, t) => log.binds.push([unit, t ? t.tex : null]),
+      texImage2D: (...a) => { if (a[8] instanceof Float32Array) log.uploads.push(["image", unit, a[3], a[4]]); },
+      texSubImage2D: (...a) => log.uploads.push(["sub", unit, a[4], a[5]]),
+      getUniformLocation: (_prog, name) => name,
+      uniform1i: (loc, v) => { log.samplers[loc] = v; },
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    return { gl, log };
+  };
+
+  const withShaders = async (fn) => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      await fn();
+    } finally {
+      global.fetch = originalFetch;
+    }
+  };
+
+  /** An UploadProbes command for a `width` × `height` atlas of zeros. */
+  const probes = (width, height) => [head(24, 2 + width * height * 4), width, height, ...Array(width * height * 4).fill(0)];
+
+  // Every program's pass samplers are pointed at their units once, when
+  // the executor is built: u_src3 and u_src4 at units 13 and 14, and the
+  // probe atlas sampler u_probes at unit 15.
+  it("points the pass and probe samplers at their units", () => withShaders(async () => {
+    const { gl, log } = giGl();
+    await WebGL2Executor.create(gl, { floatTargets: true });
+    PASS_SLOTS.forEach((name, k) => assert.equal(log.samplers[name], PASS_UNITS[k], name));
+    assert.equal(log.samplers.u_probes, PROBE_UNIT);
+  }));
+
+  // Before any frame uploads probes, u_probes must still read something:
+  // the executor uploads one dark 1×1 texel on the probe unit when it is
+  // built, so a shader sampling it never reads an unbound texture.
+  it("starts with a dark one-texel probe atlas", () => withShaders(async () => {
+    const { gl, log } = giGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.deepEqual(log.uploads, [["image", PROBE_UNIT, 1, 1]]);
+    assert.deepEqual([exec.probes.width, exec.probes.height], [1, 1]);
+  }));
+
+  // A probe atlas of a new size replaces the old texture on the probe
+  // unit and frees it; the next upload of the same size rewrites that
+  // texture in place, so steady frames allocate nothing.
+  it("replaces a resized probe atlas and rewrites a same-sized one", () => withShaders(async () => {
+    const { gl, log } = giGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    const first = exec.probes.tex.tex;
+    log.uploads.length = 0;
+    exec.execute(words(probes(2, 1)));
+    assert.deepEqual(log.deleted, [first]);
+    assert.deepEqual(log.uploads, [["image", PROBE_UNIT, 2, 1]]);
+    const second = exec.probes.tex.tex;
+    exec.execute(words(probes(2, 1)));
+    assert.equal(exec.probes.tex.tex, second);
+    assert.deepEqual(log.deleted, [first]);
+    assert.deepEqual(log.uploads.at(-1), ["sub", PROBE_UNIT, 2, 1]);
+  }));
+
+  // Each frame starts by unbinding the units passes read from, so no
+  // target is sampled while it is drawn into, but it leaves the probe
+  // atlas bound: frames only send probes when they change, so nothing at
+  // the start of a frame (not even the projector's white default) may
+  // bind anything else on the probe unit.
+  it("unbinds the pass units each frame but keeps the probes bound", () => withShaders(async () => {
+    const { gl, log } = giGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    log.binds.length = 0;
+    exec.execute(words());
+    const unbound = log.binds.filter(([, t]) => t === null).map(([u]) => u);
+    assert.deepEqual(unbound.slice(0, PASS_UNITS.length), [...PASS_UNITS]);
+    assert.ok(!log.binds.some(([u]) => u === PROBE_UNIT));
+  }));
+
+  // BindTexture names a pass slot, 0 to 4; the executor maps the slot to
+  // its GL unit, so slot 3 lands on unit 13. A slot past the end is a
+  // malformed frame, refused by name.
+  it("binds pass slot 3 on unit 13 and refuses slot 5", () => withShaders(async () => {
+    const { gl, log } = giGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    log.binds.length = 0;
+    exec.execute(words([head(15, 4), 1, 8, 8, 1], [head(16, 1), 0xffffffff], [head(17, 3), 3, 1, 0]));
+    const image = exec.targets.get(1).textures[0].tex;
+    assert.ok(log.binds.some(([u, t]) => u === 13 && t === image));
+    assert.throws(
+      () => exec.execute(words([head(15, 4), 1, 8, 8, 1], [head(17, 3), 5, 1, 0])),
+      /no pass texture unit 5/,
+    );
+  }));
 });

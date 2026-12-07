@@ -63,6 +63,13 @@
 //! - [`vision`] — night vision: rods and cones (CIE mesopic photometry),
 //!   the Purkinje shift, loss of colour and detail in the dark, and the
 //!   eye's slow adaptation, as a stage before the tone curve.
+//! - [`probes`] — indirect light that updates live: irradiance probes on
+//!   a grid per room, refreshed a few at a time by rays through a BVH, so
+//!   switching a lamp relights the room by bounce within half a second.
+//! - [`screen_gi`] — ground-truth ambient occlusion and screen-space
+//!   reflections, worked out from each frame's depth.
+//! - [`pathtrace`] — a reference path tracer the probes are checked
+//!   against (tests and offline tools only).
 //!
 //! Geometry and transforms are `f64` (from `simbiguity-math`) until the
 //! command buffer, which is `f32` — the GPU's native width.
@@ -92,13 +99,16 @@ pub mod media;
 pub mod mesh;
 pub mod motes;
 pub mod path;
+pub mod pathtrace;
 pub mod pick;
 pub mod pipeline;
 pub mod portals;
+pub mod probes;
 pub mod projector;
 pub mod rain;
 pub mod sbmesh;
 pub mod scene;
+pub mod screen_gi;
 pub mod shadow;
 pub mod shadow_pass;
 pub mod spectral;
@@ -118,9 +128,11 @@ pub use motes::Motes;
 pub use pick::{Aabb, Hit, Ray};
 pub use pipeline::{HdrPipeline, Post, Tone};
 pub use portals::{Cell, CellId, Level, Portal, Visibility};
+pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes};
 pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
 pub use scene::{
     Daylight, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene,
     Shading, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
 };
+pub use screen_gi::ScreenGi;
 pub use shadow::{Shadow, MAX_SHADOWS};

@@ -69,21 +69,17 @@
         "site/demos/air/demo.js::__file_root__",
         "site/demos/analogies/analogies.js::__file_root__",
         "site/demos/camera/demo.js::__file_root__",
-        "site/demos/chemistry/demo.js::__file_root__",
         "site/demos/circuit-3d/demo.js::__file_root__",
         "site/demos/circuit-3d-parallel/demo.js::__file_root__",
         "site/demos/circuit-lab/lab.js::__file_root__",
         "site/demos/circuit-puzzles/game.js::__file_root__",
-        "site/demos/colour/demo.js::__file_root__",
         "site/demos/fluids/demo.js::__file_root__",
         "site/demos/hello-circuit/demo.js::__file_root__",
         "site/demos/house/demo.js::__file_root__",
         "site/demos/imported-model/demo.js::__file_root__",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/material-library/demo.js::__file_root__",
         "site/demos/materials/demo.js::__file_root__",
-        "site/demos/mechanisms/demo.js::__file_root__",
-        "site/demos/night/demo.js::__file_root__",
-        "site/demos/obscura/demo.js::__file_root__",
         "site/demos/physics/demo.js::__file_root__",
         "site/demos/rc-charging/demo.js::__file_root__",
         "site/demos/sandbox/sandbox.js::__file_root__",
@@ -294,6 +290,7 @@
     "site/js/command-decode.js::UNIFORMS": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
+        "site/js/command-decode.test.js::__file_root__",
         "site/js/gl-setup.js::linkProgram",
         "site/js/gl-setup.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -340,6 +337,7 @@
       "importedBy": [],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
+        "site/js/command-decode.js::UNIFORMS",
         "site/js/command-decode.js::__file_root__",
         "site/js/command-decode.js::decodeCommands"
       ],
@@ -406,9 +404,7 @@
       "filePath": "site/js/frame-pacer.js",
       "importedBy": [
         "site/demos/air/demo.js::main",
-        "site/demos/mechanisms/demo.js::main",
-        "site/demos/night/demo.js::main",
-        "site/demos/obscura/demo.js::main",
+        "site/demos/indirect/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/js/frame-pacer.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -431,9 +427,7 @@
       "filePath": "site/js/frame-pacer.js",
       "importedBy": [
         "site/demos/air/demo.js::main",
-        "site/demos/mechanisms/demo.js::main",
-        "site/demos/night/demo.js::main",
-        "site/demos/obscura/demo.js::main",
+        "site/demos/indirect/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/js/frame-pacer.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -626,6 +620,15 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/gl-setup.js::colorImages": {
+      "filePath": "site/js/gl-setup.js",
+      "importedBy": [
+        "site/js/gl-setup.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [],
+      "name": "colorImages"
+    },
     "site/js/gl-setup.js::compileShader": {
       "filePath": "site/js/gl-setup.js",
       "importedBy": [
@@ -664,15 +667,26 @@
       ],
       "name": "linkProgram"
     },
+    "site/js/gl-setup.js::uploadProbeTexture": {
+      "filePath": "site/js/gl-setup.js",
+      "importedBy": [
+        "site/js/gl-setup.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [],
+      "name": "uploadProbeTexture"
+    },
     "site/js/gl-setup.test.js::__file_root__": {
       "filePath": "site/js/gl-setup.test.js",
       "importedBy": [],
       "imports": [
         "site/js/command-decode.js::UNIFORMS",
         "site/js/command-decode.js::__file_root__",
+        "site/js/gl-setup.js::colorImages",
         "site/js/gl-setup.js::createTarget",
         "site/js/gl-setup.js::deleteTarget",
-        "site/js/gl-setup.js::linkProgram"
+        "site/js/gl-setup.js::linkProgram",
+        "site/js/gl-setup.js::uploadProbeTexture"
       ],
       "name": "__file_root__"
     },
@@ -726,6 +740,86 @@
         "site/js/house-bridge.js::houseReadoutsFromArray",
         "site/js/house-bridge.js::loadHouse",
         "site/js/simbiguity.js::SimbiguityError"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/indirect-bridge.js::FLAGS": {
+      "filePath": "site/js/indirect-bridge.js",
+      "importedBy": [
+        "site/js/indirect-bridge.js::flagsOf",
+        "site/js/indirect-bridge.js::indirectReadoutsFromArray",
+        "site/js/indirect-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "FLAGS"
+    },
+    "site/js/indirect-bridge.js::SHOTS": {
+      "filePath": "site/js/indirect-bridge.js",
+      "importedBy": [
+        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/state.js::stateFromHash",
+        "site/js/indirect-bridge.js::indirectClass",
+        "site/js/indirect-bridge.js::indirectReadoutsFromArray",
+        "site/js/indirect-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "SHOTS"
+    },
+    "site/js/indirect-bridge.js::__file_root__": {
+      "filePath": "site/js/indirect-bridge.js",
+      "importedBy": [
+        "site/js/indirect-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/indirect-bridge.js::flagsOf": {
+      "filePath": "site/js/indirect-bridge.js",
+      "importedBy": [
+        "site/js/indirect-bridge.js::indirectClass",
+        "site/js/indirect-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/indirect-bridge.js::FLAGS"
+      ],
+      "name": "flagsOf"
+    },
+    "site/js/indirect-bridge.js::indirectClass": {
+      "filePath": "site/js/indirect-bridge.js",
+      "importedBy": [
+        "site/js/engines/render.js::renderApi",
+        "site/js/indirect-bridge.test.js::__file_root__",
+        "site/js/simbiguity-render.js::viewClasses"
+      ],
+      "imports": [
+        "site/js/indirect-bridge.js::SHOTS",
+        "site/js/indirect-bridge.js::flagsOf",
+        "site/js/indirect-bridge.js::indirectReadoutsFromArray"
+      ],
+      "name": "indirectClass"
+    },
+    "site/js/indirect-bridge.js::indirectReadoutsFromArray": {
+      "filePath": "site/js/indirect-bridge.js",
+      "importedBy": [
+        "site/js/indirect-bridge.js::indirectClass",
+        "site/js/indirect-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/indirect-bridge.js::FLAGS",
+        "site/js/indirect-bridge.js::SHOTS"
+      ],
+      "name": "indirectReadoutsFromArray"
+    },
+    "site/js/indirect-bridge.test.js::__file_root__": {
+      "filePath": "site/js/indirect-bridge.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/indirect-bridge.js::FLAGS",
+        "site/js/indirect-bridge.js::SHOTS",
+        "site/js/indirect-bridge.js::__file_root__",
+        "site/js/indirect-bridge.js::flagsOf",
+        "site/js/indirect-bridge.js::indirectClass",
+        "site/js/indirect-bridge.js::indirectReadoutsFromArray"
       ],
       "name": "__file_root__"
     },
@@ -899,10 +993,9 @@
         "site/demos/camera/demo.js::main",
         "site/demos/fluids/demo.js::main",
         "site/demos/imported-model/demo.js::main",
+        "site/demos/indirect/demo.js::main",
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
-        "site/demos/night/demo.js::main",
-        "site/demos/obscura/demo.js::main",
         "site/demos/shadows/demo.js::main",
         "site/demos/sun/demo.js::main",
         "site/demos/weather/demo.js::main",
@@ -947,7 +1040,7 @@
       "filePath": "site/js/plot-labels.js",
       "importedBy": [
         "site/demos/rc-charging/demo.js::main",
-        "site/js/chart-canvas.js::drawChart",
+        "site/demos/thermal/demo.js::drawChart",
         "site/js/plot-labels.test.js::__file_root__"
       ],
       "imports": [],
@@ -1124,8 +1217,8 @@
       ],
       "imports": [
         "site/js/simbiguity-fluids.js::FluidsError",
-        "site/js/simbiguity-fluids.js::POOLS",
-        "site/js/simbiguity-fluids.js::ROOMS"
+        "site/js/simbiguity-fluids.js::ROOMS",
+        "site/js/simbiguity-fluids.js::Tank"
       ],
       "name": "Fluids"
     },
@@ -1158,11 +1251,23 @@
     },
     "site/js/simbiguity-fluids.js::Session": {
       "filePath": "site/js/simbiguity-fluids.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/simbiguity-fluids.js::Tank"
+      ],
       "imports": [
         "site/js/simbiguity-fluids.js::readoutsFromArray"
       ],
       "name": "Session"
+    },
+    "site/js/simbiguity-fluids.js::Tank": {
+      "filePath": "site/js/simbiguity-fluids.js",
+      "importedBy": [
+        "site/js/simbiguity-fluids.js::Fluids"
+      ],
+      "imports": [
+        "site/js/simbiguity-fluids.js::Session"
+      ],
+      "name": "Tank"
     },
     "site/js/simbiguity-fluids.js::__file_root__": {
       "filePath": "site/js/simbiguity-fluids.js",
@@ -1205,11 +1310,9 @@
       "imports": [
         "site/js/simbiguity-fluids.js::Fluids",
         "site/js/simbiguity-fluids.js::FluidsError",
-        "site/js/simbiguity-fluids.js::POOLS",
         "site/js/simbiguity-fluids.js::ROOMS",
         "site/js/simbiguity-fluids.js::__file_root__",
         "site/js/simbiguity-fluids.js::loadFluids",
-        "site/js/simbiguity-fluids.js::poolReadoutsFromArray",
         "site/js/simbiguity-fluids.js::readoutsFromArray"
       ],
       "name": "__file_root__"
@@ -1246,10 +1349,9 @@
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/circuit-puzzles/game.js::main",
         "site/demos/imported-model/demo.js::main",
+        "site/demos/indirect/demo.js::main",
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
-        "site/demos/night/demo.js::main",
-        "site/demos/obscura/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/sandbox/sandbox-api.js::Sandbox",
         "site/demos/shadows/demo.js::main",
@@ -1282,9 +1384,8 @@
         "site/js/air-bridge.js::airClass",
         "site/js/camera-bridge.js::cameraClass",
         "site/js/gallery-bridge.js::galleryClass",
+        "site/js/indirect-bridge.js::indirectClass",
         "site/js/model-bridge.js::modelClass",
-        "site/js/night-bridge.js::nightClass",
-        "site/js/obscura-bridge.js::obscuraClass",
         "site/js/shadows-bridge.js::shadowsClass",
         "site/js/simbiguity-render.js::Pick",
         "site/js/simbiguity-render.js::readoutsFromArray",
@@ -1537,9 +1638,7 @@
         "site/js/sun-bridge.js::sunClass",
         "site/js/sun-bridge.test.js::__file_root__"
       ],
-      "imports": [
-        "site/js/sun-bridge.js::PHASES"
-      ],
+      "imports": [],
       "name": "sunReadoutsFromArray"
     },
     "site/js/sun-bridge.test.js::__file_root__": {
@@ -1549,7 +1648,6 @@
         "site/js/sun-bridge.js::DATES",
         "site/js/sun-bridge.js::FACINGS",
         "site/js/sun-bridge.js::HAZES",
-        "site/js/sun-bridge.js::PHASES",
         "site/js/sun-bridge.js::PLACES",
         "site/js/sun-bridge.js::__file_root__",
         "site/js/sun-bridge.js::sunArgs",
@@ -1752,6 +1850,15 @@
       "imports": [],
       "name": "PASS_SLOTS"
     },
+    "site/js/webgl2-executor.js::PASS_UNITS": {
+      "filePath": "site/js/webgl2-executor.js",
+      "importedBy": [
+        "site/js/webgl2-executor.js::WebGL2Executor",
+        "site/js/webgl2-executor.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "PASS_UNITS"
+    },
     "site/js/webgl2-executor.js::PROGRAMS": {
       "filePath": "site/js/webgl2-executor.js",
       "importedBy": [
@@ -1800,21 +1907,19 @@
         "site/demos/fluids/demo.js::main",
         "site/demos/house/demo.js::main",
         "site/demos/imported-model/demo.js::main",
+        "site/demos/indirect/demo.js::main",
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
-        "site/demos/mechanisms/demo.js::main",
-        "site/demos/night/demo.js::main",
-        "site/demos/obscura/demo.js::main",
         "site/demos/physics/ui-controller.js::setupUI",
         "site/demos/rc-charging/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/shadows/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/demos/sun/demo.js::main",
+        "site/demos/thermal/demo.js::main",
         "site/demos/walk/demo.js::main",
         "site/demos/weather/demo.js::main",
         "site/examples/box-drop/main.js::main",
-        "site/js/chart-canvas.js::makeChart",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -1830,12 +1935,15 @@
         "site/js/gl-ops.js::updateMeshVertices",
         "site/js/gl-ops.js::uploadVolumeTexture",
         "site/js/gl-setup.js::HdrUnsupportedError",
+        "site/js/gl-setup.js::colorImages",
         "site/js/gl-setup.js::createTarget",
         "site/js/gl-setup.js::deleteTarget",
         "site/js/gl-setup.js::linkProgram",
+        "site/js/gl-setup.js::uploadProbeTexture",
         "site/js/webgl2-executor.js::NEUTRAL",
         "site/js/webgl2-executor.js::PASS_PROGRAMS",
         "site/js/webgl2-executor.js::PASS_SLOTS",
+        "site/js/webgl2-executor.js::PASS_UNITS",
         "site/js/webgl2-executor.js::PROGRAMS",
         "site/js/webgl2-executor.js::SHADOW_CUBE_SLOTS",
         "site/js/webgl2-executor.js::SHADOW_SLOTS",
@@ -1876,6 +1984,7 @@
         "site/js/gl-setup.js::HdrUnsupportedError",
         "site/js/webgl2-executor.js::PASS_PROGRAMS",
         "site/js/webgl2-executor.js::PASS_SLOTS",
+        "site/js/webgl2-executor.js::PASS_UNITS",
         "site/js/webgl2-executor.js::PROGRAMS",
         "site/js/webgl2-executor.js::TEXTURE_SLOTS",
         "site/js/webgl2-executor.js::WebGL2Executor",
@@ -1887,6 +1996,7 @@
   "files": {
     "site/js/air-bridge.js": {
       "importedBy": [
+        "site/js/simbiguity-render.js",
         "site/demos/air/demo.js",
         "site/demos/air/state.js",
         "site/js/air-bridge.test.js",
@@ -1907,21 +2017,17 @@
         "site/demos/air/demo.js",
         "site/demos/analogies/analogies.js",
         "site/demos/camera/demo.js",
-        "site/demos/chemistry/demo.js",
         "site/demos/circuit-3d/demo.js",
         "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-lab/lab.js",
         "site/demos/circuit-puzzles/game.js",
-        "site/demos/colour/demo.js",
         "site/demos/fluids/demo.js",
         "site/demos/hello-circuit/demo.js",
         "site/demos/house/demo.js",
         "site/demos/imported-model/demo.js",
+        "site/demos/indirect/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
-        "site/demos/mechanisms/demo.js",
-        "site/demos/night/demo.js",
-        "site/demos/obscura/demo.js",
         "site/demos/physics/demo.js",
         "site/demos/rc-charging/demo.js",
         "site/demos/sandbox/sandbox.js",
@@ -2035,9 +2141,7 @@
     "site/js/frame-pacer.js": {
       "importedBy": [
         "site/demos/air/demo.js",
-        "site/demos/mechanisms/demo.js",
-        "site/demos/night/demo.js",
-        "site/demos/obscura/demo.js",
+        "site/demos/indirect/demo.js",
         "site/demos/smoothness/demo.js",
         "site/js/frame-pacer.test.js",
         "site/js/webgl2-executor.js",
@@ -2115,6 +2219,22 @@
         "site/js/simbiguity.js"
       ]
     },
+    "site/js/indirect-bridge.js": {
+      "importedBy": [
+        "site/demos/indirect/demo.js",
+        "site/demos/indirect/state.js",
+        "site/js/engines/render.js",
+        "site/js/indirect-bridge.test.js",
+        "site/js/simbiguity-render.js"
+      ],
+      "imports": []
+    },
+    "site/js/indirect-bridge.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/indirect-bridge.js"
+      ]
+    },
     "site/js/model-bridge.js": {
       "importedBy": [
         "site/js/engines/render.js",
@@ -2171,10 +2291,9 @@
         "site/demos/camera/demo.js",
         "site/demos/fluids/demo.js",
         "site/demos/imported-model/demo.js",
+        "site/demos/indirect/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
-        "site/demos/night/demo.js",
-        "site/demos/obscura/demo.js",
         "site/demos/shadows/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/weather/demo.js",
@@ -2190,9 +2309,8 @@
     },
     "site/js/plot-labels.js": {
       "importedBy": [
-        "site/demos/thermal/demo.js",
         "site/demos/rc-charging/demo.js",
-        "site/js/chart-canvas.js",
+        "site/demos/thermal/demo.js",
         "site/js/plot-labels.test.js"
       ],
       "imports": []
@@ -2272,10 +2390,9 @@
         "site/demos/circuit-lab/components/board-view.js",
         "site/demos/circuit-puzzles/game.js",
         "site/demos/imported-model/demo.js",
+        "site/demos/indirect/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
-        "site/demos/night/demo.js",
-        "site/demos/obscura/demo.js",
         "site/demos/sandbox/components/board-area.js",
         "site/demos/sandbox/sandbox-api.js",
         "site/demos/shadows/demo.js",
@@ -2290,9 +2407,8 @@
         "site/js/air-bridge.js",
         "site/js/camera-bridge.js",
         "site/js/gallery-bridge.js",
+        "site/js/indirect-bridge.js",
         "site/js/model-bridge.js",
-        "site/js/night-bridge.js",
-        "site/js/obscura-bridge.js",
         "site/js/shadows-bridge.js",
         "site/js/sun-bridge.js",
         "site/js/weather-bridge.js",
@@ -2344,6 +2460,7 @@
     },
     "site/js/sun-bridge.js": {
       "importedBy": [
+        "site/js/simbiguity-render.js",
         "site/demos/sun/state.js",
         "site/demos/weather/state.js",
         "site/js/engines/render.js",
@@ -2405,6 +2522,7 @@
     },
     "site/js/weather-bridge.js": {
       "importedBy": [
+        "site/js/simbiguity-render.js",
         "site/demos/weather/state.js",
         "site/js/engines/render.js",
         "site/js/simbiguity-render.js",
@@ -2422,7 +2540,6 @@
     },
     "site/js/webgl2-executor.js": {
       "importedBy": [
-        "site/demos/thermal/demo.js",
         "site/demos/air/demo.js",
         "site/demos/analogies/analogies.js",
         "site/demos/camera/demo.js",
@@ -2433,21 +2550,19 @@
         "site/demos/fluids/demo.js",
         "site/demos/house/demo.js",
         "site/demos/imported-model/demo.js",
+        "site/demos/indirect/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
-        "site/demos/mechanisms/demo.js",
-        "site/demos/night/demo.js",
-        "site/demos/obscura/demo.js",
         "site/demos/physics/ui-controller.js",
         "site/demos/rc-charging/demo.js",
         "site/demos/sandbox/components/board-area.js",
         "site/demos/shadows/demo.js",
         "site/demos/smoothness/demo.js",
         "site/demos/sun/demo.js",
+        "site/demos/thermal/demo.js",
         "site/demos/walk/demo.js",
         "site/demos/weather/demo.js",
         "site/examples/box-drop/main.js",
-        "site/js/chart-canvas.js",
         "site/js/webgl2-executor.test.js"
       ],
       "imports": [

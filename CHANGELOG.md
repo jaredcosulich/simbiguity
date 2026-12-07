@@ -45,6 +45,24 @@ update.
 
 ### Added
 
+- **Indirect light that updates live** (`simbiguity_render::{probes,
+  screen_gi, pathtrace}`): irradiance probes (`Probes`, `ProbeGrid` with
+  `ProbeGrid::spanning` for wall-to-wall placement, `ProbeSettings`,
+  `GiScene`, `GiBox`) traced on the CPU through the BVH and refreshed every
+  frame with hysteresis, so switching a lamp relights the room by bounce
+  within half a second; ground-truth ambient occlusion (`gtao_slice`) and
+  screen-space reflections (`env_brdf`) as full-screen passes (`ScreenGi`,
+  `Program::Gtao`, `Program::Ssr`, `TargetFormat::GiScene`,
+  `HdrPipeline::begin_with`, `gtao_pass`, `gi_passes`); a reference path
+  tracer the probes are checked against in a Cornell box. New command
+  `Command::UploadProbes` (opcode 24, `CommandBuffer::push_upload_probes`)
+  and uniforms `ProbeOrigin`, `ProbeSpacing`, `ProbeCounts` and `Gi`
+  (slots 32–35). Probes light from every kind of `LightSource`, a
+  projector's picture counted as white.
+- **The Indirect light demo** (`simbiguity-render-wasm`, `render_indirect_*`
+  exports, `site/demos/indirect/`): a red-papered foyer under a chandelier,
+  with the probes, occlusion and reflections switchable.
+
 - **Mechanisms: gears, ratchets, cams, locks and clock escapements**
   (`simbiguity_physics::{mechanisms, locks, escapement, mechanism_scenes}`):
   `Coupling` rules between joints (`gear_pair` with optional backlash,
@@ -160,6 +178,12 @@ update.
   `labels_json` or `push_item`, and `simbiguity-thermal-wasm::view` no
   longer exports `flip_winding`; use the same functions from
   `simbiguity_plot::json` and `simbiguity_plot::flip_winding`.
+- `HdrPipeline::air_passes` takes the target to apply the air over as a
+  new first argument (`source: u32`); pass `SCENE_TARGET` for the old
+  behaviour. `Uniform::COUNT` is now 36, and `Command`, `Program`,
+  `TargetFormat` and `Uniform` have new variants, so an exhaustive `match`
+  on them needs more arms. A backend replaying command buffers must handle
+  opcode 24 (`UploadProbes`) and target format 4 (`GiScene`).
 
 ## [0.1.0]
 

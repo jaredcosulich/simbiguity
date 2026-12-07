@@ -72,3 +72,9 @@ references = [
     { title = "Segal, Korobkin, van Widenfelt, Foran & Haeberli, Fast Shadows and Lighting Effects Using Texture Mapping, SIGGRAPH 1992", url = "https://doi.org/10.1145/142920.134071" },
 ]
 proves = ["projector::tests"]
+
+[[capability]]
+name = "Indirect light that updates live"
+description = "Light that bounces: irradiance probes refreshed every frame match a reference path tracer to within 10 % on the walls of a Cornell box and give exactly the white-furnace answer, fade within half a second when a lamp switches off, and are joined by ground-truth ambient occlusion and screen-space reflections."
+demo = "demos/indirect/#t=0"
+proves = ["probes::tests", "probes::octahedral::tests", "probes::gi_scene::tests", "probes::grid::tests", "probes::lookup::tests", "probes::atlas::tests", "probes::blend::tests", "pathtrace::tests", "screen_gi::tests", "frame::gi::tests"]

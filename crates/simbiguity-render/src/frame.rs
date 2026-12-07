@@ -27,6 +27,8 @@ use crate::scene::{MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS};
 use crate::shadow_pass::Shadows;
 use crate::taa::TaaHistory;
 
+mod gi;
+
 /// Writes one frame of `scene` seen through `camera` at `width × height`
 /// pixels into `out` (which is cleared first).
 /// A reusable buffer for frame encoding allocations.
@@ -44,6 +46,9 @@ pub struct FrameBuf {
     /// camera. Kept across frames (not touched by [`FrameBuf::clear`]),
     /// which is why a view that wants TAA must reuse one `FrameBuf`.
     pub taa: TaaHistory,
+    /// The [`crate::Probes::version`] last sent to the GPU, so the atlas
+    /// crosses only when the probes change. Kept across frames.
+    pub probes_sent: Option<u64>,
 }
 
 impl FrameBuf {
@@ -122,6 +127,7 @@ fn encode(
             out.push_update_mesh(id.0, &m.vertices);
         }
     }
+    gi::upload_probes(scene, &mut buf.probes_sent, out);
     // Shadow maps are drawn from every opaque node, before culling: a box
     // out of view can still throw its shadow into view.
     draw_order(scene, eye, buf);
@@ -139,6 +145,7 @@ fn encode(
         lights: visible.map(|v| v.lights.as_slice()),
         lod_scale: f64::from(h) / simbiguity_math::float::tan(camera.fov_y() * 0.5),
         shadows: &shadows,
+        gi: false,
     };
     let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
     let glows = !buf.glows.is_empty() || has_particles;
@@ -153,8 +160,16 @@ fn encode(
         (scene.post.tone == Tone::Filmic || glows || taa.is_some()).then(|| HdrPipeline::new(w, h));
     let drawn_vp = taa.as_ref().map_or(&camera_vp, |t| &t.view_proj);
     let inv_view_proj = drawn_vp.inverse().map(|m| mat(&m));
+    // Screen-space indirect light, like the air, needs real units.
+    let gi = scene.post.tone == Tone::Filmic
+        && scene.screen_gi.active()
+        && hdr.is_some()
+        && inv_view_proj.is_some();
+    // Set before anything is drawn: it tells the PBR shader where to put
+    // its indirect light.
+    enc.gi = gi;
     match &hdr {
-        Some(p) => p.begin(enc.out),
+        Some(p) => p.begin_with(gi, enc.out),
         None => enc.out.push(&Command::Viewport(w, h)),
     }
     enc.out.push(&Command::Clear(scene.clear));
@@ -243,6 +258,9 @@ fn encode(
         Some(p) => {
             let bloom = scene.post.tone == Tone::Filmic || glows;
             let mut source = crate::pipeline::SCENE_TARGET;
+            if let (true, Some(inv)) = (gi, inv_view_proj) {
+                source = enc.gi_passes(p, inv);
+            }
             if let (true, Some(inv)) = (air, inv_view_proj) {
                 p.air_begin(enc.out);
                 enc.use_program(Program::Air);
@@ -255,7 +273,7 @@ fn encode(
                 {
                     enc.out.push(&Command::SetUniformVec4(*slot, *v));
                 }
-                source = p.air_passes(enc.out);
+                source = p.air_passes(source, enc.out);
             }
             // Night vision sits between exposure and the tone curve: it
             // needs the exposure (to get back to cd/m²) and how many
@@ -316,6 +334,8 @@ struct Encoder<'a> {
     /// distance by this to get pixels on screen.
     lod_scale: f64,
     shadows: &'a Shadows,
+    /// The frame runs the screen-space indirect light passes.
+    gi: bool,
 }
 
 impl Encoder<'_> {
@@ -346,9 +366,16 @@ impl Encoder<'_> {
             Uniform::Eye,
             [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
         ));
+        if matches!(p, Program::Pbr | Program::Ssr) {
+            self.push_probe_uniforms();
+        }
+        let o = &mut *self.out;
         // The air and the motes are lit by the same lights, through the
         // same shadow maps, as the surfaces.
-        if matches!(p, Program::Pbr | Program::Air | Program::Motes) {
+        if matches!(
+            p,
+            Program::Pbr | Program::Air | Program::Motes | Program::Ssr
+        ) {
             let s = self.scene;
             o.push(&Command::SetUniformF32(
                 Uniform::Exposure,

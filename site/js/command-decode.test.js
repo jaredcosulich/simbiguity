@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, VERSION, VERTEX_STRIDE, decodeCommands,
+  CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, TARGET_GI_SCENE, UNIFORMS, VERSION, VERTEX_STRIDE, decodeCommands,
 } from "./command-decode.js";
 
 const head = (op, len) => op | (len << 8);
@@ -96,5 +96,69 @@ describe("decodeCommands projector", () => {
   it("rejects a projector bind of the wrong length", () => {
     assert.throws(() => decodeCommands(words([head(23, 0)])), /bad length 0 for opcode 23/);
     assert.throws(() => decodeCommands(words([head(23, 2), 1, 2])), /bad length 2 for opcode 23/);
+  });
+});
+
+describe("UNIFORMS indirect light slots", () => {
+  // The irradiance probes add four uniform slots after the night-vision
+  // stage's, in the order Rust numbers them (ProbeOrigin = 32 … Gi = 35 in
+  // commands.rs): where the probe grid starts, how far apart its probes
+  // are, how many there are per axis, and the screen-space passes'
+  // settings.
+  it("lists the probe and GI slots at 32 to 35", () => {
+    assert.equal(UNIFORMS.length, 36);
+    assert.deepEqual(UNIFORMS.slice(32), ["u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi"]);
+  });
+});
+
+describe("decodeCommands probes", () => {
+  // UploadProbes, opcode 24, is width and height then width · height
+  // RGBA floats, laid out as push_upload_probes writes them. A 2×1 atlas
+  // carries 2 · 1 · 4 = 8 floats, so the payload is 2 + 8 = 10 words.
+  it("decodes a probe atlas upload", () => {
+    const texels = [0.5, 0.25, 0.125, 1, 2, 4, 8, 0];
+    const [c] = decodeCommands(words([head(24, 10), 2, 1, ...texels.map(f)]));
+    assert.equal(c.op, "probes");
+    assert.equal(c.width, 2);
+    assert.equal(c.height, 1);
+    assert.deepEqual(Array.from(c.texels), texels);
+  });
+
+  // An upload is variable-sized and may sit between other commands: the
+  // decoder steps over exactly its payload to reach the next command.
+  it("decodes the command after a probe upload", () => {
+    const cmds = decodeCommands(words([head(24, 6), 1, 1, f(1), f(2), f(3), f(4)], [head(22, 1), 7]));
+    assert.deepEqual(cmds.map((c) => c.op), ["probes", "volume"]);
+    assert.equal(cmds[1].id, 7);
+  });
+
+  // The texel count must match width × height × 4 exactly, and the size
+  // words themselves must be there: anything else is a bad length,
+  // matching the Rust decoder rather than reading past the atlas.
+  it("rejects a probe upload whose texels do not fit its size", () => {
+    assert.throws(() => decodeCommands(words([head(24, 9), 2, 1, ...Array(7).fill(0)])), /bad length 9 for opcode 24/);
+    assert.throws(() => decodeCommands(words([head(24, 11), 2, 1, ...Array(9).fill(0)])), /bad length 11 for opcode 24/);
+    assert.throws(() => decodeCommands(words([head(24, 1), 0])), /bad length 1 for opcode 24/);
+    assert.throws(() => decodeCommands(words([head(24, 0)])), /bad length 0 for opcode 24/);
+  });
+
+  // A zero-sized atlas is just its two size words; it decodes to no
+  // texels rather than being refused.
+  it("decodes an empty atlas", () => {
+    const [c] = decodeCommands(words([head(24, 2), 0, 0]));
+    assert.equal(c.texels.length, 0);
+  });
+});
+
+describe("decodeCommands GI scene target", () => {
+  // Format 4 is a scene target that also keeps a surface image and an
+  // indirect light image for the screen-space passes; format 5 does not
+  // exist and is refused by name.
+  it("accepts the GI scene format and refuses the next one", () => {
+    assert.equal(TARGET_GI_SCENE, 4);
+    assert.deepEqual(decodeCommands(words([head(15, 4), 0, 64, 32, 4])), [
+      { op: "target", id: 0, width: 64, height: 32, format: TARGET_GI_SCENE },
+    ]);
+    assert.throws(() => decodeCommands(words([head(15, 4), 0, 1, 1, 5])), /unknown target format 5/);
   });
 });

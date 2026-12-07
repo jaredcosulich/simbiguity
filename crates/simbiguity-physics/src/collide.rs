@@ -1,9 +1,15 @@
+//! Collisions: finding which balls touch (broad phase) and pushing them apart
+//! with impulses that model bouncing and friction.
+
 use crate::constraints::Ground;
 use crate::world::Particle;
 use alloc::vec;
 use alloc::vec::Vec;
 use simbiguity_math::float::floor;
 
+/// Finds every pair of overlapping balls by checking all pairs, O(n²).
+/// Simple and obviously correct, so it is the reference the grid is tested
+/// against. Particles with radius 0 never collide.
 pub fn find_pairs_brute(particles: &[Particle]) -> Vec<(usize, usize)> {
     let mut pairs = Vec::new();
     for i in 0..particles.len() {
@@ -24,6 +30,9 @@ pub fn find_pairs_brute(particles: &[Particle]) -> Vec<(usize, usize)> {
     pairs
 }
 
+/// Buckets each ball (radius > 0) into a cubic grid cell of side `cell_size`
+/// metres and returns `(cell, particle index)` entries sorted by cell, so
+/// neighbours end up close together in the list.
 pub fn build_spatial_grid(particles: &[Particle], cell_size: f64) -> Vec<((i32, i32, i32), usize)> {
     let mut entries = Vec::new();
 
@@ -41,6 +50,9 @@ pub fn build_spatial_grid(particles: &[Particle], cell_size: f64) -> Vec<((i32, 
     entries
 }
 
+/// Given sorted grid entries, tests only balls in the same or adjacent cells
+/// and returns the overlapping pairs `(i, j)` with `i < j`, sorted so the
+/// result is deterministic.
 pub fn find_cell_overlaps(
     entries: &[((i32, i32, i32), usize)],
     particles: &[Particle],
@@ -85,6 +97,9 @@ pub fn find_cell_overlaps(
     pairs
 }
 
+/// Finds overlapping balls with a spatial grid whose cells are one largest
+/// diameter wide, so each ball only needs checking against its neighbours.
+/// Gives the same pairs as [`find_pairs_brute`], much faster for many balls.
 pub fn find_pairs_broadphase(particles: &[Particle]) -> Vec<(usize, usize)> {
     let mut max_radius = 0.0_f64;
     for p in particles {
@@ -101,6 +116,10 @@ pub fn find_pairs_broadphase(particles: &[Particle]) -> Vec<(usize, usize)> {
     find_cell_overlaps(&entries, particles)
 }
 
+/// Resolves one ball-ball contact: pushes the balls apart in proportion to
+/// their inverse masses, then, if they are approaching, applies an impulse
+/// along the contact normal using the smaller restitution of the two.
+/// Raises `max_impulse` (N·s) if this impulse is the largest so far.
 pub fn resolve_particle_collision(p1: &mut Particle, p2: &mut Particle, max_impulse: &mut f64) {
     let diff = p2.position - p1.position;
     let dist = diff.length();
@@ -138,6 +157,9 @@ pub fn resolve_particle_collision(p1: &mut Particle, p2: &mut Particle, max_impu
     }
 }
 
+/// If the particle is moving down into the ground, reverses its vertical
+/// velocity scaled by the restitution (v_y → −e·v_y) and returns the
+/// impulse used, in N·s; otherwise returns 0.
 pub fn apply_normal_impulse(p: &mut Particle, g: &Ground) -> f64 {
     let v_rel_y = p.velocity.y;
     if v_rel_y < 0.0 {
@@ -150,6 +172,10 @@ pub fn apply_normal_impulse(p: &mut Particle, g: &Ground) -> f64 {
     }
 }
 
+/// Applies Coulomb friction against the particle's sliding (horizontal)
+/// velocity: at most μ times the normal impulse `j_normal`, or μ·m·g·dt when
+/// resting on the ground, and never more than needed to stop it. Returns the
+/// friction impulse applied, in N·s.
 pub fn apply_friction_impulse(
     p: &mut Particle,
     g: &Ground,
@@ -186,6 +212,9 @@ pub fn apply_friction_impulse(
     j_fric
 }
 
+/// Resolves one unpinned ball against the ground: lifts it out of the floor,
+/// then applies a bounce and a friction impulse. Raises `max_impulse` (N·s)
+/// if either impulse is the largest so far.
 pub fn resolve_ground_collision(
     p: &mut Particle,
     g: &Ground,
@@ -213,6 +242,9 @@ pub fn resolve_ground_collision(
     }
 }
 
+/// Resolves all ball-ball and ball-ground contacts, repeating the passes
+/// (up to 8) until no impulse is bigger than 1e-12 N·s, so stacks of balls
+/// settle instead of sinking into each other.
 pub fn resolve_collisions(
     particles: &mut [Particle],
     ground: &Option<Ground>,
@@ -251,6 +283,8 @@ pub fn resolve_collisions(
 use crate::rigid::{RigidBody, Shape};
 use simbiguity_math::Vec3;
 
+/// Returns the world-space points (m) where a rigid body pokes below the
+/// ground: the lowest point of a sphere, or each box corner under the floor.
 pub fn generate_rigid_ground_contacts(b: &RigidBody, g: &Ground) -> alloc::vec::Vec<Vec3> {
     let mut contacts = alloc::vec::Vec::new();
     match b.shape {
@@ -273,6 +307,10 @@ pub fn generate_rigid_ground_contacts(b: &RigidBody, g: &Ground) -> alloc::vec::
     contacts
 }
 
+/// Applies a bounce impulse at contact offset `r_vec` (m, from the centre of
+/// mass) along `normal`, given the approach speed `vn` (m/s, negative when
+/// closing). The effective mass includes rotation, so off-centre hits also
+/// spin the body. Returns the impulse size, in N·s.
 pub fn apply_rigid_normal_impulse(
     b: &mut RigidBody,
     r_vec: Vec3,
@@ -295,6 +333,9 @@ pub fn apply_rigid_normal_impulse(
     j_mag
 }
 
+/// Applies a friction impulse at contact offset `r_vec` that opposes the
+/// contact point's sliding velocity, capped at `friction` × the normal
+/// impulse `j_mag` (Coulomb's law). This is what makes a ball start rolling.
 pub fn apply_rigid_friction_impulse(
     b: &mut RigidBody,
     r_vec: Vec3,
@@ -324,6 +365,10 @@ pub fn apply_rigid_friction_impulse(
     }
 }
 
+/// Resolves a rigid body against the ground: for each contact point, lifts
+/// the body out of the floor and, if the point is moving down, applies bounce
+/// and friction impulses. Restitution and friction are the products of the
+/// body's and the ground's values. `_dt` and `_gravity_len` are unused.
 pub fn resolve_rigid_ground_collision(
     b: &mut RigidBody,
     g: &Ground,

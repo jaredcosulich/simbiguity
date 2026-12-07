@@ -7,6 +7,19 @@
         clippy::unreachable
     )
 )]
+#![deny(missing_docs)]
+//! # simbiguity-physics-wasm
+//!
+//! The browser bridge for the physics engine: plain `extern "C"` functions
+//! over shared memory, with no `wasm-bindgen`. JavaScript creates a demo
+//! session (`physics_new_*`), gets back a numeric handle, steps it with
+//! [`physics_advance`], reads results through pointers into WASM memory, and
+//! frees it with [`physics_free`].
+//!
+//! Calls that can fail return an `i32` status: [`status::OK`] or a negative
+//! error code, with a readable message from
+//! [`status::physics_last_error_ptr`]. Constructors return handle `0` on
+//! failure.
 extern crate alloc;
 use simbiguity_math::vec::Vec3;
 use simbiguity_physics::{
@@ -16,12 +29,16 @@ use simbiguity_physics_view::PhysicsView;
 use simbiguity_render::{encode_frame, FrameBuf};
 pub mod cloth;
 pub mod smooth;
+/// Status codes and the last-error message shared by every export.
 pub mod status;
 use status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
 use std::cell::RefCell;
 use std::vec::Vec;
 
+/// One running demo: a physics world, the view that draws it, and the
+/// buffers JavaScript reads (draw commands, energies, positions). JavaScript
+/// refers to it by the handle the `physics_new_*` function returned.
 pub struct Session {
     world: World,
     view: PhysicsView,
@@ -106,6 +123,8 @@ fn create_pendulum() -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: a simple pendulum, a 1 kg bob on a 4 m rod hung from a pinned pivot,
+/// released from horizontal. Returns a handle, or `0` with the error recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_pendulum() -> u32 {
     match create_pendulum() {
@@ -148,6 +167,9 @@ fn create_spring_mass() -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: a 1 kg mass hanging from a pinned anchor on a spring (rest length
+/// 2 m, k = 10 N/m, damping 0.5 N·s/m), released 3 m below it so it bobs.
+/// Returns a handle, or `0` with the error recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_spring_mass() -> u32 {
     match create_spring_mass() {
@@ -194,6 +216,9 @@ fn create_projectile() -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: a 1 kg projectile launched at (10, 10) m/s, 45°, over a ground
+/// with restitution 0.25 and no friction, tracing a parabola.
+/// Returns a handle, or `0` with the error recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_projectile() -> u32 {
     match create_projectile() {
@@ -238,6 +263,9 @@ fn create_chain() -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: a hanging chain of four 1 kg links joined by 1 m rods to a pinned
+/// end, released from horizontal. Returns a handle, or `0` with the error
+/// recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_chain() -> u32 {
     match create_chain() {
@@ -249,6 +277,8 @@ pub extern "C" fn physics_new_chain() -> u32 {
     }
 }
 
+/// Chooses the integrator: `0` velocity Verlet, `1` symplectic Euler, `2`
+/// explicit Euler. Returns [`status::OK`], or `-2` for an unknown kind.
 #[no_mangle]
 pub extern "C" fn physics_set_integrator(h: u32, kind: u32) -> i32 {
     with_session(h, |s| {
@@ -262,6 +292,9 @@ pub extern "C" fn physics_set_integrator(h: u32, kind: u32) -> i32 {
     })
 }
 
+/// Demo: Newton's cradle without strings, five 1 kg, 0.1 m perfectly bouncy
+/// balls in zero gravity; the first is sent in at 1 m/s and momentum passes
+/// down the line. Returns a handle.
 #[no_mangle]
 pub extern "C" fn physics_new_cradle() -> u32 {
     let mut world = World::new();
@@ -297,6 +330,9 @@ pub extern "C" fn physics_new_cradle() -> u32 {
     })
 }
 
+/// Demo: `count` balls dropped into a walled pit
+/// ([`World::setup_deterministic_ball_pit`]), a stress test for collision
+/// detection. Returns a handle.
 #[no_mangle]
 pub extern "C" fn physics_new_ball_pit(count: u32) -> u32 {
     let mut world = World::new();
@@ -328,6 +364,8 @@ pub extern "C" fn physics_new_ball_pit(count: u32) -> u32 {
     })
 }
 
+/// Pushes particle `index` with force (`fx`, `fy`, `fz`) newtons during the
+/// next step. The push is queued as an input so replays stay deterministic.
 #[no_mangle]
 pub extern "C" fn physics_push(h: u32, index: u32, fx: f64, fy: f64, fz: f64) -> i32 {
     with_session(h, |s| {
@@ -339,6 +377,9 @@ pub extern "C" fn physics_push(h: u32, index: u32, fx: f64, fy: f64, fz: f64) ->
     })
 }
 
+/// Steps the world forward by `dt` seconds, then refreshes the energy
+/// results and particle positions. Returns [`status::OK`] or an error code
+/// (for example for a non-positive `dt`).
 #[no_mangle]
 pub extern "C" fn physics_advance(h: u32, dt: f64) -> i32 {
     with_session(h, |s| {
@@ -372,6 +413,9 @@ pub extern "C" fn physics_advance(h: u32, dt: f64) -> i32 {
     })
 }
 
+/// Rebuilds the scene and encodes one frame's draw commands for a
+/// `width` × `height` pixel canvas. Returns the number of `u32` command
+/// words (read them via [`physics_commands_ptr`]).
 #[no_mangle]
 pub extern "C" fn physics_encode(h: u32, width: u32, height: u32) -> i32 {
     with_session(h, |s| {
@@ -389,6 +433,8 @@ pub extern "C" fn physics_encode(h: u32, width: u32, height: u32) -> i32 {
     })
 }
 
+/// Address of the draw-command buffer from the last [`physics_encode`], for
+/// the JavaScript WebGL executor to replay. Null for a bad handle.
 #[no_mangle]
 pub extern "C" fn physics_commands_ptr(h: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
@@ -399,11 +445,15 @@ pub extern "C" fn physics_commands_ptr(h: u32) -> *const u32 {
     ptr
 }
 
+/// Number of meshes in the session's scene, so JavaScript can upload each
+/// one to the GPU.
 #[no_mangle]
 pub extern "C" fn physics_mesh_count(h: u32) -> i32 {
     with_session(h, |s| s.view.scene.meshes.len() as i32)
 }
 
+/// Address of mesh `i`'s vertex data (`f32`s), or null if `i` or the handle
+/// is invalid.
 #[no_mangle]
 pub extern "C" fn physics_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     let mut ptr = core::ptr::null();
@@ -418,6 +468,7 @@ pub extern "C" fn physics_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     ptr
 }
 
+/// Number of `f32` values in mesh `i`'s vertex data, or 0 if invalid.
 #[no_mangle]
 pub extern "C" fn physics_mesh_vertices_len(h: u32, i: u32) -> i32 {
     let mut len = 0;
@@ -432,6 +483,8 @@ pub extern "C" fn physics_mesh_vertices_len(h: u32, i: u32) -> i32 {
     len
 }
 
+/// Address of mesh `i`'s triangle indices (`u32`s), or null if `i` or the
+/// handle is invalid.
 #[no_mangle]
 pub extern "C" fn physics_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
@@ -446,6 +499,7 @@ pub extern "C" fn physics_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     ptr
 }
 
+/// Number of triangle indices in mesh `i`, or 0 if invalid.
 #[no_mangle]
 pub extern "C" fn physics_mesh_indices_len(h: u32, i: u32) -> i32 {
     let mut len = 0;
@@ -460,6 +514,8 @@ pub extern "C" fn physics_mesh_indices_len(h: u32, i: u32) -> i32 {
     len
 }
 
+/// Points the orbit camera: `yaw_deg` around and `pitch_deg` up/down (in
+/// degrees), from `distance` metres away. Out-of-range values are clamped.
 #[no_mangle]
 pub extern "C" fn physics_set_camera(h: u32, yaw_deg: f64, pitch_deg: f64, distance: f64) -> i32 {
     with_session(h, |s| {
@@ -472,6 +528,9 @@ pub extern "C" fn physics_set_camera(h: u32, yaw_deg: f64, pitch_deg: f64, dista
     })
 }
 
+/// Address of four `f64` energies in joules: kinetic, gravitational
+/// potential, spring potential, total. Updated by [`physics_advance`].
+/// Null for a bad handle.
 #[no_mangle]
 pub extern "C" fn physics_results_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
@@ -482,6 +541,8 @@ pub extern "C" fn physics_results_ptr(h: u32) -> *const f64 {
     ptr
 }
 
+/// Destroys a session and frees its memory; the handle becomes invalid and
+/// may be reused. Returns [`status::OK`] or [`status::ERR_HANDLE`].
 #[no_mangle]
 pub extern "C" fn physics_free(h: u32) -> i32 {
     SLOTS.with(|slots| {
@@ -525,6 +586,8 @@ fn create_orbit() -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: a planet in a circular orbit around a fixed sun
+/// ([`World::setup_orbit`]). Returns a handle, or `0` with the error recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_orbit() -> u32 {
     match create_orbit() {
@@ -565,6 +628,8 @@ fn create_binary() -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: two equal stars orbiting each other ([`World::setup_binary`]).
+/// Returns a handle, or `0` with the error recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_binary() -> u32 {
     match create_binary() {
@@ -605,6 +670,9 @@ fn create_figure_eight() -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: the figure-eight three-body orbit
+/// ([`World::setup_figure_eight`]). Returns a handle, or `0` with the error
+/// recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_figure_eight() -> u32 {
     match create_figure_eight() {
@@ -616,6 +684,7 @@ pub extern "C" fn physics_new_figure_eight() -> u32 {
     }
 }
 
+/// Simulated time elapsed in the session, in seconds (0 for a bad handle).
 #[no_mangle]
 pub extern "C" fn physics_time(h: u32) -> f64 {
     let mut t = 0.0;
@@ -626,6 +695,8 @@ pub extern "C" fn physics_time(h: u32) -> f64 {
     t
 }
 
+/// Wall-clock milliseconds the last [`physics_advance`] took. Only measured
+/// natively; in the browser it stays 0 (JavaScript times steps itself).
 #[no_mangle]
 pub extern "C" fn physics_step_time_ms(h: u32) -> f64 {
     let mut t = 0.0;
@@ -636,6 +707,7 @@ pub extern "C" fn physics_step_time_ms(h: u32) -> f64 {
     t
 }
 
+/// Number of particles in the world (0 for a bad handle).
 #[no_mangle]
 pub extern "C" fn physics_particle_count(h: u32) -> i32 {
     let mut count = 0;
@@ -646,6 +718,8 @@ pub extern "C" fn physics_particle_count(h: u32) -> i32 {
     count
 }
 
+/// Address of the particle positions as `x, y, z` `f64` triples in metres,
+/// [`physics_particle_count`] of them, refreshed by [`physics_advance`].
 #[no_mangle]
 pub extern "C" fn physics_positions_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
@@ -656,6 +730,8 @@ pub extern "C" fn physics_positions_ptr(h: u32) -> *const f64 {
     ptr
 }
 
+/// Size of the total linear momentum |Σ m·v| of the unpinned particles, in
+/// kg·m/s. With no outside forces it should stay constant.
 #[no_mangle]
 pub extern "C" fn physics_momentum(h: u32) -> f64 {
     let mut p = 0.0;
@@ -712,6 +788,9 @@ fn create_double_pendulum(offset: f64) -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: a double pendulum, two 1 kg bobs on 2 m rods released from
+/// horizontal, with the tip nudged `offset` metres along x. Tiny offsets
+/// grow into completely different swings: chaos. Returns a handle, or `0`.
 #[no_mangle]
 pub extern "C" fn physics_new_double_pendulum(offset: f64) -> u32 {
     match create_double_pendulum(offset) {
@@ -756,6 +835,9 @@ fn create_sliding_block() -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: a 1 kg block sliding at 10 m/s on ground with friction
+/// coefficient 0.4177, so it stops after about 12.2 m (v² / 2μg).
+/// Returns a handle, or `0` with the error recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_sliding_block() -> u32 {
     match create_sliding_block() {
@@ -819,6 +901,9 @@ fn create_cloth(n: u32) -> Result<Session, PhysicsError> {
     Ok(s)
 }
 
+/// Demo: mass-spring cloth, an `n` × `n` grid of 1 kg particles 1 m apart
+/// joined by springs (k = 100 N/m), hung from its two back corners.
+/// Returns a handle, or `0` with the error recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_cloth(n: u32) -> u32 {
     match create_cloth(n) {
@@ -830,11 +915,16 @@ pub extern "C" fn physics_new_cloth(n: u32) -> u32 {
     }
 }
 
+/// Accepted for API compatibility but currently does nothing; always
+/// returns [`status::OK`]. Slow motion is done by passing a smaller `dt` to
+/// [`physics_advance`].
 #[no_mangle]
 pub extern "C" fn physics_set_time_scale(_h: u32, _scale: f64) -> i32 {
     OK
 }
 
+/// Sets the bounciness `r` (0 = dead stop, 1 = perfect bounce) of the
+/// ground and every particle.
 #[no_mangle]
 pub extern "C" fn physics_set_restitution(h: u32, r: f64) -> i32 {
     with_session(h, |s| {
@@ -848,6 +938,8 @@ pub extern "C" fn physics_set_restitution(h: u32, r: f64) -> i32 {
     })
 }
 
+/// Sets the ground's friction coefficient `f` (unitless), if there is a
+/// ground.
 #[no_mangle]
 pub extern "C" fn physics_set_friction(h: u32, f: f64) -> i32 {
     with_session(h, |s| {
@@ -908,6 +1000,10 @@ fn create_driven_oscillator(
     })
 }
 
+/// Demo: a driven, damped harmonic oscillator in zero gravity. A mass `m`
+/// (kg) on a spring `k` (N/m) with drag `c` (kg/s), shaken by F₀·sin(ω·t)
+/// with `f0` in newtons and `omega` in rad/s. Driving near √(k/m) shows
+/// resonance. Returns a handle, or `0` with the error recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_driven_oscillator(
     m: f64,
@@ -925,6 +1021,8 @@ pub extern "C" fn physics_new_driven_oscillator(
     }
 }
 
+/// Changes the driving angular frequency ω (rad/s) of the session's first
+/// drive, for sweeping through resonance.
 #[no_mangle]
 pub extern "C" fn physics_set_driven_oscillator_omega(h: u32, omega: f64) -> i32 {
     with_session(h, |s| {
@@ -935,6 +1033,8 @@ pub extern "C" fn physics_set_driven_oscillator_omega(h: u32, omega: f64) -> i32
     })
 }
 
+/// Changes the drag coefficient `c` (kg/s) of the session's first drag; more
+/// damping makes the resonance peak lower and wider.
 #[no_mangle]
 pub extern "C" fn physics_set_driven_oscillator_c(h: u32, c: f64) -> i32 {
     with_session(h, |s| {
@@ -960,6 +1060,8 @@ fn create_tennis_racket() -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: the tennis-racket flip ([`World::setup_tennis_racket`]).
+/// Returns a handle, or `0` with the error recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_tennis_racket() -> u32 {
     match create_tennis_racket() {
@@ -986,6 +1088,9 @@ fn create_rolling_ramp() -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: a sphere landing and rolling on the ground
+/// ([`World::setup_rolling_ramp`]). Returns a handle, or `0` with the error
+/// recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_rolling_ramp() -> u32 {
     match create_rolling_ramp() {
@@ -1012,6 +1117,8 @@ fn create_box_drop() -> Result<Session, PhysicsError> {
     })
 }
 
+/// Demo: a tilted box dropped onto the ground ([`World::setup_box_drop`]).
+/// Returns a handle, or `0` with the error recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_box_drop() -> u32 {
     match create_box_drop() {

@@ -7,6 +7,7 @@
         clippy::unreachable
     )
 )]
+#![deny(missing_docs)]
 //! # simbiguity-render-wasm
 //!
 //! A hand-written bridge from JavaScript to simbiguity's renderer: the 3D

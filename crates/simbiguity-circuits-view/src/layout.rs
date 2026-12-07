@@ -27,6 +27,7 @@ pub const LEVER_OPEN_ANGLE: f64 = 0.8;
 pub const BULB_CENTRE: Vec3 = Vec3::new(2.6, 1.05, 0.0);
 
 pub(crate) const WIRE_RADIUS: f64 = 0.06;
+/// Height of the wires' centre line above the board.
 pub const WIRE_Y: f64 = 0.12;
 pub(crate) const BATTERY_Y: f64 = 0.42;
 

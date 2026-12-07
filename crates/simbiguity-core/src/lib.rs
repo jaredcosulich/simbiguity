@@ -20,7 +20,7 @@
 //! `#![no_std]`, zero external dependencies (only `simbiguity-math`).
 #![no_std]
 #![forbid(unsafe_code)]
-#![warn(missing_docs)]
+#![deny(missing_docs)]
 
 #[cfg(test)]
 extern crate std;

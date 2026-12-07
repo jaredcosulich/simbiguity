@@ -80,6 +80,51 @@ for everything else.
   feeds the public engine status page) and **a feature on the umbrella
   crate**, so `simbiguity` with the right feature reaches every engine.
 
+## API habits
+
+Outside programs (a game, a lesson, a server) use several engines at
+once. They should only have to learn one way of working, so every crate
+follows the same habits:
+
+- **`new` plus small builders.** `World::new()`, `Circuit::new()`,
+  `ThermalNetwork::new()` make an empty thing; `add_*` methods and
+  `with_*` builders fill it in.
+- **One error enum per crate.** Every fallible call returns the crate's own
+  `pub enum …Error` (`PhysicsError`, `CircuitError`, `ThermalError`, …),
+  re-exported from its `lib.rs`. No `unwrap()` in library code; no panics
+  on bad input when a `try_*` form can return an error instead.
+- **Ids are newtypes, not bare `usize`.** `ComponentId`, `NodeId`, `LinkId`
+  can't be mixed up with each other or with a count. Some older APIs still
+  hand out plain indices (physics bodies and particles, audio rooms); new
+  APIs use newtypes, and the old ones will move over in a minor release.
+- **Engines implement `Simulation`** from `simbiguity-core`: fixed-step
+  `step(dt)`, `apply(input)`, `state()`, and `Snapshot` for exact
+  save/restore where the engine supports it. That is what lets a program
+  step several engines together on one `Lockstep` clock. The exceptions are
+  engines with nothing to step: `simbiguity-audio` and `simbiguity-sky` are
+  calculators, and `simbiguity-puzzle` is a harness over other engines.
+- **SI units**, in the name or the doc comment, as listed in
+  [`CONVENTIONS.md`](CONVENTIONS.md).
+- **Every public item is documented**: each crate has
+  `#![deny(missing_docs)]`, and `cargo doc` runs with warnings as errors in
+  `scripts/check-all.sh`.
+
+`cargo test -p xtask` checks the mechanical habits
+(`every_crate_denies_missing_docs`,
+`every_engine_has_an_error_enum_and_implements_simulation`); the
+exceptions are listed, with reasons, in `NOT_STEPPED` and `NO_ERRORS` in
+[`xtask/src/architecture_tests.rs`](xtask/src/architecture_tests.rs).
+
+**Combining engines happens in your program.** This repository stays a set
+of building blocks. The example
+[`room_with_a_falling_book.rs`](crates/simbiguity/examples/room_with_a_falling_book.rs)
+shows the pattern: load geometry once, take values from the material
+catalog, step engines together, pass plain numbers between them.
+
+**The public surface is listed** in `api/<crate>.txt` and checked by a test,
+so any change to it is visible in review; [`CHANGELOG.md`](CHANGELOG.md)
+explains the versioning promise.
+
 ## Adding a new engine crate
 
 1. Create `crates/simbiguity-<name>/` with `#![no_std]` and path dependencies
@@ -92,6 +137,11 @@ for everything else.
 5. Write its `capabilities.toml`.
 6. If it needs the browser, give it its own `simbiguity-<name>-wasm` bridge
    rather than adding exports to an existing one.
+7. Give it `#![deny(missing_docs)]`, its own error enum and a `Simulation`
+   impl (see [API habits](#api-habits)), add its common types to
+   `simbiguity::prelude`, run `cargo run -p xtask -- public-api` to write
+   `api/simbiguity-<name>.txt`, and note it under *Unreleased* in
+   `CHANGELOG.md`.
 
 Run `cargo test -p xtask`; until every step is done it tells you which one
 is missing.

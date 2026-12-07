@@ -26,6 +26,7 @@
 //! to an exact moment for pixel-stable captures.
 #![no_std]
 #![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 extern crate alloc;
 #[cfg(any(test, feature = "std"))]
@@ -115,6 +116,9 @@ pub struct CircuitView {
 }
 
 impl CircuitView {
+    /// The hello circuit: a battery of `volts` volts, a switch (closed or open),
+    /// and a 12 V, 6 W bulb wired in one loop, laid out by
+    /// [`BoardLayout::hello_layout`].
     #[allow(clippy::unwrap_used)]
     pub fn new(volts: f64, closed: bool) -> CircuitView {
         let mut c = Circuit::new();
@@ -129,6 +133,8 @@ impl CircuitView {
         Self::from_layout(c, layout).unwrap()
     }
 
+    /// A view of any circuit drawn with the given layout. Fails if the layout
+    /// does not match the circuit (see [`BoardLayout::validate`]).
     pub fn from_layout(
         circuit: Circuit,
         layout: BoardLayout,
@@ -199,6 +205,7 @@ impl CircuitView {
         )
     }
 
+    /// Has this bulb blown (its filament broken by too much power)?
     pub fn is_blown(&self, id: ComponentId) -> bool {
         matches!(
             self.sim.circuit().component(id),
@@ -206,6 +213,8 @@ impl CircuitView {
         )
     }
 
+    /// The displayed glow of this bulb, `0..=1`: its solved brightness eased
+    /// through a spring so it warms up and cools down smoothly.
     pub fn glow_of(&self, id: ComponentId) -> f64 {
         let i = self
             .layout
@@ -286,18 +295,23 @@ impl CircuitView {
         self.sync_scene();
     }
 
+    /// The circuit being shown.
     pub fn circuit(&self) -> &Circuit {
         self.sim.circuit()
     }
 
+    /// The circuit simulation behind the view.
     pub fn sim(&self) -> &CircuitSim {
         &self.sim
     }
 
+    /// The circuit simulation, for changing it directly.
     pub fn sim_mut(&mut self) -> &mut CircuitSim {
         &mut self.sim
     }
 
+    /// Like [`CircuitView::toggle_part`], but finds the component by its index
+    /// number. Returns false if no placed component has that index.
     pub fn toggle_part_by_index(&mut self, id: usize) -> bool {
         let cid = self
             .layout
@@ -313,6 +327,9 @@ impl CircuitView {
         }
     }
 
+    /// Flips a switch (open to closed or back) and re-solves the circuit.
+    /// Returns true if the part is a switch that is now closed; false otherwise
+    /// (including for parts that are not switches, which are left alone).
     pub fn toggle_part(&mut self, id: ComponentId) -> bool {
         if matches!(self.sim.circuit().component(id), Component::Switch { .. }) {
             self.input(CircuitInput::ToggleSwitch(id));

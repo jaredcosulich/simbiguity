@@ -1,3 +1,7 @@
+//! Golden-hash tests: run known circuits through the bridge and compare a
+//! hash of the results with a stored value, so any change to the numbers the
+//! browser sees is caught. Contains tests only.
+
 #[cfg(test)]
 mod tests {
     use crate::*;

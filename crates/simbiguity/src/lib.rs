@@ -9,10 +9,26 @@
 //! just the engines it needs:
 //!
 //! ```toml
-//! simbiguity = { version = "0.0.1", default-features = false, features = ["math"] }
+//! simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.1.0", default-features = false, features = ["physics", "render"] }
 //! ```
+//!
+//! Start with [`prelude`] for the common names. The crate's `examples/`
+//! folder shows engines working together in one small world;
+//! `room_with_a_falling_book.rs` loads a room once, takes oak, paper and
+//! wool from the material catalog, drops a book onto a table and draws one
+//! frame (`cargo run -p simbiguity --example room_with_a_falling_book
+//! --features physics,render,geometry,materials`).
+//!
+//! **Combining engines is your program's job.** Engines never depend on one
+//! another; your code steps them on one clock ([`core::Lockstep`]) and
+//! passes plain numbers between them (a mass in kg, a friction
+//! coefficient, a position in metres). The habits every crate shares (`new`
+//! plus small builders, one error enum per crate, newtype ids, the
+//! [`core::Simulation`] contract, SI units) are written down in
+//! `ARCHITECTURE.md`, and the versioning promise is in `CHANGELOG.md`.
 #![no_std]
 #![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 /// Vectors, quaternions, matrices, the dense linear solver and deterministic
 /// float functions (`simbiguity-math`).
@@ -100,6 +116,64 @@ pub use simbiguity_geometry as geometry;
 /// fluids, with buoyancy so hot air rises (`simbiguity-fluids`).
 #[cfg(feature = "fluids")]
 pub use simbiguity_fluids as fluids;
+
+/// The names most programs need, in one `use`.
+///
+/// ```
+/// use simbiguity::prelude::*;
+///
+/// // A quarter second is exact in binary, so one second is exactly four
+/// // ticks. (With 1/60 s ticks, 0.05 s comes out as 2.999… ticks, and the
+/// // clock rightly takes only two: it never runs a step it hasn't earned.)
+/// let dt = Seconds::from_hz(4.0);
+/// let mut clock = FixedClock::new(dt);
+/// assert_eq!(clock.advance(Seconds(1.0)).steps, 4);
+/// ```
+///
+/// Each engine's common types appear only when its feature is on. Names two
+/// engines share (`Scene`, `Keyframe`, `Source`, `Portal`, the renderer's own
+/// `Material`, `Aabb` and `Ray`) are left out so that turning on another
+/// feature never makes a name ambiguous: reach those through the engine's
+/// module, e.g. `simbiguity::render::Material`.
+pub mod prelude {
+    #[cfg(feature = "core")]
+    pub use simbiguity_core::{
+        FixedClock, Lockstep, Rng, Seconds, Simulation, Snapshot, Steppable,
+    };
+    #[cfg(feature = "math")]
+    pub use simbiguity_math::{Mat4, Quat, Vec2, Vec3};
+
+    #[cfg(feature = "geometry")]
+    pub use simbiguity_geometry::{Aabb, GeometryError, Transform, TriMesh};
+    #[cfg(feature = "materials")]
+    pub use simbiguity_materials::{Material, MaterialError};
+
+    #[cfg(feature = "audio")]
+    pub use simbiguity_audio::AudioError;
+    #[cfg(feature = "circuits")]
+    pub use simbiguity_circuits::{Circuit, CircuitError, CircuitInput, CircuitSim};
+    #[cfg(feature = "physics")]
+    pub use simbiguity_physics::{rigid::RigidBody, Ground, PhysicsError, PhysicsInput, World};
+    #[cfg(feature = "puzzle")]
+    pub use simbiguity_puzzle::{Goal, Level, UndoStack};
+    #[cfg(feature = "sky")]
+    pub use simbiguity_sky::{Place, SkyError, UtcDateTime};
+    #[cfg(feature = "thermal")]
+    pub use simbiguity_thermal::{ThermalError, ThermalInput, ThermalNetwork};
+    #[cfg(feature = "waves")]
+    pub use simbiguity_waves::{Pipe, Tank, WaveError, WaveString};
+    #[cfg(feature = "weather")]
+    pub use simbiguity_weather::{WeatherError, WeatherInput, WeatherSim};
+
+    #[cfg(feature = "anim")]
+    pub use simbiguity_anim::{Ease, Timeline, Tween};
+    #[cfg(feature = "plot")]
+    pub use simbiguity_plot::{Chart, Series};
+    #[cfg(feature = "render")]
+    pub use simbiguity_render::{
+        Camera, CommandBuffer, FirstPersonCamera, FrameBuf, Mesh, OrbitCamera,
+    };
+}
 
 /// The simbiguity version this build was compiled from (the crate's
 /// `Cargo.toml` version), for embedding projects and the status page to report.

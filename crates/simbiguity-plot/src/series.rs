@@ -1,5 +1,9 @@
 use alloc::vec::Vec;
 
+/// A rolling history of `(time, value)` samples, such as a voltage over time.
+///
+/// It is a ring buffer: once `capacity` samples are stored, each new sample
+/// overwrites the oldest one, so memory stays fixed however long the sim runs.
 #[derive(Clone, Debug)]
 pub struct Series {
     capacity: usize,
@@ -8,6 +12,7 @@ pub struct Series {
 }
 
 impl Series {
+    /// Creates an empty series that keeps at most `capacity` of the newest samples.
     pub fn new(capacity: usize) -> Self {
         Self {
             capacity,
@@ -16,6 +21,7 @@ impl Series {
         }
     }
 
+    /// Records one sample; when the buffer is full the oldest sample is dropped.
     pub fn push(&mut self, time: f64, value: f64) {
         if self.samples.len() < self.capacity {
             self.samples.push((time, value));
@@ -25,10 +31,12 @@ impl Series {
         }
     }
 
+    /// Returns `true` if no samples have been pushed yet.
     pub fn is_empty(&self) -> bool {
         self.samples.is_empty()
     }
 
+    /// Walks the stored samples from oldest to newest, hiding the ring buffer's wrap-around.
     pub fn iter(&self) -> impl Iterator<Item = &(f64, f64)> {
         let (first, second) = if self.samples.len() < self.capacity {
             (self.samples.as_slice(), &[][..])
@@ -39,6 +47,8 @@ impl Series {
         first.iter().chain(second.iter())
     }
 
+    /// Yields only the samples from the last `duration` seconds, measured back from
+    /// the newest sample's time; useful for a scrolling "last N seconds" plot.
     pub fn window(&self, duration: f64) -> impl Iterator<Item = &(f64, f64)> {
         let max_time = self.iter().last().map(|&(t, _)| t).unwrap_or(0.0);
         let min_time = max_time - duration;

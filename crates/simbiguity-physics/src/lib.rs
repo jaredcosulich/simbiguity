@@ -1,3 +1,12 @@
+//! # simbiguity-physics
+//!
+//! A small, deterministic physics engine for learning how simulations work.
+//! A [`World`] holds point-mass [`Particle`]s joined by [`Spring`]s and
+//! [`Rod`]s, rigid bodies that spin and tumble, and cloth stepped by an XPBD
+//! solver. Each call to [`World::step`] advances time by a fixed `dt` in
+//! seconds, so the same inputs always give bit-identical results.
+//!
+//! Units are SI throughout: metres, seconds, kilograms, newtons and joules.
 #![cfg_attr(
     not(test),
     deny(
@@ -9,6 +18,7 @@
 )]
 #![no_std]
 #![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 extern crate alloc;
 
@@ -28,6 +38,7 @@ pub mod integrate;
 pub mod mesh_collider;
 mod pairs;
 pub mod rigid;
+mod simulation;
 mod sleep;
 pub mod solver;
 pub mod surface;

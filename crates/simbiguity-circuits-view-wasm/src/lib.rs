@@ -36,6 +36,7 @@
 //!   with every `c3d_*` export.
 //! - Calls that can fail return `i32 < 0` with a message at
 //!   `circuits_view_last_error_ptr()/circuits_view_last_error_len()`.
+#![deny(missing_docs)]
 
 pub mod memory;
 pub mod meshes;

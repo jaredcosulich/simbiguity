@@ -7,6 +7,7 @@
         clippy::unreachable
     )
 )]
+#![deny(missing_docs)]
 //! # simbiguity-fluids-wasm
 //!
 //! A hand-written bridge from JavaScript to [`simbiguity_fluids`]: plain

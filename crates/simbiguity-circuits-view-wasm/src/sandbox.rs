@@ -1,3 +1,10 @@
+//! The sandbox board in 3D: an open 16 x 12 grid with no level or goals,
+//! where any part (including resistors, capacitors and inductors) can be
+//! placed, tuned and shared.
+//!
+//! Like the puzzle board, every edit rebuilds the circuit and its 3D view,
+//! and text results are left at [`crate::puzzle::circuits_view_out_ptr`].
+
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 use super::slot::{insert, with_view, Slot};
 use crate::part_codes::{part_kind_code, part_kind_from_code, rotation_from_degrees, wire_step};
@@ -61,6 +68,7 @@ fn update_view(slot: &mut Slot) {
     }
 }
 
+/// Creates an empty sandbox board and returns its handle.
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_new() -> u32 {
     let session = SandboxSession::new();
@@ -73,6 +81,11 @@ pub extern "C" fn circuits_view_sandbox_new() -> u32 {
     h
 }
 
+/// Places a part (kind code from [`crate::part_codes`]) at grid cell
+/// `(x, z)`, turned `rot` degrees (undoable). A wire runs one cell in the
+/// direction `rot` points. New parts start with textbook values: a 9 V
+/// battery, a 9 V 3 W bulb, a 100 ohm resistor, a 0.01 F capacitor and a
+/// 0.01 H inductor. Returns `-1` for an unknown kind or a non-sandbox handle.
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> i32 {
     with_view(h, |slot| {
@@ -117,6 +130,7 @@ pub extern "C" fn circuits_view_sandbox_place(h: u32, kind: i32, x: i32, z: i32,
     })
 }
 
+/// Removes the part at cell `(x, z)`, or else a wire touching it (undoable).
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_remove(h: u32, x: i32, z: i32) -> i32 {
     with_view(h, |slot| {
@@ -130,6 +144,9 @@ pub extern "C" fn circuits_view_sandbox_remove(h: u32, x: i32, z: i32) -> i32 {
     })
 }
 
+/// Changes the value of the part at cell `(x, z)` to `v1`: volts for a
+/// battery, ohms for a resistor, rated volts for a bulb, farads for a
+/// capacitor, henries for an inductor (undoable).
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_set_value(h: u32, x: i32, z: i32, v1: f64) -> i32 {
     with_view(h, |slot| {
@@ -143,6 +160,7 @@ pub extern "C" fn circuits_view_sandbox_set_value(h: u32, x: i32, z: i32, v1: f6
     })
 }
 
+/// Undoes the last edit to the sandbox board, if any.
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_undo(h: u32) -> i32 {
     with_view(h, |slot| {
@@ -154,6 +172,7 @@ pub extern "C" fn circuits_view_sandbox_undo(h: u32) -> i32 {
     })
 }
 
+/// Re-applies the most recently undone edit, if any.
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_redo(h: u32) -> i32 {
     with_view(h, |slot| {
@@ -165,6 +184,7 @@ pub extern "C" fn circuits_view_sandbox_redo(h: u32) -> i32 {
     })
 }
 
+/// Clears the whole board (undoable).
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_reset(h: u32) -> i32 {
     with_view(h, |slot| {
@@ -176,6 +196,9 @@ pub extern "C" fn circuits_view_sandbox_reset(h: u32) -> i32 {
     })
 }
 
+/// Explains the board's first circuit problem (a short circuit, a blown
+/// bulb, ...) in the shared text buffer and returns `1`; returns `0` and
+/// leaves empty text if there is none.
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_issue_text(h: u32) -> i32 {
     with_view(h, |slot| {
@@ -216,6 +239,8 @@ pub extern "C" fn circuits_view_sandbox_issue_text(h: u32) -> i32 {
     })
 }
 
+/// Writes a share code for the whole board (wires, parts and their values)
+/// to the shared text buffer.
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_share(h: u32) -> i32 {
     with_view(h, |slot| {
@@ -229,6 +254,8 @@ pub extern "C" fn circuits_view_sandbox_share(h: u32) -> i32 {
     })
 }
 
+/// Replaces the board with the one in share code `s_ptr` (a NUL-terminated
+/// string). The undo history starts fresh.
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_load_share(h: u32, s_ptr: *const core::ffi::c_char) -> i32 {
     let code = unsafe { CStr::from_ptr(s_ptr) }.to_str().unwrap_or("");
@@ -242,6 +269,8 @@ pub extern "C" fn circuits_view_sandbox_load_share(h: u32, s_ptr: *const core::f
     })
 }
 
+/// Finds the board grid cell under a pixel; the same as
+/// [`crate::puzzle::circuits_view_puzzle_pick_cell`].
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_pick_cell(
     h: u32,
@@ -255,6 +284,9 @@ pub extern "C" fn circuits_view_sandbox_pick_cell(
     super::puzzle::circuits_view_puzzle_pick_cell(h, x, y, width, height, out_x, out_z)
 }
 
+/// Writes the grid cell of component `cid_plus_1 - 1` to `out_x`/`out_z`
+/// and returns `1`; returns `0` if there is no such component. The id is
+/// shifted by one so that `0` can mean "nothing picked".
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_part_cell(
     h: u32,
@@ -296,6 +328,11 @@ pub extern "C" fn circuits_view_sandbox_part_cell(
     })
 }
 
+/// Reads out component `cid_plus_1 - 1` for an info panel: writes its set
+/// value to `out_v1`, the current through it (amps) to `out_current`, and
+/// the voltage across it to `out_voltage` (worked out as power / current,
+/// so 0 when no current flows). Returns its part kind code, or `0` if
+/// there is no such component.
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_part_info(
     h: u32,

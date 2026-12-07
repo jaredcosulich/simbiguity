@@ -3,6 +3,7 @@
 use alloc::vec::Vec;
 
 use crate::component::Component;
+use crate::error::CircuitError;
 use crate::solution::Analysis;
 
 /// A junction in the circuit. Created by [`Circuit::node`].
@@ -112,6 +113,24 @@ impl Circuit {
             d: None,
         });
         ComponentId(self.parts.len() - 1)
+    }
+
+    /// Like [`Circuit::add`], but returns [`CircuitError::UnknownNode`]
+    /// instead of panicking when `a` or `b` came from a different circuit.
+    /// Use it when the node ids arrive from outside your own code (a saved
+    /// file, a level editor, another program).
+    pub fn try_add(
+        &mut self,
+        component: Component,
+        a: NodeId,
+        b: NodeId,
+    ) -> Result<ComponentId, CircuitError> {
+        for node in [a, b] {
+            if node.0 >= self.node_count {
+                return Err(CircuitError::UnknownNode(node));
+            }
+        }
+        Ok(self.add(component, a, b))
     }
 
     /// Places a 3-terminal component (e.g. BJT) between nodes `a`, `b`, and `c`.
@@ -396,6 +415,16 @@ impl Circuit {
         &self.parts[id.0].component
     }
 
+    /// The component with this id, or [`CircuitError::UnknownComponent`]
+    /// if the id came from a different circuit. [`Circuit::component`]
+    /// panics in that case; prefer this one for ids you didn't create.
+    pub fn try_component(&self, id: ComponentId) -> Result<&Component, CircuitError> {
+        self.parts
+            .get(id.0)
+            .map(|placed| &placed.component)
+            .ok_or(CircuitError::UnknownComponent(id))
+    }
+
     /// Mutable access to a component, to change its values.
     pub fn component_mut(&mut self, id: ComponentId) -> &mut Component {
         &mut self.parts[id.0].component
@@ -572,5 +601,53 @@ mod tests {
             *c.component(id),
             Component::cell(crate::Chemistry::LeadAcid12V, 7.0, 1.0)
         );
+    }
+
+    /// `try_add` places a part between this circuit's nodes, but refuses a
+    /// node id from another circuit with `UnknownNode` (where `add` would
+    /// panic) and leaves the circuit unchanged.
+    #[test]
+    fn try_add_refuses_a_foreign_node() {
+        let mut c = Circuit::new();
+        let (a, b) = (c.node(), c.node());
+        let r = Component::Resistor { r: 100.0 };
+        let id = c.try_add(r, a, b).expect("both nodes belong to c");
+        assert_eq!(*c.component(id), r);
+
+        let foreign = NodeId(7);
+        assert_eq!(
+            c.try_add(r, a, foreign),
+            Err(CircuitError::UnknownNode(foreign))
+        );
+        assert_eq!(
+            c.try_add(r, foreign, b),
+            Err(CircuitError::UnknownNode(foreign))
+        );
+        assert!(
+            c.try_component(ComponentId(1)).is_err(),
+            "nothing was added"
+        );
+    }
+
+    /// `try_component` returns a part this circuit holds, and
+    /// `UnknownComponent` for an id it never handed out.
+    #[test]
+    fn try_component_refuses_a_foreign_id() {
+        let (c, id) = one(Component::Resistor { r: 220.0 });
+        assert_eq!(c.try_component(id), Ok(&Component::Resistor { r: 220.0 }));
+        let foreign = ComponentId(3);
+        assert_eq!(
+            c.try_component(foreign),
+            Err(CircuitError::UnknownComponent(foreign))
+        );
+    }
+
+    /// The error explains itself in a sentence a learner can read.
+    #[test]
+    fn circuit_error_reads_as_a_sentence() {
+        let e = CircuitError::UnknownNode(NodeId(4));
+        assert_eq!(alloc::format!("{e}"), "node 4 is not in this circuit");
+        let e = CircuitError::UnknownComponent(ComponentId(2));
+        assert_eq!(alloc::format!("{e}"), "component 2 is not in this circuit");
     }
 }

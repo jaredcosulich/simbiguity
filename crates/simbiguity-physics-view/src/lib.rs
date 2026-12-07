@@ -8,6 +8,13 @@
     )
 )]
 #![no_std]
+#![deny(missing_docs)]
+//! # simbiguity-physics-view
+//!
+//! Turns a [`simbiguity_physics::World`] into a 3D [`Scene`] for the
+//! renderer: particles become spheres, springs and rods become cylinders,
+//! rigid bodies become boxes and balls, and cloth becomes a deforming mesh.
+//! It only reads the simulation; physics never depends on this crate.
 extern crate alloc;
 
 mod cloth;
@@ -20,18 +27,32 @@ use simbiguity_math::vec::Vec3;
 use simbiguity_physics::World;
 use simbiguity_render::{Material, Mesh, MeshId, OrbitCamera, Scene};
 
+/// Keeps a renderable scene in step with a physics world. Call
+/// [`PhysicsView::update`] after each physics step, then draw `scene` from
+/// `camera`.
 pub struct PhysicsView {
+    /// The 3D scene rebuilt from the world on every update.
     pub scene: Scene,
+    /// The camera that orbits the scene; the user drags it to look around.
     pub camera: OrbitCamera,
     particle_mesh: MeshId,
     spring_mesh: MeshId,
     rod_mesh: MeshId,
     ground_mesh: MeshId,
     box_mesh: MeshId,
+    /// If `Some(n)`, the world's particles form an n × n grid that is drawn
+    /// as one surface (mass-spring cloth) instead of separate balls.
     pub cloth_grid: Option<u32>,
+    /// The dynamic mesh used to draw that grid, created on first use.
     pub cloth_mesh: Option<MeshId>,
+    /// When `true`, each particle leaves a trail of its recent positions, so
+    /// orbits are visible as curves.
     pub orbit_trail: bool,
+    /// The recorded trail positions, in metres, one list per particle (the
+    /// most recent 500 points).
     pub trails: alloc::vec::Vec<alloc::vec::Vec<Vec3>>,
+    /// Scratch buffer of per-particle surface normals for shading the cloth
+    /// grid, reused between frames to avoid reallocating.
     pub norms_buf: alloc::vec::Vec<Vec3>,
     rope_mesh: MeshId,
     /// One deforming mesh per sheet in `World::cloths` (ropes have none).
@@ -40,6 +61,8 @@ pub struct PhysicsView {
 }
 
 impl PhysicsView {
+    /// Creates a view with the shared meshes (sphere, cylinders, ground,
+    /// box) loaded, a default orbit camera, and trails and cloth off.
     pub fn new() -> Self {
         let mut scene = Scene::new();
         let particle_mesh = scene.add_mesh(Mesh::sphere(1.0, 16, 24));
@@ -69,6 +92,8 @@ impl PhysicsView {
         }
     }
 
+    /// Rebuilds the scene from the world's current state: ground, particles,
+    /// springs, rods, rigid bodies, cloth and (if enabled) orbit trails.
     pub fn update(&mut self, world: &World) {
         self.scene.nodes.clear();
 

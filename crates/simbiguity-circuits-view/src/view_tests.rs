@@ -264,6 +264,8 @@ fn settle(mut view: CircuitView) -> CircuitView {
 }
 
 impl CircuitView {
+    /// Test helper: the centre of bulb `id`'s glass in the 3D scene
+    /// (the origin for any part that is not a bulb).
     pub fn part_position(&self, id: ComponentId) -> Vec3 {
         for p in &self.layout.parts {
             if p.component == id {

@@ -14,12 +14,18 @@
 //! downsampling large datasets dynamically to match the screen's column count,
 //! and building line-strip meshes for the existing WebGL executor to render.
 #![no_std]
+#![deny(missing_docs)]
 extern crate alloc;
 
+/// Axes: the rectangle that maps data coordinates onto screen pixels.
 pub mod axes;
+/// Chart: ties axes, series and tick labels together into draw commands.
 pub mod chart;
+/// Line meshes: turns a list of points into a thick triangle strip the GPU can draw.
 pub mod line;
+/// Series: a fixed-size ring buffer of `(time, value)` samples to plot.
 pub mod series;
+/// Ticks: picks "nice" round numbers (1, 2, 5 x 10^n) for axis labels.
 pub mod ticks;
 
 pub use axes::Axes;

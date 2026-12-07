@@ -10,6 +10,7 @@
 //! status page's data to `site/status/report.json`. Failing tests do not
 //! fail the command: showing them is the point of the page.
 
+mod acceptance_tests;
 mod architecture_tests;
 mod bench;
 mod bench_fixtures;
@@ -24,6 +25,10 @@ mod import_prim;
 mod json;
 mod libtest_output;
 mod pkg_budget_tests;
+mod public_api;
+mod public_api_tests;
+mod release;
+mod release_tests;
 mod repo_hygiene_tests;
 mod report;
 mod screenshot_tests;
@@ -75,9 +80,23 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some("public-api") => match public_api::write_all(&repo_root()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("public-api: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("release") => match release::run(&repo_root(), &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("release: {e}");
+                ExitCode::FAILURE
+            }
+        },
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- release <version> [--dry-run]"
             );
             ExitCode::FAILURE
         }
@@ -277,7 +296,7 @@ fn site_report(args: &[String]) -> Result<(), String> {
 }
 
 /// Every `crates/<name>/Cargo.toml`, sorted by name.
-fn crate_dirs(root: &Path) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn crate_dirs(root: &Path) -> Result<Vec<PathBuf>, String> {
     let mut dirs: Vec<PathBuf> = fs::read_dir(root.join("crates"))
         .map_err(|e| e.to_string())?
         .filter_map(|e| e.ok().map(|e| e.path()))

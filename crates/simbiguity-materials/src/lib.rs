@@ -70,7 +70,7 @@
 //! `#![no_std]`; enable the `std` feature for `std::error::Error` impls.
 #![no_std]
 #![forbid(unsafe_code)]
-#![warn(missing_docs)]
+#![deny(missing_docs)]
 
 #[cfg(any(test, feature = "std"))]
 extern crate std;

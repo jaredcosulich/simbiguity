@@ -1,3 +1,5 @@
+//! Rigid bodies: solid objects that both move and spin, and never bend.
+
 use crate::contacts::ConvexCore;
 use crate::error::PhysicsError;
 use alloc::vec::Vec;
@@ -11,16 +13,32 @@ use simbiguity_math::{Quat, Vec3};
 #[derive(Debug, Clone, PartialEq)]
 pub enum Shape {
     /// A ball of radius `r`.
-    Sphere { r: f64 },
+    Sphere {
+        /// Radius, in metres.
+        r: f64,
+    },
     /// A box reaching `half_extents` from its centre along each axis.
-    Box { half_extents: Vec3 },
+    Box {
+        /// Half the box's width, height and depth along its own axes, in
+        /// metres.
+        half_extents: Vec3,
+    },
     /// A capsule: every point within `r` of the segment from
     /// `(0, −half_height, 0)` to `(0, half_height, 0)`. Bottles, rolled
     /// rugs and table legs.
-    Capsule { half_height: f64, r: f64 },
+    Capsule {
+        /// Half the length of the core segment along the body's Y axis, m
+        /// (0 makes a sphere).
+        half_height: f64,
+        /// Radius around the segment, in metres.
+        r: f64,
+    },
     /// The convex hull of `points` (centred on their average). For props
     /// imported as meshes: a vase, a chair seat, a rock.
-    Hull { points: Vec<Vec3> },
+    Hull {
+        /// The hull's corner points in the body's frame, in metres.
+        points: Vec<Vec3>,
+    },
 }
 
 impl Shape {
@@ -123,18 +141,33 @@ fn half_extents_of(points: &[Vec3]) -> Vec3 {
 /// Seconds a body must stay nearly still before it may fall asleep.
 pub const TIME_TO_SLEEP: f64 = 0.5;
 
+/// A solid object with mass, shape and orientation that translates and
+/// rotates under forces and torques.
 #[derive(Debug, Clone)]
 pub struct RigidBody {
+    /// Mass, in kilograms.
     pub mass: f64,
+    /// 1 / mass, in 1/kg; stored because the solver divides by mass often.
     pub inv_mass: f64,
+    /// Diagonal of the inverse inertia tensor in the body's own frame, in
+    /// 1/(kg·m²). Larger means easier to spin about that axis.
     pub inv_inertia_body: Vec3, // Diagonal elements of the inverse inertia tensor
+    /// The body's collision and inertia shape.
     pub shape: Shape,
+    /// Position of the centre of mass, in metres.
     pub position: Vec3,
+    /// Rotation from the body's frame to the world frame, as a unit
+    /// quaternion.
     pub orientation: Quat,
+    /// Velocity of the centre of mass, in m/s.
     pub linear_velocity: Vec3,
+    /// Spin rate in the world frame, in rad/s; its direction is the spin axis.
     pub angular_velocity: Vec3,
+    /// Net force accumulated for this step, in newtons.
     pub force: Vec3,
+    /// Net torque accumulated for this step, in newton-metres.
     pub torque: Vec3,
+    /// Bounciness (0 to 1), multiplied with the ground's on contact.
     pub restitution: f64,
     /// Representative dry friction coefficient μ of this body's surface.
     /// A pair of surfaces combines theirs (see
@@ -366,14 +399,27 @@ impl RigidBody {
                     .dot(self.apply_inertia_world(self.angular_velocity))
     }
 
+    /// A solid sphere of `mass` kg and radius `r` m at `position`, at rest,
+    /// with inertia I = (2/5)·m·r² about every axis.
+    ///
+    /// Returns [`PhysicsError::InvalidParameter`] if the mass or radius is
+    /// not positive.
     pub fn new_sphere(mass: f64, r: f64, position: Vec3) -> Result<Self, PhysicsError> {
         Self::new(mass, Shape::Sphere { r }, position)
     }
 
+    /// A solid box of `mass` kg reaching `half_extents` (m) from its centre
+    /// at `position`, at rest, with inertia I_x = m·(h² + d²)/12 and so on.
+    ///
+    /// Returns [`PhysicsError::InvalidParameter`] if the mass or any
+    /// half-extent is not positive.
     pub fn new_box(mass: f64, half_extents: Vec3, position: Vec3) -> Result<Self, PhysicsError> {
         Self::new(mass, Shape::Box { half_extents }, position)
     }
 
+    /// Multiplies a world-frame vector by the inverse inertia tensor, I⁻¹·v,
+    /// by rotating into the body frame, scaling, and rotating back. Turns a
+    /// torque or angular impulse into a change in angular velocity.
     pub fn apply_inv_inertia_world(&self, v: Vec3) -> Vec3 {
         let v_body = self.orientation.conjugate().rotate(v);
         let i_inv_v_body = Vec3::new(
@@ -384,6 +430,8 @@ impl RigidBody {
         self.orientation.rotate(i_inv_v_body)
     }
 
+    /// Multiplies a world-frame vector by the inertia tensor, I·v. Applied to
+    /// the angular velocity it gives the angular momentum, in kg·m²/s.
     pub fn apply_inertia_world(&self, v: Vec3) -> Vec3 {
         let v_body = self.orientation.conjugate().rotate(v);
         let i_v_body = Vec3::new(
@@ -394,6 +442,10 @@ impl RigidBody {
         self.orientation.rotate(i_v_body)
     }
 
+    /// Advances the angular velocity by `dt` seconds using Euler's rotation
+    /// equations in the body frame, I·dω/dt = τ − ω × (I·ω). The gyroscopic
+    /// ω × (I·ω) term is what makes a spinning racket flip. Stores and
+    /// returns the new world-frame ω.
     pub fn integrate_angular_velocity(&mut self, dt: f64) -> Vec3 {
         let w_body = self.orientation.conjugate().rotate(self.angular_velocity);
         let torque_body = self.orientation.conjugate().rotate(self.torque);

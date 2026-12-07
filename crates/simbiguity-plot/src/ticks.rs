@@ -2,9 +2,17 @@ use alloc::vec::Vec;
 use core::f64::consts::LN_10;
 use simbiguity_math::float::{exp, floor, ln};
 
+/// Chooses human-friendly axis tick positions.
+///
+/// Instead of labels like 0.37, 1.84, 3.31, people read 0, 1, 2, 3 much more
+/// easily, so tick spacing is rounded to 1, 2, 5 or 10 times a power of ten.
 pub struct NiceTicks;
 
 impl NiceTicks {
+    /// Computes roughly `count` evenly spaced "nice" ticks covering `[min, max]`.
+    ///
+    /// Returns the tick values and the step between them. If `count` is 0 or the
+    /// range is empty (`min >= max`), it returns just `[min]` with a step of 0.
     pub fn compute(min: f64, max: f64, count: usize) -> (Vec<f64>, f64) {
         if count == 0 || min >= max {
             return (alloc::vec![min], 0.0);
@@ -52,6 +60,8 @@ impl NiceTicks {
         (ticks, nice_step)
     }
 
+    /// Formats a tick as text with just enough decimals for the given `step`
+    /// (0 decimals for steps of 1 or more, up to 3 for very small steps).
     pub fn format_tick(tick: f64, step: f64) -> alloc::string::String {
         use alloc::format;
         if step >= 1.0 {

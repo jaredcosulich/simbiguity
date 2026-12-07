@@ -7,6 +7,7 @@
         clippy::unreachable
     )
 )]
+#![deny(missing_docs)]
 //! # simbiguity-audio-wasm
 //!
 //! A hand-written bridge from JavaScript to [`simbiguity_audio`]: plain

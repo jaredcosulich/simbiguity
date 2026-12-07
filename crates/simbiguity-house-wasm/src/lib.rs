@@ -7,6 +7,7 @@
         clippy::unreachable
     )
 )]
+#![deny(missing_docs)]
 //! # simbiguity-house-wasm
 //!
 //! A hand-written bridge from JavaScript to a walkable house, in the same

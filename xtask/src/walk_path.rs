@@ -118,6 +118,8 @@ mod tests {
     /// than the median would be a stutter the viewer sees.
     #[test]
     fn walk_path_p99_frame_ratio() {
+        // Measure only while no other xtask test is compiling.
+        let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
         let costs = frame_costs(3).unwrap();
         assert_eq!(costs.len(), FRAMES);
         let ratio = p99_ratio(&costs);

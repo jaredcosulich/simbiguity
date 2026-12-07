@@ -1,8 +1,11 @@
 use std::cell::RefCell;
 use std::string::String;
 
+/// Status code: the call succeeded.
 pub const OK: i32 = 0;
+/// Status code: the session handle was 0, already freed, or never existed.
 pub const ERR_HANDLE: i32 = -1;
+/// Status code: a particle, body or cloth index was out of range.
 pub const ERR_INDEX: i32 = -5;
 
 thread_local! {

@@ -26,6 +26,7 @@
 //!
 //! Every export is an ordinary Rust function, so the bridge is unit-tested
 //! natively (`cargo test`) — nothing here is WASM-only.
+#![deny(missing_docs)]
 
 pub mod alloc;
 pub mod golden;
@@ -138,6 +139,10 @@ pub extern "C" fn circuits_add_bulb(h: u32, a: u32, b: u32, volts: f64, watts: f
     with_slot(h, |s| s.place(Component::bulb(volts, watts), a, b))
 }
 
+/// A bipolar junction transistor with collector `c`, base `b` and emitter `e`;
+/// returns its component id. `is_pnp` non-zero means PNP, otherwise NPN.
+/// `saturation_amps` is its saturation current Is (amps); `beta_f` and
+/// `beta_r` are its forward and reverse current gains.
 #[no_mangle]
 pub extern "C" fn circuits_add_bjt(
     h: u32,
@@ -169,6 +174,10 @@ pub extern "C" fn circuits_add_bjt(
     })
 }
 
+/// A signal generator (an AC voltage source) between nodes `a` and `b`;
+/// returns its component id. `waveform` is 0 sine, 1 square, 2 triangle;
+/// `amplitude` is zero-to-peak volts, `frequency` is in hertz, `phase` in
+/// radians, and `offset` is a DC voltage added on top.
 #[no_mangle]
 pub extern "C" fn circuits_add_signal(
     h: u32,
@@ -195,6 +204,9 @@ pub extern "C" fn circuits_add_signal(
     })
 }
 
+/// A voltage-controlled voltage source: it holds the voltage between
+/// `out_plus` and `out_minus` at `gain` times the voltage between
+/// `ctrl_plus` and `ctrl_minus`. Returns its component id.
 #[no_mangle]
 pub extern "C" fn circuits_add_vcvs(
     h: u32,
@@ -215,6 +227,9 @@ pub extern "C" fn circuits_add_vcvs(
     })
 }
 
+/// An operational amplifier with inputs `ctrl_plus` and `ctrl_minus` and
+/// output `out`; returns its component id. `gain` is its voltage gain for
+/// small inputs, and the output smoothly levels off at `v_sat` volts.
 #[no_mangle]
 pub extern "C" fn circuits_add_opamp(
     h: u32,
@@ -229,6 +244,8 @@ pub extern "C" fn circuits_add_opamp(
     })
 }
 
+/// How much simulated time (seconds) the circuit's simulation has run.
+/// Returns 0 for a bad handle.
 #[no_mangle]
 pub extern "C" fn circuits_sim_time(h: u32) -> f64 {
     let mut out = 0.0;
@@ -239,6 +256,11 @@ pub extern "C" fn circuits_sim_time(h: u32) -> f64 {
     out
 }
 
+/// Attaches a probe that records a value at every step, like an
+/// oscilloscope, keeping the last `capacity` samples; returns the probe id.
+/// `probe_type` 0 measures the voltage of node `target_id`; other types
+/// measure component `target_id` (see [`part_probe`]). Returns `-1` if the
+/// target does not exist.
 #[no_mangle]
 pub extern "C" fn circuits_sim_add_probe(
     h: u32,
@@ -282,6 +304,10 @@ pub fn part_probe(
 
 static mut LAST_PROBE_SAMPLES: std::vec::Vec<f64> = std::vec::Vec::new();
 
+/// Copies a probe's recorded samples into a shared buffer and returns a
+/// pointer to it. The buffer is flat `[time, value, time, value, ...]`
+/// pairs (seconds, then the measured value); read its length with
+/// [`circuits_sim_probe_samples_len`].
 #[allow(static_mut_refs)]
 #[no_mangle]
 pub extern "C" fn circuits_sim_probe_samples_ptr(h: u32, probe_id: u32) -> *const f64 {
@@ -304,12 +330,18 @@ pub extern "C" fn circuits_sim_probe_samples_ptr(h: u32, probe_id: u32) -> *cons
     ptr
 }
 
+/// How many `f64` numbers (twice the number of samples) the last
+/// [`circuits_sim_probe_samples_ptr`] call put in the shared buffer.
 #[allow(static_mut_refs)]
 #[no_mangle]
 pub extern "C" fn circuits_sim_probe_samples_len() -> i32 {
     unsafe { LAST_PROBE_SAMPLES.len() as i32 }
 }
 
+/// A diode between nodes `a` and `b`: a part that lets current through
+/// easily one way and almost not at all the other. Returns its component id.
+/// `is` is its saturation current (amps) and `n` its emission coefficient,
+/// the two numbers in the Shockley diode equation.
 #[no_mangle]
 pub extern "C" fn circuits_add_diode(h: u32, a: u32, b: u32, is: f64, n: f64) -> i32 {
     with_slot(h, |s| {
@@ -324,6 +356,10 @@ pub extern "C" fn circuits_add_diode(h: u32, a: u32, b: u32, is: f64, n: f64) ->
     })
 }
 
+/// A red LED (light-emitting diode) between nodes `a` and `b`; returns its
+/// component id. `rated_amps` is the current it is designed for, and `is`
+/// and `n` are its saturation current (amps) and emission coefficient, as
+/// for [`circuits_add_diode`].
 #[no_mangle]
 pub extern "C" fn circuits_add_led(
     h: u32,
@@ -541,6 +577,8 @@ pub extern "C" fn circuits_set_integrator(h: u32, method: i32) -> i32 {
     })
 }
 
+/// Adds a point to the chart's first line (drawn red): value `v` at the
+/// circuit's current time.
 #[no_mangle]
 pub extern "C" fn circuits_plot_push(h: u32, v: f64) -> i32 {
     with_slot(h, |s| {
@@ -549,6 +587,8 @@ pub extern "C" fn circuits_plot_push(h: u32, v: f64) -> i32 {
     })
 }
 
+/// Adds a point to the chart's optional second line (drawn blue): value `v`
+/// at the circuit's current time.
 #[no_mangle]
 pub extern "C" fn circuits_plot_push2(h: u32, v: f64) -> i32 {
     with_slot(h, |s| {
@@ -557,6 +597,10 @@ pub extern "C" fn circuits_plot_push2(h: u32, v: f64) -> i32 {
     })
 }
 
+/// Builds the chart: the last 5 seconds of the plotted lines on a
+/// `width` x `height` pixel area, with the y axis running from `y_min` to
+/// `y_max`. The results (draw commands, meshes and axis labels) are kept for
+/// the `circuits_plot_*` readers below.
 #[no_mangle]
 pub extern "C" fn circuits_plot_draw(
     h: u32,
@@ -619,6 +663,8 @@ pub extern "C" fn circuits_plot_draw(
     })
 }
 
+/// Pointer to the chart's draw-command words from the last
+/// [`circuits_plot_draw`], for the WebGL executor to replay.
 #[no_mangle]
 pub extern "C" fn circuits_plot_commands_ptr(h: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
@@ -629,16 +675,20 @@ pub extern "C" fn circuits_plot_commands_ptr(h: u32) -> *const u32 {
     ptr
 }
 
+/// How many `u32` words are at [`circuits_plot_commands_ptr`].
 #[no_mangle]
 pub extern "C" fn circuits_plot_commands_len(h: u32) -> i32 {
     with_slot(h, |s| s.chart_commands.len() as i32)
 }
 
+/// How many meshes (lines, axes, ...) the last chart draw made.
 #[no_mangle]
 pub extern "C" fn circuits_plot_mesh_count(h: u32) -> i32 {
     with_slot(h, |s| s.chart_meshes.len() as i32)
 }
 
+/// Pointer to chart mesh `i`'s vertex data (`f32`s), or null if there is no
+/// such mesh.
 #[no_mangle]
 pub extern "C" fn circuits_plot_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
     let mut ptr = core::ptr::null();
@@ -651,6 +701,7 @@ pub extern "C" fn circuits_plot_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 
     ptr
 }
 
+/// How many `f32`s are in chart mesh `i`'s vertex data (0 if no such mesh).
 #[no_mangle]
 pub extern "C" fn circuits_plot_mesh_vertices_len(h: u32, i: u32) -> i32 {
     with_slot(h, |s| {
@@ -662,6 +713,8 @@ pub extern "C" fn circuits_plot_mesh_vertices_len(h: u32, i: u32) -> i32 {
     })
 }
 
+/// Pointer to chart mesh `i`'s vertex indices (`u32`s), or null if there
+/// is no such mesh.
 #[no_mangle]
 pub extern "C" fn circuits_plot_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
@@ -674,6 +727,7 @@ pub extern "C" fn circuits_plot_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
     ptr
 }
 
+/// How many indices chart mesh `i` has (0 if no such mesh).
 #[no_mangle]
 pub extern "C" fn circuits_plot_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_slot(h, |s| {
@@ -685,6 +739,8 @@ pub extern "C" fn circuits_plot_mesh_indices_len(h: u32, i: u32) -> i32 {
     })
 }
 
+/// Pointer to the chart's axis labels as UTF-8 JSON: an array of
+/// `[text, x, y]` entries giving each label and its pixel position.
 #[no_mangle]
 pub extern "C" fn circuits_plot_labels_ptr(h: u32) -> *const u8 {
     let mut ptr = core::ptr::null();
@@ -695,6 +751,7 @@ pub extern "C" fn circuits_plot_labels_ptr(h: u32) -> *const u8 {
     ptr
 }
 
+/// Length in bytes of the labels JSON at [`circuits_plot_labels_ptr`].
 #[no_mangle]
 pub extern "C" fn circuits_plot_labels_len(h: u32) -> i32 {
     with_slot(h, |s| s.chart_labels.len() as i32)

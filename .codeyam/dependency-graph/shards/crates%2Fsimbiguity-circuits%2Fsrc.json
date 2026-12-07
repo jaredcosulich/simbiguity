@@ -262,8 +262,8 @@
         "crates/simbiguity-circuits/src/chemistry.rs::Chemistry::voltage_table",
         "crates/simbiguity-circuits/src/mna_tests.rs::cell_issue_explains_flat_and_refusing_cells",
         "crates/simbiguity-circuits/src/mna_tests.rs::drained_battery_sources_no_current",
-        "crates/simbiguity-circuits-wasm/src/tests.rs::chemistry_codes_follow_the_all_order",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::chemistry_from_code"
+        "crates/simbiguity-circuits-wasm/src/lib.rs::chemistry_from_code",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::chemistry_codes_follow_the_all_order"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/chemistry.rs::ALL",
@@ -590,6 +590,8 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::replace_bulb",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::set_switch",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::toggle_switch",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_component",
         "crates/simbiguity-circuits/src/netlist.rs::Placed",
         "crates/simbiguity-circuits/src/netlist.rs::Placed::component",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
@@ -609,12 +611,12 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PartKind::matches_component",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::update_sim",
         "crates/simbiguity-circuits-view/src/board.rs::build_scene",
+        "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::toggle_part",
         "crates/simbiguity-circuits-view-wasm/src/part_codes.rs::component_kind_code",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::place",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::place_3",
-        "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::place_4",
-        "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::toggle_part"
+        "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::place_4"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/component.rs::Component::Battery",
@@ -1252,8 +1254,8 @@
         "crates/simbiguity-circuits/tests/large.rs::lc_chain_200_section_delay",
         "crates/simbiguity-circuits/tests/opamp.rs::active_low_pass",
         "crates/simbiguity-circuits/tests/opamp.rs::integrator_ramp",
-        "xtask/src/bench_fixtures.rs::run_single",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_integrator"
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_integrator",
+        "xtask/src/bench_fixtures.rs::run_single"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/component.rs::Integrator::BackwardEuler",
@@ -1285,8 +1287,8 @@
         "crates/simbiguity-circuits/tests/analysis.rs::rc_dc_limit_matches_solve",
         "crates/simbiguity-circuits/tests/analysis.rs::transient_snapshot_restore_replay_is_bit_identical",
         "crates/simbiguity-circuits/tests/analysis.rs::trapezoidal_rc_matches_hand_computed_discrete_answer",
-        "xtask/src/bench_fixtures.rs::run_single",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_integrator"
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_integrator",
+        "xtask/src/bench_fixtures.rs::run_single"
       ],
       "imports": [],
       "name": "Integrator::Trapezoidal"
@@ -1767,6 +1769,59 @@
         "find"
       ]
     },
+    "crates/simbiguity-circuits/src/error.rs::CircuitError": {
+      "filePath": "crates/simbiguity-circuits/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError::fmt",
+        "crates/simbiguity-circuits/src/lib.rs::__file_root__",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_component"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/error.rs::CircuitError::UnknownComponent",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError::UnknownNode",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError::fmt",
+        "crates/simbiguity-circuits/src/netlist.rs::ComponentId",
+        "crates/simbiguity-circuits/src/netlist.rs::NodeId"
+      ],
+      "name": "CircuitError"
+    },
+    "crates/simbiguity-circuits/src/error.rs::CircuitError::UnknownComponent": {
+      "filePath": "crates/simbiguity-circuits/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/error.rs::CircuitError",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError::fmt"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/netlist.rs::ComponentId"
+      ],
+      "name": "CircuitError::UnknownComponent"
+    },
+    "crates/simbiguity-circuits/src/error.rs::CircuitError::UnknownNode": {
+      "filePath": "crates/simbiguity-circuits/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/error.rs::CircuitError",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError::fmt"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/netlist.rs::NodeId"
+      ],
+      "name": "CircuitError::UnknownNode"
+    },
+    "crates/simbiguity-circuits/src/error.rs::CircuitError::fmt": {
+      "filePath": "crates/simbiguity-circuits/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/error.rs::CircuitError"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/error.rs::CircuitError",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError::UnknownComponent",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError::UnknownNode"
+      ],
+      "name": "CircuitError::fmt"
+    },
     "crates/simbiguity-circuits/src/filament.rs::AMBIENT_KELVIN": {
       "filePath": "crates/simbiguity-circuits/src/filament.rs",
       "importedBy": [
@@ -2005,6 +2060,7 @@
         "crates/simbiguity-circuits/src/component.rs::Component",
         "crates/simbiguity-circuits/src/component.rs::Integrator",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit",
         "crates/simbiguity-circuits/src/netlist.rs::ComponentId",
         "crates/simbiguity-circuits/src/netlist.rs::NodeId",
@@ -3496,6 +3552,7 @@
     "crates/simbiguity-circuits/src/netlist.rs::Circuit": {
       "filePath": "crates/simbiguity-circuits/src/netlist.rs",
       "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/mna.rs::Topology",
         "crates/simbiguity-circuits/src/mna.rs::Topology::build",
@@ -3612,6 +3669,7 @@
       ],
       "imports": [
         "crates/simbiguity-circuits/src/component.rs::Component",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_3",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_4",
@@ -3644,6 +3702,8 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::solve",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::solver",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::toggle_switch",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_component",
         "crates/simbiguity-circuits/src/netlist.rs::ComponentId",
         "crates/simbiguity-circuits/src/netlist.rs::NodeId",
         "crates/simbiguity-circuits/src/netlist.rs::Placed",
@@ -3679,7 +3739,8 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_signal_source",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_switch",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_tungsten_bulb",
-        "crates/simbiguity-circuits/src/netlist.rs::Circuit::connect"
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::connect",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/component.rs::Component",
@@ -4064,6 +4125,8 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::component_mut",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::has_cells",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::replace_bulb",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_component",
         "crates/simbiguity-circuits/src/netlist.rs::Placed",
         "crates/simbiguity-circuits/src/netlist.rs::Placed::component"
       ],
@@ -4156,7 +4219,8 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_3",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_4",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::node_count",
-        "crates/simbiguity-circuits/src/netlist.rs::Circuit::set_ground"
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::set_ground",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::node_count",
@@ -4174,6 +4238,7 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_3",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_4",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::node",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add",
         "crates/simbiguity-circuits/src/netlist.rs::node_count"
       ],
       "imports": [
@@ -4298,6 +4363,52 @@
         "component_mut"
       ]
     },
+    "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add": {
+      "filePath": "crates/simbiguity-circuits/src/netlist.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/component.rs::Component",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::add",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::component",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::node",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::node_count",
+        "crates/simbiguity-circuits/src/netlist.rs::ComponentId",
+        "crates/simbiguity-circuits/src/netlist.rs::NodeId",
+        "crates/simbiguity-circuits/src/netlist.rs::Placed::a",
+        "crates/simbiguity-circuits/src/netlist.rs::Placed::b",
+        "crates/simbiguity-circuits/src/netlist.rs::Placed::component",
+        "crates/simbiguity-circuits/src/netlist.rs::node_count"
+      ],
+      "inherentMethod": true,
+      "name": "Circuit::try_add",
+      "namedMethods": [
+        "add"
+      ]
+    },
+    "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_component": {
+      "filePath": "crates/simbiguity-circuits/src/netlist.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/component.rs::Component",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::component",
+        "crates/simbiguity-circuits/src/netlist.rs::ComponentId",
+        "crates/simbiguity-circuits/src/netlist.rs::Placed::component",
+        "crates/simbiguity-circuits/src/netlist.rs::parts"
+      ],
+      "inherentMethod": true,
+      "name": "Circuit::try_component",
+      "namedMethods": [
+        "get",
+        "map",
+        "ok_or"
+      ]
+    },
     "crates/simbiguity-circuits/src/netlist.rs::ComponentId": {
       "filePath": "crates/simbiguity-circuits/src/netlist.rs",
       "importedBy": [
@@ -4310,6 +4421,8 @@
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::OpenCircuit",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::ShortCircuit",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::VoltageSourceLoop",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError::UnknownComponent",
         "crates/simbiguity-circuits/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/mna.rs::blown_bulb_issues",
         "crates/simbiguity-circuits/src/mna.rs::cell_issue",
@@ -4343,6 +4456,8 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::replace_bulb",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::set_switch",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::toggle_switch",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_component",
         "crates/simbiguity-circuits/src/sim.rs::CircuitInput",
         "crates/simbiguity-circuits/src/sim.rs::CircuitInput::ReplaceBulb",
         "crates/simbiguity-circuits/src/sim.rs::CircuitInput::SetSwitch",
@@ -4433,6 +4548,8 @@
       "importedBy": [
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::FloatingNode",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError::UnknownNode",
         "crates/simbiguity-circuits/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/mna.rs::floating_islands",
         "crates/simbiguity-circuits/src/mna.rs::issue_for_pivot",
@@ -4459,6 +4576,7 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::node",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::node_count",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::set_ground",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add",
         "crates/simbiguity-circuits/src/netlist.rs::Placed",
         "crates/simbiguity-circuits/src/netlist.rs::Placed::a",
         "crates/simbiguity-circuits/src/netlist.rs::Placed::b",
@@ -4559,6 +4677,7 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_switch",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_tungsten_bulb",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::connect",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add",
         "crates/simbiguity-circuits/src/netlist.rs::Placed"
       ],
       "imports": [
@@ -4584,6 +4703,7 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_switch",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_tungsten_bulb",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::connect",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add",
         "crates/simbiguity-circuits/src/netlist.rs::Placed"
       ],
       "imports": [
@@ -4619,6 +4739,8 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::component_mut",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::has_cells",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::replace_bulb",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_component",
         "crates/simbiguity-circuits/src/netlist.rs::Placed"
       ],
       "imports": [
@@ -4723,7 +4845,8 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_3",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::add_4",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::node",
-        "crates/simbiguity-circuits/src/netlist.rs::Circuit::node_count"
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::node_count",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::node_count"
@@ -4740,7 +4863,8 @@
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::component",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::component_mut",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::has_cells",
-        "crates/simbiguity-circuits/src/netlist.rs::Circuit::node_count"
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::node_count",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_component"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/netlist.rs::Placed"
@@ -4750,6 +4874,7 @@
     "crates/simbiguity-circuits/src/sim.rs::CircuitInput": {
       "filePath": "crates/simbiguity-circuits/src/sim.rs",
       "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::apply",
@@ -4820,6 +4945,7 @@
     "crates/simbiguity-circuits/src/sim.rs::CircuitSim": {
       "filePath": "crates/simbiguity-circuits/src/sim.rs",
       "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/mna_tests.rs::circuit_sim_solves_empty_circuit_cleanly",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::circuit",
@@ -5432,9 +5558,9 @@
         "crates/simbiguity-circuits/tests/ac.rs::series_rlc_at_resonance_draws_r_limited_current",
         "crates/simbiguity-circuits/tests/ac.rs::square_wave_into_rc",
         "crates/simbiguity-circuits-view-wasm/src/probes.rs::probe_for",
-        "crates/simbiguity-circuits-wasm/src/tests.rs::part_probe_maps_type_numbers_to_probes",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_add_probe",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::part_probe"
+        "crates/simbiguity-circuits-wasm/src/lib.rs::part_probe",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::part_probe_maps_type_numbers_to_probes"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/netlist.rs::ComponentId",
@@ -6186,8 +6312,8 @@
         "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits/src/sim.rs",
-        "crates/simbiguity-circuits-wasm/src/tests.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs"
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/tests.rs"
       ],
       "imports": []
     },
@@ -6258,16 +6384,16 @@
         "crates/simbiguity-circuits-view/src/board.rs",
         "crates/simbiguity-circuits-view/src/board_layout.rs",
         "crates/simbiguity-circuits-view/src/board_layout.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
         "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
-        "xtask/src/bench_fixtures.rs",
-        "crates/simbiguity-circuits-view/src/lib.rs",
-        "crates/simbiguity-circuits-view/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs"
+        "xtask/src/bench_fixtures.rs"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/chemistry.rs",
@@ -6332,6 +6458,21 @@
       ],
       "imports": []
     },
+    "crates/simbiguity-circuits/src/error.rs": {
+      "declaredBy": [
+        "crates/simbiguity-circuits/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-circuits/src/lib.rs",
+        "crates/simbiguity-circuits/src/lib.rs",
+        "crates/simbiguity-circuits/src/netlist.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/netlist.rs",
+        "crates/simbiguity-circuits/src/netlist.rs"
+      ]
+    },
     "crates/simbiguity-circuits/src/filament.rs": {
       "declaredBy": [
         "crates/simbiguity-circuits/src/lib.rs"
@@ -6395,6 +6536,7 @@
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/diagnostics.rs",
         "crates/simbiguity-circuits/src/dsu.rs",
+        "crates/simbiguity-circuits/src/error.rs",
         "crates/simbiguity-circuits/src/filament.rs",
         "crates/simbiguity-circuits/src/mna.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
@@ -6404,8 +6546,8 @@
         "crates/simbiguity-circuits/src/invariants_tests.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-circuits/src/invariants_tests.rs",
         "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-circuits/src/invariants_tests.rs",
         "crates/simbiguity-circuits-view/src/lib.rs"
       ],
       "imports": [
@@ -6413,6 +6555,7 @@
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/diagnostics.rs",
         "crates/simbiguity-circuits/src/dsu.rs",
+        "crates/simbiguity-circuits/src/error.rs",
         "crates/simbiguity-circuits/src/filament.rs",
         "crates/simbiguity-circuits/src/mna.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
@@ -6425,6 +6568,7 @@
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/diagnostics.rs",
+        "crates/simbiguity-circuits/src/error.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
@@ -6554,8 +6698,11 @@
         "crates/simbiguity-circuits/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-circuits/src/diagnostics.rs",
         "crates/simbiguity-circuits/src/diagnostics.rs",
+        "crates/simbiguity-circuits/src/error.rs",
+        "crates/simbiguity-circuits/src/error.rs",
         "crates/simbiguity-circuits/src/invariants_tests.rs",
         "crates/simbiguity-circuits/src/invariants_tests.rs",
         "crates/simbiguity-circuits/src/invariants_tests.rs",
@@ -6607,6 +6754,8 @@
         "crates/simbiguity-circuits-view/src/board_layout.rs",
         "crates/simbiguity-circuits-view/src/board_layout.rs",
         "crates/simbiguity-circuits-view/src/board_layout.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
         "crates/simbiguity-circuits-view-wasm/src/probes.rs",
         "crates/simbiguity-circuits-view-wasm/src/probes.rs",
         "crates/simbiguity-circuits-view-wasm/src/probes.rs",
@@ -6625,12 +6774,11 @@
         "crates/simbiguity-circuits-wasm/src/tests.rs",
         "crates/simbiguity-circuits-wasm/src/tests.rs",
         "xtask/src/bench_fixtures.rs",
-        "xtask/src/bench_fixtures.rs",
-        "crates/simbiguity-circuits-view/src/lib.rs",
-        "crates/simbiguity-circuits-view/src/lib.rs"
+        "xtask/src/bench_fixtures.rs"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/component.rs",
+        "crates/simbiguity-circuits/src/error.rs",
         "crates/simbiguity-circuits/src/solution.rs",
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/chemistry.rs",
@@ -6648,6 +6796,8 @@
         "crates/simbiguity-circuits/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-circuits/src/lib.rs",
         "crates/simbiguity-circuits/src/lib.rs",
         "crates/simbiguity-circuits/src/lib.rs",
@@ -6662,20 +6812,20 @@
         "crates/simbiguity-circuits/tests/tungsten.rs",
         "crates/simbiguity-circuits/tests/tungsten.rs",
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
         "crates/simbiguity-circuits-view-wasm/src/probes.rs",
         "crates/simbiguity-circuits-view-wasm/src/probes.rs",
         "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits-wasm/src/tests.rs",
-        "xtask/src/bench_fixtures.rs",
-        "crates/simbiguity-circuits-view/src/lib.rs",
-        "crates/simbiguity-circuits-view/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs"
+        "xtask/src/bench_fixtures.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",

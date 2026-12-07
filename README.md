@@ -32,6 +32,27 @@ How the crates fit together, which may depend on which, and how to add a new
 engine: see [ARCHITECTURE.md](ARCHITECTURE.md). Those rules are checked by
 `cargo test -p xtask`.
 
+## Use it from your own Rust program
+
+Depend on a release tag and turn on the engines you need:
+
+```toml
+[dependencies]
+simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.1.0", default-features = false, features = ["physics", "render", "geometry", "materials"] }
+```
+
+```rust
+use simbiguity::prelude::*;
+```
+
+Then read
+[`room_with_a_falling_book.rs`](crates/simbiguity/examples/room_with_a_falling_book.rs),
+a small world built from several engines (run it with
+`cargo run -p simbiguity --all-features --example room_with_a_falling_book`).
+Every public item is documented (`cargo doc --open -p simbiguity --all-features`),
+the habits every crate shares are in [ARCHITECTURE.md](ARCHITECTURE.md#api-habits),
+and the versioning promise is in [CHANGELOG.md](CHANGELOG.md).
+
 ## Design principles
 
 - **Zero dependencies** in the engine crates — `std` only, `no_std + alloc` where possible.

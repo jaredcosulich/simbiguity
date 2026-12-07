@@ -1,10 +1,27 @@
+//! The one error type every fallible physics call returns.
+
+/// Everything that can go wrong when building or stepping a physics world.
+///
+/// Errors are returned instead of panicking, so a bad slider value in a demo
+/// is reported rather than crashing the simulation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PhysicsError {
+    /// A mass was zero, negative or NaN. Newton's second law, a = F / m,
+    /// needs a positive mass in kilograms.
     NonPositiveMass,
+    /// A spring was asked to join a particle to itself, which has no length
+    /// to stretch.
     SelfConnectedSpring,
+    /// A rod was asked to join a particle to itself, which has no length to
+    /// hold fixed.
     SelfConnectedRod,
+    /// A particle, body or cloth index pointed past the end of its list.
     IndexOutOfBounds,
+    /// A parameter was NaN or outside its allowed range (for example a
+    /// negative spring stiffness or a zero-length rod).
     InvalidParameter,
+    /// The time step `dt` was zero, negative or NaN; time must move forward
+    /// by a positive number of seconds.
     InvalidTimeStep,
     /// A collision mesh whose lists disagree (indices that are not whole
     /// triangles, or that name a vertex that does not exist).

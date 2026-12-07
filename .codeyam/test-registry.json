@@ -109,6 +109,33 @@
       "runner": "cargo"
     },
     {
+      "description": "`cargo doc` for the whole workspace gives 0 warnings: no broken intra-doc link, no bad code block. An outside program learns the API from these pages, so a link that goes nowhere is a bug.",
+      "file": "xtask/src/acceptance_tests.rs",
+      "format": "cargo",
+      "key": "acceptance_tests::tests::cargo_doc_warnings",
+      "line": 58,
+      "registeredAt": "2026-12-07T01:18:29.909511573+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The warning counter skips cargo's per-crate summary line, so one broken link counts once, not twice.",
+      "file": "xtask/src/acceptance_tests.rs",
+      "format": "cargo",
+      "key": "acceptance_tests::tests::doc_warnings_counts_each_warning_once",
+      "line": 105,
+      "registeredAt": "2026-12-07T01:18:29.909511573+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every example under `crates/*/examples/` builds and runs to a clean exit: 0 failures. Examples are the first code an outside programmer copies, so one that no longer runs teaches the wrong thing.",
+      "file": "xtask/src/acceptance_tests.rs",
+      "format": "cargo",
+      "key": "acceptance_tests::tests::examples_build_and_run",
+      "line": 79,
+      "registeredAt": "2026-12-07T01:18:29.909511573+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Doubling a room's size in every direction makes the volume 8× and the surface 4×, so Sabine's T60 doubles: bigger rooms ring longer.",
       "file": "crates/simbiguity-audio/src/acoustics.rs",
       "format": "cargo",
@@ -451,6 +478,15 @@
       "runner": "cargo"
     },
     {
+      "description": "An engine with no error enum and no `Simulation` impl is caught, with a message naming the habit; an exempt calculator (sky) is not asked for a `Simulation`.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::an_engine_missing_its_habits_fails",
+      "line": 618,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Any outside crate is rejected, because simbiguity is meant to be read end to end by a learner with nothing hidden in a dependency.",
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
@@ -466,6 +502,33 @@
       "key": "architecture_tests::tests::architecture_md_names_every_crate",
       "line": 417,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every crate under `crates/` denies missing docs, so a public item can't land without a doc comment: an outside program learns the API from `cargo doc`, never by reading the source.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::every_crate_denies_missing_docs",
+      "line": 585,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every engine exports its own error enum and implements the shared `Simulation` contract (bar the listed, explained exceptions), so an outside program handles errors and steps engines the same way for all of them.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::every_engine_has_an_error_enum_and_implements_simulation",
+      "line": 604,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The source readers find a re-exported error enum and a `Simulation` impl, and ignore an enum lib.rs never exports.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::habit_readers_find_error_enums_and_simulation_impls",
+      "line": 637,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
@@ -487,12 +550,30 @@
       "runner": "cargo"
     },
     {
+      "description": "The umbrella crate may list itself as a dev-dependency (that is how its example gets the engines it needs under plain `cargo test`), but any other crate depending on the umbrella is still rejected.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::only_a_self_dependency_on_the_umbrella_is_allowed",
+      "line": 458,
+      "registeredAt": "2026-12-07T01:17:00.801891118+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The real repository obeys every layering rule. This is the test that keeps simbiguity modular as new engines arrive: if it fails, its message names the crate, the dependency and the rule it broke.",
       "file": "xtask/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::the_real_crate_graph_obeys_the_architecture",
       "line": 276,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Only the trailing test module is cut. A test-only method earlier in the file (as in circuits' `sim.rs`) must not hide the real `impl Simulation` after it, and test code itself is still dropped.",
+      "file": "xtask/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::without_test_module_cuts_only_the_test_module",
+      "line": 655,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
@@ -993,7 +1074,7 @@
       "file": "crates/simbiguity-circuits-view/src/board_layout.rs",
       "format": "cargo",
       "key": "board_layout::tests_board_layout::test_layout_error_str",
-      "line": 458,
+      "line": 506,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -1002,7 +1083,7 @@
       "file": "crates/simbiguity-circuits-view/src/board_layout.rs",
       "format": "cargo",
       "key": "board_layout::tests_board_layout::test_layout_unpack_errors",
-      "line": 491,
+      "line": 539,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -1011,7 +1092,7 @@
       "file": "crates/simbiguity-circuits-view/src/board_layout.rs",
       "format": "cargo",
       "key": "board_layout::tests_board_layout::test_unpack_all_kinds",
-      "line": 507,
+      "line": 555,
       "registeredAt": "2026-12-03T14:12:32.093515181+00:00",
       "runner": "cargo"
     },
@@ -1020,7 +1101,7 @@
       "file": "crates/simbiguity-circuits-view/src/board_layout.rs",
       "format": "cargo",
       "key": "board_layout::tests_board_layout::test_validate_errors",
-      "line": 551,
+      "line": 599,
       "registeredAt": "2026-12-03T14:12:32.093515181+00:00",
       "runner": "cargo"
     },
@@ -3846,7 +3927,7 @@
       "file": "crates/simbiguity-physics/src/energy.rs",
       "format": "cargo",
       "key": "energy::tests::test_energy_total",
-      "line": 19,
+      "line": 31,
       "registeredAt": "2026-12-01T03:46:12.355068434+00:00",
       "runner": "cargo"
     },
@@ -4918,7 +4999,7 @@
       "file": "crates/simbiguity-circuits-wasm/src/golden.rs",
       "format": "cargo",
       "key": "golden::tests::golden_determinism_check",
-      "line": 34,
+      "line": 38,
       "registeredAt": "2026-11-27T01:04:14.000908854+00:00",
       "runner": "cargo"
     },
@@ -5773,7 +5854,7 @@
       "file": "crates/simbiguity-physics/src/integrate.rs",
       "format": "cargo",
       "key": "integrate::tests::test_explicit_euler",
-      "line": 82,
+      "line": 108,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -5782,7 +5863,7 @@
       "file": "crates/simbiguity-physics/src/integrate.rs",
       "format": "cargo",
       "key": "integrate::tests::test_symplectic_euler",
-      "line": 99,
+      "line": 125,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -5791,7 +5872,7 @@
       "file": "crates/simbiguity-physics/src/integrate.rs",
       "format": "cargo",
       "key": "integrate::tests::test_velocity_verlet_v_final_empty",
-      "line": 194,
+      "line": 220,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -5800,7 +5881,7 @@
       "file": "crates/simbiguity-physics/src/integrate.rs",
       "format": "cargo",
       "key": "integrate::tests::test_velocity_verlet_v_final_normal",
-      "line": 160,
+      "line": 186,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -5809,7 +5890,7 @@
       "file": "crates/simbiguity-physics/src/integrate.rs",
       "format": "cargo",
       "key": "integrate::tests::test_velocity_verlet_v_final_pinned",
-      "line": 177,
+      "line": 203,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -5818,7 +5899,7 @@
       "file": "crates/simbiguity-physics/src/integrate.rs",
       "format": "cargo",
       "key": "integrate::tests::test_velocity_verlet_v_half_empty",
-      "line": 152,
+      "line": 178,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -5827,7 +5908,7 @@
       "file": "crates/simbiguity-physics/src/integrate.rs",
       "format": "cargo",
       "key": "integrate::tests::test_velocity_verlet_v_half_normal",
-      "line": 116,
+      "line": 142,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -5836,7 +5917,7 @@
       "file": "crates/simbiguity-physics/src/integrate.rs",
       "format": "cargo",
       "key": "integrate::tests::test_velocity_verlet_v_half_pinned",
-      "line": 134,
+      "line": 160,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -6061,7 +6142,7 @@
       "file": "crates/simbiguity-circuits-view/src/layout.rs",
       "format": "cargo",
       "key": "layout::tests::empty_loop_is_inert",
-      "line": 128,
+      "line": 129,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6070,7 +6151,7 @@
       "file": "crates/simbiguity-circuits-view/src/layout.rs",
       "format": "cargo",
       "key": "layout::tests::lever_and_knob_follow_the_angle",
-      "line": 145,
+      "line": 146,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6079,7 +6160,7 @@
       "file": "crates/simbiguity-circuits-view/src/layout.rs",
       "format": "cargo",
       "key": "layout::tests::wrap_maps_into_the_period",
-      "line": 136,
+      "line": 137,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -6187,7 +6268,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::missing_values_return_errors",
-      "line": 328,
+      "line": 395,
       "registeredAt": "2026-11-29T01:40:37.993065228+00:00",
       "runner": "cargo"
     },
@@ -6196,7 +6277,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_fixed_part_valid",
-      "line": 291,
+      "line": 358,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -6205,7 +6286,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_level_error_cases",
-      "line": 366,
+      "line": 433,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -6214,7 +6295,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_level_never_panics_on_random_fuzz",
-      "line": 340,
+      "line": 407,
       "registeredAt": "2026-11-29T01:40:37.993065228+00:00",
       "runner": "cargo"
     },
@@ -6223,7 +6304,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_palette_entry_valid",
-      "line": 306,
+      "line": 373,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -6232,7 +6313,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_part_kind_invalid",
-      "line": 285,
+      "line": 352,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -6241,7 +6322,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_part_kind_valid",
-      "line": 275,
+      "line": 342,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -6250,7 +6331,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_solution_part_valid",
-      "line": 314,
+      "line": 381,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -8017,8 +8098,17 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::add_cell_places_a_full_cell",
-      "line": 567,
+      "line": 596,
       "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The error explains itself in a sentence a learner can read.",
+      "file": "crates/simbiguity-circuits/src/netlist.rs",
+      "format": "cargo",
+      "key": "netlist::tests::circuit_error_reads_as_a_sentence",
+      "line": 647,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
@@ -8026,7 +8116,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::foreign_node_panics",
-      "line": 514,
+      "line": 543,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -8035,7 +8125,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::has_cells_spots_a_battery_that_runs_down",
-      "line": 554,
+      "line": 583,
       "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
@@ -8044,7 +8134,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::ids_follow_creation_order",
-      "line": 500,
+      "line": 529,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -8053,7 +8143,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::replace_bulb_restores_ideal_bulb_and_ignores_others",
-      "line": 538,
+      "line": 567,
       "registeredAt": "2026-12-06T15:21:39.999583081+00:00",
       "runner": "cargo"
     },
@@ -8062,7 +8152,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::replace_bulb_unblows",
-      "line": 491,
+      "line": 520,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -8071,7 +8161,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::replace_tungsten_bulb_gives_a_cold_intact_one",
-      "line": 524,
+      "line": 553,
       "registeredAt": "2026-12-06T15:21:39.999583081+00:00",
       "runner": "cargo"
     },
@@ -8080,7 +8170,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::set_switch_ignores_non_switches",
-      "line": 472,
+      "line": 501,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -8089,7 +8179,7 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::set_switch_sets_the_state",
-      "line": 460,
+      "line": 489,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
       "runner": "cargo"
     },
@@ -8098,8 +8188,26 @@
       "file": "crates/simbiguity-circuits/src/netlist.rs",
       "format": "cargo",
       "key": "netlist::tests::toggle_switch_flips_and_reports",
-      "line": 481,
+      "line": 510,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`try_add` places a part between this circuit's nodes, but refuses a node id from another circuit with `UnknownNode` (where `add` would panic) and leaves the circuit unchanged.",
+      "file": "crates/simbiguity-circuits/src/netlist.rs",
+      "format": "cargo",
+      "key": "netlist::tests::try_add_refuses_a_foreign_node",
+      "line": 610,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`try_component` returns a part this circuit holds, and `UnknownComponent` for an id it never handed out.",
+      "file": "crates/simbiguity-circuits/src/netlist.rs",
+      "format": "cargo",
+      "key": "netlist::tests::try_component_refuses_a_foreign_id",
+      "line": 635,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
@@ -9552,11 +9660,110 @@
       "runner": "cargo"
     },
     {
+      "description": "The failure message names the first line that differs, or says one listing is longer when they agree as far as both go.",
+      "file": "xtask/src/public_api_tests.rs",
+      "format": "cargo",
+      "key": "public_api_tests::tests::first_difference_names_the_changed_line",
+      "line": 138,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The identifier reader stops at the first character that can't be part of a Rust name; the crate name is the directory's last part.",
+      "file": "xtask/src/public_api_tests.rs",
+      "format": "cargo",
+      "key": "public_api_tests::tests::identifier_and_crate_name_read_names",
+      "line": 163,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`*_tests.rs` files and `tests.rs` modules hold test code only, so the listing skips them; ordinary modules are kept.",
+      "file": "xtask/src/public_api_tests.rs",
+      "format": "cargo",
+      "key": "public_api_tests::tests::is_test_file_spots_test_only_files",
+      "line": 152,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The committed `api/<crate>.txt` listings match what the source says today. If this fails, a public name changed: run `cargo run -p xtask -- public-api`, read the diff, and note the change in CHANGELOG.md so outside programs learn about it.",
+      "file": "xtask/src/public_api_tests.rs",
+      "format": "cargo",
+      "key": "public_api_tests::tests::public_api_listing_matches",
+      "line": 22,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A signature split over several lines (as `cargo fmt` writes long ones) is joined into one listing line.",
+      "file": "xtask/src/public_api_tests.rs",
+      "format": "cargo",
+      "key": "public_api_tests::tests::scan_joins_multi_line_signatures",
+      "line": 109,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Methods are labelled with the `impl` they live in, so two types' `new` functions don't read as the same item.",
+      "file": "xtask/src/public_api_tests.rs",
+      "format": "cargo",
+      "key": "public_api_tests::tests::scan_labels_methods_with_their_impl",
+      "line": 83,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Enum variants and trait methods are public without the word `pub`, so the scanner lists them too: adding a variant breaks an outside program's exhaustive `match`.",
+      "file": "xtask/src/public_api_tests.rs",
+      "format": "cargo",
+      "key": "public_api_tests::tests::scan_lists_enum_variants_and_trait_methods",
+      "line": 92,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A public function, struct and const are listed by signature, with the body and the private helper left out: only names an outside program can call belong in the listing.",
+      "file": "xtask/src/public_api_tests.rs",
+      "format": "cargo",
+      "key": "public_api_tests::tests::scan_lists_pub_items_and_skips_private_ones",
+      "line": 67,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Test modules are not public API, even when they hold `pub` items.",
+      "file": "xtask/src/public_api_tests.rs",
+      "format": "cargo",
+      "key": "public_api_tests::tests::scan_skips_test_modules",
+      "line": 119,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A `pub use` keeps its whole braced list on one tidy line: the re-exported names are exactly what an outside program imports.",
+      "file": "xtask/src/public_api_tests.rs",
+      "format": "cargo",
+      "key": "public_api_tests::tests::tidy_use_keeps_the_braced_names",
+      "line": 127,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Against a scratch repository with one crate: `write_all` writes `api/<crate>.txt` exactly as `expected_listing` describes it, after which `differences` finds nothing; change the source and the stale listing is reported by name. This is the whole public-api round trip.",
+      "file": "xtask/src/public_api_tests.rs",
+      "format": "cargo",
+      "key": "public_api_tests::tests::write_all_then_differences_round_trip",
+      "line": 37,
+      "registeredAt": "2026-12-07T01:18:29.909511573+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Text a puzzle export produces (a goal, an issue, a share code) is left where JS reads it: the pointer and length spell exactly that text.",
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
       "format": "cargo",
       "key": "puzzle::tests_render_puzzle::set_out_leaves_text_for_js",
-      "line": 565,
+      "line": 612,
       "registeredAt": "2026-12-06T20:46:17.701624964+00:00",
       "runner": "cargo"
     },
@@ -9565,7 +9772,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
       "format": "cargo",
       "key": "puzzle::tests_render_puzzle::test_puzzle_basic",
-      "line": 517,
+      "line": 564,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -9574,7 +9781,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
       "format": "cargo",
       "key": "puzzle::tests_render_puzzle::test_puzzle_load_error",
-      "line": 553,
+      "line": 600,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -9990,6 +10197,78 @@
       "key": "real_battery_short_reports_emf_over_r",
       "line": 201,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The release notes are the section's body up to the next version heading; a missing or empty section is refused, because a tag with no notes tells outside programs nothing.",
+      "file": "xtask/src/release_tests.rs",
+      "format": "cargo",
+      "key": "release_tests::tests::changelog_section_returns_the_notes_or_refuses",
+      "line": 49,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Out-of-date listings stop a release and every stale crate is named, so the changelog can't be written against an API that isn't the one being tagged.",
+      "file": "xtask/src/release_tests.rs",
+      "format": "cargo",
+      "key": "release_tests::tests::check_listings_current_refuses_stale_listings",
+      "line": 87,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Against a real scratch repository: a clean tree with no tag passes, an uncommitted file is refused, and an existing tag is refused, so a tag always describes committed code and is never made twice.",
+      "file": "xtask/src/release_tests.rs",
+      "format": "cargo",
+      "key": "release_tests::tests::check_tree_ready_refuses_dirty_trees_and_existing_tags",
+      "line": 121,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Tagging a version the workspace doesn't carry is refused with the fix spelled out; the matching version passes.",
+      "file": "xtask/src/release_tests.rs",
+      "format": "cargo",
+      "key": "release_tests::tests::check_workspace_version_refuses_a_mismatch",
+      "line": 37,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The version may come before or after `--dry-run`; with no version at all the usage line is returned.",
+      "file": "xtask/src/release_tests.rs",
+      "format": "cargo",
+      "key": "release_tests::tests::parse_args_finds_the_version_and_dry_run_flag",
+      "line": 65,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A version is exactly three whole numbers: `0.1.0` is accepted, while `0.1`, `v0.1.0` and `0.1.0-beta` are refused, because the git tag outside programs pin to is built from it.",
+      "file": "xtask/src/release_tests.rs",
+      "format": "cargo",
+      "key": "release_tests::tests::parse_semver_accepts_only_major_minor_patch",
+      "line": 16,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The whole release command against a real scratch repository: a dry run makes no tag, a dirty tree is refused and leaves no tag, a real run makes the annotated tag v0.3.0 with the changelog notes, and a second run is refused.",
+      "file": "xtask/src/release_tests.rs",
+      "format": "cargo",
+      "key": "release_tests::tests::release_tags_only_a_clean_checked_version",
+      "line": 158,
+      "registeredAt": "2026-12-07T01:20:25.686078406+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The version is read from `[workspace.package]` only: a crate's own `version` in another table is ignored.",
+      "file": "xtask/src/release_tests.rs",
+      "format": "cargo",
+      "key": "release_tests::tests::workspace_version_reads_the_workspace_table",
+      "line": 28,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
@@ -10762,7 +11041,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
       "format": "cargo",
       "key": "sandbox::tests::test_sandbox_lifecycle",
-      "line": 373,
+      "line": 410,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -11305,7 +11584,7 @@
       "file": "crates/simbiguity-plot/src/series.rs",
       "format": "cargo",
       "key": "series::tests::pushing_over_capacity_keeps_newest_in_order",
-      "line": 55,
+      "line": 65,
       "registeredAt": "2026-11-27T15:42:25.533583684+00:00",
       "runner": "cargo"
     },
@@ -11314,7 +11593,7 @@
       "file": "crates/simbiguity-plot/src/series.rs",
       "format": "cargo",
       "key": "series::tests::window_returns_recent_values",
-      "line": 66,
+      "line": 76,
       "registeredAt": "2026-11-27T15:42:25.533583684+00:00",
       "runner": "cargo"
     },
@@ -11791,7 +12070,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::base64_decode_invalid",
-      "line": 327,
+      "line": 365,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -11800,7 +12079,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::base64_decode_test",
-      "line": 321,
+      "line": 359,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -11809,7 +12088,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::base64_encode_test",
-      "line": 315,
+      "line": 353,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -11818,7 +12097,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::crc32_check_value",
-      "line": 309,
+      "line": 347,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -11827,7 +12106,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::encoded_solution_round_trips",
-      "line": 333,
+      "line": 371,
       "registeredAt": "2026-11-27T13:15:45.602511993+00:00",
       "runner": "cargo"
     },
@@ -11836,7 +12115,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::share_error_tests",
-      "line": 355,
+      "line": 393,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -11955,6 +12234,33 @@
       "key": "simulation::tests::seconds_arithmetic",
       "line": 142,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The contract's `step` cannot report an error, so a zero `dt` is ignored and the world is left exactly as it was.",
+      "file": "crates/simbiguity-physics/src/simulation.rs",
+      "format": "cargo",
+      "key": "simulation::tests::simulation_step_ignores_an_invalid_dt",
+      "line": 93,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stepping through the shared `Simulation` contract moves the world exactly as `World::step` does, so a program running physics on a shared clock sees the same fall as one calling physics directly.",
+      "file": "crates/simbiguity-physics/src/simulation.rs",
+      "format": "cargo",
+      "key": "simulation::tests::simulation_step_matches_world_step",
+      "line": 80,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Snapshot, run on, restore, run on again: the second run lands on the same bits as the first. This is what undo and replay rely on.",
+      "file": "crates/simbiguity-physics/src/simulation.rs",
+      "format": "cargo",
+      "key": "simulation::tests::snapshot_restore_replays_bit_identically",
+      "line": 104,
+      "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
@@ -12610,7 +12916,7 @@
       "file": "crates/simbiguity-physics-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::physics_bridge_reports_abi_version_1",
-      "line": 57,
+      "line": 60,
       "registeredAt": "2026-12-06T22:58:45.824872295+00:00",
       "runner": "cargo"
     },
@@ -12637,7 +12943,7 @@
       "file": "crates/simbiguity-physics-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::test_status_fail",
-      "line": 44,
+      "line": 47,
       "registeredAt": "2026-12-03T15:45:41.934711464+00:00",
       "runner": "cargo"
     },
@@ -18434,7 +18740,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_bigger_hall_rings_longer_through_the_exports",
-      "line": 357,
+      "line": 358,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -18443,7 +18749,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_book_cracks_on_slate_and_thuds_on_carpet",
-      "line": 386,
+      "line": 387,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -18470,7 +18776,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_nonsense_spectrum_is_refused",
-      "line": 656,
+      "line": 657,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -18479,7 +18785,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_plucked_string_records_110_hz",
-      "line": 562,
+      "line": 563,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -18515,7 +18821,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_tank_predicts_at_once_and_measures_later",
-      "line": 627,
+      "line": 628,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -18560,7 +18866,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::an_unstable_tank_is_refused_with_the_cfl_explanation",
-      "line": 616,
+      "line": 617,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -18587,7 +18893,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::bad_settings_are_refused_and_change_nothing",
-      "line": 341,
+      "line": 342,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -18596,7 +18902,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::bare_circuit_1_5v_battery_and_6v_bulb_reads_0_125_amp",
-      "line": 904,
+      "line": 1015,
       "registeredAt": "2026-12-02T21:14:00.642837077+00:00",
       "runner": "cargo"
     },
@@ -18605,7 +18911,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::binary_returns_to_start",
-      "line": 1137,
+      "line": 1244,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -18677,7 +18983,7 @@
       "file": "crates/simbiguity-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::check_all_goals",
-      "line": 110,
+      "line": 137,
       "registeredAt": "2026-11-27T13:15:45.602511993+00:00",
       "runner": "cargo"
     },
@@ -18857,7 +19163,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::every_level_reference_solution_meets_all_its_goals",
-      "line": 678,
+      "line": 789,
       "registeredAt": "2026-11-28T13:11:06.783378862+00:00",
       "runner": "cargo"
     },
@@ -18866,7 +19172,7 @@
       "file": "crates/simbiguity-thermal-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::exports_hand_out_the_chart",
-      "line": 244,
+      "line": 245,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -18893,7 +19199,7 @@
       "file": "crates/simbiguity-thermal-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::exports_run_a_scene_and_read_its_words",
-      "line": 225,
+      "line": 226,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -18902,7 +19208,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::figure_eight_returns_to_start",
-      "line": 1161,
+      "line": 1268,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -18920,7 +19226,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::handles_are_checked_and_reused",
-      "line": 668,
+      "line": 669,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -18965,7 +19271,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::impulse_response_through_the_exports",
-      "line": 373,
+      "line": 374,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -19055,7 +19361,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::level_7_rejects_27_ohm_resistor",
-      "line": 773,
+      "line": 884,
       "registeredAt": "2026-11-29T02:09:18.630862284+00:00",
       "runner": "cargo"
     },
@@ -19064,7 +19370,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::lit_bulb_goal_fails_when_the_bulb_is_dark",
-      "line": 802,
+      "line": 913,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -19075,6 +19381,15 @@
       "key": "tests::look_clamps_pitch",
       "line": 112,
       "registeredAt": "2026-12-06T23:29:01.727593436+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The renderer is given each material's catalog colour, so oak and paper look different and both are lit.",
+      "file": "crates/simbiguity/examples/room_with_a_falling_book.rs",
+      "format": "cargo",
+      "key": "tests::look_takes_each_materials_catalog_colour",
+      "line": 282,
+      "registeredAt": "2026-12-07T01:16:04.220444999+00:00",
       "runner": "cargo"
     },
     {
@@ -19091,7 +19406,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::materials_are_published_by_index",
-      "line": 330,
+      "line": 331,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -19136,7 +19451,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::no_recording_means_no_measured_note",
-      "line": 593,
+      "line": 594,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -19163,7 +19478,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::opening_the_door_lets_the_clock_through",
-      "line": 313,
+      "line": 314,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -19172,7 +19487,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_preset_energy_drift_euler_vs_verlet",
-      "line": 1184,
+      "line": 1291,
       "registeredAt": "2026-11-28T15:38:04.871205078+00:00",
       "runner": "cargo"
     },
@@ -19181,7 +19496,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_returns_to_start",
-      "line": 1115,
+      "line": 1222,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -19217,7 +19532,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pendulum_preset_steps_without_panicking",
-      "line": 1052,
+      "line": 1159,
       "registeredAt": "2026-11-27T00:47:12.673383582+00:00",
       "runner": "cargo"
     },
@@ -19235,7 +19550,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pipes_report_their_textbook_resonances",
-      "line": 603,
+      "line": 604,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -19280,7 +19595,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::recordings_are_normalised_with_headroom",
-      "line": 578,
+      "line": 579,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -19289,7 +19604,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::renders_fill_an_rgba_buffer_of_the_asked_size",
-      "line": 641,
+      "line": 642,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -19298,7 +19613,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::renders_fill_the_shared_image",
-      "line": 401,
+      "line": 402,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -19343,7 +19658,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::sandbox_build_battery_and_bulb_reads_one_third_amp",
-      "line": 922,
+      "line": 1033,
       "registeredAt": "2026-11-29T02:31:59.677327579+00:00",
       "runner": "cargo"
     },
@@ -19424,7 +19739,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_bridge_exports",
-      "line": 1035,
+      "line": 1142,
       "registeredAt": "2026-11-28T19:38:10.049790209+00:00",
       "runner": "cargo"
     },
@@ -19433,7 +19748,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_build_circuit",
-      "line": 732,
+      "line": 843,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -19442,7 +19757,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_calculate_brightness",
-      "line": 821,
+      "line": 932,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -19451,7 +19766,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_check_current_tolerance",
-      "line": 845,
+      "line": 956,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -19460,7 +19775,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_count_parts_by_kind",
-      "line": 830,
+      "line": 941,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -19469,7 +19784,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_part_kind_matches",
-      "line": 965,
+      "line": 1076,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -19478,7 +19793,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_puzzle_session_undo_redo",
-      "line": 857,
+      "line": 968,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -19496,7 +19811,7 @@
       "file": "crates/simbiguity-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_undo_redo",
-      "line": 128,
+      "line": 155,
       "registeredAt": "2026-11-27T13:15:45.602511993+00:00",
       "runner": "cargo"
     },
@@ -19505,7 +19820,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_update_sim_is_called",
-      "line": 957,
+      "line": 1068,
       "registeredAt": "2026-12-01T03:46:12.355068434+00:00",
       "runner": "cargo"
     },
@@ -19528,11 +19843,20 @@
       "runner": "cargo"
     },
     {
+      "description": "The whole example checked by hand: the book is 1.518 kg of paper, grips oak at 0.50, and after about two seconds rests with its centre 2 cm above the table; a frame of four meshes is encoded.",
+      "file": "crates/simbiguity/examples/room_with_a_falling_book.rs",
+      "format": "cargo",
+      "key": "tests::the_book_falls_and_comes_to_rest_on_the_table",
+      "line": 258,
+      "registeredAt": "2026-12-07T01:16:04.163030926+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "An unknown scene number gives handle 0 and a reason the page can show.",
       "file": "crates/simbiguity-thermal-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::thermal_new_refuses_an_unknown_scene",
-      "line": 216,
+      "line": 217,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
@@ -19586,7 +19910,7 @@
       "file": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_circuits_wasm::bad_handles_are_rejected",
-      "line": 759,
+      "line": 816,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -19595,7 +19919,7 @@
       "file": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_circuits_wasm::test_circuits_wasm_basic",
-      "line": 708,
+      "line": 765,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -19604,7 +19928,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::bad_handles_are_rejected",
-      "line": 1392,
+      "line": 1499,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -19613,7 +19937,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::test_phys_bridges",
-      "line": 1326,
+      "line": 1433,
       "registeredAt": "2026-12-02T17:55:56.188836692+00:00",
       "runner": "cargo"
     },
@@ -19631,7 +19955,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::test_physics_new_driven_oscillator",
-      "line": 1280,
+      "line": 1387,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
@@ -19658,7 +19982,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::double_pendulum_camera_frames_the_whole_reach",
-      "line": 1254,
+      "line": 1361,
       "registeredAt": "2026-12-05T21:30:47.189623+00:00",
       "runner": "cargo"
     },
@@ -19667,7 +19991,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::test_phys_wasm_basic",
-      "line": 1244,
+      "line": 1351,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -19685,7 +20009,7 @@
       "file": "crates/simbiguity-plot/src/ticks.rs",
       "format": "cargo",
       "key": "ticks::tests::ticks_for_zero_to_ten_step_by_two",
-      "line": 77,
+      "line": 87,
       "registeredAt": "2026-11-26T23:28:02.297088049+00:00",
       "runner": "cargo"
     },
@@ -19694,7 +20018,7 @@
       "file": "crates/simbiguity-plot/src/ticks.rs",
       "format": "cargo",
       "key": "ticks::tests::ticks_terminate_at_huge_magnitudes",
-      "line": 84,
+      "line": 94,
       "registeredAt": "2026-11-26T23:28:02.297088049+00:00",
       "runner": "cargo"
     },

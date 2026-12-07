@@ -114,6 +114,129 @@ mod tests {
         /// `src/lib.rs` carries a `#![no_std]` (or `cfg_attr` no_std) line.
         no_std: bool,
         has_capabilities: bool,
+        /// `src/lib.rs` carries `#![deny(missing_docs)]`.
+        denies_missing_docs: bool,
+        /// The crate's own `pub enum …Error`, if lib.rs exports one.
+        error_enum: Option<String>,
+        /// Non-test source has an `impl … Simulation for …`.
+        implements_simulation: bool,
+    }
+
+    /// Engines that are not stepped through time, so they have no
+    /// `Simulation` to implement, and why. Each is a deliberate exception;
+    /// a new engine that steps must not be added here.
+    const NOT_STEPPED: &[(&str, &str)] = &[
+        (
+            "simbiguity-audio",
+            "a calculator: reverberation and what a listener hears follow directly from the room",
+        ),
+        (
+            "simbiguity-sky",
+            "a calculator: the sun's position is a formula of date, time and place",
+        ),
+        (
+            "simbiguity-puzzle",
+            "a harness: it checks goals against any engine's Simulation and steps nothing itself",
+        ),
+    ];
+
+    /// Engines with no fallible calls, so no error enum, and why.
+    const NO_ERRORS: &[(&str, &str)] = &[(
+        "simbiguity-puzzle",
+        "nothing it does can fail: undo on an empty stack is `None`, a goal is met or not",
+    )];
+
+    /// The API habits outside programs rely on, as far as a test can check
+    /// them (see "API habits" in ARCHITECTURE.md): every crate denies
+    /// missing docs, and every engine has its own error enum and implements
+    /// the shared `Simulation` contract.
+    fn habit_violations(crates: &[CrateFacts]) -> Vec<String> {
+        let mut out = Vec::new();
+        for krate in crates {
+            let name = &krate.name;
+            if !krate.denies_missing_docs {
+                out.push(format!(
+                    "{name} is missing `#![deny(missing_docs)]` in src/lib.rs: every public \
+                     item is documented, so outside programs never have to read the source"
+                ));
+            }
+            if layer_of(name) != Some(Layer::Engine) {
+                continue;
+            }
+            let exempt = |list: &[(&str, &str)]| list.iter().any(|(n, _)| n == name);
+            if krate.error_enum.is_none() && !exempt(NO_ERRORS) {
+                out.push(format!(
+                    "{name} exports no error enum: every fallible call returns the crate's \
+                     own `pub enum …Error`, re-exported from lib.rs"
+                ));
+            }
+            if !krate.implements_simulation && !exempt(NOT_STEPPED) {
+                out.push(format!(
+                    "{name} does not implement `simbiguity_core::Simulation`: engines step \
+                     through the shared contract so programs can run them on one clock"
+                ));
+            }
+        }
+        out
+    }
+
+    /// A file's text up to its top-level `#[cfg(test)] mod …` (test modules
+    /// sit at the end of a file by convention). A `#[cfg(test)]` on a single
+    /// method earlier in the file is NOT a cut point: the real code after
+    /// it (such as an `impl Simulation`) still counts.
+    fn without_test_module(text: &str) -> &str {
+        let mut offset = 0;
+        let mut lines = text.split_inclusive('\n').peekable();
+        while let Some(line) = lines.next() {
+            if line.trim_end() == "#[cfg(test)]" {
+                let next = lines.peek().map_or("", |l| l.trim_start());
+                if next.starts_with("mod ") || next.starts_with("pub mod ") {
+                    return &text[..offset];
+                }
+            }
+            offset += line.len();
+        }
+        text
+    }
+
+    /// Source text with test code removed: whole `*_tests.rs` files, and
+    /// each file's trailing test module (see [`without_test_module`]).
+    fn non_test_source(dir: &Path) -> String {
+        let mut out = String::new();
+        let mut stack = vec![dir.join("src")];
+        while let Some(d) = stack.pop() {
+            let Ok(entries) = std::fs::read_dir(&d) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                let p = entry.path();
+                let name = p.to_string_lossy().into_owned();
+                if p.is_dir() {
+                    stack.push(p);
+                } else if name.ends_with(".rs") && !name.ends_with("_tests.rs") {
+                    let text = std::fs::read_to_string(&p).unwrap_or_default();
+                    out.push_str(without_test_module(&text));
+                    out.push('\n');
+                }
+            }
+        }
+        out
+    }
+
+    /// The name of a `pub enum …Error` in `source` that `lib_rs` exports.
+    fn exported_error_enum(source: &str, lib_rs: &str) -> Option<String> {
+        source.split("pub enum ").skip(1).find_map(|rest| {
+            let name = crate::public_api::identifier(rest);
+            (name.ends_with("Error") && lib_rs.contains(&name)).then_some(name)
+        })
+    }
+
+    /// Whether `source` implements the `Simulation` trait for some type.
+    fn implements_simulation(source: &str) -> bool {
+        source.lines().map(str::trim).any(|l| {
+            l.starts_with("impl")
+                && (l.contains(" Simulation for ") || l.contains("::Simulation for "))
+        })
     }
 
     /// Every rule the crate graph breaks, one readable line each. Empty
@@ -136,7 +259,9 @@ mod tests {
                 ));
                 continue;
             };
-            for dep in &krate.workspace_deps {
+            // A crate's dev-dependency on itself only switches on features
+            // for its own tests and examples; it adds no edge to the graph.
+            for dep in krate.workspace_deps.iter().filter(|d| *d != name) {
                 let Some(dep_layer) = layer_of(dep) else {
                     continue; // reported against `dep` itself
                 };
@@ -243,12 +368,16 @@ mod tests {
             let (workspace_deps, external_deps) = crate::dependencies(&manifest);
             let lib_rs =
                 std::fs::read_to_string(dir.join("src").join("lib.rs")).unwrap_or_default();
+            let source = non_test_source(&dir);
             crates.push(CrateFacts {
                 name,
                 workspace_deps,
                 external_deps,
                 no_std: declares_no_std(&lib_rs),
                 has_capabilities: dir.join("capabilities.toml").is_file(),
+                denies_missing_docs: lib_rs.lines().any(|l| l.trim() == "#![deny(missing_docs)]"),
+                error_enum: exported_error_enum(&source, &lib_rs),
+                implements_simulation: implements_simulation(&source),
             });
         }
         (crates, umbrella)
@@ -262,6 +391,9 @@ mod tests {
             external_deps: Vec::new(),
             no_std: true,
             has_capabilities: true,
+            denies_missing_docs: true,
+            error_enum: Some("FixtureError".to_string()),
+            implements_simulation: true,
         }
     }
 
@@ -318,6 +450,20 @@ mod tests {
         let found = violations(&crates, &umbrella_with(&["simbiguity-waves"]));
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains("engines never depend on each other"));
+    }
+
+    /// The umbrella crate may list itself as a dev-dependency (that is how
+    /// its example gets the engines it needs under plain `cargo test`), but
+    /// any other crate depending on the umbrella is still rejected.
+    #[test]
+    fn only_a_self_dependency_on_the_umbrella_is_allowed() {
+        let umbrella = engine("simbiguity", &["simbiguity", "simbiguity-math"]);
+        assert!(violations(&[umbrella], &[]).is_empty());
+
+        let crates = [engine("simbiguity-waves", &["simbiguity"])];
+        let found = violations(&crates, &umbrella_with(&["simbiguity-waves"]));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("nothing depends on the `simbiguity` umbrella crate"));
     }
 
     /// A browser bridge depending on another bridge is rejected: each
@@ -431,5 +577,89 @@ mod tests {
             missing.is_empty(),
             "ARCHITECTURE.md does not mention: {missing:?}"
         );
+    }
+
+    /// Every crate under `crates/` denies missing docs, so a public item
+    /// can't land without a doc comment: an outside program learns the API
+    /// from `cargo doc`, never by reading the source.
+    #[test]
+    fn every_crate_denies_missing_docs() {
+        let (crates, _) = read_repo();
+        let missing: Vec<&str> = crates
+            .iter()
+            .filter(|c| !c.denies_missing_docs)
+            .map(|c| c.name.as_str())
+            .collect();
+        assert_eq!(
+            missing.len(),
+            0,
+            "crate(s) missing #![deny(missing_docs)]: {missing:?}"
+        );
+    }
+
+    /// Every engine exports its own error enum and implements the shared
+    /// `Simulation` contract (bar the listed, explained exceptions), so an
+    /// outside program handles errors and steps engines the same way for
+    /// all of them.
+    #[test]
+    fn every_engine_has_an_error_enum_and_implements_simulation() {
+        let (crates, _) = read_repo();
+        let found = habit_violations(&crates);
+        assert!(
+            found.is_empty(),
+            "API habits broken:\n  {}",
+            found.join("\n  ")
+        );
+    }
+
+    /// An engine with no error enum and no `Simulation` impl is caught,
+    /// with a message naming the habit; an exempt calculator (sky) is not
+    /// asked for a `Simulation`.
+    #[test]
+    fn an_engine_missing_its_habits_fails() {
+        let mut krate = engine("simbiguity-waves", &[]);
+        krate.error_enum = None;
+        krate.implements_simulation = false;
+        krate.denies_missing_docs = false;
+        let found = habit_violations(&[krate]);
+        assert_eq!(found.len(), 3, "{found:?}");
+        assert!(found[0].contains("#![deny(missing_docs)]"));
+        assert!(found[1].contains("exports no error enum"));
+        assert!(found[2].contains("does not implement `simbiguity_core::Simulation`"));
+
+        let mut sky = engine("simbiguity-sky", &[]);
+        sky.implements_simulation = false;
+        assert!(habit_violations(&[sky]).is_empty());
+    }
+
+    /// The source readers find a re-exported error enum and a `Simulation`
+    /// impl, and ignore an enum lib.rs never exports.
+    #[test]
+    fn habit_readers_find_error_enums_and_simulation_impls() {
+        let src = "pub enum WaveError { Bad }\npub enum Mode { A }\nimpl Simulation for Tank {\n";
+        assert_eq!(
+            exported_error_enum(src, "pub use error::WaveError;").as_deref(),
+            Some("WaveError")
+        );
+        assert_eq!(exported_error_enum(src, "pub mod tank;"), None);
+        assert!(implements_simulation(src));
+        assert!(implements_simulation(
+            "impl simbiguity_core::Simulation for World {"
+        ));
+        assert!(!implements_simulation("// Simulation for later\n"));
+    }
+
+    /// Only the trailing test module is cut. A test-only method earlier in
+    /// the file (as in circuits' `sim.rs`) must not hide the real
+    /// `impl Simulation` after it, and test code itself is still dropped.
+    #[test]
+    fn without_test_module_cuts_only_the_test_module() {
+        let src = "impl Sim {\n    #[cfg(test)]\n    fn probe(&self) {}\n}\n\
+                   impl Simulation for Sim {\n}\n#[cfg(test)]\nmod tests {\n    impl Simulation for Fake {}\n}\n";
+        let code = without_test_module(src);
+        assert!(code.contains("impl Simulation for Sim"));
+        assert!(!code.contains("Fake"));
+        assert!(!code.contains("mod tests"));
+        assert_eq!(without_test_module("fn a() {}\n"), "fn a() {}\n");
     }
 }

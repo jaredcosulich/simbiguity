@@ -1,3 +1,11 @@
+//! The puzzle board in 3D: load one of the built-in levels, place and remove
+//! parts on its grid, check its goals, and share an attempt as a link.
+//!
+//! Every edit rebuilds the circuit and its 3D view, so the handle a puzzle
+//! export returns works with every other 3D view export too. Text results
+//! (goal text, issue messages, share codes) are left at
+//! [`circuits_view_out_ptr`] / [`circuits_view_out_len`].
+
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 use super::slot::{insert, with_view, Slot};
 use crate::part_codes::{part_kind_from_code, puzzle_allows, rotation_from_degrees, wire_step};
@@ -18,13 +26,17 @@ use Vec;
 thread_local! {
     static LAST_OUT: RefCell<String> = const { RefCell::new(String::new()) };
 }
+/// Leaves `message` in the shared text buffer for JS to read with
+/// [`circuits_view_out_ptr`] and [`circuits_view_out_len`].
 pub fn set_out(message: String) {
     LAST_OUT.with(|e| *e.borrow_mut() = message);
 }
+/// Pointer to the UTF-8 text the last text-producing export left behind.
 #[no_mangle]
 pub extern "C" fn circuits_view_out_ptr() -> *const u8 {
     LAST_OUT.with(|e| e.borrow().as_ptr())
 }
+/// Length in bytes of the text at [`circuits_view_out_ptr`].
 #[no_mangle]
 pub extern "C" fn circuits_view_out_len() -> u32 {
     LAST_OUT.with(|e| e.borrow().len() as u32)
@@ -75,6 +87,8 @@ fn update_view(slot: &mut Slot) {
     }
 }
 
+/// Loads built-in level `id_ptr` (a NUL-terminated string, `"1"` to `"8"`)
+/// with an empty board and returns its handle, or `0` if there is no such level.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_load(id_ptr: *const core::ffi::c_char) -> u32 {
     let id_str = unsafe { CStr::from_ptr(id_ptr) }.to_str().unwrap_or("");
@@ -96,6 +110,11 @@ pub extern "C" fn circuits_view_puzzle_load(id_ptr: *const core::ffi::c_char) ->
     }
 }
 
+/// Places a part (kind code from [`crate::part_codes`]) at grid cell
+/// `(x, z)`, turned `rot` degrees (undoable). A wire runs one cell in the
+/// direction `rot` points. A new battery is 9 V and a new bulb is rated 9 V,
+/// 3 W. Puzzles only accept batteries, switches, bulbs and wires; other
+/// kinds, or a handle that is not a puzzle, return `-1`.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> i32 {
     with_view(h, |slot| {
@@ -134,6 +153,8 @@ pub extern "C" fn circuits_view_puzzle_place(h: u32, kind: i32, x: i32, z: i32, 
     })
 }
 
+/// Removes the player's part at cell `(x, z)`, or else a wire touching it
+/// (undoable). Fixed level parts cannot be removed.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_remove(h: u32, x: i32, z: i32) -> i32 {
     with_view(h, |slot| {
@@ -171,6 +192,7 @@ pub extern "C" fn circuits_view_puzzle_remove(h: u32, x: i32, z: i32) -> i32 {
     })
 }
 
+/// Undoes the last edit to the puzzle board, if any.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_undo(h: u32) -> i32 {
     with_view(h, |slot| {
@@ -182,6 +204,7 @@ pub extern "C" fn circuits_view_puzzle_undo(h: u32) -> i32 {
     })
 }
 
+/// Re-applies the most recently undone edit, if any.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_redo(h: u32) -> i32 {
     with_view(h, |slot| {
@@ -193,6 +216,8 @@ pub extern "C" fn circuits_view_puzzle_redo(h: u32) -> i32 {
     })
 }
 
+/// Clears everything the player added and forgets the undo history,
+/// back to the level as it was first loaded.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_reset(h: u32) -> i32 {
     with_view(h, |slot| {
@@ -264,6 +289,7 @@ fn format_goal(s: &str) -> String {
     }
 }
 
+/// How many goals the level has, or `-1` if the handle is not a puzzle.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_goal_count(h: u32) -> i32 {
     let mut count = -1;
@@ -276,6 +302,8 @@ pub extern "C" fn circuits_view_puzzle_goal_count(h: u32) -> i32 {
     count
 }
 
+/// Writes goal `i` as a friendly sentence (for example "Light 1 bulb") to
+/// the shared text buffer.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_goal_text(h: u32, i: u32) -> i32 {
     with_view(h, |slot| {
@@ -289,6 +317,8 @@ pub extern "C" fn circuits_view_puzzle_goal_text(h: u32, i: u32) -> i32 {
     })
 }
 
+/// Checks goal `i` against the current board: `1` if it is met, `0` if not.
+/// The circuit is simulated for 0.1 s (ten 0.01 s steps) first so it can settle.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_goal_status(h: u32, i: u32) -> i32 {
     let mut status = 0;
@@ -314,6 +344,9 @@ pub extern "C" fn circuits_view_puzzle_goal_status(h: u32, i: u32) -> i32 {
     status
 }
 
+/// Explains the board's first circuit problem (a short circuit, a blown
+/// bulb, ...) in the shared text buffer and returns `1`; returns `0` and
+/// leaves empty text if there is none.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_issue_text(h: u32) -> i32 {
     with_view(h, |slot| {
@@ -343,6 +376,8 @@ pub extern "C" fn circuits_view_puzzle_issue_text(h: u32) -> i32 {
     })
 }
 
+/// Writes a share code for the current attempt (level and wires) to the
+/// shared text buffer.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_share(h: u32) -> i32 {
     with_view(h, |slot| {
@@ -356,6 +391,9 @@ pub extern "C" fn circuits_view_puzzle_share(h: u32) -> i32 {
     })
 }
 
+/// Replaces the board with the wires from share code `s_ptr` (a
+/// NUL-terminated string). Fails with a readable message if the code is
+/// damaged or is for a different level.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_load_share(h: u32, s_ptr: *const core::ffi::c_char) -> i32 {
     let code = unsafe { CStr::from_ptr(s_ptr) }.to_str().unwrap_or("");
@@ -416,11 +454,13 @@ pub extern "C" fn circuits_view_puzzle_load_share(h: u32, s_ptr: *const core::ff
     })
 }
 
+/// How many built-in levels there are.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_level_count() -> i32 {
     8
 }
 
+/// Writes the title of level `i` (counting from 0) to the shared text buffer.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_level_title(i: u32) -> i32 {
     match load_level(&format!("{}", i + 1)) {
@@ -432,6 +472,10 @@ pub extern "C" fn circuits_view_puzzle_level_title(i: u32) -> i32 {
     }
 }
 
+/// Finds the board grid cell under pixel `(x, y)` of a `width` x `height`
+/// canvas by casting a ray from the camera to the board. Writes the cell to
+/// `out_x`/`out_z` and returns `1`, or returns `0` if the ray does not point
+/// down toward the board plane. The cell is not checked against the board size.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_pick_cell(
     h: u32,
@@ -458,6 +502,9 @@ pub extern "C" fn circuits_view_puzzle_pick_cell(
     })
 }
 
+/// Writes the grid cell of component `cid_plus_1 - 1` to `out_x`/`out_z`
+/// and returns `1`; returns `0` if there is no such component. The id is
+/// shifted by one so that `0` can mean "nothing picked".
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_part_cell(
     h: u32,

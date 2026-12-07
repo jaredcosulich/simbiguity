@@ -7,6 +7,7 @@
         clippy::unreachable
     )
 )]
+#![deny(missing_docs)]
 //! # simbiguity-thermal-wasm
 //!
 //! A hand-written bridge from JavaScript to [`simbiguity_thermal`]: plain

@@ -312,6 +312,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         AirVolume0Max,
         AirVolume1Min,
         AirVolume1Max,
+        Vision,
     ]
     .get(v as usize)
     .copied()
@@ -674,7 +675,6 @@ mod tests {
     /// The light-in-the-air uniforms come last: the clip-to-world matrix
     /// the air pass turns pixels into rays with (24), the medium (25), the
     /// froxel grid (26), then two density boxes as min/max pairs (27–30).
-    /// Slot 31 does not exist, so the JS table must stop at 30 too.
     #[test]
     fn air_uniforms_are_twenty_four_to_thirty() {
         assert_eq!(uniform(24), Some(Uniform::InvViewProj));
@@ -682,8 +682,16 @@ mod tests {
         assert_eq!(uniform(26), Some(Uniform::AirGrid));
         assert_eq!(uniform(27), Some(Uniform::AirVolume0Min));
         assert_eq!(uniform(30), Some(Uniform::AirVolume1Max));
-        assert_eq!(uniform(31), None);
-        assert_eq!(Uniform::COUNT, 31);
+    }
+
+    /// The night-vision stage's parameters (1 / exposure and pixels per
+    /// degree) take slot 31, the last one. Slot 32 does not exist, so the
+    /// JS table must stop at 31 too.
+    #[test]
+    fn vision_uniform_is_slot_thirty_one_and_last() {
+        assert_eq!(uniform(31), Some(Uniform::Vision));
+        assert_eq!(uniform(32), None);
+        assert_eq!(Uniform::COUNT, 32);
     }
 
     /// A cube map has six faces and a frame has four shadow slots: face 6

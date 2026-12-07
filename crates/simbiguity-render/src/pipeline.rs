@@ -87,6 +87,11 @@ pub struct Post {
     /// shimmering. Needs a view that keeps its [`crate::FrameBuf`] from
     /// frame to frame, and always runs the HDR pipeline. Off by default.
     pub taa: bool,
+    /// Human night vision ([`crate::vision`]) between exposure and the
+    /// tone curve: colour and detail fade as light falls, reds first. Only
+    /// the [`Tone::Filmic`] look has the real units it needs. Off by
+    /// default, so diagrams and "photographic" demos stay as they are.
+    pub vision: bool,
 }
 
 impl Default for Post {
@@ -99,6 +104,7 @@ impl Default for Post {
             spread: 0.35,
             glow: 1.0,
             taa: false,
+            vision: false,
         }
     }
 }
@@ -113,12 +119,19 @@ impl Post {
             spread: 0.65,
             glow: 0.0,
             taa: false,
+            vision: false,
         }
     }
 
     /// The same settings with temporal anti-aliasing switched `on` or off.
     pub const fn with_taa(mut self, on: bool) -> Post {
         self.taa = on;
+        self
+    }
+
+    /// The same settings with night vision switched `on` or off.
+    pub const fn with_vision(mut self, on: bool) -> Post {
+        self.vision = on;
         self
     }
 }
@@ -265,6 +278,22 @@ impl HdrPipeline {
         source: u32,
         out: &mut CommandBuffer,
     ) {
+        self.finish_seen(post, taa, bloom, source, [0.0; 4], out);
+    }
+
+    /// [`Self::finish_from`] with the night-vision stage's `u_vision`
+    /// ([`crate::vision::uniform`]). The tone-map pass always sends it, as
+    /// zeros when `post.vision` is off or the look is not filmic, so a
+    /// program never keeps an earlier frame's value.
+    pub fn finish_seen(
+        &self,
+        post: &Post,
+        taa: Option<&TaaFrame>,
+        bloom: bool,
+        source: u32,
+        vision: [f32; 4],
+        out: &mut CommandBuffer,
+    ) {
         out.push(&Command::SetDepth {
             test: false,
             write: false,
@@ -294,6 +323,12 @@ impl HdrPipeline {
         out.push(&added);
         let filmic = if post.tone == Tone::Filmic { 1.0 } else { 0.0 };
         out.push(&self.params(0, [weight, filmic]));
+        let seen = if post.vision && post.tone == Tone::Filmic {
+            vision
+        } else {
+            [0.0; 4]
+        };
+        out.push(&Command::SetUniformVec4(Uniform::Vision, seen));
         out.push(&Command::FullscreenPass(Program::Tonemap));
 
         out.push(&Command::SetDepth {
@@ -717,6 +752,62 @@ mod tests {
         let a = commands(|o| HdrPipeline::new(64, 40).finish_with(&post, Some(&taa), true, o));
         let b = commands(|o| {
             HdrPipeline::new(64, 40).finish_from(&post, Some(&taa), true, SCENE_TARGET, o)
+        });
+        assert_eq!(a, b);
+    }
+
+    /// The `u_vision` the tone-map pass sent in a finished frame.
+    fn sent_vision(post: Post, vision: [f32; 4]) -> Vec<[f32; 4]> {
+        commands(|o| {
+            HdrPipeline::new(64, 40).finish_seen(&post, None, false, SCENE_TARGET, vision, o)
+        })
+        .iter()
+        .filter_map(|c| match c {
+            Command::SetUniformVec4(Uniform::Vision, v) => Some(*v),
+            _ => None,
+        })
+        .collect()
+    }
+
+    /// Night vision is off by default, for both looks: diagrams and
+    /// photographic demos must not change when the stage is added.
+    #[test]
+    fn vision_is_off_by_default() {
+        assert!(!Post::default().vision);
+        assert!(!Post::filmic().vision);
+        assert!(Post::filmic().with_vision(true).vision);
+    }
+
+    /// With vision on and the filmic look, the tone-map pass sends the
+    /// stage's parameters exactly once.
+    #[test]
+    fn tonemap_sends_the_vision_uniform_when_on() {
+        let v = [2.5, 18.0, 0.0, 0.0];
+        assert_eq!(sent_vision(Post::filmic().with_vision(true), v), [v]);
+    }
+
+    /// With vision off, or with the display look (which has no real units
+    /// to judge darkness by), the uniform still goes out, as zeros, so the
+    /// shader never keeps an earlier frame's value.
+    #[test]
+    fn tonemap_sends_zeros_when_vision_is_off() {
+        let v = [2.5, 18.0, 0.0, 0.0];
+        assert_eq!(sent_vision(Post::filmic(), v), [[0.0; 4]]);
+        assert_eq!(
+            sent_vision(Post::default().with_vision(true), v),
+            [[0.0; 4]]
+        );
+    }
+
+    /// `finish_from` is `finish_seen` with the stage off: frames that never
+    /// heard of night vision encode as zeros.
+    #[test]
+    fn finish_from_sends_no_vision() {
+        let post = Post::filmic().with_vision(true);
+        let a =
+            commands(|o| HdrPipeline::new(64, 40).finish_from(&post, None, true, SCENE_TARGET, o));
+        let b = commands(|o| {
+            HdrPipeline::new(64, 40).finish_seen(&post, None, true, SCENE_TARGET, [0.0; 4], o)
         });
         assert_eq!(a, b);
     }

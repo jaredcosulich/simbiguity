@@ -195,11 +195,15 @@ pub enum Uniform {
     AirVolume1Min = 29,
     /// `vec4 u_airVolume1Max`: density box 1's high corner.
     AirVolume1Max = 30,
+    /// `vec4 u_vision`: the tone-map pass's night-vision stage
+    /// ([`crate::vision::uniform`]): x = 1 / exposure (0 = off), y = pixels
+    /// per degree.
+    Vision = 31,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 31;
+    pub const COUNT: u32 = 32;
 
     /// The medium's uniform slots, in [`crate::media::Medium::uniforms`]
     /// order.
@@ -635,15 +639,16 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (TAA's reprojection
-    /// matrix, 23, after the shadow light at 22).
+    /// new. Uniform::COUNT is one past the last slot (the night-vision
+    /// stage's, 31, after the air's last density box at 30).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::AirVolume1Max as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Vision as u32 + 1);
+        assert_eq!(Uniform::Vision as u32, Uniform::AirVolume1Max as u32 + 1);
         assert_eq!(Uniform::Reproject as u32, Uniform::ShadowLight as u32 + 1);
         assert_eq!(Uniform::InvViewProj as u32, Uniform::Reproject as u32 + 1);
     }

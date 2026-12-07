@@ -57,6 +57,9 @@
 //! - [`motes`] — seeded, drifting dust motes that sparkle only in a beam.
 //! - [`taa`] — temporal anti-aliasing: Halton sub-pixel jitter, depth
 //!   reprojection and neighbourhood clamping, so thin edges stop shimmering.
+//! - [`vision`] — night vision: rods and cones (CIE mesopic photometry),
+//!   the Purkinje shift, loss of colour and detail in the dark, and the
+//!   eye's slow adaptation, as a stage before the tone curve.
 //!
 //! Geometry and transforms are `f64` (from `simbiguity-math`) until the
 //! command buffer, which is `f32` — the GPU's native width.
@@ -77,6 +80,7 @@ pub mod camera;
 pub mod commands;
 pub mod cull;
 pub mod decode;
+pub mod eye;
 pub mod frame;
 pub mod media;
 pub mod mesh;
@@ -92,11 +96,13 @@ pub mod shadow;
 pub mod shadow_pass;
 pub mod taa;
 pub mod tonemap;
+pub mod vision;
 
 pub use camera::{Camera, FirstPersonCamera, OrbitCamera};
 pub use commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
 pub use cull::{Frustum, Plane};
 pub use decode::DecodeError;
+pub use eye::Eye;
 pub use frame::{encode_frame, encode_frame_culled, FrameBuf};
 pub use media::{DensityVolume, Medium};
 pub use mesh::Mesh;

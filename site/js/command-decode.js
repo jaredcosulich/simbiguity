@@ -16,6 +16,7 @@ export const UNIFORMS = Object.freeze([
   "u_reproject",
   "u_invViewProj", "u_airMedium", "u_airGrid",
   "u_airVolume0Min", "u_airVolume0Max", "u_airVolume1Min", "u_airVolume1Max",
+  "u_vision",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */

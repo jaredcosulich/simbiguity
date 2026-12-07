@@ -15,8 +15,43 @@ precision highp float;
 uniform sampler2D u_src0;  // the scene's light
 uniform sampler2D u_src1;  // U1, the top of the bloom chain
 uniform vec4 u_pass;       // x: bloom fraction; y: 1 = filmic; zw: 1 / screen size
+uniform vec4 u_vision;     // x: 1 / exposure (0 = no night vision); y: pixels per degree
 
 out vec4 o_color;
+
+// Night vision, a port of crates/simbiguity-render/src/vision.rs: rods and
+// cones mixed by CIE 191 mesopic photometry, on absolute luminance (cd/m²).
+const vec3 PHOTOPIC = vec3(0.2126, 0.7152, 0.0722);   // vision.rs photopic_luminance
+const vec3 SCOTOPIC = vec3(-0.1507, 1.3572, 0.9001);  // vision.rs SCOTOPIC_RGB
+const vec3 NIGHT_GREY = vec3(0.7062, 0.9899, 1.9657); // vision.rs NIGHT_GREY
+const float V_PRIME_555 = 0.402;
+
+// vision.rs `mesopic`: returns (m, L_mes).
+vec2 mesopic(float lp, float ls) {
+  lp = max(lp, 0.0);
+  ls = max(ls, 0.0);
+  float m = 0.5;
+  float l = 0.0;
+  for (int i = 0; i < 8; i++) {
+    l = (m * lp + (1.0 - m) * ls * V_PRIME_555) / (m + (1.0 - m) * V_PRIME_555);
+    m = l <= 0.0 ? 0.0 : clamp(0.7670 + 0.3334 * log(l) / log(10.0), 0.0, 1.0);
+  }
+  return vec2(m, l);
+}
+
+// vision.rs `perceive`.
+vec3 perceive(vec3 rgb) {
+  float lp = dot(PHOTOPIC, rgb);
+  vec2 mes = mesopic(lp, max(dot(SCOTOPIC, rgb), 0.0));
+  vec3 colour = lp > 0.0 ? max(rgb, vec3(0.0)) * (mes.y / lp) : vec3(0.0);
+  return mes.x * colour + (1.0 - mes.x) * NIGHT_GREY * mes.y;
+}
+
+// vision.rs `blur_radius_px`.
+float blur_radius(float l, float ppd) {
+  float r = 17.25 * atan(1.4 * log(max(l, 1e-6)) / log(10.0) + 0.35) + 25.72;
+  return max(ppd / (2.0 * max(r, 0.5)) - 1.0, 0.0);
+}
 
 // tonemap.rs AGX_INSET and AGX_OUTSET, written column by column.
 const mat3 AGX_INSET = mat3(
@@ -62,7 +97,21 @@ vec3 srgb_encode(vec3 c) {
 
 void main() {
   vec2 uv = gl_FragCoord.xy * u_pass.zw;
-  vec3 light = texture(u_src0, uv).rgb * (1.0 - u_pass.x) + tent(uv);
+  vec3 scene = texture(u_src0, uv).rgb;
+  vec3 light = scene * (1.0 - u_pass.x) + tent(uv);
+  if (u_vision.x > 0.0) {
+    // Back to cd/m², blur to the eye's acuity at this brightness, see it,
+    // and expose again.
+    vec3 cd = light * u_vision.x;
+    float r = blur_radius(dot(PHOTOPIC, cd), u_vision.y);
+    if (r > 0.25) {
+      vec2 d = r * u_pass.zw;
+      vec3 around = texture(u_src0, uv + vec2(d.x, d.y)).rgb + texture(u_src0, uv + vec2(-d.x, d.y)).rgb
+        + texture(u_src0, uv + vec2(d.x, -d.y)).rgb + texture(u_src0, uv + vec2(-d.x, -d.y)).rgb;
+      cd += (around * 0.25 - scene) * (1.0 - u_pass.x) * u_vision.x * 0.8;
+    }
+    light = perceive(cd) / u_vision.x;
+  }
   vec3 rgb = u_pass.y > 0.5 ? srgb_encode(tonemap(light)) : light;
   o_color = vec4(rgb, 1.0);
 }

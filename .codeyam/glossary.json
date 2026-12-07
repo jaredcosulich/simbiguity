@@ -496,6 +496,28 @@
     "testFile": "crates/simbiguity-plot/src/ticks.rs"
   },
   {
+    "description": "The night vision demo page: a moonlit room with a colour chart under a dimmer, a lamp, and a walk in from a lit hall, seen by an eye or a camera, with readouts of adaptation, vision regime, colour and acuity.",
+    "filePath": "site/demos/night/index.html",
+    "name": "NightPage",
+    "scenarios": [
+      "night-vision-chart-at-500-lux",
+      "night-vision-chart-at-5-lux",
+      "night-vision-chart-at-0-5-lux",
+      "night-vision-chart-at-0-05-lux",
+      "night-vision-chart-at-0-05-lux-seen-by-a-camera",
+      "night-vision-moonlit-room-with-the-lamp-off",
+      "night-vision-moonlit-room-with-the-lamp-on",
+      "night-vision-walking-in-from-the-hall-at-0-s",
+      "night-vision-walking-in-from-the-hall-at-30-s",
+      "night-vision-walking-in-from-the-hall-at-150-s",
+      "night-vision-no-float-render-targets"
+    ],
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ]
+  },
+  {
     "description": "Inputs for simulation preset, integrator, and parameters",
     "filePath": "site/demos/physics/components/controls.js",
     "name": "PhysicsControls",
@@ -1005,6 +1027,16 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "The finest pattern the eye resolves at a luminance, cycles per degree, by Ferwerda et al.'s fit to Shaler's data.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "acuity_cycles_per_degree",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
     "description": "Adds two three-vectors.",
@@ -1731,6 +1763,16 @@
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
+    "description": "The moonlit room's average luminance the eye adapts to, from the moonlight's lux and the lamp, weighted the mesopic way so rods count at night.",
+    "filePath": "crates/simbiguity-render-wasm/src/night_scene.rs",
+    "name": "average_luminance",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night_scene.rs"
+  },
+  {
     "description": "The solver rule along a joint's free coordinate: a turn about a hinge axis or a slide along a slider axis.",
     "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
     "name": "axial_row",
@@ -1895,6 +1937,16 @@
     "testFile": "site/demos/mechanisms/controls.test.js"
   },
   {
+    "description": "Wires the night demo's mode, lamp, eye/camera, walk-again buttons and the dimmer slider to state changes.",
+    "filePath": "site/demos/night/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/controls.test.js"
+  },
+  {
     "description": "Turns clicks on the shadows demo buttons into room or size state changes.",
     "filePath": "site/demos/shadows/controls.js",
     "name": "bindControls",
@@ -2036,6 +2088,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
   },
   {
+    "description": "Adds a scaled box node to the night room: walls, floor, chart patches and furniture are all boxes.",
+    "filePath": "crates/simbiguity-render-wasm/src/night_scene.rs",
+    "name": "block",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night_scene.rs"
+  },
+  {
     "description": "Adds one box-shaped slab (floor, wall, leg, bar) of the given centre and size to a shadows scene.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
     "name": "block",
@@ -2098,6 +2160,16 @@
       "simbiguity-circuits"
     ],
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
+    "description": "The blur radius in pixels that limits on-screen detail to what the eye resolves at a luminance.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "blur_radius_px",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
     "description": "Snapshot of every rigid body position and orientation in a World, kept as the previous step for interpolation.",
@@ -4097,6 +4169,16 @@
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
+    "description": "Formats simulated seconds as 45 s or 2 min 05 s for the night demo's walk clock.",
+    "filePath": "site/demos/night/readouts.js",
+    "name": "clock",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/readouts.test.js"
+  },
+  {
     "description": "Formats fractional hours as a 24-hour HH:MM clock time, wrapping into one day; NaN reads as a dash.",
     "filePath": "site/demos/sun/state.js",
     "name": "clock",
@@ -4956,6 +5038,16 @@
     "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
+    "description": "Derives the linear sRGB to scotopic luminance weights from V′(λ), scaled by 1700/683; SCOTOPIC_RGB is this rounded.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "derive_scotopic_rgb",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
     "description": "Determinant of a transform's 3x3 part; negative means the transform mirrors and the winding must flip.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "det3",
@@ -5063,6 +5155,16 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+  },
+  {
+    "description": "The dot product of two 3-vectors, for the colour matrix rows.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "dot",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
     "description": "The dot product of two three-vectors.",
@@ -6391,6 +6493,16 @@
     "testFile": "site/demos/materials/readouts.test.js"
   },
   {
+    "description": "Formats a luminance or illuminance with sensible significant figures, or a dash for a non-number.",
+    "filePath": "site/demos/night/readouts.js",
+    "name": "fmt",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/readouts.test.js"
+  },
+  {
     "description": "Reads a function name from a fn line, allowing pub and async.",
     "filePath": "xtask/src/test_descriptions.rs",
     "name": "fn_name",
@@ -6957,6 +7069,16 @@
       "pbr-lighting"
     ],
     "testFile": "site/demos/materials/state.test.js"
+  },
+  {
+    "description": "The night demo's shareable URL hash for a state, defaults left out.",
+    "filePath": "site/demos/night/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/state.test.js"
   },
   {
     "description": "Helper for hashFromState",
@@ -8579,6 +8701,16 @@
     "testFile": "crates/simbiguity-materials/src/derived.rs"
   },
   {
+    "description": "Base-10 logarithm from the natural log, since engine crates have no libm.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "log10",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
     "description": "Base-2 logarithm from the natural logarithm, for EV arithmetic without libm.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "log2",
@@ -8669,6 +8801,16 @@
       "pbr-lighting"
     ],
     "testFile": "site/demos/materials/state.test.js"
+  },
+  {
+    "description": "The lux for a dimmer slider position, clamped to range and rounded to two significant figures.",
+    "filePath": "site/demos/night/state.js",
+    "name": "luxFromSlider",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/state.test.js"
   },
   {
     "description": "Helper for main",
@@ -8897,6 +9039,28 @@
     ],
     "tags": [
       "joints"
+    ]
+  },
+  {
+    "description": "Boots the night vision page: loads the render bridge, builds the Night view from the URL hash, wires controls and orbit, and redraws while the eye adapts in the hall walk.",
+    "filePath": "site/demos/night/demo.js",
+    "name": "main",
+    "scenarios": [
+      "night-vision-chart-at-500-lux",
+      "night-vision-chart-at-5-lux",
+      "night-vision-chart-at-0-5-lux",
+      "night-vision-chart-at-0-05-lux",
+      "night-vision-chart-at-0-05-lux-seen-by-a-camera",
+      "night-vision-moonlit-room-with-the-lamp-off",
+      "night-vision-moonlit-room-with-the-lamp-on",
+      "night-vision-walking-in-from-the-hall-at-0-s",
+      "night-vision-walking-in-from-the-hall-at-30-s",
+      "night-vision-walking-in-from-the-hall-at-150-s",
+      "night-vision-no-float-render-targets"
+    ],
+    "tags": [
+      "3d-rendering",
+      "night-vision"
     ]
   },
   {
@@ -9302,6 +9466,16 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
+    "description": "CIE 191:2010 mesopic photometry: iterates the cone weight m and mesopic luminance together from photopic and scotopic luminance.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "mesopic",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
     "description": "A length written in metres for a slider readout.",
     "filePath": "site/demos/acoustics/format.js",
     "name": "metres",
@@ -9592,6 +9766,36 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Builds the Night view class over the render bridge's exports: modes as numbers, meshes and frames copied out of linear memory, named readouts.",
+    "filePath": "site/js/night-bridge.js",
+    "name": "nightClass",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/js/night-bridge.test.js"
+  },
+  {
+    "description": "Names the slots of the night readouts buffer, rejecting a short one.",
+    "filePath": "site/js/night-bridge.js",
+    "name": "nightReadoutsFromArray",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/js/night-bridge.test.js"
+  },
+  {
+    "description": "Builds the night-vision room: colour chart, red armchair, blue rug and plant, lit by moonlight and optionally a lamp, with the vision stage on or off.",
+    "filePath": "crates/simbiguity-render-wasm/src/night_scene.rs",
+    "name": "night_scene",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night_scene.rs"
   },
   {
     "description": "Text and error flag for the ninth-light decoder test.",
@@ -10213,6 +10417,16 @@
     "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
+    "description": "What the eye makes of an HDR colour: hue at mesopic brightness mixed by m with the blue-shifted night grey.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "perceive",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
     "description": "A 0 to 1 fraction as a whole percentage.",
     "filePath": "site/demos/acoustics/format.js",
     "name": "percent",
@@ -10256,6 +10470,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/preetham.rs"
+  },
+  {
+    "description": "The cone (photopic) luminance of a linear sRGB colour: the Y row of the sRGB to XYZ matrix.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "photopic_luminance",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
     "description": "Builds the physics module's public object from checked Bridge helpers: the bridge itself plus the World class.",
@@ -10954,6 +11178,16 @@
     "testFile": "crates/simbiguity-physics/src/joint_rows.rs"
   },
   {
+    "description": "Pixels per degree of visual angle for a view's height and vertical field of view.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "pixels_per_degree",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
     "description": "The shareable link hash for a place: its pose and the walk it replays.",
     "filePath": "site/demos/walk/controls.js",
     "name": "placeHash",
@@ -11172,6 +11406,16 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Ten to a power from the natural exponential, the inverse of log10.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "pow10",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
     "description": "Builds the normal f64 power of two 2^k from exponent bits; nested helper of scale_pow2.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "pow2",
@@ -11291,6 +11535,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/controls.test.js"
+  },
+  {
+    "description": "Which night demo buttons read as pressed and which control groups show for a state.",
+    "filePath": "site/demos/night/controls.js",
+    "name": "pressedStates",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/controls.test.js"
   },
   {
     "description": "Which room and light-size buttons read as pressed for the shadows demo state.",
@@ -11780,6 +12034,16 @@
     "testFile": "site/demos/mechanisms/readouts.test.js"
   },
   {
+    "description": "The night demo's readout lines: light, adaptation, vision regime, red colour, acuity and the walk clock.",
+    "filePath": "site/demos/night/readouts.js",
+    "name": "readoutText",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/readouts.test.js"
+  },
+  {
     "description": "The shadows demo readout lines: which light, its size, and the seat penumbra under the bulb.",
     "filePath": "site/demos/shadows/readouts.js",
     "name": "readoutText",
@@ -11960,6 +12224,16 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Names the kind of vision for a cone share: photopic, scotopic or mesopic with its percentage.",
+    "filePath": "site/demos/night/readouts.js",
+    "name": "regime",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/readouts.test.js"
   },
   {
     "description": "The relative humidity (`0..=1`) of air at `temperature_c` whose dew point is `dew_point_c`: how full the air is of the water it could hold, `e_s(T_d) / e_s(T)`. A dew point above the temperature is capped at 1 (the extra would already have condensed).",
@@ -13210,6 +13484,146 @@
     "testFile": "crates/simbiguity-render-wasm/src/models.rs"
   },
   {
+    "description": "Advances a night view's eye by wall-clock seconds in fixed steps; catch_up jumps straight to a held time.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_advance",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Points at a night view's last encoded frame in linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_commands_ptr",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Encodes one frame of a night view at width × height and returns its word count.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_encode",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Frees a night-vision view; ERR_HANDLE for a handle that is not live.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_free",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "How many meshes a night view's scene has.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_mesh_count",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "How many indices a night view mesh has; ERR_INDEX for no such mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_mesh_indices_len",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Points at a night view mesh's indices.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_mesh_indices_ptr",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "How many vertex floats a night view mesh has; ERR_INDEX for no such mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_mesh_vertices_len",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Points at a night view mesh's vertex floats.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_mesh_vertices_ptr",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Creates a night-vision view: mode 0 chart, 1 lamp, 2 hall, the chart's lux, lamp and vision on/off; returns its handle or ERR_INDEX for an unknown mode.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_new",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Orbits a night view's camera by degrees of yaw and pitch.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_orbit",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Fills a night view's readouts (mode, lux, adaptation, cone share, red colour, acuity, seconds, vision) and returns how many.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_readouts",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Points at a night view's readouts buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_readouts_ptr",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Zooms a night view's camera by a factor.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "render_night_zoom",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
     "description": "Where the last encoded shadows frame's command words start in linear memory.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
     "name": "render_shadows_commands_ptr",
@@ -13904,6 +14318,16 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "The S/P ratio of a black body: how bright it looks to rods compared with a light meter; about 1.41 for a 2856 K filament bulb.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "s_over_p_blackbody",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
     "description": "Sabine's reverberation time T60 = 0.161 V / A.",
     "filePath": "crates/simbiguity-audio/src/acoustics.rs",
     "name": "sabine_rt60",
@@ -13930,6 +14354,16 @@
       "batteries"
     ],
     "testFile": "crates/simbiguity-circuits/src/sim.rs"
+  },
+  {
+    "description": "How much colour survives at a colour's luminance: the mesopic cone weight, 1 in daylight and 0 by starlight.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "saturation",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
     "description": "The most water vapour air at `temperature_c` °C can hold, as a partial pressure in hectopascals (hPa).  Uses the Magnus formula `e_s = 6.112 · exp(17.62·T / (243.12 + T))` (coefficients from Sonntag, 1990; good to 0.1% from −45 °C to 60 °C). It roughly doubles every 10 °C, which is why warm air can carry so much more rain.",
@@ -14057,6 +14491,46 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/format.test.js"
+  },
+  {
+    "description": "The CIE 1951 scotopic luminous efficiency V′(λ) at a wavelength, Catmull–Rom interpolated through the 5 nm table; zero outside 380–780 nm.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "scotopic_efficiency",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
+    "description": "The rod (scotopic) luminance of a linear sRGB colour in scotopic cd/m², clipped at zero for deep reds.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "scotopic_luminance",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
+    "description": "Searches V′(λ) for the wavelength rods see best: about 507 nm, blue-green.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "scotopic_peak_nm",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
+    "description": "Least-squares fit of V′(λ) as a mix of the CIE x̄, ȳ, z̄ colour-matching functions, so a colour's XYZ gives its rod response.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "scotopic_xyz_fit",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
     "description": "About how many pixels tall a box looks from the eye: radius over distance times height over tan of half the field of view.",
@@ -14549,6 +15023,16 @@
     "testFile": "crates/simbiguity-math/src/quat.rs"
   },
   {
+    "description": "The dimmer slider position, log10 lux, for a lux value.",
+    "filePath": "site/demos/night/state.js",
+    "name": "sliderFromLux",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/state.test.js"
+  },
+  {
     "description": "Parses slider input",
     "filePath": "site/demos/analogies/mapping.js",
     "name": "sliderToState",
@@ -14649,6 +15133,16 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics/src/joint_rows.rs"
+  },
+  {
+    "description": "Solves a 3 × 3 linear system by Cramer's rule, giving zeros for a singular matrix.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "solve3",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
     "description": "Solves a hinge's or slider's spring, motor and limits along its free coordinate, the rules behind door closers, clockwork and locks.",
@@ -15079,6 +15573,16 @@
       "joints"
     ],
     "testFile": "site/demos/mechanisms/state.test.js"
+  },
+  {
+    "description": "Reads the night demo's state from its URL hash, clamping the lux and ignoring unknown modes.",
+    "filePath": "site/demos/night/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/state.test.js"
   },
   {
     "description": "Helper for stateFromHash",
@@ -15541,6 +16045,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/controls.test.js"
+  },
+  {
+    "description": "Makes the night demo's buttons, control groups and dimmer slider match the state.",
+    "filePath": "site/demos/night/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/controls.test.js"
   },
   {
     "description": "Sets aria-pressed on every shadows demo room and size button.",
@@ -16121,6 +16635,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/decode.rs"
+  },
+  {
+    "description": "Packs the vision stage's per-frame u_vision uniform: 1 / exposure and pixels per degree.",
+    "filePath": "crates/simbiguity-render/src/vision.rs",
+    "name": "uniform",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
     "description": "Normalises a vector, or returns a fallback when it is nearly zero.",
@@ -17190,6 +17714,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/models.rs"
   },
   {
+    "description": "Runs a closure on the night view behind a handle and its readouts buffer, or fails with ERR_HANDLE.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "with",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
     "description": "Runs a closure on the shadows view and readouts for handle h, or reports ERR_HANDLE for an unknown or freed handle.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
     "name": "with",
@@ -17319,6 +17853,16 @@
       "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Runs a closure on mesh i of a night view's scene, or fails with ERR_INDEX.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "with_mesh",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
   },
   {
     "description": "Runs a closure on mesh i of a shadows view, or reports ERR_INDEX when there is no such mesh.",
@@ -17570,6 +18114,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/readouts.test.js"
+  },
+  {
+    "description": "Writes each night readout line into its r-<key> element.",
+    "filePath": "site/demos/night/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "site/demos/night/readouts.test.js"
   },
   {
     "description": "Writes each shadows readout line into its r-key element.",

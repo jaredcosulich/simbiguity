@@ -85,9 +85,11 @@ describe("UNIFORMS", () => {
   // light a depth pass measures from; the last is the TAA pass's
   // reprojection matrix.
   // After it come the air pass's slots: clip → world, the medium, the
-  // froxel grid and two density boxes.
-  it("lists the thirty-one slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 31);
+  // froxel grid and two density boxes; the very last is the night-vision
+  // stage's parameters.
+  it("lists the thirty-two slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 32);
+    assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[24], "u_invViewProj");
     assert.equal(UNIFORMS[30], "u_airVolume1Max");
     assert.equal(UNIFORMS[14], "u_shadowMat[0]");

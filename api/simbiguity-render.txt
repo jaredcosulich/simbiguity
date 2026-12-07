@@ -140,7 +140,8 @@ commands.rs: Uniform :: AirVolume0Min = 27
 commands.rs: Uniform :: AirVolume0Max = 28
 commands.rs: Uniform :: AirVolume1Min = 29
 commands.rs: Uniform :: AirVolume1Max = 30
-commands.rs: impl Uniform :: pub const COUNT: u32 = 31
+commands.rs: Uniform :: Vision = 31
+commands.rs: impl Uniform :: pub const COUNT: u32 = 32
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
 commands.rs: impl Uniform :: pub fn shadow_mat(s: usize) -> Uniform
 commands.rs: impl Uniform :: pub fn shadow_params(s: usize) -> Uniform
@@ -212,6 +213,20 @@ decode.rs: DecodeError :: Truncated
 decode.rs: DecodeError :: BadValue
 decode.rs: DecodeError :: TooManyLights
 decode.rs: impl CommandBuffer :: pub fn decode(words: &[u32]) -> Result<Vec<Command>, DecodeError>
+eye.rs: pub const LIGHT_TAU_S: f64 = 0.4
+eye.rs: pub const CONE_DARK_TAU_S: f64 = 84.0
+eye.rs: pub const ROD_DARK_TAU_S: f64 = 300.0
+eye.rs: pub const ROD_CONE_BREAK: f64 = 0.158
+eye.rs: pub const FAITHFUL_DARK_S: f64 = 60.0
+eye.rs: pub const DARK_SPEEDUP: f64 = 20.0
+eye.rs: pub struct Eye
+eye.rs: impl Eye :: pub fn adapted_to(l: f64) -> Eye
+eye.rs: impl Eye :: pub fn adaptation_luminance(&self) -> f64
+eye.rs: impl Eye :: pub fn dark_seconds(&self) -> f64
+eye.rs: impl Eye :: pub fn step(&mut self, scene: f64, dt: f64)
+eye.rs: impl Eye :: pub fn key(&self) -> f64
+eye.rs: impl Eye :: pub fn exposure(&self) -> f64
+eye.rs: impl Eye :: pub fn ev100(&self) -> f64
 frame.rs: pub struct FrameBuf
 frame.rs: struct FrameBuf :: pub opaque: Vec<usize>
 frame.rs: struct FrameBuf :: pub glass: Vec<usize>
@@ -233,6 +248,7 @@ lib.rs: pub mod camera
 lib.rs: pub mod commands
 lib.rs: pub mod cull
 lib.rs: pub mod decode
+lib.rs: pub mod eye
 lib.rs: pub mod frame
 lib.rs: pub mod media
 lib.rs: pub mod mesh
@@ -248,10 +264,12 @@ lib.rs: pub mod shadow
 lib.rs: pub mod shadow_pass
 lib.rs: pub mod taa
 lib.rs: pub mod tonemap
+lib.rs: pub mod vision
 lib.rs: pub use camera::{Camera, FirstPersonCamera, OrbitCamera}
 lib.rs: pub use commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform}
 lib.rs: pub use cull::{Frustum, Plane}
 lib.rs: pub use decode::DecodeError
+lib.rs: pub use eye::Eye
 lib.rs: pub use frame::{encode_frame, encode_frame_culled, FrameBuf}
 lib.rs: pub use media::{DensityVolume, Medium}
 lib.rs: pub use mesh::Mesh
@@ -368,8 +386,10 @@ pipeline.rs: struct Post :: pub bloom: f32
 pipeline.rs: struct Post :: pub spread: f32
 pipeline.rs: struct Post :: pub glow: f32
 pipeline.rs: struct Post :: pub taa: bool
+pipeline.rs: struct Post :: pub vision: bool
 pipeline.rs: impl Post :: pub fn filmic() -> Post
 pipeline.rs: impl Post :: pub const fn with_taa(mut self, on: bool) -> Post
+pipeline.rs: impl Post :: pub const fn with_vision(mut self, on: bool) -> Post
 pipeline.rs: pub struct HdrPipeline
 pipeline.rs: struct HdrPipeline :: pub width: u32
 pipeline.rs: struct HdrPipeline :: pub height: u32
@@ -381,6 +401,7 @@ pipeline.rs: impl HdrPipeline :: pub fn finish_with(&self, post: &Post, taa: Opt
 pipeline.rs: impl HdrPipeline :: pub fn air_begin(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn air_passes(&self, out: &mut CommandBuffer) -> u32
 pipeline.rs: impl HdrPipeline :: pub fn finish_from(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn finish_seen(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], out: &mut CommandBuffer)
 portals.rs: pub struct CellId(pub usize)
 portals.rs: pub const MAX_PORTAL_DEPTH: usize = 32
 portals.rs: pub const DOORWAY_REACH: f64 = 0.3
@@ -636,3 +657,29 @@ tonemap.rs: pub const AGX_OUTSET: [[f64; 3]; 3] = [
 tonemap.rs: pub fn tonemap(rgb: [f64; 3]) -> [f64; 3]
 tonemap.rs: pub fn aces_fitted(x: f64) -> f64
 tonemap.rs: pub fn srgb_encode(linear: f64) -> f64
+vision.rs: pub const V_PRIME_5NM: [f64; 81] = [
+vision.rs: pub const K_PHOTOPIC: f64 = 683.0
+vision.rs: pub const K_SCOTOPIC: f64 = 1700.0
+vision.rs: pub const V_PRIME_555: f64 = 0.402
+vision.rs: pub fn scotopic_efficiency(nm: f64) -> f64
+vision.rs: pub fn scotopic_peak_nm() -> f64
+vision.rs: pub fn s_over_p_blackbody(kelvin: f64) -> f64
+vision.rs: pub fn photopic_luminance(rgb: [f64; 3]) -> f64
+vision.rs: pub fn scotopic_xyz_fit() -> [f64; 3]
+vision.rs: pub fn derive_scotopic_rgb() -> [f64; 3]
+vision.rs: pub const SCOTOPIC_RGB: [f64; 3] = [-0.1507, 1.3572, 0.9001]
+vision.rs: pub fn scotopic_luminance(rgb: [f64; 3]) -> f64
+vision.rs: pub const MESOPIC_HIGH: f64 = 5.0
+vision.rs: pub const MESOPIC_LOW: f64 = 0.005
+vision.rs: pub const MESOPIC_ITERATIONS: usize = 8
+vision.rs: pub struct Mesopic
+vision.rs: struct Mesopic :: pub m: f64
+vision.rs: struct Mesopic :: pub luminance: f64
+vision.rs: pub fn mesopic(lp: f64, ls: f64) -> Mesopic
+vision.rs: pub fn saturation(rgb: [f64; 3]) -> f64
+vision.rs: pub const NIGHT_GREY: [f64; 3] = [0.7062, 0.9899, 1.9657]
+vision.rs: pub fn perceive(rgb: [f64; 3]) -> [f64; 3]
+vision.rs: pub fn acuity_cycles_per_degree(l: f64) -> f64
+vision.rs: pub fn blur_radius_px(l: f64, pixels_per_degree: f64) -> f64
+vision.rs: pub fn uniform(ev100: f64, pixels_per_degree: f64) -> [f32; 4]
+vision.rs: pub fn pixels_per_degree(height_px: f64, fov_y: f64) -> f64

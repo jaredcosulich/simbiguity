@@ -151,6 +151,14 @@ double as the reference for how your own project can embed the engines.
   Henyey–Greenstein phase function say how much light is lost and scattered toward you,
   and seeded dust motes sparkle only inside the beam
   ([`crates/simbiguity-render/src/media.rs`](crates/simbiguity-render/src/media.rs)).
+- [Night vision](site/demos/night/) — a colour chart dimmed from office light to
+  starlight, a lamp in a moonlit room and a walk in from a lit hall. The tone-map pass
+  sees the scene's absolute luminance through a human eye: the CIE 191 mesopic blend of
+  rods and cones, the Purkinje shift that turns reds black first, the blur of rod vision,
+  and dark adaptation that takes minutes (sped up after the first one)
+  ([`crates/simbiguity-render/src/vision.rs`](crates/simbiguity-render/src/vision.rs),
+  [`eye.rs`](crates/simbiguity-render/src/eye.rs)). Needs a browser that can render into
+  floating-point images.
   Switch the air off to compare. Needs a browser that can render into floating-point images.
 - [Walkable worlds](site/demos/walk/) — walk a room in first person as a person-sized
   capsule: climb ten 0.2 m stairs, walk up a 20° ramp, fail to climb a 50° slope, slide

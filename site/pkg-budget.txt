@@ -13,7 +13,8 @@ simbiguity_circuits_wasm.wasm 163800
 # new bridge, the circuit view plus the shared frame encoder it draws with (measured 298.3 KB);
 # then light in the air in the shared frame encoder (air passes, dust motes, the medium's uniforms) (measured 302.0 KB), +3.7 KB;
 # reason: shapes built once in simbiguity-geometry (f64 TriMesh builders narrowed to f32) and picking through the shared BVH (measured 312.9 KB), +11 KB
-simbiguity_circuits_view_wasm.wasm 314000
+# reason: night vision's u_vision uniform and pixels-per-degree in the shared frame encoder (measured 314027 bytes), +0.3 KB
+simbiguity_circuits_view_wasm.wasm 314300
 
 # Transistors, op-amps, puzzle goals and the Sandbox exports;
 # then the materials demo (mat_* exports, real-unit lights, PBR frames);
@@ -33,7 +34,8 @@ simbiguity_circuits_view_wasm.wasm 314000
 # reason: then shapes built once in simbiguity-geometry (f64 TriMesh builders, the shared .sbmesh decoder) and picking through the shared BVH (measured 268.1 KB), +3.5 KB
 # reason: the browser API's render_<object>_* export names (sh_*, su_*, gal_*, cam_* … became render_shadows_*, render_sun_* …) and render_abi_version (measured 269365 bytes), +0.6 KB
 # reason: the physics it links for cloth now depends on simbiguity-geometry and its error enum gained the mesh-collider variants (measured 269660 bytes), +0.3 KB
-simbiguity_render_wasm.wasm 269900
+# reason: night vision: the vision module (V′(λ) table, CIE 191 mesopic blend, acuity, eye adaptation) and the render_night_* demo's moonlit room with its colour chart (measured 282665 bytes), +13 KB (+5%)
+simbiguity_render_wasm.wasm 283000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;

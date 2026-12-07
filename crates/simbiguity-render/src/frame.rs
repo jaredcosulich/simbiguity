@@ -257,7 +257,14 @@ fn encode(
                 }
                 source = p.air_passes(enc.out);
             }
-            p.finish_from(&scene.post, taa.as_ref(), bloom, source, enc.out)
+            // Night vision sits between exposure and the tone curve: it
+            // needs the exposure (to get back to cd/m²) and how many
+            // pixels make a degree (to size the acuity blur).
+            let seen = crate::vision::uniform(
+                scene.ev100,
+                crate::vision::pixels_per_degree(f64::from(h), camera.fov_y()),
+            );
+            p.finish_seen(&scene.post, taa.as_ref(), bloom, source, seen, enc.out)
         }
         None => enc.out.push(&Command::SetDepth {
             test: true,

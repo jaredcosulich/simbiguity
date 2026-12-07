@@ -2,6 +2,7 @@
 
 use crate::contacts::ConvexCore;
 use crate::error::PhysicsError;
+use crate::joint_rows::solve3;
 use alloc::vec::Vec;
 use core::f64::consts::PI;
 use simbiguity_geometry::{Aabb, Ray};
@@ -95,6 +96,15 @@ impl Shape {
         }
     }
 
+    /// The shape's thinnest dimension, metres: a sheet of paper's
+    /// thickness, a coin's, a pin's diameter. Anything moving further than
+    /// this in one step could pass through a sheet as thin as itself
+    /// between two looks (see [`crate::ccd`]).
+    pub fn thinnest(&self) -> f64 {
+        let h = self.half_extents();
+        2.0 * h.x.min(h.y).min(h.z)
+    }
+
     /// The diagonal of the moment of inertia for a body of `mass`, kg·m².
     fn inertia(&self, mass: f64) -> Vec3 {
         match self {
@@ -127,6 +137,62 @@ impl Shape {
         }
     }
 }
+
+/// One step `h` (seconds) of a torque-free body's spin, ω̇ = −I⁻¹(ω × Iω),
+/// in its own frame, where the inertia is diagonal (`inv` holds 1/I for
+/// each axis). Returns the new body-frame ω.
+///
+/// **Why implicit.** The simple step ω += h·ω̇ evaluates the gyroscopic
+/// term at the *old* ω. That always adds a little energy, and for a thin
+/// body whose moments differ a lot (a key's are about 40 : 1) at a high
+/// spin, the "little" is enough to double the spin every few steps: a
+/// key spinning at 80 rad/s became NaN within a second. Implicit Euler
+/// instead solves for the new ω that satisfies
+///
+/// f(ω₂) = I(ω₂ − ω₁) + h·ω₂ × Iω₂ = 0,
+///
+/// which never gains energy: dotting it with ω₂ gives ω₂·Iω₂ = ω₂·Iω₁,
+/// and by Cauchy–Schwarz that is at most √(ω₂·Iω₂)·√(ω₁·Iω₁). It is
+/// solved by Newton's method (Erin Catto, *Numerical Methods*, GDC 2015)
+/// with the Jacobian J = I + h(\[ω\]ₓ·I − \[Iω\]ₓ), repeating
+/// ω ← ω − J⁻¹·f(ω) until the correction vanishes. Catto stops after one
+/// step; for a key that one step can still gain a few percent, so this
+/// runs to convergence (at most [`GYRO_NEWTON_STEPS`], in a fixed order,
+/// so the result is still deterministic).
+///
+/// A body with an axis that cannot turn (zero inverse inertia) has no
+/// finite I to work with and keeps its ω.
+pub fn implicit_gyroscopic(w: Vec3, inv: Vec3, h: f64) -> Vec3 {
+    if inv.x <= 0.0 || inv.y <= 0.0 || inv.z <= 0.0 {
+        return w;
+    }
+    let i = [1.0 / inv.x, 1.0 / inv.y, 1.0 / inv.z];
+    let inertia = |v: Vec3| Vec3::new(i[0] * v.x, i[1] * v.y, i[2] * v.z);
+    let w1 = w;
+    let mut w2 = w;
+    for _ in 0..GYRO_NEWTON_STEPS {
+        let iw = inertia(w2);
+        let f = inertia(w2 - w1) + w2.cross(iw) * h;
+        // J = I + h(skew(ω)·I − skew(Iω)), written out column by column.
+        let j = [
+            Vec3::new(i[0], h * (w2.z * i[0] - iw.z), h * (-w2.y * i[0] + iw.y)),
+            Vec3::new(h * (-w2.z * i[1] + iw.z), i[1], h * (w2.x * i[1] - iw.x)),
+            Vec3::new(h * (w2.y * i[2] - iw.y), h * (-w2.x * i[2] + iw.x), i[2]),
+        ];
+        let Some(dw) = solve3(j, f) else {
+            break;
+        };
+        w2 -= dw;
+        if dw.length() <= 1e-14 * (1.0 + w2.length()) {
+            break;
+        }
+    }
+    w2
+}
+
+/// Most Newton steps [`implicit_gyroscopic`] takes. It converges
+/// quadratically, so three or four are typical even for a tumbling key.
+pub const GYRO_NEWTON_STEPS: usize = 8;
 
 fn half_extents_of(points: &[Vec3]) -> Vec3 {
     let mut h = Vec3::ZERO;
@@ -184,6 +250,10 @@ pub struct RigidBody {
     pub kinematic: bool,
     /// Asleep: not moved and not collided until something wakes it.
     pub sleeping: bool,
+    /// Small and fast: always use continuous collision for this body
+    /// (keys, coins, pins), not only when it outruns its own thickness.
+    /// See [`crate::ccd`].
+    pub ccd: bool,
     /// How long it has been nearly still, seconds.
     pub still_time: f64,
 }
@@ -230,6 +300,7 @@ impl RigidBody {
             friction_scale: 1.0,
             kinematic: false,
             sleeping: false,
+            ccd: false,
             still_time: 0.0,
         })
     }
@@ -444,24 +515,20 @@ impl RigidBody {
 
     /// Advances the angular velocity by `dt` seconds using Euler's rotation
     /// equations in the body frame, I·dω/dt = τ − ω × (I·ω). The gyroscopic
-    /// ω × (I·ω) term is what makes a spinning racket flip. Stores and
-    /// returns the new world-frame ω.
+    /// ω × (I·ω) term is what makes a spinning racket flip; it is stepped
+    /// implicitly ([`implicit_gyroscopic`]) so a thin spinning key cannot
+    /// gain energy from it. Stores and returns the new world-frame ω.
     pub fn integrate_angular_velocity(&mut self, dt: f64) -> Vec3 {
         let w_body = self.orientation.conjugate().rotate(self.angular_velocity);
         let torque_body = self.orientation.conjugate().rotate(self.torque);
-
-        let i_w_body = Vec3::new(
-            w_body.x / self.inv_inertia_body.x,
-            w_body.y / self.inv_inertia_body.y,
-            w_body.z / self.inv_inertia_body.z,
-        );
-        let gyro = w_body.cross(i_w_body);
-        let dw_body = Vec3::new(
-            (torque_body.x - gyro.x) * self.inv_inertia_body.x,
-            (torque_body.y - gyro.y) * self.inv_inertia_body.y,
-            (torque_body.z - gyro.z) * self.inv_inertia_body.z,
-        );
-        let w_body_new = w_body + dw_body * dt;
+        let inv = self.inv_inertia_body;
+        let spun = implicit_gyroscopic(w_body, inv, dt);
+        let w_body_new = spun
+            + Vec3::new(
+                torque_body.x * inv.x,
+                torque_body.y * inv.y,
+                torque_body.z * inv.z,
+            ) * dt;
         let w_new = self.orientation.rotate(w_body_new);
         self.angular_velocity = w_new;
         w_new

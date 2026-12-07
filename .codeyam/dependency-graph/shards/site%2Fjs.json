@@ -69,6 +69,7 @@
         "site/demos/air/demo.js::__file_root__",
         "site/demos/analogies/analogies.js::__file_root__",
         "site/demos/camera/demo.js::__file_root__",
+        "site/demos/chemistry/demo.js::__file_root__",
         "site/demos/circuit-3d/demo.js::__file_root__",
         "site/demos/circuit-3d-parallel/demo.js::__file_root__",
         "site/demos/circuit-lab/lab.js::__file_root__",
@@ -81,7 +82,6 @@
         "site/demos/materials/demo.js::__file_root__",
         "site/demos/mechanisms/demo.js::__file_root__",
         "site/demos/night/demo.js::__file_root__",
-        "site/demos/obscura/demo.js::__file_root__",
         "site/demos/physics/demo.js::__file_root__",
         "site/demos/rc-charging/demo.js::__file_root__",
         "site/demos/sandbox/sandbox.js::__file_root__",
@@ -181,9 +181,9 @@
     "site/js/chemistry-bridge.js::CHARTS": {
       "filePath": "site/js/chemistry-bridge.js",
       "importedBy": [
+        "site/demos/chemistry/demo.js::main",
         "site/js/chemistry-bridge.js::ChemistryScene",
-        "site/js/chemistry-bridge.test.js::__file_root__",
-        "site/demos/chemistry/demo.js::main"
+        "site/js/chemistry-bridge.test.js::__file_root__"
       ],
       "imports": [],
       "name": "CHARTS"
@@ -191,8 +191,10 @@
     "site/js/chemistry-bridge.js::ChemistryScene": {
       "filePath": "site/js/chemistry-bridge.js",
       "importedBy": [
+        "site/demos/chemistry/demo.js::main",
         "site/js/chemistry-bridge.test.js::__file_root__",
-        "site/demos/chemistry/demo.js::main"
+        "site/js/engines/chemistry.js::__file_root__",
+        "site/js/engines/chemistry.js::chemistryApi"
       ],
       "imports": [
         "site/js/chemistry-bridge.js::CHARTS"
@@ -202,8 +204,8 @@
     "site/js/chemistry-bridge.js::loadChemistry": {
       "filePath": "site/js/chemistry-bridge.js",
       "importedBy": [
-        "site/js/chemistry-bridge.test.js::__file_root__",
-        "site/demos/chemistry/demo.js::main"
+        "site/demos/chemistry/demo.js::main",
+        "site/js/chemistry-bridge.test.js::__file_root__"
       ],
       "imports": [],
       "name": "loadChemistry"
@@ -314,7 +316,6 @@
         "site/demos/air/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
         "site/demos/night/demo.js::main",
-        "site/demos/obscura/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/js/frame-pacer.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -339,7 +340,6 @@
         "site/demos/air/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
         "site/demos/night/demo.js::main",
-        "site/demos/obscura/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/js/frame-pacer.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -697,6 +697,7 @@
     "site/js/night-bridge.js::nightClass": {
       "filePath": "site/js/night-bridge.js",
       "importedBy": [
+        "site/js/simbiguity-render.js::viewClasses",
         "site/js/night-bridge.test.js::__file_root__",
         "site/js/simbiguity-render.js::viewClasses"
       ],
@@ -808,7 +809,6 @@
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
         "site/demos/night/demo.js::main",
-        "site/demos/obscura/demo.js::main",
         "site/demos/shadows/demo.js::main",
         "site/demos/sun/demo.js::main",
         "site/demos/weather/demo.js::main",
@@ -853,7 +853,7 @@
       "filePath": "site/js/plot-labels.js",
       "importedBy": [
         "site/demos/rc-charging/demo.js::main",
-        "site/demos/thermal/demo.js::drawChart",
+        "site/js/chart-canvas.js::drawChart",
         "site/js/plot-labels.test.js::__file_root__"
       ],
       "imports": [],
@@ -1048,8 +1048,6 @@
       "filePath": "site/js/simbiguity-fluids.js",
       "importedBy": [
         "site/js/simbiguity-fluids.js::Fluids",
-        "site/js/simbiguity-fluids.test.js::__file_root__",
-        "site/js/simbiguity-fluids.js::Fluids",
         "site/js/simbiguity-fluids.test.js::__file_root__"
       ],
       "imports": [],
@@ -1103,7 +1101,6 @@
     "site/js/simbiguity-fluids.js::poolReadoutsFromArray": {
       "filePath": "site/js/simbiguity-fluids.js",
       "importedBy": [
-        "site/js/simbiguity-fluids.test.js::__file_root__",
         "site/js/simbiguity-fluids.test.js::__file_root__"
       ],
       "imports": [],
@@ -1168,7 +1165,6 @@
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
         "site/demos/night/demo.js::main",
-        "site/demos/obscura/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/sandbox/sandbox-api.js::Sandbox",
         "site/demos/shadows/demo.js::main",
@@ -1203,7 +1199,6 @@
         "site/js/gallery-bridge.js::galleryClass",
         "site/js/model-bridge.js::modelClass",
         "site/js/night-bridge.js::nightClass",
-        "site/js/obscura-bridge.js::obscuraClass",
         "site/js/shadows-bridge.js::shadowsClass",
         "site/js/simbiguity-render.js::Pick",
         "site/js/simbiguity-render.js::readoutsFromArray",
@@ -1468,9 +1463,9 @@
     "site/js/table.js::fillTable": {
       "filePath": "site/js/table.js",
       "importedBy": [
-        "site/js/table.test.js::__file_root__",
         "site/demos/chemistry/demo.js::showReadouts",
-        "site/demos/thermal/demo.js::showReadouts"
+        "site/demos/thermal/demo.js::showReadouts",
+        "site/js/table.test.js::__file_root__"
       ],
       "imports": [],
       "name": "fillTable"
@@ -1711,17 +1706,16 @@
         "site/demos/materials/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
         "site/demos/night/demo.js::main",
-        "site/demos/obscura/demo.js::main",
         "site/demos/physics/ui-controller.js::setupUI",
         "site/demos/rc-charging/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/shadows/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/demos/sun/demo.js::main",
-        "site/demos/thermal/demo.js::main",
         "site/demos/walk/demo.js::main",
         "site/demos/weather/demo.js::main",
         "site/examples/box-drop/main.js::main",
+        "site/js/chart-canvas.js::makeChart",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -1814,6 +1808,7 @@
         "site/demos/air/demo.js",
         "site/demos/analogies/analogies.js",
         "site/demos/camera/demo.js",
+        "site/demos/chemistry/demo.js",
         "site/demos/circuit-3d/demo.js",
         "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-lab/lab.js",
@@ -1826,7 +1821,6 @@
         "site/demos/materials/demo.js",
         "site/demos/mechanisms/demo.js",
         "site/demos/night/demo.js",
-        "site/demos/obscura/demo.js",
         "site/demos/physics/demo.js",
         "site/demos/rc-charging/demo.js",
         "site/demos/sandbox/sandbox.js",
@@ -1872,8 +1866,9 @@
     },
     "site/js/chemistry-bridge.js": {
       "importedBy": [
+        "site/demos/chemistry/demo.js",
         "site/js/chemistry-bridge.test.js",
-        "site/demos/chemistry/demo.js"
+        "site/js/engines/chemistry.js"
       ],
       "imports": []
     },
@@ -1911,7 +1906,6 @@
         "site/demos/air/demo.js",
         "site/demos/mechanisms/demo.js",
         "site/demos/night/demo.js",
-        "site/demos/obscura/demo.js",
         "site/demos/smoothness/demo.js",
         "site/js/frame-pacer.test.js",
         "site/js/webgl2-executor.js",
@@ -2005,6 +1999,7 @@
     },
     "site/js/night-bridge.js": {
       "importedBy": [
+        "site/js/simbiguity-render.js",
         "site/demos/night/demo.js",
         "site/demos/night/state.js",
         "site/js/night-bridge.test.js",
@@ -2048,7 +2043,6 @@
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/night/demo.js",
-        "site/demos/obscura/demo.js",
         "site/demos/shadows/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/weather/demo.js",
@@ -2065,7 +2059,7 @@
     "site/js/plot-labels.js": {
       "importedBy": [
         "site/demos/rc-charging/demo.js",
-        "site/demos/thermal/demo.js",
+        "site/js/chart-canvas.js",
         "site/js/plot-labels.test.js"
       ],
       "imports": []
@@ -2148,7 +2142,6 @@
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/night/demo.js",
-        "site/demos/obscura/demo.js",
         "site/demos/sandbox/components/board-area.js",
         "site/demos/sandbox/sandbox-api.js",
         "site/demos/shadows/demo.js",
@@ -2165,7 +2158,6 @@
         "site/js/gallery-bridge.js",
         "site/js/model-bridge.js",
         "site/js/night-bridge.js",
-        "site/js/obscura-bridge.js",
         "site/js/shadows-bridge.js",
         "site/js/sun-bridge.js",
         "site/js/weather-bridge.js",
@@ -2234,9 +2226,9 @@
     },
     "site/js/table.js": {
       "importedBy": [
-        "site/js/table.test.js",
         "site/demos/chemistry/demo.js",
-        "site/demos/thermal/demo.js"
+        "site/demos/thermal/demo.js",
+        "site/js/table.test.js"
       ],
       "imports": []
     },
@@ -2309,17 +2301,16 @@
         "site/demos/materials/demo.js",
         "site/demos/mechanisms/demo.js",
         "site/demos/night/demo.js",
-        "site/demos/obscura/demo.js",
         "site/demos/physics/ui-controller.js",
         "site/demos/rc-charging/demo.js",
         "site/demos/sandbox/components/board-area.js",
         "site/demos/shadows/demo.js",
         "site/demos/smoothness/demo.js",
         "site/demos/sun/demo.js",
-        "site/demos/thermal/demo.js",
         "site/demos/walk/demo.js",
         "site/demos/weather/demo.js",
         "site/examples/box-drop/main.js",
+        "site/js/chart-canvas.js",
         "site/js/webgl2-executor.test.js"
       ],
       "imports": [

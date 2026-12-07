@@ -495,3 +495,92 @@ fn kinetic_energy_counts_motion_and_spin() {
     k.linear_velocity = Vec3::X;
     assert_eq!(k.kinetic_energy(), 0.0);
 }
+
+/// A brass key's inverse moments of inertia, 1/(kg·m²): 45 g, 6 × 0.3 ×
+/// 2 cm. Its moments differ by about 40 : 1, which is what makes its
+/// spin hard to step.
+fn key_inv_inertia() -> Vec3 {
+    RigidBody::new_box(0.045, Vec3::new(0.03, 0.0015, 0.01), Vec3::ZERO)
+        .unwrap()
+        .inv_inertia_body
+}
+
+/// Spin energy ½ Σ Iᵢωᵢ² in the body frame, joules.
+fn spin_energy(w: Vec3, inv: Vec3) -> f64 {
+    0.5 * (w.x * w.x / inv.x + w.y * w.y / inv.y + w.z * w.z / inv.z)
+}
+
+/// A ball's moments are all equal, so ω × Iω = 0 and nothing changes;
+/// the same is true of any body spinning exactly about one principal
+/// axis, like a key twirled about its length.
+#[test]
+fn implicit_gyroscopic_leaves_balanced_spin_alone() {
+    use crate::rigid::implicit_gyroscopic;
+    let w = Vec3::new(1.0, 2.0, 3.0);
+    assert_eq!(implicit_gyroscopic(w, Vec3::new(2.0, 2.0, 2.0), 0.1), w);
+    let about_x = Vec3::new(50.0, 0.0, 0.0);
+    assert_eq!(
+        implicit_gyroscopic(about_x, key_inv_inertia(), 0.1),
+        about_x
+    );
+}
+
+/// Over a tiny step the implicit step agrees with Euler's equations,
+/// ω̇ = −I⁻¹(ω × Iω), to first order: it is the same physics, only
+/// stepped more safely.
+#[test]
+fn implicit_gyroscopic_matches_eulers_equations_for_small_steps() {
+    use crate::rigid::implicit_gyroscopic;
+    let inv = key_inv_inertia();
+    let w = Vec3::new(3.0, 4.0, 5.0);
+    let h = 1e-7;
+    let iw = Vec3::new(w.x / inv.x, w.y / inv.y, w.z / inv.z);
+    let g = w.cross(iw);
+    let explicit = w - Vec3::new(g.x * inv.x, g.y * inv.y, g.z * inv.z) * h;
+    let implicit = implicit_gyroscopic(w, inv, h);
+    assert!((implicit - explicit).length() < 1e-9 * w.length());
+}
+
+/// The point of stepping implicitly: a key tumbling at about 70 rad/s,
+/// stepped at 60 Hz for ten seconds, never gains spin energy. The old
+/// explicit step added energy every step and the key's spin doubled
+/// every few steps until it became NaN within a second.
+#[test]
+fn implicit_gyroscopic_never_gains_energy() {
+    use crate::rigid::implicit_gyroscopic;
+    let inv = key_inv_inertia();
+    let mut w = Vec3::new(30.0, 40.0, 50.0);
+    let mut e = spin_energy(w, inv);
+    for _ in 0..600 {
+        w = implicit_gyroscopic(w, inv, 1.0 / 60.0);
+        let e2 = spin_energy(w, inv);
+        assert!(e2.is_finite() && e2 <= e * (1.0 + 1e-12), "{e2} > {e}");
+        e = e2;
+    }
+}
+
+/// A body with an axis that cannot turn (zero inverse inertia) has no
+/// finite moment to work with, so its spin is left alone.
+#[test]
+fn implicit_gyroscopic_skips_locked_axes() {
+    use crate::rigid::implicit_gyroscopic;
+    let w = Vec3::new(1.0, 2.0, 3.0);
+    assert_eq!(implicit_gyroscopic(w, Vec3::new(1.0, 0.0, 1.0), 0.1), w);
+}
+
+/// The whole integrator, end to end: a free key thrown spinning at
+/// about 70 rad/s in zero gravity is still spinning finitely, and no
+/// faster, after ten seconds of 60 Hz steps.
+#[test]
+fn free_spinning_key_stays_finite() {
+    let mut b = RigidBody::new_box(0.045, Vec3::new(0.03, 0.0015, 0.01), Vec3::ZERO).unwrap();
+    b.angular_velocity = Vec3::new(30.0, 40.0, 50.0);
+    let start = b.angular_velocity.length();
+    for _ in 0..600 {
+        let mut arr = [b.clone()];
+        step_rigid_bodies(&mut arr, 1.0 / 60.0);
+        b = arr[0].clone();
+    }
+    let end = b.angular_velocity.length();
+    assert!(end.is_finite() && end <= start, "|ω| went {start} → {end}");
+}

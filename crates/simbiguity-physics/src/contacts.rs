@@ -38,7 +38,7 @@ use alloc::vec::Vec;
 use simbiguity_math::vec::Vec2;
 use simbiguity_math::Vec3;
 
-use crate::gjk::{proximity, Proximity};
+use crate::gjk::{proximity, support, Proximity};
 
 /// Corners within this distance (metres) of a shape's extreme along the
 /// contact normal count as part of its touching feature. A box tilted so
@@ -120,6 +120,30 @@ pub fn collide(a: &ConvexCore, b: &ConvexCore, margin: f64) -> Option<Manifold> 
     manifold_along(a, b, normal, separation, on_a, on_b, margin, true)
 }
 
+/// The manifold between `a` and `b` along a normal chosen in advance
+/// (unit, from A toward B), if their surfaces come within `margin` metres
+/// measured along it.
+///
+/// Used to keep a contact on the side it started on. A key resting on a
+/// 0.4 mm sheet that is pressed 0.3 mm into it is nearer the sheet's
+/// *bottom* face than its top, so the shortest way out is down, through
+/// the paper. Measured along last step's normal instead, the key is still
+/// just 0.3 mm too low and is pushed back up.
+pub fn collide_along(
+    a: &ConvexCore,
+    b: &ConvexCore,
+    normal: Vec3,
+    margin: f64,
+) -> Option<Manifold> {
+    let top_a = support(&a.points, normal);
+    let bottom_b = support(&b.points, -normal);
+    let separation = (bottom_b - top_a).dot(normal) - a.radius - b.radius;
+    if separation > margin {
+        return None;
+    }
+    manifold_along(a, b, normal, separation, top_a, bottom_b, margin, true)
+}
+
 /// The manifold between a static triangle `tri` (whose winding gives the
 /// unit `face_normal`) and a body `body`, with the normal pointing from
 /// the triangle toward the body.
@@ -183,18 +207,17 @@ pub fn collide_half_space(
     body: &ConvexCore,
     margin: f64,
 ) -> Option<Manifold> {
-    let lowest = body
-        .points
-        .iter()
-        .map(|p| p.dot(normal))
-        .fold(f64::INFINITY, f64::min);
+    let (lowest, highest) = extent_along(&body.points, normal);
     if lowest - body.radius - offset > margin {
         return None;
     }
+    // As in a feature: a solid thinner than the tolerance (a sheet lying
+    // on the floor) must not count its top face as touching.
+    let tolerance = thin_tolerance(body.points.len(), highest - lowest);
     let mut points = Vec::new();
     for &p in &body.points {
         let h = p.dot(normal);
-        if h > lowest + FEATURE_TOLERANCE {
+        if h > lowest + tolerance {
             continue;
         }
         let separation = h - body.radius - offset;
@@ -215,6 +238,37 @@ pub fn collide_half_space(
         normal,
         points: reduce(points, t1, t2),
     })
+}
+
+/// The lowest and highest of `points` measured along `n`: `(min, max)` of
+/// `p · n`. Their difference is how thick the shape is in that direction.
+/// An empty list gives `(+∞, −∞)`.
+pub fn extent_along(points: &[Vec3], n: Vec3) -> (f64, f64) {
+    points
+        .iter()
+        .map(|p| p.dot(n))
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), h| {
+            (lo.min(h), hi.max(h))
+        })
+}
+
+/// How close (metres) a corner must be to a shape's extreme to count as
+/// part of its touching face, for a shape of `corners` corners that is
+/// `thickness` metres thick along the normal.
+///
+/// Usually [`FEATURE_TOLERANCE`], so a slightly tilted box still rests on
+/// its whole face. But a solid (four or more corners) thinner than that,
+/// such as a sheet of paper or a coin, would then count its *far* face as
+/// touching too, and the contact would measure to the wrong side of the
+/// sheet. So for a solid the tolerance is at most half its thickness: the
+/// near face counts, the far face never does. A point, segment or
+/// triangle (fewer than four corners) has no far face to confuse.
+pub fn thin_tolerance(corners: usize, thickness: f64) -> f64 {
+    if corners >= 4 {
+        FEATURE_TOLERANCE.min(0.5 * thickness)
+    } else {
+        FEATURE_TOLERANCE
+    }
 }
 
 /// Two unit vectors at right angles to unit `n` and to each other.
@@ -244,16 +298,20 @@ struct Feature {
 impl Feature {
     /// The corners of `points` within [`FEATURE_TOLERANCE`] of the
     /// extreme along `n` (the top if `top`, else the bottom).
+    ///
+    /// A solid thinner than that tolerance (a sheet of paper, a coin, a
+    /// key) would count its far face as touching too, and the contact
+    /// would measure to the wrong side of the sheet. So for a solid (four
+    /// or more corners) the tolerance is at most half its thickness along
+    /// `n`: the near face counts, the far face never does.
     fn new(points: &[Vec3], n: Vec3, t1: Vec3, t2: Vec3, top: bool) -> Feature {
         let sign = if top { 1.0 } else { -1.0 };
-        let extreme = points
-            .iter()
-            .map(|p| sign * p.dot(n))
-            .fold(f64::NEG_INFINITY, f64::max);
+        let (far, extreme) = extent_along(points, n * sign);
+        let tolerance = thin_tolerance(points.len(), extreme - far);
         let near: Vec<Vec3> = points
             .iter()
             .copied()
-            .filter(|p| sign * p.dot(n) >= extreme - FEATURE_TOLERANCE)
+            .filter(|p| sign * p.dot(n) >= extreme - tolerance)
             .collect();
         let order = convex_hull_2d(&near.iter().map(|p| flat(*p, t1, t2)).collect::<Vec<_>>());
         let corners: Vec<Vec3> = order.iter().map(|&i| near[i]).collect();

@@ -1308,6 +1308,15 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Whether two convex shapes already touch (within two TOI tolerances), so the sweep leaves that pair to the contacts.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "already_touching",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "Reflected uniform ambient light in lux for a material, Fresnel-weighted at n·v.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "ambient",
@@ -2675,6 +2684,15 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
+    "description": "The post-step safety net: sweeps every body that needs continuous collision from its start pose to its end pose and puts back any that went through a surface; returns how many it caught.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "catch_tunnelling",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "The wrapped lattice indices of a noise cell, so noise repeats every period.",
@@ -4678,6 +4696,24 @@
     "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
+    "description": "Scene: a coin spun on an oak table; returns how far its centre wanders after settling.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "coin_drift",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
+    "description": "A 24 mm, 1.75 mm thick coin as a 16-sided hull.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "coin_shape",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "Every .rs file under a directory, recursively; feeds listing.",
     "filePath": "xtask/src/public_api.rs",
     "name": "collect_rs",
@@ -4696,6 +4732,15 @@
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
+    "description": "The contact manifold between two convex shapes measured along a chosen normal, used to keep a contact on the side it started on.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "collide_along",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "The manifold between the half-space below the plane `normal · x = offset` (solid on the side opposite `normal`) and `body`, with the normal pointing out of the solid. This is the infinite ground.",
     "filePath": "crates/simbiguity-physics/src/contacts.rs",
     "name": "collide_half_space",
@@ -4703,6 +4748,15 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
+    "description": "Body-pair narrow phase that keeps last step's contact normal if the new one flips, so a key pressed into paper comes back out of the top.",
+    "filePath": "crates/simbiguity-physics/src/pairs.rs",
+    "name": "collide_keeping_side",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "The manifold between a static triangle `tri` (whose winding gives the unit `face_normal`) and a body `body`, with the normal pointing from the triangle toward the body. A triangle is one-sided: a body behind it is ignored. When the body rests on the face, the face normal is used, so a box sliding over a floor made of many triangles never catches on the edges between them. Otherwise (a body striking a corner or rim) the closest-point normal is used, unless it leans within about 25° of the face normal: that case is a body near a seam between flat triangles, which the face test of the neighbouring triangle already covers.",
@@ -4840,6 +4894,15 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+  },
+  {
+    "description": "Each body's contact margin this step: CONTACT_MARGIN plus its sweep margin when continuous collision is on.",
+    "filePath": "crates/simbiguity-physics/src/pairs.rs",
+    "name": "contact_margins",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "Half the period of a mass on a spring: how long a dropped object stays in contact with a surface.",
@@ -5429,6 +5492,15 @@
     "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
+    "description": "How far a body ended past the surface it hit: the depth of its deepest point below the plane at impact, carried along by the hit thing's own motion.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "depth_past",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "Derives the linear sRGB to scotopic luminance weights from V′(λ), scaled by 1700/683; SCOTOPIC_RGB is this rounded.",
     "filePath": "crates/simbiguity-render/src/vision.rs",
     "name": "derive_scotopic_rgb",
@@ -5732,6 +5804,15 @@
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
   },
   {
+    "description": "Scene: a floor, a fixed thin sheet and an item released above it with a seeded random tilt, spin and offset.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "drop_scene",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
     "description": "The numbers the page shows about the rain: the median drop size (mm) and how fast such a drop falls (m/s).",
     "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
     "name": "drops",
@@ -5748,6 +5829,33 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Keeps the sooner of two sweep hits, the first found on a tie, so the fixed search order makes the result deterministic.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "earlier",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "The first other body a sweeping body hits this step, using motion relative to each other body; also catches a touching body that spun right through.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "earliest_body_hit",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "The first fixed room triangle a sweeping body hits this step, skipping triangles it already touches.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "earliest_static_hit",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "Creates a DOM element with attributes and text-safe children.",
@@ -5954,6 +6062,15 @@
     "testFile": "xtask/src/public_api_tests.rs"
   },
   {
+    "description": "Textbook slip of a key behind a sheet accelerated at a for t: zero if friction keeps up, else half (a - mu g) t squared.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "expected_slip",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
     "description": "The 3D demo explanation heading, paragraph and issue flag for one set of readouts.",
     "filePath": "site/demos/circuit-3d/explain.js",
     "name": "explanation",
@@ -5989,6 +6106,15 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "The lowest and highest of a set of points measured along a direction: a shape's extent and thickness that way.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "extent_along",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "Extends one velocity component from its known faces into the air, a layer at a time, up to three cells; faces it never reaches are set to zero.",
@@ -6214,6 +6340,15 @@
       "demo"
     ],
     "testFile": "site/demos/imported-model/state.test.js"
+  },
+  {
+    "description": "An empty world under the scenes' gravity.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "falling_world",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
   },
   {
     "description": "A smooth weight, 1 at a centre and falling to 0 at a radius, for stirs and puffs.",
@@ -6508,6 +6643,15 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry/src/catalog.rs"
+  },
+  {
+    "description": "Turns an impact on something that does not move (room or ground) into a sweep hit with no motion or velocity of its own.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "fixed_hit",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "Builds the demo flag: a 1.5 by 1 m sheet pinned to a pole in a steady 6 m/s wind.",
@@ -7384,6 +7528,15 @@
     "testFile": "crates/simbiguity-geometry/src/room.rs"
   },
   {
+    "description": "When a sweeping body first reaches the infinite ground, by conservative advancement on its lowest point's height.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "ground_impact",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "How gusty the wind is in rain at `rain_mm_per_h` (as the weather engine reckons it): 0.3 in dry air, up to 0.6 in a downpour.",
     "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
     "name": "gustiness",
@@ -7767,6 +7920,15 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "The height of a convex core's lowest surface point above the ground plane, negative when below.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "height_above",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "The Henyey-Greenstein phase function: how scattered light is shared out by angle, from back-scattering through even fog to forward-scattering dust, normalised to one over the sphere.",
@@ -8163,6 +8325,24 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/impact.rs"
+  },
+  {
+    "description": "Scene: the speed a key reaches after falling a given height, from the last look before impact plus the rest of the fall.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "impact_speed",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
+    "description": "One implicit-Euler step of torque-free spin (Euler's equations) solved by Newton's method to convergence; never gains energy, so thin spinning bodies stay finite.",
+    "filePath": "crates/simbiguity-physics/src/rigid.rs",
+    "name": "implicit_gyroscopic",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/rigid_tests.rs"
   },
   {
     "description": "Imports the default scene of a .glb: walks the node tree multiplying transforms, bakes each mesh into world space, merges primitives by material into parts and collects warnings for everything skipped.",
@@ -8737,6 +8917,15 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
+    "description": "A brass door key: a 6 x 0.3 x 2 cm box.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "key_shape",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "The knob transform at the tip of the lever lifted by an angle.",
@@ -9562,6 +9751,18 @@
     "untestabilityReason": {
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "Example entry point: picks one or twenty drops per row and prints the report, or exits with the error.",
+    "filePath": "crates/simbiguity/examples/drop_table.rs",
+    "name": "main",
+    "tags": [
+      "continuous-collision"
+    ],
+    "untestabilityReason": {
+      "justification": "reads the QUICK environment variable and prints to stdout; everything it prints is built by report, which is tested",
+      "kind": "platform-glue"
     }
   },
   {
@@ -10484,6 +10685,15 @@
     "testFile": "crates/simbiguity-render/src/taa.rs"
   },
   {
+    "description": "Whether a body needs continuous collision this step: flagged small-and-fast, or it would move further than its own thinnest dimension; never for kinematic or sleeping bodies.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "needs_ccd",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "Whether a crate's capabilities must carry model cards: true for simulation engines (new engines by default), false for presentation crates such as render, anim, plot, puzzles and wasm/view bridges.",
     "filePath": "xtask/src/capabilities.rs",
     "name": "needs_model_card",
@@ -10962,6 +11172,15 @@
     "testFile": "crates/simbiguity-physics/src/surface.rs"
   },
   {
+    "description": "The look-ahead for a pair: both bodies' margins with the shared CONTACT_MARGIN counted once.",
+    "filePath": "crates/simbiguity-physics/src/pairs.rs",
+    "name": "pair_margin",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "Adds two side-by-side comparison panels on a dark backing.",
     "filePath": "crates/simbiguity-render-wasm/src/gallery_scene.rs",
     "name": "panels",
@@ -11233,6 +11452,15 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Whether a body that started touching another has gone right through it: its centre is past the other's middle along the contact normal and still over its footprint.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "passed_through",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "Reads the file named by a #[path] attribute.",
@@ -12071,6 +12299,15 @@
     "testFile": "crates/simbiguity-physics/src/joint_rows.rs"
   },
   {
+    "description": "A dressmaker's pin: a 3 cm capsule 0.6 mm across.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "pin_shape",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "Pixels per degree of visual angle for a view's height and vertical field of view.",
     "filePath": "crates/simbiguity-render/src/vision.rs",
     "name": "pixels_per_degree",
@@ -12630,6 +12867,24 @@
     "testFile": "xtask/src/public_api_tests.rs"
   },
   {
+    "description": "The steady pull that accelerates the sheet at a with the key on it: (M + m) a while the key rides, M a + mu m g once it slips.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "pull_force",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
+    "description": "Scene: a key on a sheet pulled by a steady force on a frictionless floor; returns how far the key slipped relative to the sheet.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "pulled_sheet",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
     "description": "Appends a frame time, keeping only the latest samples.",
     "filePath": "site/demos/house/state.js",
     "name": "pushSample",
@@ -12655,6 +12910,15 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
+  },
+  {
+    "description": "Rewinds a tunnelled body to its pose at impact and removes its velocity into the surface, if it went more than CCD_SLOP past it.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "put_back",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "Appends a little-endian f32.",
@@ -15263,6 +15527,15 @@
     }
   },
   {
+    "description": "Example: everything main prints: the report lines and then the room cost.",
+    "filePath": "crates/simbiguity/examples/drop_table.rs",
+    "name": "report",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity/examples/drop_table.rs"
+  },
+  {
     "description": "Picks the report the status page loads: a same-site relative `?report=` path, else report.json.",
     "filePath": "site/status/report-view.js",
     "name": "reportUrl",
@@ -15270,6 +15543,15 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Example: formats the drop-table report, each measurement beside the textbook answer it should match.",
+    "filePath": "crates/simbiguity/examples/drop_table.rs",
+    "name": "report_lines",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity/examples/drop_table.rs"
   },
   {
     "description": "Filament resistance at a temperature: R = R_hot * (T/2800)^1.2, with R_hot = V^2/P from the rating.",
@@ -15396,6 +15678,24 @@
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
+    "description": "Example: wall-clock cost of one step of the 200-body room with continuous collision on and off.",
+    "filePath": "crates/simbiguity/examples/drop_table.rs",
+    "name": "room_cost",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity/examples/drop_table.rs"
+  },
+  {
+    "description": "Example: formats the 200-body room step cost with continuous collision on and off.",
+    "filePath": "crates/simbiguity/examples/drop_table.rs",
+    "name": "room_line",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity/examples/drop_table.rs"
+  },
+  {
     "description": "The participating medium each air room is filled with: dust for the sunbeam, smoke pooling under the study ceiling, fog down the hallway.",
     "filePath": "crates/simbiguity-render-wasm/src/air_scene.rs",
     "name": "room_medium",
@@ -15404,6 +15704,15 @@
       "air"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
+  },
+  {
+    "description": "Scene: 180 resting boxes and 20 flagged keys falling among them, for the continuous-collision cost check.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "room_scene",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
   },
   {
     "description": "Turns the sun's compass bearing and elevation into a direction in room coordinates, with +x out through the window.",
@@ -15495,6 +15804,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Example: runs every drop-table row with and without continuous collision plus the sheet, impact and coin measurements.",
+    "filePath": "crates/simbiguity/examples/drop_table.rs",
+    "name": "run",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity/examples/drop_table.rs"
   },
   {
     "description": "The example program an outside program would write: loads the room once, takes mass, friction and colours from the material catalog, steps physics on a Lockstep clock, encodes one rendered frame, and returns what it measured.",
@@ -15927,6 +16245,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Steps for a drop to land and settle: the free-fall time plus one second.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "settle_steps",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
     "description": "Time after which a spring released from rest stays within a tolerance of its target; infinite without stiffness or damping.",
     "filePath": "crates/simbiguity-anim/src/spring.rs",
     "name": "settling_time",
@@ -16018,6 +16345,15 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
+  },
+  {
+    "description": "A convex core moved by a displacement, used to take another body back to where it started the step.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "shifted",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "Writes a length setting in metres to the centimetre, or a dash.",
@@ -16608,6 +16944,15 @@
     "testFile": "site/demos/thermal/state.test.js"
   },
   {
+    "description": "Energy conservation: the speed after falling a further gap from a look moving at v.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "speed_after",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
     "description": "Spreads every particle's bump onto a lattice of samples, mirroring particles near a wall so the water does not look thinner there.",
     "filePath": "crates/simbiguity-fluids/src/surface.rs",
     "name": "splat",
@@ -17039,6 +17384,15 @@
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
+    "description": "Each body's bounding box over the whole step: its box now stretched back to where it started.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "step_bounds",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "Helper for step_explicit_euler",
     "filePath": "crates/simbiguity-physics/src/integrate.rs",
     "name": "step_explicit_euler",
@@ -17355,6 +17709,15 @@
     "testFile": "site/demos/sun/readouts.test.js"
   },
   {
+    "description": "The box a sweep can reach over its step: start box stretched by the move and grown by how far turning carries any point.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "sweep_bounds",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "Moves a capsule along a motion by conservative advancement until it is within a skin of a triangle it approaches; never tunnels, ignores surfaces it slides along.",
     "filePath": "crates/simbiguity-physics/src/mesh_collider.rs",
     "name": "sweep_capsule",
@@ -17362,6 +17725,33 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-physics/src/mesh_collider_tests.rs"
+  },
+  {
+    "description": "Conservative advancement with a turn (Mirtich): when a moving, turning body first touches a still convex shape within the step.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "sweep_impact",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "The extra speculative contact margin a body earns this step: its travel if it needs continuous collision, else nothing.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "sweep_margin",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "A bounding box stretched to cover a move by a displacement.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "swept",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "Starts a scene with its heater pouring its rated power into the heater node; scenes without one are unchanged.",
@@ -17799,6 +18189,15 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
   },
   {
+    "description": "Feature tolerance for a shape: FEATURE_TOLERANCE, capped at half the thickness for solids so a thin sheet's far face never counts as touching.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "thin_tolerance",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "The tick lengths that add up to `t` seconds, none longer than `slice`: `tickSlices(0.25)` is `[0.1, 0.1, 0.05]`. Pure.",
     "filePath": "site/demos/weather/hold.js",
     "name": "tickSlices",
@@ -17824,6 +18223,15 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry/src/rates.rs"
+  },
+  {
+    "description": "When a shape moving in a straight line first touches a still one: the non-turning case of sweep_impact, returning the fraction of the step and the normal.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "time_of_impact",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "Helper for toPixels",
@@ -17908,6 +18316,15 @@
     "testFile": "site/demos/rc-charging/torch.test.js"
   },
   {
+    "description": "Where two convex shapes are nearest: surface gap (negative when overlapping), unit normal from b toward a, and the nearest point on b.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "touch",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "Marks which nodes have at least one component attached.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "touched_nodes",
@@ -17963,6 +18380,15 @@
     "testFile": "crates/simbiguity-render/src/media.rs"
   },
   {
+    "description": "How far any point of a body can move in a step: linear speed plus its fastest core corner's spin speed |w x p|, times dt.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "travel",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
     "description": "Rounds toward zero exactly; large and non-finite values pass through.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "trunc",
@@ -17970,6 +18396,24 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Drops an item many times onto a sheet from seeded poses and counts how many ended up under it.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "tunnelled",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
+    "description": "The angle of the rotation taking one orientation to another, the short way round.",
+    "filePath": "crates/simbiguity-physics/src/ccd.rs",
+    "name": "turn_angle",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
     "description": "Display fade for the sky after sunset: tenfold dimmer every 2.8 degrees the sun sinks, zero past -18 degrees.",
@@ -18007,6 +18451,15 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/spatial.rs"
+  },
+  {
+    "description": "Whether a body ended under the sheet, well inside its edges, or blew up to NaN.",
+    "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
+    "name": "under_sheet",
+    "tags": [
+      "continuous-collision"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
   },
   {
     "description": "Maps a uniform slot word to its Uniform, or None.",

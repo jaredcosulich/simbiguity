@@ -135,9 +135,10 @@ proves = [
 [[capability]]
 name = "Rigid bodies"
 description = "Simulation of rigid bodies with forces, torques, orientation, angular velocity."
-model = "Rigid spheres and boxes: Newton's law for the centre of mass, Euler's equations for rotation with the body's inertia tensor, and orientation tracked as a unit quaternion. Contacts with the ground are impulses with restitution and Coulomb friction."
+model = "Rigid spheres and boxes: Newton's law for the centre of mass, Euler's equations for rotation with the body's inertia tensor, and orientation tracked as a unit quaternion. The gyroscopic term ω × Iω is stepped by implicit Euler (Newton's method to convergence), which never gains energy, so a thin key tumbling at 70 rad/s stays finite. Contacts with the ground are impulses with restitution and Coulomb friction."
 assumptions = [
     "Bodies never bend or deform, and their mass is uniform.",
+    "Implicit gyroscopic stepping loses a little spin energy, most when a body's moments of inertia differ a lot at a large step: a tumbling key's spin settles toward its most stable axis within a second or two.",
     "Rigid bodies collide with the ground plane only, not with each other.",
     "The intermediate-axis flip (spin_about_intermediate_axis_flips) is real physics, not a bug: it is the tennis-racket theorem.",
     "Rolling uses the same Coulomb friction as sliding; with μ = 0.05 on a 30° ramp a sphere slips instead of rolling.",
@@ -157,7 +158,10 @@ proves = [
     "rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_5",
     "rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_05",
     "rigid_tests::box_resting_on_ground_is_stable",
-    "rigid_tests::box_dropped_corner_first_comes_to_rest"
+    "rigid_tests::box_dropped_corner_first_comes_to_rest",
+    "rigid_tests::implicit_gyroscopic_never_gains_energy",
+    "rigid_tests::implicit_gyroscopic_matches_eulers_equations_for_small_steps",
+    "rigid_tests::free_spinning_key_stays_finite"
 ]
 
 [[capability]]
@@ -246,7 +250,7 @@ assumptions = [
     "Static triangles are one-sided: a body behind a triangle passes through it.",
     "Kinematic bodies (the walker) are infinitely heavy to what they push and are moved only by the program.",
 ]
-valid_range = "Fixed steps around 1/60 s (12 sub-steps × 2 iterations by default); speeds under about 20 m/s for 0.1 m objects (contacts are found once per step with a 2 cm margin, so faster small bodies can pass through thin geometry); mass ratios up to about 10:1 between stacked bodies."
+valid_range = "Fixed steps around 1/60 s (12 sub-steps × 2 iterations by default); mass ratios up to about 10:1 between stacked bodies. Contacts are found once per step with a 2 cm margin; small fast bodies that would outrun that are handled by continuous collision (see that capability)."
 references = [
     { title = "Catto, Iterative Dynamics with Temporal Coherence (GDC 2005)", url = "https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf" },
     { title = "Catto, Solver2D (2024)", url = "https://box2d.org/posts/2024/02/solver2d/" },
@@ -266,6 +270,42 @@ proves = [
     "contact_tests::contacts_are_deterministic",
     "gjk_tests::overlapping_cubes_report_depth_and_normal",
     "contacts_tests::box_on_box_gives_four_corner_points"
+]
+
+[[capability]]
+name = "continuous collision"
+description = "Keys, coins and pins dropped onto paper, felt and oak never end up on the wrong side, however fast they fall or spin; a key rides a sheet pulled slowly and slips when it is yanked."
+model = "Two layers for bodies flagged small-and-fast (RigidBody::ccd) or that would move further than their own thinnest dimension in a step. (1) Speculative contacts: such a body looks for contacts as far ahead as any of its points can travel this step (|v|·dt plus its fastest corner's spin speed), so the solver slows it to exactly touch a thin sheet. A body-pair contact keeps last step's normal if the new one flips, so a key pressed into paper comes back out of the top. Thin solids count only their near face as touching (feature tolerance at most half the thickness). (2) A post-step safety net: each such body's motion is swept from its start pose to its end pose, turning as well as moving, by conservative advancement (Mirtich 1996: advance by gap ÷ (approach + angle × distance from the turn axis)). If it ended more than 0.5 mm past the first surface it hit, or a body it was already touching spun right through, it is rewound to its pose at impact and loses its velocity into the surface."
+assumptions = [
+    "The safety net's response is perfectly inelastic and does not push back on what was hit; the speculative contacts, which do conserve momentum, do almost all the work.",
+    "A body already touching a surface at the start of a step is left to the contacts unless its centre ends past the other body's middle over its footprint; a key rocking fast on paper can dip a corner a few millimetres into it for a step before the contact pushes it back out.",
+    "A folded newspaper is a thin rigid plate (a 0.4 mm box), not cloth.",
+    "Bodies the sweep hits are taken as translating over the step; only the swept body's own turning is followed.",
+    "Static triangles are one-sided and have no thickness, so the touching pass-through check applies to bodies only.",
+]
+valid_range = "Fixed steps around 1/60 s with the default 12 sub-steps; sheets down to 0.4 mm; keys (45 g), coins and pins dropped from up to 2 m with spins of tens of rad/s. Pins (0.1 g capsules) can still spin up to very high rates about their length through contact friction; they stay on the right side of the paper, but their spin is not physical."
+references = [
+    { title = "Mirtich, Impulse-based Dynamic Simulation of Rigid Body Systems (PhD thesis, 1996), ch. 2 conservative advancement", url = "https://people.eecs.berkeley.edu/~jfc/mirtich/thesis/mirtichThesis.pdf" },
+    { title = "Catto, Continuous Collision (GDC 2013)", url = "https://box2d.org/files/ErinCatto_ContinuousCollision_GDC2013.pdf" },
+    { title = "Catto, Numerical Methods (GDC 2015), implicit gyroscopic torque", url = "https://box2d.org/files/ErinCatto_NumericalMethods_GDC2015.pdf" },
+    { title = "OpenStax University Physics Vol. 1, 6.2 Friction", url = "https://openstax.org/books/university-physics-volume-1/pages/6-2-friction" },
+]
+proves = [
+    "ccd_scene_tests::fast_key_never_passes_a_thin_sheet",
+    "ccd_scene_tests::nothing_passes_any_surface_in_the_drop_table",
+    "ccd_scene_tests::keys_pass_through_paper_without_continuous_collision",
+    "ccd_scene_tests::key_rides_a_slowly_pulled_sheet",
+    "ccd_scene_tests::key_slips_on_a_quickly_pulled_sheet",
+    "ccd_scene_tests::key_impact_speed_after_one_metre",
+    "ccd_scene_tests::resting_coin_has_no_jitter",
+    "ccd_scene_tests::ccd_room_step_cost",
+    "ccd_scene_tests::seeded_drops_are_bit_identical",
+    "ccd_tests::sweep_impact_catches_a_tip_swung_down_by_turning",
+    "ccd_tests::earliest_body_hit_catches_a_touching_key_that_went_through",
+    "ccd_tests::catch_tunnelling_puts_a_key_back_on_the_paper",
+    "ccd_tests::key_on_thin_sheet_touches_the_top_face",
+    "ccd_tests::bevelled_thin_plate_touches_the_ground_with_its_bottom",
+    "ccd_tests::collide_keeping_side_keeps_last_steps_side"
 ]
 
 [[capability]]

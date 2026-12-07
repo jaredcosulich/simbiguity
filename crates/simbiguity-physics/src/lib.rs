@@ -22,6 +22,8 @@
 
 extern crate alloc;
 
+pub mod ccd;
+pub mod ccd_scenes;
 pub mod character;
 pub mod cloth;
 pub mod cloth_collider;
@@ -61,6 +63,10 @@ pub use rigid::{RigidBody, Shape};
 pub use solver::{RigidSettings, RigidStats, StaticBody};
 pub use world::{Particle, PhysicsInput, World};
 
+#[cfg(test)]
+mod ccd_scene_tests;
+#[cfg(test)]
+mod ccd_tests;
 #[cfg(test)]
 mod character_tests;
 #[cfg(test)]

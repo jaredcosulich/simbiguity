@@ -50,7 +50,8 @@ simbiguity_render_wasm.wasm 301900
 # reason: rigid-body contacts: GJK + EPA, contact manifolds with clipping, the sub-stepped soft-contact impulse solver with patch friction, warm starting and sleeping islands (measured 243546 bytes), +66 KB (+38%)
 # reason: joints (hinge, slider, ball, weld with limits, implicit spring-dampers and motors, solved in the impulse solver), body pushes at a point, and the physics_mech_* Mechanisms demo room (measured 277489 bytes), +33 KB (+14%)
 # reason: the projected-image light in the shared frame encoder it links (measured 278547 bytes), +0.5 KB
-simbiguity_physics_wasm.wasm 278800
+# reason: continuous collision so keys, coins and pins never pass through paper: speculative sweep margins, the turning sweep, kept contact sides and the implicit gyroscopic step (measured 289574 bytes), +11 KB (+4%)
+simbiguity_physics_wasm.wasm 289800
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB)
 simbiguity_waves_wasm.wasm 85000
@@ -79,7 +80,8 @@ simbiguity_house_wasm.wasm 142600
 # reason: loose props (books, a crate pyramid, a crate on the ramp): the rigid-body contact solver and the materials catalog for their masses and frictions (measured 264392 bytes), +118 KB
 # reason: the physics world it links now solves joints (hinge/slider/ball/weld rows with limits, springs and motors) and body pushes at a point, even with no joints in the room (measured 278828 bytes), +14 KB (+5.5%)
 # reason: the projected-image light in the shared frame encoder it links (measured 280043 bytes), +0.5 KB
-simbiguity_walk_wasm.wasm 280300
+# reason: the physics world it links now runs continuous collision (sweep margins, the turning sweep, the implicit gyroscopic step) for small fast props (measured 293369 bytes), +13 KB (+5%)
+simbiguity_walk_wasm.wasm 293600
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)

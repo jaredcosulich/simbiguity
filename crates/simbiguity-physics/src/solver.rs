@@ -43,6 +43,7 @@ use alloc::vec::Vec;
 
 use simbiguity_math::Vec3;
 
+use crate::ccd::{catch_tunnelling, StepStart};
 use crate::constraints::Ground;
 use crate::impulse::{apply_restitution, prepare, solve, warm_start, Softness, SolverBody};
 use crate::joints::{
@@ -93,6 +94,9 @@ pub struct RigidSettings {
     pub iterations: usize,
     /// Let still groups of bodies fall asleep.
     pub sleep: bool,
+    /// Continuous collision for small, fast bodies (see [`crate::ccd`]).
+    /// On by default; turn it off only to watch a key fall through paper.
+    pub continuous: bool,
 }
 
 impl Default for RigidSettings {
@@ -101,6 +105,7 @@ impl Default for RigidSettings {
             substeps: 12,
             iterations: 2,
             sleep: true,
+            continuous: true,
         }
     }
 }
@@ -116,6 +121,12 @@ pub struct RigidStats {
     pub manifolds: usize,
     /// Contact points solved.
     pub points: usize,
+    /// Bodies given continuous collision (they were flagged, or would
+    /// have outrun their own thickness).
+    pub swept: usize,
+    /// Bodies the time-of-impact sweep caught going through something
+    /// the speculative contacts missed, and put back.
+    pub caught: usize,
 }
 
 /// Contact impulses remembered from the last step, for warm starting.
@@ -129,6 +140,9 @@ pub struct ContactCache {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct CacheEntry {
     pub(crate) key: (u32, u32, u32),
+    /// The contact normal (A toward B), so the next step can keep the
+    /// contact on the side it started on.
+    pub(crate) normal: Vec3,
     /// (contact point in body B's frame, normal impulse).
     pub(crate) points: Vec<(Vec3, f64)>,
     /// Patch friction impulse (world) and torsional friction impulse.
@@ -217,7 +231,15 @@ pub fn step_bodies(
         };
         return;
     }
-    let mut constraints = find_contacts(bodies, statics, ground);
+    let continuous = settings.continuous;
+    let start = continuous.then(|| StepStart::record(bodies, dt));
+    let mut constraints = find_contacts(
+        bodies,
+        statics,
+        ground,
+        continuous.then_some(dt),
+        &cache.entries,
+    );
 
     // Solver view of every body, plus the fixed world at index n.
     let mut solver: Vec<SolverBody> = Vec::with_capacity(n + 1);
@@ -312,6 +334,10 @@ pub fn step_bodies(
         b.angular_velocity = s.w;
     }
 
+    let caught = start
+        .as_ref()
+        .map_or(0, |s| catch_tunnelling(bodies, statics, ground, s));
+
     if settings.sleep {
         let links = joint_sleep_links(bodies, joints);
         update_sleep(bodies, &constraints, &links, dt);
@@ -322,6 +348,7 @@ pub fn step_bodies(
         .iter()
         .map(|c| CacheEntry {
             key: c.key,
+            normal: c.normal,
             points: c.points.iter().map(|p| (p.local_b, p.lambda_n)).collect(),
             friction: c.t1 * c.patch.lambda.0 + c.t2 * c.patch.lambda.1,
             twist: c.patch.lambda_twist,
@@ -337,5 +364,7 @@ pub fn step_bodies(
         sleeping: bodies.iter().filter(|b| b.sleeping).count(),
         manifolds: constraints.len(),
         points: constraints.iter().map(|c| c.points.len()).sum(),
+        swept: start.as_ref().map_or(0, StepStart::count),
+        caught,
     };
 }

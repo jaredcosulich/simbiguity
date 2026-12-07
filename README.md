@@ -232,10 +232,22 @@ codeyam-editor start
 ```
 <!-- codeyam:run-and-edit:end -->
 
-<!-- codeyam:scenario-gallery:start d=5a7179eb8c64 -->
+<!-- codeyam:scenario-gallery:start d=a063399a82f8 -->
 ## Scenario gallery
 
 States captured as runnable scenarios with codeyam-editor:
+
+### Acoustics - In the Library Door Open
+
+<img src=".codeyam/scenarios/screenshots/acoustics-in-the-library-door-open--desktop.png" alt="Acoustics - In the Library Door Open" width="280">
+
+The same spot with the door open: the clock is tens of decibels louder in every band and the tone is clear, because the doorway lets everything through.
+
+### Circuit 3D Parallel - Working
+
+<img src=".codeyam/scenarios/screenshots/circuit-3d-parallel-working.png" alt="Circuit 3D Parallel - Working" width="280">
+
+Parallel branches with current visibly splitting, frozen at t=2.5 s so every capture shows the same frame: three bulbs glowing with bloom halos over a dark background.
 
 ### Analogies - Heavily Damped
 
@@ -243,11 +255,11 @@ States captured as runnable scenarios with codeyam-editor:
 
 Analogies demo heavily damped (c = 5).
 
-### Circuit 3D Parallel - Working
+### Physics Engine Demo
 
-<img src=".codeyam/scenarios/screenshots/circuit-3d-parallel-working.png" alt="Circuit 3D Parallel - Working" width="280">
+<img src=".codeyam/scenarios/screenshots/physics-engine-demo.png" alt="Physics Engine Demo" width="280">
 
-Parallel branches with current visibly splitting.
+Demonstrates physics features
 
 ### Ball pit settled
 
@@ -255,33 +267,21 @@ Parallel branches with current visibly splitting.
 
 Ball pit settled.
 
-### Physics Engine Demo
+### Box Drop - Refuses a wasm from another release
 
-<img src=".codeyam/scenarios/screenshots/physics-engine-demo.png" alt="Physics Engine Demo" width="280">
+<img src=".codeyam/scenarios/screenshots/box-drop-refuses-a-wasm-from-another-release--desktop.png" alt="Box Drop - Refuses a wasm from another release" width="280">
 
-Demonstrates physics features
+What happens when a page's physics.js and its .wasm come from different releases: the version check refuses to start, the canvas and readouts are hidden, and the message names both versions and says to download both files from the same release.
 
-### Circuit 3D - Bulb Blown
+### Browser API Docs - Conventions
 
-<img src=".codeyam/scenarios/screenshots/circuit-3d-bulb-blown--desktop.png" alt="Circuit 3D - Bulb Blown" width="280">
+<img src=".codeyam/scenarios/screenshots/browser-api-docs-conventions--desktop.png" alt="Browser API Docs - Conventions" width="280">
 
-Far too much voltage burns the filament through: the glass goes smoky, the broken filament shows, the charges stop, and the panel offers to replace the bulb.
+The published browser API guide, rendered from browser-api.md: the export naming pattern, version checks, status codes and memory conventions, and a table of every engine's exports.
 
-### Circuit Lab Demo
+### Camera - Day Exposed for the Room
 
-<img src=".codeyam/scenarios/screenshots/circuit-lab-demo--desktop.png" alt="Circuit Lab Demo" width="280">
+<img src=".codeyam/scenarios/screenshots/camera-day-exposed-for-the-room--desktop.png" alt="Camera - Day Exposed for the Room" width="280">
 
-Circuit Lab Demo.
-
-### Cloth
-
-<img src=".codeyam/scenarios/screenshots/cloth--desktop.png" alt="Cloth" width="280">
-
-Cloth.
-
-### Corrupted share link
-
-<img src=".codeyam/scenarios/screenshots/corrupted-share-link--desktop.png" alt="Corrupted share link" width="280">
-
-Corrupted share link.
+Sunlight through the window with the camera still set for the room: the window and the sunlit patch blow out to white, as any honest camera would.
 <!-- codeyam:scenario-gallery:end -->

@@ -43,7 +43,39 @@ update.
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.1.0]
+
+The first version outside programs can depend on, tagged `v0.1.0` on
+2026-12-07 at the merge of #3 (`af7adc7`).
+
 ### Added
+
+- **Docs on every public item.** Every crate now has `#![deny(missing_docs)]`,
+  so `cargo doc` documents the whole API and it can't fall behind.
+- **`simbiguity::prelude`**: the common types of each enabled engine in one
+  `use`.
+- **A worked example**, `crates/simbiguity/examples/room_with_a_falling_book.rs`:
+  geometry loaded once, numbers from the material catalog, physics stepped
+  on a shared clock, and one rendered frame.
+- **The physics `World` implements `Simulation` and `Snapshot`**, so it steps
+  on a `Lockstep` clock alongside the other engines.
+- **`CircuitError`** with `Circuit::try_add` and `Circuit::try_component`, for
+  ids that may come from another circuit (a saved file, another program).
+- **API habits** written down in `ARCHITECTURE.md` and checked by
+  `cargo test -p xtask`.
+- **Public-API listings** in `api/`, and the `public-api` and `release` xtask
+  commands.
+- **`simbiguity-fluids`**: smoke, steam and draughts by Stam's stable fluids,
+  stepped through `Simulation`, with errors as `FluidError` (feature
+  `fluids`), and its browser bridge `simbiguity-fluids-wasm`.
+- **Rigid bodies that collide with each other and with room geometry**:
+  `Shape` gains `Capsule` and `Hull`, `RigidBody::new` takes any shape, and
+  new contact, solver, mesh-collider and character-controller modules.
+- **`simbiguity-walk-wasm`**: a browser bridge for walking around a room.
+- The renderer's draw commands gain `Program::Volume` and
+  `Command::BindVolume`, for drawing smoke and steam.
 
 - **Indirect light that updates live** (`simbiguity_render::{probes,
   screen_gi, pathtrace}`): irradiance probes (`Probes`, `ProbeGrid` with
@@ -164,8 +196,12 @@ update.
   still exported from `poisson` and the crate root under the same names.
 - `chemistry_advance` no longer drops the last fixed step of a run to float
   round-off: one second of 5 ms steps now runs 200 steps, not 199.
+- The workspace version moves from 0.0.1 to 0.1.0.
 
-### Breaking
+### Changed before the tag
+
+These changed the API while 0.1.0 was being prepared, before any release
+existed. They matter only to a program built against an untagged commit.
 
 - `solver::step_bodies` takes a seventh argument, `joints: &mut [Joint]`.
   Pass `&mut []` if you step bodies yourself without joints.
@@ -184,38 +220,3 @@ update.
   `TargetFormat` and `Uniform` have new variants, so an exhaustive `match`
   on them needs more arms. A backend replaying command buffers must handle
   opcode 24 (`UploadProbes`) and target format 4 (`GiScene`).
-
-## [0.1.0]
-
-The first version outside programs can depend on.
-
-### Added
-
-- **Docs on every public item.** Every crate now has `#![deny(missing_docs)]`,
-  so `cargo doc` documents the whole API and it can't fall behind.
-- **`simbiguity::prelude`**: the common types of each enabled engine in one
-  `use`.
-- **A worked example**, `crates/simbiguity/examples/room_with_a_falling_book.rs`:
-  geometry loaded once, numbers from the material catalog, physics stepped
-  on a shared clock, and one rendered frame.
-- **The physics `World` implements `Simulation` and `Snapshot`**, so it steps
-  on a `Lockstep` clock alongside the other engines.
-- **`CircuitError`** with `Circuit::try_add` and `Circuit::try_component`, for
-  ids that may come from another circuit (a saved file, another program).
-- **API habits** written down in `ARCHITECTURE.md` and checked by
-  `cargo test -p xtask`.
-- **Public-API listings** in `api/`, and the `public-api` and `release` xtask
-  commands.
-- **`simbiguity-fluids`**: smoke, steam and draughts by Stam's stable fluids,
-  stepped through `Simulation`, with errors as `FluidError` (feature
-  `fluids`), and its browser bridge `simbiguity-fluids-wasm`.
-- **Rigid bodies that collide with each other and with room geometry**:
-  `Shape` gains `Capsule` and `Hull`, `RigidBody::new` takes any shape, and
-  new contact, solver, mesh-collider and character-controller modules.
-- **`simbiguity-walk-wasm`**: a browser bridge for walking around a room.
-- The renderer's draw commands gain `Program::Volume` and
-  `Command::BindVolume`, for drawing smoke and steam.
-
-### Changed
-
-- The workspace version moves from 0.0.1 to 0.1.0.

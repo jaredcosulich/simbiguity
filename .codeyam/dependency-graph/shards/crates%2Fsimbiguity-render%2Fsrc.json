@@ -529,11 +529,14 @@
         "crates/simbiguity-render/src/brdf.rs::range_window",
         "crates/simbiguity-render/src/brdf.rs::spot_candela",
         "crates/simbiguity-render/src/brdf.rs::spot_cone",
+        "crates/simbiguity-render/src/projector.rs::illuminance",
         "crates/simbiguity-render/src/scene.rs::LightSource"
       ],
       "name": "illuminance",
       "namedMethods": [
         "dot",
+        "illuminance",
+        "length",
         "length_squared",
         "max",
         "sqrt"
@@ -1575,15 +1578,18 @@
         "crates/simbiguity-render-wasm/src/night.rs::NightView",
         "crates/simbiguity-render-wasm/src/night.rs::NightView::camera",
         "crates/simbiguity-render-wasm/src/night.rs::NightView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::camera",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_camera",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView::camera",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView::new",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView::camera",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView::new",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::camera",
-        "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::new"
+        "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::new",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView::camera",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView::new"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/ray.rs::Ray",
@@ -2346,6 +2352,7 @@
         "crates/simbiguity-render/src/commands.rs::Blend",
         "crates/simbiguity-render/src/commands.rs::Command::BindCubeFace",
         "crates/simbiguity-render/src/commands.rs::Command::BindMesh",
+        "crates/simbiguity-render/src/commands.rs::Command::BindProjector",
         "crates/simbiguity-render/src/commands.rs::Command::BindShadow",
         "crates/simbiguity-render/src/commands.rs::Command::BindTarget",
         "crates/simbiguity-render/src/commands.rs::Command::BindTexture",
@@ -2693,12 +2700,12 @@
         "crates/simbiguity-render-wasm/src/night.rs::NightView",
         "crates/simbiguity-render-wasm/src/night.rs::NightView::new",
         "crates/simbiguity-render-wasm/src/night.rs::NightView::out",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::out",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView::new",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView::out",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView::new",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView::out",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::new",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::out",
@@ -2706,12 +2713,16 @@
         "crates/simbiguity-thermal-wasm/src/view.rs::View::draw",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::out"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::out",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView::new",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView::out"
       ],
       "imports": [
         "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::Command::BindCubeFace",
         "crates/simbiguity-render/src/commands.rs::Command::BindMesh",
+        "crates/simbiguity-render/src/commands.rs::Command::BindProjector",
         "crates/simbiguity-render/src/commands.rs::Command::BindShadow",
         "crates/simbiguity-render/src/commands.rs::Command::BindTarget",
         "crates/simbiguity-render/src/commands.rs::Command::BindTexture",
@@ -2844,6 +2855,7 @@
         "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::Command::BindCubeFace",
         "crates/simbiguity-render/src/commands.rs::Command::BindMesh",
+        "crates/simbiguity-render/src/commands.rs::Command::BindProjector",
         "crates/simbiguity-render/src/commands.rs::Command::BindShadow",
         "crates/simbiguity-render/src/commands.rs::Command::BindTarget",
         "crates/simbiguity-render/src/commands.rs::Command::BindTexture",
@@ -2978,6 +2990,7 @@
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::push_lights",
         "crates/simbiguity-render/src/decode.rs::decode_one",
         "crates/simbiguity-render/src/scene.rs::LightSource::pack",
+        "crates/simbiguity-render/src/scene.rs::LightSource::pack_words",
         "crates/simbiguity-render-wasm/src/materials.rs::check_lights"
       ],
       "imports": [],
@@ -4282,7 +4295,6 @@
     "crates/simbiguity-render/src/eye.rs::Eye": {
       "filePath": "crates/simbiguity-render/src/eye.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/eye.rs::Eye::adapted_to",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render-wasm/src/night.rs::NightView",
@@ -4700,10 +4712,12 @@
         "contains",
         "enumerate",
         "filter",
+        "find_map",
         "iter",
         "map",
         "map_or",
         "pack",
+        "projected_image",
         "push",
         "push_lights",
         "push_uniforms",
@@ -4774,18 +4788,21 @@
         "crates/simbiguity-render-wasm/src/night.rs::NightView",
         "crates/simbiguity-render-wasm/src/night.rs::NightView::buf",
         "crates/simbiguity-render-wasm/src/night.rs::NightView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::buf",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView::buf",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView::new",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView::buf",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView::new",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::buf",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::buf",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView::buf",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView::new"
       ],
       "imports": [
         "crates/simbiguity-render/src/frame.rs::FrameBuf::capacity",
@@ -5122,14 +5139,16 @@
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::encode",
         "crates/simbiguity-render-wasm/src/night.rs::NightView",
         "crates/simbiguity-render-wasm/src/night.rs::NightView::encode",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::encode",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView::encode",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView::encode",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView",
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::encode",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::encode"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::encode",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView::encode"
       ],
       "imports": [
         "crates/simbiguity-render/src/camera.rs::Camera",
@@ -6021,13 +6040,18 @@
         "crates/simbiguity-render/src/media.rs::DensityVolume::max",
         "crates/simbiguity-render/src/media.rs::Medium::g",
         "crates/simbiguity-render/src/media.rs::henyey_greenstein",
+        "crates/simbiguity-render/src/projector.rs::centre_candela",
+        "crates/simbiguity-render/src/projector.rs::picture_coords",
         "crates/simbiguity-render/src/scene.rs::LightSource"
       ],
       "name": "light_source_term",
       "namedMethods": [
+        "centre_candela",
         "dot",
+        "is_some",
         "length_squared",
         "max",
+        "picture_coords",
         "sqrt"
       ]
     },
@@ -6163,11 +6187,11 @@
         "crates/simbiguity-render-wasm/src/models.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/night.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
         "crates/simbiguity-render-wasm/src/shadows.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::hang_bulb",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::shadows_scene",
-        "crates/simbiguity-render-wasm/src/sun.rs::with_mesh",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room",
         "crates/simbiguity-render-wasm/src/weather.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom::new",
@@ -6185,7 +6209,9 @@
         "xtask/src/import_mesh.rs::import_glb",
         "xtask/src/import_prim.rs::compute_tangents",
         "xtask/src/import_prim.rs::mesh_primitives",
-        "xtask/src/import_prim.rs::surface_stream"
+        "xtask/src/import_prim.rs::surface_stream",
+        "crates/simbiguity-render-wasm/src/sun.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
@@ -7969,6 +7995,7 @@
         "crates/simbiguity-render-wasm/src/air_scene.rs::air_scene",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
         "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::shadows_scene",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room"
       ],
@@ -8498,7 +8525,6 @@
         "crates/simbiguity-render/src/portals.rs::Portal::a",
         "crates/simbiguity-render/src/portals.rs::Portal::b",
         "crates/simbiguity-render/src/portals.rs::Visibility::lights",
-        "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::MAX_LIGHTS",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
@@ -8515,6 +8541,8 @@
         "length_squared",
         "light_reach",
         "map",
+        "map_or",
+        "position",
         "sort_by",
         "then",
         "total_cmp",
@@ -10817,9 +10845,11 @@
         "crates/simbiguity-render/src/scene.rs::Light::default",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::LightSource::Point",
+        "crates/simbiguity-render/src/scene.rs::LightSource::Projector",
         "crates/simbiguity-render/src/scene.rs::LightSource::Spot",
         "crates/simbiguity-render/src/scene.rs::LightSource::Sun",
         "crates/simbiguity-render/src/scene.rs::LightSource::pack",
+        "crates/simbiguity-render/src/scene.rs::LightSource::pack_words",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Material::color",
         "crates/simbiguity-render/src/scene.rs::Material::glow",
@@ -10869,6 +10899,7 @@
         "crates/simbiguity-render/src/scene.rs::Light",
         "crates/simbiguity-render/src/scene.rs::Light::default",
         "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::LightSource::Projector",
         "crates/simbiguity-render/src/scene.rs::LightSource::Spot",
         "crates/simbiguity-render/src/scene.rs::LightSource::Sun",
         "crates/simbiguity-render/src/scene.rs::LightSource::pack",
@@ -10903,9 +10934,10 @@
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/media.rs::light_source_term",
         "crates/simbiguity-render/src/portals.rs::Level",
-        "crates/simbiguity-render/src/portals.rs::Level::frame_lights",
         "crates/simbiguity-render/src/portals.rs::Level::light_reach",
         "crates/simbiguity-render/src/scene.rs::LightSource::pack",
+        "crates/simbiguity-render/src/scene.rs::LightSource::position",
+        "crates/simbiguity-render/src/scene.rs::LightSource::projected_image",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::lights",
         "crates/simbiguity-render/src/scene.rs::Scene::set_daylight",
@@ -10925,6 +10957,7 @@
         "crates/simbiguity-render-wasm/src/models.rs::ModelView",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::new",
         "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::hang_bulb",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::shadows_scene"
       ],
@@ -10937,10 +10970,15 @@
         "crates/simbiguity-render/src/scene.rs::Light::color",
         "crates/simbiguity-render/src/scene.rs::Light::direction",
         "crates/simbiguity-render/src/scene.rs::LightSource::Point",
+        "crates/simbiguity-render/src/scene.rs::LightSource::Projector",
         "crates/simbiguity-render/src/scene.rs::LightSource::Spot",
         "crates/simbiguity-render/src/scene.rs::LightSource::Sun",
         "crates/simbiguity-render/src/scene.rs::LightSource::pack",
-        "crates/simbiguity-render/src/scene.rs::Material::color"
+        "crates/simbiguity-render/src/scene.rs::LightSource::pack_words",
+        "crates/simbiguity-render/src/scene.rs::LightSource::position",
+        "crates/simbiguity-render/src/scene.rs::LightSource::projected_image",
+        "crates/simbiguity-render/src/scene.rs::Material::color",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
       "name": "LightSource"
     },
@@ -10948,7 +10986,8 @@
       "filePath": "crates/simbiguity-render/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::LightSource::pack"
+        "crates/simbiguity-render/src/scene.rs::LightSource::pack",
+        "crates/simbiguity-render/src/scene.rs::LightSource::position"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -10957,6 +10996,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/scene.rs::Light::color",
+        "crates/simbiguity-render/src/scene.rs::LightSource::position",
         "crates/simbiguity-render/src/scene.rs::Material::color"
       ],
       "name": "LightSource::Point"
@@ -10987,7 +11027,8 @@
       "filePath": "crates/simbiguity-render/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::LightSource::pack"
+        "crates/simbiguity-render/src/scene.rs::LightSource::pack",
+        "crates/simbiguity-render/src/scene.rs::LightSource::position"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -10997,6 +11038,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/scene.rs::Light::color",
         "crates/simbiguity-render/src/scene.rs::Light::direction",
+        "crates/simbiguity-render/src/scene.rs::LightSource::position",
         "crates/simbiguity-render/src/scene.rs::Material::color"
       ],
       "name": "LightSource::Spot"
@@ -11006,6 +11048,7 @@
       "importedBy": [
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::LightSource::pack",
+        "crates/simbiguity-render/src/scene.rs::LightSource::position",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::set_daylight"
       ],
@@ -11040,8 +11083,11 @@
         "crates/simbiguity-render/src/scene.rs::Light::direction",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::LightSource::Point",
+        "crates/simbiguity-render/src/scene.rs::LightSource::Projector",
         "crates/simbiguity-render/src/scene.rs::LightSource::Spot",
         "crates/simbiguity-render/src/scene.rs::LightSource::Sun",
+        "crates/simbiguity-render/src/scene.rs::LightSource::pack_words",
+        "crates/simbiguity-render/src/scene.rs::LightSource::position",
         "crates/simbiguity-render/src/scene.rs::Material::color"
       ],
       "inherentMethod": true,
@@ -11049,7 +11095,9 @@
       "namedMethods": [
         "cos",
         "is_finite",
-        "min"
+        "max",
+        "min",
+        "pack_words"
       ]
     },
     "crates/simbiguity-render/src/scene.rs::LightSource::pack_words": {
@@ -11356,18 +11404,20 @@
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::new",
         "crates/simbiguity-render-wasm/src/night_scene.rs::block",
         "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::block",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::block",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::chair",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::hang_bulb",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::lattice",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::shadows_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::window_room",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::aim",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Light::color",
@@ -11431,9 +11481,11 @@
         "crates/simbiguity-render/src/scene.rs::Light::default",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::LightSource::Point",
+        "crates/simbiguity-render/src/scene.rs::LightSource::Projector",
         "crates/simbiguity-render/src/scene.rs::LightSource::Spot",
         "crates/simbiguity-render/src/scene.rs::LightSource::Sun",
         "crates/simbiguity-render/src/scene.rs::LightSource::pack",
+        "crates/simbiguity-render/src/scene.rs::LightSource::pack_words",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Material::glow",
         "crates/simbiguity-render/src/scene.rs::Material::lit",
@@ -11712,6 +11764,7 @@
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::panels",
         "crates/simbiguity-render-wasm/src/night_scene.rs::block",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::block",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::block",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::chair",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::lattice",
@@ -11946,16 +11999,16 @@
         "crates/simbiguity-render/src/shadow_pass.rs::caster_bounds",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene::bulb",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView::sky_node",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::apply",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_scene",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom::sky_node",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::nodes",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::prop_nodes"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::prop_nodes",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView::sky_node",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::apply",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_scene"
       ],
       "imports": [],
       "name": "NodeId"
@@ -12049,6 +12102,10 @@
         "crates/simbiguity-render-wasm/src/night.rs::NightView::scene",
         "crates/simbiguity-render-wasm/src/night_scene.rs::block",
         "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::block",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView",
         "crates/simbiguity-render-wasm/src/shadows.rs::ShadowsView::scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::block",
@@ -12057,17 +12114,17 @@
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::lattice",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::shadows_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::window_room",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView::scene",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::apply",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_scene",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom::new",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::WeatherRoom::scene",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
+        "crates/simbiguity-render-wasm/src/sun.rs::SunView::scene",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::apply",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_scene"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
@@ -12098,6 +12155,7 @@
         "crates/simbiguity-render/src/scene.rs::Light::direction",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::LightSource::Sun",
+        "crates/simbiguity-render/src/scene.rs::LightSource::position",
         "crates/simbiguity-render/src/scene.rs::LodLevel::mesh",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Material::color",
@@ -12510,6 +12568,7 @@
         "crates/simbiguity-render/src/scene.rs::Light::direction",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::LightSource::Sun",
+        "crates/simbiguity-render/src/scene.rs::LightSource::position",
         "crates/simbiguity-render/src/scene.rs::Material::color",
         "crates/simbiguity-render/src/scene.rs::Scene::ambient_lux",
         "crates/simbiguity-render/src/scene.rs::Scene::lights"
@@ -12647,7 +12706,9 @@
         "crates/simbiguity-render/src/scene.rs::Scene::textures",
         "crates/simbiguity-render-wasm/src/gallery.rs::with_texture",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
-        "crates/simbiguity-render-wasm/src/gallery_scene.rs::texture"
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::texture",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_texture",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::picture"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Texture::height",
@@ -12699,6 +12760,9 @@
       "filePath": "crates/simbiguity-render/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::LightSource::Projector",
+        "crates/simbiguity-render/src/scene.rs::LightSource::projected_image",
         "crates/simbiguity-render/src/scene.rs::Maps",
         "crates/simbiguity-render/src/scene.rs::Maps::albedo",
         "crates/simbiguity-render/src/scene.rs::Maps::metal_rough",
@@ -12708,7 +12772,8 @@
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::add_texture",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
-        "crates/simbiguity-render-wasm/src/gallery_scene.rs::bake"
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::bake",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene"
       ],
       "imports": [],
       "name": "TextureId"
@@ -13185,6 +13250,8 @@
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/float.rs::atan",
+        "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/float.rs::tan",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -13217,10 +13284,12 @@
       ],
       "name": "plan",
       "namedMethods": [
+        "atan",
         "enumerate",
         "from",
         "iter_mut",
         "normalize",
+        "sqrt",
         "tan",
         "unwrap_or"
       ]
@@ -14379,7 +14448,6 @@
       "filePath": "crates/simbiguity-render/src/vision.rs",
       "importedBy": [
         "crates/simbiguity-render/src/frame.rs::encode",
-        "crates/simbiguity-render/src/frame.rs::encode",
         "crates/simbiguity-render/src/vision.rs::blur_radius_px",
         "crates/simbiguity-render/src/vision.rs::uniform"
       ],
@@ -14516,7 +14584,6 @@
     "crates/simbiguity-render/src/vision.rs::uniform": {
       "filePath": "crates/simbiguity-render/src/vision.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/frame.rs::encode",
         "crates/simbiguity-render/src/frame.rs::encode"
       ],
       "imports": [
@@ -14582,7 +14649,8 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/projector.rs"
       ]
     },
     "crates/simbiguity-render/src/camera.rs": {
@@ -14616,10 +14684,12 @@
         "crates/simbiguity-render-wasm/src/materials.rs",
         "crates/simbiguity-render-wasm/src/models.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
-        "crates/simbiguity-render-wasm/src/sun.rs",
         "crates/simbiguity-render-wasm/src/weather.rs",
-        "crates/simbiguity-walk-wasm/src/view.rs"
+        "crates/simbiguity-walk-wasm/src/view.rs",
+        "crates/simbiguity-render-wasm/src/sun.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -14712,6 +14782,7 @@
         "crates/simbiguity-render/src/portals.rs",
         "crates/simbiguity-render/src/portals.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow_pass.rs",
         "crates/simbiguity-render/src/shadow_pass.rs",
         "crates/simbiguity-render/src/shadow_pass.rs",
@@ -14733,14 +14804,16 @@
         "crates/simbiguity-render-wasm/src/night.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
-        "crates/simbiguity-render-wasm/src/sun.rs",
         "crates/simbiguity-render-wasm/src/weather.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs",
-        "crates/simbiguity-walk-wasm/src/view.rs"
+        "crates/simbiguity-walk-wasm/src/view.rs",
+        "crates/simbiguity-render-wasm/src/sun.rs"
       ],
       "imports": []
     },
@@ -14791,12 +14864,9 @@
     },
     "crates/simbiguity-render/src/eye.rs": {
       "declaredBy": [
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render-wasm/src/night.rs"
@@ -14847,14 +14917,16 @@
         "crates/simbiguity-render-wasm/src/models.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
-        "crates/simbiguity-render-wasm/src/sun.rs",
-        "crates/simbiguity-render-wasm/src/sun.rs",
         "crates/simbiguity-render-wasm/src/weather.rs",
         "crates/simbiguity-render-wasm/src/weather.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
-        "crates/simbiguity-walk-wasm/src/view.rs"
+        "crates/simbiguity-walk-wasm/src/view.rs",
+        "crates/simbiguity-render-wasm/src/sun.rs",
+        "crates/simbiguity-render-wasm/src/sun.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs",
@@ -14930,6 +15002,7 @@
         "crates/simbiguity-render/src/pick.rs",
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/portals.rs",
+        "crates/simbiguity-render/src/projector.rs",
         "crates/simbiguity-render/src/rain.rs",
         "crates/simbiguity-render/src/sbmesh.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -14965,6 +15038,7 @@
         "crates/simbiguity-render/src/pick.rs",
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/portals.rs",
+        "crates/simbiguity-render/src/projector.rs",
         "crates/simbiguity-render/src/rain.rs",
         "crates/simbiguity-render/src/sbmesh.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -15059,7 +15133,9 @@
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/projector.rs",
+        "crates/simbiguity-render/src/projector.rs"
       ]
     },
     "crates/simbiguity-render/src/mesh.rs": {
@@ -15102,10 +15178,10 @@
         "crates/simbiguity-render-wasm/src/models.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
-        "crates/simbiguity-render-wasm/src/sun.rs",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/weather.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs",
@@ -15114,7 +15190,9 @@
         "xtask/src/glb_write.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/import_prim.rs",
-        "xtask/src/import_prim.rs"
+        "xtask/src/import_prim.rs",
+        "crates/simbiguity-render-wasm/src/sun.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/trimesh.rs",
@@ -15196,6 +15274,7 @@
         "crates/simbiguity-render-wasm/src/camera_scene.rs",
         "crates/simbiguity-render-wasm/src/camera_scene.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs"
       ],
@@ -15422,6 +15501,7 @@
         "crates/simbiguity-render/src/sbmesh.rs",
         "crates/simbiguity-render/src/sbmesh.rs",
         "crates/simbiguity-render/src/shadow.rs",
+        "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow_pass.rs",
         "crates/simbiguity-render/src/shadow_pass.rs",
         "crates/simbiguity-render/src/shadow_pass.rs",
@@ -15461,25 +15541,33 @@
         "crates/simbiguity-render-wasm/src/night_scene.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
-        "crates/simbiguity-render-wasm/src/sun.rs",
-        "crates/simbiguity-render-wasm/src/sun.rs",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
-        "crates/simbiguity-walk-wasm/src/view.rs"
+        "crates/simbiguity-walk-wasm/src/view.rs",
+        "crates/simbiguity-render-wasm/src/sun.rs",
+        "crates/simbiguity-render-wasm/src/sun.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/bvh.rs",
@@ -15497,7 +15585,8 @@
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-render/src/commands.rs"
       ]
     },
     "crates/simbiguity-render/src/shadow.rs": {
@@ -15540,6 +15629,7 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-geometry/src/aabb.rs",
         "crates/simbiguity-geometry/src/ray.rs",
+        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs"
       ]
     },
@@ -15622,13 +15712,9 @@
     },
     "crates/simbiguity-render/src/vision.rs": {
       "declaredBy": [
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/eye.rs",
         "crates/simbiguity-render/src/eye.rs",
         "crates/simbiguity-render/src/frame.rs",

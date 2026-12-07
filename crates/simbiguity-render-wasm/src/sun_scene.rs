@@ -12,9 +12,11 @@ use simbiguity_math::float::ln;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{Daylight, Material, Mesh, NodeId, Post, Scene, Shadow};
 use simbiguity_sky::atmosphere::{luminance, twilight_fade};
+use simbiguity_sky::moon::moon_times_jd;
+use simbiguity_sky::night::night_sky_jd;
 use simbiguity_sky::sun::{solar_position_jd, GEOMETRIC_HORIZON};
 use simbiguity_sky::{day_times, sunlight, DayTimes, Place, PreethamSky, SkyError, SolarPosition};
-use simbiguity_sky::{Sunlight, UtcDateTime};
+use simbiguity_sky::{MoonTimes, NightSky, Sunlight, UtcDateTime};
 
 use crate::camera_scene::{OAK, PLASTER};
 use crate::shadows_scene::window_room;
@@ -31,8 +33,19 @@ pub const PLACES: [(&str, f64, f64); 4] = [
 pub const YEAR: i32 = 2025;
 
 /// The dates the page offers, `(month, day)`: the March equinox, the June
-/// solstice, the September equinox and the December solstice of [`YEAR`].
-pub const DATES: [(u32, u32); 4] = [(3, 20), (6, 21), (9, 22), (12, 21)];
+/// solstice, the September equinox and the December solstice of [`YEAR`],
+/// then three nights chosen for the Moon: the full moon of 4 December
+/// (full at 23:14 UTC), 19 December (the night before the new moon, so
+/// moonless) and 23 December (a three-day-old crescent in the evening west).
+pub const DATES: [(u32, u32); 7] = [
+    (3, 20),
+    (6, 21),
+    (9, 22),
+    (12, 21),
+    (12, 4),
+    (12, 19),
+    (12, 23),
+];
 
 /// The haze settings the page offers: very clear, clear, hazy.
 pub const TURBIDITIES: [f64; 3] = [2.0, 3.0, 6.0];
@@ -119,7 +132,22 @@ pub struct SunSky {
     pub ev100: f64,
     /// The place's offset from UTC in local mean time, hours.
     pub offset: f64,
+    /// The Moon, its light and the moonless sky's glow.
+    pub night: NightSky,
+    /// Moonrise and moonset that local day, local mean time hours.
+    pub moon_times: MoonTimes,
+    /// Is the Moon, rather than the Sun, the light shining in?
+    pub moonlit: bool,
 }
+
+/// The Moon's light colour: sunlight off grey rock, a little warmer than
+/// daylight. (The eye, on its rods, sees it colourless; the camera does not.)
+pub const MOON_COLOR: [f32; 3] = crate::night_scene::MOON;
+
+/// The furthest the camera opens up, EV₁₀₀: about right for a room under a
+/// full moon (the night-vision demo uses −3). Anything darker, a crescent
+/// or a moonless night, shows as the near-black it is.
+pub const DARKEST_EV100: f64 = -4.0;
 
 /// The direction toward a sun at `position`, in room coordinates: +x out
 /// through the window (which faces compass bearing `facing`), y up, and +z
@@ -142,7 +170,8 @@ pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
     let place = Place::new(lat, lon)?;
     let offset = place.mean_time_offset_hours();
     let midnight = UtcDateTime::new(YEAR, month, day, 0.0)?.julian_day()?;
-    let position = solar_position_jd(midnight + (s.hour - offset) / 24.0, &place);
+    let jd = midnight + (s.hour - offset) / 24.0;
+    let position = solar_position_jd(jd, &place);
     let days = day_times(YEAR, month, day, &place, GEOMETRIC_HORIZON)?;
     let beam = sunlight(position.elevation, turbidity)?;
     let fade = twilight_fade(position.elevation);
@@ -159,40 +188,113 @@ pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
     } else {
         [1.0; 3]
     };
-    let toward = room_toward(&position, facing);
+    let night = night_sky_jd(jd, &place)?;
+    let moon_times = moon_times_jd(midnight - offset / 24.0, &place);
+    let (shine, moonlit) = room_beam(&position, &beam, &night, facing);
     // The beam only gets in through the window: a sun behind the house, or
     // below the horizon, lights nothing directly.
-    let through_window = if toward.x > 0.0 { beam.lux } else { 0.0 };
+    let through_window = if shine.toward.x > 0.0 { shine.lux } else { 0.0 };
     let (sin_el, _) = simbiguity_math::float::sin_cos(position.elevation.max(0.0).to_radians());
-    let ambient = DAYLIGHT_FACTOR * (sky_lux + beam.lux * sin_el);
-    // Auto-exposure: meter the light the room's surfaces get. 2.5 lux per
-    // stop at EV 0 puts the shadows demo's sunny room (ambient 1500 lux
-    // plus a sunlit patch) at its EV 12. Like an eye, the camera only
-    // partly adapts (three quarters of the way from a sunny day's EV 12),
-    // so evenings still look like evenings.
-    let metered = ambient + 0.15 * through_window * toward.x.max(0.0);
-    let ev_meter = ln((metered / 2.5).max(1.0)) / core::f64::consts::LN_2;
-    let ev100 = (0.75 * ev_meter + 0.25 * SUNNY_EV100).clamp(1.0, 15.0);
+    let ambient = DAYLIGHT_FACTOR * (sky_lux + beam.lux * sin_el + night.horizontal_lux());
+    let metered = ambient + 0.15 * through_window * shine.toward.x.max(0.0);
     Ok(SunSky {
         position,
         day: days,
         sunlight: beam,
         sky_lux,
         window_color,
-        window_nits: window_lum * fade,
+        window_nits: window_lum * fade + glow_nits(night.glow_lux),
         daylight: Daylight {
-            sun_toward: toward,
+            sun_toward: shine.toward,
             sun_lux: through_window,
-            sun_color: [
-                beam.color[0] as f32,
-                beam.color[1] as f32,
-                beam.color[2] as f32,
-            ],
+            sun_color: shine.color,
             ambient_lux: ambient,
         },
-        ev100,
+        ev100: auto_exposure(metered),
         offset,
+        night,
+        moon_times,
+        moonlit,
     })
+}
+
+/// The direct light that can shine in at the window: its direction in
+/// room coordinates, its illuminance facing it, lux, and its colour.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Beam {
+    /// Unit direction toward the light, as [`room_toward`].
+    pub toward: Vec3,
+    /// Illuminance on a surface facing it, lux.
+    pub lux: f64,
+    /// Linear RGB colour.
+    pub color: [f32; 3],
+}
+
+/// Is the Moon, not the Sun, the light shining in? Only once the sun is
+/// down (elevation `sun_elevation` ≤ 0°) and the moon is up and giving
+/// light (`moon_lux` > 0).
+pub fn is_moonlit(sun_elevation: f64, moon_lux: f64) -> bool {
+    sun_elevation <= 0.0 && moon_lux > 0.0
+}
+
+/// Whichever of the sun and moon is up and brighter, as a [`Beam`] for a
+/// window facing compass bearing `facing`, and whether it is the moon.
+/// By day the sun's `sunlight`; after sunset the moon's light from
+/// `night`, in [`MOON_COLOR`].
+pub fn room_beam(
+    sun: &SolarPosition,
+    sunlight: &Sunlight,
+    night: &NightSky,
+    facing: f64,
+) -> (Beam, bool) {
+    if is_moonlit(sun.elevation, night.moonlight.lux) {
+        let moon = SolarPosition {
+            elevation: night.moon.altitude,
+            azimuth: night.moon.azimuth,
+            ..*sun
+        };
+        let beam = Beam {
+            toward: room_toward(&moon, facing),
+            lux: night.moonlight.lux,
+            color: MOON_COLOR,
+        };
+        (beam, true)
+    } else {
+        let beam = Beam {
+            toward: room_toward(sun, facing),
+            lux: sunlight.lux,
+            color: rgb_f32(sunlight.color),
+        };
+        (beam, false)
+    }
+}
+
+/// A double-precision colour narrowed to the renderer's single precision.
+pub fn rgb_f32(c: [f64; 3]) -> [f32; 3] {
+    [c[0] as f32, c[1] as f32, c[2] as f32]
+}
+
+/// Auto-exposure, EV₁₀₀, for a room whose surfaces get `metered` lux.
+///
+/// 2.5 lux per stop at EV 0 puts the shadows demo's sunny room (ambient
+/// 1500 lux plus a sunlit patch) at its EV 12. Like an eye, the camera
+/// only partly adapts (three quarters of the way from a sunny day's
+/// EV 12), so evenings still look like evenings; but it never leaves the
+/// room more than a stop and a half darker than metered, so a moonlit
+/// night still shows, dim, as the dark-adapted eye sees it. The result is
+/// held to [`DARKEST_EV100`]..=15.
+pub fn auto_exposure(metered: f64) -> f64 {
+    let ev_meter = ln((metered / 2.5).max(1e-9)) / core::f64::consts::LN_2;
+    (0.75 * ev_meter + 0.25 * SUNNY_EV100)
+        .min(ev_meter + 1.5)
+        .clamp(DARKEST_EV100, 15.0)
+}
+
+/// The luminance, nits, of an evenly glowing sky that puts `glow_lux` on
+/// level ground: lux ÷ π, because a uniform hemisphere of luminance L
+/// gives illuminance πL.
+pub fn glow_nits(glow_lux: f64) -> f64 {
+    glow_lux / core::f64::consts::PI
 }
 
 /// The window room, closed on all four sides, with no light yet. Returns
@@ -277,7 +379,7 @@ mod tests {
             wild,
             SunSettings {
                 place: 3,
-                date: 3,
+                date: 6,
                 hour: 23.999,
                 turbidity: 2,
                 facing: 3,
@@ -337,16 +439,20 @@ mod tests {
         assert_eq!(north.daylight.ambient_lux, south.daylight.ambient_lux);
     }
 
-    /// At midnight in London the sun is down: no beam, a sky past
-    /// astronomical twilight gives no light, and the camera opens up to its
-    /// darkest exposure while a sunny noon stops it down.
+    /// At midnight in London on 21 December 2025 the sun is down and the
+    /// day-old moon has set with it: no beam, a sky past astronomical
+    /// twilight sends only the faint night glow through the window, and
+    /// the camera opens right up while a sunny noon stops it down.
     #[test]
     fn night_is_dark_and_the_camera_adapts() {
         let night = at(0, 3, 0.0, 2);
         assert!(night.position.elevation < -18.0);
         assert_eq!(night.sunlight.lux, 0.0);
         assert_eq!(night.sky_lux, 0.0);
-        assert_eq!(night.window_nits, 0.0);
+        assert!(!night.moonlit);
+        assert_eq!(night.daylight.sun_lux, 0.0);
+        let glow = simbiguity_sky::night::NIGHT_GLOW_LUX / core::f64::consts::PI;
+        assert!((night.window_nits - glow).abs() < 1e-12);
         let noon = at(0, 1, 12.0, 2);
         assert!(
             noon.ev100 > night.ev100 + 5.0,
@@ -354,7 +460,7 @@ mod tests {
             noon.ev100,
             night.ev100
         );
-        assert!((1.0..=15.0).contains(&night.ev100));
+        assert!((DARKEST_EV100..=15.0).contains(&night.ev100));
     }
 
     /// The room is closed on four sides with one glowing sky slab outside
@@ -393,5 +499,78 @@ mod tests {
             .filter(|n| (n.transform.m[14] - 2.0).abs() < 1e-9)
             .count();
         assert_eq!(walls_at_z2, 1);
+    }
+
+    /// The moon takes over only when the sun is down and the moon is up:
+    /// a daytime moon, however bright, never replaces the sun, and a moon
+    /// below the horizon (no light) lights nothing.
+    #[test]
+    fn moonlit_only_after_sunset_with_the_moon_up() {
+        assert!(is_moonlit(-10.0, 0.2));
+        assert!(is_moonlit(0.0, 0.01));
+        assert!(!is_moonlit(5.0, 0.2));
+        assert!(!is_moonlit(-10.0, 0.0));
+    }
+
+    /// On the night of the December 2025 full moon, at 22:00 in London,
+    /// the moon (high in the south-east) shines in through a south window
+    /// with all its light and in moonlight's colour; a north window gets
+    /// none of it directly.
+    #[test]
+    fn the_full_moon_shines_through_a_south_window() {
+        let south = at(0, 4, 22.0, 2);
+        assert!(south.moonlit);
+        assert_eq!(south.daylight.sun_color, MOON_COLOR);
+        assert!(south.daylight.sun_lux > 0.15, "{}", south.daylight.sun_lux);
+        assert_eq!(south.daylight.sun_lux, south.night.moonlight.lux);
+        let north = at(0, 4, 22.0, 0);
+        assert!(north.moonlit);
+        assert_eq!(north.daylight.sun_lux, 0.0);
+    }
+
+    /// By day the beam is the sun's, in the sun's own colour; on the
+    /// moonless night of 19 December there is no beam at all.
+    #[test]
+    fn the_sun_is_the_beam_by_day_and_nothing_on_a_moonless_night() {
+        let noon = at(0, 1, 12.0, 2);
+        assert!(!noon.moonlit);
+        assert_eq!(noon.daylight.sun_color, rgb_f32(noon.sunlight.color));
+        let (beam, moonlit) = room_beam(&noon.position, &noon.sunlight, &noon.night, 180.0);
+        assert!(!moonlit);
+        assert_eq!(beam.lux, noon.sunlight.lux);
+        let moonless = at(0, 5, 22.0, 2);
+        assert!(!moonless.moonlit);
+        assert_eq!(moonless.daylight.sun_lux, 0.0);
+    }
+
+    /// Narrowing a colour to single precision keeps each channel.
+    #[test]
+    fn rgb_f32_keeps_each_channel() {
+        assert_eq!(rgb_f32([1.0, 0.5, 0.25]), [1.0f32, 0.5, 0.25]);
+        assert_eq!(rgb_f32([0.0; 3]), [0.0f32; 3]);
+    }
+
+    /// The sunny room's meter reading (2.5 · 2¹² lux) gives EV 12; dimmer
+    /// rooms open up, but never more than 1.5 stops past the meter; any
+    /// darkness beyond a full-moon room stops at the darkest setting, and
+    /// glare at EV 15.
+    #[test]
+    fn auto_exposure_partly_adapts_and_is_held_in_range() {
+        assert!((auto_exposure(2.5 * 4096.0) - 12.0).abs() < 1e-12);
+        // 2.5 · 2⁴ lux meters EV 4; three-quarter adaptation gives 6, but
+        // the 1.5-stop limit holds it at 5.5.
+        assert!((auto_exposure(2.5 * 16.0) - 5.5).abs() < 1e-12);
+        // 2.5 · 2⁻⁵ lux meters EV −5: 1.5 stops past it is −3.5.
+        assert!((auto_exposure(2.5 / 32.0) + 3.5).abs() < 1e-12);
+        assert_eq!(auto_exposure(0.0), DARKEST_EV100);
+        assert_eq!(auto_exposure(1e9), 15.0);
+    }
+
+    /// An even sky of luminance L puts πL lux on the ground, so a glow of
+    /// π lux is 1 nit, and no glow is black.
+    #[test]
+    fn glow_nits_divides_by_pi() {
+        assert!((glow_nits(core::f64::consts::PI) - 1.0).abs() < 1e-15);
+        assert_eq!(glow_nits(0.0), 0.0);
     }
 }

@@ -202,35 +202,76 @@ impl SolarPosition {
     /// z south (so −z is north). This is what a renderer's sun light
     /// takes.
     pub fn toward(&self) -> Vec3 {
-        let (se, ce) = sin_cos_deg(self.elevation);
-        let (sa, ca) = sin_cos_deg(self.azimuth);
-        Vec3::new(ce * sa, se, -ce * ca)
+        crate::coords::toward(self.elevation, self.azimuth)
+    }
+}
+
+/// The Sun's orbit (really the Earth's) `t` Julian centuries after J2000,
+/// in Meeus's low-accuracy form (chapter 25): everything both the Sun's
+/// own position and the Moon's phase need.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct SunOrbit {
+    /// Geometric mean longitude L₀, degrees (not folded into 0..360).
+    pub(crate) mean_longitude: f64,
+    /// Mean anomaly M, degrees: how far round its ellipse from perihelion.
+    pub(crate) mean_anomaly: f64,
+    /// Eccentricity e of the Earth's orbit (about 0.0167).
+    pub(crate) eccentricity: f64,
+    /// Equation of centre C, degrees: the ellipse's correction to the
+    /// mean, up to about ±1.9°.
+    pub(crate) centre: f64,
+    /// Longitude of the Moon's ascending node Ω, degrees, which drives
+    /// nutation.
+    pub(crate) node: f64,
+}
+
+/// The [`SunOrbit`] `t` Julian centuries after J2000.
+pub(crate) fn sun_orbit(t: f64) -> SunOrbit {
+    let m = 357.52911 + t * (35999.05029 - 0.000_153_7 * t);
+    let (s1, _) = sin_cos_deg(m);
+    let (s2, _) = sin_cos_deg(2.0 * m);
+    let (s3, _) = sin_cos_deg(3.0 * m);
+    SunOrbit {
+        mean_longitude: 280.46646 + t * (36000.76983 + t * 0.000_303_2),
+        mean_anomaly: m,
+        eccentricity: 0.016_708_634 - t * (0.000_042_037 + 0.000_000_126_7 * t),
+        centre: s1 * (1.914_602 - t * (0.004_817 + 0.000_014 * t))
+            + s2 * (0.019_993 - 0.000_101 * t)
+            + s3 * 0.000_289,
+        node: 125.04 - 1934.136 * t,
+    }
+}
+
+impl SunOrbit {
+    /// The apparent longitude λ, degrees (not folded): the true longitude
+    /// L₀ + C less 20.5″ of aberration and the main nutation term.
+    pub(crate) fn apparent_longitude(&self) -> f64 {
+        let (s_om, _) = sin_cos_deg(self.node);
+        self.mean_longitude + self.centre - 0.00569 - 0.00478 * s_om
+    }
+
+    /// The Earth–Sun distance in astronomical units (Meeus 25.5): from
+    /// 0.983 at perihelion in early January to 1.017 in early July.
+    pub(crate) fn distance_au(&self) -> f64 {
+        let e = self.eccentricity;
+        let (_, cos_nu) = sin_cos_deg(self.mean_anomaly + self.centre);
+        1.000_001_018 * (1.0 - e * e) / (1.0 + e * cos_nu)
     }
 }
 
 /// The sun's declination (degrees) and the equation of time (minutes) at
 /// Julian day `jd` (NOAA's spreadsheet, column by column).
 fn declination_and_eot(jd: f64) -> (f64, f64) {
-    let t = (jd - J2000) / DAYS_PER_CENTURY;
-    // The sun's geometric mean longitude and mean anomaly, degrees.
-    let l0 = wrap_360(280.46646 + t * (36000.76983 + t * 0.000_303_2));
-    let m = 357.52911 + t * (35999.05029 - 0.000_153_7 * t);
-    // Eccentricity of the Earth's orbit.
-    let e = 0.016_708_634 - t * (0.000_042_037 + 0.000_000_126_7 * t);
-    // Equation of centre: the elliptical orbit's correction to the mean.
+    let t = crate::coords::julian_centuries(jd);
+    let orbit = sun_orbit(t);
+    let l0 = wrap_360(orbit.mean_longitude);
+    let m = orbit.mean_anomaly;
+    let e = orbit.eccentricity;
     let (s1, _) = sin_cos_deg(m);
-    let (s2, _) = sin_cos_deg(2.0 * m);
-    let (s3, _) = sin_cos_deg(3.0 * m);
-    let c = s1 * (1.914_602 - t * (0.004_817 + 0.000_014 * t))
-        + s2 * (0.019_993 - 0.000_101 * t)
-        + s3 * 0.000_289;
-    // Apparent longitude: corrected for aberration and nutation.
-    let (s_om, c_om) = sin_cos_deg(125.04 - 1934.136 * t);
-    let lambda = l0 + c - 0.00569 - 0.00478 * s_om;
+    let lambda = orbit.apparent_longitude();
     // The tilt of the Earth's axis, with its nutation wobble.
-    let eps0 =
-        23.0 + (26.0 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001_813))) / 60.0) / 60.0;
-    let eps = eps0 + 0.00256 * c_om;
+    let (_, c_om) = sin_cos_deg(orbit.node);
+    let eps = crate::coords::mean_obliquity(t) + 0.00256 * c_om;
     let (s_eps, _) = sin_cos_deg(eps);
     let (s_lambda, _) = sin_cos_deg(lambda);
     let declination = asin((s_eps * s_lambda).clamp(-1.0, 1.0)).to_degrees();
@@ -263,7 +304,7 @@ pub fn refraction(elevation: f64) -> f64 {
 
 /// Elevation and azimuth from latitude, declination and hour angle, all in
 /// degrees.
-fn horizon_coordinates(latitude: f64, declination: f64, hour_angle: f64) -> (f64, f64) {
+pub(crate) fn horizon_coordinates(latitude: f64, declination: f64, hour_angle: f64) -> (f64, f64) {
     let (sp, cp) = sin_cos_deg(latitude);
     let (sd, cd) = sin_cos_deg(declination);
     let (sh, ch) = sin_cos_deg(hour_angle);
@@ -653,5 +694,43 @@ mod tests {
         };
         assert!((eot(11, 3) - 16.4).abs() < 0.3, "{}", eot(11, 3));
         assert!((eot(2, 11) + 14.2).abs() < 0.3, "{}", eot(2, 11));
+    }
+
+    /// Meeus's example 25.a, 1992 October 13 at 0h: the Sun's mean
+    /// longitude is 201.80720° (after folding), its mean anomaly
+    /// 278.99397°, the orbit's eccentricity 0.016711668 and the equation of
+    /// centre −1.89732°.
+    #[test]
+    fn sun_orbit_matches_meeus_example_25a() {
+        let o = sun_orbit(crate::coords::julian_centuries(2_448_908.5));
+        assert!((wrap_360(o.mean_longitude) - 201.807_20).abs() < 1e-5);
+        assert!((wrap_360(o.mean_anomaly) - 278.993_97).abs() < 1e-5);
+        assert!((o.eccentricity - 0.016_711_668).abs() < 1e-9);
+        assert!((o.centre + 1.897_32).abs() < 1e-5);
+    }
+
+    /// Same example: the apparent longitude, after aberration and
+    /// nutation, is 199.90895°, and the Sun is 0.99766 AU away, a little
+    /// nearer than average as the Earth heads for its January perihelion.
+    #[test]
+    fn sun_apparent_longitude_and_distance_match_meeus_example_25a() {
+        let o = sun_orbit(crate::coords::julian_centuries(2_448_908.5));
+        assert!((wrap_360(o.apparent_longitude()) - 199.908_95).abs() < 1e-4);
+        assert!((o.distance_au() - 0.997_66).abs() < 1e-5);
+    }
+
+    /// Over a year the Earth–Sun distance swings between about 0.983 AU at
+    /// perihelion (early January) and 1.017 AU at aphelion (early July).
+    #[test]
+    fn sun_distance_swings_with_the_seasons() {
+        let au = |month, day| {
+            let jd = UtcDateTime::new(2025, month, day, 0.0)
+                .unwrap()
+                .julian_day()
+                .unwrap();
+            sun_orbit(crate::coords::julian_centuries(jd)).distance_au()
+        };
+        assert!((au(1, 4) - 0.9833).abs() < 0.001, "{}", au(1, 4));
+        assert!((au(7, 3) - 1.0167).abs() < 0.001, "{}", au(7, 3));
     }
 }

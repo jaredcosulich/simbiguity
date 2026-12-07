@@ -39,6 +39,14 @@
 //! analytic model: the clear sky's brightness and colour in any direction,
 //! from the sun's position and one haze dial, the turbidity.
 //!
+//! ## The Moon and the stars
+//!
+//! [`moon::moon_position`] gives where the Moon is and how much of it is
+//! lit (Meeus's truncated lunar theory); [`night::night_sky`] how much
+//! light it sheds on the ground and how dark a moonless night is
+//! (Krisciunas and Schaefer); [`stars::bright_stars`] the 518 stars a town
+//! sky shows, with [`stars::color_temperature`] for their colours.
+//!
 //! Every function is pure and uses only the deterministic float functions
 //! in `simbiguity-math`, so the same date, time and place give bit-identical
 //! answers natively and in WASM.
@@ -60,11 +68,18 @@ extern crate alloc;
 extern crate std;
 
 pub mod atmosphere;
+pub mod coords;
 pub mod error;
+pub mod moon;
+pub mod night;
 pub mod preetham;
+pub mod stars;
 pub mod sun;
 
 pub use atmosphere::{air_mass, sunlight, Sunlight};
 pub use error::SkyError;
+pub use moon::{moon_position, moon_times, MoonPhase, MoonPosition, MoonTimes, PhaseName};
+pub use night::{moonlight, night_sky, Moonlight, NightSky};
 pub use preetham::{PreethamSky, SkyEnvironment};
+pub use stars::{bright_stars, color_temperature, Star};
 pub use sun::{day_times, solar_position, DayTimes, Place, SolarPosition, UtcDateTime};

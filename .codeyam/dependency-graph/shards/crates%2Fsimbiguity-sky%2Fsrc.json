@@ -3,7 +3,8 @@
     "crates/simbiguity-sky/src/atmosphere.rs::SOLAR_ILLUMINANCE": {
       "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/atmosphere.rs::sunlight"
+        "crates/simbiguity-sky/src/atmosphere.rs::sunlight",
+        "crates/simbiguity-sky/src/night.rs::magnitude_to_lux"
       ],
       "imports": [],
       "name": "SOLAR_ILLUMINANCE"
@@ -12,9 +13,10 @@
       "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
       "importedBy": [
         "crates/simbiguity-sky/src/atmosphere.rs::sunlight",
-        "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky::sunlight"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky::sunlight",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::room_beam",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-sky/src/atmosphere.rs::Sunlight::air_mass",
@@ -110,7 +112,10 @@
         "crates/simbiguity-sky/src/atmosphere.rs::Sunlight",
         "crates/simbiguity-sky/src/atmosphere.rs::Sunlight::air_mass",
         "crates/simbiguity-sky/src/atmosphere.rs::sunlight",
-        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/night.rs::Moonlight",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::air_mass",
+        "crates/simbiguity-sky/src/night.rs::moonlight"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sin_cos",
@@ -159,12 +164,13 @@
     "crates/simbiguity-sky/src/atmosphere.rs::sunlight": {
       "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs::cloud_over",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky::sunlight",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::room_beam",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs::cloud_over",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors"
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::exp",
@@ -204,17 +210,273 @@
         "is_nan"
       ]
     },
+    "crates/simbiguity-sky/src/coords.rs::Equatorial": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::angular_separation",
+        "crates/simbiguity-sky/src/coords.rs::ecliptic_to_equatorial",
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::j2000",
+        "crates/simbiguity-sky/src/stars.rs::Star::position_at",
+        "crates/simbiguity-sky/src/stars.rs::Star::proper_motion_place",
+        "crates/simbiguity-sky/src/stars.rs::parse_line",
+        "crates/simbiguity-sky/src/stars.rs::precess_from_j2000",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::equatorial",
+        "crates/simbiguity-sky/src/moon.rs::bright_limb_angle"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Equatorial::declination",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial::right_ascension"
+      ],
+      "name": "Equatorial"
+    },
+    "crates/simbiguity-sky/src/coords.rs::Equatorial::declination": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/coords.rs::angular_separation",
+        "crates/simbiguity-sky/src/coords.rs::ecliptic_to_equatorial",
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal"
+      ],
+      "imports": [],
+      "name": "Equatorial::declination"
+    },
+    "crates/simbiguity-sky/src/coords.rs::Equatorial::right_ascension": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/coords.rs::angular_separation",
+        "crates/simbiguity-sky/src/coords.rs::ecliptic_to_equatorial",
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal"
+      ],
+      "imports": [],
+      "name": "Equatorial::right_ascension"
+    },
+    "crates/simbiguity-sky/src/coords.rs::Horizontal": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar::horizontal"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Horizontal::altitude",
+        "crates/simbiguity-sky/src/coords.rs::Horizontal::azimuth"
+      ],
+      "name": "Horizontal"
+    },
+    "crates/simbiguity-sky/src/coords.rs::Horizontal::altitude": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::Horizontal",
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
+        "crates/simbiguity-sky/src/coords.rs::toward"
+      ],
+      "imports": [],
+      "name": "Horizontal::altitude"
+    },
+    "crates/simbiguity-sky/src/coords.rs::Horizontal::azimuth": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::Horizontal",
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
+        "crates/simbiguity-sky/src/coords.rs::toward"
+      ],
+      "imports": [],
+      "name": "Horizontal::azimuth"
+    },
+    "crates/simbiguity-sky/src/coords.rs::angular_separation": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::asin",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial::declination",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial::right_ascension",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
+      ],
+      "name": "angular_separation",
+      "namedMethods": [
+        "clamp",
+        "sqrt",
+        "to_degrees"
+      ]
+    },
+    "crates/simbiguity-sky/src/coords.rs::apparent_sidereal_time": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
+      ],
+      "name": "apparent_sidereal_time"
+    },
+    "crates/simbiguity-sky/src/coords.rs::ecliptic_to_equatorial": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::asin",
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial::declination",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial::right_ascension",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360"
+      ],
+      "name": "ecliptic_to_equatorial",
+      "namedMethods": [
+        "clamp",
+        "to_degrees"
+      ]
+    },
+    "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial::declination",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial::right_ascension",
+        "crates/simbiguity-sky/src/coords.rs::Horizontal",
+        "crates/simbiguity-sky/src/coords.rs::Horizontal::altitude",
+        "crates/simbiguity-sky/src/coords.rs::Horizontal::azimuth",
+        "crates/simbiguity-sky/src/coords.rs::hour_angle",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::horizon_coordinates"
+      ],
+      "name": "equatorial_to_horizontal",
+      "namedMethods": [
+        "latitude"
+      ]
+    },
+    "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::apparent_sidereal_time",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/sun.rs::J2000",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360"
+      ],
+      "name": "greenwich_sidereal_time"
+    },
+    "crates/simbiguity-sky/src/coords.rs::hour_angle": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::topocentric_shift"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::wrap_180",
+        "crates/simbiguity-sky/src/sun.rs::Place"
+      ],
+      "name": "hour_angle",
+      "namedMethods": [
+        "longitude"
+      ]
+    },
+    "crates/simbiguity-sky/src/coords.rs::julian_centuries": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::precess_from_j2000",
+        "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::sun_ecliptic"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::DAYS_PER_CENTURY",
+        "crates/simbiguity-sky/src/sun.rs::J2000"
+      ],
+      "name": "julian_centuries"
+    },
+    "crates/simbiguity-sky/src/coords.rs::mean_obliquity": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
+        "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [],
+      "name": "mean_obliquity"
+    },
+    "crates/simbiguity-sky/src/coords.rs::nutation": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
+      ],
+      "name": "nutation"
+    },
+    "crates/simbiguity-sky/src/coords.rs::toward": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/sun.rs::SolarPosition::toward",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::toward"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-sky/src/coords.rs::Horizontal::altitude",
+        "crates/simbiguity-sky/src/coords.rs::Horizontal::azimuth"
+      ],
+      "name": "toward",
+      "namedMethods": [
+        "new",
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-sky/src/coords.rs::wrap_180": {
+      "filePath": "crates/simbiguity-sky/src/coords.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::hour_angle",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor"
+      ],
+      "name": "wrap_180"
+    },
     "crates/simbiguity-sky/src/error.rs::SkyError": {
       "filePath": "crates/simbiguity-sky/src/error.rs",
       "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/atmosphere.rs::sunlight",
         "crates/simbiguity-sky/src/error.rs::SkyError::fmt",
         "crates/simbiguity-sky/src/error.rs::in_range",
-        "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/preetham.rs::PreethamSky",
         "crates/simbiguity-sky/src/preetham.rs::PreethamSky::environment",
         "crates/simbiguity-sky/src/preetham.rs::PreethamSky::new",
         "crates/simbiguity-sky/src/preetham.rs::PreethamSky::turbidity",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::bright_stars",
+        "crates/simbiguity-sky/src/stars.rs::parse_catalog",
         "crates/simbiguity-sky/src/sun.rs::Place",
         "crates/simbiguity-sky/src/sun.rs::Place::latitude",
         "crates/simbiguity-sky/src/sun.rs::Place::new",
@@ -224,11 +486,18 @@
         "crates/simbiguity-sky/src/sun.rs::UtcDateTime::validate",
         "crates/simbiguity-sky/src/sun.rs::day_times",
         "crates/simbiguity-sky/src/sun.rs::solar_position",
-        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_scene",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/moon.rs::moon_position",
+        "crates/simbiguity-sky/src/moon.rs::moon_times",
+        "crates/simbiguity-sky/src/night.rs::check_moonlight_inputs",
+        "crates/simbiguity-sky/src/night.rs::moonlight",
+        "crates/simbiguity-sky/src/night.rs::night_sky",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
       ],
       "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError::InvalidCatalog",
         "crates/simbiguity-sky/src/error.rs::SkyError::InvalidDate",
         "crates/simbiguity-sky/src/error.rs::SkyError::InvalidParameter",
         "crates/simbiguity-sky/src/error.rs::SkyError::InvalidPlace",
@@ -238,6 +507,15 @@
       "namedMethods": [
         "error"
       ]
+    },
+    "crates/simbiguity-sky/src/error.rs::SkyError::InvalidCatalog": {
+      "filePath": "crates/simbiguity-sky/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/error.rs::SkyError::fmt"
+      ],
+      "imports": [],
+      "name": "SkyError::InvalidCatalog"
     },
     "crates/simbiguity-sky/src/error.rs::SkyError::InvalidDate": {
       "filePath": "crates/simbiguity-sky/src/error.rs",
@@ -273,6 +551,7 @@
       ],
       "imports": [
         "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/error.rs::SkyError::InvalidCatalog",
         "crates/simbiguity-sky/src/error.rs::SkyError::InvalidDate",
         "crates/simbiguity-sky/src/error.rs::SkyError::InvalidParameter",
         "crates/simbiguity-sky/src/error.rs::SkyError::InvalidPlace"
@@ -309,8 +588,21 @@
         "crates/simbiguity-sky/src/atmosphere.rs::air_mass",
         "crates/simbiguity-sky/src/atmosphere.rs::sunlight",
         "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::MoonTimes",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName",
+        "crates/simbiguity-sky/src/moon.rs::moon_position",
+        "crates/simbiguity-sky/src/moon.rs::moon_times",
+        "crates/simbiguity-sky/src/night.rs::Moonlight",
+        "crates/simbiguity-sky/src/night.rs::NightSky",
+        "crates/simbiguity-sky/src/night.rs::moonlight",
+        "crates/simbiguity-sky/src/night.rs::night_sky",
         "crates/simbiguity-sky/src/preetham.rs::PreethamSky",
         "crates/simbiguity-sky/src/preetham.rs::SkyEnvironment",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::color_temperature",
+        "crates/simbiguity-sky/src/stars.rs::bright_stars",
         "crates/simbiguity-sky/src/sun.rs::DayTimes",
         "crates/simbiguity-sky/src/sun.rs::Place",
         "crates/simbiguity-sky/src/sun.rs::SolarPosition",
@@ -319,6 +611,1262 @@
         "crates/simbiguity-sky/src/sun.rs::solar_position"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-sky/src/moon.rs::AU_KM": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::sun_ecliptic"
+      ],
+      "imports": [],
+      "name": "AU_KM"
+    },
+    "crates/simbiguity-sky/src/moon.rs::BTerm": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::TERMS_B"
+      ],
+      "imports": [],
+      "name": "BTerm"
+    },
+    "crates/simbiguity-sky/src/moon.rs::B_OVER_A": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::geocentric_place"
+      ],
+      "imports": [],
+      "name": "B_OVER_A"
+    },
+    "crates/simbiguity-sky/src/moon.rs::EARTH_RADIUS_KM": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [],
+      "name": "EARTH_RADIUS_KM"
+    },
+    "crates/simbiguity-sky/src/moon.rs::LrTerm": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::TERMS_LR"
+      ],
+      "imports": [],
+      "name": "LrTerm"
+    },
+    "crates/simbiguity-sky/src/moon.rs::LunarArguments": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::lunar_arguments",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::d",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::f",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::lp",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::m",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::mp",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::term"
+      ],
+      "name": "LunarArguments"
+    },
+    "crates/simbiguity-sky/src/moon.rs::LunarArguments::d": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::term",
+        "crates/simbiguity-sky/src/moon.rs::lunar_arguments"
+      ],
+      "imports": [],
+      "name": "LunarArguments::d"
+    },
+    "crates/simbiguity-sky/src/moon.rs::LunarArguments::f": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::term",
+        "crates/simbiguity-sky/src/moon.rs::lunar_arguments",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+      ],
+      "imports": [],
+      "name": "LunarArguments::f"
+    },
+    "crates/simbiguity-sky/src/moon.rs::LunarArguments::lp": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments",
+        "crates/simbiguity-sky/src/moon.rs::lunar_arguments",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+      ],
+      "imports": [],
+      "name": "LunarArguments::lp"
+    },
+    "crates/simbiguity-sky/src/moon.rs::LunarArguments::m": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::term",
+        "crates/simbiguity-sky/src/moon.rs::lunar_arguments",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [],
+      "name": "LunarArguments::m"
+    },
+    "crates/simbiguity-sky/src/moon.rs::LunarArguments::mp": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::term",
+        "crates/simbiguity-sky/src/moon.rs::lunar_arguments",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+      ],
+      "imports": [],
+      "name": "LunarArguments::mp"
+    },
+    "crates/simbiguity-sky/src/moon.rs::LunarArguments::term": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::d",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::f",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::m",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::mp"
+      ],
+      "inherentMethod": true,
+      "name": "LunarArguments::term",
+      "namedMethods": [
+        "from"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::MOON_MEAN_DISTANCE_KM": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+      ],
+      "imports": [],
+      "name": "MOON_MEAN_DISTANCE_KM"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MOON_RADIUS_RATIO": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [],
+      "name": "MOON_RADIUS_RATIO"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonEcliptic": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::distance_km",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::latitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::longitude"
+      ],
+      "name": "MoonEcliptic"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::distance_km": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [],
+      "name": "MoonEcliptic::distance_km"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::latitude": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic",
+        "crates/simbiguity-sky/src/moon.rs::geocentric_place",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::phase_angle",
+        "crates/simbiguity-sky/src/moon.rs::phase_from",
+        "crates/simbiguity-sky/src/moon.rs::topocentric_shift"
+      ],
+      "imports": [],
+      "name": "MoonEcliptic::latitude"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::longitude": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [],
+      "name": "MoonEcliptic::longitude"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPhase": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::phase",
+        "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::wrap_180",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::bright_limb_angle",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::elongation_east",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::illuminated_fraction",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::phase_angle",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::waxing",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::FirstQuarter",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::Full",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::LastQuarter",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::New",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaningCrescent",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaningGibbous",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaxingCrescent",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaxingGibbous",
+        "crates/simbiguity-sky/src/moon.rs::bright_limb_angle",
+        "crates/simbiguity-sky/src/moon.rs::phase_angle"
+      ],
+      "name": "MoonPhase"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPhase::bright_limb_angle": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::bright_limb_angle",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::bright_limb_angle"
+      ],
+      "name": "MoonPhase::bright_limb_angle"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPhase::elongation_east": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::waxing",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [],
+      "name": "MoonPhase::elongation_east"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPhase::illuminated_fraction": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [],
+      "name": "MoonPhase::illuminated_fraction"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPhase::name": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::wrap_180",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::elongation_east",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::FirstQuarter",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::Full",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::LastQuarter",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::New",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaningCrescent",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaningGibbous",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaxingCrescent",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaxingGibbous"
+      ],
+      "inherentMethod": true,
+      "name": "MoonPhase::name",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPhase::phase_angle": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::phase_angle",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::phase_angle"
+      ],
+      "name": "MoonPhase::phase_angle"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPhase::waxing": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::elongation_east"
+      ],
+      "inherentMethod": true,
+      "name": "MoonPhase::waxing"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPosition": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/moon.rs::moon_position",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/night.rs::NightSky",
+        "crates/simbiguity-sky/src/night.rs::NightSky::moon"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/coords.rs::toward",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::altitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::apparent_altitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::azimuth",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::equatorial",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::geocentric_altitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::parallax",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::phase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::semidiameter",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::toward"
+      ],
+      "name": "MoonPosition"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPosition::altitude": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::toward",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::rise_height"
+      ],
+      "imports": [],
+      "name": "MoonPosition::altitude"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPosition::apparent_altitude": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [],
+      "name": "MoonPosition::apparent_altitude"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPosition::azimuth": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::toward",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [],
+      "name": "MoonPosition::azimuth"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPosition::ecliptic": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic"
+      ],
+      "name": "MoonPosition::ecliptic"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPosition::equatorial": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Equatorial"
+      ],
+      "name": "MoonPosition::equatorial"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPosition::geocentric_altitude": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [],
+      "name": "MoonPosition::geocentric_altitude"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPosition::parallax": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [],
+      "name": "MoonPosition::parallax"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPosition::phase": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase"
+      ],
+      "name": "MoonPosition::phase"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPosition::semidiameter": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::rise_height"
+      ],
+      "imports": [],
+      "name": "MoonPosition::semidiameter"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonPosition::toward": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-sky/src/coords.rs::toward",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::altitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::azimuth"
+      ],
+      "inherentMethod": true,
+      "name": "MoonPosition::toward"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonTimes": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky::moon_times",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/moon.rs::moon_times",
+        "crates/simbiguity-sky/src/moon.rs::moon_times_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::MoonTimes::rise",
+        "crates/simbiguity-sky/src/moon.rs::MoonTimes::set"
+      ],
+      "name": "MoonTimes"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonTimes::rise": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonTimes",
+        "crates/simbiguity-sky/src/moon.rs::moon_times_jd"
+      ],
+      "imports": [],
+      "name": "MoonTimes::rise"
+    },
+    "crates/simbiguity-sky/src/moon.rs::MoonTimes::set": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonTimes",
+        "crates/simbiguity-sky/src/moon.rs::moon_times_jd"
+      ],
+      "imports": [],
+      "name": "MoonTimes::set"
+    },
+    "crates/simbiguity-sky/src/moon.rs::PhaseName": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::FirstQuarter",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::Full",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::LastQuarter",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::New",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaningCrescent",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaningGibbous",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaxingCrescent",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName::WaxingGibbous"
+      ],
+      "name": "PhaseName"
+    },
+    "crates/simbiguity-sky/src/moon.rs::PhaseName::FirstQuarter": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName"
+      ],
+      "imports": [],
+      "name": "PhaseName::FirstQuarter"
+    },
+    "crates/simbiguity-sky/src/moon.rs::PhaseName::Full": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName"
+      ],
+      "imports": [],
+      "name": "PhaseName::Full"
+    },
+    "crates/simbiguity-sky/src/moon.rs::PhaseName::LastQuarter": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName"
+      ],
+      "imports": [],
+      "name": "PhaseName::LastQuarter"
+    },
+    "crates/simbiguity-sky/src/moon.rs::PhaseName::New": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName"
+      ],
+      "imports": [],
+      "name": "PhaseName::New"
+    },
+    "crates/simbiguity-sky/src/moon.rs::PhaseName::WaningCrescent": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName"
+      ],
+      "imports": [],
+      "name": "PhaseName::WaningCrescent"
+    },
+    "crates/simbiguity-sky/src/moon.rs::PhaseName::WaningGibbous": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName"
+      ],
+      "imports": [],
+      "name": "PhaseName::WaningGibbous"
+    },
+    "crates/simbiguity-sky/src/moon.rs::PhaseName::WaxingCrescent": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName"
+      ],
+      "imports": [],
+      "name": "PhaseName::WaxingCrescent"
+    },
+    "crates/simbiguity-sky/src/moon.rs::PhaseName::WaxingGibbous": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name",
+        "crates/simbiguity-sky/src/moon.rs::PhaseName"
+      ],
+      "imports": [],
+      "name": "PhaseName::WaxingGibbous"
+    },
+    "crates/simbiguity-sky/src/moon.rs::STEPS": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_times_jd"
+      ],
+      "imports": [],
+      "name": "STEPS"
+    },
+    "crates/simbiguity-sky/src/moon.rs::TERMS_B": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::BTerm"
+      ],
+      "name": "TERMS_B"
+    },
+    "crates/simbiguity-sky/src/moon.rs::TERMS_LR": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::LrTerm"
+      ],
+      "name": "TERMS_LR"
+    },
+    "crates/simbiguity-sky/src/moon.rs::bisect_crossing": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_times_jd"
+      ],
+      "imports": [],
+      "name": "bisect_crossing"
+    },
+    "crates/simbiguity-sky/src/moon.rs::bright_limb_angle": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::bright_limb_angle",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::bright_limb_angle",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360"
+      ],
+      "name": "bright_limb_angle",
+      "namedMethods": [
+        "to_degrees"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::eccentricity_factor": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+      ],
+      "imports": [],
+      "name": "eccentricity_factor",
+      "namedMethods": [
+        "unsigned_abs"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::geocentric_place": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::topocentric_shift"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::atan",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::tan",
+        "crates/simbiguity-sky/src/moon.rs::B_OVER_A",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::latitude"
+      ],
+      "name": "geocentric_place",
+      "namedMethods": [
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::lunar_arguments": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::d",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::f",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::lp",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::m",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::mp",
+        "crates/simbiguity-sky/src/moon.rs::poly"
+      ],
+      "name": "lunar_arguments"
+    },
+    "crates/simbiguity-sky/src/moon.rs::moon_ecliptic": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::f",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::lp",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::mp",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::term",
+        "crates/simbiguity-sky/src/moon.rs::MOON_MEAN_DISTANCE_KM",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::distance_km",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::latitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::longitude",
+        "crates/simbiguity-sky/src/moon.rs::TERMS_B",
+        "crates/simbiguity-sky/src/moon.rs::TERMS_LR",
+        "crates/simbiguity-sky/src/moon.rs::eccentricity_factor",
+        "crates/simbiguity-sky/src/moon.rs::lunar_arguments",
+        "crates/simbiguity-sky/src/moon.rs::poly",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360"
+      ],
+      "name": "moon_ecliptic",
+      "namedMethods": [
+        "from",
+        "iter",
+        "term"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::moon_phase_jd": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/coords.rs::mean_obliquity",
+        "crates/simbiguity-sky/src/coords.rs::nutation",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::phase_from",
+        "crates/simbiguity-sky/src/moon.rs::sun_ecliptic"
+      ],
+      "name": "moon_phase_jd"
+    },
+    "crates/simbiguity-sky/src/moon.rs::moon_position": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime"
+      ],
+      "name": "moon_position",
+      "namedMethods": [
+        "julian_day"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::moon_position_jd": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_position",
+        "crates/simbiguity-sky/src/moon.rs::rise_height",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::asin",
+        "crates/simbiguity-sky/src/coords.rs::apparent_sidereal_time",
+        "crates/simbiguity-sky/src/coords.rs::ecliptic_to_equatorial",
+        "crates/simbiguity-sky/src/coords.rs::hour_angle",
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/coords.rs::mean_obliquity",
+        "crates/simbiguity-sky/src/coords.rs::nutation",
+        "crates/simbiguity-sky/src/moon.rs::EARTH_RADIUS_KM",
+        "crates/simbiguity-sky/src/moon.rs::MOON_RADIUS_RATIO",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::distance_km",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::latitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::longitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::altitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::apparent_altitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::azimuth",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::equatorial",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::geocentric_altitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::parallax",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::phase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::semidiameter",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::phase_from",
+        "crates/simbiguity-sky/src/moon.rs::sun_ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::topocentric_shift",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::horizon_coordinates",
+        "crates/simbiguity-sky/src/sun.rs::refraction"
+      ],
+      "name": "moon_position_jd",
+      "namedMethods": [
+        "latitude",
+        "to_degrees"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::moon_times": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/moon.rs::MoonTimes",
+        "crates/simbiguity-sky/src/moon.rs::moon_times_jd",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime"
+      ],
+      "name": "moon_times",
+      "namedMethods": [
+        "julian_day",
+        "new"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::moon_times_jd": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
+        "crates/simbiguity-sky/src/moon.rs::moon_times"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::MoonTimes",
+        "crates/simbiguity-sky/src/moon.rs::MoonTimes::rise",
+        "crates/simbiguity-sky/src/moon.rs::MoonTimes::set",
+        "crates/simbiguity-sky/src/moon.rs::STEPS",
+        "crates/simbiguity-sky/src/moon.rs::bisect_crossing",
+        "crates/simbiguity-sky/src/moon.rs::rise_height",
+        "crates/simbiguity-sky/src/sun.rs::Place"
+      ],
+      "name": "moon_times_jd",
+      "namedMethods": [
+        "collect",
+        "default",
+        "is_none",
+        "map"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::phase_angle": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::phase_angle",
+        "crates/simbiguity-sky/src/moon.rs::phase_from"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::latitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::phase_angle",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
+      ],
+      "name": "phase_angle",
+      "namedMethods": [
+        "clamp",
+        "sqrt",
+        "to_degrees"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::phase_from": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::ecliptic_to_equatorial",
+        "crates/simbiguity-sky/src/moon.rs::LunarArguments::m",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::distance_km",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::latitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::longitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::bright_limb_angle",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::elongation_east",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::illuminated_fraction",
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::phase_angle",
+        "crates/simbiguity-sky/src/moon.rs::bright_limb_angle",
+        "crates/simbiguity-sky/src/moon.rs::phase_angle",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360"
+      ],
+      "name": "phase_from"
+    },
+    "crates/simbiguity-sky/src/moon.rs::poly": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::lunar_arguments",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+      ],
+      "imports": [],
+      "name": "poly",
+      "namedMethods": [
+        "fold",
+        "iter",
+        "rev"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::rise_height": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_times_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::altitude",
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition::semidiameter",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/sun.rs::Place"
+      ],
+      "name": "rise_height"
+    },
+    "crates/simbiguity-sky/src/moon.rs::sun_ecliptic": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/moon.rs::AU_KM",
+        "crates/simbiguity-sky/src/sun.rs::sun_orbit",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360"
+      ],
+      "name": "sun_ecliptic",
+      "namedMethods": [
+        "apparent_longitude",
+        "distance_au"
+      ]
+    },
+    "crates/simbiguity-sky/src/moon.rs::topocentric_shift": {
+      "filePath": "crates/simbiguity-sky/src/moon.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-sky/src/coords.rs::hour_angle",
+        "crates/simbiguity-sky/src/moon.rs::MoonEcliptic::latitude",
+        "crates/simbiguity-sky/src/moon.rs::geocentric_place",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
+      ],
+      "name": "topocentric_shift",
+      "namedMethods": [
+        "to_degrees"
+      ]
+    },
+    "crates/simbiguity-sky/src/night.rs::MOONLIGHT_REFERENCE_DISTANCE_KM": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::magnitude_at_distance"
+      ],
+      "imports": [],
+      "name": "MOONLIGHT_REFERENCE_DISTANCE_KM"
+    },
+    "crates/simbiguity-sky/src/night.rs::MOON_B_MINUS_V": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "imports": [],
+      "name": "MOON_B_MINUS_V"
+    },
+    "crates/simbiguity-sky/src/night.rs::MOON_EXTINCTION": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
+      ],
+      "imports": [],
+      "name": "MOON_EXTINCTION"
+    },
+    "crates/simbiguity-sky/src/night.rs::Moonlight": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/night.rs::NightSky",
+        "crates/simbiguity-sky/src/night.rs::NightSky::moonlight",
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/atmosphere.rs::air_mass",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::air_mass",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::color_temperature",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::lux",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::lux_horizontal",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::magnitude",
+        "crates/simbiguity-sky/src/stars.rs::Star::color_temperature"
+      ],
+      "name": "Moonlight"
+    },
+    "crates/simbiguity-sky/src/night.rs::Moonlight::air_mass": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::Moonlight",
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/atmosphere.rs::air_mass"
+      ],
+      "name": "Moonlight::air_mass"
+    },
+    "crates/simbiguity-sky/src/night.rs::Moonlight::color_temperature": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::Moonlight",
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/stars.rs::Star::color_temperature"
+      ],
+      "name": "Moonlight::color_temperature"
+    },
+    "crates/simbiguity-sky/src/night.rs::Moonlight::lux": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::Moonlight",
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "imports": [],
+      "name": "Moonlight::lux"
+    },
+    "crates/simbiguity-sky/src/night.rs::Moonlight::lux_horizontal": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::Moonlight",
+        "crates/simbiguity-sky/src/night.rs::NightSky",
+        "crates/simbiguity-sky/src/night.rs::NightSky::horizontal_lux",
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "imports": [],
+      "name": "Moonlight::lux_horizontal"
+    },
+    "crates/simbiguity-sky/src/night.rs::Moonlight::magnitude": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::Moonlight",
+        "crates/simbiguity-sky/src/night.rs::magnitude_to_lux",
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "imports": [],
+      "name": "Moonlight::magnitude"
+    },
+    "crates/simbiguity-sky/src/night.rs::NIGHT_GLOW_LUX": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
+      ],
+      "imports": [],
+      "name": "NIGHT_GLOW_LUX"
+    },
+    "crates/simbiguity-sky/src/night.rs::NightSky": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky::night",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::room_beam",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/night.rs::night_sky",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition",
+        "crates/simbiguity-sky/src/night.rs::Moonlight",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::lux_horizontal",
+        "crates/simbiguity-sky/src/night.rs::NightSky::glow_lux",
+        "crates/simbiguity-sky/src/night.rs::NightSky::horizontal_lux",
+        "crates/simbiguity-sky/src/night.rs::NightSky::moon",
+        "crates/simbiguity-sky/src/night.rs::NightSky::moonlight",
+        "crates/simbiguity-sky/src/night.rs::NightSky::sun_elevation",
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "name": "NightSky"
+    },
+    "crates/simbiguity-sky/src/night.rs::NightSky::glow_lux": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::NightSky",
+        "crates/simbiguity-sky/src/night.rs::NightSky::horizontal_lux",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
+      ],
+      "imports": [],
+      "name": "NightSky::glow_lux"
+    },
+    "crates/simbiguity-sky/src/night.rs::NightSky::horizontal_lux": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::NightSky"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/night.rs::Moonlight::lux_horizontal",
+        "crates/simbiguity-sky/src/night.rs::NightSky::glow_lux",
+        "crates/simbiguity-sky/src/night.rs::NightSky::moonlight",
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "inherentMethod": true,
+      "name": "NightSky::horizontal_lux"
+    },
+    "crates/simbiguity-sky/src/night.rs::NightSky::moon": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::NightSky",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::MoonPosition"
+      ],
+      "name": "NightSky::moon"
+    },
+    "crates/simbiguity-sky/src/night.rs::NightSky::moonlight": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::NightSky",
+        "crates/simbiguity-sky/src/night.rs::NightSky::horizontal_lux",
+        "crates/simbiguity-sky/src/night.rs::moonlight",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/night.rs::Moonlight",
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "name": "NightSky::moonlight"
+    },
+    "crates/simbiguity-sky/src/night.rs::NightSky::sun_elevation": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::NightSky",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
+      ],
+      "imports": [],
+      "name": "NightSky::sun_elevation"
+    },
+    "crates/simbiguity-sky/src/night.rs::SUN_MAGNITUDE": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::magnitude_to_lux"
+      ],
+      "imports": [],
+      "name": "SUN_MAGNITUDE"
+    },
+    "crates/simbiguity-sky/src/night.rs::check_moonlight_inputs": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError"
+      ],
+      "name": "check_moonlight_inputs",
+      "namedMethods": [
+        "contains",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-sky/src/night.rs::magnitude_at_distance": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::ln",
+        "crates/simbiguity-sky/src/night.rs::MOONLIGHT_REFERENCE_DISTANCE_KM",
+        "crates/simbiguity-sky/src/night.rs::moon_magnitude"
+      ],
+      "name": "magnitude_at_distance"
+    },
+    "crates/simbiguity-sky/src/night.rs::magnitude_to_lux": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/atmosphere.rs::SOLAR_ILLUMINANCE",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::magnitude",
+        "crates/simbiguity-sky/src/night.rs::SUN_MAGNITUDE",
+        "crates/simbiguity-sky/src/night.rs::pow10"
+      ],
+      "name": "magnitude_to_lux"
+    },
+    "crates/simbiguity-sky/src/night.rs::moon_magnitude": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::magnitude_at_distance"
+      ],
+      "imports": [],
+      "name": "moon_magnitude",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-sky/src/night.rs::moonlight": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/night.rs::NightSky",
+        "crates/simbiguity-sky/src/night.rs::NightSky::horizontal_lux",
+        "crates/simbiguity-sky/src/night.rs::NightSky::moonlight",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-sky/src/atmosphere.rs::air_mass",
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/night.rs::MOON_B_MINUS_V",
+        "crates/simbiguity-sky/src/night.rs::Moonlight",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::air_mass",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::color_temperature",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::lux",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::lux_horizontal",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::magnitude",
+        "crates/simbiguity-sky/src/night.rs::NightSky::moonlight",
+        "crates/simbiguity-sky/src/night.rs::check_moonlight_inputs",
+        "crates/simbiguity-sky/src/night.rs::magnitude_at_distance",
+        "crates/simbiguity-sky/src/night.rs::magnitude_to_lux",
+        "crates/simbiguity-sky/src/stars.rs::Star::color_temperature"
+      ],
+      "name": "moonlight",
+      "namedMethods": [
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-sky/src/night.rs::night_sky": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/night.rs::NightSky",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime"
+      ],
+      "name": "night_sky",
+      "namedMethods": [
+        "julian_day"
+      ]
+    },
+    "crates/simbiguity-sky/src/night.rs::night_sky_jd": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
+        "crates/simbiguity-sky/src/night.rs::night_sky"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/night.rs::MOON_EXTINCTION",
+        "crates/simbiguity-sky/src/night.rs::NIGHT_GLOW_LUX",
+        "crates/simbiguity-sky/src/night.rs::NightSky",
+        "crates/simbiguity-sky/src/night.rs::NightSky::glow_lux",
+        "crates/simbiguity-sky/src/night.rs::NightSky::moon",
+        "crates/simbiguity-sky/src/night.rs::NightSky::moonlight",
+        "crates/simbiguity-sky/src/night.rs::NightSky::sun_elevation",
+        "crates/simbiguity-sky/src/night.rs::moonlight",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::solar_position_jd"
+      ],
+      "name": "night_sky_jd"
+    },
+    "crates/simbiguity-sky/src/night.rs::pow10": {
+      "filePath": "crates/simbiguity-sky/src/night.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/night.rs::magnitude_to_lux"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "name": "pow10"
     },
     "crates/simbiguity-sky/src/preetham.rs::MIN_COS_VIEW": {
       "filePath": "crates/simbiguity-sky/src/preetham.rs",
@@ -333,10 +1881,10 @@
     "crates/simbiguity-sky/src/preetham.rs::PreethamSky": {
       "filePath": "crates/simbiguity-sky/src/preetham.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/preetham.rs::PreethamSky::new",
         "crates/simbiguity-sky/src/preetham.rs::PreethamSky::turbidity",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::acos",
@@ -612,9 +2160,9 @@
     "crates/simbiguity-sky/src/preetham.rs::SkyEnvironment": {
       "filePath": "crates/simbiguity-sky/src/preetham.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/preetham.rs::PreethamSky",
-        "crates/simbiguity-sky/src/preetham.rs::PreethamSky::environment"
+        "crates/simbiguity-sky/src/preetham.rs::PreethamSky::environment",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-sky/src/preetham.rs::SkyEnvironment::cols",
@@ -810,10 +2358,398 @@
         "zip"
       ]
     },
+    "crates/simbiguity-sky/src/stars.rs::CATALOG": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::bright_stars"
+      ],
+      "imports": [],
+      "name": "CATALOG"
+    },
+    "crates/simbiguity-sky/src/stars.rs::POW10": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::parse_decimal"
+      ],
+      "imports": [],
+      "name": "POW10"
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar::star",
+        "crates/simbiguity-sky/src/stars.rs::bright_stars",
+        "crates/simbiguity-sky/src/stars.rs::parse_catalog",
+        "crates/simbiguity-sky/src/stars.rs::parse_line",
+        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::asin",
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/coords.rs::Horizontal",
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
+        "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/stars.rs::CATALOG",
+        "crates/simbiguity-sky/src/stars.rs::POW10",
+        "crates/simbiguity-sky/src/stars.rs::Star::b_minus_v",
+        "crates/simbiguity-sky/src/stars.rs::Star::color_temperature",
+        "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::Star::hr",
+        "crates/simbiguity-sky/src/stars.rs::Star::j2000",
+        "crates/simbiguity-sky/src/stars.rs::Star::magnitude",
+        "crates/simbiguity-sky/src/stars.rs::Star::name",
+        "crates/simbiguity-sky/src/stars.rs::Star::pm_dec",
+        "crates/simbiguity-sky/src/stars.rs::Star::pm_ra",
+        "crates/simbiguity-sky/src/stars.rs::Star::position_at",
+        "crates/simbiguity-sky/src/stars.rs::Star::proper_motion_place",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::bright_stars",
+        "crates/simbiguity-sky/src/stars.rs::parse_catalog",
+        "crates/simbiguity-sky/src/stars.rs::parse_decimal",
+        "crates/simbiguity-sky/src/stars.rs::parse_line",
+        "crates/simbiguity-sky/src/stars.rs::precess_from_j2000",
+        "crates/simbiguity-sky/src/sun.rs::J2000",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360"
+      ],
+      "name": "Star"
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star::b_minus_v": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::color_temperature",
+        "crates/simbiguity-sky/src/stars.rs::parse_line"
+      ],
+      "imports": [],
+      "name": "Star::b_minus_v"
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star::color_temperature": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/night.rs::Moonlight",
+        "crates/simbiguity-sky/src/night.rs::Moonlight::color_temperature",
+        "crates/simbiguity-sky/src/night.rs::moonlight"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/stars.rs::Star::b_minus_v"
+      ],
+      "inherentMethod": true,
+      "name": "Star::color_temperature",
+      "namedMethods": [
+        "map"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star::horizontal": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Horizontal",
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
+        "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
+        "crates/simbiguity-sky/src/stars.rs::Star::position_at",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar::horizontal",
+        "crates/simbiguity-sky/src/sun.rs::Place"
+      ],
+      "inherentMethod": true,
+      "name": "Star::horizontal",
+      "namedMethods": [
+        "position_at"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star::hr": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::parse_line"
+      ],
+      "imports": [],
+      "name": "Star::hr"
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star::j2000": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::proper_motion_place",
+        "crates/simbiguity-sky/src/stars.rs::parse_line"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Equatorial"
+      ],
+      "name": "Star::j2000"
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star::magnitude": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::bright_stars",
+        "crates/simbiguity-sky/src/stars.rs::parse_line"
+      ],
+      "imports": [],
+      "name": "Star::magnitude"
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star::name": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::parse_line"
+      ],
+      "imports": [],
+      "name": "Star::name"
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star::pm_dec": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::proper_motion_place",
+        "crates/simbiguity-sky/src/stars.rs::parse_line"
+      ],
+      "imports": [],
+      "name": "Star::pm_dec"
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star::pm_ra": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::proper_motion_place",
+        "crates/simbiguity-sky/src/stars.rs::parse_line"
+      ],
+      "imports": [],
+      "name": "Star::pm_ra"
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star::position_at": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/stars.rs::Star::proper_motion_place",
+        "crates/simbiguity-sky/src/stars.rs::precess_from_j2000",
+        "crates/simbiguity-sky/src/sun.rs::J2000"
+      ],
+      "inherentMethod": true,
+      "name": "Star::position_at",
+      "namedMethods": [
+        "proper_motion_place"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars.rs::Star::proper_motion_place": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::position_at"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/stars.rs::Star::j2000",
+        "crates/simbiguity-sky/src/stars.rs::Star::pm_dec",
+        "crates/simbiguity-sky/src/stars.rs::Star::pm_ra",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
+      ],
+      "inherentMethod": true,
+      "name": "Star::proper_motion_place",
+      "namedMethods": [
+        "abs",
+        "clamp"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars.rs::VisibleStar": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Horizontal",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar::star"
+      ],
+      "name": "VisibleStar"
+    },
+    "crates/simbiguity-sky/src/stars.rs::VisibleStar::horizontal": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar",
+        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Horizontal",
+        "crates/simbiguity-sky/src/stars.rs::Star::horizontal"
+      ],
+      "name": "VisibleStar::horizontal"
+    },
+    "crates/simbiguity-sky/src/stars.rs::VisibleStar::star": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar",
+        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/stars.rs::Star"
+      ],
+      "name": "VisibleStar::star"
+    },
+    "crates/simbiguity-sky/src/stars.rs::bright_stars": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/stars.rs::CATALOG",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::magnitude",
+        "crates/simbiguity-sky/src/stars.rs::parse_catalog"
+      ],
+      "name": "bright_stars",
+      "namedMethods": [
+        "sort_by",
+        "total_cmp"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars.rs::parse_catalog": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::bright_stars"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::parse_line"
+      ],
+      "name": "parse_catalog",
+      "namedMethods": [
+        "enumerate",
+        "is_empty",
+        "lines",
+        "new",
+        "ok_or",
+        "push",
+        "starts_with",
+        "trim"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars.rs::parse_decimal": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::parse_line"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/stars.rs::POW10"
+      ],
+      "name": "parse_decimal",
+      "namedMethods": [
+        "as_bytes",
+        "bytes",
+        "chain",
+        "first",
+        "from",
+        "is_ascii_digit",
+        "is_empty",
+        "len",
+        "split_once",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars.rs::parse_line": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::parse_catalog"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::b_minus_v",
+        "crates/simbiguity-sky/src/stars.rs::Star::hr",
+        "crates/simbiguity-sky/src/stars.rs::Star::j2000",
+        "crates/simbiguity-sky/src/stars.rs::Star::magnitude",
+        "crates/simbiguity-sky/src/stars.rs::Star::name",
+        "crates/simbiguity-sky/src/stars.rs::Star::pm_dec",
+        "crates/simbiguity-sky/src/stars.rs::Star::pm_ra",
+        "crates/simbiguity-sky/src/stars.rs::parse_decimal"
+      ],
+      "name": "parse_line",
+      "namedMethods": [
+        "is_empty",
+        "next",
+        "ok",
+        "parse",
+        "splitn",
+        "trim"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars.rs::precess_from_j2000": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::position_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::asin",
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-sky/src/coords.rs::Equatorial",
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360"
+      ],
+      "name": "precess_from_j2000",
+      "namedMethods": [
+        "clamp",
+        "to_degrees"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars.rs::stars_above_horizon": {
+      "filePath": "crates/simbiguity-sky/src/stars.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
+        "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::Star::position_at",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar::star",
+        "crates/simbiguity-sky/src/sun.rs::Place"
+      ],
+      "name": "stars_above_horizon",
+      "namedMethods": [
+        "collect",
+        "filter_map",
+        "iter",
+        "position_at",
+        "then_some"
+      ]
+    },
     "crates/simbiguity-sky/src/sun.rs::DAYS_PER_CENTURY": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/sun.rs::declination_and_eot"
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries"
       ],
       "imports": [],
       "name": "DAYS_PER_CENTURY"
@@ -821,14 +2757,13 @@
     "crates/simbiguity-sky/src/sun.rs::DayTimes": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/sun.rs::DayTimes::day_length",
         "crates/simbiguity-sky/src/sun.rs::DayTimes::solar_noon",
         "crates/simbiguity-sky/src/sun.rs::day_times",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView",
-        "crates/simbiguity-render-wasm/src/sun.rs::SunView::readouts",
+        "crates/simbiguity-render-wasm/src/sun.rs::sun_readouts",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky::day"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky::day",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-sky/src/sun.rs::DayTimes::Normal",
@@ -921,7 +2856,10 @@
     "crates/simbiguity-sky/src/sun.rs::J2000": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/sun.rs::declination_and_eot"
+        "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::position_at"
       ],
       "imports": [],
       "name": "J2000"
@@ -929,15 +2867,27 @@
     "crates/simbiguity-sky/src/sun.rs::Place": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors",
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
+        "crates/simbiguity-sky/src/coords.rs::hour_angle",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
+        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon",
         "crates/simbiguity-sky/src/sun.rs::Place::latitude",
         "crates/simbiguity-sky/src/sun.rs::Place::new",
         "crates/simbiguity-sky/src/sun.rs::day_times",
         "crates/simbiguity-sky/src/sun.rs::solar_position",
         "crates/simbiguity-sky/src/sun.rs::solar_position_jd",
-        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors"
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/moon.rs::moon_position",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::moon_times",
+        "crates/simbiguity-sky/src/moon.rs::moon_times_jd",
+        "crates/simbiguity-sky/src/moon.rs::rise_height",
+        "crates/simbiguity-sky/src/night.rs::night_sky",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
       ],
       "imports": [
         "crates/simbiguity-sky/src/error.rs::SkyError",
@@ -990,8 +2940,6 @@
       "importedBy": [
         "crates/simbiguity-sky/src/sun.rs::Place",
         "crates/simbiguity-sky/src/sun.rs::Place::latitude",
-        "crates/simbiguity-sky/src/sun.rs::SolarPosition",
-        "crates/simbiguity-sky/src/sun.rs::SolarPosition::toward",
         "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
         "crates/simbiguity-sky/src/sun.rs::UtcDateTime::new",
         "crates/simbiguity-sky/src/sun.rs::day_times"
@@ -1011,12 +2959,13 @@
     "crates/simbiguity-sky/src/sun.rs::SolarPosition": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/sun.rs::solar_position",
         "crates/simbiguity-sky/src/sun.rs::solar_position_jd",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky::position",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::room_toward"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::room_beam",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::room_toward",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -1024,16 +2973,13 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-sky/src/sun.rs::Place::new",
         "crates/simbiguity-sky/src/sun.rs::SolarPosition::apparent_elevation",
         "crates/simbiguity-sky/src/sun.rs::SolarPosition::azimuth",
         "crates/simbiguity-sky/src/sun.rs::SolarPosition::declination",
         "crates/simbiguity-sky/src/sun.rs::SolarPosition::elevation",
         "crates/simbiguity-sky/src/sun.rs::SolarPosition::equation_of_time",
         "crates/simbiguity-sky/src/sun.rs::SolarPosition::hour_angle",
-        "crates/simbiguity-sky/src/sun.rs::SolarPosition::toward",
-        "crates/simbiguity-sky/src/sun.rs::UtcDateTime::new",
-        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
+        "crates/simbiguity-sky/src/sun.rs::SolarPosition::toward"
       ],
       "name": "SolarPosition"
     },
@@ -1111,28 +3057,131 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-sky/src/sun.rs::Place::new",
+        "crates/simbiguity-sky/src/coords.rs::toward",
         "crates/simbiguity-sky/src/sun.rs::SolarPosition::azimuth",
-        "crates/simbiguity-sky/src/sun.rs::SolarPosition::elevation",
-        "crates/simbiguity-sky/src/sun.rs::UtcDateTime::new",
-        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
+        "crates/simbiguity-sky/src/sun.rs::SolarPosition::elevation"
       ],
       "inherentMethod": true,
       "name": "SolarPosition::toward",
       "namedMethods": [
-        "new"
+        "toward"
       ]
+    },
+    "crates/simbiguity-sky/src/sun.rs::SunOrbit": {
+      "filePath": "crates/simbiguity-sky/src/sun.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/sun.rs::sun_orbit"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::apparent_longitude",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::centre",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::distance_au",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::eccentricity",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::mean_anomaly",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::mean_longitude",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::node",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg",
+        "crates/simbiguity-sky/src/sun.rs::sun_orbit"
+      ],
+      "name": "SunOrbit"
+    },
+    "crates/simbiguity-sky/src/sun.rs::SunOrbit::apparent_longitude": {
+      "filePath": "crates/simbiguity-sky/src/sun.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit",
+        "crates/simbiguity-sky/src/sun.rs::declination_and_eot"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::centre",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::mean_longitude",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::node",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
+      ],
+      "inherentMethod": true,
+      "name": "SunOrbit::apparent_longitude"
+    },
+    "crates/simbiguity-sky/src/sun.rs::SunOrbit::centre": {
+      "filePath": "crates/simbiguity-sky/src/sun.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::apparent_longitude",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::distance_au",
+        "crates/simbiguity-sky/src/sun.rs::sun_orbit"
+      ],
+      "imports": [],
+      "name": "SunOrbit::centre"
+    },
+    "crates/simbiguity-sky/src/sun.rs::SunOrbit::distance_au": {
+      "filePath": "crates/simbiguity-sky/src/sun.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::centre",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::eccentricity",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::mean_anomaly",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
+      ],
+      "inherentMethod": true,
+      "name": "SunOrbit::distance_au"
+    },
+    "crates/simbiguity-sky/src/sun.rs::SunOrbit::eccentricity": {
+      "filePath": "crates/simbiguity-sky/src/sun.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::distance_au",
+        "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
+        "crates/simbiguity-sky/src/sun.rs::sun_orbit"
+      ],
+      "imports": [],
+      "name": "SunOrbit::eccentricity"
+    },
+    "crates/simbiguity-sky/src/sun.rs::SunOrbit::mean_anomaly": {
+      "filePath": "crates/simbiguity-sky/src/sun.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::distance_au",
+        "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
+        "crates/simbiguity-sky/src/sun.rs::sun_orbit"
+      ],
+      "imports": [],
+      "name": "SunOrbit::mean_anomaly"
+    },
+    "crates/simbiguity-sky/src/sun.rs::SunOrbit::mean_longitude": {
+      "filePath": "crates/simbiguity-sky/src/sun.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::apparent_longitude",
+        "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
+        "crates/simbiguity-sky/src/sun.rs::sun_orbit"
+      ],
+      "imports": [],
+      "name": "SunOrbit::mean_longitude"
+    },
+    "crates/simbiguity-sky/src/sun.rs::SunOrbit::node": {
+      "filePath": "crates/simbiguity-sky/src/sun.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::apparent_longitude",
+        "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
+        "crates/simbiguity-sky/src/sun.rs::sun_orbit"
+      ],
+      "imports": [],
+      "name": "SunOrbit::node"
     },
     "crates/simbiguity-sky/src/sun.rs::UtcDateTime": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors",
         "crates/simbiguity-sky/src/sun.rs::UtcDateTime::new",
         "crates/simbiguity-sky/src/sun.rs::day_times",
         "crates/simbiguity-sky/src/sun.rs::solar_position",
-        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors"
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/moon.rs::moon_position",
+        "crates/simbiguity-sky/src/moon.rs::moon_times",
+        "crates/simbiguity-sky/src/night.rs::night_sky"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::floor",
@@ -1214,8 +3263,6 @@
         "crates/simbiguity-sky/src/sun.rs::Place",
         "crates/simbiguity-sky/src/sun.rs::Place::latitude",
         "crates/simbiguity-sky/src/sun.rs::Place::new",
-        "crates/simbiguity-sky/src/sun.rs::SolarPosition",
-        "crates/simbiguity-sky/src/sun.rs::SolarPosition::toward",
         "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
         "crates/simbiguity-sky/src/sun.rs::day_times"
       ],
@@ -1274,8 +3321,8 @@
     "crates/simbiguity-sky/src/sun.rs::day_times": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/lib.rs::__file_root__",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::acos",
@@ -1332,15 +3379,24 @@
       "imports": [
         "crates/simbiguity-math/src/float.rs::asin",
         "crates/simbiguity-math/src/float.rs::tan",
-        "crates/simbiguity-sky/src/sun.rs::DAYS_PER_CENTURY",
-        "crates/simbiguity-sky/src/sun.rs::J2000",
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/coords.rs::mean_obliquity",
         "crates/simbiguity-sky/src/sun.rs::SolarPosition::declination",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::apparent_longitude",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::eccentricity",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::mean_anomaly",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::mean_longitude",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::node",
         "crates/simbiguity-sky/src/sun.rs::sin_cos_deg",
+        "crates/simbiguity-sky/src/sun.rs::sun_orbit",
         "crates/simbiguity-sky/src/sun.rs::wrap_360"
       ],
       "name": "declination_and_eot",
       "namedMethods": [
+        "apparent_longitude",
         "clamp",
+        "julian_centuries",
+        "mean_obliquity",
         "to_degrees",
         "to_radians"
       ]
@@ -1348,7 +3404,9 @@
     "crates/simbiguity-sky/src/sun.rs::horizon_coordinates": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/sun.rs::solar_position_jd"
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
+        "crates/simbiguity-sky/src/sun.rs::solar_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::asin",
@@ -1408,7 +3466,8 @@
     "crates/simbiguity-sky/src/sun.rs::refraction": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/sun.rs::solar_position_jd"
+        "crates/simbiguity-sky/src/sun.rs::solar_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::tan",
@@ -1422,14 +3481,28 @@
     "crates/simbiguity-sky/src/sun.rs::sin_cos_deg": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::angular_separation",
+        "crates/simbiguity-sky/src/coords.rs::apparent_sidereal_time",
+        "crates/simbiguity-sky/src/coords.rs::ecliptic_to_equatorial",
+        "crates/simbiguity-sky/src/coords.rs::nutation",
         "crates/simbiguity-sky/src/preetham.rs::SkyEnvironment",
         "crates/simbiguity-sky/src/preetham.rs::SkyEnvironment::horizontal_illuminance",
         "crates/simbiguity-sky/src/preetham.rs::direction",
-        "crates/simbiguity-sky/src/sun.rs::SolarPosition",
-        "crates/simbiguity-sky/src/sun.rs::SolarPosition::toward",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::Star::proper_motion_place",
+        "crates/simbiguity-sky/src/stars.rs::precess_from_j2000",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::apparent_longitude",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::distance_au",
         "crates/simbiguity-sky/src/sun.rs::day_times",
         "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
-        "crates/simbiguity-sky/src/sun.rs::horizon_coordinates"
+        "crates/simbiguity-sky/src/sun.rs::horizon_coordinates",
+        "crates/simbiguity-sky/src/sun.rs::sun_orbit",
+        "crates/simbiguity-sky/src/moon.rs::bright_limb_angle",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::phase_angle",
+        "crates/simbiguity-sky/src/moon.rs::phase_from",
+        "crates/simbiguity-sky/src/moon.rs::topocentric_shift"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sin_cos"
@@ -1460,9 +3533,10 @@
     "crates/simbiguity-sky/src/sun.rs::solar_position_jd": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors",
         "crates/simbiguity-sky/src/sun.rs::solar_position",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors"
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::floor",
@@ -1484,12 +3558,38 @@
       ],
       "name": "solar_position_jd"
     },
+    "crates/simbiguity-sky/src/sun.rs::sun_orbit": {
+      "filePath": "crates/simbiguity-sky/src/sun.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit",
+        "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
+        "crates/simbiguity-sky/src/moon.rs::sun_ecliptic"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::centre",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::eccentricity",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::mean_anomaly",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::mean_longitude",
+        "crates/simbiguity-sky/src/sun.rs::SunOrbit::node",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
+      ],
+      "name": "sun_orbit"
+    },
     "crates/simbiguity-sky/src/sun.rs::wrap_360": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
+        "crates/simbiguity-sky/src/coords.rs::ecliptic_to_equatorial",
+        "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
+        "crates/simbiguity-sky/src/stars.rs::Star",
+        "crates/simbiguity-sky/src/stars.rs::precess_from_j2000",
         "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
         "crates/simbiguity-sky/src/sun.rs::horizon_coordinates",
-        "crates/simbiguity-sky/src/sun.rs::solar_position_jd"
+        "crates/simbiguity-sky/src/sun.rs::solar_position_jd",
+        "crates/simbiguity-sky/src/moon.rs::bright_limb_angle",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::phase_from",
+        "crates/simbiguity-sky/src/moon.rs::sun_ecliptic"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::floor"
@@ -1503,16 +3603,18 @@
         "crates/simbiguity-sky/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-sky/src/lib.rs",
-        "crates/simbiguity-sky/src/lib.rs",
-        "crates/simbiguity-sky/src/lib.rs",
-        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-sky/src/preetham.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs"
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/night.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -1522,29 +3624,79 @@
         "crates/simbiguity-sky/src/error.rs"
       ]
     },
+    "crates/simbiguity-sky/src/coords.rs": {
+      "declaredBy": [
+        "crates/simbiguity-sky/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
     "crates/simbiguity-sky/src/error.rs": {
       "declaredBy": [
         "crates/simbiguity-sky/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-sky/src/atmosphere.rs",
-        "crates/simbiguity-sky/src/atmosphere.rs",
-        "crates/simbiguity-sky/src/lib.rs",
-        "crates/simbiguity-sky/src/lib.rs",
-        "crates/simbiguity-sky/src/preetham.rs",
-        "crates/simbiguity-sky/src/preetham.rs",
-        "crates/simbiguity-sky/src/sun.rs",
-        "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs"
+        "crates/simbiguity-sky/src/atmosphere.rs",
+        "crates/simbiguity-sky/src/atmosphere.rs",
+        "crates/simbiguity-sky/src/preetham.rs",
+        "crates/simbiguity-sky/src/preetham.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/night.rs"
       ],
       "imports": []
     },
     "crates/simbiguity-sky/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-sky/src/atmosphere.rs",
+        "crates/simbiguity-sky/src/coords.rs",
         "crates/simbiguity-sky/src/error.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/night.rs",
         "crates/simbiguity-sky/src/preetham.rs",
+        "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/sun.rs"
       ],
       "importedBy": [
@@ -1552,15 +3704,32 @@
       ],
       "imports": [
         "crates/simbiguity-sky/src/atmosphere.rs",
+        "crates/simbiguity-sky/src/coords.rs",
         "crates/simbiguity-sky/src/error.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/night.rs",
         "crates/simbiguity-sky/src/preetham.rs",
+        "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/atmosphere.rs",
         "crates/simbiguity-sky/src/atmosphere.rs",
         "crates/simbiguity-sky/src/atmosphere.rs",
         "crates/simbiguity-sky/src/error.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/night.rs",
         "crates/simbiguity-sky/src/preetham.rs",
         "crates/simbiguity-sky/src/preetham.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
@@ -1575,15 +3744,93 @@
         "unwrap_used"
       ]
     },
+    "crates/simbiguity-sky/src/moon.rs": {
+      "declaredBy": [
+        "crates/simbiguity-sky/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/night.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/error.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ],
+      "namedMethods": [
+        "skip"
+      ]
+    },
+    "crates/simbiguity-sky/src/night.rs": {
+      "declaredBy": [
+        "crates/simbiguity-sky/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sun.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-sky/src/atmosphere.rs",
+        "crates/simbiguity-sky/src/atmosphere.rs",
+        "crates/simbiguity-sky/src/error.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs"
+      ]
+    },
     "crates/simbiguity-sky/src/preetham.rs": {
       "declaredBy": [
         "crates/simbiguity-sky/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
-        "crates/simbiguity-sky/src/lib.rs",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs"
+        "crates/simbiguity-sky/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -1597,7 +3844,7 @@
         "crates/simbiguity-sky/src/sun.rs"
       ]
     },
-    "crates/simbiguity-sky/src/sun.rs": {
+    "crates/simbiguity-sky/src/stars.rs": {
       "declaredBy": [
         "crates/simbiguity-sky/src/lib.rs"
       ],
@@ -1606,12 +3853,51 @@
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
-        "crates/simbiguity-sky/src/lib.rs",
-        "crates/simbiguity-sky/src/lib.rs",
-        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/night.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/error.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/sun.rs"
+      ],
+      "namedMethods": [
+        "clamp",
+        "is_nan"
+      ]
+    },
+    "crates/simbiguity-sky/src/sun.rs": {
+      "declaredBy": [
+        "crates/simbiguity-sky/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
         "crates/simbiguity-sky/src/preetham.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-render-wasm/src/sun.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
@@ -1620,9 +3906,23 @@
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs"
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/night.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -1633,7 +3933,13 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-sky/src/error.rs",
-        "crates/simbiguity-sky/src/error.rs"
+        "crates/simbiguity-sky/src/error.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs"
       ]
     }
   }

@@ -11,9 +11,10 @@ export function bearing(deg) {
   return `${Math.round(deg)}° ${COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]}`;
 }
 
-/** Lux with thousands shown as "k". Pure. */
+/** Lux with thousands shown as "k", and night-time light (under 10 lx) to two significant figures. Pure. */
 export function lux(v) {
   if (!(v > 0)) return "0 lx";
+  if (v < 10) return `${v.toPrecision(2)} lx`;
   return v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)} klx` : `${Math.round(v)} lx`;
 }
 
@@ -33,6 +34,22 @@ export function readoutText(r) {
     day: `${r.dayLength.toFixed(2)} h`,
     declination: `${r.declination >= 0 ? "+" : ""}${r.declination.toFixed(2)}°`,
     airmass: r.elevation > 0 ? r.airMass.toFixed(2) : "—",
+    ...moonText(r),
+  };
+}
+
+/** The moon and star readout lines for `r`; empty if the readouts carry no moon. Pure. */
+export function moonText(r) {
+  if (!Number.isFinite(r.moonAltitude)) return {};
+  const up = r.moonAltitude > 0;
+  return {
+    "moon-alt": `${r.moonAltitude.toFixed(1)}°`,
+    "moon-az": bearing(r.moonAzimuth),
+    "moon-phase": `${r.moonPhase}, ${Math.round(100 * r.moonLit)}% lit`,
+    "moon-lux": up ? lux(r.moonLux) : "down",
+    moonrise: clock(r.moonrise),
+    moonset: clock(r.moonset),
+    glow: lux(r.glowLux),
   };
 }
 

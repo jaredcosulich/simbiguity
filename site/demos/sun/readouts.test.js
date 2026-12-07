@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { bearing, lux, readoutText, swatch, writeReadouts } from "./readouts.js";
+import { bearing, lux, moonText, readoutText, swatch, writeReadouts } from "./readouts.js";
 
 describe("bearing", () => {
   // Bearings read as degrees plus the nearest of eight compass points:
@@ -23,6 +23,42 @@ describe("lux", () => {
     assert.equal(lux(412.6), "413 lx");
     assert.equal(lux(0), "0 lx");
     assert.equal(lux(NaN), "0 lx");
+  });
+
+  // Night light is far under a lux, so below 10 lx it keeps two
+  // significant figures: a full moon's 0.23 lx, the moonless 0.0010 lx.
+  it("keeps two significant figures for night light", () => {
+    assert.equal(lux(0.2304), "0.23 lx");
+    assert.equal(lux(0.001), "0.0010 lx");
+    assert.equal(lux(9.94), "9.9 lx");
+    assert.equal(lux(10), "10 lx");
+  });
+});
+
+const MOON = {
+  moonAltitude: 58.21, moonAzimuth: 131, moonLit: 0.994, moonPhase: "Full",
+  moonLux: 0.265, moonLuxLevel: 0.23, moonrise: 14.87, moonset: NaN, glowLux: 0.001,
+};
+
+describe("moonText", () => {
+  // A moon high in the south-east: its height, bearing, phase with the
+  // lit share, its light, and rise and set as clock times ("—" if none).
+  it("formats a moon that is up", () => {
+    assert.deepEqual(moonText(MOON), {
+      "moon-alt": "58.2°", "moon-az": "131° SE", "moon-phase": "Full, 99% lit",
+      "moon-lux": "0.27 lx", moonrise: "14:52", moonset: "—", glow: "0.0010 lx",
+    });
+  });
+
+  // A moon below the horizon sheds no light: the line says it is down.
+  it("says the moon is down", () => {
+    assert.equal(moonText({ ...MOON, moonAltitude: -3 })["moon-lux"], "down");
+  });
+
+  // Readouts without a moon (an older bridge) add no moon lines at all.
+  it("adds nothing without a moon", () => {
+    assert.deepEqual(moonText(DAY), {});
+    assert.equal(readoutText({ ...DAY, ...MOON })["moon-phase"], "Full, 99% lit");
   });
 });
 

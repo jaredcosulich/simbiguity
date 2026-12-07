@@ -17,18 +17,123 @@ atmosphere.rs: pub fn luminance(rgb: [f64; 3]) -> f64
 atmosphere.rs: pub fn sunlight(elevation: f64, turbidity: f64) -> Result<Sunlight, SkyError>
 atmosphere.rs: pub const TWILIGHT_DEGREES_PER_DECADE: f64 = 2.8
 atmosphere.rs: pub fn twilight_fade(elevation: f64) -> f64
+coords.rs: pub fn julian_centuries(jd: f64) -> f64
+coords.rs: pub fn mean_obliquity(t: f64) -> f64
+coords.rs: pub fn nutation(t: f64) -> (f64, f64)
+coords.rs: pub fn greenwich_sidereal_time(jd: f64) -> f64
+coords.rs: pub struct Equatorial
+coords.rs: struct Equatorial :: pub right_ascension: f64
+coords.rs: struct Equatorial :: pub declination: f64
+coords.rs: pub fn ecliptic_to_equatorial(lambda: f64, beta: f64, obliquity: f64) -> Equatorial
+coords.rs: pub struct Horizontal
+coords.rs: struct Horizontal :: pub altitude: f64
+coords.rs: struct Horizontal :: pub azimuth: f64
+coords.rs: pub fn hour_angle(gst: f64, place: &Place, ra: f64) -> f64
+coords.rs: pub fn apparent_sidereal_time(jd: f64, dpsi: f64, obliquity: f64) -> f64
+coords.rs: pub fn equatorial_to_horizontal(eq: &Equatorial, place: &Place, gst: f64) -> Horizontal
+coords.rs: pub fn angular_separation(a: &Equatorial, b: &Equatorial) -> f64
+coords.rs: pub fn wrap_180(deg: f64) -> f64
+coords.rs: pub fn toward(altitude: f64, azimuth: f64) -> simbiguity_math::Vec3
 error.rs: pub enum SkyError
 error.rs: SkyError :: InvalidDate(&'static str)
 error.rs: SkyError :: InvalidPlace(&'static str)
 error.rs: SkyError :: InvalidParameter(&'static str)
+error.rs: SkyError :: InvalidCatalog(usize)
 lib.rs: pub mod atmosphere
+lib.rs: pub mod coords
 lib.rs: pub mod error
+lib.rs: pub mod moon
+lib.rs: pub mod night
 lib.rs: pub mod preetham
+lib.rs: pub mod stars
 lib.rs: pub mod sun
 lib.rs: pub use atmosphere::{air_mass, sunlight, Sunlight}
 lib.rs: pub use error::SkyError
+lib.rs: pub use moon::{moon_position, moon_times, MoonPhase, MoonPosition, MoonTimes, PhaseName}
+lib.rs: pub use night::{moonlight, night_sky, Moonlight, NightSky}
 lib.rs: pub use preetham::{PreethamSky, SkyEnvironment}
+lib.rs: pub use stars::{bright_stars, color_temperature, Star}
 lib.rs: pub use sun::{day_times, solar_position, DayTimes, Place, SolarPosition, UtcDateTime}
+moon.rs: pub const EARTH_RADIUS_KM: f64 = 6378.14
+moon.rs: pub const AU_KM: f64 = 149_597_870.7
+moon.rs: pub const MOON_MEAN_DISTANCE_KM: f64 = 385_000.56
+moon.rs: pub const MOON_RADIUS_RATIO: f64 = 0.272_481
+moon.rs: pub struct MoonEcliptic
+moon.rs: struct MoonEcliptic :: pub longitude: f64
+moon.rs: struct MoonEcliptic :: pub latitude: f64
+moon.rs: struct MoonEcliptic :: pub distance_km: f64
+moon.rs: pub fn moon_ecliptic(jde: f64) -> MoonEcliptic
+moon.rs: pub struct LunarArguments
+moon.rs: struct LunarArguments :: pub lp: f64
+moon.rs: struct LunarArguments :: pub d: f64
+moon.rs: struct LunarArguments :: pub m: f64
+moon.rs: struct LunarArguments :: pub mp: f64
+moon.rs: struct LunarArguments :: pub f: f64
+moon.rs: impl LunarArguments :: pub fn term(&self, cd: i8, cm: i8, cmp: i8, cf: i8) -> f64
+moon.rs: pub fn lunar_arguments(t: f64) -> LunarArguments
+moon.rs: pub fn sun_ecliptic(jd: f64) -> (f64, f64)
+moon.rs: pub enum PhaseName
+moon.rs: PhaseName :: New
+moon.rs: PhaseName :: WaxingCrescent
+moon.rs: PhaseName :: FirstQuarter
+moon.rs: PhaseName :: WaxingGibbous
+moon.rs: PhaseName :: Full
+moon.rs: PhaseName :: WaningGibbous
+moon.rs: PhaseName :: LastQuarter
+moon.rs: PhaseName :: WaningCrescent
+moon.rs: pub struct MoonPhase
+moon.rs: struct MoonPhase :: pub illuminated_fraction: f64
+moon.rs: struct MoonPhase :: pub phase_angle: f64
+moon.rs: struct MoonPhase :: pub elongation_east: f64
+moon.rs: struct MoonPhase :: pub bright_limb_angle: f64
+moon.rs: impl MoonPhase :: pub fn waxing(&self) -> bool
+moon.rs: impl MoonPhase :: pub fn name(&self) -> PhaseName
+moon.rs: pub fn phase_angle(delta_lon: f64, latitude: f64, moon_km: f64, sun_km: f64) -> f64
+moon.rs: pub fn bright_limb_angle(moon: &Equatorial, sun: &Equatorial) -> f64
+moon.rs: pub fn moon_phase_jd(jd: f64) -> MoonPhase
+moon.rs: pub struct MoonPosition
+moon.rs: struct MoonPosition :: pub altitude: f64
+moon.rs: struct MoonPosition :: pub apparent_altitude: f64
+moon.rs: struct MoonPosition :: pub azimuth: f64
+moon.rs: struct MoonPosition :: pub geocentric_altitude: f64
+moon.rs: struct MoonPosition :: pub equatorial: Equatorial
+moon.rs: struct MoonPosition :: pub ecliptic: MoonEcliptic
+moon.rs: struct MoonPosition :: pub parallax: f64
+moon.rs: struct MoonPosition :: pub semidiameter: f64
+moon.rs: struct MoonPosition :: pub phase: MoonPhase
+moon.rs: impl MoonPosition :: pub fn toward(&self) -> Vec3
+moon.rs: pub fn topocentric_shift(declination: f64, hour_angle: f64, latitude: f64, sin_parallax: f64) -> (f64, f64)
+moon.rs: pub fn bisect_crossing(lo: f64, hi: f64, rising: bool, is_up: impl Fn(f64) -> bool) -> f64
+moon.rs: pub fn moon_position_jd(jd: f64, place: &Place) -> MoonPosition
+moon.rs: pub fn moon_position(when: &UtcDateTime, place: &Place) -> Result<MoonPosition, SkyError>
+moon.rs: pub struct MoonTimes
+moon.rs: struct MoonTimes :: pub rise: Option<f64>
+moon.rs: struct MoonTimes :: pub set: Option<f64>
+moon.rs: pub fn moon_times_jd(start_jd: f64, place: &Place) -> MoonTimes
+moon.rs: pub fn moon_times(year: i32, month: u32, day: u32, place: &Place) -> Result<MoonTimes, SkyError>
+night.rs: pub const SUN_MAGNITUDE: f64 = -26.74
+night.rs: pub const MOON_EXTINCTION: f64 = 0.172
+night.rs: pub const MOONLIGHT_REFERENCE_DISTANCE_KM: f64 = 384_400.0
+night.rs: pub const MOON_B_MINUS_V: f64 = 0.92
+night.rs: pub const NIGHT_GLOW_LUX: f64 = 0.001
+night.rs: pub fn magnitude_to_lux(magnitude: f64) -> f64
+night.rs: pub fn moon_magnitude(phase_angle: f64) -> f64
+night.rs: pub fn magnitude_at_distance(phase_angle: f64, distance_km: f64) -> f64
+night.rs: pub struct Moonlight
+night.rs: struct Moonlight :: pub magnitude: f64
+night.rs: struct Moonlight :: pub lux: f64
+night.rs: struct Moonlight :: pub lux_horizontal: f64
+night.rs: struct Moonlight :: pub air_mass: f64
+night.rs: struct Moonlight :: pub color_temperature: f64
+night.rs: pub fn moonlight(altitude: f64, phase_angle: f64, distance_km: f64, extinction: f64) -> Result<Moonlight, SkyError>
+night.rs: pub struct NightSky
+night.rs: struct NightSky :: pub moon: MoonPosition
+night.rs: struct NightSky :: pub moonlight: Moonlight
+night.rs: struct NightSky :: pub sun_elevation: f64
+night.rs: struct NightSky :: pub glow_lux: f64
+night.rs: impl NightSky :: pub fn horizontal_lux(&self) -> f64
+night.rs: pub fn night_sky_jd(jd: f64, place: &Place) -> Result<NightSky, SkyError>
+night.rs: pub fn night_sky(when: &UtcDateTime, place: &Place) -> Result<NightSky, SkyError>
 preetham.rs: pub fn xyy_to_linear_srgb(x: f64, y: f64, lum: f64) -> [f64; 3]
 preetham.rs: pub struct PreethamSky
 preetham.rs: impl PreethamSky :: pub fn new(elevation: f64, azimuth: f64, turbidity: f64) -> Result<PreethamSky, SkyError>
@@ -45,6 +150,28 @@ preetham.rs: struct SkyEnvironment :: pub cols: usize
 preetham.rs: struct SkyEnvironment :: pub texels: Vec<[f64; 3]>
 preetham.rs: impl SkyEnvironment :: pub fn texel(&self, row: usize, col: usize) -> Option<[f64; 3]>
 preetham.rs: impl SkyEnvironment :: pub fn horizontal_illuminance(&self) -> [f64; 3]
+stars.rs: pub const CATALOG: &str = include_str!("../data/bright-stars.txt")
+stars.rs: pub struct Star
+stars.rs: struct Star :: pub hr: u32
+stars.rs: struct Star :: pub name: &'static str
+stars.rs: struct Star :: pub j2000: Equatorial
+stars.rs: struct Star :: pub magnitude: f64
+stars.rs: struct Star :: pub b_minus_v: Option<f64>
+stars.rs: struct Star :: pub pm_ra: f64
+stars.rs: struct Star :: pub pm_dec: f64
+stars.rs: pub fn parse_decimal(text: &str) -> Option<f64>
+stars.rs: pub fn parse_catalog(text: &'static str) -> Result<Vec<Star>, SkyError>
+stars.rs: pub fn bright_stars() -> Result<Vec<Star>, SkyError>
+stars.rs: pub fn precess_from_j2000(eq: &Equatorial, jd: f64) -> Equatorial
+stars.rs: impl Star :: pub fn position_at(&self, jd: f64) -> Equatorial
+stars.rs: impl Star :: pub fn proper_motion_place(&self, years: f64) -> Equatorial
+stars.rs: impl Star :: pub fn horizontal(&self, jd: f64, place: &Place) -> Horizontal
+stars.rs: impl Star :: pub fn color_temperature(&self) -> Option<f64>
+stars.rs: pub fn color_temperature(b_minus_v: f64) -> f64
+stars.rs: pub struct VisibleStar
+stars.rs: struct VisibleStar :: pub star: Star
+stars.rs: struct VisibleStar :: pub horizontal: Horizontal
+stars.rs: pub fn stars_above_horizon(catalog: &[Star], jd: f64, place: &Place) -> Vec<VisibleStar>
 sun.rs: pub const J2000: f64 = 2_451_545.0
 sun.rs: pub const DAYS_PER_CENTURY: f64 = 36_525.0
 sun.rs: pub struct UtcDateTime

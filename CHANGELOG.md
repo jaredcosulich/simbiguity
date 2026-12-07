@@ -45,6 +45,19 @@ update.
 
 ### Added
 
+- **The Moon, moonlight and the bright stars** (`simbiguity_sky::{coords,
+  moon, night, stars}`): the Moon's position, distance, phase, lit fraction,
+  bright-limb angle, moonrise and moonset (`moon_position`, `moon_phase_jd`,
+  `moon_times`); moonlight in lux and the moonless night glow (`moonlight`,
+  `night_sky`, `NIGHT_GLOW_LUX`); the 518 stars of magnitude 4.0 or brighter
+  with precession and colour temperature (`bright_stars`,
+  `stars_above_horizon`, `color_temperature`); and the shared sky coordinate
+  conversions (`equatorial_to_horizontal`, `greenwich_sidereal_time`, …).
+  New error `SkyError::InvalidCatalog`.
+- **Moon nights in the sun demo** (`simbiguity-render-wasm`): three December
+  2025 nights light the room by moonlight; `render_sun_readouts` now reports
+  22 values (`SU_READOUT_COUNT`), the sun's 13 then 9 for the Moon.
+
 - **Joints between rigid bodies** (`simbiguity_physics::joints`): hinges,
   sliders, ball joints and welds, each hinge or slider with optional limits,
   an implicit spring-damper (a door closer) and a torque-capped motor. A lock

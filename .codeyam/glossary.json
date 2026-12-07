@@ -1364,6 +1364,16 @@
     }
   },
   {
+    "description": "The angle between two directions on the sky, in degrees, by the haversine formula, which stays accurate for small angles.",
+    "filePath": "crates/simbiguity-sky/src/coords.rs",
+    "name": "angular_separation",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/coords.rs"
+  },
+  {
     "description": "Where the public-API listings live: api/ at the repo root.",
     "filePath": "xtask/src/public_api.rs",
     "name": "api_dir",
@@ -1371,6 +1381,16 @@
       "public-api"
     ],
     "testFile": "xtask/src/public_api_tests.rs"
+  },
+  {
+    "description": "Greenwich apparent sidereal time: the mean sidereal time plus the equation of the equinoxes, nutation in longitude times the cosine of the obliquity.",
+    "filePath": "crates/simbiguity-sky/src/coords.rs",
+    "name": "apparent_sidereal_time",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
     "description": "Appends one mesh to another, rebasing the second mesh indices.",
@@ -1827,6 +1847,16 @@
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
+    "description": "The camera's EV100 for a room metered at a given lux: three-quarter adaptation toward a sunny EV 12, never more than 1.5 stops darker than metered, held between the darkest setting and EV 15.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+    "name": "auto_exposure",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
     "description": "The moonlit room's average luminance the eye adapts to, from the moonlight's lux and the lamp, weighted the mesopic way so rods count at night.",
     "filePath": "crates/simbiguity-render-wasm/src/night_scene.rs",
     "name": "average_luminance",
@@ -2148,6 +2178,16 @@
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
+    "description": "Finds where a quantity crosses zero inside a bracketing interval by thirty halvings; used for moonrise and moonset.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "bisect_crossing",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
     "description": "Colour of a black body at a temperature as linear sRGB normalised so the brightest channel is 1; black for non-physical input.",
     "filePath": "crates/simbiguity-render/src/blackbody.rs",
     "name": "blackbody_rgb",
@@ -2416,6 +2456,26 @@
       "browser-api"
     ],
     "testFile": "site/examples/box-drop/readouts.test.js"
+  },
+  {
+    "description": "Position angle of the Moon's lit edge from celestial north through east, Meeus 48.5: the direction toward the Sun on the sky.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "bright_limb_angle",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "The built-in catalogue of the 518 Yale Bright Star Catalogue stars of magnitude 4.0 or brighter, parsed and sorted brightest first.",
+    "filePath": "crates/simbiguity-sky/src/stars.rs",
+    "name": "bright_stars",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/stars.rs"
   },
   {
     "description": "Helper for buildLayout",
@@ -2944,6 +3004,16 @@
       "public-api"
     ],
     "testFile": "xtask/src/release_tests.rs"
+  },
+  {
+    "description": "Refuses moonlight inputs with no meaning: non-finite altitude or phase angle, non-positive distance, extinction outside 0 to 2.",
+    "filePath": "crates/simbiguity-sky/src/night.rs",
+    "name": "check_moonlight_inputs",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/night.rs"
   },
   {
     "description": "Helper for check_opamp_convergence",
@@ -4768,6 +4838,16 @@
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
+    "description": "A star's colour temperature in kelvin from its B-V index by Ballesteros's 2012 black-body formula; the Sun's 0.65 gives 5778 K.",
+    "filePath": "crates/simbiguity-sky/src/stars.rs",
+    "name": "color_temperature",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/stars.rs"
+  },
+  {
     "description": "Joins the comment block above a test's attribute group into one line.",
     "filePath": "xtask/src/test_descriptions.rs",
     "name": "comment_above",
@@ -5858,6 +5938,26 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "The scale on a lunar periodic term containing the Sun's anomaly: e for M, e squared for 2M, because the Earth's orbit is slowly getting rounder.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "eccentricity_factor",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "Turns ecliptic longitude and latitude into right ascension and declination by tilting through the obliquity of the ecliptic, Meeus 13.3 and 13.4.",
+    "filePath": "crates/simbiguity-sky/src/coords.rs",
+    "name": "ecliptic_to_equatorial",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/coords.rs"
+  },
+  {
     "description": "Creates a DOM element with attributes and text-safe children.",
     "filePath": "site/status/dom.js",
     "name": "el",
@@ -5970,6 +6070,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Where a right ascension and declination stand in the sky over a place, as altitude and compass bearing, given Greenwich sidereal time.",
+    "filePath": "crates/simbiguity-sky/src/coords.rs",
+    "name": "equatorial_to_horizontal",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
     "description": "Builds a manifest error for a line.",
@@ -7443,6 +7553,16 @@
     "testFile": "crates/simbiguity-physics/src/collide_tests.rs"
   },
   {
+    "description": "Rho sin phi-prime and rho cos phi-prime for a sea-level observer, Meeus chapter 11: their position relative to the Earth's centre allowing for its flattening.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "geocentric_place",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
     "description": "Computes circuit params from state",
     "filePath": "site/demos/analogies/mapping.js",
     "name": "getCircuitParams",
@@ -7510,6 +7630,16 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Luminance of an evenly glowing sky from the illuminance it puts on level ground: lux divided by pi.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+    "name": "glow_nits",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
     "description": "One texel of wood grain: warped growth rings, fibre streaks and pores for a species and board figure.",
     "filePath": "crates/simbiguity-texture/src/wood.rs",
     "name": "grain",
@@ -7517,6 +7647,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/wood.rs"
+  },
+  {
+    "description": "Greenwich mean sidereal time in degrees for a Julian day, Meeus 12.4: the right ascension crossing the Greenwich meridian.",
+    "filePath": "crates/simbiguity-sky/src/coords.rs",
+    "name": "greenwich_sidereal_time",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
     "description": "Sorted, de-duplicated cut positions along a wall and up it: the wall's ends plus every opening edge.",
@@ -8011,6 +8151,16 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-physics/src/character_tests.rs"
+  },
+  {
+    "description": "The local hour angle of a right ascension, folded to minus 180 to 180 degrees: how far west of the meridian it has turned.",
+    "filePath": "crates/simbiguity-sky/src/coords.rs",
+    "name": "hour_angle",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
     "description": "Builds the house module's public object from checked Bridge helpers: the bridge itself plus the House class.",
@@ -8730,6 +8880,16 @@
     "testFile": "crates/simbiguity-sky/src/sun.rs"
   },
   {
+    "description": "Whether the moon rather than the sun is the light shining in: only when the sun is at or below the horizon and the moon is giving light.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+    "name": "is_moonlit",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
     "description": "Whether a path under src/ holds only test code (*_tests.rs or a tests.rs module), which the public listing skips.",
     "filePath": "xtask/src/public_api.rs",
     "name": "is_test_file",
@@ -8845,6 +9005,16 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Julian centuries since J2000.0 for a Julian day, the time variable of every slowly changing astronomical quantity.",
+    "filePath": "crates/simbiguity-sky/src/coords.rs",
+    "name": "julian_centuries",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
     "description": "Drops simplex corners whose barycentric weight is zero, keeping only those the closest point is made of.",
@@ -9707,6 +9877,16 @@
     "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
   },
   {
+    "description": "The five steadily growing angles of the lunar theory, L-prime, D, M, M-prime and F, Meeus 47.1 to 47.5.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "lunar_arguments",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
     "description": "Formats illuminance as lux or klx.",
     "filePath": "site/demos/sun/readouts.js",
     "name": "lux",
@@ -9743,6 +9923,26 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-optics/src/lens.rs"
+  },
+  {
+    "description": "The Moon's magnitude outside the air at a phase angle and distance: the Krisciunas-Schaefer magnitude plus 5 log10 of the distance over the reference distance.",
+    "filePath": "crates/simbiguity-sky/src/night.rs",
+    "name": "magnitude_at_distance",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/night.rs"
+  },
+  {
+    "description": "Illuminance in lux from an apparent magnitude, on the Sun's scale: magnitude minus 26.74 gives the solar illuminance, 5 magnitudes is a factor of 100.",
+    "filePath": "crates/simbiguity-sky/src/night.rs",
+    "name": "magnitude_to_lux",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/night.rs"
   },
   {
     "description": "Helper for main",
@@ -10374,6 +10574,16 @@
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
   },
   {
+    "description": "The mean tilt of the Earth's axis to its orbit, Meeus 22.2: 23 degrees 26 minutes 21.448 seconds at J2000, shrinking about 47 arcseconds a century.",
+    "filePath": "crates/simbiguity-sky/src/coords.rs",
+    "name": "mean_obliquity",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/coords.rs"
+  },
+  {
     "description": "Measures reverberation time from a response by a T30 fit to its Schroeder decay, as ISO 3382 does.",
     "filePath": "crates/simbiguity-audio/src/impulse.rs",
     "name": "measure_rt60",
@@ -10595,6 +10805,106 @@
     "testFile": "xtask/src/report_tests.rs"
   },
   {
+    "description": "The sun demo's moon readout lines: altitude, bearing, phase and lit share, moonlight or down, moonrise, moonset and night glow; empty when the readouts carry no moon.",
+    "filePath": "site/demos/sun/readouts.js",
+    "name": "moonText",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "site/demos/sun/readouts.test.js"
+  },
+  {
+    "description": "The Moon's geocentric ecliptic longitude, latitude and distance from Meeus's 60-term truncation of ELP-2000/82, chapter 47.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "moon_ecliptic",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "The Moon's visual magnitude at the reference distance from its phase angle, Krisciunas and Schaefer 1991: minus 12.73 at full.",
+    "filePath": "crates/simbiguity-sky/src/night.rs",
+    "name": "moon_magnitude",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/night.rs"
+  },
+  {
+    "description": "How the Moon is lit at a Julian day: illuminated fraction, phase angle, elongation east of the Sun and bright-limb angle.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "moon_phase_jd",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "Where the Moon is seen from a place at a UTC date and time; the calendar-date wrapper of moon_position_jd.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "moon_position",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "Where the Moon is seen from a place at a Julian day: topocentric altitude and azimuth after parallax, refraction-lifted altitude, geocentric altitude, parallax, semidiameter and phase.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "moon_position_jd",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "The nine moon and night-sky numbers the sun demo shows: altitude, bearing, lit fraction, phase number, moonlight facing the moon and on level ground, moonrise, moonset and the moonless glow.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "moon_readouts",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Moonrise and moonset on a calendar date at a place, in hours UTC.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "moon_times",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "Moonrise and moonset in the 24 hours from a Julian day: 15-minute samples of the upper limb's height, each horizon crossing refined by bisection.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "moon_times_jd",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "Moonlight at the ground from the Moon's altitude, phase angle, distance and the air's extinction: magnitude, lux facing it and on level ground, air mass and colour temperature.",
+    "filePath": "crates/simbiguity-sky/src/night.rs",
+    "name": "moonlight",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/night.rs"
+  },
+  {
     "description": "Picks the intact bulb with the highest power to rated-power ratio above BLOW_RATIO; ties go to the lowest id.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "most_overloaded",
@@ -10788,6 +11098,26 @@
     "testFile": "crates/simbiguity-render-wasm/src/night_scene.rs"
   },
   {
+    "description": "The night sky over a place at a UTC date and time: the Moon, its light, the Sun's elevation and the moonless glow.",
+    "filePath": "crates/simbiguity-sky/src/night.rs",
+    "name": "night_sky",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/night.rs"
+  },
+  {
+    "description": "The night sky over a place at a Julian day with clear air: Moon position and phase, moonlight, Sun elevation and the clear-sky glow.",
+    "filePath": "crates/simbiguity-sky/src/night.rs",
+    "name": "night_sky_jd",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/night.rs"
+  },
+  {
     "description": "Text and error flag for the ninth-light decoder test.",
     "filePath": "site/demos/materials/readouts.js",
     "name": "ninthVerdict",
@@ -10950,6 +11280,16 @@
       "waves"
     ],
     "testFile": "site/demos/waves/state.test.js"
+  },
+  {
+    "description": "Nutation in longitude and obliquity, Meeus's short four-term series: the 18.6-year nod of the Earth's axis, good to half an arcsecond.",
+    "filePath": "crates/simbiguity-sky/src/coords.rs",
+    "name": "nutation",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
     "description": "Builds the JS Obscura class over the render bridge's exports: constructs a view, copies meshes, the garden texture and frames out of linear memory, reads named readouts, orbits, zooms and frees.",
@@ -11293,6 +11633,26 @@
     "testFile": "xtask/src/bench.rs"
   },
   {
+    "description": "Parses bright-star catalogue text, skipping comments and blank lines and naming the line number of the first unreadable line.",
+    "filePath": "crates/simbiguity-sky/src/stars.rs",
+    "name": "parse_catalog",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/stars.rs"
+  },
+  {
+    "description": "Reads a plain signed decimal exactly, without the general float parser, to keep the WASM build small.",
+    "filePath": "crates/simbiguity-sky/src/stars.rs",
+    "name": "parse_decimal",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/stars.rs"
+  },
+  {
     "description": "Helper for parse_fixed_part",
     "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
     "name": "parse_fixed_part",
@@ -11316,6 +11676,16 @@
     "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
     "name": "parse_level",
     "testFile": "crates/simbiguity-circuits-puzzle/src/level_format.rs"
+  },
+  {
+    "description": "Reads one catalogue line into a Star: HR number, J2000 position, magnitude, optional B-V, proper motion and name.",
+    "filePath": "crates/simbiguity-sky/src/stars.rs",
+    "name": "parse_line",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/stars.rs"
   },
   {
     "description": "Helper for parse_palette_entry",
@@ -11571,6 +11941,26 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/preetham.rs"
+  },
+  {
+    "description": "The Sun-Moon-Earth angle from the Moon's longitude lead on the Sun, its latitude and both distances, via the geocentric elongation, Meeus 48.2 and 48.3.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "phase_angle",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "Assembles the Moon's phase from its ecliptic place and the Sun's longitude and distance, with nutation and obliquity: lit fraction, phase angle, elongation and bright-limb angle.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "phase_from",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
   },
   {
     "description": "The cone (photopic) luminance of a linear sRGB colour: the Y row of the sRGB to XYZ matrix.",
@@ -12419,6 +12809,16 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Evaluates a polynomial in t by Horner's rule, one multiply and add per coefficient.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "poly",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
     "description": "A flat polygon's unit normal by Newell's method; None when it has no area.",
     "filePath": "crates/simbiguity-render/src/cull.rs",
     "name": "polygon_normal",
@@ -12555,6 +12955,16 @@
     "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
+    "description": "Ten to a power, through exp and ln 10, for converting magnitudes to brightness ratios.",
+    "filePath": "crates/simbiguity-sky/src/night.rs",
+    "name": "pow10",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/night.rs"
+  },
+  {
     "description": "Builds the normal f64 power of two 2^k from exponent bits; nested helper of scale_pow2.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "pow2",
@@ -12616,6 +13026,16 @@
       "heat"
     ],
     "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
+    "description": "Moves J2000 equatorial coordinates to the equator and equinox of a date by Meeus's rigorous precession, 21.2 and 21.4.",
+    "filePath": "crates/simbiguity-sky/src/stars.rs",
+    "name": "precess_from_j2000",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/stars.rs"
   },
   {
     "description": "On macOS, marks the current thread user-interactive so the scheduler keeps a benchmark on performance cores rather than the slower efficiency cores; a no-op elsewhere.",
@@ -15632,6 +16052,16 @@
     "testFile": "crates/simbiguity-materials/src/derived.rs"
   },
   {
+    "description": "Narrows a double-precision RGB colour to the renderer's single precision.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+    "name": "rgb_f32",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
     "description": "Colour of bulb i in the eight-light ring, a rainbow that wraps after eight.",
     "filePath": "crates/simbiguity-render-wasm/src/materials_scene.rs",
     "name": "ring_colour",
@@ -15640,6 +16070,16 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
+  },
+  {
+    "description": "How far the Moon's upper edge is above the almanac horizon, after 34 arcminutes of refraction; zero at moonrise and moonset.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "rise_height",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
   },
   {
     "description": "The cell id of the room in column c, row r: front row first.",
@@ -15658,6 +16098,16 @@
       "audio"
     ],
     "testFile": "site/demos/acoustics/layout.test.js"
+  },
+  {
+    "description": "Chooses the direct light for the window room: the sun by day, the moon in moonlight colour after sunset, as a room-space direction, lux and colour, and says whether it is the moon.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+    "name": "room_beam",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
     "description": "The 4 m square, 2.6 m tall box of room c, r; the back row lies toward minus z.",
@@ -17119,6 +17569,16 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
+    "description": "The catalogue stars above the horizon at a place and Julian day, with their altitude and bearing, sidereal time worked out once.",
+    "filePath": "crates/simbiguity-sky/src/stars.rs",
+    "name": "stars_above_horizon",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/stars.rs"
+  },
+  {
     "description": "The page's one requestAnimationFrame loop: passes dt and scale to onFrame and records drawn frames in the pacer.",
     "filePath": "site/js/frame-pacer.js",
     "name": "startFrameLoop",
@@ -17589,6 +18049,16 @@
     "testFile": "site/js/sun-bridge.test.js"
   },
   {
+    "description": "The Sun's apparent ecliptic longitude and distance in km for a Julian day, to about 0.01 degree, as the Moon's phase needs them.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "sun_ecliptic",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
     "description": "The width of the sun's shadow box; one map texel is this over the map size.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "sun_extent",
@@ -17597,6 +18067,26 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "The Sun's low-accuracy orbit elements for a time in Julian centuries, Meeus chapter 25: mean longitude, mean anomaly, eccentricity, equation of centre and the Moon's node; shared by the sun's position and the Moon's phase.",
+    "filePath": "crates/simbiguity-sky/src/sun.rs",
+    "name": "sun_orbit",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "The thirteen sun numbers the sun demo shows: elevation, bearing, direct and sky lux, sunrise, noon, sunset, day length, declination, air mass and the sun's colour scaled to its brightest channel.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "sun_readouts",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
     "description": "Builds the closed window room the sun demo lights, returning it and the sky slab node outside the window.",
@@ -18298,6 +18788,16 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "Moves a body's geocentric declination and hour angle to where it appears from the ground, given its horizontal parallax, Meeus 40.2 and 40.3.",
+    "filePath": "crates/simbiguity-sky/src/moon.rs",
+    "name": "topocentric_shift",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
     "description": "The status line for one torch: the flat-battery issue message, a dimming hint below half brightness, or nothing.",
     "filePath": "site/demos/rc-charging/torch.js",
     "name": "torchStatus",
@@ -18332,6 +18832,16 @@
       "simbiguity-circuits"
     ],
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
+    "description": "Unit direction vector toward an altitude and compass bearing in the engine's y-up world with x east and z south; shared by the sun and the moon.",
+    "filePath": "crates/simbiguity-sky/src/coords.rs",
+    "name": "toward",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
     "description": "Traces an exact meridional ray through a sequence of refracting spherical surfaces in order, stopping at the first miss or total internal reflection.",
@@ -20004,6 +20514,16 @@
       "air"
     ],
     "testFile": "crates/simbiguity-render/src/motes.rs"
+  },
+  {
+    "description": "Folds an angle in degrees into the range minus 180 to 180.",
+    "filePath": "crates/simbiguity-sky/src/coords.rs",
+    "name": "wrap_180",
+    "tags": [
+      "sun-and-sky",
+      "moon-and-night-sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
     "description": "Folds an angle in degrees into 0..360.",

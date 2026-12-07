@@ -403,7 +403,7 @@ status.rs: pub extern "C" fn render_last_error_ptr() -> *const u8
 status.rs: pub extern "C" fn render_last_error_len() -> u32
 status.rs: pub const ABI_VERSION: u32 = 1
 status.rs: pub extern "C" fn render_abi_version() -> u32
-sun.rs: pub const SU_READOUT_COUNT: usize = 13
+sun.rs: pub const SU_READOUT_COUNT: usize = 22
 sun.rs: pub struct SunView
 sun.rs: struct SunView :: pub scene: Scene
 sun.rs: struct SunView :: pub camera: OrbitCamera
@@ -413,6 +413,10 @@ sun.rs: impl SunView :: pub fn new(settings: SunSettings) -> Result<SunView, std
 sun.rs: impl SunView :: pub fn set(&mut self, settings: SunSettings) -> Result<(), std::string::String>
 sun.rs: impl SunView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
 sun.rs: impl SunView :: pub fn readouts(&self) -> [f64; SU_READOUT_COUNT]
+sun.rs: pub const SUN_READOUT_COUNT: usize = 13
+sun.rs: pub const MOON_READOUT_COUNT: usize = SU_READOUT_COUNT - SUN_READOUT_COUNT
+sun.rs: pub fn sun_readouts(k: &SunSky) -> [f64; SUN_READOUT_COUNT]
+sun.rs: pub fn moon_readouts(k: &SunSky) -> [f64; MOON_READOUT_COUNT]
 sun.rs: pub extern "C" fn render_sun_new(place: u32, date: u32, hour: f64, turbidity: u32, facing: u32) -> i32
 sun.rs: pub extern "C" fn render_sun_set(h: u32, place: u32, date: u32, hour: f64, turbidity: u32, facing: u32) -> i32
 sun.rs: pub extern "C" fn render_sun_free(h: u32) -> i32
@@ -429,7 +433,7 @@ sun.rs: pub extern "C" fn render_sun_mesh_indices_ptr(h: u32, i: u32) -> *const 
 sun.rs: pub extern "C" fn render_sun_mesh_indices_len(h: u32, i: u32) -> i32
 sun_scene.rs: pub const PLACES: [(&str, f64, f64); 4] = [
 sun_scene.rs: pub const YEAR: i32 = 2025
-sun_scene.rs: pub const DATES: [(u32, u32); 4] = [(3, 20), (6, 21), (9, 22), (12, 21)]
+sun_scene.rs: pub const DATES: [(u32, u32); 7] = [
 sun_scene.rs: pub const TURBIDITIES: [f64; 3] = [2.0, 3.0, 6.0]
 sun_scene.rs: pub const FACINGS: [f64; 4] = [0.0, 90.0, 180.0, 270.0]
 sun_scene.rs: pub const DAYLIGHT_FACTOR: f64 = 0.03
@@ -452,8 +456,22 @@ sun_scene.rs: struct SunSky :: pub window_nits: f64
 sun_scene.rs: struct SunSky :: pub daylight: Daylight
 sun_scene.rs: struct SunSky :: pub ev100: f64
 sun_scene.rs: struct SunSky :: pub offset: f64
+sun_scene.rs: struct SunSky :: pub night: NightSky
+sun_scene.rs: struct SunSky :: pub moon_times: MoonTimes
+sun_scene.rs: struct SunSky :: pub moonlit: bool
+sun_scene.rs: pub const MOON_COLOR: [f32; 3] = crate::night_scene::MOON
+sun_scene.rs: pub const DARKEST_EV100: f64 = -4.0
 sun_scene.rs: pub fn room_toward(position: &SolarPosition, facing: f64) -> Vec3
 sun_scene.rs: pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError>
+sun_scene.rs: pub struct Beam
+sun_scene.rs: struct Beam :: pub toward: Vec3
+sun_scene.rs: struct Beam :: pub lux: f64
+sun_scene.rs: struct Beam :: pub color: [f32; 3]
+sun_scene.rs: pub fn is_moonlit(sun_elevation: f64, moon_lux: f64) -> bool
+sun_scene.rs: pub fn room_beam(sun: &SolarPosition, sunlight: &Sunlight, night: &NightSky, facing: f64) -> (Beam, bool)
+sun_scene.rs: pub fn rgb_f32(c: [f64; 3]) -> [f32; 3]
+sun_scene.rs: pub fn auto_exposure(metered: f64) -> f64
+sun_scene.rs: pub fn glow_nits(glow_lux: f64) -> f64
 sun_scene.rs: pub fn sun_room() -> (Scene, Option<NodeId>)
 sun_scene.rs: pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky)
 sun_scene.rs: pub fn sun_scene(settings: SunSettings) -> Result<(Scene, Option<NodeId>, SunSky), SkyError>

@@ -1,0 +1,174 @@
+{
+  "timestamp": "2026-12-07T04:06:07Z",
+  "title": "Moon and night sky: moonlight, phases and the bright stars",
+  "feature": "Moon and night sky: moonlight, phases and the bright stars from date, time and place",
+  "type": "feature",
+  "userRequest": "## Summary\n\nNight is when a house is most mysterious, and simbiguity can light a scene only by the sun. The sun-and-sky plan computes where the sun is, how bright daylight is and the colour of a clear sky, but nothing about the moon or the stars. This plan extends `simbiguity-sky` with the moon (position, phase, brightness of moonlight on the ground), the brightest stars (positions and colours) and the faint glow of a moonless sky, all from a date, a time and a place. A game can then light a room at 2 a.m. honestly: moonlight only where the moon actually is, about 0.2 lux under a full moon, colourless to the eye, and nothing at all through a window that faces away from it. The House of Ambiguity opens on such a night, in a painter's north-facing room.\n\n## Key Decisions\n\n- **Extend `simbiguity-sky`, don't start a new crate.** The moon and stars use the same time scales, coordinate transforms (equatorial to horizontal) and atmospheric extinction as the sun. One crate, one set of conventions.\n- **Moon position from Meeus's truncated lunar theory** (*Astronomical Algorithms*, chapter 47): the main periodic terms give about 10″ in longitude, which is far better than a scene needs, and it is checkable by hand against the book's worked example.\n- **Phase and illuminated fraction from the Sun–Moon–Earth angle** (Meeus chapter 48), and the bright limb's position angle so the renderer draws the crescent the right way round.\n- **Moonlight on the ground from the Krisciunas–Schaefer (1991) model**: the Moon's magnitude from phase angle, extinction through air mass (the same Kasten–Young air mass the sun uses), converted to lux on a horizontal surface and on a surface facing the moon.\n- **A small bright-star catalog as data**: about 300 stars to visual magnitude 4.0, with J2000 positions, magnitude and B–V colour index from the Yale Bright Star Catalogue (public domain). Precession to the date of the scene. Colour temperature from B–V by Ballesteros's (2012) formula. A sky this sparse is what the eye sees from a lit town; more stars can come later.\n- **Night-sky glow as one number with a source:** illuminance from airglow and starlight on a moonless clear night (about 0.001 lux), so a moonless night is dark but not black.\n- **Outputs are plain numbers.** Direction, illuminance and colour temperature for the moon; a star list for a sky dome. The renderer and games consume them; the sky crate never depends on rendering.\n\n## Implementation\n\n### 1. Moon position and phase\n\n**New file**: `crates/simbiguity-sky/src/moon.rs`\n\nGeocentric ecliptic longitude, latitude and distance from a UTC date-time (Meeus 47); topocentric correction (parallax is up to about 1°, which matters near the horizon); altitude and azimuth for a place; moonrise and moonset; illuminated fraction, phase angle and bright-limb angle (Meeus 48).\n\n### 2. Moonlight and night-sky glow\n\n**New file**: `crates/simbiguity-sky/src/night.rs`\n\nKrisciunas–Schaefer moon brightness and extinction, moonlight illuminance in lux, and night-sky background illuminance. Exposed as a `NightSky` record the renderer can turn into a `LightSource::Sun`-style directional light plus ambient.\n\n### 3. Bright stars\n\n**New file**: `crates/simbiguity-sky/src/stars.rs`\n**New file**: `crates/simbiguity-sky/data/bright-stars.txt`\n\nThe catalog as compact text (checked in, with its source and licence), precession to date, horizontal coordinates, and colour temperature from B–V.\n\n### 4. Model card and demo\n\nThe `simbiguity-sky` capabilities manifest gains the moon, night-sky and star capabilities, with assumptions (truncated lunar theory, clear sky, no light pollution model), valid range (years 1800–2200) and references. The sky demo gains a night mode: scrub the hours and watch the moon rise, wax and set over a horizon, with the moonlight lux readout.\n\n## Reused existing code\n\n- `sin`, `cos`, `asin`, `atan2` in `crates/simbiguity-math/src/float.rs`\n- The `Seconds` type in `crates/simbiguity-core/src/simulation.rs`\n- The time scales, air mass and coordinate transforms that the sun-and-sky plan adds to `simbiguity-sky` (this plan extends that crate, so it runs after it)\n- `LightSource::Sun` in `crates/simbiguity-render/src/scene.rs` as the light the renderer builds from the moon's direction and lux\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `moon_longitude_matches_meeus_example_47a` | 133.162655° | ±0.001° | required | 1992 April 12, 0h TD |\n| `moon_distance_matches_meeus_example_47a` | 368409.7 km | ±1 km | required | same date |\n| `moon_illuminated_fraction_matches_meeus_example_48a` | 0.6786 | ±0.001 | required | same date |\n| `sun_colour_temperature_from_b_minus_v` | 5778 K | ±50 K | required | B–V = 0.65, Ballesteros 2012 |\n| `full_moon_high_in_the_sky_gives_about_a_fifth_of_a_lux` | 0.2 lx | ±0.1 | target | full moon at 60° altitude, clear sky |\n| `moon_below_horizon_gives_no_moonlight` | 0 lx | exact | required | |\n| `moonless_clear_night_glow` | 0.001 lx | ±0.0005 | target | airglow plus starlight |\n\nAlso test the Moon's and a bright star's altitude against a published almanac for a date chosen at build time (within 0.1°).\n\n## Scenarios to Demonstrate\n\n- A full moon rising in the east-south-east and its moonlight lux climbing as it gains height\n- A thin crescent low in the west after sunset, bright limb facing the set sun\n- A moonless night: only starlight and sky glow\n- The same night seen from latitude 54° N and from the equator",
+  "description": "simbiguity-sky gains the night. New modules: coords.rs (Julian centuries, obliquity, nutation, mean and apparent sidereal time, ecliptic to equatorial to horizontal, hour angle, angular separation), moon.rs (Meeus 47 lunar theory, parallax, phase, lit fraction and bright-limb angle, moonrise and moonset by bisection), night.rs (Krisciunas–Schaefer moonlight in lux and a 0.001 lux moonless glow) and stars.rs (518 Yale Bright Star Catalogue stars to V 4.0, proper motion, rigorous precession, B−V colour temperature). The Sun's orbit elements are now one shared sun_orbit helper used by both the sun and the Moon's phase. Checked against Meeus examples 12.a, 13.a, 13.b, 17.a, 21.b, 22.a, 25.a, 47.a and 48.a and the US Naval Observatory almanac for London on 4 December 2025 (Moon and four stars within 0.05°, moonrise and moonset within 2 minutes). The sun demo gains three December 2025 nights (full moon, no moon, crescent): moonlight shines through the window when the moon is up after sunset, the camera opens to EV −4, and nine moon readouts join the sun's.\n\nScope verdict. Delivered: 1. Moon position and phase; 2. Moonlight and night-sky glow; 3. Bright stars; every plan acceptance value pinned by its named test; the model card's three capabilities. Partly delivered, recorded not-delivered (decided by agent, not confirmed by the user): 4. Model card and demo — the valid range is 1901–2099 (the UtcDateTime limit), not 1800–2200; the demo has three fixed nights with an hour slider, so the moon rises and sets but you cannot watch it wax through a month; no Moon disc is drawn; stars are not shown because the catalogue would add about 38 KB of WASM.\n\nDisclosures: 518 stars, not about 300 (the real count at V 4.0); the December 2025 full moon rises in the north-east, not the plan's east-south-east; London and Quito stand in for 54° N and the equator; the night mode lives on the existing sun demo; moonlight is drawn in the camera's warm colour, not the eye's colourless grey. Tests showed three wrong doc figures, now corrected: lunar parallax reaches 1.03° at perigee, a first-quarter moon gives about an eleventh of full moon's light, and moonlight is about 4900 K. Follow-up: pow10 is duplicated in simbiguity-sky and simbiguity-render and could move to simbiguity-math. Changed test expectations, all labelled intended: 22 readouts, 7 dates (shared with the weather demo), the EV −4 exposure floor, and the render WASM budget raised from 301900 to 310800 bytes for the moon code.\n\nIndependent review: plan review (claude): 14 delivered, 1 partly, 0 missing — 17s, 152289 tokens\n  - `plan-1-8b9e-moon-position-and-phase`: delivered (crates/simbiguity-sky/src/moon.rs:520)\n  - `plan-2-8b9e-moonlight-and-night-sky-glow`: delivered (crates/simbiguity-sky/src/night.rs:134)\n  - `plan-3-8b9e-bright-stars`: delivered (crates/simbiguity-sky/src/stars.rs:198)\n  - `plan-4-8b9e-model-card-and-demo`: partly (crates/simbiguity-sky/capabilities.toml:66) — The model card gives a valid range of 1901–2099, not the planned 1800–2200. The demo has only three fixed moon nights, so you can't watch the moon wax, and it shows no stars.\n  - `plan-file-8b9e-crates-simbiguity-sky-src-moon-rs`: delivered (crates/simbiguity-sky/src/moon.rs:1)\n  - `plan-file-8b9e-crates-simbiguity-sky-src-night`: delivered (crates/simbiguity-sky/src/night.rs:1)\n  - `plan-file-8b9e-crates-simbiguity-sky-src-stars`: delivered (crates/simbiguity-sky/src/stars.rs:1)\n  - `plan-file-8b9e-crates-simbiguity-sky-data`: delivered (crates/simbiguity-sky/data/bright-stars.txt:1)\n  - `plan-value-8b9e-moon-longitude-matches-meeus`: delivered (crates/simbiguity-sky/src/moon.rs:637)\n  - `plan-value-8b9e-moon-distance-matches-meeus`: delivered (crates/simbiguity-sky/src/moon.rs:648)\n  - `plan-value-8b9e-moon-illuminated-fraction`: delivered (crates/simbiguity-sky/src/moon.rs:662)\n  - `plan-value-8b9e-sun-colour-temperature-from-b`: delivered (crates/simbiguity-sky/src/stars.rs:280)\n  - `plan-value-8b9e-full-moon-high-in-the-sky-gives`: delivered (crates/simbiguity-sky/src/night.rs:219)\n  - `plan-value-8b9e-moon-below-horizon-gives-no`: delivered (crates/simbiguity-sky/src/night.rs:233)\n  - `plan-value-8b9e-moonless-clear-night-glow`: delivered (crates/simbiguity-sky/src/night.rs:243)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/moon-and-night-sky-moonlight-phases-and-the-bright-stars-from-date-time-and-place.md\t.codeyam/plans/completed/moon-and-night-sky-moonlight-phases-and-the-bright-stars-from-date-time-and-place.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sun.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-sky/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/error.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/sun.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/sun-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/sun-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-evening-crescent-in-the-west.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-full-moon-through-a-south-window.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-moonless-night.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/data/bright-stars.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/coords.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/moon.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/night.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/stars.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 7,
+    "testCache": 14,
+    "dependencyGraph": 37
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Sun - Evening Crescent in the West",
+      "screenshotPath": "sun-evening-crescent-in-the-west--desktop.png"
+    },
+    {
+      "name": "Sun - Full Moon Through a South Window",
+      "screenshotPath": "sun-full-moon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Sun - Moonless Night",
+      "screenshotPath": "sun-moonless-night--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 921,
+    "passed": 908,
+    "failed": 5,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 50,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 915,
+        "passed": 908
+      }
+    ]
+  }
+}

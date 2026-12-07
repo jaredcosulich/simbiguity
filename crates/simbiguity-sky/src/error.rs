@@ -14,6 +14,9 @@ pub enum SkyError {
     /// A number that must be finite and in range was not: the payload
     /// names it (turbidity, a grid size, …).
     InvalidParameter(&'static str),
+    /// A line of a star catalogue that could not be read: the payload is
+    /// its line number, counting from 1.
+    InvalidCatalog(usize),
 }
 
 impl fmt::Display for SkyError {
@@ -22,6 +25,7 @@ impl fmt::Display for SkyError {
             SkyError::InvalidDate(what) => write!(f, "invalid date or time: {what}"),
             SkyError::InvalidPlace(what) => write!(f, "invalid place: {what}"),
             SkyError::InvalidParameter(what) => write!(f, "invalid parameter: {what}"),
+            SkyError::InvalidCatalog(line) => write!(f, "unreadable star catalogue line {line}"),
         }
     }
 }
@@ -55,6 +59,10 @@ mod tests {
         assert_eq!(
             SkyError::InvalidParameter("y").to_string(),
             "invalid parameter: y"
+        );
+        assert_eq!(
+            SkyError::InvalidCatalog(12).to_string(),
+            "unreadable star catalogue line 12"
         );
     }
 

@@ -5,7 +5,8 @@
 //   #seed=56        the seed for the seeded sky (default 216)
 //   #hour=20.5      local mean time, 0..24 (default 9)
 //   #place=sydney   london (default), quito, sydney or tromso
-//   #date=dec       mar, jun (default), sep or dec
+//   #date=dec       mar, jun (default), sep or dec (buttons); the sun demo's
+//                   moon nights fullmoon, newmoon and crescent work as links
 //   #facing=s       which way the window faces: n, e, s or w (default)
 //   #t=4            run the curtain and rain 4 s, then hold still (for
 //                   screenshots); without it they move continuously

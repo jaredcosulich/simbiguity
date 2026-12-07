@@ -45,9 +45,11 @@ describe("hashFromState", () => {
 
 describe("CHOICES", () => {
   // The page offers the four skies and the sun demo's places, dates and
-  // window facings.
+  // window facings; the dates include the sun demo's three moon nights,
+  // which a link can open though the page has buttons only for the seasons.
   it("lists every choice the buttons offer", () => {
     assert.deepEqual(CHOICES.sky, ["seeded", "clear", "overcast", "storm"]);
-    assert.deepEqual([CHOICES.place.length, CHOICES.date.length, CHOICES.facing.length], [4, 4, 4]);
+    assert.deepEqual([CHOICES.place.length, CHOICES.date.length, CHOICES.facing.length], [4, 7, 4]);
+    assert.ok(CHOICES.date.includes("fullmoon"));
   });
 });

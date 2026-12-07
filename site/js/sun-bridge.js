@@ -4,11 +4,16 @@
 // `sunClass(exports, check)` and returns it as `Sun`.
 
 /** `f64`s in the sun readouts buffer (SU_READOUT_COUNT in sun.rs). */
-export const SU_READOUT_COUNT = 13;
+export const SU_READOUT_COUNT = 22;
 
 /** The choices, by the index the bridge takes (tables in sun_scene.rs). */
 export const PLACES = Object.freeze(["london", "quito", "sydney", "tromso"]);
-export const DATES = Object.freeze(["mar", "jun", "sep", "dec"]);
+export const DATES = Object.freeze(["mar", "jun", "sep", "dec", "fullmoon", "newmoon", "crescent"]);
+
+/** Moon phase names, by the number the bridge reports (PhaseName in moon.rs). */
+export const PHASES = Object.freeze([
+  "New", "Waxing crescent", "First quarter", "Waxing gibbous", "Full", "Waning gibbous", "Last quarter", "Waning crescent",
+]);
 export const HAZES = Object.freeze(["crisp", "clear", "hazy"]);
 export const FACINGS = Object.freeze(["n", "e", "s", "w"]);
 
@@ -32,6 +37,15 @@ export function sunReadoutsFromArray(r) {
     declination: r[8],
     airMass: r[9],
     color: [r[10], r[11], r[12]],
+    moonAltitude: r[13],
+    moonAzimuth: r[14],
+    moonLit: r[15],
+    moonPhase: PHASES[r[16]] ?? "—",
+    moonLux: r[17],
+    moonLuxLevel: r[18],
+    moonrise: r[19],
+    moonset: r[20],
+    glowLux: r[21],
   };
 }
 

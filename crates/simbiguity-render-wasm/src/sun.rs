@@ -17,7 +17,7 @@ use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 use crate::sun_scene::{apply, sun_room, sun_sky, SunSettings, SunSky};
 
 /// Values `render_sun_readouts` reports, in order (see [`SunView::readouts`]).
-pub const SU_READOUT_COUNT: usize = 13;
+pub const SU_READOUT_COUNT: usize = 22;
 
 /// One sun-demo room and its frame buffers.
 #[derive(Debug, Clone)]
@@ -94,34 +94,72 @@ impl SunView {
     /// lux outdoors, sky lux on level ground, sunrise, solar noon, sunset
     /// (local mean time, hours; NaN when the sun does not rise or set),
     /// day length h, declination °, air mass, sun colour r, g, b (scaled so
-    /// the brightest is 1)]`.
+    /// the brightest is 1), moon altitude °, moon azimuth °, moon lit
+    /// fraction, moon phase name (0 new … 7 waning crescent, as
+    /// [`simbiguity_sky::PhaseName`]), moonlight lux facing the moon,
+    /// moonlight lux on level ground, moonrise and moonset (local mean
+    /// time, NaN if none that day), moonless night-sky glow lux]`.
     pub fn readouts(&self) -> [f64; SU_READOUT_COUNT] {
-        let k = &self.sky;
-        let off = k.offset;
-        let (rise, set) = match k.day {
-            DayTimes::Normal {
-                sunrise, sunset, ..
-            } => (sunrise + off, sunset + off),
-            _ => (f64::NAN, f64::NAN),
-        };
-        let c = k.sunlight.color;
-        let peak = c[0].max(c[1]).max(c[2]).max(1e-9);
-        [
-            k.position.elevation,
-            k.position.azimuth,
-            k.sunlight.lux,
-            k.sky_lux,
-            rise,
-            k.day.solar_noon() + off,
-            set,
-            k.day.day_length(),
-            k.position.declination,
-            k.sunlight.air_mass,
-            c[0] / peak,
-            c[1] / peak,
-            c[2] / peak,
-        ]
+        let mut out = [0.0; SU_READOUT_COUNT];
+        out[..SUN_READOUT_COUNT].copy_from_slice(&sun_readouts(&self.sky));
+        out[SUN_READOUT_COUNT..].copy_from_slice(&moon_readouts(&self.sky));
+        out
     }
+}
+
+/// How many of the readouts are about the sun (they come first).
+pub const SUN_READOUT_COUNT: usize = 13;
+
+/// How many of the readouts are about the moon and the night sky.
+pub const MOON_READOUT_COUNT: usize = SU_READOUT_COUNT - SUN_READOUT_COUNT;
+
+/// The sun's readouts, in [`SunView::readouts`] order: elevation, azimuth,
+/// direct lux, sky lux, sunrise, solar noon, sunset, day length,
+/// declination, air mass and the colour scaled so its brightest channel
+/// is 1. Times are local mean time; NaN when the sun does not rise or set.
+pub fn sun_readouts(k: &SunSky) -> [f64; SUN_READOUT_COUNT] {
+    let off = k.offset;
+    let (rise, set) = match k.day {
+        DayTimes::Normal {
+            sunrise, sunset, ..
+        } => (sunrise + off, sunset + off),
+        _ => (f64::NAN, f64::NAN),
+    };
+    let c = k.sunlight.color;
+    let peak = c[0].max(c[1]).max(c[2]).max(1e-9);
+    [
+        k.position.elevation,
+        k.position.azimuth,
+        k.sunlight.lux,
+        k.sky_lux,
+        rise,
+        k.day.solar_noon() + off,
+        set,
+        k.day.day_length(),
+        k.position.declination,
+        k.sunlight.air_mass,
+        c[0] / peak,
+        c[1] / peak,
+        c[2] / peak,
+    ]
+}
+
+/// The moon's and night sky's readouts, in [`SunView::readouts`] order:
+/// apparent altitude, azimuth, lit fraction, phase name as a number,
+/// moonlight facing the moon and on level ground, moonrise and moonset
+/// (already local mean time; NaN if none that day) and the moonless glow.
+pub fn moon_readouts(k: &SunSky) -> [f64; MOON_READOUT_COUNT] {
+    [
+        k.night.moon.apparent_altitude,
+        k.night.moon.azimuth,
+        k.night.moon.phase.illuminated_fraction,
+        k.night.moon.phase.name() as u8 as f64,
+        k.night.moonlight.lux,
+        k.night.moonlight.lux_horizontal,
+        k.moon_times.rise.unwrap_or(f64::NAN),
+        k.moon_times.set.unwrap_or(f64::NAN),
+        k.night.glow_lux,
+    ]
 }
 
 type Slot = (SunView, [f64; SU_READOUT_COUNT]);
@@ -393,5 +431,52 @@ mod tests {
         assert!(r[4].is_nan() && r[6].is_nan());
         assert_eq!(r[7], 0.0);
         assert!(r[5].is_finite());
+    }
+
+    /// The thirteen sun readouts come first and the nine moon readouts
+    /// after, in the order the page reads them.
+    #[test]
+    fn readouts_are_the_sun_then_the_moon() {
+        assert_eq!(SUN_READOUT_COUNT + MOON_READOUT_COUNT, SU_READOUT_COUNT);
+        let h = render_sun_new(0, 4, 22.0, 1, 2);
+        assert!(h > 0);
+        let h = h as u32;
+        let r = readouts(h);
+        let sky = sun_sky(SunSettings {
+            place: 0,
+            date: 4,
+            hour: 22.0,
+            turbidity: 1,
+            facing: 2,
+        })
+        .unwrap();
+        let (sun, moon) = r.split_at(SUN_READOUT_COUNT);
+        assert_eq!(sun[0].to_bits(), sun_readouts(&sky)[0].to_bits());
+        assert_eq!(moon, moon_readouts(&sky).as_slice());
+        assert_eq!(render_sun_free(h), OK);
+    }
+
+    /// Under the December 2025 full moon at 22:00 in London the moon is
+    /// high (about 58°) in the south-east, all but fully lit, named full
+    /// (phase 4), and lights level ground with about a fifth of a lux; it
+    /// rose that afternoon and the moonless glow is a thousandth of a lux.
+    #[test]
+    fn moon_readouts_describe_the_full_moon() {
+        let sky = sun_sky(SunSettings {
+            place: 0,
+            date: 4,
+            hour: 22.0,
+            turbidity: 1,
+            facing: 2,
+        })
+        .unwrap();
+        let m = moon_readouts(&sky);
+        assert!((m[0] - 58.2).abs() < 0.5, "{}", m[0]);
+        assert!((120.0..140.0).contains(&m[1]), "{}", m[1]);
+        assert!(m[2] > 0.98);
+        assert_eq!(m[3], 4.0);
+        assert!(m[4] > m[5] && m[5] > 0.15);
+        assert!((14.0..16.0).contains(&m[6]), "{}", m[6]);
+        assert_eq!(m[8], simbiguity_sky::night::NIGHT_GLOW_LUX);
     }
 }

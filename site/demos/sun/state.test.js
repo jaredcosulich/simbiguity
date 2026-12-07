@@ -19,6 +19,16 @@ describe("stateFromHash", () => {
     });
   });
 
+  // The three moon nights of December 2025 are dates too, each with a
+  // label saying which moon it shows.
+  it("offers the moon nights", () => {
+    for (const night of ["fullmoon", "newmoon", "crescent"]) {
+      assert.equal(stateFromHash(`#date=${night}`).date, night);
+    }
+    assert.equal(LABELS.date.fullmoon, "4 Dec (full moon)");
+    assert.equal(LABELS.date.newmoon, "19 Dec (no moon)");
+  });
+
   // Choices the page does not offer and hours outside 0..24 (or not
   // numbers) fall back to the defaults instead of reaching the bridge.
   it("ignores values the page does not offer", () => {

@@ -4,7 +4,10 @@
 use alloc::vec::Vec;
 use simbiguity_math::Vec3;
 
-use crate::gjk::{closest_on_triangle, closest_point_triangle, proximity, support, Proximity};
+use crate::gjk::{
+    closest_on_triangle, closest_point_triangle, closest_segment_point, proximity, support,
+    Proximity,
+};
 
 /// The eight corners of an axis-aligned box centred on `c` reaching `h`.
 fn cube(c: Vec3, h: f64) -> Vec<Vec3> {
@@ -156,4 +159,40 @@ fn closest_on_triangle_measures_from_the_origin() {
     for x in w {
         assert!((x - 1.0 / 3.0).abs() < 1e-12);
     }
+}
+
+/// A GJK simplex can hold the same point twice, making a "triangle" whose
+/// corners a and b coincide: really just the segment from a to c. The
+/// nearest point must still be a number. For a = b = (0, 0, 0),
+/// c = (2, 0, 0) and p = (1, 1, 0), dropping p straight onto the segment
+/// gives (1, 0, 0), halfway along it, so a (and b) weigh 1/2 and c 1/2.
+/// The edge from a to b has no length, so it cannot be the nearest part.
+#[test]
+fn a_triangle_with_two_corners_together_is_its_segment() {
+    let ab = Vec3::new(0.0, 0.0, 0.0);
+    let c = Vec3::new(2.0, 0.0, 0.0);
+    let (p, w) = closest_point_triangle(Vec3::new(1.0, 1.0, 0.0), ab, ab, c);
+    assert!(close(p, Vec3::new(1.0, 0.0, 0.0)), "{p:?}");
+    assert!((w[0] + w[1] - 0.5).abs() < 1e-12, "{w:?}");
+    assert!((w[2] - 0.5).abs() < 1e-12, "{w:?}");
+}
+
+/// The nearest point of a segment to a point p, as used for flat
+/// triangles. Worked by hand on the segment from (0, 0, 0) to (2, 0, 0):
+/// p = (1, 1, 0) drops straight down to (1, 0, 0), halfway, weights
+/// [1/2, 1/2]; p = (3, 1, 0) lies past the far end, so the answer clamps
+/// to that end, (2, 0, 0), weights [0, 1]; and a segment with no length
+/// is just its one point.
+#[test]
+fn closest_segment_point_drops_onto_the_segment_and_clamps_at_its_ends() {
+    let a = Vec3::new(0.0, 0.0, 0.0);
+    let b = Vec3::new(2.0, 0.0, 0.0);
+    let (q, w) = closest_segment_point(Vec3::new(1.0, 1.0, 0.0), a, b);
+    assert!(close(q, Vec3::new(1.0, 0.0, 0.0)), "{q:?}");
+    assert_eq!(w, [0.5, 0.5]);
+    let (q, w) = closest_segment_point(Vec3::new(3.0, 1.0, 0.0), a, b);
+    assert!(close(q, b), "{q:?}");
+    assert_eq!(w, [0.0, 1.0]);
+    let (q, _) = closest_segment_point(Vec3::new(3.0, 1.0, 0.0), a, a);
+    assert!(close(q, a), "{q:?}");
 }

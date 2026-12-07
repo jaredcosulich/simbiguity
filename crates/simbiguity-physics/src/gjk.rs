@@ -241,7 +241,9 @@ pub fn closest_point_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> (Vec3, [f64
         return (b, [0.0, 1.0, 0.0]);
     }
     let vc = d1 * d4 - d3 * d2;
-    if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
+    // d1 - d3 is |ab|²: when a and b coincide there is no edge to land on
+    // (and v would be 0/0), so the other regions decide.
+    if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 && d1 - d3 > 0.0 {
         let v = d1 / (d1 - d3);
         return (a + ab * v, [1.0 - v, v, 0.0]);
     }
@@ -289,7 +291,8 @@ pub fn closest_point_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> (Vec3, [f64
     (a + ab * v + ac * w, [1.0 - v - w, v, w])
 }
 
-fn closest_segment_point(p: Vec3, a: Vec3, b: Vec3) -> (Vec3, [f64; 2]) {
+/// Closest point of segment `ab` to `p`, with the weights of `a` and `b`.
+pub(crate) fn closest_segment_point(p: Vec3, a: Vec3, b: Vec3) -> (Vec3, [f64; 2]) {
     let (q, w) = closest_on_segment(a - p, b - p);
     (q + p, w)
 }

@@ -54,6 +54,12 @@ pub struct World {
     /// Ropes and sheets, stepped by their own XPBD solver alongside the
     /// particles and rigid bodies ([`crate::cloth`]).
     pub cloths: alloc::vec::Vec<crate::cloth::Cloth>,
+    /// Room geometry (triangle meshes) the rigid bodies collide with.
+    pub statics: alloc::vec::Vec<crate::solver::StaticBody>,
+    /// How rigid-body contacts are solved.
+    pub rigid: crate::solver::RigidSettings,
+    /// Last step's contact impulses (warm starting) and statistics.
+    pub contacts: crate::solver::ContactCache,
 }
 
 impl World {
@@ -139,6 +145,9 @@ impl World {
             drags: alloc::vec::Vec::new(),
             drives: alloc::vec::Vec::new(),
             cloths: alloc::vec::Vec::new(),
+            statics: alloc::vec::Vec::new(),
+            rigid: crate::solver::RigidSettings::default(),
+            contacts: crate::solver::ContactCache::default(),
         }
     }
 
@@ -460,7 +469,11 @@ impl World {
             }
         }
         for b in &mut self.bodies {
-            b.force = b.mass * self.gravity.acceleration;
+            b.force = if b.kinematic {
+                Vec3::ZERO
+            } else {
+                b.mass * self.gravity.acceleration
+            };
             b.torque = Vec3::ZERO; // clear torque
         }
     }
@@ -716,19 +729,14 @@ impl World {
             c.step(dt, self.gravity.acceleration)?;
         }
 
-        crate::integrate::step_rigid_bodies(&mut self.bodies, dt);
-        if let Some(ref g) = self.ground {
-            let mut max_impulse = 0.0;
-            for b in &mut self.bodies {
-                crate::collide::resolve_rigid_ground_collision(
-                    b,
-                    g,
-                    dt,
-                    self.gravity.acceleration.length(),
-                    &mut max_impulse,
-                );
-            }
-        }
+        crate::solver::step_bodies(
+            &mut self.bodies,
+            &self.statics,
+            self.ground.as_ref(),
+            dt,
+            &self.rigid,
+            &mut self.contacts,
+        );
 
         self.time += dt;
 

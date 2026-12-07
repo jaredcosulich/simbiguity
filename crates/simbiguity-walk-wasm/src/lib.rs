@@ -28,10 +28,13 @@
 //! - Calls that can fail return `i32 < 0` with a message at
 //!   `walk_last_error_ptr()/walk_last_error_len()`.
 
+pub mod props;
 pub mod status;
 pub mod view;
 pub mod walk;
 pub mod walk_level;
 
+#[cfg(test)]
+mod props_tests;
 #[cfg(test)]
 mod tests;

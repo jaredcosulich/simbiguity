@@ -186,9 +186,10 @@ impl PhysicsView {
                         let t = transform * Mat4::scale(Vec3::new(r, r, r));
                         self.scene.add_node(self.particle_mesh, t, mat);
                     }
-                    simbiguity_physics::rigid::Shape::Box { half_extents } => {
-                        // The unit cuboid has size 1 (extents -0.5 to 0.5), we want size 2 * half_extents
-                        let size = half_extents * 2.0;
+                    _ => {
+                        // The unit cuboid has size 1 (extents -0.5 to 0.5);
+                        // other shapes are drawn as their bounding box.
+                        let size = b.shape.half_extents() * 2.0;
                         let t = transform * Mat4::scale(size);
                         self.scene.add_node(self.box_mesh, t, mat);
                     }

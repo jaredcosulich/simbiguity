@@ -232,3 +232,38 @@ proves = [
     "character_tests::falls_with_g",
     "character_tests::same_walk_twice_is_bit_identical"
 ]
+
+[[capability]]
+name = "rigid-body contacts"
+description = "Spheres, boxes, capsules and convex hulls that land on, slide over, stack on and knock into each other and static triangle-mesh rooms, with friction and densities from the materials catalog."
+model = "Each step: a bounding-volume hierarchy finds close pairs; GJK (distance) and EPA (penetration) on the Minkowski difference give each pair a contact manifold of up to four points; sequential impulses (Catto 2005) then enforce 'do not approach' at every point and Coulomb friction |f| ≤ μN on the whole patch, sub-stepped with soft contacts (Catto's Solver2D 'soft step'), warm-started from the last step, with Newton's restitution for impacts above 0.25 m/s. Groups of touching bodies still for 0.5 s fall asleep until something awake touches them."
+assumptions = [
+    "One μ serves as static and kinetic friction. A pair's μ is the handbook-measured value when the catalog has one, else √(μa·μb); finish and wetness factors on both surfaces multiply in. The legacy infinite ground keeps its product rule μ_ground·μ_body.",
+    "A pair bounces with the larger of its two restitution coefficients.",
+    "Contacts are stiff soft springs (240 Hz, capped at a quarter of the sub-step rate: 180 Hz at 12 sub-steps of a 1/60 s step; heavily damped), so a load sags by about g/ω² per contact before holding: the top of a stack of ten 1 m boxes settles about 0.8 mm (stack_of_ten_boxes_is_stable).",
+    "Friction acts once at the patch centre with a torsional term (arm 2/3 of the patch's mean radius), so sliding boxes do not twist; friction does not depend on speed or area.",
+    "Hulls take the mass and inertia of their bounding box; a body given a known mass (with_mass, e.g. a hollow crate) keeps its solid inertia scaled to that mass.",
+    "Static triangles are one-sided: a body behind a triangle passes through it.",
+    "Kinematic bodies (the walker) are infinitely heavy to what they push and are moved only by the program.",
+]
+valid_range = "Fixed steps around 1/60 s (12 sub-steps × 2 iterations by default); speeds under about 20 m/s for 0.1 m objects (contacts are found once per step with a 2 cm margin, so faster small bodies can pass through thin geometry); mass ratios up to about 10:1 between stacked bodies."
+references = [
+    { title = "Catto, Iterative Dynamics with Temporal Coherence (GDC 2005)", url = "https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf" },
+    { title = "Catto, Solver2D (2024)", url = "https://box2d.org/posts/2024/02/solver2d/" },
+    { title = "Ericson, Real-Time Collision Detection (2005), §5.1.5 and §9.5", url = "https://realtimecollisiondetection.net/" },
+    { title = "OpenStax University Physics Vol. 1, 6.2 Friction", url = "https://openstax.org/books/university-physics-volume-1/pages/6-2-friction" },
+    { title = "OpenStax University Physics Vol. 1, 9.4 Types of Collisions", url = "https://openstax.org/books/university-physics-volume-1/pages/9-4-types-of-collisions" },
+]
+proves = [
+    "contact_tests::box_slides_down_incline_mu_0_2",
+    "contact_tests::box_rests_on_incline_mu_0_7",
+    "contact_tests::stack_of_ten_boxes_is_stable",
+    "contact_tests::elastic_sphere_pair_swaps_velocity",
+    "contact_tests::box_on_static_mesh_table_rests",
+    "contact_tests::existing_rigid_tests_still_pass",
+    "contact_tests::hundred_sleeping_bodies_step_time",
+    "contact_tests::wet_slope_lets_an_oak_box_slide",
+    "contact_tests::contacts_are_deterministic",
+    "gjk_tests::overlapping_cubes_report_depth_and_normal",
+    "contacts_tests::box_on_box_gives_four_corner_points"
+]

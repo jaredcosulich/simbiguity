@@ -380,10 +380,7 @@ impl Smooth {
                 (true, Some(&(p, q))) => (mix(p, b.position, alpha), q.slerp(b.orientation, alpha)),
                 _ => (b.position, b.orientation),
             };
-            let size = match b.shape {
-                simbiguity_physics::rigid::Shape::Box { half_extents } => half_extents * 2.0,
-                simbiguity_physics::rigid::Shape::Sphere { r } => Vec3::new(r, r, r) * 2.0,
-            };
+            let size = b.shape.half_extents() * 2.0;
             self.scene.add_node(
                 self.meshes.cuboid,
                 Mat4::translation(pos) * Mat4::rotation(rot) * Mat4::scale(size),

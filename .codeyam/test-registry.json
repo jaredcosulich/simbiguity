@@ -2580,7 +2580,7 @@
       "file": "crates/simbiguity-physics/src/collide.rs",
       "format": "cargo",
       "key": "collide::tests::test_apply_friction_impulse",
-      "line": 468,
+      "line": 464,
       "registeredAt": "2026-11-28T19:14:38.318518713+00:00",
       "runner": "cargo"
     },
@@ -2589,7 +2589,7 @@
       "file": "crates/simbiguity-physics/src/collide.rs",
       "format": "cargo",
       "key": "collide::tests::test_apply_normal_impulse",
-      "line": 446,
+      "line": 442,
       "registeredAt": "2026-11-28T19:14:38.318518713+00:00",
       "runner": "cargo"
     },
@@ -2598,7 +2598,7 @@
       "file": "crates/simbiguity-physics/src/collide.rs",
       "format": "cargo",
       "key": "collide::tests::test_build_spatial_grid",
-      "line": 492,
+      "line": 488,
       "registeredAt": "2026-11-28T19:14:38.318518713+00:00",
       "runner": "cargo"
     },
@@ -2607,7 +2607,7 @@
       "file": "crates/simbiguity-physics/src/collide.rs",
       "format": "cargo",
       "key": "collide::tests::test_find_pairs_broadphase",
-      "line": 367,
+      "line": 363,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -2616,7 +2616,7 @@
       "file": "crates/simbiguity-physics/src/collide.rs",
       "format": "cargo",
       "key": "collide::tests::test_resolve_ground_collision",
-      "line": 422,
+      "line": 418,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -2625,7 +2625,7 @@
       "file": "crates/simbiguity-physics/src/collide.rs",
       "format": "cargo",
       "key": "collide::tests::test_resolve_particle_collision",
-      "line": 392,
+      "line": 388,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -2978,6 +2978,195 @@
       "key": "component::tests::validity_rejects_non_physical_values",
       "line": 695,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A book-sized box dropped onto a table built from triangles settles and stays put: after 5 s it moves slower than 1e-4 m/s, resting on the top (0.8 m up) at its half-height of 0.05 m above it. Triangle-mesh room geometry has to hold objects as well as a perfect plane does.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::box_on_static_mesh_table_rests",
+      "line": 186,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With μ = 0.7 the same box never moves: static friction can hold up to μ·N = 0.7 × cos 30° × mg = 0.61 mg, more than the 0.5 mg pulling it down the slope (tan 30° = 0.577 < 0.7). After 5 s its speed must be zero to within 1e-4 m/s: friction holds exactly, it does not creep.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::box_rests_on_incline_mu_0_7",
+      "line": 135,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A box on a 30° slope with μ = 0.2 slides, and Newton's second law along the slope gives its acceleration: a = g(sin θ − μ cos θ) = 9.80665 × (0.5 − 0.2 × 0.8660) = 3.2048 m/s². The plan asks for 3.205 within 1 %; measuring the change in speed between t = 1 s and t = 2 s skips the first moments while the box beds in. Getting this right needs friction that does not twist the box as it slides.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::box_slides_down_incline_mu_0_2",
+      "line": 115,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The same scene stepped twice from the same start gives bit-identical results: every loop runs in a fixed order and nothing is random. Replay, undo and puzzle checking depend on this.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::contacts_are_deterministic",
+      "line": 399,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two equal balls in a perfectly elastic head-on collision swap velocities: momentum (m·1 + m·0) and kinetic energy (½m·1²) are both kept only if the moving ball stops dead and the other leaves at exactly 1 m/s (Newton's cradle in miniature). Required to 1e-6 m/s.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::elastic_sphere_pair_swaps_velocity",
+      "line": 172,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The older scenes still work: a box dropped onto the infinite ground plane (the [`Ground`] the box-drop example uses) lands, stops bouncing and rests with its bottom face on y = 0, as it did before contacts were solved with impulses. The original rigid-body tests in this crate run unchanged alongside this one.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::existing_rigid_tests_still_pass",
+      "line": 214,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "One hundred boxes resting on a floor fall asleep, and a step of a world where everything sleeps does no contact work at all: no manifolds, no points, no awake bodies. That is why it is cheap; the plan's advisory budget is 0.05 ms per step in a release build (about 0.002 ms measured). Here the bound is loose because tests run unoptimised.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::hundred_sleeping_bodies_step_time",
+      "line": 236,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A kinematic body (the walker's capsule) is moved by the program, not by forces: it pushes a box out of its way and is not pushed back, as if it were infinitely heavy.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::kinematic_body_pushes_a_box",
+      "line": 331,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A box resting on the floor falls asleep after half a second of keeping still ([`crate::rigid::TIME_TO_SLEEP`]); asleep, it stops moving entirely, and its velocity reads exactly zero.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::resting_box_falls_asleep",
+      "line": 289,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sleeping box wakes when an awake one hits it: a ball rolled into a sleeping crate sets it moving. Sleep must never make an object ignore a collision.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::sleeping_box_wakes_when_hit",
+      "line": 309,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Ten 1 m cubes stacked on a floor stand still. A stack is the hardest everyday test of a contact solver: every box's error is passed up to the one above, so a weak solver leans, jitters or sinks. Soft contacts are springs, so in the first second the stack squeezes down a few millimetres (like a real stack of crates, only stiffer) and then holds. From there, over the next 10 s, the top box must drift no more than 1 mm; and over the whole 11 s it must not slide sideways by 1 mm either.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::stack_of_ten_boxes_is_stable",
+      "line": 156,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`step_bodies` is the contact solver on its own, without a `World`: given bodies whose forces already hold gravity, it moves them and resolves their contacts. A box released just above a floor triangle mesh lands and stays on it. The floor is two triangles and the box straddles the diagonal between them, so each triangle holds up part of it: two manifolds, each with its own contact points.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::step_bodies_solves_contacts_without_a_world",
+      "line": 261,
+      "registeredAt": "2026-12-07T00:45:27.930859378+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Friction comes from what things are made of. An oak box on a pine slope at 20° grips with μ = √(0.62 × 0.40) ≈ 0.50 > tan 20° ≈ 0.36 and stays; soaking the slope keeps 60 % of that, μ ≈ 0.30 < 0.36, and the same box slides. This is the walk demo's \"wet the ramp\" crate.",
+      "file": "crates/simbiguity-physics/src/contact_tests.rs",
+      "format": "cargo",
+      "key": "contact_tests::wet_slope_lets_an_oak_box_slide",
+      "line": 364,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 1 m cube resting on a 4 m slab touches it along a whole face, so the manifold has four points, one under each corner, with the normal pointing up from the slab (A) toward the cube (B) and zero gap. One point would let the cube rock about it; four hold it flat.",
+      "file": "crates/simbiguity-physics/src/contacts_tests.rs",
+      "format": "cargo",
+      "key": "contacts_tests::box_on_box_gives_four_corner_points",
+      "line": 19,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A capsule lying on its side on the ground touches along a line: two points, one under each end of its core segment, so it rests without rolling about its length or tipping end to end.",
+      "file": "crates/simbiguity-physics/src/contacts_tests.rs",
+      "format": "cargo",
+      "key": "contacts_tests::capsule_lying_down_touches_at_both_ends",
+      "line": 73,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The ground half-space ignores a body above the margin and holds one resting on it at zero gap.",
+      "file": "crates/simbiguity-physics/src/contacts_tests.rs",
+      "format": "cargo",
+      "key": "contacts_tests::half_space_contact_only_near_the_surface",
+      "line": 134,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Shapes further apart than the margin do not touch at all; within the margin they get a \"speculative\" contact with a positive gap, so the solver can stop a fast object before it overlaps.",
+      "file": "crates/simbiguity-physics/src/contacts_tests.rs",
+      "format": "cargo",
+      "key": "contacts_tests::margin_decides_whether_a_gap_is_a_contact",
+      "line": 55,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sphere dropping onto the corner of a triangle is pushed away from the corner (along the line from corner to centre), not straight up: the closest-point normal is used when the body is off the face.",
+      "file": "crates/simbiguity-physics/src/contacts_tests.rs",
+      "format": "cargo",
+      "key": "contacts_tests::sphere_off_a_triangle_corner_is_pushed_from_the_corner",
+      "line": 116,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two balls of radius 0.5 with centres 0.9 m apart overlap by 0.1 m: a single contact point, halfway between the surfaces, with separation −0.1 and the normal along the line of centres.",
+      "file": "crates/simbiguity-physics/src/contacts_tests.rs",
+      "format": "cargo",
+      "key": "contacts_tests::spheres_touch_at_one_point",
+      "line": 35,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The two friction directions are at right angles to the normal and to each other, whichever way the normal points.",
+      "file": "crates/simbiguity-physics/src/contacts_tests.rs",
+      "format": "cargo",
+      "key": "contacts_tests::tangent_basis_is_orthonormal",
+      "line": 145,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A floor triangle holds a box sitting on it from above, with the face normal as the contact normal; a box *under* the triangle is ignored, because room geometry is one-sided (you can drop through a floor from below, the way level designers expect).",
+      "file": "crates/simbiguity-physics/src/contacts_tests.rs",
+      "format": "cargo",
+      "key": "contacts_tests::triangles_are_one_sided",
+      "line": 98,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
     {
@@ -3756,7 +3945,7 @@
       "file": "crates/simbiguity-physics/src/error.rs",
       "format": "cargo",
       "key": "error::tests::test_physics_error_eq",
-      "line": 23,
+      "line": 26,
       "registeredAt": "2026-12-01T03:46:12.355068434+00:00",
       "runner": "cargo"
     },
@@ -4542,6 +4731,78 @@
       "key": "gallery_scene::tests::textured_repeats_tiles_by_size",
       "line": 327,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "GJK asks for the triangle point nearest the origin: for a triangle in the plane y = 1 lying over the origin, that is straight up at (0, 1, 0), made of all three corners in equal parts.",
+      "file": "crates/simbiguity-physics/src/gjk_tests.rs",
+      "format": "cargo",
+      "key": "gjk_tests::closest_on_triangle_measures_from_the_origin",
+      "line": 149,
+      "registeredAt": "2026-12-07T00:45:27.930859378+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The closest point of a triangle depends on which region the query point is in (Ericson §5.1.5). Above the face, it is straight below; beyond a corner, it is the corner; beside an edge, it is on the edge. The weights say how much of each corner the answer is made of.",
+      "file": "crates/simbiguity-physics/src/gjk_tests.rs",
+      "format": "cargo",
+      "key": "gjk_tests::closest_point_on_triangle_by_region",
+      "line": 126,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "When one shape sits inside another off-centre, the way out is through the nearest face: a small cube 0.3 m right of a big cube's centre (big half size 1, small half size 0.1) must move 0.8 m right to clear it.",
+      "file": "crates/simbiguity-physics/src/gjk_tests.rs",
+      "format": "cargo",
+      "key": "gjk_tests::nested_cube_escapes_through_the_nearest_face",
+      "line": 111,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two unit cubes overlapping by 0.2 m along y (centres 0.8 m apart): EPA finds the shallowest way out, 0.2 m straight up (the normal points from A toward B), not the much deeper sideways routes.",
+      "file": "crates/simbiguity-physics/src/gjk_tests.rs",
+      "format": "cargo",
+      "key": "gjk_tests::overlapping_cubes_report_depth_and_normal",
+      "line": 97,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A point 1 m from a segment's middle, to the side, is 1 m from it, and the closest point on the segment is its middle: a capsule's core is a segment, so this is the capsule's distance rule.",
+      "file": "crates/simbiguity-physics/src/gjk_tests.rs",
+      "format": "cargo",
+      "key": "gjk_tests::point_beside_a_segment_is_nearest_its_middle",
+      "line": 82,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two unit cubes (half size 0.5) with centres 1.5 m apart along x have a 0.5 m gap between their facing sides, and the closest points lie on those faces (x = 0.5 and x = 1.0).",
+      "file": "crates/simbiguity-physics/src/gjk_tests.rs",
+      "format": "cargo",
+      "key": "gjk_tests::separated_cubes_report_the_face_gap",
+      "line": 63,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The support point is the corner furthest along a direction: for a unit cube, looking along (1, 1, 1) picks the (+,+,+) corner. GJK asks only this one question of a shape, which is why it works for any convex one.",
+      "file": "crates/simbiguity-physics/src/gjk_tests.rs",
+      "format": "cargo",
+      "key": "gjk_tests::support_picks_the_furthest_corner",
+      "line": 30,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two single points 3 m apart are separated by exactly 3 m, and the closest points are the points themselves. (Two spheres are points plus radii, so this is the heart of sphere–sphere.)",
+      "file": "crates/simbiguity-physics/src/gjk_tests.rs",
+      "format": "cargo",
+      "key": "gjk_tests::two_points_are_their_own_distance_apart",
+      "line": 43,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
     {
@@ -9201,6 +9462,96 @@
       "runner": "cargo"
     },
     {
+      "description": "The hollow pine crates weigh what their boards weigh: a 0.4 m crate of 1.5 cm pine (500 kg/m³) has 0.4³ − 0.37³ = 0.01335 m³ of wood, 6.68 kg, light enough for a shove to topple.",
+      "file": "crates/simbiguity-walk-wasm/src/props_tests.rs",
+      "format": "cargo",
+      "key": "props_tests::crates_are_hollow",
+      "line": 64,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Level pieces are surfaced by the first word of their label: floors and stairs are oak, walls lime plaster, the ramp and shelf pine, the steep slope slate, and anything else concrete.",
+      "file": "crates/simbiguity-walk-wasm/src/props_tests.rs",
+      "format": "cargo",
+      "key": "props_tests::pieces_take_materials_by_name",
+      "line": 83,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The three prop exports work through a handle like the rest: push reports whether anything was pushed (0 here, looking at the floor), reset and wetness answer OK, wetness refuses NaN, and a freed handle is refused.",
+      "file": "crates/simbiguity-walk-wasm/src/props_tests.rs",
+      "format": "cargo",
+      "key": "props_tests::prop_exports_round_trip",
+      "line": 189,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The room holds 25 props in a fixed order: 18 paper books, a pyramid of six pine crates, and the oak crate on the ramp last. Every one gets its mass from its material, so none is the placeholder 1 kg.",
+      "file": "crates/simbiguity-walk-wasm/src/props_tests.rs",
+      "format": "cargo",
+      "key": "props_tests::props_are_made_of_catalog_materials",
+      "line": 41,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Left alone, every prop settles where it was placed and falls asleep within three seconds: the readouts say 0 moving and 25 asleep. A demo room that keeps simulating resting objects would waste the frame.",
+      "file": "crates/simbiguity-walk-wasm/src/props_tests.rs",
+      "format": "cargo",
+      "key": "props_tests::props_settle_and_sleep",
+      "line": 97,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "E does nothing when no prop is under the crosshair (here, the walker looks at the floor at the start) or when it is out of reach.",
+      "file": "crates/simbiguity-walk-wasm/src/props_tests.rs",
+      "format": "cargo",
+      "key": "props_tests::push_needs_a_prop_in_reach",
+      "line": 126,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Looking at a book on the upper shelf from the front and pressing E pushes it level, away from the walker; it tips off the open back of the shelf and lands on the floor (its centre below 0.2 m), behind the shelf.",
+      "file": "crates/simbiguity-walk-wasm/src/props_tests.rs",
+      "format": "cargo",
+      "key": "props_tests::pushed_book_falls_off_the_back_of_the_shelf",
+      "line": 108,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Shoving a middle-row crate topples the pyramid: the top crate, no longer supported, ends up lower than it started (resting on the floor or a fallen crate).",
+      "file": "crates/simbiguity-walk-wasm/src/props_tests.rs",
+      "format": "cargo",
+      "key": "props_tests::pushed_crate_topples_the_pyramid",
+      "line": 138,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Reset puts every prop back where it started, at rest, and dries the ramp, so a demo link always starts from the same room.",
+      "file": "crates/simbiguity-walk-wasm/src/props_tests.rs",
+      "format": "cargo",
+      "key": "props_tests::reset_puts_props_back_and_dries_the_ramp",
+      "line": 171,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Dry, the ramp grips the oak crate with μ ≈ 0.50 > tan 20° ≈ 0.36, so it stays. Soaked, μ falls to 0.60 × 0.50 ≈ 0.30 < 0.36 and it slides down, faster than 0.5 m/s within a second (the slope's net pull is g(sin 20° − 0.30 cos 20°) ≈ 0.59 m/s²).",
+      "file": "crates/simbiguity-walk-wasm/src/props_tests.rs",
+      "format": "cargo",
+      "key": "props_tests::wet_ramp_lets_the_crate_slide",
+      "line": 153,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Text a puzzle export produces (a goal, an issue, a share code) is left where JS reads it: the pointer and length spell exactly that text.",
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
       "format": "cargo",
@@ -9894,12 +10245,84 @@
       "runner": "cargo"
     },
     {
+      "description": "A capsule's volume is a cylinder plus a whole ball (its two end caps): radius 0.1 m and a 0.4 m straight part give π·0.01·0.4 + 4/3·π·0.001 = 0.016755 m³. Its moment of inertia about its long axis is smaller than about a crosswise one, as for a pencil.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::capsule_volume_and_inertia",
+      "line": 311,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A hull's points are re-centred on their average, which becomes the body's position: a tetrahedron given around (1, 1, 1) ends up with its corners around the origin of its own frame.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::hull_points_are_recentred",
+      "line": 329,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Shapes that cannot exist are refused: a ball of radius 0, a box with a negative side, a hull of three points (flat, so it has no volume) and a weightless body.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::impossible_bodies_are_refused",
+      "line": 350,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An impulse through the centre only moves a body; the same impulse off to one side also spins it. 2 N·s on a 1 kg ball gives 2 m/s; applied 0.5 m above the centre it also gives angular momentum r × J.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::impulse_off_centre_spins_the_body",
+      "line": 397,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A body already rotated 90 degrees about z, spun about world x, tips its z axis toward -y: angular velocity is applied in the world frame",
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::integrate_orientation_turns_about_world_axis_when_already_rotated",
       "line": 295,
       "registeredAt": "2026-12-06T16:49:53.172313318+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Kinetic energy counts both moving and spinning: a 2 kg ball of radius 0.5 m at 3 m/s has ½·2·9 = 9 J, and spinning at 2 rad/s adds ½·(0.4·2·0.25)·4 = 0.4 J. A kinematic body reports none: it has no physical mass.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::kinetic_energy_counts_motion_and_spin",
+      "line": 487,
+      "registeredAt": "2026-12-07T00:45:27.930859378+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Made of a catalog material, a body weighs density × volume: a 0.2 m pine cube (500 kg/m³ × 0.008 m³) is 4 kg, and takes pine's friction 0.40. Its inertia scales with the mass, so it tips the same way it would at any mass.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::made_of_sets_mass_from_density",
+      "line": 365,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A capsule built with `new_capsule` is the same body as one built from `Shape::Capsule`, and its drawing box (`half_extents`) reaches the radius sideways and half the straight part plus the radius lengthways: a 0.4 m straight part with radius 0.1 fits a 0.2 × 0.6 × 0.2 m box.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::new_capsule_and_its_bounding_half_extents",
+      "line": 429,
+      "registeredAt": "2026-12-07T00:45:27.930859378+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ray from 5 m away straight at a ball of radius 1 hits its surface 4 m along; one aimed past it misses; and one that would only hit beyond `max_distance` counts as a miss. The walk demo's crosshair uses this to know which object it is pointing at.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::ray_cast_hits_the_near_surface",
+      "line": 413,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
     {
@@ -10002,12 +10425,48 @@
       "runner": "cargo"
     },
     {
+      "description": "A body's own frame and the world frame are related by its position and turn: a point 1 m along the body's x axis, on a body at (5, 0, 0) turned 90° about y, is at (5, 0, −1) in the world, and `to_local` takes it back.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::to_world_and_to_local_are_inverses",
+      "line": 450,
+      "registeredAt": "2026-12-07T00:45:27.930859378+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies angular momentum and kinetic energy conservation for torque-free spin.",
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::torque_free_box_spinning_conserves_momentum_and_energy",
       "line": 22,
       "registeredAt": "2026-12-01T01:45:21.442502904+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A wheel spinning at 2 rad/s about z with its centre still moves at ω × r: the point 0.5 m above the centre moves at 1 m/s backwards along x, and the centre itself does not move. Friction and bounce use this velocity at each contact point.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::velocity_at_adds_spin",
+      "line": 463,
+      "registeredAt": "2026-12-07T00:45:27.930859378+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Waking a sleeping body makes it simulated again and restarts its still-time count, so it cannot drop straight back to sleep.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::wake_clears_sleep_and_still_time",
+      "line": 473,
+      "registeredAt": "2026-12-07T00:45:27.930859378+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A known mass overrides the solid estimate (a hollow crate weighs much less than a solid block of wood), and inertia follows in proportion.",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "format": "cargo",
+      "key": "rigid_tests::with_mass_rescales_inertia",
+      "line": 384,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
     {
@@ -11620,7 +12079,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::encode_keeps_the_frame_commands",
-      "line": 590,
+      "line": 587,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -11629,7 +12088,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::heavy_moment_happens_once",
-      "line": 555,
+      "line": 552,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -11638,7 +12097,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::idle_once_a_still_image_has_settled",
-      "line": 569,
+      "line": 566,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -11647,7 +12106,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::interpolated_position_is_continuous",
-      "line": 430,
+      "line": 427,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -11656,7 +12115,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::interpolation_removes_judder_at_144_hz",
-      "line": 451,
+      "line": 448,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -11665,7 +12124,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::paused_view_runs_no_steps",
-      "line": 543,
+      "line": 540,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -11674,7 +12133,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::simulation_identical_at_any_quality",
-      "line": 508,
+      "line": 505,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -11683,7 +12142,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::state_hash_tracks_the_simulation",
-      "line": 532,
+      "line": 529,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -11692,7 +12151,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::steps_follow_the_fixed_clock_not_the_frame_rate",
-      "line": 488,
+      "line": 485,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -12513,6 +12972,42 @@
       "key": "sun_scene::tests::the_unlit_room_has_a_sky_slab_and_no_lights",
       "line": 382,
       "registeredAt": "2026-12-06T18:18:07.040471583+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "When a handbook measured the pair, that wins: steel on steel was measured at 0.74, though steel's representative 0.5 would give 0.5.",
+      "file": "crates/simbiguity-physics/src/surface.rs",
+      "format": "cargo",
+      "key": "surface::tests::pair_friction_prefers_a_measured_pair",
+      "line": 116,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Without a measured value, two surfaces grip with the geometric mean of their frictions: 0.62 (oak) and 0.40 (pine) give √(0.62 × 0.40) = 0.498. A material on itself keeps its own μ, and a frictionless surface makes a frictionless pair.",
+      "file": "crates/simbiguity-physics/src/surface.rs",
+      "format": "cargo",
+      "key": "surface::tests::pair_friction_uses_the_geometric_mean",
+      "line": 106,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Asking for a material the catalog does not have is an error, not a silent default friction.",
+      "file": "crates/simbiguity-physics/src/surface.rs",
+      "format": "cargo",
+      "key": "surface::tests::unknown_material_is_an_error",
+      "line": 136,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A film of water on either surface changes the whole interface, so each side's finish-and-wetness factor multiplies in: soaking one side of an oak–pine contact (factor 0.6) gives 0.6 × 0.498 = 0.299.",
+      "file": "crates/simbiguity-physics/src/surface.rs",
+      "format": "cargo",
+      "key": "surface::tests::wetness_on_either_side_scales_the_pair",
+      "line": 125,
+      "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
     {
@@ -14685,6 +15180,15 @@
       "runner": "node"
     },
     {
+      "description": "E pushes what you look at. It is a one-shot key, not a held walking key, so it is not one of the walk keys.",
+      "file": "site/demos/walk/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › keeps the push key apart from walking",
+      "line": 41,
+      "registeredAt": "2026-12-07T00:39:41.936086355+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › keeps zero as a reading",
       "file": "site/demos/hello-circuit/readouts.test.js",
       "format": "junit-xml",
@@ -15516,6 +16020,15 @@
       "runner": "node"
     },
     {
+      "description": "The prop controls go to the bridge with the handle; push answers whether something was in reach to push.",
+      "file": "site/js/walk-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › pushes, resets props and wets the ramp",
+      "line": 132,
+      "registeredAt": "2026-12-07T00:39:41.936109169+00:00",
+      "runner": "node"
+    },
+    {
       "description": "If the engine cannot load, a banner saying why goes at the top of the page.",
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
@@ -15835,6 +16348,15 @@
       "key": "test › reads readouts and the target label",
       "line": 88,
       "registeredAt": "2026-12-06T23:29:22.902898869+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A props link wets the ramp, pushes what is under the crosshair, and then steps back to a second pose to watch what happened.",
+      "file": "site/demos/walk/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads wet push and then",
+      "line": 25,
+      "registeredAt": "2026-12-07T00:39:41.936125704+00:00",
       "runner": "node"
     },
     {
@@ -16648,6 +17170,15 @@
       "runner": "node"
     },
     {
+      "description": "The props settings survive a round trip through the link.",
+      "file": "site/demos/walk/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips wet push and then",
+      "line": 67,
+      "registeredAt": "2026-12-07T00:39:41.936140637+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A fraction becomes a whole percentage: 0.93 of clear-sky daylight is 93%.",
       "file": "site/demos/weather/readouts.test.js",
       "format": "junit-xml",
@@ -17000,6 +17531,15 @@
       "key": "test › shows the picker in the normals view",
       "line": 45,
       "registeredAt": "2026-12-06T14:32:41.447075857+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Soak the ramp and its grip drops below tan 20 degrees, so the comparison flips and the crate is reported sliding with its speed.",
+      "file": "site/demos/walk/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the ramp crate sliding once grip is below tan 20",
+      "line": 34,
+      "registeredAt": "2026-12-07T00:39:41.936156420+00:00",
       "runner": "node"
     },
     {
@@ -18974,7 +19514,7 @@
       "file": "crates/simbiguity-physics-view/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_view",
-      "line": 262,
+      "line": 263,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -19019,7 +19559,7 @@
       "file": "crates/simbiguity-walk-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::walk_bridge_reports_abi_version_1",
-      "line": 217,
+      "line": 218,
       "registeredAt": "2026-12-06T23:42:08.578587814+00:00",
       "runner": "cargo"
     },
@@ -19100,7 +19640,7 @@
       "file": "crates/simbiguity-physics-view/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_view::test_physics_view_creation",
-      "line": 273,
+      "line": 274,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -19109,7 +19649,7 @@
       "file": "crates/simbiguity-physics-view/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_view::test_physics_view_update",
-      "line": 281,
+      "line": 282,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -20196,7 +20736,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_attractors",
-      "line": 816,
+      "line": 824,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -20205,7 +20745,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_external_pushes",
-      "line": 863,
+      "line": 871,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -20214,7 +20754,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_forces_coverage",
-      "line": 904,
+      "line": 912,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -20223,7 +20763,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_gravity",
-      "line": 849,
+      "line": 857,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -20232,7 +20772,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_spring_forces",
-      "line": 877,
+      "line": 885,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -20241,7 +20781,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_compute_energy_partitions",
-      "line": 767,
+      "line": 775,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -20250,7 +20790,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_mutual_gravity",
-      "line": 793,
+      "line": 801,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -20259,7 +20799,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_setup_deterministic_ball_pit",
-      "line": 895,
+      "line": 903,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -20268,7 +20808,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_setup_orbit",
-      "line": 830,
+      "line": 838,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -20277,7 +20817,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_world_new",
-      "line": 840,
+      "line": 848,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },

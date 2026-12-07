@@ -28,7 +28,7 @@ export async function loadWalk(url) {
 }
 
 /** `f64`s in the walk readouts buffer (WALK_READOUT_COUNT in walk.rs). */
-export const WALK_READOUT_COUNT = 11;
+export const WALK_READOUT_COUNT = 15;
 
 /**
  * Names the slots of the buffer `walk_readouts` fills. Pure.
@@ -50,6 +50,10 @@ export function walkReadoutsFromArray(r) {
     slope: r[8],
     target: r[9],
     targetDistance: r[10],
+    moving: r[11],
+    asleep: r[12],
+    rampFriction: r[13],
+    rampCrateSpeed: r[14],
   };
 }
 
@@ -90,6 +94,15 @@ export function walkClass(w, check, utf8) {
     look(dYawDeg, dPitchDeg) { check(w.walk_look(this.handle, dYawDeg, dPitchDeg)); }
 
     setPose(x, y, z, yawDeg, pitchDeg) { check(w.walk_set_pose(this.handle, x, y, z, yawDeg, pitchDeg)); }
+
+    /** Pushes the prop under the crosshair if it is in reach; whether it did. */
+    push() { return check(w.walk_push(this.handle)) === 1; }
+
+    /** Puts every loose prop back where it started and dries the ramp. */
+    resetProps() { check(w.walk_reset_props(this.handle)); }
+
+    /** How wet the ramp is, 0 (dry) … 1 (soaked). */
+    setRampWetness(wetness) { check(w.walk_set_ramp_wetness(this.handle, wetness)); }
 
     /** Encodes one frame; returns its command words. */
     frame(width, height) {

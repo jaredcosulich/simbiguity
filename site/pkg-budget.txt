@@ -43,7 +43,8 @@ simbiguity_render_wasm.wasm 269900
 # then light in the air in the shared frame encoder it links (measured 174.3 KB), +2.5 KB;
 # reason: shapes built once in simbiguity-geometry, narrowed to f32 for drawing (measured 175.5 KB), +1 KB
 # reason: the physics engine now depends on simbiguity-geometry and its error enum gained the mesh-collider variants (measured 176075 bytes), +0.3 KB
-simbiguity_physics_wasm.wasm 176300
+# reason: rigid-body contacts: GJK + EPA, contact manifolds with clipping, the sub-stepped soft-contact impulse solver with patch friction, warm starting and sleeping islands (measured 243546 bytes), +66 KB (+38%)
+simbiguity_physics_wasm.wasm 244500
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB)
 simbiguity_waves_wasm.wasm 85000
@@ -68,7 +69,8 @@ simbiguity_house_wasm.wasm 142000
 # The walk demo gets its own bridge: added to the physics bridge it measured
 # 221.7 KB against that bridge's 176 KB budget (+26%), far past the 5% cap.
 # reason: new walk bridge: triangle-mesh colliders, the character controller, the crosshair ray cast, the room and first-person drawing (measured 144.8 KB)
-simbiguity_walk_wasm.wasm 146000
+# reason: loose props (books, a crate pyramid, a crate on the ramp): the rigid-body contact solver and the materials catalog for their masses and frictions (measured 264392 bytes), +118 KB
+simbiguity_walk_wasm.wasm 265500
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)

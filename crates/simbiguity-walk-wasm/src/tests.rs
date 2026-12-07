@@ -150,7 +150,8 @@ fn mix_moves_part_way() {
 fn exports_round_trip_a_walk() {
     let h = walk_new();
     assert!(h >= 1);
-    assert_eq!(walk_mesh_count(h), level().len() as i32);
+    // One mesh per level piece, plus the unit cube every prop is drawn with.
+    assert_eq!(walk_mesh_count(h), level().len() as i32 + 1);
     assert!(walk_mesh_vertices_len(h, 0) > 0);
     assert!(walk_mesh_indices_len(h, 0) > 0);
     assert!(!walk_mesh_vertices_ptr(h, 0).is_null());

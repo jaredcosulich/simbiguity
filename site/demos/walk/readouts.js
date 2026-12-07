@@ -17,8 +17,14 @@ export function readoutTexts(r, label) {
     "r-slope": r.grounded ? `${r.slope.toFixed(0)}°` : "–",
     "r-target": label || "nothing",
     "r-distance": label ? `${r.targetDistance.toFixed(2)} m` : "–",
+    "r-props": `${r.moving} moving, ${r.asleep} asleep`,
+    "r-ramp-mu": `${r.rampFriction.toFixed(2)} ${r.rampFriction > TAN_RAMP ? ">" : "<"} ${TAN_RAMP.toFixed(2)}`,
+    "r-ramp-crate": r.rampCrateSpeed > 0.005 ? `sliding, ${r.rampCrateSpeed.toFixed(2)} m/s` : "at rest",
   };
 }
+
+/** tan 20°: the friction the ramp crate needs to stay put. */
+export const TAN_RAMP = Math.tan((20 * Math.PI) / 180);
 
 /**
  * Writes each text into the element with its id.

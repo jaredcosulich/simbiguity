@@ -259,17 +259,13 @@ pub fn generate_rigid_ground_contacts(b: &RigidBody, g: &Ground) -> alloc::vec::
                 contacts.push(Vec3::new(b.position.x, b.position.y - r, b.position.z));
             }
         }
-        Shape::Box { half_extents } => {
-            for x in [-1.0, 1.0] {
-                for y in [-1.0, 1.0] {
-                    for z in [-1.0, 1.0] {
-                        let local_p =
-                            Vec3::new(half_extents.x * x, half_extents.y * y, half_extents.z * z);
-                        let world_p = b.position + b.orientation.rotate(local_p);
-                        if world_p.y < g.y {
-                            contacts.push(world_p);
-                        }
-                    }
+        _ => {
+            // Every other shape: its core corners, lowered by its radius.
+            let core = b.core();
+            for p in core.points {
+                let world_p = p - Vec3::Y * core.radius;
+                if world_p.y < g.y {
+                    contacts.push(world_p);
                 }
             }
         }

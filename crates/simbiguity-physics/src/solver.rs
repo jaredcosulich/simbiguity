@@ -1,0 +1,271 @@
+//! The rigid-body contact solver: bodies that land on, slide over, stack
+//! on and knock into each other and the room.
+//!
+//! ## One step
+//!
+//! 1. **Broad phase.** A bounding box per body goes into a bounding-volume
+//!    hierarchy ([`simbiguity_geometry::Bvh`]); only bodies whose boxes
+//!    overlap are looked at closely. The room's triangles already sit in
+//!    each [`MeshCollider`]'s own tree.
+//! 2. **Narrow phase.** Each close pair gets a contact manifold
+//!    ([`crate::contacts`]): a normal and up to four points.
+//! 3. **Sequential impulses** (Catto, *Iterative Dynamics with Temporal
+//!    Coherence*, GDC 2005). Each contact point is a rule: "the bodies may
+//!    not approach here" and "they may not slide here, unless friction
+//!    runs out". Each rule in turn gets the impulse that makes it true
+//!    right now; fixing one upsets its neighbours a little, so the sweep is
+//!    repeated. Impulses only ever *push* (never pull), and friction is
+//!    capped by Coulomb's law, `|f| ≤ μ·N`, so a sliding box slides and a
+//!    resting box stays put.
+//! 4. **Sub-steps** (Catto, *Solver2D*, 2024). The step is cut into
+//!    [`RigidSettings::substeps`] shorter ones. Each applies the forces
+//!    (`v += F/m · h`), solves the contacts, moves the bodies, and solves
+//!    again without the push-apart term ("relax"), so the push-apart never
+//!    leaves bodies flying. Contacts are found once per step; within it
+//!    each point's gap is updated from how far its two bodies have moved.
+//! 5. **Soft contacts.** Overlap is pushed apart like a stiff, heavily
+//!    damped spring ([`CONTACT_HERTZ`]) rather than all at once, which is
+//!    what lets a tall stack stand still instead of jittering.
+//! 6. **Warm starting.** Last step's impulses at the same contact are
+//!    applied first: a stack that needed those impulses a moment ago needs
+//!    almost the same ones now.
+//! 7. **Bounce.** Where the bodies were closing faster than
+//!    [`RESTITUTION_THRESHOLD`], they are made to separate at `e` times
+//!    that speed (Newton's law of restitution).
+//! 8. **Sleep.** A group of touching bodies that has been still for
+//!    [`TIME_TO_SLEEP`] seconds stops being simulated until something
+//!    touches it, so a room full of resting objects costs nothing.
+//!
+//! Every loop runs in a fixed order, so the same inputs always give the
+//! same bit-for-bit result.
+
+use alloc::vec::Vec;
+
+use simbiguity_math::Vec3;
+
+use crate::constraints::Ground;
+use crate::impulse::{apply_restitution, prepare, solve, warm_start, Softness, SolverBody};
+use crate::pairs::find_contacts;
+use crate::rigid::RigidBody;
+use crate::sleep::{is_awake, update_sleep};
+
+pub use crate::sleep::{SLEEP_ANGULAR, SLEEP_LINEAR};
+pub use crate::surface::{pair_friction, surface_of, StaticBody, SurfaceFriction};
+
+#[cfg(doc)]
+use crate::{mesh_collider::MeshCollider, rigid::TIME_TO_SLEEP};
+
+/// Surfaces this close (metres) already count as touching: the solver
+/// stops them closing the gap faster than one step can close it. Catches
+/// fast objects a step before they would overlap.
+pub const CONTACT_MARGIN: f64 = 0.02;
+
+/// Closing speeds below this (m/s) do not bounce: a box resting on a
+/// floor is "colliding" every step at g·Δt, and bouncing that would make
+/// it buzz.
+pub const RESTITUTION_THRESHOLD: f64 = 0.25;
+
+/// Stiffness of the push that removes overlap, as the natural frequency
+/// (Hz) of the spring it acts like. Capped at a quarter of the sub-step
+/// rate so the spring is always resolved by the steps (180 Hz at the
+/// default 12 sub-steps of a 1/60 s step). A resting load sags by about
+/// g/ω² (ω = 2π·hertz), under 8 µm per contact at 180 Hz: stiff enough
+/// that a stack of ten boxes settles by less than a millimetre.
+pub const CONTACT_HERTZ: f64 = 240.0;
+
+/// Damping of that spring as a ratio of critical: far above 1, so it
+/// pushes apart without ever bouncing.
+pub const CONTACT_DAMPING_RATIO: f64 = 10.0;
+
+/// The fastest (m/s) overlap is ever pushed apart.
+pub const MAX_PUSH_SPEED: f64 = 3.0;
+
+/// How a step is solved.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RigidSettings {
+    /// Sub-steps per step: more makes tall stacks stiffer and fast
+    /// collisions more exact.
+    pub substeps: usize,
+    /// Contact sweeps per sub-step (each followed by its relax sweep).
+    pub iterations: usize,
+    /// Let still groups of bodies fall asleep.
+    pub sleep: bool,
+}
+
+impl Default for RigidSettings {
+    fn default() -> Self {
+        RigidSettings {
+            substeps: 12,
+            iterations: 2,
+            sleep: true,
+        }
+    }
+}
+
+/// What the last step did, for readouts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RigidStats {
+    /// Bodies simulated this step.
+    pub awake: usize,
+    /// Bodies asleep after the step.
+    pub sleeping: usize,
+    /// Contact manifolds solved.
+    pub manifolds: usize,
+    /// Contact points solved.
+    pub points: usize,
+}
+
+/// Contact impulses remembered from the last step, for warm starting.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ContactCache {
+    pub(crate) entries: Vec<CacheEntry>,
+    /// What the last step did.
+    pub stats: RigidStats,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct CacheEntry {
+    pub(crate) key: (u32, u32, u32),
+    /// (contact point in body B's frame, normal impulse).
+    pub(crate) points: Vec<(Vec3, f64)>,
+    /// Patch friction impulse (world) and torsional friction impulse.
+    pub(crate) friction: Vec3,
+    pub(crate) twist: f64,
+}
+
+/// Key for "the infinite ground" in a contact key.
+pub(crate) const GROUND_KEY: u32 = u32::MAX;
+/// Flag marking a static collider index in a contact key.
+pub(crate) const STATIC_FLAG: u32 = 1 << 31;
+
+/// Advances `bodies` by `dt` seconds against `statics`, the optional
+/// infinite `ground` and each other. Each body's `force` and `torque`
+/// must already hold this step's loads (gravity included).
+pub fn step_bodies(
+    bodies: &mut [RigidBody],
+    statics: &[StaticBody],
+    ground: Option<&Ground>,
+    dt: f64,
+    settings: &RigidSettings,
+    cache: &mut ContactCache,
+) {
+    let n = bodies.len();
+    if !bodies.iter().any(is_awake) {
+        // Everything is asleep (or a still kinematic body): nothing moves
+        // and nothing touches, so the step costs one pass over the bodies.
+        cache.entries.clear();
+        cache.stats = RigidStats {
+            sleeping: bodies.iter().filter(|b| b.sleeping).count(),
+            ..RigidStats::default()
+        };
+        return;
+    }
+    let mut constraints = find_contacts(bodies, statics, ground);
+
+    // Solver view of every body, plus the fixed world at index n.
+    let mut solver: Vec<SolverBody> = Vec::with_capacity(n + 1);
+    for b in bodies.iter() {
+        let moving = b.kinematic || !b.sleeping;
+        solver.push(SolverBody {
+            v: if moving {
+                b.linear_velocity
+            } else {
+                Vec3::ZERO
+            },
+            w: if moving {
+                b.angular_velocity
+            } else {
+                Vec3::ZERO
+            },
+            inv_mass: if b.sleeping { 0.0 } else { b.inv_mass },
+            axes: [
+                b.orientation.rotate(Vec3::X),
+                b.orientation.rotate(Vec3::Y),
+                b.orientation.rotate(Vec3::Z),
+            ],
+            inv_i: if b.sleeping {
+                Vec3::ZERO
+            } else {
+                b.inv_inertia_body
+            },
+        });
+    }
+    solver.push(SolverBody::FIXED);
+
+    for c in &mut constraints {
+        prepare(c, bodies, &solver, cache);
+    }
+
+    let substeps = settings.substeps.max(1);
+    let h = dt / substeps as f64;
+    let soft = Softness::new(CONTACT_HERTZ.min(0.25 / h), CONTACT_DAMPING_RATIO, h);
+    for _ in 0..substeps {
+        // Forces change velocities.
+        for (b, s) in bodies.iter_mut().zip(solver.iter_mut()) {
+            if b.kinematic || b.sleeping {
+                continue;
+            }
+            s.v += b.force * (b.inv_mass * h);
+            b.angular_velocity = s.w;
+            s.w = b.integrate_angular_velocity(h);
+        }
+        for c in &constraints {
+            warm_start(c, &mut solver);
+        }
+        for _ in 0..settings.iterations.max(1) {
+            for c in &mut constraints {
+                solve(c, bodies, &mut solver, h, Some(&soft));
+            }
+        }
+        // Move.
+        for (b, s) in bodies.iter_mut().zip(&solver) {
+            if b.sleeping && !b.kinematic {
+                continue;
+            }
+            b.position += s.v * h;
+            b.integrate_orientation(h, s.w);
+        }
+        for _ in 0..settings.iterations.max(1) {
+            for c in &mut constraints {
+                solve(c, bodies, &mut solver, h, None);
+            }
+        }
+    }
+    for c in &mut constraints {
+        apply_restitution(c, &mut solver);
+    }
+
+    for (b, s) in bodies.iter_mut().zip(&solver) {
+        if b.sleeping && !b.kinematic {
+            continue;
+        }
+        b.linear_velocity = s.v;
+        b.angular_velocity = s.w;
+    }
+
+    if settings.sleep {
+        update_sleep(bodies, &constraints, dt);
+    }
+
+    // Remember impulses for the next step.
+    let mut entries: Vec<CacheEntry> = constraints
+        .iter()
+        .map(|c| CacheEntry {
+            key: c.key,
+            points: c.points.iter().map(|p| (p.local_b, p.lambda_n)).collect(),
+            friction: c.t1 * c.patch.lambda.0 + c.t2 * c.patch.lambda.1,
+            twist: c.patch.lambda_twist,
+        })
+        .collect();
+    entries.sort_by_key(|e| e.key);
+    cache.entries = entries;
+    cache.stats = RigidStats {
+        awake: bodies
+            .iter()
+            .filter(|b| !b.kinematic && !b.sleeping)
+            .count(),
+        sleeping: bodies.iter().filter(|b| b.sleeping).count(),
+        manifolds: constraints.len(),
+        points: constraints.iter().map(|c| c.points.len()).sum(),
+    };
+}

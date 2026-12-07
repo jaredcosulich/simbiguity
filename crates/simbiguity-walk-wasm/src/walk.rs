@@ -138,6 +138,34 @@ pub extern "C" fn walk_set_pose(
     })
 }
 
+/// Pushes the prop under the crosshair if it is within reach; returns 1
+/// if something was pushed, 0 if not.
+#[no_mangle]
+pub extern "C" fn walk_push(h: u32) -> i32 {
+    with(h, |v, _| i32::from(v.push()))
+}
+
+/// Puts every loose prop back where it started and dries the ramp.
+#[no_mangle]
+pub extern "C" fn walk_reset_props(h: u32) -> i32 {
+    with(h, |v, _| match v.reset_props() {
+        Ok(()) => OK,
+        Err(e) => physics_fail(e),
+    })
+}
+
+/// Sets how wet the ramp is, 0 (dry) … 1 (soaked).
+#[no_mangle]
+pub extern "C" fn walk_set_ramp_wetness(h: u32, wetness: f64) -> i32 {
+    if !wetness.is_finite() {
+        return fail(ERR_PARAM, "invalid parameter".into());
+    }
+    with(h, |v, _| match v.set_ramp_wetness(wetness) {
+        Ok(()) => OK,
+        Err(e) => physics_fail(e),
+    })
+}
+
 /// Encodes a frame; returns its length in words (see [`walk_commands_ptr`]).
 #[no_mangle]
 pub extern "C" fn walk_encode(h: u32, width: u32, height: u32) -> i32 {

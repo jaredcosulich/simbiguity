@@ -12,6 +12,9 @@ pub enum PhysicsError {
     /// Triangle `n` of a collision mesh has (almost) no area: its corners
     /// lie on one line, so it has no facing and no normal to push along.
     DegenerateTriangle(usize),
+    /// No solid material with that id in the `simbiguity-materials`
+    /// catalog (or it is a fluid, which has no friction).
+    UnknownMaterial,
 }
 
 #[cfg(test)]

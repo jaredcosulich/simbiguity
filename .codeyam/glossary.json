@@ -1286,6 +1286,15 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Applies a linear impulse at the contact lever arms: pushes body B by it and body A the opposite way, changing both velocity and spin.",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "apply",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
     "description": "Lights the sun room from a SunSky: sets the daylight sun and ambient, its shadow, the exposure and the sky colour seen through the window.",
     "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
     "name": "apply",
@@ -1293,6 +1302,15 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
+    "description": "An angular impulse `t` (N·m·s): turns B by it and A the opposite way.",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "apply_angular",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
     "description": "Applies attractor forces to particles",
@@ -1338,6 +1356,15 @@
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "apply_normal_impulse",
     "testFile": "crates/simbiguity-physics/src/collide.rs"
+  },
+  {
+    "description": "After solving, makes points that were closing faster than the restitution threshold separate at e times their approach speed (Newton restitution).",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "apply_restitution",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
     "description": "Applies friction impulse",
@@ -1980,6 +2007,15 @@
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
+    "description": "Grows a degenerate simplex (a point, segment or triangle around the origin) into a tetrahedron, by asking for support points in directions that leave its line or plane.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "blow_up",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
     "description": "Yields a BulbBlown issue for each blown bulb, in component order.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "blown_bulb_issues",
@@ -1996,6 +2032,15 @@
       "smoothness"
     ],
     "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
+  },
+  {
+    "description": "The unit cube's transform to draw `b` at `pos`, turned `rot`.",
+    "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+    "name": "body_transform",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
     "description": "Helper for boot",
@@ -3859,6 +3904,15 @@
     "testFile": "site/demos/circuit-3d/pointer.test.js"
   },
   {
+    "description": "The flat points where the features overlap (empty if they do not).",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "clip",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
     "description": "Caps a shadow camera's far distance at the light's range when it has a finite one.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "clip_far",
@@ -3867,6 +3921,33 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "Two segments lying along each other (a capsule on a capsule, an edge on an edge) touch along the stretch they share. Crossing segments return nothing: the closest-point contact covers them.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "clip_parallel_segments",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
+    "description": "Sutherland–Hodgman: `subject` clipped to the convex, counter-clockwise `clipper`.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "clip_polygons",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
+    "description": "The part of segment `p`–`q` inside the convex polygon (Cyrus–Beck).",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "clip_segment",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
     "description": "Formats fractional hours as a 24-hour HH:MM clock time, wrapping into one day; NaN reads as a dash.",
@@ -3887,6 +3968,42 @@
     "testFile": "site/demos/acoustics/layout.test.js"
   },
   {
+    "description": "Closest point of segment `a`–`b` to the origin, with weights.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "closest_on_segment",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "The point of the simplex closest to the origin, and the corners (by index) that are needed to express it, with their barycentric weights.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "closest_on_simplex",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Closest point of a tetrahedron to the origin. If the origin is inside, all four corners are kept (the caller reads that as \"overlapping\").",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "closest_on_tetrahedron",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Closest point of triangle `abc` to the origin, with barycentric weights (Ericson, *Real-Time Collision Detection*, §5.1.5): test the corner regions, then the edge regions, else it is inside the face.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "closest_on_triangle",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
     "description": "Closest point of a triangle to a point by Ericson's seven-region test: a corner, an edge, or the face.",
     "filePath": "crates/simbiguity-physics/src/mesh_collider.rs",
     "name": "closest_point_on_triangle",
@@ -3896,6 +4013,15 @@
     "testFile": "crates/simbiguity-physics/src/mesh_collider_tests.rs"
   },
   {
+    "description": "Closest point of triangle `abc` to `p`, with barycentric weights.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "closest_point_triangle",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
     "description": "Closest pair of points between two line segments, robust to parallel and zero-length segments.",
     "filePath": "crates/simbiguity-physics/src/mesh_collider.rs",
     "name": "closest_points_on_segments",
@@ -3903,6 +4029,15 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-physics/src/mesh_collider_tests.rs"
+  },
+  {
+    "description": "Closest point of segment ab to a point, with its two barycentric weights.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "closest_segment_point",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
   },
   {
     "description": "A cloud cover as oktas and a word: \"3/8 scattered\". Pure.",
@@ -3930,6 +4065,33 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
+    "description": "The manifold between `a` and `b` if their surfaces come within `margin` metres, else `None`.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "collide",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
+    "description": "The manifold between the half-space below the plane `normal · x = offset` (solid on the side opposite `normal`) and `body`, with the normal pointing out of the solid. This is the infinite ground.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "collide_half_space",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
+    "description": "The manifold between a static triangle `tri` (whose winding gives the unit `face_normal`) and a body `body`, with the normal pointing from the triangle toward the body. A triangle is one-sided: a body behind it is ignored. When the body rests on the face, the face normal is used, so a box sliding over a floor made of many triangles never catches on the edges between them. Otherwise (a body striking a corner or rim) the closest-point normal is used, unless it leans within about 25° of the face normal: that case is a body near a seam between flat triangles, which the face test of the neighbouring triangle already covers.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "collide_triangle",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
     "description": "Joins the comment block above a test's attribute group into one line.",
@@ -4067,6 +4229,15 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal/src/scenes.rs"
+  },
+  {
+    "description": "Indices of `pts` on their convex hull, counter-clockwise, by Andrew's monotone chain. Repeated and collinear points are dropped, so a line of points gives its two ends and one point gives itself.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "convex_hull_2d",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
     "description": "Returns x with the sign bit of sign, exactly.",
@@ -4944,6 +5115,15 @@
     "testFile": "crates/simbiguity-circuits-puzzle/src/share.rs"
   },
   {
+    "description": "Penetration by the Expanding Polytope Algorithm.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "epa",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
     "description": "Builds a manifest error for a line.",
     "filePath": "xtask/src/capabilities.rs",
     "name": "err",
@@ -5389,6 +5569,15 @@
     "testFile": "crates/simbiguity-materials/src/catalog.rs"
   },
   {
+    "description": "Union-find root of a body, halving the path as it walks, so touching bodies are grouped into islands for sleeping.",
+    "filePath": "crates/simbiguity-physics/src/sleep.rs",
+    "name": "find",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
     "description": "Helper for findTrigger",
     "filePath": "site/demos/circuit-lab/scope.js",
     "name": "findTrigger",
@@ -5402,6 +5591,15 @@
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "find_cell_overlaps",
     "testFile": "crates/simbiguity-physics/src/collide.rs"
+  },
+  {
+    "description": "Broad and narrow phase: every manifold this step must solve, waking sleeping bodies that something awake has touched.",
+    "filePath": "crates/simbiguity-physics/src/pairs.rs",
+    "name": "find_contacts",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
     "description": "Helper for find_pairs_broadphase",
@@ -5700,6 +5898,15 @@
       "cloth-and-rope"
     ],
     "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
+  },
+  {
+    "description": "Projects a 3D contact feature onto the 2D plane at right angles to the contact normal, so its outline can be clipped.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "flat",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
     "description": "Unwelds an indexed mesh so every triangle has its own three vertices carrying the right-hand-rule face normal, reversed under a mirror.",
@@ -6202,6 +6409,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/bloom.rs"
+  },
+  {
+    "description": "Half extents of the box that bounds a set of hull points, used for hull volume and inertia.",
+    "filePath": "crates/simbiguity-physics/src/rigid.rs",
+    "name": "half_extents_of",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/rigid_tests.rs"
   },
   {
     "description": "Builds the long foggy hallway whose far end fades away with distance.",
@@ -7012,6 +7228,15 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "Whether a 2D point lies inside (or on) a counter-clockwise convex polygon, for keeping contact points within the other feature.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "inside",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
     "description": "Whether a point is within a box grown by a margin.",
     "filePath": "crates/simbiguity-render/src/portals.rs",
     "name": "inside",
@@ -7106,6 +7331,15 @@
     "testFile": "site/demos/walk/controls.test.js"
   },
   {
+    "description": "Whether `b` takes part in this step: an awake dynamic body, or a kinematic one that is moving.",
+    "filePath": "crates/simbiguity-physics/src/sleep.rs",
+    "name": "is_awake",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
     "description": "BVH tie rule: a hit beats the best so far if nearer, or equally near with a lower item number, so answers never depend on tree shape.",
     "filePath": "crates/simbiguity-geometry/src/bvh.rs",
     "name": "is_closer",
@@ -7185,6 +7419,24 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Drops simplex corners whose barycentric weight is zero, keeping only those the closest point is made of.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "keep",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Keeps only the points of one contact feature that lie inside the other feature outline.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "keep_inside",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
     "description": "Filament temperature after a solve: steady for DC, stepped for a time step, ambient when blown.",
@@ -7719,6 +7971,15 @@
     "testFile": "site/js/thermal-bridge.test.js"
   },
   {
+    "description": "Fetches, instantiates and checks the walk bridge.",
+    "filePath": "site/js/engines/walk.js",
+    "name": "loadWalk",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
     "description": "Fetches and instantiates the walk wasm bridge and returns its Walk class, turning negative statuses into SimbiguityErrors.",
     "filePath": "site/js/walk-bridge.js",
     "name": "loadWalk",
@@ -8223,6 +8484,15 @@
     "testFile": "xtask/tests/cli.rs"
   },
   {
+    "description": "Builds one EPA polytope face from three support points: its outward unit normal and its distance from the origin.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "make_face",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
     "description": "Reads a key from a Cargo.toml's package table.",
     "filePath": "xtask/src/main.rs",
     "name": "manifest_value",
@@ -8230,6 +8500,15 @@
       "engine-status"
     ],
     "testFile": "xtask/src/main_tests.rs"
+  },
+  {
+    "description": "Builds the manifold for normal `n`: clip the features, read each overlap corner's separation. With `fallback`, a single point at the closest points `on_a`/`on_b` is used when the features do not overlap (corner on corner, crossing edges).",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "manifold_along",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
     "description": "Helper for map_error",
@@ -8626,6 +8905,15 @@
     "testFile": "crates/simbiguity-core/src/clock.rs"
   },
   {
+    "description": "The EPA polytope face nearest the origin: the current best guess of the shallowest way out of an overlap.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "nearest_face",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
     "description": "True when a matrix is the identity to 1e-9: how TAA tells a still camera from a moving one.",
     "filePath": "crates/simbiguity-render/src/taa.rs",
     "name": "nearly_identity",
@@ -8642,6 +8930,15 @@
       "model-cards"
     ],
     "testFile": "xtask/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Turns a contact manifold into a solver constraint: the normal, two friction directions, the pair friction and restitution, and empty impulses.",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "new_constraint",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
     "description": "Native twin of mdl_new: builds a model view from .sbmesh bytes and returns its handle, or 0 with the reason as the last error.",
@@ -8661,6 +8958,15 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "The normal of a flat polygon by Newell's method (robust even when three corners are nearly in a line).",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "newell",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
     "description": "The hash to write after a filter change, or null when the URL already says the same.",
@@ -8936,6 +9242,15 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "The overlap answer, by EPA from GJK's final simplex. If EPA cannot get going (the shapes are both flat and coplanar, say), the overlap is reported with zero depth along the line between their first points.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "overlap",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
     "description": "p99 over median of a walk's frame costs, the machine-independent smoothness budget; infinite when the median is 0.",
     "filePath": "xtask/src/walk_path.rs",
     "name": "p99_ratio",
@@ -8961,6 +9276,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/view_tests.rs"
+  },
+  {
+    "description": "The friction coefficient between two surfaces. If both name catalog materials and a handbook measured that pair, the measured value is used; otherwise the geometric mean `√(μa·μb)` of the two representative values (the catalog's rule: a frictionless surface makes a frictionless pair, and a material on itself keeps its own μ). Finish and wetness factors of *both* surfaces then multiply in: a film of water or wax on either side changes the whole interface.",
+    "filePath": "crates/simbiguity-physics/src/surface.rs",
+    "name": "pair_friction",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/surface.rs"
   },
   {
     "description": "Adds two side-by-side comparison panels on a dark backing.",
@@ -9825,6 +10149,15 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Which catalog material each level piece is surfaced in (by its label's first word).",
+    "filePath": "crates/simbiguity-walk-wasm/src/props.rs",
+    "name": "piece_material",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
+  },
+  {
     "description": "The shareable link hash for a place: its pose and the walk it replays.",
     "filePath": "site/demos/walk/controls.js",
     "name": "placeHash",
@@ -9869,6 +10202,24 @@
       "waves"
     ],
     "testFile": "site/js/simbiguity-waves.test.js"
+  },
+  {
+    "description": "The middle of the walker's capsule.",
+    "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+    "name": "player_centre",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
+  },
+  {
+    "description": "The walker's capsule as a rigid-body shape.",
+    "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+    "name": "player_shape",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
     "description": "Helper for pnjlim",
@@ -9924,6 +10275,15 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render/src/rain.rs"
+  },
+  {
+    "description": "Every body's position and orientation.",
+    "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+    "name": "poses",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
     "description": "Snapshot of every particle position in a World, kept as the previous step for interpolation.",
@@ -10044,6 +10404,15 @@
       "justification": "A one-call scheduler hint to the operating system; its effect is core placement, which a unit test cannot observe.",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Lever arms, effective masses and remembered impulses for each point.",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "prepare",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
     "description": "Picks the rc-charging demo preset a set of hash tokens names: torch, then lc, else rc.",
@@ -10201,6 +10570,15 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Every loose object, in a fixed order. The ramp crate is last.",
+    "filePath": "crates/simbiguity-walk-wasm/src/props.rs",
+    "name": "props",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
+  },
+  {
     "description": "Whether a proves entry covers a test: its full path, its module, or a parent module.",
     "filePath": "xtask/src/capabilities.rs",
     "name": "proves",
@@ -10217,6 +10595,15 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "How the convex hulls of point sets `a` and `b` sit: their distance and closest points if apart (GJK), or their penetration if they overlap (EPA). Either set may be a single point or a segment.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "proximity",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
   },
   {
     "description": "Appends a frame time, keeping only the latest samples.",
@@ -10632,6 +11019,15 @@
     "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
+    "description": "Cuts `points` down to [`MAX_MANIFOLD_POINTS`]: the deepest, the one furthest from it, the one making the biggest triangle with those two, and the one furthest outside that triangle.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "reduce",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
     "description": "Cody-Waite reduction of an angle to about plus or minus pi/4 plus a quadrant mod 4.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "reduce_quadrant",
@@ -10693,6 +11089,15 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
+    "description": "Velocity of body B relative to body A at the contact, including the part due to each body spinning.",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "relative_velocity",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
     "description": "Frees the 3D view behind a handle, or reports an unknown handle.",
@@ -12656,15 +13061,6 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/status.rs"
   },
   {
-    "description": "Bridge export: length in bytes of the walk bridge's last error message.",
-    "filePath": "crates/simbiguity-walk-wasm/src/status.rs",
-    "name": "sb_last_error_len",
-    "tags": [
-      "walkable-worlds"
-    ],
-    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
-  },
-  {
     "description": "Bridge export: the last error message's address in linear memory.",
     "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
     "name": "sb_last_error_ptr",
@@ -12672,15 +13068,6 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids-wasm/src/status.rs"
-  },
-  {
-    "description": "Bridge export: address of the walk bridge's last error message.",
-    "filePath": "crates/simbiguity-walk-wasm/src/status.rs",
-    "name": "sb_last_error_ptr",
-    "tags": [
-      "walkable-worlds"
-    ],
-    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
     "description": "Scales each channel of an RGB colour.",
@@ -13321,6 +13708,15 @@
     "testFile": "crates/simbiguity-sky/src/sun.rs"
   },
   {
+    "description": "One sweep over a manifold's points. With `soft`, overlap is pushed apart by the soft spring; without, only the speculative gap rule applies (the \"relax\" pass).",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "solve",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
     "description": "Solves the circuit as it stands: topology, pre-solve source checks, floating islands, MNA assembly, LU solve, results and open-circuit batteries.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "solve_once",
@@ -13770,6 +14166,15 @@
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
+    "description": "Advances `bodies` by `dt` seconds against `statics`, the optional infinite `ground` and each other. Each body's `force` and `torque` must already hold this step's loads (gravity included).",
+    "filePath": "crates/simbiguity-physics/src/solver.rs",
+    "name": "step_bodies",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
     "description": "Helper for step_explicit_euler",
     "filePath": "crates/simbiguity-physics/src/integrate.rs",
     "name": "step_explicit_euler",
@@ -14004,6 +14409,42 @@
     "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
   },
   {
+    "description": "The point of `points` furthest along `d` (the first such, so ties are broken the same way every time).",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "support",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Support point of the Minkowski difference A minus B in a direction, remembering the point of each shape it came from.",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "support_pair",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "A rigid body surface for friction: its catalog material, dry friction and finish or wetness factor.",
+    "filePath": "crates/simbiguity-physics/src/pairs.rs",
+    "name": "surface",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "A catalog material's id, its dry friction, and the factor its `finish` and `wetness` put on that friction.",
+    "filePath": "crates/simbiguity-physics/src/surface.rs",
+    "name": "surface_of",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/surface.rs"
+  },
+  {
     "description": "UV and tangent floats per vertex: flips v to 1 - v, moves given tangents into world space with a corrected sign, or computes them from the UVs.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "surface_stream",
@@ -14132,6 +14573,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Two unit vectors at right angles to unit `n` and to each other.",
+    "filePath": "crates/simbiguity-physics/src/contacts.rs",
+    "name": "tangent_basis",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
     "description": "Computes the hyperbolic tangent of `x`.",
@@ -14717,6 +15167,15 @@
     "testFile": "site/demos/rc-charging/torch-preset.test.js"
   },
   {
+    "description": "Groups touching moving bodies into islands (union–find) and puts an island to sleep once every body in it has been still long enough.",
+    "filePath": "crates/simbiguity-physics/src/sleep.rs",
+    "name": "update_sleep",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
     "description": "Helper for update_view",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
     "name": "update_view",
@@ -14856,6 +15315,15 @@
     "testFile": "xtask/src/test_descriptions_tests.rs"
   },
   {
+    "description": "Wraps loaded walk bridge exports into the browser API object: the bridge and its Walk class.",
+    "filePath": "site/js/engines/walk.js",
+    "name": "walkApi",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
     "description": "The Walk class over the walk bridge's exports: meshes, input, stepping, look, pose, frames, readouts and crosshair label.",
     "filePath": "site/js/walk-bridge.js",
     "name": "walkClass",
@@ -14863,6 +15331,15 @@
       "walkable-worlds"
     ],
     "testFile": "site/js/walk-bridge.test.js"
+  },
+  {
+    "description": "The same API over exports you instantiated yourself. */",
+    "filePath": "site/js/engines/walk.js",
+    "name": "walkFromExports",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
   },
   {
     "description": "The furthest the listener can walk: the end of the library less a small gap.",
@@ -14881,6 +15358,15 @@
       "walkable-worlds"
     ],
     "testFile": "site/js/walk-bridge.test.js"
+  },
+  {
+    "description": "Reports [`ABI_VERSION`] so JavaScript can check compatibility before calling anything else.",
+    "filePath": "crates/simbiguity-walk-wasm/src/status.rs",
+    "name": "walk_abi_version",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
     "description": "Bridge export: banks seconds of real time and runs the fixed 1/60 s steps owed; returns how many ran.",
@@ -14915,6 +15401,24 @@
     "name": "walk_free",
     "tags": [
       "walkable-worlds"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Length in bytes of the last error message.",
+    "filePath": "crates/simbiguity-walk-wasm/src/status.rs",
+    "name": "walk_last_error_len",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Address of the last error message (UTF-8).",
+    "filePath": "crates/simbiguity-walk-wasm/src/status.rs",
+    "name": "walk_last_error_ptr",
+    "tags": [
+      "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
@@ -14982,6 +15486,15 @@
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
+    "description": "Pushes the prop under the crosshair if it is within reach; returns 1 if something was pushed, 0 if not.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_push",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
+  },
+  {
     "description": "Bridge export: fills the 11-number readouts buffer: pose, grounded, speeds, slope and crosshair target.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
     "name": "walk_readouts",
@@ -15000,6 +15513,15 @@
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
+    "description": "Puts every loose prop back where it started and dries the ramp.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_reset_props",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
+  },
+  {
     "description": "Bridge export: holds walk input, forward and strafe clamped to -1..1; refuses non-finite numbers.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
     "name": "walk_set_input",
@@ -15016,6 +15538,15 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Sets how wet the ramp is, 0 (dry) … 1 (soaked).",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_set_ramp_wetness",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
     "description": "Bridge export: length of the name of the piece under the crosshair.",
@@ -15052,6 +15583,15 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/stepping.test.js"
+  },
+  {
+    "description": "Applies the impulses a contact needed last step before solving this one, so a resting stack starts from nearly the right answer.",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "warm_start",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
     "description": "Colour of the water at a given height: light at crests, dark in troughs, saturating at plus or minus 0.4.",
@@ -15571,6 +16111,15 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Sets a prop restitution (how bouncy it is) and returns it, for building the room props in one expression.",
+    "filePath": "crates/simbiguity-walk-wasm/src/props.rs",
+    "name": "with_bounce",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
     "description": "Runs a closure on a string or pipe session, or returns ERR_HANDLE with a message for a missing or tank handle.",

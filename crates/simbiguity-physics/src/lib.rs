@@ -18,12 +18,19 @@ pub mod cloth_collider;
 pub mod cloth_scenes;
 pub mod collide;
 pub mod constraints;
+pub mod contacts;
 pub mod energy;
 pub mod error;
 pub mod forces;
+pub mod gjk;
+mod impulse;
 pub mod integrate;
 pub mod mesh_collider;
+mod pairs;
 pub mod rigid;
+mod sleep;
+pub mod solver;
+pub mod surface;
 pub mod world;
 pub mod xpbd;
 
@@ -35,6 +42,8 @@ pub use error::PhysicsError;
 pub use forces::{Gravity, Spring};
 pub use integrate::Integrator;
 pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit};
+pub use rigid::{RigidBody, Shape};
+pub use solver::{RigidSettings, RigidStats, StaticBody};
 pub use world::{Particle, PhysicsInput, World};
 
 #[cfg(test)]
@@ -43,6 +52,12 @@ mod character_tests;
 mod cloth_tests;
 #[cfg(test)]
 mod collide_tests;
+#[cfg(test)]
+mod contact_tests;
+#[cfg(test)]
+mod contacts_tests;
+#[cfg(test)]
+mod gjk_tests;
 #[cfg(test)]
 mod gravity_tests;
 #[cfg(test)]

@@ -2,10 +2,10 @@ import { boot } from "../../js/boot.js";
 import { loadWalk } from "../../js/walk-bridge.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
-import { afterSteps, fillPlaces, frameIntent, isWalkKey, NO_AUTO, placeHash } from "./controls.js";
+import { afterSteps, fillPlaces, frameIntent, isWalkKey, NO_AUTO, placeHash, PUSH_KEY } from "./controls.js";
 import { bindLook } from "./look.js";
 import { readoutTexts, writeReadouts } from "./readouts.js";
-import { hashFromState, PLACES, STEP, stateFromHash } from "./state.js";
+import { hashFromState, PLACES, SETTLE_STEPS, STEP, stateFromHash } from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
@@ -19,11 +19,32 @@ async function main() {
   /** Puts the walker where `state` says and replays its walk, step by step. */
   function apply(state) {
     const { x, y, z, yaw, pitch } = state.at;
+    walk.resetProps();
     walk.setPose(x, y, z, yaw, pitch);
+    setWet(state.wet ?? 0);
+    walk.advance(0);
+    if (state.push) walk.push();
     walk.setInput(state.walk, 0);
     for (let i = 0; i < state.steps; i++) walk.advance(STEP);
     walk.setInput(0, 0);
+    if (state.then) {
+      for (let i = 0; i < SETTLE_STEPS; i++) walk.advance(STEP);
+      const t = state.then;
+      walk.setPose(t.x, t.y, t.z, t.yaw, t.pitch);
+      walk.advance(0);
+    }
   }
+
+  const wetInput = document.getElementById("wet");
+  const wetOut = document.getElementById("wet-out");
+  /** Sets the ramp's wetness and shows it on the slider. */
+  function setWet(w) {
+    walk.setRampWetness(w);
+    wetInput.value = String(Math.round(w * 100));
+    wetOut.textContent = `${Math.round(w * 100)} %`;
+  }
+  wetInput.addEventListener("input", () => setWet(Number(wetInput.value) / 100));
+  document.getElementById("push").addEventListener("click", () => { walk.push(); canvas.focus(); });
 
   function draw() {
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
@@ -64,6 +85,11 @@ async function main() {
 
   canvas.tabIndex = 0;
   canvas.addEventListener("keydown", (e) => {
+    if (e.code === PUSH_KEY) {
+      e.preventDefault();
+      if (!e.repeat) walk.push();
+      return;
+    }
     if (!isWalkKey(e.code)) return;
     e.preventDefault();
     held.add(e.code);

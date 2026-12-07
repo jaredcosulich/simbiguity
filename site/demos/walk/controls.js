@@ -17,6 +17,9 @@ export const MOVE_KEYS = Object.freeze({
 /** Keys that turn, degrees per second (positive turns left). */
 export const TURN_KEYS = Object.freeze({ ArrowLeft: 90, ArrowRight: -90 });
 
+/** The key that pushes whatever is under the crosshair. */
+export const PUSH_KEY = "KeyE";
+
 /** Whether the demo handles key `code` (so the page should not scroll). */
 export function isWalkKey(code) {
   return Boolean(MOVE_KEYS[code] || TURN_KEYS[code]);

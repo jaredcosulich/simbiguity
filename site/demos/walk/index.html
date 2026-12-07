@@ -35,6 +35,8 @@
     .readouts dd { margin: 0; text-align: right; font-weight: 600; }
     .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
     .controls button { display: block; width: 100%; font: inherit; padding: 0.4rem; margin-top: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; }
+    .controls .wet { display: flex; justify-content: space-between; margin-top: 0.75rem; font-size: 0.9rem; }
+    .controls input[type="range"] { width: 100%; }
     .explain { margin-top: 1.25rem; max-width: 52rem; }
     .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
     .explain p { margin: 0.25rem 0; }
@@ -51,7 +53,9 @@
     Walk around a room as a person-sized capsule: 1.75&nbsp;m tall, 0.3&nbsp;m in radius, walking at
     1.4&nbsp;m/s. Climb ten 0.2&nbsp;m stairs, walk up a 20° ramp, fail to climb a 50° slope, slide along
     a wall and walk off a 2&nbsp;m ledge. Every floor, wall and step is a triangle mesh. The renderer
-    draws it, and physics collides with the same triangles.
+    draws it, and physics collides with the same triangles. The books, crates and the crate on the ramp
+    are rigid bodies made of real materials: knock a book off the shelf, topple the crates, or wet the
+    ramp until friction lets its crate slide.
   </p>
 
   <div class="stage">
@@ -61,7 +65,8 @@
         <div class="crosshair" aria-hidden="true"></div>
       </div>
       <p class="hint">Click the picture to look around with the mouse (<kbd>Esc</kbd> lets go).
-        Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>; <kbd>←</kbd><kbd>→</kbd> turn.</p>
+        Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>; <kbd>←</kbd><kbd>→</kbd> turn;
+        <kbd>E</kbd> pushes what you are looking at.</p>
     </div>
     <div class="panel">
       <dl class="readouts">
@@ -73,9 +78,15 @@
         <dt>Slope underfoot</dt><dd id="r-slope">–</dd>
         <dt>Under the crosshair</dt><dd id="r-target">–</dd>
         <dt>Distance to it</dt><dd id="r-distance">–</dd>
+        <dt>Loose objects</dt><dd id="r-props">–</dd>
+        <dt>Ramp grip μ vs tan 20°</dt><dd id="r-ramp-mu">–</dd>
+        <dt>Crate on the ramp</dt><dd id="r-ramp-crate">–</dd>
       </dl>
       <div class="controls">
         <h2>Try it</h2>
+        <button type="button" id="push">Push what I'm looking at (<kbd>E</kbd>)</button>
+        <label class="wet" for="wet">Wet the ramp <output id="wet-out">0 %</output></label>
+        <input type="range" id="wet" min="0" max="100" step="1" value="0">
         <div id="places"></div>
         <button type="button" id="reset">Back to the start</button>
       </div>

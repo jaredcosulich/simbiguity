@@ -291,6 +291,7 @@ each other by `xtask/src/bridge_api_tests.rs`, so it is always complete.
 |---|---|
 | status | `walk_abi_version`, `walk_last_error_len`, `walk_last_error_ptr` |
 | walking | `walk_advance`, `walk_free`, `walk_look`, `walk_new`, `walk_readouts`, `walk_readouts_ptr`, `walk_set_input`, `walk_set_pose`, `walk_target_label_len`, `walk_target_label_ptr` |
+| props | `walk_push`, `walk_reset_props`, `walk_set_ramp_wetness` |
 | drawing | `walk_commands_ptr`, `walk_encode`, `walk_mesh_count`, `walk_mesh_indices_len`, `walk_mesh_indices_ptr`, `walk_mesh_vertices_len`, `walk_mesh_vertices_ptr` |
 
 ### fluids: `simbiguity_fluids_wasm.wasm`, `engines/fluids.js`

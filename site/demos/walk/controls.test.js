@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { afterSteps, fillPlaces, frameIntent, inputFor, isWalkKey, NO_AUTO, placeHash } from "./controls.js";
+import { afterSteps, fillPlaces, frameIntent, inputFor, isWalkKey, NO_AUTO, placeHash, PUSH_KEY } from "./controls.js";
 
 describe("inputFor", () => {
   // No keys held: standing still and not turning.
@@ -34,6 +34,13 @@ describe("isWalkKey", () => {
     assert.ok(isWalkKey("KeyA"));
     assert.ok(isWalkKey("ArrowLeft"));
     assert.ok(!isWalkKey("Tab"));
+  });
+
+  // E pushes what you look at. It is a one-shot key, not a held walking
+  // key, so it is not one of the walk keys.
+  it("keeps the push key apart from walking", () => {
+    assert.equal(PUSH_KEY, "KeyE");
+    assert.ok(!isWalkKey(PUSH_KEY));
   });
 });
 

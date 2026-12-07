@@ -146,8 +146,32 @@ pub fn level() -> Vec<Piece> {
         block(Vec3::new(2.5, 0.075, 3.0), Vec3::new(1.2, 0.15, 1.2)),
         [0.50, 0.55, 0.45],
     );
+
+    // An open-backed bookshelf facing +x: two sides and two shelves. Books
+    // pushed from the front tip off the back onto the floor.
+    let mut shelf = TriMesh::default();
+    for z in [SHELF.z - 0.615, SHELF.z + 0.615] {
+        shelf.append(&block(
+            Vec3::new(SHELF.x, 0.9, z),
+            Vec3::new(SHELF_DEPTH, 1.8, 0.03),
+        ));
+    }
+    for y in SHELF_HEIGHTS {
+        shelf.append(&block(
+            Vec3::new(SHELF.x, y - 0.015, SHELF.z),
+            Vec3::new(SHELF_DEPTH, 0.03, 1.2),
+        ));
+    }
+    add("Bookshelf (pine)", shelf, [0.62, 0.48, 0.30]);
     out
 }
+
+/// The middle of the bookshelf's footprint.
+pub const SHELF: Vec3 = Vec3::new(-3.4, 0.0, 5.2);
+/// How deep its shelves are (along x), metres.
+pub const SHELF_DEPTH: f64 = 0.32;
+/// The tops of its two shelves, metres.
+pub const SHELF_HEIGHTS: [f64; 2] = [0.5, 1.15];
 
 /// A box of `size` centred on `centre`.
 fn block(centre: Vec3, size: Vec3) -> TriMesh {

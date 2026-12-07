@@ -198,6 +198,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(700.0, "et-density"),
             friction: Some(cite(0.62, "et-friction")),
+            friction_kinetic: Some(cite(0.48, "et-friction")),
             elastic: elastic(
                 12.3e9,
                 "wood-handbook",
@@ -226,6 +227,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(500.0, "et-density"),
             friction: Some(cite(0.40, "et-friction")),
+            friction_kinetic: Some(cite(0.30, ESTIMATE)),
             elastic: elastic(8.5e9, "wood-handbook", 0.33, ESTIMATE, 0.01, "cremer-heckl"),
         },
         heat: Heat {
@@ -247,6 +249,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(640.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(
                 11.6e9,
                 "wood-handbook",
@@ -276,6 +279,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1920.0, "incropera"),
             friction: Some(cite(0.60, "et-friction")),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(16.0e9, "cremer-heckl", 0.2, ESTIMATE, 0.015, "cremer-heckl"),
         },
         heat: Heat {
@@ -297,6 +301,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1600.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(7.0e9, ESTIMATE, 0.2, ESTIMATE, 0.01, ESTIMATE),
         },
         heat: Heat {
@@ -318,6 +323,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2300.0, "incropera"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(
                 30.0e9,
                 "et-youngs-modulus",
@@ -346,6 +352,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2680.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(
                 50.0e9,
                 "et-youngs-modulus",
@@ -374,6 +381,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2630.0, "incropera"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(52.0e9, "et-youngs-modulus", 0.25, ESTIMATE, 0.003, ESTIMATE),
         },
         heat: Heat {
@@ -395,6 +403,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2800.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(60.0e9, ESTIMATE, 0.25, ESTIMATE, 0.004, ESTIMATE),
         },
         heat: Heat {
@@ -417,6 +426,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2500.0, "incropera"),
             friction: Some(cite(0.94, "serway")),
+            friction_kinetic: Some(cite(0.40, "serway")),
             elastic: elastic(
                 70.0e9,
                 "et-youngs-modulus",
@@ -445,6 +455,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2400.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(70.0e9, ESTIMATE, 0.22, ESTIMATE, 0.001, ESTIMATE),
         },
         heat: Heat {
@@ -472,6 +483,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(8500.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(
                 110.0e9,
                 "et-youngs-modulus",
@@ -500,6 +512,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(8933.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(
                 117.0e9,
                 "et-youngs-modulus",
@@ -528,6 +541,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(7200.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(
                 100.0e9,
                 "et-youngs-modulus",
@@ -556,6 +570,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(7854.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(
                 200.0e9,
                 "et-youngs-modulus",
@@ -584,6 +599,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(10500.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(
                 83.0e9,
                 "et-youngs-modulus",
@@ -613,6 +629,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1310.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             // The pile as a whole, not the fibre: it gives like a mattress.
             elastic: elastic(2.0e5, ESTIMATE, 0.2, ESTIMATE, 0.3, ESTIMATE),
         },
@@ -635,6 +652,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1540.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: None,
         },
         heat: Heat {
@@ -656,6 +674,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1500.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: None,
         },
         heat: Heat {
@@ -677,6 +696,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(860.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(1.0e8, ESTIMATE, 0.4, ESTIMATE, 0.1, ESTIMATE),
         },
         heat: Heat {
@@ -698,6 +718,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(930.0, "incropera"),
             friction: Some(cite(0.40, ESTIMATE)),
+            friction_kinetic: Some(cite(0.30, ESTIMATE)),
             elastic: elastic(4.0e9, ESTIMATE, 0.3, ESTIMATE, 0.03, ESTIMATE),
         },
         heat: Heat {
@@ -719,6 +740,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1100.0, "incropera"),
             friction: Some(cite(0.90, ESTIMATE)),
+            friction_kinetic: Some(cite(0.675, ESTIMATE)),
             elastic: elastic(
                 0.05e9,
                 "et-youngs-modulus",
@@ -748,6 +770,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2050.0, "incropera"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(50.0e6, ESTIMATE, 0.3, ESTIMATE, 0.1, ESTIMATE),
         },
         heat: Heat {
@@ -776,6 +799,7 @@ pub const MATERIALS: &[Material] = &[
             // Measured, it is 999.97 at 4 °C and 998.2 at 20 °C.
             density: cite(1000.0, "serway-density"),
             friction: None,
+            friction_kinetic: None,
             elastic: None,
         },
         heat: Heat {
@@ -797,6 +821,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1.204, "et-air"),
             friction: None,
+            friction_kinetic: None,
             elastic: None,
         },
         heat: Heat {
@@ -993,6 +1018,7 @@ mod tests {
         }
         for p in crate::MEASURED_PAIRS {
             used.push(p.mu.source);
+            used.push(p.mu_kinetic.source);
         }
         for (i, s) in SOURCES.iter().enumerate() {
             assert!(
@@ -1030,5 +1056,32 @@ mod tests {
         assert_eq!(look.roughness, cite(0.02, ESTIMATE));
         assert_eq!(look.texture, None);
         assert_eq!(find("glass").unwrap().look, Some(look));
+    }
+
+    /// Kinetic friction can never exceed static friction: breaking free
+    /// takes at least as much push as sliding does. Every catalog material
+    /// with a static friction also carries a positive kinetic friction no
+    /// greater than it, and every measured pair satisfies μk ≤ μs; the
+    /// count of violations across materials and pairs must be 0.
+    #[test]
+    fn kinetic_never_exceeds_static_in_the_catalog() {
+        let mut violations = 0usize;
+        for m in all() {
+            match (m.mechanics.friction, m.mechanics.friction_kinetic) {
+                (Some(s), Some(k)) => {
+                    if !(k.value > 0.0 && k.value <= s.value) {
+                        violations += 1;
+                    }
+                }
+                (None, None) => {}
+                _ => violations += 1,
+            }
+        }
+        for p in crate::MEASURED_PAIRS {
+            if !(p.mu_kinetic.value > 0.0 && p.mu_kinetic.value <= p.mu.value) {
+                violations += 1;
+            }
+        }
+        assert_eq!(violations, 0);
     }
 }

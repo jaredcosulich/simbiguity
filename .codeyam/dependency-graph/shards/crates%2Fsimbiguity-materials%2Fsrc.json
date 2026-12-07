@@ -128,7 +128,8 @@
         "crates/simbiguity-materials/src/catalog.rs::SOURCES",
         "crates/simbiguity-materials/src/catalog.rs::look",
         "crates/simbiguity-materials/src/catalog.rs::look_ior",
-        "crates/simbiguity-materials/src/lib.rs::__file_root__"
+        "crates/simbiguity-materials/src/lib.rs::__file_root__",
+        "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS"
       ],
       "imports": [],
       "name": "ESTIMATE"
@@ -394,12 +395,15 @@
         "crates/simbiguity-materials/src/lib.rs::Mechanics",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::density",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::friction",
+        "crates/simbiguity-materials/src/lib.rs::Mechanics::friction_kinetic",
         "crates/simbiguity-materials/src/lib.rs::Sound",
         "crates/simbiguity-materials/src/lib.rs::Sound::absorption",
         "crates/simbiguity-materials/src/lib.rs::Sound::barrier_thickness",
         "crates/simbiguity-materials/src/lib.rs::cite",
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair",
-        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::mu"
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::mu",
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::mu_kinetic",
+        "crates/simbiguity-materials/src/modifiers.rs::measured_pair_kinetic"
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::source",
@@ -617,7 +621,8 @@
         "crates/simbiguity-materials/src/derived.rs::thermal_diffusivity",
         "crates/simbiguity-materials/src/derived.rs::transmission_loss_db",
         "crates/simbiguity-materials/src/modifiers.rs::Material",
-        "crates/simbiguity-materials/src/modifiers.rs::friction_between"
+        "crates/simbiguity-materials/src/modifiers.rs::friction_between",
+        "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between"
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::source",
@@ -646,6 +651,7 @@
         "crates/simbiguity-materials/src/lib.rs::Mechanics::density",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::elastic",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::friction",
+        "crates/simbiguity-materials/src/lib.rs::Mechanics::friction_kinetic",
         "crates/simbiguity-materials/src/lib.rs::Phase",
         "crates/simbiguity-materials/src/lib.rs::Sound",
         "crates/simbiguity-materials/src/lib.rs::Sound::absorption",
@@ -677,6 +683,7 @@
         "crates/simbiguity-materials/src/lib.rs::Mechanics::density",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::elastic",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::friction",
+        "crates/simbiguity-materials/src/lib.rs::Mechanics::friction_kinetic",
         "crates/simbiguity-materials/src/lib.rs::Sound::absorption",
         "crates/simbiguity-materials/src/lib.rs::Sound::barrier_thickness"
       ],
@@ -850,7 +857,8 @@
         "crates/simbiguity-materials/src/lib.rs::Elastic",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::density",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::elastic",
-        "crates/simbiguity-materials/src/lib.rs::Mechanics::friction"
+        "crates/simbiguity-materials/src/lib.rs::Mechanics::friction",
+        "crates/simbiguity-materials/src/lib.rs::Mechanics::friction_kinetic"
       ],
       "name": "Mechanics"
     },
@@ -889,6 +897,18 @@
         "crates/simbiguity-materials/src/lib.rs::Cited"
       ],
       "name": "Mechanics::friction"
+    },
+    "crates/simbiguity-materials/src/lib.rs::Mechanics::friction_kinetic": {
+      "filePath": "crates/simbiguity-materials/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::Material",
+        "crates/simbiguity-materials/src/lib.rs::Material::for_each_citation",
+        "crates/simbiguity-materials/src/lib.rs::Mechanics"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/lib.rs::Cited"
+      ],
+      "name": "Mechanics::friction_kinetic"
     },
     "crates/simbiguity-materials/src/lib.rs::OCTAVE_BANDS_HZ": {
       "filePath": "crates/simbiguity-materials/src/lib.rs",
@@ -1033,12 +1053,15 @@
         "crates/simbiguity-materials/src/derived.rs::reverberation_time",
         "crates/simbiguity-materials/src/derived.rs::thermal_diffusivity",
         "crates/simbiguity-materials/src/derived.rs::transmission_loss_db",
+        "crates/simbiguity-materials/src/modifiers.rs::DEFAULT_KINETIC_RATIO",
         "crates/simbiguity-materials/src/modifiers.rs::Finish",
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair",
         "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS",
         "crates/simbiguity-materials/src/modifiers.rs::Surface",
         "crates/simbiguity-materials/src/modifiers.rs::friction_between",
-        "crates/simbiguity-materials/src/modifiers.rs::measured_pair"
+        "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between",
+        "crates/simbiguity-materials/src/modifiers.rs::measured_pair",
+        "crates/simbiguity-materials/src/modifiers.rs::measured_pair_kinetic"
       ],
       "name": "__file_root__"
     },
@@ -1091,6 +1114,22 @@
         "is_finite"
       ]
     },
+    "crates/simbiguity-materials/src/modifiers.rs::DEFAULT_KINETIC_RATIO": {
+      "filePath": "crates/simbiguity-materials/src/modifiers.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::__file_root__",
+        "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between",
+        "crates/simbiguity-physics/src/ccd_scenes.rs::pulled_sheet",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::made_of",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::new",
+        "crates/simbiguity-physics/src/surface.rs::StaticBody",
+        "crates/simbiguity-physics/src/surface.rs::StaticBody::new",
+        "crates/simbiguity-physics/src/surface.rs::surface_of"
+      ],
+      "imports": [],
+      "name": "DEFAULT_KINETIC_RATIO"
+    },
     "crates/simbiguity-materials/src/modifiers.rs::Finish": {
       "filePath": "crates/simbiguity-materials/src/modifiers.rs",
       "importedBy": [
@@ -1098,7 +1137,6 @@
         "crates/simbiguity-materials/src/modifiers.rs::Material",
         "crates/simbiguity-materials/src/modifiers.rs::Material::surface",
         "crates/simbiguity-materials/src/modifiers.rs::apply_finish",
-        "crates/simbiguity-physics/src/contact_tests.rs::wet_slope_lets_an_oak_box_slide",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::made_of",
         "crates/simbiguity-physics/src/rigid_tests.rs::made_of_sets_mass_from_density",
@@ -1108,7 +1146,11 @@
         "crates/simbiguity-walk-wasm/src/props.rs::props",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_ramp_wetness"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_ramp_wetness",
+        "crates/simbiguity-physics/src/contact_tests.rs::iron_key_on_paper_slip",
+        "crates/simbiguity-physics/src/contact_tests.rs::sliding_block_stops_by_kinetic_friction",
+        "crates/simbiguity-physics/src/contact_tests.rs::steel_incline",
+        "crates/simbiguity-physics/src/contact_tests.rs::wet_slope_lets_an_oak_box_slide"
       ],
       "imports": [
         "crates/simbiguity-materials/src/modifiers.rs::Finish::Polished",
@@ -1155,7 +1197,8 @@
         "crates/simbiguity-materials/src/lib.rs::Cited",
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::a",
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::b",
-        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::mu"
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::mu",
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::mu_kinetic"
       ],
       "name": "FrictionPair"
     },
@@ -1165,7 +1208,9 @@
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair",
         "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS",
         "crates/simbiguity-materials/src/modifiers.rs::friction_between",
-        "crates/simbiguity-materials/src/modifiers.rs::measured_pair"
+        "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between",
+        "crates/simbiguity-materials/src/modifiers.rs::measured_pair",
+        "crates/simbiguity-materials/src/modifiers.rs::measured_pair_kinetic"
       ],
       "imports": [],
       "name": "FrictionPair::a"
@@ -1176,7 +1221,9 @@
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair",
         "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS",
         "crates/simbiguity-materials/src/modifiers.rs::friction_between",
-        "crates/simbiguity-materials/src/modifiers.rs::measured_pair"
+        "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between",
+        "crates/simbiguity-materials/src/modifiers.rs::measured_pair",
+        "crates/simbiguity-materials/src/modifiers.rs::measured_pair_kinetic"
       ],
       "imports": [],
       "name": "FrictionPair::b"
@@ -1193,6 +1240,18 @@
       ],
       "name": "FrictionPair::mu"
     },
+    "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::mu_kinetic": {
+      "filePath": "crates/simbiguity-materials/src/modifiers.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair",
+        "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS",
+        "crates/simbiguity-materials/src/modifiers.rs::measured_pair_kinetic"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/lib.rs::Cited"
+      ],
+      "name": "FrictionPair::mu_kinetic"
+    },
     "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS": {
       "filePath": "crates/simbiguity-materials/src/modifiers.rs",
       "importedBy": [
@@ -1200,11 +1259,13 @@
         "crates/simbiguity-materials/src/modifiers.rs::measured_pair"
       ],
       "imports": [
+        "crates/simbiguity-materials/src/catalog.rs::ESTIMATE",
         "crates/simbiguity-materials/src/lib.rs::cite",
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair",
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::a",
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::b",
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::mu",
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::mu_kinetic",
         "crates/simbiguity-materials/src/modifiers.rs::Surface::friction"
       ],
       "name": "MEASURED_PAIRS"
@@ -1212,7 +1273,8 @@
     "crates/simbiguity-materials/src/modifiers.rs::Material": {
       "filePath": "crates/simbiguity-materials/src/modifiers.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/modifiers.rs::friction_between"
+        "crates/simbiguity-materials/src/modifiers.rs::friction_between",
+        "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between"
       ],
       "imports": [
         "crates/simbiguity-materials/src/lib.rs::Material",
@@ -1307,7 +1369,8 @@
         "crates/simbiguity-materials/src/modifiers.rs::Surface",
         "crates/simbiguity-materials/src/modifiers.rs::apply_finish",
         "crates/simbiguity-materials/src/modifiers.rs::apply_wetness",
-        "crates/simbiguity-materials/src/modifiers.rs::friction_between"
+        "crates/simbiguity-materials/src/modifiers.rs::friction_between",
+        "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between"
       ],
       "imports": [],
       "name": "Surface::friction"
@@ -1426,11 +1489,33 @@
       ],
       "name": "friction_between"
     },
+    "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between": {
+      "filePath": "crates/simbiguity-materials/src/modifiers.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/lib.rs::Material",
+        "crates/simbiguity-materials/src/modifiers.rs::DEFAULT_KINETIC_RATIO",
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::a",
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::b",
+        "crates/simbiguity-materials/src/modifiers.rs::Material",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::friction",
+        "crates/simbiguity-materials/src/modifiers.rs::measured_pair_kinetic",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "kinetic_friction_between",
+      "namedMethods": [
+        "map",
+        "or_else"
+      ]
+    },
     "crates/simbiguity-materials/src/modifiers.rs::measured_pair": {
       "filePath": "crates/simbiguity-materials/src/modifiers.rs",
       "importedBy": [
         "crates/simbiguity-materials/src/lib.rs::__file_root__",
         "crates/simbiguity-materials/src/modifiers.rs::friction_between",
+        "crates/simbiguity-materials/src/modifiers.rs::measured_pair_kinetic",
         "crates/simbiguity-physics/src/surface.rs::pair_friction"
       ],
       "imports": [
@@ -1443,6 +1528,24 @@
       "namedMethods": [
         "find",
         "iter"
+      ]
+    },
+    "crates/simbiguity-materials/src/modifiers.rs::measured_pair_kinetic": {
+      "filePath": "crates/simbiguity-materials/src/modifiers.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::__file_root__",
+        "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/lib.rs::Cited",
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::a",
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::b",
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::mu_kinetic",
+        "crates/simbiguity-materials/src/modifiers.rs::measured_pair"
+      ],
+      "name": "measured_pair_kinetic",
+      "namedMethods": [
+        "map"
       ]
     }
   },
@@ -1467,6 +1570,9 @@
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/surface.rs",
         "crates/simbiguity-thermal/src/materials.rs"
@@ -1483,6 +1589,7 @@
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs"
       ]
     },
@@ -1571,6 +1678,9 @@
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/catalog.rs"
       ],
       "namedMethods": [
@@ -1586,6 +1696,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
@@ -1593,13 +1704,23 @@
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
-        "crates/simbiguity-physics/src/contact_tests.rs",
+        "crates/simbiguity-materials/src/lib.rs",
+        "crates/simbiguity-materials/src/lib.rs",
+        "crates/simbiguity-materials/src/lib.rs",
+        "crates/simbiguity-physics/src/ccd_scenes.rs",
+        "crates/simbiguity-physics/src/ccd_scenes.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid_tests.rs",
         "crates/simbiguity-physics/src/surface.rs",
         "crates/simbiguity-physics/src/surface.rs",
+        "crates/simbiguity-physics/src/surface.rs",
         "crates/simbiguity-walk-wasm/src/props.rs",
-        "crates/simbiguity-walk-wasm/src/view.rs"
+        "crates/simbiguity-walk-wasm/src/view.rs",
+        "crates/simbiguity-physics/src/contact_tests.rs",
+        "crates/simbiguity-physics/src/contact_tests.rs",
+        "crates/simbiguity-physics/src/contact_tests.rs",
+        "crates/simbiguity-physics/src/contact_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-materials/src/lib.rs",
@@ -1609,6 +1730,9 @@
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs"

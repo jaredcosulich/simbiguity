@@ -47,7 +47,9 @@ use crate::ccd::{catch_tunnelling, StepStart};
 use crate::constraints::Ground;
 use crate::hands::grip::{grip_rows, record_strain, solve_grips, GripImpulse};
 use crate::hands::Hand;
-use crate::impulse::{apply_restitution, prepare, solve, warm_start, Softness, SolverBody};
+use crate::impulse::{
+    apply_restitution, prepare, solve, update_stick_slip, warm_start, Softness, SolverBody,
+};
 use crate::joints::{
     solve_joint, spring_pulling, warm_start_joint, Joint, JOINT_DAMPING_RATIO, JOINT_HERTZ,
 };
@@ -57,6 +59,7 @@ use crate::pairs::find_contacts;
 use crate::rigid::RigidBody;
 use crate::sleep::{is_awake, update_sleep};
 
+pub use crate::impulse::SLIP_SPEED_THRESHOLD;
 pub use crate::sleep::{SLEEP_ANGULAR, SLEEP_LINEAR};
 pub use crate::surface::{pair_friction, surface_of, StaticBody, SurfaceFriction};
 
@@ -152,6 +155,9 @@ pub(crate) struct CacheEntry {
     /// Patch friction impulse (world) and torsional friction impulse.
     pub(crate) friction: Vec3,
     pub(crate) twist: f64,
+    /// Whether the contact was stuck (`μs`) or sliding (`μk`) at the end of
+    /// the step.
+    pub(crate) stuck: bool,
 }
 
 /// Key for "the infinite ground" in a contact key.
@@ -397,6 +403,9 @@ pub fn step_mechanisms(
                 solve(c, bodies, &mut solver, h, None);
             }
         }
+        for c in &mut constraints {
+            update_stick_slip(c, &solver);
+        }
     }
     record_strain(hands, &grips, &grip_impulses, h);
     for c in &mut constraints {
@@ -430,6 +439,7 @@ pub fn step_mechanisms(
             points: c.points.iter().map(|p| (p.local_b, p.lambda_n)).collect(),
             friction: c.t1 * c.patch.lambda.0 + c.t2 * c.patch.lambda.1,
             twist: c.patch.lambda_twist,
+            stuck: c.stuck,
         })
         .collect();
     entries.sort_by_key(|e| e.key);

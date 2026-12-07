@@ -22,7 +22,9 @@ pub struct Ground {
     /// Coefficient of restitution (0 to 1): the fraction of the incoming
     /// speed that survives a bounce. 0 is a dead thud, 1 a perfect bounce.
     pub restitution: f64,
-    /// Coulomb friction coefficient (unitless): the largest sideways impulse
-    /// is this times the impulse pressing into the floor.
+    /// Coulomb friction coefficient (unitless): for particles the largest
+    /// sideways impulse is this times the impulse pressing into the floor;
+    /// for rigid bodies it multiplies both static (`friction`) and kinetic
+    /// (`friction_kinetic`) surface coefficients.
     pub friction: f64,
 }

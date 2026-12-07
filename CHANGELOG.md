@@ -43,7 +43,33 @@ update.
 
 ## [Unreleased]
 
-Nothing yet.
+### Breaking
+
+- **Static and kinetic friction (`μs`, `μk`).** Rigid-body contacts now stick
+  up to `μs · N` while relative sliding speed stays at or below
+  `solver::SLIP_SPEED_THRESHOLD` (1 mm/s), then slip under kinetic drag
+  `μk · N` (and torsional friction follows the same rule), so sliding objects
+  coast further than before (steel on steel from 2 m/s stops in ~0.36 m rather
+  than ~0.28 m).
+  - `simbiguity_materials::Mechanics` gains
+    `friction_kinetic: Option<Cited<f64>>` and `FrictionPair` gains
+    `mu_kinetic: Cited<f64>` — add those fields to any struct literal.
+  - `simbiguity_physics::RigidBody` and `StaticBody` gain
+    `friction_kinetic: f64` — add `friction_kinetic` to any struct literal
+    (`RigidBody::new` and `StaticBody::new` default it to `0.75 × friction`,
+    and `made_of` fills both from the catalog).
+  - `simbiguity_physics::surface::{surface_of, pair_friction, SurfaceFriction}`
+    now carry and return both coefficients: `surface_of` returns
+    `(id, mu_s, mu_k, scale)`, `SurfaceFriction` is
+    `(Option<&str>, f64, f64, f64)`, and `pair_friction` returns `(mu_s, mu_k)`.
+
+### Added
+
+- `simbiguity_materials::{measured_pair_kinetic, kinetic_friction_between, DEFAULT_KINETIC_RATIO}`
+  with cited kinetic friction values for every solid catalog material and
+  measured pair (including `cast-iron` on `paper`).
+- `simbiguity_physics::solver::SLIP_SPEED_THRESHOLD` (1 mm/s) for
+  deterministic stick-slip switching persisted in `ContactCache`.
 
 ## [0.1.0]
 

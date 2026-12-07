@@ -6,7 +6,7 @@ use crate::joint_rows::solve3;
 use alloc::vec::Vec;
 use core::f64::consts::PI;
 use simbiguity_geometry::{Aabb, Ray};
-use simbiguity_materials::Finish;
+use simbiguity_materials::{Finish, DEFAULT_KINETIC_RATIO};
 use simbiguity_math::{Quat, Vec3};
 
 /// The solid a rigid body is made of, in the body's own frame (centred on
@@ -235,10 +235,14 @@ pub struct RigidBody {
     pub torque: Vec3,
     /// Bounciness (0 to 1), multiplied with the ground's on contact.
     pub restitution: f64,
-    /// Representative dry friction coefficient μ of this body's surface.
-    /// A pair of surfaces combines theirs (see
+    /// Representative dry static friction coefficient μs of this body's
+    /// surface. A pair of surfaces combines theirs (see
     /// [`crate::solver::pair_friction`]).
     pub friction: f64,
+    /// Representative dry kinetic (sliding) friction coefficient μk of this
+    /// body's surface. Defaults to `0.75 × friction` (0.375 for the default
+    /// `friction = 0.5`).
+    pub friction_kinetic: f64,
     /// The catalog material this body is made of (`simbiguity-materials`
     /// id), if any: a measured friction pair then beats the combining rule.
     pub material: Option<&'static str>,
@@ -296,6 +300,7 @@ impl RigidBody {
             torque: Vec3::ZERO,
             restitution: 0.5,
             friction: 0.5,
+            friction_kinetic: 0.5 * DEFAULT_KINETIC_RATIO,
             material: None,
             friction_scale: 1.0,
             kinematic: false,
@@ -344,15 +349,8 @@ impl RigidBody {
     /// density × volume, and its friction the material's, with `finish`
     /// and `wetness` (0 dry … 1 soaked) applied.
     pub fn made_of(mut self, id: &str, finish: Finish, wetness: f64) -> Result<Self, PhysicsError> {
-        let m = simbiguity_materials::find(id).map_err(|_| PhysicsError::UnknownMaterial)?;
-        let dry = m
-            .mechanics
-            .friction
-            .ok_or(PhysicsError::UnknownMaterial)?
-            .value;
-        let surface = m
-            .surface(finish, wetness)
-            .map_err(|_| PhysicsError::InvalidParameter)?;
+        let (m, dry, dry_kinetic, friction_scale) =
+            crate::surface::material_surface(id, finish, wetness)?;
         let mass = m.mechanics.density.value * self.shape.volume();
         if !self.kinematic {
             let scale = self.mass / mass;
@@ -361,7 +359,8 @@ impl RigidBody {
             self.inv_inertia_body = self.inv_inertia_body * scale;
         }
         self.friction = dry;
-        self.friction_scale = surface.friction.map_or(1.0, |f| f / dry);
+        self.friction_kinetic = dry_kinetic;
+        self.friction_scale = friction_scale;
         self.material = Some(m.id);
         Ok(self)
     }

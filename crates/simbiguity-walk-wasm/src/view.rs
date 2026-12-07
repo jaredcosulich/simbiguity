@@ -193,7 +193,7 @@ impl WalkView {
     /// a crate resting there feels the change.
     pub fn set_ramp_wetness(&mut self, wetness: f64) -> Result<(), PhysicsError> {
         let w = wetness.clamp(0.0, 1.0);
-        let (_, _, scale) = surface_of(piece_material("Ramp"), Finish::Raw, w)?;
+        let (_, _, _, scale) = surface_of(piece_material("Ramp"), Finish::Raw, w)?;
         if let Some(s) = self.world.statics.get_mut(self.ramp) {
             s.friction_scale = scale;
         }
@@ -208,10 +208,13 @@ impl WalkView {
     pub fn ramp_friction(&self) -> f64 {
         let crate_body = self.world.bodies.last();
         match (self.world.statics.get(self.ramp), crate_body) {
-            (Some(s), Some(b)) => pair_friction(
-                (s.material, s.friction, s.friction_scale),
-                (b.material, b.friction, b.friction_scale),
-            ),
+            (Some(s), Some(b)) => {
+                pair_friction(
+                    (s.material, s.friction, s.friction_kinetic, s.friction_scale),
+                    (b.material, b.friction, b.friction_kinetic, b.friction_scale),
+                )
+                .0
+            }
             _ => 0.0,
         }
     }

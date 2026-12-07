@@ -19,7 +19,7 @@ lib.rs: pub mod derived
 lib.rs: pub mod modifiers
 lib.rs: pub use catalog::{all, find, source, ESTIMATE, SOURCES}
 lib.rs: pub use derived::{absorption_area, fresnel_f0, mass, reverberation_time, thermal_diffusivity, transmission_loss_db}
-lib.rs: pub use modifiers::{friction_between, measured_pair, Finish, FrictionPair, Surface, MEASURED_PAIRS}
+lib.rs: pub use modifiers::{friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish, FrictionPair, Surface, DEFAULT_KINETIC_RATIO, MEASURED_PAIRS}
 lib.rs: pub const OCTAVE_BANDS_HZ: [f64; 6] = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0]
 lib.rs: pub enum MaterialError
 lib.rs: MaterialError :: UnknownMaterial
@@ -45,6 +45,7 @@ lib.rs: pub const DEFAULT_DIELECTRIC_IOR: f64 = 1.5
 lib.rs: pub struct Mechanics
 lib.rs: struct Mechanics :: pub density: Cited<f64>
 lib.rs: struct Mechanics :: pub friction: Option<Cited<f64>>
+lib.rs: struct Mechanics :: pub friction_kinetic: Option<Cited<f64>>
 lib.rs: struct Mechanics :: pub elastic: Option<Elastic>
 lib.rs: pub struct Elastic
 lib.rs: struct Elastic :: pub youngs_modulus: Cited<f64>
@@ -71,9 +72,13 @@ modifiers.rs: pub struct FrictionPair
 modifiers.rs: struct FrictionPair :: pub a: &'static str
 modifiers.rs: struct FrictionPair :: pub b: &'static str
 modifiers.rs: struct FrictionPair :: pub mu: Cited<f64>
+modifiers.rs: struct FrictionPair :: pub mu_kinetic: Cited<f64>
+modifiers.rs: pub const DEFAULT_KINETIC_RATIO: f64 = 0.75
 modifiers.rs: pub const MEASURED_PAIRS: &[FrictionPair] = &[
 modifiers.rs: pub fn measured_pair(a: &str, b: &str) -> Option<&'static FrictionPair>
+modifiers.rs: pub fn measured_pair_kinetic(a: &str, b: &str) -> Option<Cited<f64>>
 modifiers.rs: pub fn friction_between(a: &Material, b: &Material) -> Option<f64>
+modifiers.rs: pub fn kinetic_friction_between(a: &Material, b: &Material) -> Option<f64>
 modifiers.rs: pub enum Finish
 modifiers.rs: Finish :: Raw
 modifiers.rs: Finish :: Polished

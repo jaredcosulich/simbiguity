@@ -57,14 +57,16 @@ simbiguity_render_wasm.wasm 359500
 # reason: hands: look-ray picking against physics colliders, the force- and torque-limited grip solved in the impulse solver, precision mode, and the physics_hands_* Hands demo room (measured 321039 bytes), +31 KB (+11%)
 # reason: mechanisms in the solver every World::step runs: couplings (gears, racks, ratchets, cams), lock stumps and the anchor escapement, with unwrapped hinge angles (measured 299652 bytes before hands; 330854 bytes with hands), +9.8 KB (+3%)
 # reason: indirect light in the shared frame encoder it links (probe atlas upload, GTAO and indirect-light passes) (measured 333694 bytes), +2.8 KB (0.9%)
-simbiguity_physics_wasm.wasm 333900
+# reason: static and kinetic friction (μs/μk) in simbiguity-materials and stick-slip contact/torsional friction in simbiguity-physics (measured 334531 bytes), +0.8 KB (0.2%)
+simbiguity_physics_wasm.wasm 334700
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB)
 simbiguity_waves_wasm.wasm 85000
 
 # reason: new audio bridge: two-room acoustics, doorway transmission, impulse responses, impact clicks, Rust-side raster (measured 74.9 KB)
 # reason: contact sounds: modal synthesis (bars, plates, rings), Hertz impacts, rolling and scraping, and the tap-the-table scenes, split into small tested helpers (measured 109387 bytes), +31.6 KB
-simbiguity_audio_wasm.wasm 109600
+# reason: the material catalog it links now carries cited kinetic friction (friction_kinetic) for every solid (measured 110187 bytes), +0.8 KB (0.7%)
+simbiguity_audio_wasm.wasm 110400
 
 # reason: new heat bridge: thermal networks, three scenes, the plot chart and readout text (measured 100.9 KB)
 # reason: the browser API's thermal_* error/memory export names and thermal_abi_version (measured 102740 bytes), +0.4 KB
@@ -93,7 +95,8 @@ simbiguity_house_wasm.wasm 145900
 # reason: the physics world it links now solves hand grips (the force- and torque-limited grip rows and the hand inputs), even with no hands in the room (measured 298810 bytes before the material catalog's elastic constants), +5.4 KB (+2%)
 # reason: the physics solver it links now runs mechanisms in every World::step: couplings (gears, racks, ratchets, cams), lock stumps and the anchor escapement (measured 304924 bytes before hands; 309689 bytes with hands), +9.3 KB (+3%)
 # reason: indirect light in the shared frame encoder it links (probe atlas upload, GTAO and indirect-light passes) (measured 312507 bytes), +2.8 KB (0.9%)
-simbiguity_walk_wasm.wasm 312700
+# reason: static and kinetic friction (μs/μk) in simbiguity-materials and stick-slip contact/torsional friction in simbiguity-physics (measured 313990 bytes), +1.5 KB (0.5%)
+simbiguity_walk_wasm.wasm 314200
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)

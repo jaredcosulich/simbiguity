@@ -307,6 +307,7 @@ hands.rs: impl Hand :: pub fn pointer_for(&self, target: Vec3) -> Vec3
 hands.rs: impl Hand :: pub fn set_precision(&mut self, on: bool, wanted: Vec3)
 hands.rs: impl Hand :: pub fn grab(&mut self, bodies: &mut [RigidBody], body: usize, at: Vec3, jointed: bool) -> Result<(), PhysicsError>
 hands.rs: impl Hand :: pub fn release(&mut self) -> Option<Grip>
+impulse.rs: pub const SLIP_SPEED_THRESHOLD: f64 = 1e-3
 integrate.rs: pub enum Integrator
 integrate.rs: Integrator :: ExplicitEuler
 integrate.rs: Integrator :: SymplecticEuler
@@ -564,6 +565,7 @@ rigid.rs: struct RigidBody :: pub force: Vec3
 rigid.rs: struct RigidBody :: pub torque: Vec3
 rigid.rs: struct RigidBody :: pub restitution: f64
 rigid.rs: struct RigidBody :: pub friction: f64
+rigid.rs: struct RigidBody :: pub friction_kinetic: f64
 rigid.rs: struct RigidBody :: pub material: Option<&'static str>
 rigid.rs: struct RigidBody :: pub friction_scale: f64
 rigid.rs: struct RigidBody :: pub kinematic: bool
@@ -593,6 +595,7 @@ rigid.rs: impl RigidBody :: pub fn integrate_angular_velocity(&mut self, dt: f64
 rigid.rs: impl RigidBody :: pub fn integrate_orientation(&mut self, dt: f64, w: Vec3)
 sleep.rs: pub const SLEEP_LINEAR: f64 = 0.05
 sleep.rs: pub const SLEEP_ANGULAR: f64 = 0.05
+solver.rs: pub use crate::impulse::SLIP_SPEED_THRESHOLD
 solver.rs: pub use crate::sleep::{SLEEP_ANGULAR, SLEEP_LINEAR}
 solver.rs: pub use crate::surface::{pair_friction, surface_of, StaticBody, SurfaceFriction}
 solver.rs: pub const CONTACT_MARGIN: f64 = 0.02
@@ -620,14 +623,15 @@ solver.rs: pub fn step_mechanisms(bodies: &mut [RigidBody], statics: &[StaticBod
 surface.rs: pub struct StaticBody
 surface.rs: struct StaticBody :: pub collider: MeshCollider
 surface.rs: struct StaticBody :: pub friction: f64
+surface.rs: struct StaticBody :: pub friction_kinetic: f64
 surface.rs: struct StaticBody :: pub restitution: f64
 surface.rs: struct StaticBody :: pub material: Option<&'static str>
 surface.rs: struct StaticBody :: pub friction_scale: f64
 surface.rs: impl StaticBody :: pub fn new(collider: MeshCollider) -> StaticBody
 surface.rs: impl StaticBody :: pub fn made_of(mut self, id: &str, finish: Finish, wetness: f64) -> Result<StaticBody, PhysicsError>
-surface.rs: pub fn surface_of(id: &str, finish: Finish, wetness: f64) -> Result<(&'static str, f64, f64), PhysicsError>
-surface.rs: pub type SurfaceFriction<'a> = (Option<&'a str>, f64, f64)
-surface.rs: pub fn pair_friction(a: SurfaceFriction, b: SurfaceFriction) -> f64
+surface.rs: pub fn surface_of(id: &str, finish: Finish, wetness: f64) -> Result<(&'static str, f64, f64, f64), PhysicsError>
+surface.rs: pub type SurfaceFriction<'a> = (Option<&'a str>, f64, f64, f64)
+surface.rs: pub fn pair_friction(a: SurfaceFriction, b: SurfaceFriction) -> (f64, f64)
 world.rs: pub struct Particle
 world.rs: struct Particle :: pub mass: f64
 world.rs: struct Particle :: pub position: Vec3

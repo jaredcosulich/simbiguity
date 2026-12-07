@@ -80,6 +80,7 @@ fn cache_entry(key: (u32, u32, u32), normal: Vec3) -> CacheEntry {
         points: Vec::new(),
         friction: Vec3::ZERO,
         twist: 0.0,
+        stuck: true,
     }
 }
 

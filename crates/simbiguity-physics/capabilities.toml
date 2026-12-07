@@ -240,12 +240,12 @@ proves = [
 [[capability]]
 name = "rigid-body contacts"
 description = "Spheres, boxes, capsules and convex hulls that land on, slide over, stack on and knock into each other and static triangle-mesh rooms, with friction and densities from the materials catalog."
-model = "Each step: a bounding-volume hierarchy finds close pairs; GJK (distance) and EPA (penetration) on the Minkowski difference give each pair a contact manifold of up to four points; sequential impulses (Catto 2005) then enforce 'do not approach' at every point and Coulomb friction |f| ≤ μN on the whole patch, sub-stepped with soft contacts (Catto's Solver2D 'soft step'), warm-started from the last step, with Newton's restitution for impacts above 0.25 m/s. Groups of touching bodies still for 0.5 s fall asleep until something awake touches them."
+model = "Each step: a bounding-volume hierarchy finds close pairs; GJK (distance) and EPA (penetration) on the Minkowski difference give each pair a contact manifold of up to four points; sequential impulses (Catto 2005) then enforce 'do not approach' at every point and stick-slip Coulomb friction on the whole patch (|f| ≤ μs·N while stuck at or below 1 mm/s, |f| ≤ μk·N while sliding, with the stuck state carried in the warm-start cache for exact replay), sub-stepped with soft contacts (Catto's Solver2D 'soft step'), warm-started from the last step, with Newton's restitution for impacts above 0.25 m/s. Groups of touching bodies still for 0.5 s fall asleep until something awake touches them."
 assumptions = [
-    "One μ serves as static and kinetic friction. A pair's μ is the handbook-measured value when the catalog has one, else √(μa·μb); finish and wetness factors on both surfaces multiply in. The legacy infinite ground keeps its product rule μ_ground·μ_body.",
+    "Contacts start stuck (μs) and switch to kinetic drag (μk) when post-substep relative sliding speed (or torsional rim speed) exceeds 1 mm/s, returning to μs once sliding speed drops back to or below 1 mm/s. A pair's (μs, μk) uses the handbook-measured pair when the catalog has one, else √(μa·μb) for each; finish and wetness factors on both surfaces multiply in. Hand-built bodies default to μk = 0.75 × μs. The legacy infinite ground keeps its product rule μ_ground·μ_body for both.",
     "A pair bounces with the larger of its two restitution coefficients.",
     "Contacts are stiff soft springs (240 Hz, capped at a quarter of the sub-step rate: 180 Hz at 12 sub-steps of a 1/60 s step; heavily damped), so a load sags by about g/ω² per contact before holding: the top of a stack of ten 1 m boxes settles about 0.8 mm (stack_of_ten_boxes_is_stable).",
-    "Friction acts once at the patch centre with a torsional term (arm 2/3 of the patch's mean radius), so sliding boxes do not twist; friction does not depend on speed or area.",
+    "Friction acts once at the patch centre with a torsional term (arm 2/3 of the patch's mean radius) following the same stick-slip rule, so sliding boxes do not twist; kinetic friction does not depend on speed or area.",
     "Hulls take the mass and inertia of their bounding box; a body given a known mass (with_mass, e.g. a hollow crate) keeps its solid inertia scaled to that mass.",
     "Static triangles are one-sided: a body behind a triangle passes through it.",
     "Kinematic bodies (the walker) are infinitely heavy to what they push and are moved only by the program.",
@@ -261,6 +261,13 @@ references = [
 proves = [
     "contact_tests::box_slides_down_incline_mu_0_2",
     "contact_tests::box_rests_on_incline_mu_0_7",
+    "contact_tests::sliding_block_stops_by_kinetic_friction",
+    "contact_tests::block_rests_below_the_static_angle",
+    "contact_tests::block_released_above_the_static_angle_accelerates_at_kinetic_rate",
+    "contact_tests::pushed_block_keeps_sliding_on_a_gentle_slope",
+    "contact_tests::key_rides_paper_below_the_static_limit",
+    "contact_tests::key_slips_on_paper_above_the_static_limit",
+    "contact_tests::spinning_block_uses_kinetic_torsional_friction",
     "contact_tests::stack_of_ten_boxes_is_stable",
     "contact_tests::elastic_sphere_pair_swaps_velocity",
     "contact_tests::box_on_static_mesh_table_rests",

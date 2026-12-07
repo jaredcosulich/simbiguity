@@ -15,58 +15,79 @@
 use crate::{cite, in_range, Cited, Material, MaterialError, Phase};
 use simbiguity_math::float::sqrt;
 
-/// A measured static friction coefficient for one pair of materials, dry.
+/// A measured dry friction pair: static coefficient `mu` and kinetic
+/// (sliding) coefficient `mu_kinetic`, each with its source.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FrictionPair {
     /// One material's id.
     pub a: &'static str,
     /// The other material's id (order does not matter).
     pub b: &'static str,
-    /// Static coefficient μ, with its source.
+    /// Static coefficient μs, with its source.
     pub mu: Cited<f64>,
+    /// Kinetic (sliding) coefficient μk, with its source.
+    pub mu_kinetic: Cited<f64>,
 }
 
-/// Measured dry static friction pairs. They override the combining rule.
+/// Fallback ratio μk / μs used when a source gives only static friction.
+pub const DEFAULT_KINETIC_RATIO: f64 = 0.75;
+
+/// Measured dry friction pairs (static and kinetic). They override the
+/// combining rule.
 pub const MEASURED_PAIRS: &[FrictionPair] = &[
     FrictionPair {
         a: "steel",
         b: "steel",
         mu: cite(0.74, "serway"),
+        mu_kinetic: cite(0.57, "serway"),
     },
     FrictionPair {
         a: "copper",
         b: "steel",
         mu: cite(0.53, "serway"),
+        mu_kinetic: cite(0.36, "serway"),
     },
     FrictionPair {
         a: "glass",
         b: "glass",
         mu: cite(0.94, "serway"),
+        mu_kinetic: cite(0.40, "serway"),
     },
     FrictionPair {
         a: "rubber",
         b: "concrete",
         mu: cite(1.0, "serway"),
+        mu_kinetic: cite(0.80, "serway"),
     },
     FrictionPair {
         a: "oak",
         b: "oak",
         mu: cite(0.62, "et-friction"),
+        mu_kinetic: cite(0.48, "et-friction"),
     },
     FrictionPair {
         a: "leather",
         b: "oak",
         mu: cite(0.61, "et-friction"),
+        mu_kinetic: cite(0.52, "et-friction"),
     },
     FrictionPair {
         a: "brass",
         b: "steel",
         mu: cite(0.51, "et-friction"),
+        mu_kinetic: cite(0.44, "et-friction"),
     },
     FrictionPair {
         a: "cast-iron",
         b: "cast-iron",
         mu: cite(1.1, "et-friction"),
+        mu_kinetic: cite(0.15, "et-friction"),
+    },
+    FrictionPair {
+        a: "cast-iron",
+        b: "paper",
+        mu: cite(0.30, crate::ESTIMATE),
+        mu_kinetic: cite(0.225, crate::ESTIMATE),
     },
 ];
 
@@ -78,6 +99,12 @@ pub fn measured_pair(a: &str, b: &str) -> Option<&'static FrictionPair> {
         .find(|p| (p.a == a && p.b == b) || (p.a == b && p.b == a))
 }
 
+/// The measured kinetic friction coefficient for materials `a` and `b`, in
+/// either order, if [`MEASURED_PAIRS`] has an entry for the pair.
+pub fn measured_pair_kinetic(a: &str, b: &str) -> Option<Cited<f64>> {
+    measured_pair(a, b).map(|p| p.mu_kinetic)
+}
+
 /// The static friction coefficient between two dry materials: the measured
 /// value if [`MEASURED_PAIRS`] has one, else the geometric mean of their
 /// representative values. `None` if either is a fluid.
@@ -87,6 +114,27 @@ pub fn friction_between(a: &Material, b: &Material) -> Option<f64> {
     }
     let mu_a = a.mechanics.friction?.value;
     let mu_b = b.mechanics.friction?.value;
+    Some(sqrt(mu_a * mu_b))
+}
+
+/// The kinetic (sliding) friction coefficient between two dry materials:
+/// the measured value if [`MEASURED_PAIRS`] has one, else the geometric
+/// mean of their representative kinetic values (falling back to
+/// [`DEFAULT_KINETIC_RATIO`] times static if a material omits kinetic).
+/// `None` if either is a fluid.
+pub fn kinetic_friction_between(a: &Material, b: &Material) -> Option<f64> {
+    if let Some(mu_k) = measured_pair_kinetic(a.id, b.id) {
+        return Some(mu_k.value);
+    }
+    let kinetic = |m: &Material| {
+        m.mechanics.friction_kinetic.map(|k| k.value).or_else(|| {
+            m.mechanics
+                .friction
+                .map(|s| s.value * DEFAULT_KINETIC_RATIO)
+        })
+    };
+    let mu_a = kinetic(a)?;
+    let mu_b = kinetic(b)?;
     Some(sqrt(mu_a * mu_b))
 }
 
@@ -234,13 +282,45 @@ mod tests {
     }
 
     /// Every measured pair names two real catalog materials and cites a
-    /// real source, so a typo in an id cannot silently disable a pair.
+    /// real source for both static and kinetic coefficients, so a typo in
+    /// an id cannot silently disable a pair.
     #[test]
     fn measured_pairs_name_real_materials_and_sources() {
         for p in MEASURED_PAIRS {
             assert!(find(p.a).is_ok() && find(p.b).is_ok(), "{} / {}", p.a, p.b);
             assert!(crate::source(p.mu.source).is_some(), "{}", p.mu.source);
+            assert!(
+                crate::source(p.mu_kinetic.source).is_some(),
+                "{}",
+                p.mu_kinetic.source
+            );
         }
+    }
+
+    /// Measured kinetic pairs override the combining rule and are symmetric:
+    /// steel on steel is 0.57 (Serway Table 5.1), cast iron on paper is
+    /// 0.225 either way round, unmeasured oak on brick uses the geometric
+    /// mean √(0.48 × 0.45), and fluids have none.
+    #[test]
+    fn kinetic_friction_between_uses_measured_pairs_and_geometric_mean() {
+        let steel = get("steel");
+        assert_eq!(
+            measured_pair_kinetic("steel", "steel"),
+            Some(cite(0.57, "serway"))
+        );
+        assert_eq!(kinetic_friction_between(steel, steel), Some(0.57));
+        assert_eq!(
+            kinetic_friction_between(get("cast-iron"), get("paper")),
+            Some(0.225)
+        );
+        assert_eq!(
+            kinetic_friction_between(get("paper"), get("cast-iron")),
+            Some(0.225)
+        );
+        let oak_brick = kinetic_friction_between(get("oak"), get("brick")).unwrap();
+        assert!((oak_brick - sqrt(0.48 * 0.45)).abs() < 1e-12, "{oak_brick}");
+        assert_eq!(measured_pair_kinetic("oak", "brick"), None);
+        assert_eq!(kinetic_friction_between(get("water"), get("oak")), None);
     }
 
     /// Rain makes a garden path glossy and slippery from one number: for

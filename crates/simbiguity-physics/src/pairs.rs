@@ -84,7 +84,10 @@ pub(crate) fn find_contacts(
             if !s.collider.bounds().overlaps(&bounds[i]) {
                 continue;
             }
-            let friction = pair_friction((s.material, s.friction, s.friction_scale), body_surface);
+            let friction = pair_friction(
+                (s.material, s.friction, s.friction_kinetic, s.friction_scale),
+                body_surface,
+            );
             let restitution = s.restitution.max(bodies[i].restitution);
             for t in s.collider.bvh().triangles_near(&bounds[i]) {
                 let tri = s.collider.mesh().triangle(t);
@@ -106,13 +109,16 @@ pub(crate) fn find_contacts(
                 // The ground has always multiplied coefficients; keep that
                 // so existing scenes behave as before.
                 let friction = g.friction * bodies[i].friction * bodies[i].friction_scale;
+                let friction_kinetic =
+                    (g.friction * bodies[i].friction_kinetic * bodies[i].friction_scale)
+                        .min(friction);
                 let restitution = g.restitution * bodies[i].restitution;
                 constraints.push(new_constraint(
                     n,
                     i,
                     (GROUND_KEY, i as u32, 0),
                     m,
-                    friction,
+                    (friction, friction_kinetic),
                     restitution,
                 ));
             }
@@ -167,5 +173,5 @@ pub(crate) fn collide_keeping_side(
 }
 
 fn surface(b: &RigidBody) -> SurfaceFriction<'static> {
-    (b.material, b.friction, b.friction_scale)
+    (b.material, b.friction, b.friction_kinetic, b.friction_scale)
 }

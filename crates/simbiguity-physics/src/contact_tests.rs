@@ -40,8 +40,8 @@ fn floor(size: f64) -> StaticBody {
 }
 
 /// A 0.5 m cube resting on a plane tilted `degrees` about z, both with
-/// friction `mu`. Returns the world and the unit vector pointing down the
-/// slope.
+/// friction `mu` (static and kinetic). Returns the world and the unit
+/// vector pointing down the slope.
 fn incline(mu: f64, degrees: f64) -> (World, Vec3) {
     let mut w = world_with_gravity();
     w.rigid.sleep = false;
@@ -52,11 +52,41 @@ fn incline(mu: f64, degrees: f64) -> (World, Vec3) {
     });
     let mut slope = StaticBody::new(MeshCollider::new(plane).unwrap());
     slope.friction = mu;
+    slope.friction_kinetic = mu;
     w.statics.push(slope);
     let up = tilt.rotate(Vec3::Y);
     let mut b = RigidBody::new_box(1.0, Vec3::new(0.25, 0.25, 0.25), up * 0.25).unwrap();
     b.orientation = tilt;
     b.friction = mu;
+    b.friction_kinetic = mu;
+    b.restitution = 0.0;
+    w.bodies.push(b);
+    (w, tilt.rotate(Vec3::new(-1.0, 0.0, 0.0)))
+}
+
+/// A 0.5 m steel cube resting on a steel plane tilted `degrees` about z
+/// (catalog measured pair: μs = 0.74, μk = 0.57). Returns the world and the
+/// unit vector pointing down the slope.
+fn steel_incline(degrees: f64) -> (World, Vec3) {
+    use simbiguity_materials::Finish;
+    let mut w = world_with_gravity();
+    w.rigid.sleep = false;
+    let tilt = Quat::from_axis_angle(Vec3::Z, degrees.to_radians());
+    let plane = TriMesh::plane(40.0, 40.0).transformed(&Transform {
+        rotation: tilt,
+        ..Transform::IDENTITY
+    });
+    let mut slope = StaticBody::new(MeshCollider::new(plane).unwrap())
+        .made_of("steel", Finish::Raw, 0.0)
+        .unwrap();
+    slope.restitution = 0.0;
+    w.statics.push(slope);
+    let up = tilt.rotate(Vec3::Y);
+    let mut b = RigidBody::new_box(1.0, Vec3::new(0.25, 0.25, 0.25), up * 0.25)
+        .unwrap()
+        .made_of("steel", Finish::Raw, 0.0)
+        .unwrap();
+    b.orientation = tilt;
     b.restitution = 0.0;
     w.bodies.push(b);
     (w, tilt.rotate(Vec3::new(-1.0, 0.0, 0.0)))
@@ -435,4 +465,218 @@ fn contacts_are_deterministic() {
         assert_eq!(pa.z.to_bits(), pb.z.to_bits());
         assert_eq!(qa.w.to_bits(), qb.w.to_bits());
     }
+}
+
+/// A steel block pushed at 2 m/s across a flat steel floor slows under
+/// kinetic friction μk = 0.57 (Serway Table 5.1), not static μs = 0.74.
+/// Work-energy gives stopping distance d = v² / (2·μk·g) =
+/// 4 / (2 × 0.57 × 9.80665) = 0.3578 m (plan pins 0.3577 m ± 2%).
+#[test]
+fn sliding_block_stops_by_kinetic_friction() {
+    use simbiguity_materials::Finish;
+    let mut w = world_with_gravity();
+    w.rigid.sleep = false;
+    let mut plane = floor(40.0).made_of("steel", Finish::Raw, 0.0).unwrap();
+    plane.restitution = 0.0;
+    w.statics.push(plane);
+    let mut b = RigidBody::new_box(1.0, Vec3::new(0.25, 0.25, 0.25), Vec3::new(0.0, 0.25, 0.0))
+        .unwrap()
+        .made_of("steel", Finish::Raw, 0.0)
+        .unwrap();
+    b.restitution = 0.0;
+    b.linear_velocity = Vec3::new(2.0, 0.0, 0.0);
+    w.bodies.push(b);
+    run(&mut w, 2 * SECOND);
+    let d = w.bodies[0].position.x;
+    assert!(
+        w.bodies[0].linear_velocity.length() < 1e-3,
+        "still moving: {:?}",
+        w.bodies[0].linear_velocity
+    );
+    assert!(
+        (d / 0.3577 - 1.0).abs() <= 0.02,
+        "stopped at {d} m, expected 0.3577 m ± 2%"
+    );
+}
+
+/// A steel block at rest on a 35° steel slope stays put: tan 35° = 0.7002
+/// is below static μs = 0.74 (even though above kinetic μk = 0.57). Over
+/// 2 s with sleeping disabled, its displacement down the slope stays
+/// within 1e-4 m (no creep).
+#[test]
+fn block_rests_below_the_static_angle() {
+    let (mut w, down) = steel_incline(35.0);
+    let start = w.bodies[0].position;
+    run(&mut w, 2 * SECOND);
+    let disp = (w.bodies[0].position - start).dot(down);
+    assert!(
+        disp.abs() <= 1e-4,
+        "crept {disp} m down a 35° steel slope (μs = 0.74)"
+    );
+    assert!(
+        (w.bodies[0].position - start).length() <= 1e-4,
+        "drifted {} m",
+        (w.bodies[0].position - start).length()
+    );
+}
+
+/// Released from rest on a 40° steel slope (tan 40° = 0.8391 > μs = 0.74),
+/// static friction breaks and the block accelerates under kinetic friction
+/// μk = 0.57: a = g·(sin 40° − 0.57·cos 40°) = 9.80665 × 0.20614 =
+/// 2.0216 m/s² (plan pins 2.022 m/s² ± 3%).
+#[test]
+fn block_released_above_the_static_angle_accelerates_at_kinetic_rate() {
+    let (mut w, down) = steel_incline(40.0);
+    run(&mut w, SECOND);
+    let v1 = w.bodies[0].linear_velocity.dot(down);
+    run(&mut w, SECOND);
+    let v2 = w.bodies[0].linear_velocity.dot(down);
+    let a = v2 - v1;
+    assert!(
+        (a / 2.022 - 1.0).abs() <= 0.03,
+        "a = {a} m/s², expected 2.022 m/s² ± 3%"
+    );
+}
+
+/// On a 30° steel slope, tan 30° = 0.5774 sits between μk = 0.57 and
+/// μs = 0.74. Started at 0.5 m/s down the slope, the contact is already
+/// sliding and stays in kinetic friction, speeding up at
+/// g·(sin 30° − 0.57·cos 30°) = 0.06242 m/s² (plan pins 0.0624 m/s² ± 10%)
+/// instead of grinding to a halt as single-μ friction would.
+#[test]
+fn pushed_block_keeps_sliding_on_a_gentle_slope() {
+    let (mut w, down) = steel_incline(30.0);
+    w.bodies[0].linear_velocity = down * 0.5;
+    run(&mut w, SECOND);
+    let v1 = w.bodies[0].linear_velocity.dot(down);
+    run(&mut w, SECOND);
+    let v2 = w.bodies[0].linear_velocity.dot(down);
+    let a = v2 - v1;
+    assert!(v2 > v1, "should speed up: v1 = {v1}, v2 = {v2}");
+    assert!(
+        (a / 0.0624 - 1.0).abs() <= 0.10,
+        "a = {a} m/s², expected 0.0624 m/s² ± 10%"
+    );
+}
+
+/// An iron key on a 0.4 mm sheet of paper (catalog pair: μs = 0.30,
+/// μk = 0.225), with the sheet drawn along x by a steady force that
+/// accelerates it at `accel` m/s² for `seconds`. Returns how far the key
+/// lagged the sheet (`sheet_moved - key_moved`).
+fn iron_key_on_paper_slip(accel: f64, seconds: f64) -> f64 {
+    use crate::ccd_scenes::{key_shape, KEY_MASS, SHEET_MASS};
+    use crate::world::PhysicsInput;
+    use simbiguity_materials::Finish;
+
+    let mut w = world_with_gravity();
+    w.rigid.sleep = false;
+    w.ground = Some(Ground {
+        y: 0.0,
+        restitution: 0.0,
+        friction: 0.0,
+    });
+    let mut sheet = RigidBody::new_box(
+        SHEET_MASS,
+        Vec3::new(0.3, 0.0002, 0.2),
+        Vec3::new(0.0, 0.0002, 0.0),
+    )
+    .unwrap()
+    .made_of("paper", Finish::Raw, 0.0)
+    .unwrap()
+    .with_mass(SHEET_MASS)
+    .unwrap();
+    sheet.restitution = 0.0;
+    w.bodies.push(sheet);
+
+    let mut key = RigidBody::new(KEY_MASS, key_shape(), Vec3::new(0.0, 0.0004 + 0.0015, 0.0))
+        .unwrap()
+        .made_of("cast-iron", Finish::Raw, 0.0)
+        .unwrap()
+        .with_mass(KEY_MASS)
+        .unwrap();
+    key.restitution = 0.0;
+    key.ccd = true;
+    w.bodies.push(key);
+
+    // Let the key settle onto the sheet first.
+    run(&mut w, 30);
+
+    let sheet0 = w.bodies[0].position.x;
+    let key0 = w.bodies[1].position.x;
+    let mu_s = 0.30;
+    let mu_k = 0.225;
+    let pull = if accel <= mu_s * G {
+        (SHEET_MASS + KEY_MASS) * accel
+    } else {
+        SHEET_MASS * accel + mu_k * KEY_MASS * G
+    };
+    let steps = (seconds / DT).round() as usize;
+    for _ in 0..steps {
+        let at = w.bodies[0].position;
+        w.apply(PhysicsInput::PushBody {
+            index: 0,
+            force: Vec3::new(pull, 0.0, 0.0),
+            at,
+        });
+        w.step(DT).unwrap();
+    }
+    (w.bodies[0].position.x - sheet0) - (w.bodies[1].position.x - key0)
+}
+
+/// An iron key on paper (μs = 0.30, μk = 0.225): pulling the paper at
+/// 2.5 m/s² stays below the static limit μs·g = 2.94 m/s² (even though
+/// above the kinetic limit μk·g = 2.21 m/s²), so the contact stays stuck
+/// and the key rides along with at most 1 mm of slip.
+#[test]
+fn key_rides_paper_below_the_static_limit() {
+    let slip = iron_key_on_paper_slip(2.5, 0.5);
+    assert!(
+        (slip - 0.0).abs() <= 1e-3,
+        "key slipped {slip} m at 2.5 m/s², expected 0 ± 1e-3 m"
+    );
+}
+
+/// Pulling the same paper at 3.5 m/s² exceeds μs·g = 2.94 m/s², breaks
+/// static friction and drops into kinetic drag μk = 0.225 (2.21 m/s²):
+/// over 0.2 s the key lags by ½·(3.5 − 2.21)·0.2² ≈ 0.026 m (> 0.01 m).
+#[test]
+fn key_slips_on_paper_above_the_static_limit() {
+    let slip = iron_key_on_paper_slip(3.5, 0.2);
+    assert!(slip > 0.01, "expected slip > 0.01 m, got {slip} m");
+}
+
+/// Torsional friction follows the same stick-slip rule as linear friction:
+/// a steel block spun in place on a steel floor breaks free and slows under
+/// kinetic torsional drag μk = 0.57 rather than static μs = 0.74, so it
+/// turns further before stopping than a single-μs contact would.
+#[test]
+fn spinning_block_uses_kinetic_torsional_friction() {
+    let spin_angle = |mu_k: f64| {
+        let mut w = world_with_gravity();
+        w.rigid.sleep = false;
+        let mut plane = floor(20.0);
+        plane.friction = 0.74;
+        plane.friction_kinetic = mu_k;
+        plane.restitution = 0.0;
+        w.statics.push(plane);
+        let mut b = RigidBody::new_box(1.0, Vec3::new(0.25, 0.25, 0.25), Vec3::new(0.0, 0.25, 0.0))
+            .unwrap();
+        b.friction = 0.74;
+        b.friction_kinetic = mu_k;
+        b.restitution = 0.0;
+        b.angular_velocity = Vec3::new(0.0, 4.0, 0.0);
+        w.bodies.push(b);
+        let mut turned = 0.0;
+        for _ in 0..2 * SECOND {
+            turned += w.bodies[0].angular_velocity.y * DT;
+            w.step(DT).unwrap();
+        }
+        turned
+    };
+    let with_kinetic = spin_angle(0.57);
+    let static_only = spin_angle(0.74);
+    assert!(
+        with_kinetic > static_only * 1.15,
+        "expected kinetic spin ({with_kinetic} rad) well above static-only ({static_only} rad)"
+    );
 }

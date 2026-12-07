@@ -34,8 +34,10 @@
 //!
 //! **Mechanics** ([`Mechanics`]):
 //! - **Density** ρ in kg/m³: the mass of one cubic metre.
-//! - **Friction coefficient** μ: the sideways force needed to start a block
-//!   sliding, divided by the weight pressing it down. See [`friction_between`].
+//! - **Friction coefficients** μs (static) and μk (kinetic): the sideways
+//!   force needed to start a block sliding (μs) and to keep it sliding (μk),
+//!   divided by the weight pressing it down. See [`friction_between`] and
+//!   [`kinetic_friction_between`].
 //! - **Elastic** constants ([`Elastic`]): Young's modulus `E`, Poisson's
 //!   ratio `ν` and the loss factor `η`, which together set the pitch and
 //!   ring of a struck object and how long a contact lasts.
@@ -88,7 +90,8 @@ pub use derived::{
     transmission_loss_db,
 };
 pub use modifiers::{
-    friction_between, measured_pair, Finish, FrictionPair, Surface, MEASURED_PAIRS,
+    friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish,
+    FrictionPair, Surface, DEFAULT_KINETIC_RATIO, MEASURED_PAIRS,
 };
 
 use core::fmt;
@@ -204,9 +207,13 @@ pub struct Mechanics {
     /// Density ρ, kg/m³. For cloth, the density of the solid fibre (cloth
     /// itself is mostly air).
     pub density: Cited<f64>,
-    /// A representative dry static friction coefficient μ, used when no
+    /// A representative dry static friction coefficient μs, used when no
     /// measured pair exists (see [`friction_between`]). `None` for fluids.
     pub friction: Option<Cited<f64>>,
+    /// A representative dry kinetic (sliding) friction coefficient μk, used
+    /// when no measured pair exists (see [`kinetic_friction_between`]).
+    /// `None` for fluids.
+    pub friction_kinetic: Option<Cited<f64>>,
     /// How stiffly it springs back and how quickly it stops ringing. `None`
     /// for fluids and for cloth, which drapes instead of ringing.
     pub elastic: Option<Elastic>,
@@ -297,6 +304,9 @@ impl Material {
         f("density", self.mechanics.density.source);
         if let Some(mu) = &self.mechanics.friction {
             f("friction", mu.source);
+        }
+        if let Some(mu_k) = &self.mechanics.friction_kinetic {
+            f("friction_kinetic", mu_k.source);
         }
         if let Some(el) = &self.mechanics.elastic {
             f("youngs_modulus", el.youngs_modulus.source);

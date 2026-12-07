@@ -1,0 +1,358 @@
+//! Spectral shading in 8 bands, so metamerism shows on screen.
+//!
+//! The renderer normally works in red, green and blue: a light has an RGB
+//! tint, a surface an RGB albedo, and the shader multiplies them channel
+//! by channel. That is fine until two paints that match under one lamp
+//! should look different under another: RGB has already thrown away the
+//! spectral detail that makes them part ([`simbiguity_colour::metamerism`]).
+//!
+//! A light or a surface can opt in to carrying a spectrum, cut to 8 bands
+//! ([`simbiguity_colour::Bands`]). For a spectral surface lit by spectral
+//! lights, the light reaching the eye is worked out band by band
+//!
+//! ```text
+//! XYZ = Σ_b  L_b · R_b · w_b          (w_b = the band's colour-matching weights)
+//! ```
+//!
+//! and only then turned into linear sRGB. Surfaces and lights without a
+//! spectrum stay plain RGB.
+//!
+//! **Where the bands are multiplied.** The shader still multiplies a
+//! light's RGB tint by an albedo. For each spectral surface,
+//! [`Scene::shade_spectral`] computes the *effective albedo* that makes
+//! that product come out at the band-by-band answer ([`effective_albedo`])
+//! and writes it into the node's material: exact for a surface lit by one
+//! spectral light (or several of the same colour), and a
+//! brightness-weighted blend when lamps of different colours meet on the
+//! same object. Call it after changing a spectral light or moving a
+//! spectral object. This keeps the GPU program, its JavaScript executor and
+//! the frame encoder unchanged (scenes without spectra pay nothing, not
+//! even in code size), costs a few dozen multiplications per spectral
+//! object, and stays deterministic.
+
+use simbiguity_colour::{Bands, Spectrum};
+
+use crate::brdf::illuminance;
+use crate::scene::{LightSource, NodeId, Scene};
+
+/// The lights and surfaces in a scene that carry spectra. Empty by
+/// default: every surface is plain RGB.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Spectral {
+    /// `(index into Scene::lights, its spectrum in bands)`.
+    pub lights: alloc::vec::Vec<(usize, Bands)>,
+    /// `(node, its reflectance in bands)`.
+    pub surfaces: alloc::vec::Vec<(NodeId, Bands)>,
+}
+
+/// Linear sRGB of `xyz`, white-balanced to daylight, with colours the
+/// screen cannot show clipped at 0.
+///
+/// Cutting a spectrum to 8 bands blurs it slightly, so banded daylight
+/// comes out about 3 % off neutral. Each channel is divided by banded
+/// daylight's own RGB ([`daylight_rgb`]), the way a camera's white
+/// balance works, so a white wall in daylight is exactly white on screen.
+fn rgb(xyz: simbiguity_colour::Xyz) -> [f64; 3] {
+    let raw = xyz.to_linear_srgb();
+    let white = daylight_rgb();
+    let mut out = [0.0; 3];
+    for k in 0..3 {
+        out[k] = (raw[k] / white[k]).max(0.0);
+    }
+    out
+}
+
+/// Linear sRGB of CIE daylight (D65) cut to 8 bands, at luminance 1:
+/// close to `[1, 1, 1]`, and the white every spectral colour here is
+/// balanced to.
+pub fn daylight_rgb() -> [f64; 3] {
+    Bands::from_spectrum(&Spectrum::d65())
+        .xyz()
+        .normalised()
+        .to_linear_srgb()
+}
+
+/// The RGB tint of a light with spectrum `light`, scaled so its
+/// luminance (Y) is 1: brightness stays with the light's lux or lumens.
+/// A light with no visible light gives black.
+pub fn light_tint(light: &Bands) -> [f64; 3] {
+    rgb(light.xyz().normalised())
+}
+
+/// The linear sRGB of a surface with reflectance `surface` lit by
+/// `light`, relative to the light's own luminance: the full band-by-band
+/// product. A perfect white surface gives [`light_tint`].
+pub fn lit_surface_rgb(surface: &Bands, light: &Bands) -> [f64; 3] {
+    match surface.surface_xyz(light) {
+        Ok(xyz) => rgb(xyz),
+        Err(_) => [0.0; 3],
+    }
+}
+
+/// The albedo that, multiplied channel by channel by each light's
+/// [`light_tint`], gives the band-by-band colour of `surface`.
+///
+/// `lights` pairs each light's bands with how strongly it lights the
+/// surface (any consistent unit, such as lux). With one light this is
+/// exactly `lit_surface_rgb / light_tint`, so the shader's product is the
+/// full answer. With several, each light's answer is weighted by its
+/// strength. `None` when no light reaches the surface.
+pub fn effective_albedo(surface: &Bands, lights: &[(Bands, f64)]) -> Option<[f32; 3]> {
+    let mut num = [0.0; 3];
+    let mut den = [0.0; 3];
+    for (light, weight) in lights {
+        if !(*weight > 0.0 && weight.is_finite()) {
+            continue;
+        }
+        let lit = lit_surface_rgb(surface, light);
+        let tint = light_tint(light);
+        for k in 0..3 {
+            num[k] += weight * lit[k];
+            den[k] += weight * tint[k];
+        }
+    }
+    if den.iter().all(|d| *d <= 0.0) {
+        return None;
+    }
+    let mut out = [0.0f32; 3];
+    for k in 0..3 {
+        out[k] = if den[k] > 0.0 {
+            (num[k] / den[k]) as f32
+        } else {
+            0.0
+        };
+    }
+    Some(out)
+}
+
+impl Scene {
+    /// Gives light `index` (in [`Scene::lights`]) the spectrum `light`:
+    /// stores its 8 bands and sets its RGB tint to match
+    /// ([`light_tint`]), so plain-RGB surfaces see the same colour of
+    /// light. Does nothing for an index with no light.
+    pub fn set_light_spectrum(&mut self, index: usize, light: &Spectrum) {
+        let Some(source) = self.lights.get_mut(index) else {
+            return;
+        };
+        let bands = Bands::from_spectrum(light);
+        let tint = light_tint(&bands);
+        *source.color_mut() = tint.map(|c| c as f32);
+        self.spectral.lights.retain(|(i, _)| *i != index);
+        self.spectral.lights.push((index, bands));
+    }
+
+    /// Gives node `node` the reflectance `reflectance`: from now on it is
+    /// shaded band by band under spectral lights. Its RGB colour is set to
+    /// how it looks in daylight (D65), for everything that is not
+    /// spectral. Does nothing for a node that does not exist.
+    pub fn set_surface_reflectance(&mut self, node: NodeId, reflectance: &Spectrum) {
+        if node.0 >= self.nodes.len() {
+            return;
+        }
+        let bands = Bands::from_spectrum(reflectance);
+        let daylight = Bands::from_spectrum(&Spectrum::d65());
+        let colour = lit_surface_rgb(&bands, &daylight);
+        self.nodes[node.0].material.color = colour.map(|c| c.min(1.0) as f32);
+        self.spectral.surfaces.retain(|(n, _)| *n != node);
+        self.spectral.surfaces.push((node, bands));
+    }
+
+    /// The albedo node `node` is drawn with under this scene's spectral
+    /// lights ([`effective_albedo`]), each weighted by the illuminance it
+    /// puts on the node's centre. `None` if the node has no spectrum or no
+    /// spectral light reaches it, and it keeps its RGB colour.
+    pub fn spectral_albedo(&self, node: NodeId) -> Option<[f32; 3]> {
+        let (_, surface) = self.spectral.surfaces.iter().find(|(n, _)| *n == node)?;
+        let centre = self.world_bounds(node).centre();
+        let mut lights = alloc::vec::Vec::new();
+        for (index, bands) in &self.spectral.lights {
+            let Some(source) = self.lights.get(*index) else {
+                continue;
+            };
+            lights.push((*bands, strength_at(source, centre)));
+        }
+        effective_albedo(surface, &lights)
+    }
+
+    /// Shades every spectral surface band by band under the current
+    /// spectral lights: each node's material colour becomes its
+    /// [`Scene::spectral_albedo`] (a node no spectral light reaches keeps
+    /// its colour). Call after changing a spectral light or moving a
+    /// spectral object; returns how many nodes were shaded.
+    pub fn shade_spectral(&mut self) -> usize {
+        let mut shaded = 0;
+        for i in 0..self.spectral.surfaces.len() {
+            let node = self.spectral.surfaces[i].0;
+            if let Some(albedo) = self.spectral_albedo(node) {
+                self.nodes[node.0].material.color = albedo;
+                shaded += 1;
+            }
+        }
+        shaded
+    }
+}
+
+/// How strongly `light` lights a point, facing it head on, lux.
+fn strength_at(light: &LightSource, point: simbiguity_math::Vec3) -> f64 {
+    let normal = match *light {
+        LightSource::Sun { direction, .. } => direction,
+        _ => match light.position() {
+            Some(p) => (p - point).normalize().unwrap_or(simbiguity_math::Vec3::Y),
+            None => simbiguity_math::Vec3::Y,
+        },
+    };
+    illuminance(light, point, normal)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mesh::Mesh;
+    use crate::scene::Material;
+    use simbiguity_colour::{lamplight_greens, Spectrum};
+    use simbiguity_math::{Mat4, Vec3};
+
+    fn bands(s: &Spectrum) -> Bands {
+        Bands::from_spectrum(s)
+    }
+
+    /// Under daylight a perfect white surface is white on screen, and the
+    /// daylight's tint is white too (each channel within 0.01 of 1): the
+    /// white balance in [`rgb`] makes daylight the reference white.
+    #[test]
+    fn daylight_is_white() {
+        let d65 = bands(&Spectrum::d65());
+        for c in light_tint(&d65) {
+            assert!((c - 1.0).abs() < 0.01, "{c}");
+        }
+        let white = lit_surface_rgb(&Bands([1.0; 8]), &d65);
+        for c in white {
+            assert!((c - 1.0).abs() < 0.01, "{c}");
+        }
+    }
+
+    /// The shader multiplies a light's tint by an albedo. With one light,
+    /// the effective albedo makes that product equal the band-by-band
+    /// colour exactly (to f32 precision): the shader draws the full answer.
+    #[test]
+    fn one_light_is_exact() {
+        let lamp = bands(&Spectrum::blackbody(2200.0).unwrap());
+        let surface = bands(
+            &simbiguity_colour::pigment_by_id("vermilion")
+                .unwrap()
+                .reflectance,
+        );
+        let albedo = effective_albedo(&surface, &[(lamp, 500.0)]).unwrap();
+        let tint = light_tint(&lamp);
+        let want = lit_surface_rgb(&surface, &lamp);
+        for k in 0..3 {
+            assert!((albedo[k] as f64 * tint[k] - want[k]).abs() < 1e-6);
+        }
+        assert_eq!(effective_albedo(&surface, &[(lamp, 0.0)]), None);
+    }
+
+    /// Metamerism on screen: the two greens are drawn much closer together
+    /// under the 2200 K lamp they were matched under than in daylight,
+    /// where they part. Plain RGB would give them one colour under every
+    /// light. (Eight bands blur the fine spectral detail metamers differ
+    /// in, so the lamp match is close, not exact: about ΔE₀₀ 1.7.)
+    #[test]
+    fn metamers_split_under_daylight_on_screen() {
+        let pair = lamplight_greens().unwrap();
+        let (a, b) = (bands(&pair.original), bands(&pair.copy));
+        let lamp = bands(&Spectrum::blackbody(2200.0).unwrap());
+        let day = bands(&Spectrum::d65());
+        let under = |l: Bands| {
+            let x = effective_albedo(&a, &[(l, 1.0)]).unwrap();
+            let y = effective_albedo(&b, &[(l, 1.0)]).unwrap();
+            (0..3).map(|k| (x[k] - y[k]).abs()).fold(0.0f32, f32::max)
+        };
+        assert!(
+            under(lamp) < under(day),
+            "lamp {} day {}",
+            under(lamp),
+            under(day)
+        );
+        assert!(under(day) > 0.005, "day {}", under(day));
+    }
+
+    /// `color_mut` reaches the tint of every kind of light, so a spectrum
+    /// can recolour a sun, a bulb or a spot alike: writing through it
+    /// changes the light's colour in place.
+    #[test]
+    fn color_mut_recolours_any_light() {
+        let mut lights = [
+            LightSource::Point {
+                position: Vec3::new(0.0, 2.0, 0.0),
+                lumens: 800.0,
+                range: f64::INFINITY,
+                color: [1.0; 3],
+            },
+            LightSource::Sun {
+                direction: Vec3::new(0.0, -1.0, 0.0),
+                lux: 1000.0,
+                color: [1.0; 3],
+            },
+        ];
+        for light in &mut lights {
+            *light.color_mut() = [1.0, 0.5, 0.2];
+            assert_eq!(*light.color_mut(), [1.0, 0.5, 0.2]);
+        }
+    }
+
+    /// Eight bands are an approximation: banded daylight lands within 5 %
+    /// of neutral in every channel, which is why [`rgb`] white-balances
+    /// against it rather than trusting it to be exactly white.
+    #[test]
+    fn banded_daylight_is_nearly_neutral() {
+        for c in daylight_rgb() {
+            assert!((c - 1.0).abs() < 0.05, "{c}");
+        }
+    }
+
+    /// A scene wires it together: setting a lamp's spectrum tints the
+    /// light, setting a node's reflectance gives it a spectral albedo, and
+    /// a node without a spectrum has none.
+    #[test]
+    fn scene_spectral_albedo() {
+        let mut scene = Scene::new();
+        let mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let node = scene.add_node(mesh, Mat4::IDENTITY, Material::pbr([0.5; 3], 0.8, 0.0));
+        let plain = scene.add_node(mesh, Mat4::IDENTITY, Material::pbr([0.5; 3], 0.8, 0.0));
+        scene.lights.push(LightSource::Point {
+            position: Vec3::new(0.0, 2.0, 0.0),
+            lumens: 800.0,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        });
+        let lamp = Spectrum::blackbody(2200.0).unwrap();
+        scene.set_light_spectrum(0, &lamp);
+        let tint = light_tint(&bands(&lamp));
+        if let LightSource::Point { color, .. } = scene.lights[0] {
+            assert!(color[0] > color[2], "a warm lamp is redder than blue");
+            assert_eq!(color, tint.map(|c| c as f32));
+        }
+        let green = lamplight_greens().unwrap().original;
+        scene.set_surface_reflectance(node, &green);
+        let albedo = scene.spectral_albedo(node).unwrap();
+        let want = effective_albedo(&bands(&green), &[(bands(&lamp), 1.0)]).unwrap();
+        for k in 0..3 {
+            assert!((albedo[k] - want[k]).abs() < 1e-6);
+        }
+        assert_eq!(scene.spectral_albedo(plain), None);
+        // Shading writes the band-by-band albedo into the material, and
+        // leaves the plain node alone.
+        assert_eq!(scene.shade_spectral(), 1);
+        assert_eq!(scene.node(node).material.color, albedo);
+        assert_eq!(scene.node(plain).material.color, [0.5; 3]);
+        // Setting again replaces rather than duplicating.
+        scene.set_light_spectrum(0, &lamp);
+        scene.set_surface_reflectance(node, &green);
+        assert_eq!(scene.spectral.lights.len(), 1);
+        assert_eq!(scene.spectral.surfaces.len(), 1);
+        // Out-of-range ids are ignored.
+        scene.set_light_spectrum(9, &lamp);
+        scene.set_surface_reflectance(NodeId(99), &green);
+        assert_eq!(scene.spectral.lights.len(), 1);
+    }
+}

@@ -91,6 +91,7 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 | walk (walkable room, character controller) | `simbiguity_walk_wasm.wasm` | `engines/walk.js` |
 | fluids (smoke rooms, stir tank, liquid pools) | `simbiguity_fluids_wasm.wasm` | `engines/fluids.js` |
 | chemistry (reaction rates: letter, painting, radium dial) | `simbiguity_chemistry_wasm.wasm` | `engines/chemistry.js` |
+| colour (spectra, historical pigments, paint mixing, metamerism) | `simbiguity_colour_wasm.wasm` | `engines/colour.js` |
 
 ## Versions
 
@@ -270,6 +271,17 @@ each other by `xtask/src/bridge_api_tests.rs`, so it is always complete.
 | status | `chemistry_abi_version`, `chemistry_last_error_len`, `chemistry_last_error_ptr` |
 | scene | `chemistry_advance`, `chemistry_draw`, `chemistry_free`, `chemistry_new`, `chemistry_readouts`, `chemistry_set_lamp`, `chemistry_text_ptr` |
 | drawing | `chemistry_commands_len`, `chemistry_commands_ptr`, `chemistry_labels_len`, `chemistry_labels_ptr`, `chemistry_mesh_count`, `chemistry_mesh_indices_len`, `chemistry_mesh_indices_ptr`, `chemistry_mesh_vertices_len`, `chemistry_mesh_vertices_ptr` |
+
+### colour: `simbiguity_colour_wasm.wasm`, `engines/colour.js`
+
+Each scene call writes a JSON answer into the text buffer and returns its
+length in bytes (negative on error). A light is a black-body temperature in
+kelvin, or `0` for CIE daylight (D65).
+
+| Group | Exports |
+|---|---|
+| status | `colour_abi_version`, `colour_last_error_len`, `colour_last_error_ptr` |
+| scenes | `colour_blackbody`, `colour_fading`, `colour_metamerism`, `colour_mixing`, `colour_palette`, `colour_text_ptr` |
 
 ### waves: `simbiguity_waves_wasm.wasm`, `engines/waves.js`
 

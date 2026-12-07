@@ -285,6 +285,32 @@
     "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
   },
   {
+    "description": "Thin JS wrapper over the colour bridge exports: each scene method calls its export and parses the JSON Rust wrote into WASM memory, throwing Rust's reason on a refusal.",
+    "filePath": "site/js/colour-bridge.js",
+    "name": "Colour",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/js/colour-bridge.test.js"
+  },
+  {
+    "description": "The colour science demo page: two greens matched by lamplight that part in daylight, blue and yellow paint mixed by Kubelka–Munk beside mixed light, black-body colours from candle to Sirius, aged vermilion and carmine lake, and 23 measured historical pigments, all under a light slider.",
+    "filePath": "site/demos/colour/index.html",
+    "name": "ColourPage",
+    "scenarios": [
+      "colour-two-greens-by-lamplight",
+      "colour-two-greens-in-daylight",
+      "colour-blue-and-yellow-paint",
+      "colour-hot-bodies",
+      "colour-pigments-aged-most-of-the-way",
+      "colour-pigments-by-candlelight",
+      "colour-pigments-in-daylight"
+    ],
+    "tags": [
+      "colour-science"
+    ]
+  },
+  {
     "description": "Thrown for a buffer this executor cannot replay.",
     "filePath": "site/js/command-decode.js",
     "name": "CommandBufferError",
@@ -1046,6 +1072,15 @@
       "night-vision"
     ],
     "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
+    "description": "The colour `xyz`, seen by an eye adapted to `from_white`, as it should be shown to an eye adapted to `to_white` (the Bradford transform, a von Kries scaling of sharpened cone signals). This is how a photo taken by lamplight is \"white balanced\": with `from_white` the lamp's white and `to_white` D65, the lamp's white page comes out exactly as the screen's white.",
+    "filePath": "crates/simbiguity-colour/src/difference.rs",
+    "name": "adapt",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/difference.rs"
   },
   {
     "description": "Adds two three-vectors.",
@@ -1940,6 +1975,33 @@
     "testFile": "site/demos/acoustics/format.test.js"
   },
   {
+    "description": "Which band sample `i` (wavelength [`Spectrum::wavelength`]`(i)`) falls in.",
+    "filePath": "crates/simbiguity-colour/src/bands.rs",
+    "name": "band_of_sample",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/bands.rs"
+  },
+  {
+    "description": "[`BAND_XYZ`]: the weights that turn banded light into XYZ.",
+    "filePath": "crates/simbiguity-colour/src/bands.rs",
+    "name": "band_xyz_weights",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/bands.rs"
+  },
+  {
+    "description": "ΔE₀₀ between two surfaces under `light` as the renderer's 8 bands see them.",
+    "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
+    "name": "banded_difference",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/scenes.rs"
+  },
+  {
     "description": "The battery, lying along Z with + toward −Z.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "base_transform",
@@ -2188,13 +2250,31 @@
     "testFile": "crates/simbiguity-sky/src/moon.rs"
   },
   {
+    "description": "The colour of a black body from `from` to `to` kelvin in `n` steps, and the [`BLACKBODY_MARKS`] that fall in range.",
+    "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
+    "name": "blackbody",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/scenes.rs"
+  },
+  {
+    "description": "The stage's children for the bridge's blackbody answer `r`. */",
+    "filePath": "site/demos/colour/components/blackbody-view.js",
+    "name": "blackbodyView",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
     "description": "Colour of a black body at a temperature as linear sRGB normalised so the brightest channel is 1; black for non-physical input.",
-    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
     "name": "blackbody_rgb",
     "tags": [
       "tungsten-filament-bulbs"
     ],
-    "testFile": "crates/simbiguity-render/src/blackbody.rs"
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
     "description": "Copies a session's finished RGBA picture out of WASM memory onto a 2D canvas, resizing the canvas to match.",
@@ -2753,6 +2833,15 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "The cube root of a positive number.",
+    "filePath": "crates/simbiguity-colour/src/difference.rs",
+    "name": "cbrt",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/difference.rs"
   },
   {
     "description": "The wrapped lattice indices of a noise cell, so noise repeats every period.",
@@ -3314,12 +3403,12 @@
   },
   {
     "description": "CIE 1931 colour-matching functions at a wavelength, from the Wyman-Sloan-Shirley multi-lobe Gaussian fit.",
-    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
     "name": "cie_xyz_bar",
     "tags": [
       "tungsten-filament-bulbs"
     ],
-    "testFile": "crates/simbiguity-render/src/blackbody.rs"
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
     "description": "Returns the Circuit class bound to already-instantiated circuits exports, so engines/circuits.js can reuse it after checking the bridge's version.",
@@ -4848,6 +4937,114 @@
     "testFile": "crates/simbiguity-sky/src/stars.rs"
   },
   {
+    "description": "Wraps a checked colour bridge into the engine module's API: the bridge and a Colour for its five scenes.",
+    "filePath": "site/js/engines/colour.js",
+    "name": "colourApi",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "The same API over exports you instantiated yourself. */",
+    "filePath": "site/js/engines/colour.js",
+    "name": "colourFromExports",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Bridge export: the colour browser API version (1) that site/js/engines/colour.js checks on load.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_abi_version",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: writes black-body colours from one temperature to another, plus familiar marks, as JSON into the text buffer; returns its length or ERR_PARAM.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_blackbody",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: writes vermilion darkened and carmine lake faded by an amount under a light as JSON; returns its length or ERR_PARAM.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_fading",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: the byte length of the last error message.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_last_error_len",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: the address of the last error message in WASM memory.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_last_error_ptr",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "The colour-matching functions `[x̄, ȳ, z̄]` at sample `i` (wavelength [`Spectrum::wavelength`]`(i)`), from the CIE 1931 2° table.",
+    "filePath": "crates/simbiguity-colour/src/cie.rs",
+    "name": "colour_matching",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/cie.rs"
+  },
+  {
+    "description": "Bridge export: writes the two lamplight-matched greens under a light, their curves and ΔE00, as JSON; returns its length or ERR_PARAM.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_metamerism",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: writes ultramarine and lead-tin yellow mixed in steps, as paint and as light, as JSON; returns its length or ERR_PARAM.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_mixing",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: writes every historical pigment's seen colour, note and reflectance curve under a light as JSON; returns its length.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_palette",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: the address of the JSON text buffer the scene exports write into.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_text_ptr",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
     "description": "Joins the comment block above a test's attribute group into one line.",
     "filePath": "xtask/src/test_descriptions.rs",
     "name": "comment_above",
@@ -5339,6 +5536,24 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
   },
   {
+    "description": "A reflectance curve every 10 nm (41 numbers, 380–780 nm), to 3 places.",
+    "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+    "name": "curve",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
+  },
+  {
+    "description": "The top of a curve chart's scale: 10 % above the highest value, and never below 0.055, so a near-black pigment's curve is not blown up to fill it.",
+    "filePath": "site/demos/colour/format.js",
+    "name": "curveTop",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/format.test.js"
+  },
+  {
     "description": "The tone curve's half point k, chosen so 18 percent middle grey maps to itself: k = g (1/g - 1)^(1/c).",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "curve_pivot",
@@ -5346,6 +5561,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "One SVG with a polyline per `{ values, colour, dash }`. `top` fixes the scale (1 = full reflectance); by default it fits the lines. `className` is the SVG's class (\"\" for none).",
+    "filePath": "site/demos/colour/components/curves.js",
+    "name": "curves",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
   },
   {
     "description": "The low-pass cutoff matching how much more the high bands lost than the lowest.",
@@ -5383,6 +5607,15 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "Linear sRGB of CIE daylight (D65) cut to 8 bands, at luminance 1: close to `[1, 1, 1]`, and the white every spectral colour here is balanced to.",
+    "filePath": "crates/simbiguity-render/src/spectral.rs",
+    "name": "daylight_rgb",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-render/src/spectral.rs"
   },
   {
     "description": "The fraction of clear-sky daylight getting through the cloud.",
@@ -5481,6 +5714,15 @@
     "testFile": "crates/simbiguity-circuits-puzzle/src/share.rs"
   },
   {
+    "description": "Decodes one sRGB-encoded channel (`0..=1`) back to linear light: the inverse of [`encode_srgb`].",
+    "filePath": "crates/simbiguity-colour/src/cie.rs",
+    "name": "decode_srgb",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/cie.rs"
+  },
+  {
     "description": "Drops tube path points within a nanometre of the previous one so no segment has zero length.",
     "filePath": "crates/simbiguity-geometry/src/shapes.rs",
     "name": "dedup_path",
@@ -5515,6 +5757,15 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "How different two colours look, by the CIEDE2000 formula (CIE 142-2001), with the standard weights `kL = kC = kH = 1`. It is ΔE*ab (straight-line distance in Lab) with corrections that make it match what people actually see: lightness differences matter less in very light and very dark colours, chroma differences less in vivid ones, and blues get a rotation term. The implementation follows Sharma, Wu & Dalal (2005), whose published test pairs are in this module's tests.",
+    "filePath": "crates/simbiguity-colour/src/difference.rs",
+    "name": "delta_e_2000",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/difference.rs"
   },
   {
     "description": "The same demo link in embed mode, keeping any query and hash.",
@@ -5617,6 +5868,15 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/controls.test.js"
+  },
+  {
+    "description": "How different two surfaces look side by side under `light`: ΔE₀₀ between their [`lab_under`] colours.",
+    "filePath": "crates/simbiguity-colour/src/difference.rs",
+    "name": "difference_under",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/difference.rs"
   },
   {
     "description": "Every crate whose committed API listing differs from its source, with the first differing line; used by the listing test and by release.",
@@ -5958,6 +6218,24 @@
     "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
+    "description": "The albedo that, multiplied channel by channel by each light's [`light_tint`], gives the band-by-band colour of `surface`. `lights` pairs each light's bands with how strongly it lights the surface (any consistent unit, such as lux). With one light this is exactly `lit_surface_rgb / light_tint`, so the shader's product is the full answer. With several, each light's answer is weighted by its strength. `None` when no light reaches the surface.",
+    "filePath": "crates/simbiguity-render/src/spectral.rs",
+    "name": "effective_albedo",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-render/src/spectral.rs"
+  },
+  {
+    "description": "An HTML element with attributes and children. `style` takes an object of CSS properties; every other attribute is set as a string.",
+    "filePath": "site/demos/colour/components/dom.js",
+    "name": "el",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
     "description": "Creates a DOM element with attributes and text-safe children.",
     "filePath": "site/status/dom.js",
     "name": "el",
@@ -6061,6 +6339,15 @@
     "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
     "name": "encode_solution",
     "testFile": "crates/simbiguity-circuits-puzzle/src/share.rs"
+  },
+  {
+    "description": "Encodes one linear channel with the sRGB transfer curve (IEC 61966-2-1) for display: a straight line near black, then a 1/2.4 power. Input is clamped to `0..=1`.",
+    "filePath": "crates/simbiguity-colour/src/cie.rs",
+    "name": "encode_srgb",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/cie.rs"
   },
   {
     "description": "Penetration by the Expanding Polytope Algorithm.",
@@ -6334,6 +6621,24 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/measure.rs"
+  },
+  {
+    "description": "Vermilion darkened and carmine lake faded by `amount` (`0..=1`), under the light `kelvin`: each as new and aged, with the difference.",
+    "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
+    "name": "fading",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/scenes.rs"
+  },
+  {
+    "description": "The stage's children for the bridge's fading answer `r`. */",
+    "filePath": "site/demos/colour/components/fading-view.js",
+    "name": "fadingView",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
   },
   {
     "description": "Records an error message for the page and returns the given negative status code.",
@@ -7353,6 +7658,15 @@
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
+    "description": "`value` if it is finite and in `0..=1`, else [`ColourError::InvalidParameter`] naming `what`.",
+    "filePath": "crates/simbiguity-colour/src/error.rs",
+    "name": "fraction",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/error.rs"
+  },
+  {
     "description": "How far across a box a pointer is, 0 at the left edge to 1 at the right, or the middle for an empty box.",
     "filePath": "site/demos/fluids/components/pebble-input.js",
     "name": "fractionAcross",
@@ -7834,6 +8148,15 @@
     "testFile": "site/demos/circuit-3d/state.test.js"
   },
   {
+    "description": "The hash for `state`, leaving out values that are at their defaults.",
+    "filePath": "site/demos/colour/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/state.test.js"
+  },
+  {
     "description": "The URL hash for a fluids demo state; empty for the default view.",
     "filePath": "site/demos/fluids/state.js",
     "name": "hashFromState",
@@ -8079,6 +8402,15 @@
       "air"
     ],
     "testFile": "crates/simbiguity-render/src/media.rs"
+  },
+  {
+    "description": "`#rrggbb` for a linear sRGB colour.",
+    "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+    "name": "hex",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
   },
   {
     "description": "Turns a linear RGBA curve colour into a CSS #rrggbb string, clamping each channel.",
@@ -8410,6 +8742,15 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "The hue angle of `(a, b)` in degrees, `0..360` (0 for grey).",
+    "filePath": "crates/simbiguity-colour/src/difference.rs",
+    "name": "hue_degrees",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/difference.rs"
   },
   {
     "description": "Writes a frequency in hertz to one decimal place, or a dash for NaN.",
@@ -8759,6 +9100,15 @@
     "testFile": "site/js/engines/engines.test.js"
   },
   {
+    "description": "Clamps a number to an integer in [lo, hi], or returns `fallback`.",
+    "filePath": "site/demos/colour/state.js",
+    "name": "intIn",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/state.test.js"
+  },
+  {
     "description": "Integrates angular velocity",
     "filePath": "crates/simbiguity-physics/src/rigid.rs",
     "name": "integrate_angular_velocity",
@@ -8772,12 +9122,12 @@
   },
   {
     "description": "Integrates Planck's spectrum against the CIE colour-matching functions over 380-780 nm to give XYZ.",
-    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
     "name": "integrate_xyz",
     "tags": [
       "tungsten-filament-bulbs"
     ],
-    "testFile": "crates/simbiguity-render/src/blackbody.rs"
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
     "description": "Straight-line interpolation in an 11-point state-of-charge table; exact at table points.",
@@ -9017,6 +9367,15 @@
     "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
+    "description": "The Kubelka–Munk ratio `K/S = (1 − R)² / 2R` of a layer too thick to see through with reflectance `r`. A perfect white (`R = 1`) has `K/S = 0`; a reflectance of one half has `K/S = 0.25`.",
+    "filePath": "crates/simbiguity-colour/src/paint.rs",
+    "name": "k_over_s",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/paint.rs"
+  },
+  {
     "description": "Drops simplex corners whose barycentric weight is zero, keeping only those the closest point is made of.",
     "filePath": "crates/simbiguity-physics/src/gjk.rs",
     "name": "keep",
@@ -9033,6 +9392,15 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
+    "description": "The kelvin value the bridge takes for dial stop `index` (0 = daylight).",
+    "filePath": "site/demos/colour/state.js",
+    "name": "kelvinOf",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/state.test.js"
   },
   {
     "description": "Filament temperature after a solve: steady for DC, stepped for a time step, ambient when blown.",
@@ -9107,6 +9475,24 @@
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
   },
   {
+    "description": "`t^(1/3)` above the small threshold, a straight line below it, as the CIE defines CIELAB (so very dark colours do not produce a cliff).",
+    "filePath": "crates/simbiguity-colour/src/difference.rs",
+    "name": "lab_f",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/difference.rs"
+  },
+  {
+    "description": "How a surface of reflectance `reflectance` looks under `light`, in CIELAB, to an eye adapted to that light (white = a perfect white surface under the same light). Fails with [`ColourError::NoLight`] for a light with no visible light.",
+    "filePath": "crates/simbiguity-colour/src/difference.rs",
+    "name": "lab_under",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/difference.rs"
+  },
+  {
     "description": "Encodes chart tick labels as JSON [[text, x, y], ...], dropping any with a non-finite position.",
     "filePath": "crates/simbiguity-plot/src/json.rs",
     "name": "labels_json",
@@ -9153,6 +9539,15 @@
     "testFile": "crates/simbiguity-chemistry-wasm/src/readouts.rs"
   },
   {
+    "description": "The two greens: green earth with chalk, and the mix of [`RESTORER_PIGMENTS`] that matches it under a [`LAMP_KELVIN`] lamp.",
+    "filePath": "crates/simbiguity-colour/src/metamerism.rs",
+    "name": "lamplight_greens",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/metamerism.rs"
+  },
+  {
     "description": "The last error message the bridge recorded.",
     "filePath": "crates/simbiguity-audio-wasm/src/status.rs",
     "name": "last_error",
@@ -9187,6 +9582,15 @@
       "hello-circuit"
     ],
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
+    "description": "The last error message as a Rust string (for native tests).",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "last_error",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
   },
   {
     "description": "The last bridge error message as a Rust string, for native tests.",
@@ -9251,6 +9655,15 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
+  },
+  {
+    "description": "Kubelka's finite-layer reflectance at one wavelength.",
+    "filePath": "crates/simbiguity-colour/src/paint.rs",
+    "name": "layer",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/paint.rs"
   },
   {
     "description": "Catalogue entry: lead white darkening to lead sulfide in coal-smoke air, fitted to noticeably darker after 40 years.",
@@ -9352,6 +9765,33 @@
     "testFile": "crates/simbiguity-chemistry/src/rates.rs"
   },
   {
+    "description": "The colour of the light itself, brightest channel at full, as a daylight-balanced camera would record it.",
+    "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+    "name": "light_hex",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
+  },
+  {
+    "description": "The `light` object every scene starts with: its name, its kelvin (or `null` for daylight) and its colour.",
+    "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+    "name": "light_json",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
+  },
+  {
+    "description": "A name for the light a person would recognise.",
+    "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+    "name": "light_name",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
+  },
+  {
     "description": "The rate constant of a light-driven change from its dose constant and the illuminance.",
     "filePath": "crates/simbiguity-chemistry/src/rates.rs",
     "name": "light_rate",
@@ -9379,6 +9819,33 @@
       "air"
     ],
     "testFile": "crates/simbiguity-render/src/media.rs"
+  },
+  {
+    "description": "The light a scene is seen under: `kelvin > 0` is a black body at that temperature, anything else is CIE daylight D65.",
+    "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+    "name": "light_spectrum",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
+  },
+  {
+    "description": "The RGB tint of a light with spectrum `light`, scaled so its luminance (Y) is 1: brightness stays with the light's lux or lumens. A light with no visible light gives black.",
+    "filePath": "crates/simbiguity-render/src/spectral.rs",
+    "name": "light_tint",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-render/src/spectral.rs"
+  },
+  {
+    "description": "The tristimulus values of a light with spectrum `light`: each colour-matching function weighted by the light and summed over 380–780 nm in 5 nm steps. The scale follows the spectrum's own units.",
+    "filePath": "crates/simbiguity-colour/src/cie.rs",
+    "name": "light_xyz",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/cie.rs"
   },
   {
     "description": "Helper for limit_bjt_voltages",
@@ -9491,6 +9958,15 @@
     "testFile": "xtask/src/public_api_tests.rs"
   },
   {
+    "description": "The linear sRGB of a surface with reflectance `surface` lit by `light`, relative to the light's own luminance: the full band-by-band product. A perfect white surface gives [`light_tint`].",
+    "filePath": "crates/simbiguity-render/src/spectral.rs",
+    "name": "lit_surface_rgb",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-render/src/spectral.rs"
+  },
+  {
     "description": "Deterministic natural log within 2 ulp via mantissa split and the atanh series.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "ln",
@@ -9594,6 +10070,24 @@
     "name": "loadCircuitsView",
     "tags": [
       "browser-api"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Fetches and instantiates the colour WASM and returns its raw exports.",
+    "filePath": "site/js/colour-bridge.js",
+    "name": "loadColour",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/js/colour-bridge.test.js"
+  },
+  {
+    "description": "Fetches, instantiates and checks the colour bridge. @param {string | URL | BufferSource | WebAssembly.Module} source",
+    "filePath": "site/js/engines/colour.js",
+    "name": "loadColour",
+    "tags": [
+      "colour-science"
     ],
     "testFile": "site/js/engines/engines.test.js"
   },
@@ -9758,12 +10252,12 @@
   },
   {
     "description": "Piecewise Gaussian lobe with separate widths either side of its peak, the building block of the CIE fit.",
-    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
     "name": "lobe",
     "tags": [
       "tungsten-filament-bulbs"
     ],
-    "testFile": "crates/simbiguity-render/src/blackbody.rs"
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
     "description": "A glTF node's own transform: its column-major matrix, or translation times rotation times scale.",
@@ -10100,6 +10594,18 @@
     "untestabilityReason": {
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "The colour demo's entry point: loads the colour WASM, reads state from the URL hash, and redraws the stage through the components whenever a tab, slider or the hash changes.",
+    "filePath": "site/demos/colour/demo.js",
+    "name": "main",
+    "tags": [
+      "colour-science"
+    ],
+    "untestabilityReason": {
+      "justification": "Page entry point: loads the WASM, wires DOM events and history to the tested components; exercised by the demo scenario.",
+      "kind": "platform-glue"
     }
   },
   {
@@ -10464,6 +10970,15 @@
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
   },
   {
+    "description": "Where black-body mark `i` sits under the strip: `at` (0–1 along it) as a CSS left, and a staggered top in three rows so neighbouring labels do not overlap.",
+    "filePath": "site/demos/colour/format.js",
+    "name": "markOffset",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/format.test.js"
+  },
+  {
     "description": "Marks the model button for the shown model pressed and the others not.",
     "filePath": "site/demos/imported-model/model-picker.js",
     "name": "markPressed",
@@ -10499,6 +11014,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
+    "description": "The proportions of `pigments` whose thick layer looks the same as a surface of reflectance `target` under `light` (ΔE₀₀ below 0.5). This is colour matching as a restorer or a paint shop does it, solved by the Gauss–Newton method on the logarithms of the weights (so they stay positive). Three numbers must match (L*, a*, b*) and one weight is fixed to set the scale, so use **four** pigments for an exact match in general. The returned weights sum to 1, in the order of `pigments`. Because the match is made under one light, the two surfaces may not match under another: that is metamerism. Fails with [`ColourError::NoMatch`] (the closest ΔE₀₀ found) when the pigments cannot reach the colour.",
+    "filePath": "crates/simbiguity-colour/src/paint.rs",
+    "name": "match_mix",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/paint.rs"
   },
   {
     "description": "Looks a material up in the shared catalog, as an audio error if unknown.",
@@ -10667,6 +11191,24 @@
     "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
+    "description": "The two greens under the light `kelvin`: their colours, reflectance curves, the copy's recipe, and how different they look (full spectrum and the renderer's 8 bands).",
+    "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
+    "name": "metamerism",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/scenes.rs"
+  },
+  {
+    "description": "The stage's children for the bridge's metamerism answer `r`. */",
+    "filePath": "site/demos/colour/components/metamerism-view.js",
+    "name": "metamerismView",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
     "description": "A length written in metres for a slider readout.",
     "filePath": "site/demos/acoustics/format.js",
     "name": "metres",
@@ -10746,6 +11288,24 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/lib.rs"
+  },
+  {
+    "description": "Ultramarine and lead-tin yellow mixed in `steps + 1` proportions from all blue to all yellow: the paint (Kubelka–Munk) beside what the same proportions of *light* would give (an average of the two colours).",
+    "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
+    "name": "mixing",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/scenes.rs"
+  },
+  {
+    "description": "The stage's children for the bridge's mixing answer `r`. */",
+    "filePath": "site/demos/colour/components/mixing-view.js",
+    "name": "mixingView",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
   },
   {
     "description": "Recognises a mod declaration and whether it is inline or out-of-line.",
@@ -10948,6 +11508,15 @@
       "audio"
     ],
     "testFile": "site/demos/acoustics/format.test.js"
+  },
+  {
+    "description": "Multiplies a 3×3 matrix by a 3-vector; used by the Bradford chromatic adaptation.",
+    "filePath": "crates/simbiguity-colour/src/difference.rs",
+    "name": "mul",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/difference.rs"
   },
   {
     "description": "Multiplies a 3x3 matrix by an RGB vector, used for the AgX inset and outset.",
@@ -11201,12 +11770,12 @@
   },
   {
     "description": "Scales a colour so its brightest channel is 1, giving black for zero or non-finite input.",
-    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
     "name": "normalise_to_peak",
     "tags": [
       "tungsten-filament-bulbs"
     ],
-    "testFile": "crates/simbiguity-render/src/blackbody.rs"
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
     "description": "Scales samples so the loudest reaches a given peak and converts them to f32 for a sound card.",
@@ -11349,6 +11918,24 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Calls `onPick(scene)` when a tab is clicked. */",
+    "filePath": "site/demos/colour/components/scene-tabs.js",
+    "name": "onSceneTab",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
+    "description": "Calls `onChange({ light })` or `onChange({ fade })` as a slider moves. */",
+    "filePath": "site/demos/colour/components/light-controls.js",
+    "name": "onSliders",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
   },
   {
     "description": "Whether two demo states differ only in the breeze, so the running cloth scene can take the new wind as an input instead of restarting.",
@@ -11519,6 +12106,24 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Every pigment under the light `kelvin`: name, history, colour and reflectance curve.",
+    "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
+    "name": "palette",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/scenes.rs"
+  },
+  {
+    "description": "The stage's children for the bridge's palette answer `r`. */",
+    "filePath": "site/demos/colour/components/palette-view.js",
+    "name": "paletteView",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
   },
   {
     "description": "Adds two side-by-side comparison panels on a dark backing.",
@@ -11905,6 +12510,15 @@
       "audio"
     ],
     "testFile": "site/demos/acoustics/format.test.js"
+  },
+  {
+    "description": "A whole-number percentage of a fraction: 0.456 → 46. */",
+    "filePath": "site/demos/colour/format.js",
+    "name": "percent",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/format.test.js"
   },
   {
     "description": "Writes a fraction as a whole percentage, or a dash.",
@@ -12680,6 +13294,33 @@
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
+    "description": "Const constructor for one PIGMENTS row: pairs an id, name, source label, scattering estimate and note with its measured reflectance row.",
+    "filePath": "crates/simbiguity-colour/src/pigments.rs",
+    "name": "pigment",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/pigments.rs"
+  },
+  {
+    "description": "A card for pigment `p` (`{ name, note, hex, curve }`) from the palette answer. */",
+    "filePath": "site/demos/colour/components/pigment-card.js",
+    "name": "pigmentCard",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
+    "description": "The pigment with id `id`, or [`ColourError::UnknownPigment`].",
+    "filePath": "crates/simbiguity-colour/src/pigments.rs",
+    "name": "pigment_by_id",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/pigments.rs"
+  },
+  {
     "description": "The 3x3 effective-mass matrix at a joint's pin: how an impulse there changes the bodies' relative velocity.",
     "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
     "name": "pin_matrix",
@@ -12728,12 +13369,21 @@
   },
   {
     "description": "Planck's law spectral radiance at a wavelength and temperature, up to a constant factor.",
-    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
     "name": "planck_relative",
     "tags": [
       "tungsten-filament-bulbs"
     ],
-    "testFile": "crates/simbiguity-render/src/blackbody.rs"
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
+    "description": "Planck's law `B(λ, T) ∝ λ⁻⁵ / (exp(c₂/λT) − 1)` with radiation constant `c2`, scaled to 100 at 560 nm.",
+    "filePath": "crates/simbiguity-colour/src/spectrum.rs",
+    "name": "planck_spectrum",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/spectrum.rs"
   },
   {
     "description": "Bakes a one-metre tile of hand-trowelled lime plaster: matte, non-metal, with broad trowel relief and fine sand.",
@@ -12828,6 +13478,15 @@
     "testFile": "crates/simbiguity-render/src/cull.rs"
   },
   {
+    "description": "An SVG polyline's points for a curve of values in [0, 1], drawn into a `width` × `height` box with y up.",
+    "filePath": "site/demos/colour/state.js",
+    "name": "polyline",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/state.test.js"
+  },
+  {
     "description": "A liquid view's readouts as labelled strings: time, litres, the level in centimetres (signed on the pond), the jet speed or a dash, Torricelli's speed and the fastest water.",
     "filePath": "site/demos/fluids/format.js",
     "name": "poolReadoutText",
@@ -12889,6 +13548,15 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/error.rs"
+  },
+  {
+    "description": "`value` if it is finite and strictly positive, else [`ColourError::InvalidParameter`] naming `what`.",
+    "filePath": "crates/simbiguity-colour/src/error.rs",
+    "name": "positive",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/error.rs"
   },
   {
     "description": "Checks a parameter is finite and greater than zero, naming it on failure.",
@@ -12972,6 +13640,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "`x⁷`, used by the chroma weighting in ΔE 2000.",
+    "filePath": "crates/simbiguity-colour/src/difference.rs",
+    "name": "pow7",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/difference.rs"
   },
   {
     "description": "Power V times I of each component, treating a floating component as zero.",
@@ -13386,6 +14063,15 @@
     "testFile": "xtask/src/walk_path.rs"
   },
   {
+    "description": "`text` as a JSON string, with quotes and backslashes escaped.",
+    "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+    "name": "quote",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
+  },
+  {
     "description": "Writes text as a JSON string literal, escaping quotes, backslashes and control characters.",
     "filePath": "crates/simbiguity-plot/src/json.rs",
     "name": "quote",
@@ -13393,6 +14079,15 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-plot/src/json.rs"
+  },
+  {
+    "description": "The reflectance of a layer too thick to see through, from its `K/S`: `R∞ = 1 + K/S − √((K/S)² + 2·K/S)`. The inverse of [`k_over_s`].",
+    "filePath": "crates/simbiguity-colour/src/paint.rs",
+    "name": "r_infinity",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/paint.rs"
   },
   {
     "description": "Power the filament radiates at a temperature: k(T^4 - T0^4).",
@@ -13855,6 +14550,15 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "A restorer's recipe as one line: \"Ultramarine 12.5 %, Chalk 40 %\". */",
+    "filePath": "site/demos/colour/format.js",
+    "name": "recipeText",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/format.test.js"
   },
   {
     "description": "Catalogue entry: carmine red lake fading in light, Blue Wool 2.",
@@ -15935,6 +16639,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Stores a scene's answer in the text buffer and returns its length, or records the error and returns [`ERR_PARAM`].",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "reply",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
     "description": "The repository root, found from the xtask manifest directory.",
     "filePath": "xtask/src/main.rs",
     "name": "repo_root",
@@ -16050,6 +16763,15 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Linear sRGB of `xyz`, white-balanced to daylight, with colours the screen cannot show clipped at 0. Cutting a spectrum to 8 bands blurs it slightly, so banded daylight comes out about 3 % off neutral. Each channel is divided by banded daylight's own RGB ([`daylight_rgb`]), the way a camera's white balance works, so a white wall in daylight is exactly white on screen.",
+    "filePath": "crates/simbiguity-render/src/spectral.rs",
+    "name": "rgb",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-render/src/spectral.rs"
   },
   {
     "description": "Narrows a double-precision RGB colour to the renderer's single precision.",
@@ -16478,6 +17200,15 @@
     "testFile": "site/demos/thermal/state.test.js"
   },
   {
+    "description": "`{ light, children }` for `scene` under `kelvin` (0 = daylight), with `fade` per cent of ageing. `light` is null for the black-body strip.",
+    "filePath": "site/demos/colour/components/stage.js",
+    "name": "sceneView",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
     "description": "Schlick Fresnel: reflectance rising from F0 to 1 at grazing angles.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "schlick_f",
@@ -16608,6 +17339,15 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/readouts.rs"
+  },
+  {
+    "description": "How a surface looks under `light` to an adapted eye, as `#rrggbb`: its XYZ under the light, carried to daylight's white by the Bradford transform, then to sRGB.",
+    "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+    "name": "seen_hex",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
   },
   {
     "description": "Closest points between a line segment and a triangle (a capsule's core and a level triangle), used to measure a capsule's gap.",
@@ -16832,6 +17572,15 @@
     ]
   },
   {
+    "description": "Puts both sliders where `state` says and writes the fade amount. */",
+    "filePath": "site/demos/colour/components/light-controls.js",
+    "name": "showControls",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
     "description": "Helper for showError",
     "filePath": "site/js/boot.js",
     "name": "showError",
@@ -16890,6 +17639,15 @@
       "demo"
     ],
     "testFile": "site/demos/imported-model/failure-card.test.js"
+  },
+  {
+    "description": "Names the light (`{ name, hex }` from the bridge) and paints its chip; `null` leaves them. */",
+    "filePath": "site/demos/colour/components/light-controls.js",
+    "name": "showLight",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
   },
   {
     "description": "Replaces the 3D demo explanation panel with the reason the WASM bridge or WebGL2 could not start.",
@@ -16986,6 +17744,15 @@
     "tags": [
       "chemistry"
     ]
+  },
+  {
+    "description": "Selects the tab for `name`, shows only its explanation, hides the light slider for the black-body strip (which has no lamp) and shows the fade slider only for fading.",
+    "filePath": "site/demos/colour/components/scene-tabs.js",
+    "name": "showScene",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
   },
   {
     "description": "Marks the chosen heat scene's tab and shows only its description.",
@@ -17201,6 +17968,15 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "Solves the square system in augmented matrix `m` (`n` rows of `n + 1`) by Gaussian elimination with partial pivoting; `None` if singular.",
+    "filePath": "crates/simbiguity-colour/src/paint.rs",
+    "name": "solve",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/paint.rs"
   },
   {
     "description": "One sweep over a manifold's points. With `soft`, overlap is pushed apart by the soft spring; without, only the speculative gap rule applies (the \"relax\" pass).",
@@ -17651,6 +18427,15 @@
     "testFile": "site/demos/circuit-3d/state.test.js"
   },
   {
+    "description": "Reads `#scene=mixing&light=4&fade=30`; anything missing or wrong keeps its default.",
+    "filePath": "site/demos/colour/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/state.test.js"
+  },
+  {
     "description": "Reads view, warm-up and swirl from the URL hash, falling back to the candle.",
     "filePath": "site/demos/fluids/state.js",
     "name": "stateFromHash",
@@ -17940,6 +18725,15 @@
     "testFile": "crates/simbiguity-weather/src/evolve.rs"
   },
   {
+    "description": "How strongly `light` lights a point, facing it head on, lux.",
+    "filePath": "crates/simbiguity-render/src/spectral.rs",
+    "name": "strength_at",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-render/src/spectral.rs"
+  },
+  {
     "description": "Reads a whole quoted manifest string value, refusing trailing text.",
     "filePath": "xtask/src/capabilities.rs",
     "name": "string",
@@ -18020,6 +18814,15 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "The band weights summed afresh from the colour-matching table: what [`BAND_XYZ`] was written out from.",
+    "filePath": "crates/simbiguity-colour/src/bands.rs",
+    "name": "summed_band_weights",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/bands.rs"
   },
   {
     "description": "Turns a sun demo page state into the bridge's place, date, hour, haze and facing indices.",
@@ -18188,6 +18991,33 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
+    "description": "The colour of a surface with reflectance `reflectance` lit by `light`, scaled so a perfect white reflector has `Y = 1` under the same light. Fails with [`ColourError::NoLight`] when the light has no visible light.",
+    "filePath": "crates/simbiguity-colour/src/cie.rs",
+    "name": "surface_xyz",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/cie.rs"
+  },
+  {
+    "description": "An SVG element with string attributes. */",
+    "filePath": "site/demos/colour/components/dom.js",
+    "name": "svgEl",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
+    "description": "A swatch of `hex` named `label`, with `detail` underneath. */",
+    "filePath": "site/demos/colour/components/swatch.js",
+    "name": "swatch",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "site/demos/colour/components/components.test.js"
   },
   {
     "description": "Encodes the sun's linear colour as a CSS sRGB swatch.",
@@ -18441,6 +19271,15 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/measure.rs"
+  },
+  {
+    "description": "The text buffer as a Rust string (for native tests).",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "text",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
   },
   {
     "description": "Whether the readout text is due again: four times a second, keeping DOM writes out of the frame budget.",
@@ -18749,6 +19588,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-core/src/clock.rs"
+  },
+  {
+    "description": "A linear sRGB colour as the three 8-bit numbers a web page or image file stores: clipped to the screen's range, sRGB-encoded and rounded.",
+    "filePath": "crates/simbiguity-colour/src/cie.rs",
+    "name": "to_srgb8",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/cie.rs"
   },
   {
     "description": "The closed-door list with one door toggled, kept sorted, without changing the input.",
@@ -19216,6 +20064,15 @@
     "filePath": "crates/simbiguity-physics/src/integrate.rs",
     "name": "velocity_verlet_step_v_half",
     "testFile": "crates/simbiguity-physics/src/integrate.rs"
+  },
+  {
+    "description": "What a ΔE₀₀ means to a person.",
+    "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+    "name": "verdict",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
   },
   {
     "description": "What a camera makes of an exposed value: blown out from 4, lost in black below 0.005, otherwise within range.",
@@ -19948,6 +20805,15 @@
     "testFile": "crates/simbiguity-render/src/rain.rs"
   },
   {
+    "description": "The white of a light: the colour of a perfect white surface under it, with `Y = 1`. This is the reference CIELAB measures against.",
+    "filePath": "crates/simbiguity-colour/src/cie.rs",
+    "name": "white_point",
+    "tags": [
+      "colour-science"
+    ],
+    "testFile": "crates/simbiguity-colour/src/cie.rs"
+  },
+  {
     "description": "Whether a state names its own breeze; null or undefined mean keep the preset's own wind.",
     "filePath": "site/demos/physics/components/breeze-control.js",
     "name": "windIsSet",
@@ -20647,12 +21513,12 @@
   },
   {
     "description": "Converts CIE XYZ to linear sRGB with the IEC 61966-2-1 D65 matrix.",
-    "filePath": "crates/simbiguity-render/src/blackbody.rs",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
     "name": "xyz_to_linear_srgb",
     "tags": [
       "tungsten-filament-bulbs"
     ],
-    "testFile": "crates/simbiguity-render/src/blackbody.rs"
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
     "description": "Preetham's zenith chromaticity polynomial in turbidity and sun zenith angle.",

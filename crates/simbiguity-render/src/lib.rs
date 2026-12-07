@@ -57,6 +57,9 @@
 //! - [`motes`] — seeded, drifting dust motes that sparkle only in a beam.
 //! - [`taa`] — temporal anti-aliasing: Halton sub-pixel jitter, depth
 //!   reprojection and neighbourhood clamping, so thin edges stop shimmering.
+//! - [`spectral`] — opt-in 8-band spectral shading for lights and
+//!   surfaces that carry spectra, so paints that match under one lamp can
+//!   part under another (metamerism).
 //! - [`vision`] — night vision: rods and cones (CIE mesopic photometry),
 //!   the Purkinje shift, loss of colour and detail in the dark, and the
 //!   eye's slow adaptation, as a stage before the tone curve.
@@ -73,7 +76,10 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
-pub mod blackbody;
+/// The colour of a hot glowing body. It lives in `simbiguity-colour` with
+/// the rest of the colour science, and is re-exported here so the renderer
+/// keeps its old path `simbiguity_render::blackbody`.
+pub use simbiguity_colour::blackbody;
 pub mod bloom;
 pub mod brdf;
 pub mod camera;
@@ -95,6 +101,7 @@ pub mod sbmesh;
 pub mod scene;
 pub mod shadow;
 pub mod shadow_pass;
+pub mod spectral;
 pub mod taa;
 pub mod tonemap;
 pub mod vision;

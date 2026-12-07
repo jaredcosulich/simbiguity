@@ -466,6 +466,16 @@ impl LightSource {
         Self::pack_words(pos, kind, color, intensity, axis, range, cones)
     }
 
+    /// The light's linear RGB tint, to read or change in place.
+    pub fn color_mut(&mut self) -> &mut [f32; 3] {
+        match self {
+            LightSource::Sun { color, .. }
+            | LightSource::Point { color, .. }
+            | LightSource::Spot { color, .. }
+            | LightSource::Projector { color, .. } => color,
+        }
+    }
+
     /// The projector's picture, if this light is a projector.
     pub fn projected_image(&self) -> Option<TextureId> {
         match *self {
@@ -570,6 +580,9 @@ pub struct Scene {
     /// Dust motes drifting in the room, lit only where a beam catches them
     /// ([`crate::motes`]). `None` for none.
     pub motes: Option<Motes>,
+    /// The lights and surfaces that carry spectra and are shaded band by
+    /// band ([`crate::spectral`]). Empty by default: everything is RGB.
+    pub spectral: crate::spectral::Spectral,
 }
 
 impl Default for Scene {
@@ -591,6 +604,7 @@ impl Default for Scene {
             outdoor: Vec::new(),
             medium: Medium::default(),
             motes: None,
+            spectral: crate::spectral::Spectral::default(),
         }
     }
 }

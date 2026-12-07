@@ -105,6 +105,12 @@ pub use simbiguity_weather as weather;
 #[cfg(feature = "materials")]
 pub use simbiguity_materials as materials;
 
+/// Colour as physics: spectra, illuminants and black bodies, the CIE 1931
+/// observer, ΔE 2000, measured historical pigments and Kubelka–Munk paint
+/// mixing (`simbiguity-colour`).
+#[cfg(feature = "colour")]
+pub use simbiguity_colour as colour;
+
 /// The heat engine: cups, walls and rooms as thermal masses joined by
 /// conduction, convection and radiation, the thermal twin of an RC circuit
 /// (`simbiguity-thermal`).
@@ -154,6 +160,8 @@ pub mod prelude {
     #[cfg(feature = "math")]
     pub use simbiguity_math::{Mat4, Quat, Vec2, Vec3};
 
+    #[cfg(feature = "colour")]
+    pub use simbiguity_colour::{ColourError, Pigment, Spectrum};
     #[cfg(feature = "geometry")]
     pub use simbiguity_geometry::{Aabb, GeometryError, Transform, TriMesh};
     #[cfg(feature = "materials")]

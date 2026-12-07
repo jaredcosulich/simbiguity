@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: 571a1949927453ff5d9dde4b66a1bec79cf5908d10a6521fb68fb2abb1f1b42d
+// codeyam-editor: 0.1.7  protocol: 1  build: 0660b65b43c7180227f3e67d2b00a4ca29128a09  source-sha256: ee5cf2a7e8b9d385a032add56a36da94813465870a1ffb36744bb330b8f18e00
 
 // Render environment (colorScheme, deviceScaleFactor, userAgent, locale,
 // timezoneId, reduceMotion, forcedColors) is read from config when present
@@ -51,6 +51,7 @@ const {
   nondeterministicRecordPath,
   readCommittedFrame,
   commitChosenFrame,
+  captureClockTimeoutNote,
 } = require("./scenario-capture-clock");
 
 const {
@@ -452,10 +453,13 @@ function resolveCaptureReadiness(config, readStack = readStackReadySignal) {
 // The failure for a ready signal that never turned truthy. Names the expression
 // and the wait, and points at the one thing the author controls: their app
 // never set the signal (or the expression/timeout in stack.json is wrong).
+// When the capture clock ran (`readiness.clock`, from `waitForReadySignal`),
+// it also reports virtual vs real time, and — when virtual time fell under
+// half of real — names the clock as the bottleneck and the ways out.
 function readySignalTimeoutIssue(readiness, url) {
   return createIssue(
     "ready-signal",
-    `App never signalled ready: \`${readiness.signal}\` was still falsy after ${readiness.timeoutMs}ms. Your app never set its ready signal — set it once the first frame is painted, or fix capture.readySignal / capture.readyTimeoutMs in .codeyam/stack.json`,
+    `App never signalled ready: \`${readiness.signal}\` was still falsy after ${readiness.timeoutMs}ms. Your app never set its ready signal — set it once the first frame is painted, or fix capture.readySignal / capture.readyTimeoutMs in .codeyam/stack.json${captureClockTimeoutNote(readiness.clock)}`,
     { url },
   );
 }
@@ -1885,7 +1889,13 @@ async function runScenarioCheckOnce(
     timings.readyMs = Date.now() - settleStartedAt;
     Object.assign(timings, await readWasmLoadTimings(frame));
     if (!readyOutcome.ready) {
-      pushIssue(issues, readySignalTimeoutIssue(readiness, page.url() || url));
+      pushIssue(
+        issues,
+        readySignalTimeoutIssue(
+          { ...readiness, clock: readyOutcome.clock },
+          page.url() || url,
+        ),
+      );
     }
     const readyFastPath = readyOutcome.awaited && readyOutcome.ready;
     const stableOutcome = await waitForStablePage(

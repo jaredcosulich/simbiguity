@@ -63,6 +63,33 @@ mod tests {
         assert_eq!(last_error(), "render error");
     }
 
+    /// JavaScript cannot receive a Rust `String`, so after a failing call it
+    /// reads the message out of WebAssembly memory: `render_last_error_len`
+    /// bytes starting at `render_last_error_ptr`. Here a real failure (freeing
+    /// a camera view that never existed) is provoked, and those bytes decode
+    /// as UTF-8 to exactly the message the bridge recorded, including a
+    /// non-ASCII character to show the length counts bytes, not letters.
+    #[test]
+    fn last_error_ptr_reads_back_the_message() {
+        assert_eq!(crate::camera::render_camera_free(9999), ERR_HANDLE);
+        // SAFETY: the message lives until the next failure on this thread.
+        let bytes = unsafe {
+            core::slice::from_raw_parts(render_last_error_ptr(), render_last_error_len() as usize)
+        };
+        assert_eq!(
+            core::str::from_utf8(bytes),
+            Ok("no camera view with handle 9999")
+        );
+
+        fail(ERR_INDEX, String::from("no mesh π"));
+        assert_eq!(render_last_error_len(), 10, "π is two bytes in UTF-8");
+        // SAFETY: as above.
+        let bytes = unsafe {
+            core::slice::from_raw_parts(render_last_error_ptr(), render_last_error_len() as usize)
+        };
+        assert_eq!(core::str::from_utf8(bytes), Ok("no mesh π"));
+    }
+
     /// Checks that the render bridge reports API version 1. JavaScript asks
     /// for this number first: if a page was written for a different version
     /// of the export names, it can stop with a clear message instead of

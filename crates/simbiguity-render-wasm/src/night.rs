@@ -514,4 +514,44 @@ mod tests {
         assert_eq!(a.steps, b.steps);
         assert_eq!(a.eye, b.eye);
     }
+
+    /// The page uploads the room's meshes by reading them straight out of
+    /// WASM linear memory. Read through the pointer and length exports,
+    /// each mesh must be exactly the mesh the view holds, its floats must
+    /// come in whole vertices (six: position and normal), and every index
+    /// must name a vertex that exists. A mesh or view that is not there
+    /// gives a null pointer instead of an address.
+    #[test]
+    fn mesh_buffers_read_through_linear_memory_match_the_scene() {
+        let h = render_night_new(1, 0.1, 1, 1) as u32;
+        let count = render_night_mesh_count(h);
+        assert!(count > 0);
+        for i in 0..count as u32 {
+            let nv = render_night_mesh_vertices_len(h, i) as usize;
+            let ni = render_night_mesh_indices_len(h, i) as usize;
+            // SAFETY: the view is alive and mesh `i` holds `nv` floats and
+            // `ni` indices, as the length exports just reported.
+            let (verts, idx) = unsafe {
+                (
+                    core::slice::from_raw_parts(render_night_mesh_vertices_ptr(h, i), nv),
+                    core::slice::from_raw_parts(render_night_mesh_indices_ptr(h, i), ni),
+                )
+            };
+            let stride = simbiguity_render::mesh::VERTEX_STRIDE;
+            assert_eq!(nv % stride, 0, "mesh {i}");
+            assert_eq!(ni % 3, 0, "mesh {i}");
+            assert!(idx.iter().all(|&k| (k as usize) < nv / stride), "mesh {i}");
+            with(h, |v, _| {
+                let m = &v.scene.meshes[i as usize];
+                assert_eq!(verts, m.vertices.as_slice(), "mesh {i}");
+                assert_eq!(idx, m.indices.as_slice(), "mesh {i}");
+                OK
+            });
+        }
+        assert!(render_night_mesh_vertices_ptr(h, 999).is_null());
+        assert!(render_night_mesh_indices_ptr(h, 999).is_null());
+        assert_eq!(render_night_free(h), OK);
+        assert!(render_night_mesh_vertices_ptr(h, 0).is_null());
+        assert!(render_night_mesh_indices_ptr(h, 0).is_null());
+    }
 }

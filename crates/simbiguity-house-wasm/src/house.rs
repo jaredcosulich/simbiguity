@@ -870,6 +870,42 @@ mod tests {
         house_free(h);
     }
 
+    /// The page uploads each mesh's triangles by reading `house_mesh_indices_len`
+    /// numbers starting at `house_mesh_indices_ptr`. Read that way, every
+    /// mesh's indices are exactly the ones the scene holds, come in whole
+    /// triangles (three corners each), and only name vertices that exist
+    /// (fewer than vertex floats / 6), since an index past the end would
+    /// make the GPU draw garbage. A missing mesh or a freed house gives a
+    /// null pointer, so the page never reads someone else's memory.
+    #[test]
+    fn mesh_indices_read_through_the_pointer_match_the_scene() {
+        let h = house_new();
+        let expected: Vec<Vec<u32>> = VIEWS.with(|t| {
+            t.borrow()[h as usize - 1]
+                .as_ref()
+                .map(|(v, _)| v.scene.meshes.iter().map(|m| m.indices.clone()).collect())
+                .unwrap_or_default()
+        });
+        let count = house_mesh_count(h);
+        assert_eq!(count as usize, expected.len());
+        for (i, want) in expected.iter().enumerate() {
+            let i = i as u32;
+            let len = house_mesh_indices_len(h, i) as usize;
+            assert_eq!(len % 3, 0, "three corners per triangle");
+            // SAFETY: the house is alive and unchanged while we read, and
+            // the pointer and length describe the same mesh.
+            let got = unsafe { core::slice::from_raw_parts(house_mesh_indices_ptr(h, i), len) };
+            assert_eq!(got, want.as_slice());
+            let vertices = house_mesh_vertices_len(h, i) as u32 / 6;
+            assert!(got.iter().all(|&k| k < vertices));
+        }
+        assert!(house_mesh_indices_ptr(h, count as u32).is_null());
+        assert!(last_error().contains(&std::format!("no mesh {count}")));
+        house_free(h);
+        assert!(house_mesh_indices_ptr(h, 0).is_null());
+        assert_eq!(house_mesh_indices_len(h, 0), ERR_HANDLE);
+    }
+
     /// Through the bridge, turning is in degrees: 90° left from the start
     /// (facing +x) faces −z. A 1 m walk from room 1's centre that way
     /// heads through the cross doorway, and the bridge reports `1`, moved.

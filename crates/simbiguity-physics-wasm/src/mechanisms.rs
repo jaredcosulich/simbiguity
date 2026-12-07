@@ -241,5 +241,84 @@ pub mod abi {
             assert!(physics_mech_readout(h, 0).is_nan());
             assert_eq!(physics_mech_mesh_vertices_len(h, 0), ERR_HANDLE);
         }
+
+        /// The page uploads every mesh by reading it straight out of WASM
+        /// memory: a pointer from `*_ptr` plus a length from `*_len`. This
+        /// reads each mesh through those exports exactly as the page does
+        /// and checks the floats and indices are the very ones the room's
+        /// scene holds, that vertices come in whole (position, normal)
+        /// groups of six, that triangles come in whole groups of three, and
+        /// that every index names a vertex that exists, because an index
+        /// past the end would make the GPU read garbage.
+        #[test]
+        fn mesh_buffers_read_through_pointers_match_the_scene() {
+            let h = physics_mech_new();
+            let count = physics_mech_mesh_count(h);
+            let expected = with(h, Vec::new(), |s| s.scene().meshes.clone());
+            assert!(count > 0);
+            assert_eq!(count as usize, expected.len());
+            for (i, mesh) in expected.iter().enumerate() {
+                let i = i as u32;
+                let v_len = physics_mech_mesh_vertices_len(h, i) as usize;
+                let i_len = physics_mech_mesh_indices_len(h, i) as usize;
+                assert_eq!(v_len, mesh.vertices.len());
+                assert_eq!(i_len, mesh.indices.len());
+                assert_eq!(v_len % 6, 0, "six floats per vertex");
+                assert_eq!(i_len % 3, 0, "three corners per triangle");
+                // SAFETY: the room is alive and not mutated while we read;
+                // the pointer and length come from the same mesh.
+                let verts = unsafe {
+                    core::slice::from_raw_parts(physics_mech_mesh_vertices_ptr(h, i), v_len)
+                };
+                // SAFETY: as above, for the index buffer.
+                let idx = unsafe {
+                    core::slice::from_raw_parts(physics_mech_mesh_indices_ptr(h, i), i_len)
+                };
+                assert_eq!(verts, mesh.vertices.as_slice());
+                assert_eq!(idx, mesh.indices.as_slice());
+                let vertex_count = (v_len / 6) as u32;
+                assert!(idx.iter().all(|&k| k < vertex_count));
+            }
+            physics_mech_free(h);
+        }
+
+        /// Asking for a mesh the room does not have, or asking a room that
+        /// does not exist, gives a null pointer and a zero or error length,
+        /// so the page never reads memory that belongs to something else.
+        #[test]
+        fn missing_meshes_and_handles_give_null_and_errors() {
+            let h = physics_mech_new();
+            let past = physics_mech_mesh_count(h) as u32;
+            assert!(physics_mech_mesh_vertices_ptr(h, past).is_null());
+            assert!(physics_mech_mesh_indices_ptr(h, past).is_null());
+            assert_eq!(physics_mech_mesh_indices_len(h, past), 0);
+            physics_mech_free(h);
+            assert_eq!(physics_mech_mesh_count(h), ERR_HANDLE);
+            assert_eq!(physics_mech_mesh_indices_len(h, 0), ERR_HANDLE);
+            assert!(physics_mech_mesh_vertices_ptr(h, 0).is_null());
+            assert!(physics_mech_mesh_indices_ptr(h, 0).is_null());
+            assert_eq!(physics_mech_mesh_count(0), ERR_HANDLE);
+        }
+
+        /// Skipping frames saves battery, but only when nothing could have
+        /// changed. A running room is never idle; once paused and drawn at
+        /// a size it is idle at that size, but not at a new size (the
+        /// canvas was resized, so the picture must be redrawn), and
+        /// resuming makes it busy again. An unknown handle is an error.
+        #[test]
+        fn idle_only_when_paused_and_already_drawn_at_this_size() {
+            let h = physics_mech_new();
+            physics_mech_encode(h, 64, 40);
+            assert_eq!(physics_mech_idle(h, 64, 40), 0, "running is never idle");
+            assert_eq!(physics_mech_pause(h, 1), OK);
+            assert_eq!(physics_mech_idle(h, 64, 40), 0, "not drawn since pausing");
+            physics_mech_encode(h, 64, 40);
+            assert_eq!(physics_mech_idle(h, 64, 40), 1);
+            assert_eq!(physics_mech_idle(h, 80, 40), 0, "a resize must redraw");
+            assert_eq!(physics_mech_pause(h, 0), OK);
+            assert_eq!(physics_mech_idle(h, 64, 40), 0);
+            physics_mech_free(h);
+            assert_eq!(physics_mech_idle(h, 64, 40), ERR_HANDLE);
+        }
     }
 }

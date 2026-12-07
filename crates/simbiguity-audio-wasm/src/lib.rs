@@ -475,6 +475,28 @@ mod tests {
         assert!(audio_contact_drop(0, 0, 0.0) < 0);
     }
 
+    /// The page plays a sound by reading `n` floats starting at
+    /// `audio_samples_ptr`, where `n` is what the generating export
+    /// returned. Read that way, the latch click is exactly the sound
+    /// `contact::latch_sound` makes, sample for sample, and stays within
+    /// the speaker's -1..1 range. A refused request (a 90° roll) leaves
+    /// the same buffer in place, so the page can never play a half-built
+    /// sound.
+    #[test]
+    fn samples_read_through_the_pointer_are_the_generated_sound() {
+        let n = audio_contact_latch();
+        assert!(n > 0);
+        let want = contact::latch_sound().unwrap_or_default();
+        // SAFETY: the samples are alive in this thread's state and nothing
+        // replaces them while we read; `n` is their length.
+        let got = unsafe { core::slice::from_raw_parts(audio_samples_ptr(), n as usize) };
+        assert_eq!(got, want.as_slice());
+        assert!(got.iter().all(|x| (-1.0..=1.0).contains(x)));
+        assert!(audio_contact_roll(90.0, 11) < 0);
+        assert_eq!(audio_samples_ptr(), with(|s| s.samples.as_ptr()));
+        assert_eq!(with(|s| s.samples.clone()), want);
+    }
+
     /// The latch click is 0.8 s long, the length of its tongue's ring.
     #[test]
     fn contact_latch_through_the_export() {

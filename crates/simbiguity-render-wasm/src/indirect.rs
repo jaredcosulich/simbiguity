@@ -644,6 +644,35 @@ mod tests {
         assert!(v.foyer.scene.screen_gi.ao && !v.foyer.scene.screen_gi.reflections);
     }
 
+    /// The page's effect checkboxes go through `render_indirect_set_flags`.
+    /// The change shows up in the next readouts (slot 9 reports the flags;
+    /// slot 4, rays a frame, drops to 0 with the probes off) and in the next
+    /// frame (no occlusion pass once AO is off). Turning everything back on
+    /// restores the probe light exactly. A freed handle is refused with a
+    /// handle error and changes nothing.
+    #[test]
+    fn set_flags_export_switches_effects() {
+        let h = render_indirect_new(0, FLAG_ALL) as u32;
+        let before = readouts(h);
+        assert_eq!(before[9], f64::from(FLAG_ALL));
+        assert_eq!(before[4], 5184.0);
+
+        assert_eq!(render_indirect_set_flags(h, FLAG_REFLECTIONS), OK);
+        let r = readouts(h);
+        assert_eq!(r[9], f64::from(FLAG_REFLECTIONS));
+        assert_eq!(r[4], 0.0);
+        let cs = frame(h);
+        assert!(!cs.contains(&Command::FullscreenPass(Program::Gtao)));
+        assert!(cs.contains(&Command::FullscreenPass(Program::Ssr)));
+
+        assert_eq!(render_indirect_set_flags(h, FLAG_ALL), OK);
+        assert_eq!(readouts(h), before);
+
+        assert_eq!(render_indirect_free(h), OK);
+        assert_eq!(render_indirect_set_flags(h, 0), ERR_HANDLE);
+        assert_eq!(render_indirect_set_flags(0, 0), ERR_HANDLE);
+    }
+
     /// Time runs in whole 1/60 s steps: a part step waits for the next
     /// call, nonsense (negative, NaN) is ignored, and a long pause (a
     /// hidden tab) counts as one second at most.

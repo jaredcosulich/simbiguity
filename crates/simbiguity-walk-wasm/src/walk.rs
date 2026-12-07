@@ -266,3 +266,49 @@ pub extern "C" fn walk_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
 pub extern "C" fn walk_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::status::{last_error, walk_last_error_len, walk_last_error_ptr};
+    use std::string::String;
+
+    /// Reads the last error back the way the page does: from the pointer
+    /// and byte length in linear memory, decoded as UTF-8.
+    fn message_through_exports() -> String {
+        let len = walk_last_error_len() as usize;
+        // SAFETY: the pointer and length describe the live error string
+        // on this thread, and nothing records a new error while we read.
+        let bytes = unsafe { core::slice::from_raw_parts(walk_last_error_ptr(), len) };
+        String::from_utf8(bytes.to_vec()).unwrap_or_default()
+    }
+
+    /// The physics engine has many error kinds, but the page only needs
+    /// to know whose fault it was. A bad time step or a bad parameter is
+    /// the caller's mistake, so `physics_fail` turns those into
+    /// `ERR_PARAM`; anything else (a broken collision mesh, an unknown
+    /// material) is the engine refusing, so it becomes `ERR_PHYSICS`. Each
+    /// call also leaves a readable message behind for the page to show.
+    #[test]
+    fn physics_errors_split_into_caller_mistakes_and_engine_refusals() {
+        for e in [
+            PhysicsError::InvalidTimeStep,
+            PhysicsError::InvalidParameter,
+        ] {
+            assert_eq!(physics_fail(e), ERR_PARAM);
+            assert_eq!(last_error(), "invalid parameter");
+            assert_eq!(message_through_exports(), "invalid parameter");
+        }
+        for e in [
+            PhysicsError::NonPositiveMass,
+            PhysicsError::IndexOutOfBounds,
+            PhysicsError::InvalidMesh,
+            PhysicsError::DegenerateTriangle(3),
+            PhysicsError::UnknownMaterial,
+        ] {
+            assert_eq!(physics_fail(e), ERR_PHYSICS);
+            assert_eq!(last_error(), "physics error");
+            assert_eq!(message_through_exports(), "physics error");
+        }
+    }
+}

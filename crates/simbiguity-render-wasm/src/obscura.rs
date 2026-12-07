@@ -372,4 +372,75 @@ mod tests {
         assert!((r[7] - e * 0.85 / core::f64::consts::PI).abs() < 1e-6);
         assert!((r[8] + 3.0 / 20.0).abs() < 1e-12);
     }
+
+    /// The page uploads the room's meshes by reading them straight out of
+    /// WASM linear memory. Read through the pointer and length exports,
+    /// each mesh must be exactly the mesh the view holds, its floats must
+    /// come in whole vertices (six: position and normal), and every index
+    /// must name a vertex that exists. A mesh or view that is not there
+    /// gives a null pointer instead of an address.
+    #[test]
+    fn mesh_buffers_read_through_linear_memory_match_the_scene() {
+        let h = render_obscura_new(2.44, 3.0, 0, 0) as u32;
+        let count = render_obscura_mesh_count(h);
+        assert!(count > 0);
+        for i in 0..count as u32 {
+            let nv = render_obscura_mesh_vertices_len(h, i) as usize;
+            let ni = render_obscura_mesh_indices_len(h, i) as usize;
+            // SAFETY: the view is alive and mesh `i` holds `nv` floats and
+            // `ni` indices, as the length exports just reported.
+            let (verts, idx) = unsafe {
+                (
+                    core::slice::from_raw_parts(render_obscura_mesh_vertices_ptr(h, i), nv),
+                    core::slice::from_raw_parts(render_obscura_mesh_indices_ptr(h, i), ni),
+                )
+            };
+            let stride = simbiguity_render::mesh::VERTEX_STRIDE;
+            assert_eq!(nv % stride, 0, "mesh {i}");
+            assert_eq!(ni % 3, 0, "mesh {i}");
+            assert!(idx.iter().all(|&k| (k as usize) < nv / stride), "mesh {i}");
+            with(h, |v, _| {
+                let m = &v.scene.meshes[i as usize];
+                assert_eq!(verts, m.vertices.as_slice(), "mesh {i}");
+                assert_eq!(idx, m.indices.as_slice(), "mesh {i}");
+                OK
+            });
+        }
+        assert!(render_obscura_mesh_vertices_ptr(h, 999).is_null());
+        assert!(render_obscura_mesh_indices_ptr(h, 999).is_null());
+        assert_eq!(render_obscura_free(h), OK);
+        assert!(render_obscura_mesh_vertices_ptr(h, 0).is_null());
+        assert!(render_obscura_mesh_indices_ptr(h, 0).is_null());
+    }
+
+    /// The garden picture the projector throws through the hole is an RGBA8
+    /// image 384 texels wide and 256 high, so the page must find exactly
+    /// 384 × 256 × 4 = 393,216 bytes at the pixel pointer, and they must be
+    /// the very bytes the scene holds. Asking for a texture that does not
+    /// exist, or a view that was freed, gives `ERR_INDEX`/`ERR_HANDLE` and a
+    /// null pointer rather than an address into someone else's memory.
+    #[test]
+    fn the_garden_texture_reads_through_linear_memory() {
+        let h = render_obscura_new(2.44, 3.0, 0, 0) as u32;
+        let (w, ht) = (
+            render_obscura_texture_width(h, 0),
+            render_obscura_texture_height(h, 0),
+        );
+        assert_eq!((w, ht), (384, 256));
+        let n = render_obscura_texture_pixels_len(h, 0) as usize;
+        assert_eq!(n, 384 * 256 * 4);
+        // SAFETY: the view is alive and texture 0 holds `n` bytes, as the
+        // length export just reported.
+        let pixels =
+            unsafe { core::slice::from_raw_parts(render_obscura_texture_pixels_ptr(h, 0), n) };
+        with(h, |v, _| {
+            assert_eq!(pixels, v.scene.textures[0].pixels.as_slice());
+            OK
+        });
+        assert_eq!(render_obscura_texture_height(h, 1), ERR_INDEX);
+        assert!(render_obscura_texture_pixels_ptr(h, 1).is_null());
+        assert_eq!(render_obscura_free(h), OK);
+        assert_eq!(render_obscura_texture_height(h, 0), ERR_HANDLE);
+        assert!(render_obscura_texture_pixels_ptr(h, 0).is_null());
+    }
 }

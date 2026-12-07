@@ -452,4 +452,49 @@ mod tests {
         assert_eq!(render_weather_free(a), OK);
         assert_eq!(render_weather_free(b), OK);
     }
+
+    /// The page uploads the room's meshes (walls, curtain, rain on the
+    /// glass) by reading them straight out of WASM linear memory. After a
+    /// tick has moved the curtain and drops, each mesh read through the
+    /// pointer and length exports must be exactly the mesh the view holds
+    /// now, its floats must come in whole vertices (six: position and
+    /// normal), and every index must name a vertex that exists. A mesh or
+    /// view that is not there gives `ERR_INDEX`/`ERR_HANDLE` and a null
+    /// pointer instead of an address.
+    #[test]
+    fn mesh_buffers_read_through_linear_memory_match_the_scene() {
+        let h = render_weather_new(0, 1, 21.0, 3, 3, 7) as u32;
+        assert_eq!(render_weather_tick(h, 0.05), OK);
+        let count = render_weather_mesh_count(h);
+        assert!(count > 0);
+        for i in 0..count as u32 {
+            let nv = render_weather_mesh_vertices_len(h, i) as usize;
+            let ni = render_weather_mesh_indices_len(h, i) as usize;
+            // SAFETY: the view is alive and mesh `i` holds `nv` floats and
+            // `ni` indices, as the length exports just reported.
+            let (verts, idx) = unsafe {
+                (
+                    core::slice::from_raw_parts(render_weather_mesh_vertices_ptr(h, i), nv),
+                    core::slice::from_raw_parts(render_weather_mesh_indices_ptr(h, i), ni),
+                )
+            };
+            let stride = simbiguity_render::mesh::VERTEX_STRIDE;
+            assert_eq!(nv % stride, 0, "mesh {i}");
+            assert_eq!(ni % 3, 0, "mesh {i}");
+            assert!(idx.iter().all(|&k| (k as usize) < nv / stride), "mesh {i}");
+            with(h, |v, _| {
+                let m = &v.room.scene.meshes[i as usize];
+                assert_eq!(verts, m.vertices.as_slice(), "mesh {i}");
+                assert_eq!(idx, m.indices.as_slice(), "mesh {i}");
+                OK
+            });
+        }
+        assert_eq!(render_weather_mesh_vertices_len(h, 9999), ERR_INDEX);
+        assert!(render_weather_mesh_vertices_ptr(h, 9999).is_null());
+        assert!(render_weather_mesh_indices_ptr(h, 9999).is_null());
+        assert_eq!(render_weather_free(h), OK);
+        assert_eq!(render_weather_mesh_vertices_len(h, 0), ERR_HANDLE);
+        assert!(render_weather_mesh_vertices_ptr(h, 0).is_null());
+        assert!(render_weather_mesh_indices_ptr(h, 0).is_null());
+    }
 }

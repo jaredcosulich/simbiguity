@@ -107,4 +107,25 @@ mod tests {
             Err(AudioError::Material("sound absorption"))
         );
     }
+
+    /// The shared catalog reports its own errors; `from_catalog` translates
+    /// each into the audio engine's error so callers only ever see one
+    /// kind. An unknown id and missing data are both material problems
+    /// (keeping the catalog's description of what was missing), while a bad
+    /// number stays a bad number.
+    #[test]
+    fn catalog_errors_become_audio_errors() {
+        assert_eq!(
+            from_catalog(MaterialError::UnknownMaterial),
+            AudioError::Material("unknown material id")
+        );
+        assert_eq!(
+            from_catalog(MaterialError::NoData("sound absorption")),
+            AudioError::Material("sound absorption")
+        );
+        assert_eq!(
+            from_catalog(MaterialError::InvalidParameter("frequency")),
+            AudioError::InvalidParameter("frequency")
+        );
+    }
 }

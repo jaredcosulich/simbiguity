@@ -163,4 +163,22 @@ mod tests {
         assert!(colour_metamerism(2200.0) > 0);
         assert!(colour_fading(0.5, 2200.0) > 0);
     }
+
+    /// The page cannot call `last_error()`; it reads the reason straight
+    /// out of WASM memory: `colour_last_error_len()` bytes starting at
+    /// `colour_last_error_ptr()`, decoded as UTF-8. Asking for a mix in
+    /// zero steps is refused, and the bytes read that way spell exactly
+    /// the message the bridge recorded, which names the bad `steps`.
+    #[test]
+    fn the_last_error_reads_back_as_utf8_through_its_pointer() {
+        assert_eq!(colour_mixing(0.0, 0), ERR_PARAM);
+        let len = colour_last_error_len() as usize;
+        assert!(len > 0);
+        // SAFETY: the message lives in this thread's LAST_ERROR and no
+        // other call replaces it while we read its `len` bytes.
+        let bytes = unsafe { core::slice::from_raw_parts(colour_last_error_ptr(), len) };
+        let message = core::str::from_utf8(bytes).unwrap();
+        assert_eq!(message, last_error());
+        assert!(message.contains("steps"), "{message}");
+    }
 }

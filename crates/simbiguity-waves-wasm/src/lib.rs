@@ -651,6 +651,46 @@ mod tests {
         waves_free(h);
     }
 
+    /// The ripple tank is drawn one pixel per cell of open water, with the
+    /// absorbing sponge round the edge cropped off and a `STRIP`-pixel
+    /// brightness strip added on the right. So the picture is narrower
+    /// than the tank plus the strip, the returned length is exactly
+    /// width × height × 4 RGBA bytes, the bytes the page reads at
+    /// `waves_image_ptr` are the same picture `render::draw_tank` paints
+    /// for that tank, and the slit barrier shows up as grey wall pixels.
+    /// A string handle or an unknown handle is refused with ERR_HANDLE.
+    #[test]
+    fn rendering_the_tank_crops_the_sponge_and_shows_the_barrier() {
+        let h = waves_tank_double_slit(0.2, 0.04, 0.6);
+        assert_ne!(h, 0, "{}", last_error());
+        assert_eq!(waves_tank_advance(h, 40), OK);
+        let len = waves_render_tank(h);
+        let (w, ht) = (
+            waves_image_width(h) as usize,
+            waves_image_height(h) as usize,
+        );
+        assert_eq!(len as usize, w * ht * 4);
+        let mut want = Canvas::default();
+        let mut nx = 0;
+        with_tank(h, |t| {
+            render::draw_tank(&mut want, &t.tank, &t.setup);
+            nx = t.tank.nx();
+            OK
+        });
+        assert!(w < nx + render::STRIP, "the sponge is cropped off");
+        // SAFETY: the image lives in the session, unchanged while we read
+        // its `len` bytes.
+        let got = unsafe { core::slice::from_raw_parts(waves_image_ptr(h), len as usize) };
+        assert_eq!(got, want.pixels.as_slice());
+        assert!(got.chunks_exact(4).any(|p| p[..3] == render::WALL[..]));
+        let string = guitar();
+        assert_eq!(waves_render_tank(string), ERR_HANDLE);
+        assert!(last_error().contains("not a tank"));
+        waves_free(string);
+        waves_free(h);
+        assert_eq!(waves_render_tank(h), ERR_HANDLE);
+    }
+
     /// A spectrum needs a positive top frequency and a sensible bin count;
     /// anything else is a parameter error, not a crash.
     #[test]

@@ -1624,6 +1624,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The page reads a frame straight out of WebAssembly memory: it asks `render_camera_encode` how many words were written, then reads that many from `render_camera_commands_ptr`. Those words must be exactly the frame a native view with the same dials encodes (rendering is deterministic), and they must decode back into commands. A freed handle has no buffer, so it gives the null pointer.",
+      "file": "crates/simbiguity-render-wasm/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::commands_ptr_points_at_the_encoded_frame",
+      "line": 405,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "\"Sunny 16\": f/16 at 1/100 s and ISO 100 is EV₁₀₀ = log₂(16²·100) = log₂ 25 600 ≈ 14.64. The dials hand their three numbers to the engine's `ev100` unchanged.",
       "file": "crates/simbiguity-render-wasm/src/camera.rs",
       "format": "cargo",
@@ -1705,6 +1714,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Every mesh's vertex and index buffers can be read through their pointers: the floats are the mesh's own vertices (six per vertex, position then normal), the indices come in whole triangles, and every index names a vertex that exists, so the GPU never reads past the end of the buffer. A mesh index past the end, or a freed handle, gives the null pointer instead of a dangling address.",
+      "file": "crates/simbiguity-render-wasm/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::mesh_ptrs_read_back_each_mesh",
+      "line": 449,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The honest camera: by day, exposed for the room, the window's sky is far above white (blown out) while the plaster wall sits in range; exposed for the window, the sky is in range and the wall falls far below it. No one exposure keeps both.",
       "file": "crates/simbiguity-render-wasm/src/camera.rs",
       "format": "cargo",
@@ -1765,6 +1783,15 @@
       "key": "camera::tests::readouts_are_luminance_times_exposure",
       "line": 355,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`render_camera_readouts` fills a buffer of seven numbers and `render_camera_readouts_ptr` says where it is. Read through the pointer, they are the same seven numbers a native view computes: the first is EV₁₀₀ = log₂(N²/t) − log₂(ISO/100) = log₂(4·30) − 3 ≈ 3.91 for f/2, 1/30 s, ISO 800, and the second is the exposure multiplier for that EV. An unknown handle gives the null pointer.",
+      "file": "crates/simbiguity-render-wasm/src/camera.rs",
+      "format": "cargo",
+      "key": "camera::tests::readouts_ptr_reads_back_the_readouts",
+      "line": 428,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -2222,6 +2249,15 @@
       "key": "catalog::tests::ink_is_faster_than_paper_at_the_same_heat",
       "line": 393,
       "registeredAt": "2026-12-07T02:55:18.054933132+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`look_ior` builds the look of a clear solid whose index of refraction was measured. Window glass bends light with n = 1.52, so its look must carry exactly that number, cited to the refractive-index database, while its colour and roughness are marked as estimates and it has no texture recipe. Building it by hand must give the very look the catalog stores for `\"glass\"`.",
+      "file": "crates/simbiguity-materials/src/catalog.rs",
+      "format": "cargo",
+      "key": "catalog::tests::look_ior_cites_the_measured_index_of_refraction",
+      "line": 1026,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -7451,6 +7487,15 @@
       "runner": "cargo"
     },
     {
+      "description": "A page uploads each mesh to the GPU by reading three buffers out of WebAssembly memory: positions + normals, UVs + tangents (the \"surface\" a normal map needs) and triangle indices. Read through their pointers, all three equal the mesh a native view of the same mode, seed and size builds. Every index names a vertex that exists, and a textured mesh has one six-float surface entry per vertex. A mesh past the end, or a freed handle, gives the null pointer.",
+      "file": "crates/simbiguity-render-wasm/src/gallery.rs",
+      "format": "cargo",
+      "key": "gallery::tests::mesh_ptrs_read_back_each_mesh",
+      "line": 464,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Orbiting and zooming move the camera within its limits.",
       "file": "crates/simbiguity-render-wasm/src/gallery.rs",
       "format": "cargo",
@@ -7514,11 +7559,20 @@
       "runner": "cargo"
     },
     {
+      "description": "A GJK simplex can hold the same point twice, making a \"triangle\" whose corners a and b coincide: really just the segment from a to c. The nearest point must still be a number. For a = b = (0, 0, 0), c = (2, 0, 0) and p = (1, 1, 0), dropping p straight onto the segment gives (1, 0, 0), halfway along it, so a (and b) weigh 1/2 and c 1/2. The edge from a to b has no length, so it cannot be the nearest part.",
+      "file": "crates/simbiguity-physics/src/gjk_tests.rs",
+      "format": "cargo",
+      "key": "gjk_tests::a_triangle_with_two_corners_together_is_its_segment",
+      "line": 171,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "GJK asks for the triangle point nearest the origin: for a triangle in the plane y = 1 lying over the origin, that is straight up at (0, 1, 0), made of all three corners in equal parts.",
       "file": "crates/simbiguity-physics/src/gjk_tests.rs",
       "format": "cargo",
       "key": "gjk_tests::closest_on_triangle_measures_from_the_origin",
-      "line": 149,
+      "line": 152,
       "registeredAt": "2026-12-07T00:45:27.930859378+00:00",
       "runner": "cargo"
     },
@@ -7527,8 +7581,17 @@
       "file": "crates/simbiguity-physics/src/gjk_tests.rs",
       "format": "cargo",
       "key": "gjk_tests::closest_point_on_triangle_by_region",
-      "line": 126,
+      "line": 129,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The nearest point of a segment to a point p, as used for flat triangles. Worked by hand on the segment from (0, 0, 0) to (2, 0, 0): p = (1, 1, 0) drops straight down to (1, 0, 0), halfway, weights [1/2, 1/2]; p = (3, 1, 0) lies past the far end, so the answer clamps to that end, (2, 0, 0), weights [0, 1]; and a segment with no length is just its one point.",
+      "file": "crates/simbiguity-physics/src/gjk_tests.rs",
+      "format": "cargo",
+      "key": "gjk_tests::closest_segment_point_drops_onto_the_segment_and_clamps_at_its_ends",
+      "line": 187,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -7536,7 +7599,7 @@
       "file": "crates/simbiguity-physics/src/gjk_tests.rs",
       "format": "cargo",
       "key": "gjk_tests::nested_cube_escapes_through_the_nearest_face",
-      "line": 111,
+      "line": 114,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
@@ -7545,7 +7608,7 @@
       "file": "crates/simbiguity-physics/src/gjk_tests.rs",
       "format": "cargo",
       "key": "gjk_tests::overlapping_cubes_report_depth_and_normal",
-      "line": 97,
+      "line": 100,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
@@ -7554,7 +7617,7 @@
       "file": "crates/simbiguity-physics/src/gjk_tests.rs",
       "format": "cargo",
       "key": "gjk_tests::point_beside_a_segment_is_nearest_its_middle",
-      "line": 82,
+      "line": 85,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
@@ -7563,7 +7626,7 @@
       "file": "crates/simbiguity-physics/src/gjk_tests.rs",
       "format": "cargo",
       "key": "gjk_tests::separated_cubes_report_the_face_gap",
-      "line": 63,
+      "line": 66,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
@@ -7572,7 +7635,7 @@
       "file": "crates/simbiguity-physics/src/gjk_tests.rs",
       "format": "cargo",
       "key": "gjk_tests::support_picks_the_furthest_corner",
-      "line": 30,
+      "line": 33,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
@@ -7581,7 +7644,7 @@
       "file": "crates/simbiguity-physics/src/gjk_tests.rs",
       "format": "cargo",
       "key": "gjk_tests::two_points_are_their_own_distance_apart",
-      "line": 43,
+      "line": 46,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
@@ -8616,7 +8679,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::bridge_look_and_walk",
-      "line": 877,
+      "line": 913,
       "registeredAt": "2026-12-06T16:31:10.579688792+00:00",
       "runner": "cargo"
     },
@@ -8661,7 +8724,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::head_bob_is_clamped",
-      "line": 896,
+      "line": 932,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -8681,6 +8744,15 @@
       "key": "house::tests::map_view_draws_the_map_extras",
       "line": 838,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page uploads each mesh's triangles by reading `house_mesh_indices_len` numbers starting at `house_mesh_indices_ptr`. Read that way, every mesh's indices are exactly the ones the scene holds, come in whole triangles (three corners each), and only name vertices that exist (fewer than vertex floats / 6), since an index past the end would make the GPU draw garbage. A missing mesh or a freed house gives a null pointer, so the page never reads someone else's memory.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::mesh_indices_read_through_the_pointer_match_the_scene",
+      "line": 881,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -9282,7 +9354,7 @@
       "file": "crates/simbiguity-render-wasm/src/indirect.rs",
       "format": "cargo",
       "key": "indirect::tests::advance_runs_whole_fixed_steps",
-      "line": 651,
+      "line": 680,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -9336,8 +9408,17 @@
       "file": "crates/simbiguity-render-wasm/src/indirect.rs",
       "format": "cargo",
       "key": "indirect::tests::same_steps_same_frames",
-      "line": 667,
+      "line": 696,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page's effect checkboxes go through `render_indirect_set_flags`. The change shows up in the next readouts (slot 9 reports the flags; slot 4, rays a frame, drops to 0 with the probes off) and in the next frame (no occlusion pass once AO is off). Turning everything back on restores the probe light exactly. A freed handle is refused with a handle error and changes nothing.",
+      "file": "crates/simbiguity-render-wasm/src/indirect.rs",
+      "format": "cargo",
+      "key": "indirect::tests::set_flags_export_switches_effects",
+      "line": 654,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -9345,7 +9426,7 @@
       "file": "crates/simbiguity-render-wasm/src/indirect.rs",
       "format": "cargo",
       "key": "indirect::tests::switching_off_cools_the_filaments",
-      "line": 682,
+      "line": 711,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -11031,6 +11112,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The shared catalog reports its own errors; `from_catalog` translates each into the audio engine's error so callers only ever see one kind. An unknown id and missing data are both material problems (keeping the catalog's description of what was missing), while a bad number stays a bad number.",
+      "file": "crates/simbiguity-audio/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::catalog_errors_become_audio_errors",
+      "line": 117,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Eight lights fit in one PBR draw, so the check accepts them.",
       "format": "cargo",
       "key": "materials::tests::eight_lights_are_accepted",
@@ -11071,6 +11161,15 @@
       "key": "materials::tests::materials_without_sound_data_are_refused",
       "line": 104,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page uploads every mesh by reading its vertices and indices straight out of WASM linear memory. Read through the pointer and length exports, each mesh must be exactly the mesh the view holds, its vertex floats must come in whole vertices (six floats: position and normal), and every index must name a vertex that exists, or the GPU would draw garbage. A mesh or view that is not there gives a null pointer instead of an address.",
+      "file": "crates/simbiguity-render-wasm/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::mesh_buffers_read_through_linear_memory_match_the_scene",
+      "line": 410,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -11117,6 +11216,15 @@
       "key": "materials::tests::still_air_is_ten_watts_per_square_metre_kelvin",
       "line": 142,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page asks the bridge, not the Rust function, whether a light count will fit. Zero, one and eight lights are all accepted (the shader's array holds up to eight); nine and twenty are refused with `ERR_TOO_MANY_LIGHTS` and a sentence that names the real count.",
+      "file": "crates/simbiguity-render-wasm/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::the_light_check_export_accepts_up_to_eight",
+      "line": 386,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -11555,6 +11663,33 @@
       "key": "mechanisms::abi::tests::freed_handles_are_refused",
       "line": 235,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Skipping frames saves battery, but only when nothing could have changed. A running room is never idle; once paused and drawn at a size it is idle at that size, but not at a new size (the canvas was resized, so the picture must be redrawn), and resuming makes it busy again. An unknown handle is an error.",
+      "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::abi::tests::idle_only_when_paused_and_already_drawn_at_this_size",
+      "line": 309,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page uploads every mesh by reading it straight out of WASM memory: a pointer from `*_ptr` plus a length from `*_len`. This reads each mesh through those exports exactly as the page does and checks the floats and indices are the very ones the room's scene holds, that vertices come in whole (position, normal) groups of six, that triangles come in whole groups of three, and that every index names a vertex that exists, because an index past the end would make the GPU read garbage.",
+      "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::abi::tests::mesh_buffers_read_through_pointers_match_the_scene",
+      "line": 254,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Asking for a mesh the room does not have, or asking a room that does not exist, gives a null pointer and a zero or error length, so the page never reads memory that belongs to something else.",
+      "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::abi::tests::missing_meshes_and_handles_give_null_and_errors",
+      "line": 289,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -13700,6 +13835,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The page uploads the room's meshes by reading them straight out of WASM linear memory. Read through the pointer and length exports, each mesh must be exactly the mesh the view holds, its floats must come in whole vertices (six: position and normal), and every index must name a vertex that exists. A mesh or view that is not there gives a null pointer instead of an address.",
+      "file": "crates/simbiguity-render-wasm/src/night.rs",
+      "format": "cargo",
+      "key": "night::tests::mesh_buffers_read_through_linear_memory_match_the_scene",
+      "line": 525,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The dimmer only works in chart mode and is clamped to its range; the other modes are always moonlit, and the lamp only exists in lamp mode.",
       "file": "crates/simbiguity-render-wasm/src/night.rs",
       "format": "cargo",
@@ -14096,12 +14240,30 @@
       "runner": "cargo"
     },
     {
+      "description": "The page uploads the room's meshes by reading them straight out of WASM linear memory. Read through the pointer and length exports, each mesh must be exactly the mesh the view holds, its floats must come in whole vertices (six: position and normal), and every index must name a vertex that exists. A mesh or view that is not there gives a null pointer instead of an address.",
+      "file": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "format": "cargo",
+      "key": "obscura::tests::mesh_buffers_read_through_linear_memory_match_the_scene",
+      "line": 383,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The readouts follow the optics: a 2.44 mm hole 3 m from the screen in sun is f/1230 and a few hundredths of a lux; the screen's luminance is that times 0.85/π.",
       "file": "crates/simbiguity-render-wasm/src/obscura.rs",
       "format": "cargo",
       "key": "obscura::tests::readouts_follow_the_optics",
       "line": 367,
       "registeredAt": "2026-12-07T03:17:00.522778891+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The garden picture the projector throws through the hole is an RGBA8 image 384 texels wide and 256 high, so the page must find exactly 384 × 256 × 4 = 393,216 bytes at the pixel pointer, and they must be the very bytes the scene holds. Asking for a texture that does not exist, or a view that was freed, gives `ERR_INDEX`/`ERR_HANDLE` and a null pointer rather than an address into someone else's memory.",
+      "file": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "format": "cargo",
+      "key": "obscura::tests::the_garden_texture_reads_through_linear_memory",
+      "line": 423,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -14713,6 +14875,15 @@
       "key": "pigments::tests::ids_are_unique",
       "line": 144,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`pigment` assembles one table entry: the names and history you pass in, plus the measured reflectance from row `row` of the spectral data. Building vermilion from row 2 by hand must give exactly the entry in the table, so the names and the measurements can never drift apart.",
+      "file": "crates/simbiguity-colour/src/pigments.rs",
+      "format": "cargo",
+      "key": "pigments::tests::pigment_joins_names_to_their_measured_row",
+      "line": 216,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -20133,6 +20304,15 @@
       "runner": "cargo"
     },
     {
+      "description": "JavaScript cannot receive a Rust `String`, so after a failing call it reads the message out of WebAssembly memory: `render_last_error_len` bytes starting at `render_last_error_ptr`. Here a real failure (freeing a camera view that never existed) is provoked, and those bytes decode as UTF-8 to exactly the message the bridge recorded, including a non-ASCII character to show the length counts bytes, not letters.",
+      "file": "crates/simbiguity-render-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::last_error_ptr_reads_back_the_message",
+      "line": 73,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A web page asks the bridge which version of its API it speaks before calling anything else. This proves the export reports the same number as the `ABI_VERSION` constant, and that this first named version is 1; if an export is ever renamed, both must go up together.",
       "file": "crates/simbiguity-physics-wasm/src/status.rs",
       "format": "cargo",
@@ -20146,7 +20326,7 @@
       "file": "crates/simbiguity-render-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::render_bridge_reports_abi_version_1",
-      "line": 71,
+      "line": 98,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
@@ -30371,7 +30551,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_nonsense_spectrum_is_refused",
-      "line": 657,
+      "line": 697,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -30812,7 +30992,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_latch_through_the_export",
-      "line": 480,
+      "line": 502,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -30821,7 +31001,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_roll_through_the_export",
-      "line": 498,
+      "line": 520,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -30830,7 +31010,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_slide_through_the_export",
-      "line": 487,
+      "line": 509,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -30983,7 +31163,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::handles_are_checked_and_reused",
-      "line": 669,
+      "line": 709,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -31375,6 +31555,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The ripple tank is drawn one pixel per cell of open water, with the absorbing sponge round the edge cropped off and a `STRIP`-pixel brightness strip added on the right. So the picture is narrower than the tank plus the strip, the returned length is exactly width × height × 4 RGBA bytes, the bytes the page reads at `waves_image_ptr` are the same picture `render::draw_tank` paints for that tank, and the slit barrier shows up as grey wall pixels. A string handle or an unknown handle is refused with ERR_HANDLE.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::rendering_the_tank_crops_the_sponge_and_shows_the_barrier",
+      "line": 663,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Rendering fills a width × height RGBA buffer the page copies straight into an `ImageData`: a 720 × 150 picture is 432 000 bytes.",
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
@@ -31453,6 +31642,15 @@
       "key": "tests::sample_then_import_writes_model_and_log",
       "line": 131,
       "registeredAt": "2026-12-06T15:54:19.983667213+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page plays a sound by reading `n` floats starting at `audio_samples_ptr`, where `n` is what the generating export returned. Read that way, the latch click is exactly the sound `contact::latch_sound` makes, sample for sample, and stays within the speaker's -1..1 range. A refused request (a 90° roll) leaves the same buffer in place, so the page can never play a half-built sound.",
+      "file": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::samples_read_through_the_pointer_are_the_generated_sound",
+      "line": 486,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -31669,6 +31867,15 @@
       "key": "tests::the_drop_table_reports_no_tunnelling_and_textbook_numbers",
       "line": 160,
       "registeredAt": "2026-12-07T03:54:19.509779115+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page cannot call `last_error()`; it reads the reason straight out of WASM memory: `colour_last_error_len()` bytes starting at `colour_last_error_ptr()`, decoded as UTF-8. Asking for a mix in zero steps is refused, and the bytes read that way spell exactly the message the bridge recorded, which names the bad `steps`.",
+      "file": "crates/simbiguity-colour-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::the_last_error_reads_back_as_utf8_through_its_pointer",
+      "line": 173,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {
@@ -32975,6 +33182,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The physics engine has many error kinds, but the page only needs to know whose fault it was. A bad time step or a bad parameter is the caller's mistake, so `physics_fail` turns those into `ERR_PARAM`; anything else (a broken collision mesh, an unknown material) is the engine refusing, so it becomes `ERR_PHYSICS`. Each call also leaves a readable message behind for the page to show.",
+      "file": "crates/simbiguity-walk-wasm/src/walk.rs",
+      "format": "cargo",
+      "key": "walk::tests::physics_errors_split_into_caller_mistakes_and_engine_refusals",
+      "line": 293,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "One slow frame in a hundred is exactly what an average hides and p99 catches: 98 frames of 10 µs and two of 30 µs average 10.4 µs, but p99 / median = 30 / 10 = 3, twice the 1.5 budget.",
       "file": "xtask/src/walk_path.rs",
       "format": "cargo",
@@ -33062,6 +33278,15 @@
       "key": "weather::tests::a_view_ticks_draws_and_frees",
       "line": 407,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page uploads the room's meshes (walls, curtain, rain on the glass) by reading them straight out of WASM linear memory. After a tick has moved the curtain and drops, each mesh read through the pointer and length exports must be exactly the mesh the view holds now, its floats must come in whole vertices (six: position and normal), and every index must name a vertex that exists. A mesh or view that is not there gives `ERR_INDEX`/`ERR_HANDLE` and a null pointer instead of an address.",
+      "file": "crates/simbiguity-render-wasm/src/weather.rs",
+      "format": "cargo",
+      "key": "weather::tests::mesh_buffers_read_through_linear_memory_match_the_scene",
+      "line": 465,
+      "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
     {

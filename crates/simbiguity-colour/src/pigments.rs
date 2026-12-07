@@ -206,4 +206,21 @@ mod tests {
         assert!(r.at(550.0) < 0.12, "{}", r.at(550.0));
         assert!(r.at(620.0) > 0.4, "{}", r.at(620.0));
     }
+
+    /// `pigment` assembles one table entry: the names and history you pass
+    /// in, plus the measured reflectance from row `row` of the spectral
+    /// data. Building vermilion from row 2 by hand must give exactly the
+    /// entry in the table, so the names and the measurements can never
+    /// drift apart.
+    #[test]
+    fn pigment_joins_names_to_their_measured_row() {
+        let v = pigment(2, "vermilion", "Vermilion", "vermilion nat", 0.6, "a note");
+        assert_eq!(v.id, "vermilion");
+        assert_eq!(v.name, "Vermilion");
+        assert_eq!(v.source_sample, "vermilion nat");
+        assert_eq!(v.scattering, 0.6);
+        assert_eq!(v.note, "a note");
+        assert_eq!(v.reflectance.values, REFLECTANCE[2]);
+        assert_eq!(v.reflectance, PIGMENTS[2].reflectance);
+    }
 }

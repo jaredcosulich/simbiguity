@@ -394,4 +394,86 @@ mod tests {
         assert_eq!(render_camera_encode(h, 64, 40), ERR_HANDLE);
         assert_eq!(render_camera_readouts(0), ERR_HANDLE);
     }
+
+    /// The page reads a frame straight out of WebAssembly memory: it asks
+    /// `render_camera_encode` how many words were written, then reads that
+    /// many from `render_camera_commands_ptr`. Those words must be exactly
+    /// the frame a native view with the same dials encodes (rendering is
+    /// deterministic), and they must decode back into commands. A freed
+    /// handle has no buffer, so it gives the null pointer.
+    #[test]
+    fn commands_ptr_points_at_the_encoded_frame() {
+        let h = render_camera_new(ROOM.aperture, ROOM.shutter, ROOM.iso, 0, 1);
+        let n = render_camera_encode(h, 64, 40);
+        assert!(n > 2);
+        // SAFETY: the view is alive and its buffer holds `n` words until the
+        // next encode on this thread.
+        let words =
+            unsafe { core::slice::from_raw_parts(render_camera_commands_ptr(h), n as usize) };
+        let mut native = CameraView::new(ROOM, false, true);
+        assert_eq!(words, native.encode(64, 40));
+        assert!(CommandBuffer::decode(words).is_ok());
+        assert_eq!(render_camera_free(h), OK);
+        assert!(render_camera_commands_ptr(h).is_null());
+    }
+
+    /// `render_camera_readouts` fills a buffer of seven numbers and
+    /// `render_camera_readouts_ptr` says where it is. Read through the
+    /// pointer, they are the same seven numbers a native view computes:
+    /// the first is EV₁₀₀ = log₂(N²/t) − log₂(ISO/100) = log₂(4·30) − 3
+    /// ≈ 3.91 for f/2, 1/30 s, ISO 800, and the second
+    /// is the exposure multiplier for that EV. An unknown handle gives the
+    /// null pointer.
+    #[test]
+    fn readouts_ptr_reads_back_the_readouts() {
+        let h = render_camera_new(ROOM.aperture, ROOM.shutter, ROOM.iso, 1, 1);
+        assert_eq!(render_camera_readouts(h), CAM_READOUT_COUNT as i32);
+        // SAFETY: a live view's readouts buffer is CAM_READOUT_COUNT long.
+        let r = unsafe {
+            core::slice::from_raw_parts(render_camera_readouts_ptr(h), CAM_READOUT_COUNT)
+        };
+        assert_eq!(r, CameraView::new(ROOM, true, true).readouts());
+        assert!((r[0] - 3.907).abs() < 0.01, "EV {}", r[0]);
+        assert_eq!(r[1], exposure(r[0]));
+        assert_eq!(render_camera_free(h), OK);
+        assert!(render_camera_readouts_ptr(h).is_null());
+    }
+
+    /// Every mesh's vertex and index buffers can be read through their
+    /// pointers: the floats are the mesh's own vertices (six per vertex,
+    /// position then normal), the indices come in whole triangles, and
+    /// every index names a vertex that exists, so the GPU never reads past
+    /// the end of the buffer. A mesh index past the end, or a freed handle,
+    /// gives the null pointer instead of a dangling address.
+    #[test]
+    fn mesh_ptrs_read_back_each_mesh() {
+        let h = render_camera_new(ROOM.aperture, ROOM.shutter, ROOM.iso, 1, 1);
+        let native = CameraView::new(ROOM, true, true);
+        let n = render_camera_mesh_count(h);
+        assert_eq!(n as usize, native.scene.meshes.len());
+        for i in 0..n as u32 {
+            let m = &native.scene.meshes[i as usize];
+            let vlen = render_camera_mesh_vertices_len(h, i) as usize;
+            let ilen = render_camera_mesh_indices_len(h, i) as usize;
+            // SAFETY: the view is alive and mesh `i` holds `vlen` floats and
+            // `ilen` indices.
+            let (verts, idx) = unsafe {
+                (
+                    core::slice::from_raw_parts(render_camera_mesh_vertices_ptr(h, i), vlen),
+                    core::slice::from_raw_parts(render_camera_mesh_indices_ptr(h, i), ilen),
+                )
+            };
+            assert_eq!(verts, m.vertices.as_slice());
+            assert_eq!(idx, m.indices.as_slice());
+            assert_eq!(vlen % simbiguity_render::mesh::VERTEX_STRIDE, 0);
+            assert_eq!(ilen % 3, 0);
+            let vertex_count = vlen / simbiguity_render::mesh::VERTEX_STRIDE;
+            assert!(idx.iter().all(|&k| (k as usize) < vertex_count));
+        }
+        assert!(render_camera_mesh_vertices_ptr(h, n as u32).is_null());
+        assert!(render_camera_mesh_indices_ptr(h, n as u32).is_null());
+        assert_eq!(render_camera_free(h), OK);
+        assert!(render_camera_mesh_vertices_ptr(h, 0).is_null());
+        assert!(render_camera_mesh_indices_ptr(h, 0).is_null());
+    }
 }

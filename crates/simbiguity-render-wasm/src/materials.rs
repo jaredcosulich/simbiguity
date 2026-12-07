@@ -377,4 +377,66 @@ mod tests {
         assert_eq!(render_materials_readouts(0), ERR_HANDLE);
         assert!(render_materials_commands_ptr(0).is_null());
     }
+
+    /// The page asks the bridge, not the Rust function, whether a light
+    /// count will fit. Zero, one and eight lights are all accepted (the
+    /// shader's array holds up to eight); nine and twenty are refused with
+    /// `ERR_TOO_MANY_LIGHTS` and a sentence that names the real count.
+    #[test]
+    fn the_light_check_export_accepts_up_to_eight() {
+        for n in [0, 1, 8] {
+            assert_eq!(render_materials_check_lights(n), OK, "{n} lights");
+        }
+        assert_eq!(render_materials_check_lights(9), ERR_TOO_MANY_LIGHTS);
+        assert_eq!(
+            last_error(),
+            "a frame may carry at most 8 lights; this one had 9"
+        );
+        assert_eq!(render_materials_check_lights(20), ERR_TOO_MANY_LIGHTS);
+        assert_eq!(
+            last_error(),
+            "a frame may carry at most 8 lights; this one had 20"
+        );
+    }
+
+    /// The page uploads every mesh by reading its vertices and indices
+    /// straight out of WASM linear memory. Read through the pointer and
+    /// length exports, each mesh must be exactly the mesh the view holds,
+    /// its vertex floats must come in whole vertices (six floats: position
+    /// and normal), and every index must name a vertex that exists, or the
+    /// GPU would draw garbage. A mesh or view that is not there gives a
+    /// null pointer instead of an address.
+    #[test]
+    fn mesh_buffers_read_through_linear_memory_match_the_scene() {
+        let h = render_materials_new(1.0, 1);
+        let count = render_materials_mesh_count(h);
+        assert_eq!(count, 3);
+        for i in 0..count as u32 {
+            let nv = render_materials_mesh_vertices_len(h, i) as usize;
+            let ni = render_materials_mesh_indices_len(h, i) as usize;
+            // SAFETY: the view is alive and mesh `i` holds `nv` floats and
+            // `ni` indices, as the length exports just reported.
+            let (verts, idx) = unsafe {
+                (
+                    core::slice::from_raw_parts(render_materials_mesh_vertices_ptr(h, i), nv),
+                    core::slice::from_raw_parts(render_materials_mesh_indices_ptr(h, i), ni),
+                )
+            };
+            let stride = simbiguity_render::mesh::VERTEX_STRIDE;
+            assert_eq!(nv % stride, 0, "mesh {i}");
+            assert_eq!(ni % 3, 0, "mesh {i}");
+            assert!(idx.iter().all(|&k| (k as usize) < nv / stride), "mesh {i}");
+            with(h, |v, _| {
+                let m = &v.scene.meshes[i as usize];
+                assert_eq!(verts, m.vertices.as_slice(), "mesh {i}");
+                assert_eq!(idx, m.indices.as_slice(), "mesh {i}");
+                OK
+            });
+        }
+        assert!(render_materials_mesh_vertices_ptr(h, 99).is_null());
+        assert!(render_materials_mesh_indices_ptr(h, 99).is_null());
+        assert_eq!(render_materials_free(h), OK);
+        assert!(render_materials_mesh_vertices_ptr(h, 0).is_null());
+        assert!(render_materials_mesh_indices_ptr(h, 0).is_null());
+    }
 }

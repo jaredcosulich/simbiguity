@@ -453,6 +453,57 @@ mod tests {
         assert_eq!(render_gallery_free(h), OK);
     }
 
+    /// A page uploads each mesh to the GPU by reading three buffers out of
+    /// WebAssembly memory: positions + normals, UVs + tangents (the
+    /// "surface" a normal map needs) and triangle indices. Read through
+    /// their pointers, all three equal the mesh a native view of the same
+    /// mode, seed and size builds. Every index names a vertex that exists,
+    /// and a textured mesh has one six-float surface entry per vertex. A
+    /// mesh past the end, or a freed handle, gives the null pointer.
+    #[test]
+    fn mesh_ptrs_read_back_each_mesh() {
+        use simbiguity_render::mesh::{SURFACE_STRIDE, VERTEX_STRIDE};
+        let h = render_gallery_new(1, 3, 5, 8);
+        assert_ne!(h, 0);
+        let Ok(native) = GalleryView::new(Mode::from_ids(1, 3), 5, 8) else {
+            panic!("bake failed")
+        };
+        let n = render_gallery_mesh_count(h);
+        assert_eq!(n as usize, native.gallery.scene.meshes.len());
+        for i in 0..n as u32 {
+            let m = &native.gallery.scene.meshes[i as usize];
+            let vlen = render_gallery_mesh_vertices_len(h, i) as usize;
+            let slen = render_gallery_mesh_surface_len(h, i) as usize;
+            let ilen = render_gallery_mesh_indices_len(h, i) as usize;
+            // SAFETY: the view is alive and mesh `i` holds `vlen`, `slen`
+            // and `ilen` items in its three buffers.
+            let (verts, surf, idx) = unsafe {
+                (
+                    core::slice::from_raw_parts(render_gallery_mesh_vertices_ptr(h, i), vlen),
+                    core::slice::from_raw_parts(render_gallery_mesh_surface_ptr(h, i), slen),
+                    core::slice::from_raw_parts(render_gallery_mesh_indices_ptr(h, i), ilen),
+                )
+            };
+            assert_eq!(verts, m.vertices.as_slice());
+            assert_eq!(surf, m.surface.as_slice());
+            assert_eq!(idx, m.indices.as_slice());
+            let vertex_count = vlen / VERTEX_STRIDE;
+            assert!(idx.iter().all(|&k| (k as usize) < vertex_count));
+            if slen > 0 {
+                assert_eq!(slen, vertex_count * SURFACE_STRIDE);
+            }
+        }
+        // Mesh 0 is textured here (see the round trip test).
+        assert!(render_gallery_mesh_surface_len(h, 0) > 0);
+        assert!(render_gallery_mesh_vertices_ptr(h, n as u32).is_null());
+        assert!(render_gallery_mesh_surface_ptr(h, n as u32).is_null());
+        assert!(render_gallery_mesh_indices_ptr(h, n as u32).is_null());
+        assert_eq!(render_gallery_free(h), OK);
+        assert!(render_gallery_mesh_vertices_ptr(h, 0).is_null());
+        assert!(render_gallery_mesh_surface_ptr(h, 0).is_null());
+        assert!(render_gallery_mesh_indices_ptr(h, 0).is_null());
+    }
+
     fn with_camera(h: u32) -> OrbitCamera {
         let mut cam = OrbitCamera::default();
         with(h, |v, _| {

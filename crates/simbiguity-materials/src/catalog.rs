@@ -1015,4 +1015,20 @@ mod tests {
             }
         }
     }
+
+    /// `look_ior` builds the look of a clear solid whose index of
+    /// refraction was measured. Window glass bends light with n = 1.52, so
+    /// its look must carry exactly that number, cited to the
+    /// refractive-index database, while its colour and roughness are
+    /// marked as estimates and it has no texture recipe. Building it by
+    /// hand must give the very look the catalog stores for `"glass"`.
+    #[test]
+    fn look_ior_cites_the_measured_index_of_refraction() {
+        let look = look_ior([0.90, 0.93, 0.91], 0.02, 1.52).unwrap();
+        assert_eq!(look.ior, Some(cite(1.52, "refractiveindex")));
+        assert_eq!(look.albedo, cite([0.90, 0.93, 0.91], ESTIMATE));
+        assert_eq!(look.roughness, cite(0.02, ESTIMATE));
+        assert_eq!(look.texture, None);
+        assert_eq!(find("glass").unwrap().look, Some(look));
+    }
 }

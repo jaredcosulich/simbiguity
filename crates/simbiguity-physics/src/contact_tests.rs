@@ -235,6 +235,10 @@ fn existing_rigid_tests_still_pass() {
 /// batch is the one checked: other work on a busy machine can only add time
 /// to a batch, never take it away, so the fastest batch is the closest
 /// reading of the step's own cost, while a slower step slows every batch.
+/// Under `cargo llvm-cov` (built with `cfg(coverage)`) every line also
+/// records a hit counter, so the time measures the instrumentation rather
+/// than the engine: there the budget is not checked, but the world must
+/// still sleep through the timed steps.
 #[test]
 fn hundred_sleeping_bodies_step_time() {
     let mut w = world_with_gravity();
@@ -256,7 +260,9 @@ fn hundred_sleeping_bodies_step_time() {
         })
         .fold(f64::INFINITY, f64::min);
     assert_eq!(w.contacts.stats.sleeping, 100);
-    assert!(per_step_ms <= 0.05, "{per_step_ms} ms per step");
+    if cfg!(not(coverage)) {
+        assert!(per_step_ms <= 0.05, "{per_step_ms} ms per step");
+    }
 }
 
 /// `step_bodies` is the contact solver on its own, without a `World`: given

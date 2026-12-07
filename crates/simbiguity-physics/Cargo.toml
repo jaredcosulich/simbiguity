@@ -17,3 +17,8 @@ simbiguity-materials = { path = "../simbiguity-materials" }
 simbiguity-math = { path = "../simbiguity-math" }
 simbiguity-core = { path = "../simbiguity-core" }
 simbiguity-geometry = { path = "../simbiguity-geometry" }
+
+# `cargo llvm-cov` compiles with `--cfg coverage`; declaring it lets a test
+# leave out wall-clock budgets that an instrumented build cannot meet.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }

@@ -231,7 +231,10 @@ fn existing_rigid_tests_still_pass() {
 /// points, no awake bodies: the solver sees nothing is awake and returns
 /// after one pass over the bodies. That is why it is cheap: the step must
 /// take no more than the plan's 0.05 ms (about 0.002 ms measured, even
-/// unoptimised).
+/// unoptimised). The step is timed in five batches of 100 and the fastest
+/// batch is the one checked: other work on a busy machine can only add time
+/// to a batch, never take it away, so the fastest batch is the closest
+/// reading of the step's own cost, while a slower step slows every batch.
 #[test]
 fn hundred_sleeping_bodies_step_time() {
     let mut w = world_with_gravity();
@@ -245,9 +248,14 @@ fn hundred_sleeping_bodies_step_time() {
     let stats = w.contacts.stats;
     assert_eq!(stats.sleeping, 100);
     assert_eq!((stats.awake, stats.manifolds, stats.points), (0, 0, 0));
-    let start = std::time::Instant::now();
-    run(&mut w, 100);
-    let per_step_ms = start.elapsed().as_secs_f64() * 1000.0 / 100.0;
+    let per_step_ms = (0..5)
+        .map(|_| {
+            let start = std::time::Instant::now();
+            run(&mut w, 100);
+            start.elapsed().as_secs_f64() * 1000.0 / 100.0
+        })
+        .fold(f64::INFINITY, f64::min);
+    assert_eq!(w.contacts.stats.sleeping, 100);
     assert!(per_step_ms <= 0.05, "{per_step_ms} ms per step");
 }
 

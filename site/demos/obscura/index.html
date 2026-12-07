@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Camera obscura — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .frame { position: relative; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; cursor: grab; touch-action: none; }
+    .unsupported { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; border-radius: 0.75rem;
+      background: #111; color: #eee; text-align: center; }
+    .unsupported h2 { margin: 0 0 0.5rem; color: #ffa94d; font-size: 1.1rem; }
+    .unsupported p { margin: 0; max-width: 34rem; }
+    .unsupported[hidden] { display: none; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; min-width: 0; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .controls input[type="range"] { width: 100%; }
+    .scale { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Camera obscura</h1>
+  <p class="lede">
+    Make a small hole in the shutter of a dark room and the garden outside appears on the far wall, upside down and
+    in colour. Open the hole wider and the picture grows brighter but blurrier. Make it tiny and it blurs again, this
+    time because light spreads as it squeezes through. Slide the screen closer and the picture shrinks and brightens.
+  </p>
+
+  <div class="stage">
+    <div>
+      <div class="frame">
+        <canvas id="view" aria-label="A dark room seen from inside: the garden outside is painted upside down on a white screen by light through a small hole."></canvas>
+        <div class="unsupported" id="unsupported" hidden>
+          <div>
+            <h2>This browser cannot draw these frames</h2>
+            <p></p>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Drag to look around, scroll to walk up to the screen.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Hole</dt><dd id="r-hole">–</dd>
+        <dt>Screen</dt><dd id="r-screen">–</dd>
+        <dt>Light on the screen</dt><dd id="r-lux">–</dd>
+        <dt>Screen brightness</dt><dd id="r-nits">–</dd>
+        <dt>Blur</dt><dd id="r-blur">–</dd>
+        <dt>Sharpest hole</dt><dd id="r-best">–</dd>
+      </dl>
+      <div class="controls">
+        <h2><label for="hole">Hole diameter</label></h2>
+        <input id="hole" type="range" min="-0.7" max="1.7" step="0.02" value="0.39">
+        <div class="scale"><span>0.2 mm</span><span>50 mm</span></div>
+        <div class="row" style="margin-top:0.4rem">
+          <button type="button" id="best">Use the sharpest hole</button>
+        </div>
+        <h2><label for="screen">Screen distance</label></h2>
+        <input id="screen" type="range" min="1" max="4" step="0.05" value="3">
+        <div class="scale"><span>1 m</span><span>4 m</span></div>
+        <h2>Outside</h2>
+        <div class="row">
+          <button type="button" data-sky="sunny" aria-pressed="false">Sun</button>
+          <button type="button" data-sky="overcast" aria-pressed="false">Cloud</button>
+          <button type="button" data-sky="dusk" aria-pressed="false">Dusk</button>
+          <button type="button" data-sky="moonlight" aria-pressed="false">Moon</button>
+        </div>
+        <h2>Your eyes</h2>
+        <div class="row">
+          <button type="button" data-eyes="fresh" aria-pressed="true">Just walked in</button>
+          <button type="button" data-eyes="adjusted" aria-pressed="false">Used to the dark</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Why the picture is upside down</h2>
+    <p>
+      Light travels in straight lines. Light from the top of the tree comes down through the hole and carries on to
+      the bottom of the wall; light from the flowers goes up to the top. Every point of the garden sends its own thin
+      beam through the hole, and together they paint the picture. The farther the screen, the bigger the picture.
+    </p>
+    <h2>How bright it is</h2>
+    <p>
+      The hole lets through light in proportion to its area, and the light spreads out with the square of the distance,
+      so the screen gets <em>E = L·A/f²</em> lux, where <em>L</em> is the garden's brightness. Double the hole's diameter
+      and the picture is four times brighter. With a 2.4 mm hole 3 m from the wall a sunny garden gives about five
+      thousandths of a lux, a hundred thousand times darker than the room light you are used to. Visitors to a camera obscura wait in the dark for their eyes to adjust.
+      By moonlight there is nothing to see at all.
+    </p>
+    <h2>How sharp it is</h2>
+    <p>
+      A wide hole lets each point of the garden spread into a disc as big as the hole. A tiny hole makes light spread
+      out by <em>diffraction</em>, into a disc 2.44·λ·f/d across. The best hole balances the two. Lord Rayleigh worked
+      it out in 1891: <em>d = 1.9·√(f·λ)</em>, about 2.4 mm for a screen 3 m away.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-optics/src/aperture.rs</code>,
+    <code>crates/simbiguity-render/src/projector.rs</code>,
+    <code>crates/simbiguity-render-wasm/src/obscura_scene.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

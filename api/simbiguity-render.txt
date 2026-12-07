@@ -178,6 +178,7 @@ commands.rs: Command :: BindCubeFace
 commands.rs: Command :: BindShadow
 commands.rs: Command :: UpdateMesh
 commands.rs: Command :: BindVolume(u32)
+commands.rs: Command :: BindProjector(u32)
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -257,6 +258,7 @@ lib.rs: pub mod path
 lib.rs: pub mod pick
 lib.rs: pub mod pipeline
 lib.rs: pub mod portals
+lib.rs: pub mod projector
 lib.rs: pub mod rain
 lib.rs: pub mod sbmesh
 lib.rs: pub mod scene
@@ -442,6 +444,10 @@ portals.rs: impl Level :: pub fn lights_in_cell(&self, scene: &Scene, cell: Cell
 portals.rs: impl Level :: pub fn frame_lights(&self, scene: &Scene, eye: Vec3, seen: &[bool]) -> Vec<usize>
 portals.rs: impl Level :: pub fn segment_clear(&self, from: Vec3, to: Vec3) -> bool
 portals.rs: pub fn view_frustum(view_projection: &Mat4) -> Frustum
+projector.rs: pub fn frame(axis: Vec3) -> Option<(Vec3, Vec3)>
+projector.rs: pub fn picture_coords(position: Vec3, axis: Vec3, half_width: f64, half_height: f64, point: Vec3) -> Option<[f64; 2]>
+projector.rs: pub fn centre_candela(lux: f64, throw: f64) -> f64
+projector.rs: pub fn illuminance(position: Vec3, axis: Vec3, lux: f64, throw: f64, half_width: f64, half_height: f64, point: Vec3, normal: Vec3) -> f64
 rain.rs: pub fn wetness(rain_mm_per_h: f64) -> f64
 rain.rs: pub fn wet_material(dry: Material, wetness: f64) -> Material
 rain.rs: pub struct Pane
@@ -545,7 +551,10 @@ scene.rs: pub enum LightSource
 scene.rs: LightSource :: Sun
 scene.rs: LightSource :: Point
 scene.rs: LightSource :: Spot
+scene.rs: LightSource :: Projector
 scene.rs: impl LightSource :: pub fn pack(&self) -> [f32; crate::commands::LIGHT_STRIDE]
+scene.rs: impl LightSource :: pub fn projected_image(&self) -> Option<TextureId>
+scene.rs: impl LightSource :: pub fn position(&self) -> Option<Vec3>
 scene.rs: pub struct Scene
 scene.rs: struct Scene :: pub meshes: Vec<Mesh>
 scene.rs: struct Scene :: pub textures: Vec<Texture>

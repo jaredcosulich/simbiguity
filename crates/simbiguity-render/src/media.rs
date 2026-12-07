@@ -384,6 +384,29 @@ pub fn light_source_term(
                 spot_candela(lumens, outer) * cone / d2 * range_window(d, range),
             )
         }
+        LightSource::Projector {
+            position,
+            direction,
+            lux,
+            throw,
+            half_width,
+            half_height,
+            range,
+            ..
+        } => {
+            let to = position - x;
+            let d2 = to.length_squared().max(1e-8);
+            let d = float::sqrt(d2);
+            let inside =
+                crate::projector::picture_coords(position, direction, half_width, half_height, x)
+                    .is_some();
+            let e = if inside {
+                crate::projector::centre_candela(lux, throw) / d2 * range_window(d, range)
+            } else {
+                0.0
+            };
+            (to * (1.0 / d), e)
+        }
     };
     henyey_greenstein(g, l.dot(view_dir)) * e * visible
 }

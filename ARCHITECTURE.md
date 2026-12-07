@@ -24,8 +24,8 @@ explains why the rules exist.
        ┌─────────────────┴─────────────────┐
   3  Engines                           4  Presentation
      audio, chemistry, circuits,          render, anim, plot, texture
-     fluids, physics, puzzle, sky,        (may use 1, 2 and each other)
-     thermal, waves, weather              never an engine
+     fluids, optics, physics, puzzle,     (may use 1, 2 and each other)
+     sky, thermal, waves, weather         never an engine
      (may use 1 and 2 only;
       never each other)
        └─────────────────┬─────────────────┘
@@ -40,7 +40,7 @@ Every crate under `crates/`, by layer:
 | --- | --- | --- |
 | 1 Foundation | `simbiguity-math`, `simbiguity-geometry`, `simbiguity-materials` | foundation |
 | 2 Runtime | `simbiguity-core` | foundation |
-| 3 Engines | `simbiguity-audio`, `simbiguity-chemistry`, `simbiguity-circuits`, `simbiguity-fluids`, `simbiguity-physics`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-thermal`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
+| 3 Engines | `simbiguity-audio`, `simbiguity-chemistry`, `simbiguity-circuits`, `simbiguity-fluids`, `simbiguity-optics`, `simbiguity-physics`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-thermal`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
 | 4 Presentation | `simbiguity-render`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-texture` | foundation, runtime, presentation |
 | 5 Views & games | `simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle` | layers 1–4 |
 | 6 Bridges | `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm` | layers 1–5 |
@@ -101,8 +101,8 @@ follows the same habits:
   `step(dt)`, `apply(input)`, `state()`, and `Snapshot` for exact
   save/restore where the engine supports it. That is what lets a program
   step several engines together on one `Lockstep` clock. The exceptions are
-  engines with nothing to step: `simbiguity-audio` and `simbiguity-sky` are
-  calculators, and `simbiguity-puzzle` is a harness over other engines.
+  engines with nothing to step: `simbiguity-audio`, `simbiguity-optics` and
+  `simbiguity-sky` are calculators, and `simbiguity-puzzle` is a harness over other engines.
 - **SI units**, in the name or the doc comment, as listed in
   [`CONVENTIONS.md`](CONVENTIONS.md).
 - **Every public item is documented**: each crate has

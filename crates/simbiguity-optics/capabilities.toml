@@ -1,0 +1,77 @@
+# What simbiguity-optics can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Where a lens forms an image, and how big"
+description = "A 0.4 m lens with an object 2 m away forms a real image 0.5 m behind it, a quarter the size and upside down (1/v = 1/0.4 − 1/2 = 2; m = −0.25). A magnifying glass held inside its focal length makes a virtual, upright, enlarged image instead."
+model = "The thin-lens equation 1/u + 1/v = 1/f with magnification m = −v/u (real-is-positive convention); the lensmaker's equation for thin and thick lenses; powers of lenses in contact add in dioptres; spectacles and magnifiers from the near point (25 cm)."
+assumptions = [
+    "Thin lens: the lens is thin next to the object and image distances, unless the thick-lens lensmaker's equation is used.",
+    "Paraxial rays: all rays stay close to the axis, so sin θ ≈ θ.",
+    "Monochromatic: the refractive index is one number, so there is no colour fringing.",
+]
+valid_range = "Any nonzero focal length; objects at any distance except exactly at the focal point (that image is at infinity)."
+references = [
+    { title = "Hecht, Optics, 5th ed. (Pearson, 2017), ch. 5", url = "https://www.pearson.com/en-us/subject-catalog/p/optics/P200000006793" },
+]
+proves = ["lens::tests"]
+
+[[capability]]
+name = "Lens systems as ray-transfer matrices"
+description = "Two 10 cm lenses 5 cm apart act as one 6.67 cm lens; a Keplerian telescope with a 1 m objective and a 5 cm eyepiece is afocal and magnifies 20 times, upside down."
+model = "Paraxial ABCD matrices for gaps, thin lenses and spherical refracting surfaces, multiplied in order; focal length −1/C and back focal distance −A/C."
+assumptions = [
+    "Paraxial rays (sin θ ≈ θ).",
+    "The system starts and ends in air for the focal length to be −1/C.",
+]
+valid_range = "Rays within a few degrees of the axis."
+references = [
+    { title = "Gerrard & Burch, Introduction to Matrix Methods in Optics (Wiley, 1975; Dover, 1994)", url = "https://store.doverpublications.com/products/9780486680446" },
+]
+proves = ["ray_matrix::tests"]
+
+[[capability]]
+name = "Exact ray tracing: Snell's law and spherical aberration"
+description = "A ray at 30° into glass of index 1.5 leaves at 19.47°; past 41.8° going out of glass it is totally internally reflected; through a plano-convex lens, rays 15 mm from the axis focus more than 2 mm short of the paraxial focus."
+model = "Snell's law in vector form at spherical and flat surfaces, in one meridional plane, with no small-angle approximation."
+assumptions = [
+    "Rays stay in one plane through the axis (meridional rays only).",
+    "Monochromatic: one refractive index per glass.",
+    "Reflection losses at each surface are not counted.",
+]
+valid_range = "Any ray that meets each surface on its vertex side; misses and total internal reflection are reported as errors."
+references = [
+    { title = "Smith, Modern Optical Engineering, 4th ed. (McGraw-Hill, 2008), ch. 10", url = "https://www.accessengineeringlibrary.com/content/book/9780071476874" },
+]
+proves = ["trace::tests"]
+
+[[capability]]
+name = "A pinhole's brightness and sharpness, and Rayleigh's best hole"
+description = "A 2.44 mm hole 3 m from a screen, looking at a 1000 cd/m² scene, lights the screen with 5.20 × 10⁻⁴ lux. The sharpest hole for that screen is 1.9·√(fλ) = 2.44 mm: smaller and diffraction blurs the picture, larger and the hole's own size does."
+demo = "demos/obscura/"
+model = "Image illuminance E = L·π·d²/(4f²)·cos⁴θ from the aperture's solid angle; blur as the geometric hole image combined with the Airy disc 2.44·λ·f/d; Rayleigh's optimum d = 1.9·√(fλ)."
+assumptions = [
+    "The scene is far away compared with the screen distance.",
+    "Blur at 550 nm (green) unless stated.",
+    "Geometric and diffraction blur add in quadrature, an approximation good to a few per cent near the optimum.",
+]
+valid_range = "Holes from about 0.1 mm to a few centimetres, screens from centimetres to metres."
+references = [
+    { title = "Rayleigh, On Pin-hole Photography, Phil. Mag. 31, 87 (1891)", url = "https://doi.org/10.1080/14786449108620080" },
+    { title = "Young, Pinhole Optics, Applied Optics 10, 2763 (1971)", url = "https://doi.org/10.1364/AO.10.002763" },
+]
+proves = ["aperture::tests", "obscura::tests"]
+
+[[capability]]
+name = "Mirrors: plane, spherical, and anamorphic cylinders and cones"
+description = "A plane mirror's image is exactly as far behind it as the object is in front; a concave mirror forms images by 1/u + 1/v = 2/R; a cylinder or cone mirror un-stretches an anamorphic picture drawn on the table around it."
+model = "Vector reflection r = d − 2(d·n)n; the mirror equation with f = R/2; table points of cylindrical and conical mirrors by tracing the eye's ray back through the mirror surface."
+assumptions = [
+    "Perfect specular reflection with no loss.",
+    "Spherical mirrors are paraxial.",
+]
+valid_range = "Plane mirrors everywhere; spherical mirrors for rays near the axis; cylinder and cone mirrors for points the eye can see in them."
+references = [
+    { title = "Hecht, Optics, 5th ed. (Pearson, 2017), ch. 5.4", url = "https://www.pearson.com/en-us/subject-catalog/p/optics/P200000006793" },
+]
+proves = ["mirror::tests"]

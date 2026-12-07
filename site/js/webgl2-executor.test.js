@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   CommandBufferError, FramePacer, HdrUnsupportedError, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS, PROGRAMS,
-  TEXTURE_SLOTS,
+  PROJECTOR_UNIT, TEXTURE_SLOTS,
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
 
@@ -454,8 +454,33 @@ describe("WebGL2Executor textures", () => {
     exec.uploadTexture(5, 1, 1, new Uint8Array(4), true);
     log.binds.length = 0;
     exec.execute(words([head(14, 3), 5, NO_TEXTURE, NO_TEXTURE]));
-    assert.deepEqual(log.binds, [[0, exec.textures.get(5).tex], [1, exec.neutral[1].tex], [2, exec.neutral[2].tex]]);
+    // Every frame first resets the projector unit to plain white, so a
+    // frame without a projector never samples the last frame's picture.
+    assert.deepEqual(log.binds, [
+      [PROJECTOR_UNIT, exec.neutral[0].tex],
+      [0, exec.textures.get(5).tex], [1, exec.neutral[1].tex], [2, exec.neutral[2].tex],
+    ]);
     assert.notEqual(exec.neutral[1].tex, exec.neutral[2].tex);
+  }));
+
+  // A projector bind (opcode 23) puts the uploaded picture on the
+  // projector's own unit, 12, where the PBR shader's u_projMap reads it.
+  it("binds a projector picture to its own unit", () => withShaders(async () => {
+    const { gl, log } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    exec.uploadTexture(0, 1, 1, new Uint8Array(4), true);
+    log.binds.length = 0;
+    exec.execute(words([head(23, 1), 0]));
+    assert.equal(PROJECTOR_UNIT, 12);
+    assert.deepEqual(log.binds, [[PROJECTOR_UNIT, exec.neutral[0].tex], [PROJECTOR_UNIT, exec.textures.get(0).tex]]);
+  }));
+
+  // Throwing a picture that was never uploaded is a caller bug, reported
+  // by name rather than drawn with whatever happened to be bound.
+  it("refuses a projector picture that was never uploaded", () => withShaders(async () => {
+    const { gl } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    assert.throws(() => exec.execute(words([head(23, 1), 4])), /texture 4 was never uploaded/);
   }));
 
   // Uploading a texture under an id that is already taken replaces it and

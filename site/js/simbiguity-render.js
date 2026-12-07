@@ -6,7 +6,7 @@
 //   - Circuit3D (circuits_view_*, plus the puzzle / sandbox boards): the 3D
 //     circuit bridge, pkg/simbiguity_circuits_view_wasm.wasm
 //     (crates/simbiguity-circuits-view-wasm).
-//   - Materials, Model, Camera, Gallery, Shadows, Sun, Air, Night: the renderer's
+//   - Materials, Model, Camera, Gallery, Shadows, Sun, Air, Night, Obscura: the renderer's
 //     bridge, pkg/simbiguity_render_wasm.wasm (crates/simbiguity-render-wasm).
 //
 //   import { loadCircuit3D } from "./simbiguity-render.js";
@@ -20,6 +20,7 @@ import { cameraClass } from "./camera-bridge.js";
 import { galleryClass } from "./gallery-bridge.js";
 import { modelClass } from "./model-bridge.js";
 import { nightClass } from "./night-bridge.js";
+import { obscuraClass } from "./obscura-bridge.js";
 import { shadowsClass } from "./shadows-bridge.js";
 import { sunClass } from "./sun-bridge.js";
 import { weatherClass } from "./weather-bridge.js";
@@ -231,6 +232,7 @@ export function viewClasses(w) {
     Weather: weatherClass(w, check),
     Air: airClass(w, check),
     Night: nightClass(w, check),
+    Obscura: obscuraClass(w, check),
     exports: w,
   };
 }

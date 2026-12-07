@@ -272,6 +272,28 @@ pub fn illuminance(light: &LightSource, point: Vec3, normal: Vec3) -> f64 {
             let cone = spot_cone(-l.dot(direction), inner, outer);
             spot_candela(lumens, outer) * cone * cos / d2 * range_window(d, range)
         }
+        LightSource::Projector {
+            position,
+            direction,
+            lux,
+            throw,
+            half_width,
+            half_height,
+            range,
+            ..
+        } => {
+            let d = (position - point).length();
+            crate::projector::illuminance(
+                position,
+                direction,
+                lux,
+                throw,
+                half_width,
+                half_height,
+                point,
+                normal,
+            ) * range_window(d, range)
+        }
     }
 }
 

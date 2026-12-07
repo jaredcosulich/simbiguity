@@ -158,6 +158,9 @@ lib.rs: pub mod materials_scene
 lib.rs: pub mod models
 lib.rs: pub mod night
 lib.rs: pub mod night_scene
+lib.rs: pub mod obscura
+lib.rs: pub mod obscura_garden
+lib.rs: pub mod obscura_scene
 lib.rs: pub mod room_heat
 lib.rs: pub mod shadows
 lib.rs: pub mod shadows_scene
@@ -284,6 +287,62 @@ night_scene.rs: pub const LUX_MIN: f64 = 0.01
 night_scene.rs: pub const LUX_MAX: f64 = 500.0
 night_scene.rs: pub fn average_luminance(lux: f64, lamp: bool) -> f64
 night_scene.rs: pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene
+obscura.rs: pub const OBSCURA_READOUT_COUNT: usize = 10
+obscura.rs: pub struct ObscuraView
+obscura.rs: struct ObscuraView :: pub scene: Scene
+obscura.rs: struct ObscuraView :: pub camera: OrbitCamera
+obscura.rs: struct ObscuraView :: pub hole: f64
+obscura.rs: struct ObscuraView :: pub screen: f64
+obscura.rs: struct ObscuraView :: pub sky: Sky
+obscura.rs: struct ObscuraView :: pub adjusted: bool
+obscura.rs: impl ObscuraView :: pub fn new(hole: f64, screen: f64, sky: Sky, adjusted: bool) -> ObscuraView
+obscura.rs: impl ObscuraView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
+obscura.rs: impl ObscuraView :: pub fn readouts(&self) -> [f64; OBSCURA_READOUT_COUNT]
+obscura.rs: pub extern "C" fn render_obscura_new(hole_mm: f64, screen_m: f64, sky: u32, adjusted: u32) -> i32
+obscura.rs: pub extern "C" fn render_obscura_free(h: u32) -> i32
+obscura.rs: pub extern "C" fn render_obscura_encode(h: u32, width: u32, height: u32) -> i32
+obscura.rs: pub extern "C" fn render_obscura_commands_ptr(h: u32) -> *const u32
+obscura.rs: pub extern "C" fn render_obscura_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32
+obscura.rs: pub extern "C" fn render_obscura_zoom(h: u32, factor: f64) -> i32
+obscura.rs: pub extern "C" fn render_obscura_readouts(h: u32) -> i32
+obscura.rs: pub extern "C" fn render_obscura_readouts_ptr(h: u32) -> *const f64
+obscura.rs: pub extern "C" fn render_obscura_mesh_count(h: u32) -> i32
+obscura.rs: pub extern "C" fn render_obscura_mesh_vertices_ptr(h: u32, i: u32) -> *const f32
+obscura.rs: pub extern "C" fn render_obscura_mesh_vertices_len(h: u32, i: u32) -> i32
+obscura.rs: pub extern "C" fn render_obscura_mesh_indices_ptr(h: u32, i: u32) -> *const u32
+obscura.rs: pub extern "C" fn render_obscura_mesh_indices_len(h: u32, i: u32) -> i32
+obscura.rs: pub extern "C" fn render_obscura_texture_count(h: u32) -> i32
+obscura.rs: pub extern "C" fn render_obscura_texture_width(h: u32, i: u32) -> i32
+obscura.rs: pub extern "C" fn render_obscura_texture_height(h: u32, i: u32) -> i32
+obscura.rs: pub extern "C" fn render_obscura_texture_srgb(h: u32, i: u32) -> i32
+obscura.rs: pub extern "C" fn render_obscura_texture_pixels_ptr(h: u32, i: u32) -> *const u8
+obscura.rs: pub extern "C" fn render_obscura_texture_pixels_len(h: u32, i: u32) -> i32
+obscura_garden.rs: pub const HALF_WIDTH: f64 = 0.5
+obscura_garden.rs: pub const PICTURE: (u32, u32) = (384, 256)
+obscura_garden.rs: pub const HALF_HEIGHT: f64 = HALF_WIDTH * PICTURE.1 as f64 / PICTURE.0 as f64
+obscura_garden.rs: pub fn garden(gx: f64, gy: f64) -> [f64; 3]
+obscura_garden.rs: pub fn picture() -> Texture
+obscura_scene.rs: pub enum Sky
+obscura_scene.rs: Sky :: Sunny = 0
+obscura_scene.rs: Sky :: Overcast = 1
+obscura_scene.rs: Sky :: Dusk = 2
+obscura_scene.rs: Sky :: Moonlight = 3
+obscura_scene.rs: impl Sky :: pub fn from_index(n: u32) -> Option<Sky>
+obscura_scene.rs: impl Sky :: pub fn white_luminance(self) -> f64
+obscura_scene.rs: pub const GARDEN_DISTANCE: f64 = 20.0
+obscura_scene.rs: pub const HOLE_HEIGHT: f64 = 1.5
+obscura_scene.rs: pub const HOLE_MIN: f64 = 0.2e-3
+obscura_scene.rs: pub const HOLE_MAX: f64 = 50e-3
+obscura_scene.rs: pub const SCREEN_MIN: f64 = 1.0
+obscura_scene.rs: pub const SCREEN_MAX: f64 = 4.0
+obscura_scene.rs: pub const EV100: f64 = -5.0
+obscura_scene.rs: pub const DARKEST_VISIBLE: f64 = 1e-5
+obscura_scene.rs: pub fn adjusted_ev100(nits: f64) -> f64
+obscura_scene.rs: pub const SCREEN_ALBEDO: f32 = 0.85
+obscura_scene.rs: pub fn optics(hole: f64, screen: f64, sky: Sky) -> ObscuraImage
+obscura_scene.rs: pub fn clamp_or(v: f64, lo: f64, hi: f64, fallback: f64) -> f64
+obscura_scene.rs: pub fn obscura_scene(hole: f64, screen: f64, sky: Sky, adjusted: bool) -> Scene
+obscura_scene.rs: pub fn obscura_camera(screen: f64) -> OrbitCamera
 room_heat.rs: pub struct RoomModel
 room_heat.rs: struct RoomModel :: pub temperature_c: f64
 room_heat.rs: struct RoomModel :: pub heating_w: f64

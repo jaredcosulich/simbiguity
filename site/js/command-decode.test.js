@@ -81,3 +81,20 @@ describe("decodeCommands volume", () => {
     assert.throws(() => decodeCommands(words([head(22, 0)])), /bad length 0 for opcode 22/);
   });
 });
+
+describe("decodeCommands projector", () => {
+  // BindProjector (opcode 23) carries one word, the id of the texture a
+  // projector light throws, like the garden picture a camera obscura's
+  // hole paints on its screen.
+  it("decodes a projector bind", () => {
+    assert.deepEqual(decodeCommands(words([head(23, 1), 0])), [{ op: "projector", id: 0 }]);
+    assert.deepEqual(decodeCommands(words([head(23, 1), 7])), [{ op: "projector", id: 7 }]);
+  });
+
+  // A projector bind without its texture id, or with extra words, is
+  // refused, as the Rust decoder refuses it.
+  it("rejects a projector bind of the wrong length", () => {
+    assert.throws(() => decodeCommands(words([head(23, 0)])), /bad length 0 for opcode 23/);
+    assert.throws(() => decodeCommands(words([head(23, 2), 1, 2])), /bad length 2 for opcode 23/);
+  });
+});

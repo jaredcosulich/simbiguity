@@ -1495,9 +1495,9 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/air_scene.rs::air_scene",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::shadows_scene",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room",
-        "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room"
       ],
       "imports": [],
       "name": "OAK"
@@ -1509,9 +1509,9 @@
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::plaster_nits",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::shadows_scene",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room",
-        "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room"
       ],
       "imports": [],
       "name": "PLASTER"
@@ -1570,9 +1570,9 @@
         "crates/simbiguity-render-wasm/src/air_scene.rs::hallway",
         "crates/simbiguity-render-wasm/src/air_scene.rs::study",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
-        "crates/simbiguity-render-wasm/src/shadows_scene.rs::hang_bulb",
         "crates/simbiguity-render-wasm/src/night_scene.rs::average_luminance",
-        "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene"
+        "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
+        "crates/simbiguity-render-wasm/src/shadows_scene.rs::hang_bulb"
       ],
       "imports": [],
       "name": "TUNGSTEN"
@@ -1626,8 +1626,8 @@
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::readouts",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
-        "crates/simbiguity-render-wasm/src/shadows_scene.rs::hang_bulb",
-        "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene"
+        "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
+        "crates/simbiguity-render-wasm/src/shadows_scene.rs::hang_bulb"
       ],
       "imports": [],
       "name": "bulb_nits"
@@ -4967,6 +4967,991 @@
         "with_vision"
       ]
     },
+    "crates/simbiguity-render-wasm/src/obscura.rs::OBSCURA_READOUT_COUNT": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::readouts",
+        "crates/simbiguity-render-wasm/src/obscura.rs::Slot",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_readouts",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with"
+      ],
+      "imports": [],
+      "name": "OBSCURA_READOUT_COUNT"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::Slot",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::OBSCURA_READOUT_COUNT",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::adjusted",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::buf",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::camera",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::encode",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::hole",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::out",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::readouts",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::scene",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::screen",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_MAX",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_MIN",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_ALBEDO",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MAX",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MIN",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::clamp_or",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_camera",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "ObscuraView"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::adjusted": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::readouts",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_new"
+      ],
+      "imports": [],
+      "name": "ObscuraView::adjusted"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::buf": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::encode",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/frame.rs::FrameBuf"
+      ],
+      "name": "ObscuraView::buf"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::camera": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::encode",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_orbit",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_zoom"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera"
+      ],
+      "name": "ObscuraView::camera"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::encode": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_encode"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::buf",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::camera",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::out",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::scene",
+        "crates/simbiguity-render/src/frame.rs::encode_frame"
+      ],
+      "inherentMethod": true,
+      "name": "ObscuraView::encode",
+      "namedMethods": [
+        "words"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::hole": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::readouts"
+      ],
+      "imports": [],
+      "name": "ObscuraView::hole"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_new"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::adjusted",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::buf",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::camera",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::hole",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::out",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::scene",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::screen",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_MAX",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_MIN",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MAX",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MIN",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::clamp_or",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_camera",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf"
+      ],
+      "inherentMethod": true,
+      "name": "ObscuraView::new",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::out": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::encode",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_commands_ptr"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer"
+      ],
+      "name": "ObscuraView::out"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::readouts": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::OBSCURA_READOUT_COUNT",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::adjusted",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::hole",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::screen",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_ALBEDO",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics"
+      ],
+      "inherentMethod": true,
+      "name": "ObscuraView::readouts",
+      "namedMethods": [
+        "from"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::scene": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::encode",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_count",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_count",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_texture"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "ObscuraView::scene"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::screen": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::readouts"
+      ],
+      "imports": [],
+      "name": "ObscuraView::screen"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::sky": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::readouts",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_new"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky"
+      ],
+      "name": "ObscuraView::sky"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::Slot": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::OBSCURA_READOUT_COUNT",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView"
+      ],
+      "name": "Slot"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_commands_ptr": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::out",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "render_obscura_commands_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "null",
+        "words"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_encode": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::encode",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with"
+      ],
+      "name": "render_obscura_encode",
+      "namedMethods": [
+        "encode",
+        "len"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_free": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::with",
+        "crates/simbiguity-render-wasm/src/status.rs::ERR_HANDLE",
+        "crates/simbiguity-render-wasm/src/status.rs::OK",
+        "crates/simbiguity-render-wasm/src/status.rs::fail"
+      ],
+      "name": "render_obscura_free",
+      "namedMethods": [
+        "and_then",
+        "borrow_mut",
+        "checked_sub",
+        "format",
+        "get_mut",
+        "with"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_count": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::scene",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with"
+      ],
+      "name": "render_obscura_mesh_count",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_indices_len": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_mesh"
+      ],
+      "name": "render_obscura_mesh_indices_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_indices_ptr": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "render_obscura_mesh_indices_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "null"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_vertices_len": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_mesh"
+      ],
+      "name": "render_obscura_mesh_vertices_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_vertices_ptr": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "render_obscura_mesh_vertices_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "null"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_new": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::OBSCURA_READOUT_COUNT",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::adjusted",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::sky",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/status.rs::ERR_INDEX",
+        "crates/simbiguity-render-wasm/src/status.rs::fail"
+      ],
+      "name": "render_obscura_new",
+      "namedMethods": [
+        "borrow_mut",
+        "format",
+        "from_index",
+        "len",
+        "new",
+        "push",
+        "with"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_orbit": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::camera",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "render_obscura_orbit",
+      "namedMethods": [
+        "orbit",
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_readouts": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::OBSCURA_READOUT_COUNT",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::readouts",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with"
+      ],
+      "name": "render_obscura_readouts",
+      "namedMethods": [
+        "readouts"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_readouts_ptr": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::with",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "render_obscura_readouts_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "null"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_count": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::scene",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with"
+      ],
+      "name": "render_obscura_texture_count",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_height": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_texture"
+      ],
+      "name": "render_obscura_texture_height"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_pixels_len": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_texture"
+      ],
+      "name": "render_obscura_texture_pixels_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_pixels_ptr": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_texture",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "render_obscura_texture_pixels_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "null"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_srgb": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_texture"
+      ],
+      "name": "render_obscura_texture_srgb",
+      "namedMethods": [
+        "from"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_width": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_texture"
+      ],
+      "name": "render_obscura_texture_width"
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_zoom": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::camera",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "render_obscura_zoom",
+      "namedMethods": [
+        "zoom"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::with": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_commands_ptr",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_encode",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_free",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_count",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_orbit",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_readouts",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_readouts_ptr",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_count",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_zoom",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_texture"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::OBSCURA_READOUT_COUNT",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/status.rs::ERR_HANDLE",
+        "crates/simbiguity-render-wasm/src/status.rs::fail"
+      ],
+      "name": "with",
+      "namedMethods": [
+        "and_then",
+        "as_mut",
+        "borrow_mut",
+        "checked_sub",
+        "format",
+        "get_mut",
+        "with"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::with_mesh": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_indices_len",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_indices_ptr",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_vertices_len",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_vertices_ptr"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::scene",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with",
+        "crates/simbiguity-render-wasm/src/status.rs::ERR_INDEX",
+        "crates/simbiguity-render-wasm/src/status.rs::fail",
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "name": "with_mesh",
+      "namedMethods": [
+        "format",
+        "get"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura.rs::with_texture": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_height",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_pixels_len",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_pixels_ptr",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_srgb",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_width"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::scene",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with",
+        "crates/simbiguity-render-wasm/src/status.rs::ERR_INDEX",
+        "crates/simbiguity-render-wasm/src/status.rs::fail",
+        "crates/simbiguity-render/src/scene.rs::Texture"
+      ],
+      "name": "with_texture",
+      "namedMethods": [
+        "format",
+        "get"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura_garden.rs::HALF_HEIGHT": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::picture",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::HALF_WIDTH",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::PICTURE"
+      ],
+      "name": "HALF_HEIGHT"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_garden.rs::HALF_WIDTH": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::HALF_HEIGHT",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::picture",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene"
+      ],
+      "imports": [],
+      "name": "HALF_WIDTH"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_garden.rs::PICTURE": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::HALF_HEIGHT",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::picture"
+      ],
+      "imports": [],
+      "name": "PICTURE"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_garden.rs::garden": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::picture"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::hash"
+      ],
+      "name": "garden",
+      "namedMethods": [
+        "abs",
+        "clamp",
+        "contains",
+        "floor",
+        "sin"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura_garden.rs::hash": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::garden"
+      ],
+      "imports": [],
+      "name": "hash",
+      "namedMethods": [
+        "wrapping_mul"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura_garden.rs::picture": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::HALF_HEIGHT",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::HALF_WIDTH",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::PICTURE",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::garden",
+        "crates/simbiguity-render/src/scene.rs::Texture",
+        "crates/simbiguity-texture/src/image.rs::srgb8"
+      ],
+      "name": "picture",
+      "namedMethods": [
+        "extend",
+        "from",
+        "sqrt",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::DARKEST_VISIBLE": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::adjusted_ev100"
+      ],
+      "imports": [],
+      "name": "DARKEST_VISIBLE"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::EV100": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene"
+      ],
+      "imports": [],
+      "name": "EV100"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::GARDEN_DISTANCE": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics"
+      ],
+      "imports": [],
+      "name": "GARDEN_DISTANCE"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_HEIGHT": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene"
+      ],
+      "imports": [],
+      "name": "HOLE_HEIGHT"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_MAX": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics"
+      ],
+      "imports": [],
+      "name": "HOLE_MAX"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_MIN": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics"
+      ],
+      "imports": [],
+      "name": "HOLE_MIN"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::ROOM": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene"
+      ],
+      "imports": [],
+      "name": "ROOM"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_ALBEDO": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::readouts",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene"
+      ],
+      "imports": [],
+      "name": "SCREEN_ALBEDO"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MAX": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_camera",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics"
+      ],
+      "imports": [],
+      "name": "SCREEN_MAX"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MIN": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_camera",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics"
+      ],
+      "imports": [],
+      "name": "SCREEN_MIN"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::sky",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_new",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::from_index",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::white_luminance",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Dusk",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Moonlight",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Overcast",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Sunny",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::from_index",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::white_luminance"
+      ],
+      "name": "Sky"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Dusk": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::from_index",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::white_luminance"
+      ],
+      "imports": [],
+      "name": "Sky::Dusk"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Moonlight": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::from_index",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::white_luminance"
+      ],
+      "imports": [],
+      "name": "Sky::Moonlight"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Overcast": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::from_index",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::white_luminance"
+      ],
+      "imports": [],
+      "name": "Sky::Overcast"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Sunny": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::from_index",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::white_luminance"
+      ],
+      "imports": [],
+      "name": "Sky::Sunny"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::from_index": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Dusk",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Moonlight",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Overcast",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Sunny"
+      ],
+      "inherentMethod": true,
+      "name": "Sky::from_index"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::white_luminance": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Dusk",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Moonlight",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Overcast",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::Sunny"
+      ],
+      "inherentMethod": true,
+      "name": "Sky::white_luminance"
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::adjusted_ev100": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::ln",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::DARKEST_VISIBLE"
+      ],
+      "name": "adjusted_ev100",
+      "namedMethods": [
+        "ln",
+        "max"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::block": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "block",
+      "namedMethods": [
+        "add_node",
+        "scale",
+        "translation"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::clamp_or": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_camera",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics"
+      ],
+      "imports": [],
+      "name": "clamp_or",
+      "namedMethods": [
+        "clamp",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_camera": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MAX",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MIN",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::clamp_or",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera"
+      ],
+      "name": "obscura_camera",
+      "namedMethods": [
+        "default",
+        "max",
+        "min",
+        "new"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::HALF_HEIGHT",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::HALF_WIDTH",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::picture",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::EV100",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_HEIGHT",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_MAX",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_MIN",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::ROOM",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_ALBEDO",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MAX",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MIN",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::adjusted_ev100",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::block",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::clamp_or",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/pipeline.rs::Post",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "name": "obscura_scene",
+      "namedMethods": [
+        "add_mesh",
+        "add_texture",
+        "cuboid",
+        "filmic",
+        "from",
+        "new",
+        "pbr",
+        "push"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs::optics": {
+      "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView",
+        "crates/simbiguity-render-wasm/src/obscura.rs::ObscuraView::readouts",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-optics/src/aperture.rs::GREEN",
+        "crates/simbiguity-optics/src/obscura.rs::CameraObscura",
+        "crates/simbiguity-optics/src/obscura.rs::ObscuraImage",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::GARDEN_DISTANCE",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_MAX",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::HOLE_MIN",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MAX",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::SCREEN_MIN",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::Sky::white_luminance",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::clamp_or"
+      ],
+      "name": "optics",
+      "namedMethods": [
+        "and_then",
+        "image",
+        "new",
+        "unwrap_or",
+        "white_luminance"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/room_heat.rs::DAYLIGHT_EFFICACY": {
       "filePath": "crates/simbiguity-render-wasm/src/room_heat.rs",
       "importedBy": [
@@ -5984,14 +6969,16 @@
         "crates/simbiguity-render-wasm/src/materials.rs::with",
         "crates/simbiguity-render-wasm/src/models.rs::render_model_free",
         "crates/simbiguity-render-wasm/src/models.rs::with",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_free",
+        "crates/simbiguity-render-wasm/src/night.rs::with",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_free",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with",
         "crates/simbiguity-render-wasm/src/shadows.rs::render_shadows_free",
         "crates/simbiguity-render-wasm/src/shadows.rs::with",
         "crates/simbiguity-render-wasm/src/sun.rs::render_sun_free",
         "crates/simbiguity-render-wasm/src/sun.rs::with",
         "crates/simbiguity-render-wasm/src/weather.rs::render_weather_free",
-        "crates/simbiguity-render-wasm/src/weather.rs::with",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_free",
-        "crates/simbiguity-render-wasm/src/night.rs::with"
+        "crates/simbiguity-render-wasm/src/weather.rs::with"
       ],
       "imports": [],
       "name": "ERR_HANDLE"
@@ -6007,6 +6994,11 @@
         "crates/simbiguity-render-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-render-wasm/src/materials.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/models.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_new",
+        "crates/simbiguity-render-wasm/src/night.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_texture",
         "crates/simbiguity-render-wasm/src/shadows.rs::render_shadows_new",
         "crates/simbiguity-render-wasm/src/shadows.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/sun.rs::render_sun_new",
@@ -6014,9 +7006,7 @@
         "crates/simbiguity-render-wasm/src/sun.rs::with_mesh",
         "crates/simbiguity-render-wasm/src/weather.rs::render_weather_new",
         "crates/simbiguity-render-wasm/src/weather.rs::render_weather_set",
-        "crates/simbiguity-render-wasm/src/weather.rs::with_mesh",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_new",
-        "crates/simbiguity-render-wasm/src/night.rs::with_mesh"
+        "crates/simbiguity-render-wasm/src/weather.rs::with_mesh"
       ],
       "imports": [],
       "name": "ERR_INDEX"
@@ -6065,6 +7055,22 @@
         "crates/simbiguity-render-wasm/src/models.rs::render_model_orbit",
         "crates/simbiguity-render-wasm/src/models.rs::render_model_readouts_ptr",
         "crates/simbiguity-render-wasm/src/models.rs::render_model_zoom",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_advance",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_commands_ptr",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_free",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_mesh_indices_ptr",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_mesh_vertices_ptr",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_orbit",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_readouts_ptr",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_zoom",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_commands_ptr",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_free",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_indices_ptr",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_mesh_vertices_ptr",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_orbit",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_readouts_ptr",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_texture_pixels_ptr",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_zoom",
         "crates/simbiguity-render-wasm/src/shadows.rs::render_shadows_commands_ptr",
         "crates/simbiguity-render-wasm/src/shadows.rs::render_shadows_free",
         "crates/simbiguity-render-wasm/src/shadows.rs::render_shadows_mesh_indices_ptr",
@@ -6088,15 +7094,7 @@
         "crates/simbiguity-render-wasm/src/weather.rs::render_weather_readouts_ptr",
         "crates/simbiguity-render-wasm/src/weather.rs::render_weather_set",
         "crates/simbiguity-render-wasm/src/weather.rs::render_weather_tick",
-        "crates/simbiguity-render-wasm/src/weather.rs::render_weather_zoom",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_advance",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_commands_ptr",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_free",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_mesh_indices_ptr",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_mesh_vertices_ptr",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_orbit",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_readouts_ptr",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_zoom"
+        "crates/simbiguity-render-wasm/src/weather.rs::render_weather_zoom"
       ],
       "imports": [],
       "name": "OK"
@@ -6125,6 +7123,15 @@
         "crates/simbiguity-render-wasm/src/models.rs::render_model_new",
         "crates/simbiguity-render-wasm/src/models.rs::with",
         "crates/simbiguity-render-wasm/src/models.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_free",
+        "crates/simbiguity-render-wasm/src/night.rs::render_night_new",
+        "crates/simbiguity-render-wasm/src/night.rs::with",
+        "crates/simbiguity-render-wasm/src/night.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_free",
+        "crates/simbiguity-render-wasm/src/obscura.rs::render_obscura_new",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_mesh",
+        "crates/simbiguity-render-wasm/src/obscura.rs::with_texture",
         "crates/simbiguity-render-wasm/src/shadows.rs::render_shadows_free",
         "crates/simbiguity-render-wasm/src/shadows.rs::render_shadows_new",
         "crates/simbiguity-render-wasm/src/shadows.rs::with",
@@ -6138,11 +7145,7 @@
         "crates/simbiguity-render-wasm/src/weather.rs::render_weather_new",
         "crates/simbiguity-render-wasm/src/weather.rs::render_weather_set",
         "crates/simbiguity-render-wasm/src/weather.rs::with",
-        "crates/simbiguity-render-wasm/src/weather.rs::with_mesh",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_free",
-        "crates/simbiguity-render-wasm/src/night.rs::render_night_new",
-        "crates/simbiguity-render-wasm/src/night.rs::with",
-        "crates/simbiguity-render-wasm/src/night.rs::with_mesh"
+        "crates/simbiguity-render-wasm/src/weather.rs::with_mesh"
       ],
       "imports": [],
       "name": "fail",
@@ -8877,6 +9880,10 @@
         "crates/simbiguity-render-wasm/src/camera.rs",
         "crates/simbiguity-render-wasm/src/camera.rs",
         "crates/simbiguity-render-wasm/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/night_scene.rs",
+        "crates/simbiguity-render-wasm/src/night_scene.rs",
+        "crates/simbiguity-render-wasm/src/night_scene.rs",
+        "crates/simbiguity-render-wasm/src/night_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
@@ -8885,11 +9892,7 @@
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs",
-        "crates/simbiguity-render-wasm/src/night_scene.rs",
-        "crates/simbiguity-render-wasm/src/night_scene.rs",
-        "crates/simbiguity-render-wasm/src/night_scene.rs",
-        "crates/simbiguity-render-wasm/src/night_scene.rs"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs",
@@ -8973,6 +9976,9 @@
         "crates/simbiguity-render-wasm/src/models.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
         "crates/simbiguity-render-wasm/src/room_heat.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
@@ -8995,6 +10001,9 @@
         "crates/simbiguity-render-wasm/src/models.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
         "crates/simbiguity-render-wasm/src/room_heat.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
@@ -9184,6 +10193,94 @@
         "crates/simbiguity-render-wasm/src/camera_scene.rs"
       ]
     },
+    "crates/simbiguity-render-wasm/src/obscura.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/status.rs",
+        "crates/simbiguity-render-wasm/src/status.rs",
+        "crates/simbiguity-render-wasm/src/status.rs",
+        "crates/simbiguity-render-wasm/src/status.rs",
+        "crates/simbiguity-render/src/commands.rs"
+      ],
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura_garden.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-texture/src/image.rs"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/obscura_scene.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-optics/src/obscura.rs",
+        "crates/simbiguity-optics/src/obscura.rs",
+        "crates/simbiguity-optics/src/aperture.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/pipeline.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/room_heat.rs": {
       "declaredBy": [
         "crates/simbiguity-render-wasm/src/lib.rs"
@@ -9298,22 +10395,26 @@
         "crates/simbiguity-render-wasm/src/models.rs",
         "crates/simbiguity-render-wasm/src/models.rs",
         "crates/simbiguity-render-wasm/src/models.rs",
-        "crates/simbiguity-render-wasm/src/shadows.rs",
-        "crates/simbiguity-render-wasm/src/shadows.rs",
-        "crates/simbiguity-render-wasm/src/shadows.rs",
-        "crates/simbiguity-render-wasm/src/shadows.rs",
-        "crates/simbiguity-render-wasm/src/sun.rs",
-        "crates/simbiguity-render-wasm/src/sun.rs",
-        "crates/simbiguity-render-wasm/src/sun.rs",
-        "crates/simbiguity-render-wasm/src/sun.rs",
-        "crates/simbiguity-render-wasm/src/weather.rs",
-        "crates/simbiguity-render-wasm/src/weather.rs",
-        "crates/simbiguity-render-wasm/src/weather.rs",
-        "crates/simbiguity-render-wasm/src/weather.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
-        "crates/simbiguity-render-wasm/src/night.rs"
+        "crates/simbiguity-render-wasm/src/night.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/obscura.rs",
+        "crates/simbiguity-render-wasm/src/shadows.rs",
+        "crates/simbiguity-render-wasm/src/shadows.rs",
+        "crates/simbiguity-render-wasm/src/shadows.rs",
+        "crates/simbiguity-render-wasm/src/shadows.rs",
+        "crates/simbiguity-render-wasm/src/sun.rs",
+        "crates/simbiguity-render-wasm/src/sun.rs",
+        "crates/simbiguity-render-wasm/src/sun.rs",
+        "crates/simbiguity-render-wasm/src/sun.rs",
+        "crates/simbiguity-render-wasm/src/weather.rs",
+        "crates/simbiguity-render-wasm/src/weather.rs",
+        "crates/simbiguity-render-wasm/src/weather.rs",
+        "crates/simbiguity-render-wasm/src/weather.rs"
       ],
       "imports": [],
       "namedMethods": [

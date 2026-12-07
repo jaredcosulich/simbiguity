@@ -36,6 +36,7 @@
 //! | 20 | `BindShadow`     | slot `0..4`, target id (`u32`)            |
 //! | 21 | `UpdateMesh`     | mesh id (`u32`), then 6 × `f32` per vertex |
 //! | 22 | `BindVolume`     | volume id (`u32`)                         |
+//! | 23 | `BindProjector`  | texture id (`u32`) a projector light throws |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -400,6 +401,10 @@ pub enum Command {
     /// textures, the backend uploads volumes outside the command stream (a
     /// simulation can refresh one every frame); the command only names it.
     BindVolume(u32),
+    /// Binds the texture uploaded under `id` as the picture a
+    /// [`crate::LightSource::Projector`] throws (`u_projMap` in the PBR
+    /// shader). Sent after [`Command::SetLights`] when a projector is lit.
+    BindProjector(u32),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -538,6 +543,10 @@ impl CommandBuffer {
             Command::BindVolume(id) => {
                 w.push(*id);
                 22
+            }
+            Command::BindProjector(id) => {
+                w.push(*id);
+                23
             }
         };
         let payload = (w.len() - header - 1) as u32;

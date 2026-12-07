@@ -315,6 +315,30 @@ pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
                 ],
             }
         }
+        // A projector casts shadows like a spot lamp whose cone just
+        // contains the picture's corners.
+        LightSource::Projector {
+            position,
+            direction,
+            half_width,
+            half_height,
+            range,
+            ..
+        } => {
+            let corner = float::atan(float::sqrt(
+                half_width * half_width + half_height * half_height,
+            ));
+            let spot = LightSource::Spot {
+                position,
+                direction,
+                lumens: 0.0,
+                inner: corner,
+                outer: corner,
+                range,
+                color: [1.0; 3],
+            };
+            plan(&spot, size, bounds)
+        }
         LightSource::Point {
             position, range, ..
         } => {
@@ -408,7 +432,9 @@ pub fn penumbra_width(size: f64, receiver: f64, blocker: f64, sun: bool) -> f64 
 pub fn in_shadow(point: Vec3, occluders: &[Aabb], light: &LightSource) -> bool {
     let (dir, reach) = match *light {
         LightSource::Sun { direction, .. } => (direction, f64::INFINITY),
-        LightSource::Point { position, .. } | LightSource::Spot { position, .. } => {
+        LightSource::Point { position, .. }
+        | LightSource::Spot { position, .. }
+        | LightSource::Projector { position, .. } => {
             let to = position - point;
             (to, to.length())
         }
@@ -680,6 +706,42 @@ mod tests {
         assert!(float::abs(n.x) < 1e-9 && float::abs(n.y) < 1e-9);
         assert!(close(spot_fov(0.5), 1.1));
         assert_eq!(spot_fov(2.0), 2.6);
+    }
+
+    /// A projector casts shadows like a spot lamp whose cone just holds
+    /// its picture's corners: aimed down at the table, it gets one
+    /// perspective map with the table's centre in the middle, the same
+    /// as a spot lamp of that cone. Its cone half-angle is atan of the
+    /// corner's tangent, √(0.5² + 0.5²) ≈ 0.707, so about 35.3°.
+    #[test]
+    fn a_projector_shadows_like_a_spot_holding_its_picture() {
+        let projector = LightSource::Projector {
+            position: Vec3::new(0.0, 3.0, 0.0),
+            direction: Vec3::new(0.0, -1.0, 0.0),
+            lux: 0.05,
+            throw: 3.0,
+            half_width: 0.5,
+            half_height: 0.5,
+            image: crate::TextureId(0),
+            blur: 0.0,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        };
+        let m = plan(&projector, 0.02, &table());
+        assert_eq!((m.kind, m.faces()), (MapKind::Spot, 1));
+        let n = m.view_proj[0].transform_point(Vec3::new(0.0, 1.05, 0.0));
+        assert!(float::abs(n.x) < 1e-9 && float::abs(n.y) < 1e-9);
+        let corner = float::atan(float::sqrt(0.5f64 * 0.5 + 0.5 * 0.5));
+        let spot = LightSource::Spot {
+            position: Vec3::new(0.0, 3.0, 0.0),
+            direction: Vec3::new(0.0, -1.0, 0.0),
+            lumens: 0.0,
+            inner: corner,
+            outer: corner,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        };
+        assert_eq!(m.view_proj, plan(&spot, 0.02, &table()).view_proj);
     }
 
     /// An unused slot draws nothing: zero pixels and one (empty) image.

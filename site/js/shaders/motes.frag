@@ -83,6 +83,16 @@ float spot_cone(float cosAngle, float cosOuter, float cosInner) {
   return t * t;
 }
 
+// 1 inside a projector's picture frame, 0 outside (projector.rs).
+float in_frame(vec3 lp, vec3 axis, float tw, float th, vec3 x) {
+  vec3 right = normalize(cross(axis, vec3(0.0, 1.0, 0.0)));
+  vec3 up = cross(right, axis);
+  vec3 q = x - lp;
+  float z = dot(q, axis);
+  if (z <= 0.0) return 0.0;
+  return abs(dot(q, right)) <= z * tw && abs(dot(q, up)) <= z * th ? 1.0 : 0.0;
+}
+
 void main() {
   // Toward the eye, from the mote: the scattered ray's direction.
   vec3 toEye = normalize(u_eye.xyz - v_world);
@@ -106,7 +116,8 @@ void main() {
       float d = sqrt(d2);
       l = to / d;
       e = c.w / d2 * range_window(d, a.w);
-      if (p.w > 1.5) e *= spot_cone(dot(-l, a.xyz), k.x, k.y);
+      if (p.w > 2.5) e *= in_frame(p.xyz, a.xyz, k.x, k.y, v_world);
+      else if (p.w > 1.5) e *= spot_cone(dot(-l, a.xyz), k.x, k.y);
     }
     int slot = int(k.z + 0.5) - 1;
     if (slot >= 0 && e > 0.0) e *= visible(slot, v_world, p.xyz);

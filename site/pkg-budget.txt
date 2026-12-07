@@ -14,7 +14,8 @@ simbiguity_circuits_wasm.wasm 163800
 # then light in the air in the shared frame encoder (air passes, dust motes, the medium's uniforms) (measured 302.0 KB), +3.7 KB;
 # reason: shapes built once in simbiguity-geometry (f64 TriMesh builders narrowed to f32) and picking through the shared BVH (measured 312.9 KB), +11 KB
 # reason: night vision's u_vision uniform and pixels-per-degree in the shared frame encoder (measured 314027 bytes), +0.3 KB
-simbiguity_circuits_view_wasm.wasm 314300
+# reason: the projected-image light (picture coordinates, its shadow cone and the BindProjector command) in the shared frame encoder (measured 315140 bytes), +0.8 KB
+simbiguity_circuits_view_wasm.wasm 315400
 
 # Transistors, op-amps, puzzle goals and the Sandbox exports;
 # then the materials demo (mat_* exports, real-unit lights, PBR frames);
@@ -35,7 +36,8 @@ simbiguity_circuits_view_wasm.wasm 314300
 # reason: the browser API's render_<object>_* export names (sh_*, su_*, gal_*, cam_* … became render_shadows_*, render_sun_* …) and render_abi_version (measured 269365 bytes), +0.6 KB
 # reason: the physics it links for cloth now depends on simbiguity-geometry and its error enum gained the mesh-collider variants (measured 269660 bytes), +0.3 KB
 # reason: night vision: the vision module (V′(λ) table, CIE 191 mesopic blend, acuity, eye adaptation) and the render_night_* demo's moonlit room with its colour chart (measured 282665 bytes), +13 KB (+5%)
-simbiguity_render_wasm.wasm 283000
+# reason: optics: simbiguity-optics (pinhole brightness and blur, Rayleigh's hole), the projected-image light, and the render_obscura_* camera obscura demo with its procedural garden picture (measured 301545 bytes), +18.5 KB (+6.5%)
+simbiguity_render_wasm.wasm 301900
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -47,7 +49,8 @@ simbiguity_render_wasm.wasm 283000
 # reason: the physics engine now depends on simbiguity-geometry and its error enum gained the mesh-collider variants (measured 176075 bytes), +0.3 KB
 # reason: rigid-body contacts: GJK + EPA, contact manifolds with clipping, the sub-stepped soft-contact impulse solver with patch friction, warm starting and sleeping islands (measured 243546 bytes), +66 KB (+38%)
 # reason: joints (hinge, slider, ball, weld with limits, implicit spring-dampers and motors, solved in the impulse solver), body pushes at a point, and the physics_mech_* Mechanisms demo room (measured 277489 bytes), +33 KB (+14%)
-simbiguity_physics_wasm.wasm 278000
+# reason: the projected-image light in the shared frame encoder it links (measured 278547 bytes), +0.5 KB
+simbiguity_physics_wasm.wasm 278800
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB)
 simbiguity_waves_wasm.wasm 85000
@@ -67,19 +70,22 @@ simbiguity_thermal_wasm.wasm 102900
 # then the shared frame encoder's UpdateMesh pass for deforming meshes (measured 135.7 KB), +0.5 KB (0.4%);
 # then light in the air in the shared frame encoder (measured 138.9 KB), +3.2 KB (2.4%);
 # reason: shapes built once in simbiguity-geometry and picking through the shared BVH (measured 141.1 KB), +2.5 KB (1.8%)
-simbiguity_house_wasm.wasm 142000
+# reason: the projected-image light in the shared frame encoder (measured 142391 bytes), +0.4 KB
+simbiguity_house_wasm.wasm 142600
 
 # The walk demo gets its own bridge: added to the physics bridge it measured
 # 221.7 KB against that bridge's 176 KB budget (+26%), far past the 5% cap.
 # reason: new walk bridge: triangle-mesh colliders, the character controller, the crosshair ray cast, the room and first-person drawing (measured 144.8 KB)
 # reason: loose props (books, a crate pyramid, a crate on the ramp): the rigid-body contact solver and the materials catalog for their masses and frictions (measured 264392 bytes), +118 KB
 # reason: the physics world it links now solves joints (hinge/slider/ball/weld rows with limits, springs and motors) and body pushes at a point, even with no joints in the room (measured 278828 bytes), +14 KB (+5.5%)
-simbiguity_walk_wasm.wasm 279500
+# reason: the projected-image light in the shared frame encoder it links (measured 280043 bytes), +0.5 KB
+simbiguity_walk_wasm.wasm 280300
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)
 # reason: liquid water with a free surface: the FLIP/PIC particle solver, the ghost-fluid pressure system, taps, drains and splashes, the particle density field, and the three pool scenes' raster (measured 214956 bytes), +48 KB (+29%)
-simbiguity_fluids_wasm.wasm 216000
+# reason: the projected-image light in the shared frame encoder (measured 216451 bytes), +0.5 KB
+simbiguity_fluids_wasm.wasm 216700
 
 # reason: new chemistry bridge: reaction rates (first order, Arrhenius, light dose), three scenes, two plot charts and readout text (measured 83271 bytes)
 simbiguity_chemistry_wasm.wasm 85000

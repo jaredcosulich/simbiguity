@@ -349,13 +349,52 @@ pub enum LightSource {
         /// Linear RGB tint.
         color: [f32; 3],
     },
+    /// A light that throws a picture: a slide projector, or the hole in a
+    /// camera obscura's shutter painting the garden on the wall. It shines
+    /// into a rectangular frustum, and each direction inside it carries
+    /// the colour of one texel of `image` ([`crate::projector`]).
+    ///
+    /// Brightness is given the way an optics calculation gives it: `lux`
+    /// on a surface facing the light `throw` metres along its axis (the
+    /// picture's centre on the wall), falling off with the inverse square
+    /// and `cos θ` like any small source. The picture is upright with
+    /// respect to world up (+Y), so `direction` must not be vertical; a
+    /// camera obscura's upside-down image is simply an upside-down
+    /// texture. Only the first projector's image is drawn in a frame.
+    Projector {
+        /// Where the light leaves (the hole, the lens), metres.
+        position: Vec3,
+        /// The axis, pointing *away from* the light, unit length.
+        direction: Vec3,
+        /// Illuminance at the picture's centre on a surface facing the
+        /// light `throw` metres away, lux.
+        lux: f64,
+        /// The distance `lux` is measured at, metres.
+        throw: f64,
+        /// `tan` of the half-angle across the picture's width.
+        half_width: f64,
+        /// `tan` of the half-angle across its height.
+        half_height: f64,
+        /// The picture, a texture the scene registered (linear sRGB).
+        image: TextureId,
+        /// Blur radius as a fraction of the picture's width: how far each
+        /// point of the picture is smeared (`0` for sharp).
+        blur: f64,
+        /// Smooth cut-off distance; `f64::INFINITY` (or `0`) means never.
+        range: f64,
+        /// Linear RGB tint, multiplied with the picture.
+        color: [f32; 3],
+    },
 }
 
 impl LightSource {
     /// The light as the 16 floats the PBR shader reads (layout on
     /// [`crate::Command::SetLights`]). Lumens become candela here
     /// ([`crate::brdf::point_candela`], [`crate::brdf::spot_candela`]) so
-    /// the shader only has to apply `E = I · cos θ / d²`.
+    /// the shader only has to apply `E = I · cos θ / d²`. A projector
+    /// (kind 3) sends its centre intensity `lux · throw²` as candela, its
+    /// axis in the spot's place, and in the last vec4 the tangents of its
+    /// half-width and half-height, the shadow slot, and its blur.
     pub fn pack(&self) -> [f32; crate::commands::LIGHT_STRIDE] {
         use crate::brdf::{point_candela, spot_candela};
         let range_word = |r: f64| if r.is_finite() && r > 0.0 { r } else { 0.0 };
@@ -399,7 +438,61 @@ impl LightSource {
                     simbiguity_math::float::cos(inner.min(outer)),
                 ],
             ),
+            LightSource::Projector {
+                position,
+                direction,
+                lux,
+                throw,
+                half_width,
+                half_height,
+                range,
+                color,
+                blur,
+                ..
+            } => {
+                let mut p = Self::pack_words(
+                    position,
+                    3.0,
+                    color,
+                    lux * throw * throw,
+                    direction,
+                    range_word(range),
+                    [half_width, half_height],
+                );
+                p[15] = blur.max(0.0) as f32;
+                return p;
+            }
         };
+        Self::pack_words(pos, kind, color, intensity, axis, range, cones)
+    }
+
+    /// The projector's picture, if this light is a projector.
+    pub fn projected_image(&self) -> Option<TextureId> {
+        match *self {
+            LightSource::Projector { image, .. } => Some(image),
+            _ => None,
+        }
+    }
+
+    /// Where the light is, or `None` for a sun (it is everywhere at once).
+    pub fn position(&self) -> Option<Vec3> {
+        match *self {
+            LightSource::Sun { .. } => None,
+            LightSource::Point { position, .. }
+            | LightSource::Spot { position, .. }
+            | LightSource::Projector { position, .. } => Some(position),
+        }
+    }
+
+    fn pack_words(
+        pos: Vec3,
+        kind: f32,
+        color: [f32; 3],
+        intensity: f64,
+        axis: Vec3,
+        range: f64,
+        cones: [f64; 2],
+    ) -> [f32; crate::commands::LIGHT_STRIDE] {
         [
             pos.x as f32,
             pos.y as f32,
@@ -920,5 +1013,61 @@ mod tests {
         d.sun_toward = Vec3::ZERO;
         s.set_daylight(&d);
         assert!(matches!(s.lights[0], LightSource::Sun { direction, .. } if direction == Vec3::Y));
+    }
+
+    /// Only a projector carries a picture: asking a projector for its
+    /// image gives back the texture it throws, so the frame can bind it;
+    /// a sun, a bulb or a spot lamp has none.
+    #[test]
+    fn only_a_projector_has_a_projected_image() {
+        let projector = LightSource::Projector {
+            position: Vec3::new(0.0, 1.5, 0.0),
+            direction: Vec3::new(0.0, 0.0, -1.0),
+            lux: 0.005,
+            throw: 3.0,
+            half_width: 0.5,
+            half_height: 0.33,
+            image: TextureId(4),
+            blur: 0.001,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        };
+        assert_eq!(projector.projected_image(), Some(TextureId(4)));
+        assert_eq!(projector.position(), Some(Vec3::new(0.0, 1.5, 0.0)));
+        let bulb = LightSource::Point {
+            position: Vec3::ZERO,
+            lumens: 800.0,
+            range: 5.0,
+            color: [1.0; 3],
+        };
+        assert_eq!(bulb.projected_image(), None);
+    }
+
+    /// A projector packs as light kind 3 with its centre intensity
+    /// lux · throw² in candela: 0.05 lux at 3 m is 0.45 cd. Its last four
+    /// words carry the picture's half-angle tangents and its blur, which
+    /// the shader needs to find each point's place in the picture.
+    #[test]
+    fn a_projector_packs_as_kind_three_with_its_picture_shape() {
+        let p = LightSource::Projector {
+            position: Vec3::new(0.0, 1.5, 0.0),
+            direction: Vec3::new(0.0, 0.0, -1.0),
+            lux: 0.05,
+            throw: 3.0,
+            half_width: 0.5,
+            half_height: 0.25,
+            image: TextureId(0),
+            blur: 0.002,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        }
+        .pack();
+        assert_eq!(p[..3], [0.0, 1.5, 0.0], "position");
+        assert_eq!(p[3], 3.0, "kind");
+        assert!((p[7] - 0.45).abs() < 1e-6, "centre candela {}", p[7]);
+        assert_eq!(p[8..11], [0.0, 0.0, -1.0], "axis");
+        assert_eq!(p[11], 0.0, "infinite range packs as 0");
+        assert_eq!((p[12], p[13]), (0.5, 0.25), "half-angle tangents");
+        assert_eq!(p[15], 0.002, "blur");
     }
 }

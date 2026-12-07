@@ -46,6 +46,7 @@ mod tests {
         ("simbiguity-physics", Layer::Engine),
         ("simbiguity-puzzle", Layer::Engine),
         ("simbiguity-sky", Layer::Engine),
+        ("simbiguity-optics", Layer::Engine),
         ("simbiguity-waves", Layer::Engine),
         ("simbiguity-weather", Layer::Engine),
         ("simbiguity-thermal", Layer::Engine),
@@ -134,6 +135,10 @@ mod tests {
         (
             "simbiguity-sky",
             "a calculator: the sun's position is a formula of date, time and place",
+        ),
+        (
+            "simbiguity-optics",
+            "a calculator: where a lens or mirror forms an image is a formula of its shape and the distances",
         ),
         (
             "simbiguity-puzzle",

@@ -384,6 +384,18 @@ impl Encoder<'_> {
                         p
                     }),
             );
+            // The shader samples one projected picture: the first lit
+            // projector's.
+            if let Some(image) = s
+                .lights
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| pick.map_or(true, |p| p.contains(i)))
+                .take(MAX_LIGHTS)
+                .find_map(|(_, l)| l.projected_image())
+            {
+                o.push(&Command::BindProjector(image.0));
+            }
             sh.push_uniforms(o);
         }
     }
@@ -731,6 +743,40 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    /// A lit projector's picture is bound right after the lights it
+    /// belongs to, so the shader samples the right texture; a frame with
+    /// no projector binds none and leaves the executor's white default.
+    #[test]
+    fn a_projector_binds_its_picture_after_the_lights() {
+        let mut s = pbr_scene(1);
+        let pic = s.add_texture(crate::Texture {
+            width: 1,
+            height: 1,
+            pixels: vec![255; 4],
+            srgb: true,
+        });
+        s.lights.push(LightSource::Projector {
+            position: Vec3::new(0.0, 1.5, 3.0),
+            direction: Vec3::new(0.0, 0.0, -1.0),
+            lux: 0.05,
+            throw: 3.0,
+            half_width: 0.5,
+            half_height: 0.33,
+            image: pic,
+            blur: 0.0,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        });
+        let cs = encode(&s);
+        let at = cs
+            .iter()
+            .position(|c| *c == Command::BindProjector(pic.0))
+            .expect("the projector's picture is bound");
+        assert!(matches!(cs[at - 1], Command::SetLights(ref ls) if ls.len() == 2));
+        let plain = encode(&pbr_scene(1));
+        assert!(!plain.iter().any(|c| matches!(c, Command::BindProjector(_))));
     }
 
     /// Binding the PBR program also sends the camera exposure (EV₁₀₀ 4 →

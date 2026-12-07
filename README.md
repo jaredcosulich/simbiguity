@@ -160,6 +160,12 @@ double as the reference for how your own project can embed the engines.
   [`eye.rs`](crates/simbiguity-render/src/eye.rs)). Needs a browser that can render into
   floating-point images.
   Switch the air off to compare. Needs a browser that can render into floating-point images.
+- [Camera obscura](site/demos/obscura/) — a dark room with a hole in the shutter, and the
+  garden outside painted upside down on a screen. Open the hole and the picture brightens
+  by E = L·πd²/(4f²) but blurs; shrink it and diffraction blurs it again; Lord Rayleigh's
+  d = 1.9·√(fλ) is the sharpest. By moonlight there is nothing to see
+  ([`crates/simbiguity-optics/src/aperture.rs`](crates/simbiguity-optics/src/aperture.rs),
+  projected by [`crates/simbiguity-render/src/projector.rs`](crates/simbiguity-render/src/projector.rs)).
 - [Walkable worlds](site/demos/walk/) — walk a room in first person as a person-sized
   capsule: climb ten 0.2 m stairs, walk up a 20° ramp, fail to climb a 50° slope, slide
   along a wall and walk off a 2 m ledge. Floors, walls and stairs are triangle-mesh

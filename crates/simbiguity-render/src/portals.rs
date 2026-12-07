@@ -306,6 +306,9 @@ impl Level {
             }
             | LightSource::Spot {
                 position, range, ..
+            }
+            | LightSource::Projector {
+                position, range, ..
             } => (position, if range > 0.0 { range } else { f64::INFINITY }),
         };
         let mut reached = vec![false; self.cells.len()];
@@ -352,12 +355,9 @@ impl Level {
                     .any(|(&lit, &seen)| lit && seen)
             })
             .map(|(i, l)| {
-                let d = match *l {
-                    LightSource::Sun { .. } => -1.0,
-                    LightSource::Point { position, .. } | LightSource::Spot { position, .. } => {
-                        (position - eye).length_squared()
-                    }
-                };
+                let d = l
+                    .position()
+                    .map_or(-1.0, |position| (position - eye).length_squared());
                 (d, i)
             })
             .collect();

@@ -24,12 +24,16 @@ uniform float u_exposure;   // nits -> pixel value
 uniform float u_ambient;    // even all-around light, lux
 uniform float u_linearOut;  // 1: write linear light for the tone-map pass; 0: encode for the screen
 // Per light, four vec4s (see Command::SetLights in commands.rs):
-//   [0] position.xyz (sun: direction toward it), kind 0 sun / 1 point / 2 spot
+//   [0] position.xyz (sun: direction toward it), kind 0 sun / 1 point / 2 spot / 3 projector
 //   [1] colour.rgb, intensity (sun: lux, else candela)
-//   [2] spot axis.xyz, range (0 = none)
-//   [3] cos(outer), cos(inner)
+//   [2] spot or projector axis.xyz, range (0 = none)
+//   [3] spot: cos(outer), cos(inner), shadow slot + 1
+//       projector: tan(half-width), tan(half-height), shadow slot + 1, blur
 uniform vec4 u_lights[32];
 uniform int u_lightCount;
+// The picture a projector light throws (Command::BindProjector; white when
+// none). crates/simbiguity-render/src/projector.rs is the CPU reference.
+uniform sampler2D u_projMap;
 // Textures (Command::BindTextures; an empty slot is a neutral 1x1):
 // colour (sRGB, decoded to linear by the GPU), metal/rough (G roughness,
 // B metalness, glTF layout) and a tangent-space normal map. Each multiplies
@@ -107,6 +111,32 @@ float spot_cone(float cosAngle, float cosOuter, float cosInner) {
   if (cosAngle <= cosOuter) return 0.0;
   float t = clamp((cosAngle - cosOuter) / max(cosInner - cosOuter, 1e-4), 0.0, 1.0);
   return t * t;
+}
+
+// The colour a projector at lp, looking along axis with half-angle tangents
+// tw and th, throws onto world point x (projector.rs `picture_coords`): the
+// picture's texel there, averaged over a disc of radius `blur` (a fraction
+// of the picture's width), or black outside the picture or behind it.
+vec3 projected(vec3 lp, vec3 axis, float tw, float th, float blur, vec3 x) {
+  vec3 right = normalize(cross(axis, vec3(0.0, 1.0, 0.0)));
+  vec3 up = cross(right, axis);
+  vec3 q = x - lp;
+  float z = dot(q, axis);
+  if (z <= 0.0) return vec3(0.0);
+  vec2 uv = 0.5 + 0.5 * vec2(dot(q, right) / (z * tw), dot(q, up) / (z * th));
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return vec3(0.0);
+  if (blur <= 0.0) return texture(u_projMap, uv).rgb;
+  // Centre plus two rings of six: a cheap disc blur. The disc is round on
+  // the wall, so its height in uv is scaled by the picture's aspect.
+  vec2 r = vec2(blur, blur * tw / th);
+  vec3 sum = texture(u_projMap, uv).rgb;
+  for (int k = 0; k < 6; k++) {
+    float a = float(k) * 1.0471976;
+    vec2 d = vec2(cos(a), sin(a));
+    sum += texture(u_projMap, uv + d * r * 0.5).rgb;
+    sum += texture(u_projMap, uv + vec2(cos(a + 0.5236), sin(a + 0.5236)) * r).rgb;
+  }
+  return sum / 13.0;
 }
 
 vec3 brdf(vec3 n, vec3 v, vec3 l, vec3 color, float a, float metallic) {
@@ -258,6 +288,7 @@ void main() {
     vec4 k = u_lights[i * 4 + 3];
     vec3 l;
     float e;
+    vec3 tint = c.rgb;
     if (p.w < 0.5) {
       l = normalize(p.xyz);
       e = c.w * max(dot(n, l), 0.0);
@@ -267,11 +298,12 @@ void main() {
       float d = sqrt(d2);
       l = toLight / d;
       e = c.w * max(dot(n, l), 0.0) / d2 * range_window(d, s.w);
-      if (p.w > 1.5) e *= spot_cone(dot(-l, s.xyz), k.x, k.y);
+      if (p.w > 2.5) tint *= projected(p.xyz, s.xyz, k.x, k.y, k.w, v_world);
+      else if (p.w > 1.5) e *= spot_cone(dot(-l, s.xyz), k.x, k.y);
     }
     int slot = int(k.z + 0.5) - 1;
     if (slot >= 0 && e > 0.0) e *= shadow_factor(slot, v_world, n, l, p.xyz);
-    nits += brdf(n, v, l, color, a, metallic) * e * c.rgb;
+    nits += brdf(n, v, l, color, a, metallic) * e * tint;
   }
 
   vec3 glow = color * u_emissive;

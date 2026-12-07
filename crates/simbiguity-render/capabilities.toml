@@ -55,3 +55,20 @@ references = [
 ]
 demo = "demos/night/#lux=0.05"
 proves = ["vision::tests", "eye::tests"]
+
+[[capability]]
+name = "A projected-image light: a picture thrown onto the scene"
+description = "A light that paints a texture into the scene through a frustum, like a slide projector or the hole in a camera obscura's shutter. A wall facing it at its throw distance receives exactly the illuminance it was given at the picture's centre, a wall twice as far a quarter of that, and the picture is softened by a blur radius the caller supplies."
+demo = "demos/obscura/"
+model = "A small source whose intensity varies by direction: a scene point maps into the picture by pinhole projection (u, v from q·right and q·up over depth times the half-angle tangents), and receives E = I·cos θ / d² with I = E₀·throw², times the picture's texel there. Shadowed like a spot lamp whose cone just holds the picture's corners."
+assumptions = [
+    "The light is a point: its own size only enters through the blur radius the caller passes.",
+    "The picture is drawn through the PBR path only; the spectral path does not yet carry projectors.",
+    "Only the first projector in a scene has its picture bound in a frame.",
+    "Any extra fall-off across the picture (such as a pinhole's fourth cos θ) is baked into the texture by the caller.",
+]
+valid_range = "Half-angles up to about 60°; points in front of the light and inside its frame."
+references = [
+    { title = "Segal, Korobkin, van Widenfelt, Foran & Haeberli, Fast Shadows and Lighting Effects Using Texture Mapping, SIGGRAPH 1992", url = "https://doi.org/10.1145/142920.134071" },
+]
+proves = ["projector::tests"]

@@ -254,6 +254,10 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             need(1)?;
             Command::BindVolume(p[0])
         }
+        23 => {
+            need(1)?;
+            Command::BindProjector(p[0])
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -417,6 +421,7 @@ mod tests {
             Command::SetUniformVec4(Uniform::ShadowLight, [0.0, 1.6, 0.1, 1.0]),
             Command::SetProgram(Program::Volume),
             Command::BindVolume(3),
+            Command::BindProjector(5),
         ]
     }
 

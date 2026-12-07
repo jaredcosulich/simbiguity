@@ -69,6 +69,11 @@ pub use simbiguity_audio as audio;
 #[cfg(feature = "sky")]
 pub use simbiguity_sky as sky;
 
+/// Geometric optics: images from lenses, pinholes and mirrors, with their
+/// brightness and blur, and the camera obscura (`simbiguity-optics`).
+#[cfg(feature = "optics")]
+pub use simbiguity_optics as optics;
+
 /// The puzzle engine: levels, goals checked against any simulation, and
 /// undo/redo built on snapshots (`simbiguity-puzzle`).
 #[cfg(feature = "puzzle")]
@@ -158,6 +163,8 @@ pub mod prelude {
     pub use simbiguity_audio::AudioError;
     #[cfg(feature = "circuits")]
     pub use simbiguity_circuits::{Circuit, CircuitError, CircuitInput, CircuitSim};
+    #[cfg(feature = "optics")]
+    pub use simbiguity_optics::{CameraObscura, OpticsError, ThinLens};
     #[cfg(feature = "physics")]
     pub use simbiguity_physics::{rigid::RigidBody, Ground, PhysicsError, PhysicsInput, World};
     #[cfg(feature = "puzzle")]

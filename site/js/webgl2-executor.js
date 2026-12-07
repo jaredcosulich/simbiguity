@@ -61,6 +61,13 @@ export const SHADOW_CUBE_UNIT = 7;
 export const VOLUME_UNIT = 11;
 
 /**
+ * The texture unit the PBR shader reads a projector light's picture
+ * (`u_projMap`) from. BindProjector binds an uploaded texture here; with
+ * none bound it samples white.
+ */
+export const PROJECTOR_UNIT = 12;
+
+/**
  * What an empty slot samples: white for colour and metal/rough (so the
  * material's own values pass through unchanged) and a flat normal
  * (128, 128, 255) = (0, 0, 1) for the normal map.
@@ -149,6 +156,8 @@ export class WebGL2Executor {
       }
       const volume = gl.getUniformLocation(prog, "u_volume");
       if (volume) gl.uniform1i(volume, VOLUME_UNIT);
+      const projector = gl.getUniformLocation(prog, "u_projMap");
+      if (projector) gl.uniform1i(projector, PROJECTOR_UNIT);
     }
     gl.useProgram(null);
   }
@@ -214,6 +223,8 @@ export class WebGL2Executor {
     }
     gl.activeTexture(gl.TEXTURE0 + VOLUME_UNIT);
     gl.bindTexture(gl.TEXTURE_3D, null);
+    gl.activeTexture(gl.TEXTURE0 + PROJECTOR_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, this.neutral[0]);
     gl.activeTexture(gl.TEXTURE0);
     gl.depthMask(true);
 
@@ -304,6 +315,14 @@ export class WebGL2Executor {
           if (!v) throw new CommandBufferError(`volume ${c.id} was never uploaded`);
           gl.activeTexture(gl.TEXTURE0 + VOLUME_UNIT);
           gl.bindTexture(gl.TEXTURE_3D, v.tex);
+          gl.activeTexture(gl.TEXTURE0);
+          break;
+        }
+        case "projector": {
+          const tex = this.textures.get(c.id);
+          if (!tex) throw new CommandBufferError(`texture ${c.id} was never uploaded`);
+          gl.activeTexture(gl.TEXTURE0 + PROJECTOR_UNIT);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
           gl.activeTexture(gl.TEXTURE0);
           break;
         }

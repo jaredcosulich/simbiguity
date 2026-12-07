@@ -45,6 +45,9 @@ use simbiguity_math::Vec3;
 
 use crate::constraints::Ground;
 use crate::impulse::{apply_restitution, prepare, solve, warm_start, Softness, SolverBody};
+use crate::joints::{
+    solve_joint, spring_pulling, warm_start_joint, Joint, JOINT_DAMPING_RATIO, JOINT_HERTZ,
+};
 use crate::pairs::find_contacts;
 use crate::rigid::RigidBody;
 use crate::sleep::{is_awake, update_sleep};
@@ -138,9 +141,60 @@ pub(crate) const GROUND_KEY: u32 = u32::MAX;
 /// Flag marking a static collider index in a contact key.
 pub(crate) const STATIC_FLAG: u32 = 1 << 31;
 
+/// Wakes every sleeping body joined (through any chain of joints) to an
+/// awake one: a door cannot sleep while the hand on its handle moves.
+fn wake_joined(bodies: &mut [RigidBody], joints: &[Joint]) {
+    let awake = |b: &RigidBody| !b.kinematic && !b.sleeping;
+    loop {
+        let mut changed = false;
+        for j in joints {
+            let Some(a) = j.a else { continue };
+            if a >= bodies.len() || j.b >= bodies.len() {
+                continue;
+            }
+            for (x, y) in [(a, j.b), (j.b, a)] {
+                if awake(&bodies[x]) && bodies[y].sleeping && !bodies[y].kinematic {
+                    bodies[y].wake();
+                    changed = true;
+                }
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+}
+
+/// Whether a joint names bodies that exist (and two different ones). A
+/// joint that does not is skipped, not trusted.
+fn joint_valid(j: &Joint, n: usize) -> bool {
+    j.b < n && j.a.map_or(true, |a| a < n && a != j.b)
+}
+
+/// Prepares the joints for the sleep check: a spring still pulling keeps
+/// its bodies awake (a door closer must finish closing the door, however
+/// slowly it creeps), and the returned body pairs fall asleep only
+/// together, like bodies in contact.
+fn joint_sleep_links(bodies: &mut [RigidBody], joints: &[Joint]) -> Vec<(usize, usize)> {
+    let n = bodies.len();
+    for j in joints.iter().filter(|j| joint_valid(j, n)) {
+        if spring_pulling(j, bodies) {
+            for i in core::iter::once(j.b).chain(j.a) {
+                bodies[i].still_time = 0.0;
+            }
+        }
+    }
+    joints
+        .iter()
+        .filter(|j| joint_valid(j, n))
+        .filter_map(|j| j.a.map(|a| (a, j.b)))
+        .collect()
+}
+
 /// Advances `bodies` by `dt` seconds against `statics`, the optional
-/// infinite `ground` and each other. Each body's `force` and `torque`
-/// must already hold this step's loads (gravity included).
+/// infinite `ground`, each other and the `joints` between them. Each
+/// body's `force` and `torque` must already hold this step's loads
+/// (gravity included).
 pub fn step_bodies(
     bodies: &mut [RigidBody],
     statics: &[StaticBody],
@@ -148,8 +202,11 @@ pub fn step_bodies(
     dt: f64,
     settings: &RigidSettings,
     cache: &mut ContactCache,
+    joints: &mut [Joint],
 ) {
     let n = bodies.len();
+    let valid = |j: &Joint| joint_valid(j, n);
+    wake_joined(bodies, joints);
     if !bodies.iter().any(is_awake) {
         // Everything is asleep (or a still kinematic body): nothing moves
         // and nothing touches, so the step costs one pass over the bodies.
@@ -199,6 +256,7 @@ pub fn step_bodies(
     let substeps = settings.substeps.max(1);
     let h = dt / substeps as f64;
     let soft = Softness::new(CONTACT_HERTZ.min(0.25 / h), CONTACT_DAMPING_RATIO, h);
+    let joint_soft = Softness::new(JOINT_HERTZ.min(0.25 / h), JOINT_DAMPING_RATIO, h);
     for _ in 0..substeps {
         // Forces change velocities.
         for (b, s) in bodies.iter_mut().zip(solver.iter_mut()) {
@@ -209,10 +267,18 @@ pub fn step_bodies(
             b.angular_velocity = s.w;
             s.w = b.integrate_angular_velocity(h);
         }
+        for j in joints.iter_mut().filter(|j| valid(j)) {
+            warm_start_joint(j, bodies, &mut solver);
+        }
         for c in &constraints {
             warm_start(c, &mut solver);
         }
         for _ in 0..settings.iterations.max(1) {
+            // Joints first, contacts second: a door pushed into a crate
+            // is held by its hinges before the crate pushes back.
+            for j in joints.iter_mut().filter(|j| valid(j)) {
+                solve_joint(j, bodies, &mut solver, h, Some(&joint_soft));
+            }
             for c in &mut constraints {
                 solve(c, bodies, &mut solver, h, Some(&soft));
             }
@@ -226,6 +292,9 @@ pub fn step_bodies(
             b.integrate_orientation(h, s.w);
         }
         for _ in 0..settings.iterations.max(1) {
+            for j in joints.iter_mut().filter(|j| valid(j)) {
+                solve_joint(j, bodies, &mut solver, h, None);
+            }
             for c in &mut constraints {
                 solve(c, bodies, &mut solver, h, None);
             }
@@ -244,7 +313,8 @@ pub fn step_bodies(
     }
 
     if settings.sleep {
-        update_sleep(bodies, &constraints, dt);
+        let links = joint_sleep_links(bodies, joints);
+        update_sleep(bodies, &constraints, &links, dt);
     }
 
     // Remember impulses for the next step.

@@ -35,6 +35,8 @@ pub mod forces;
 pub mod gjk;
 mod impulse;
 pub mod integrate;
+mod joint_rows;
+pub mod joints;
 pub mod mesh_collider;
 mod pairs;
 pub mod rigid;
@@ -43,6 +45,7 @@ mod sleep;
 pub mod solver;
 pub mod surface;
 pub mod world;
+mod world_joints;
 pub mod xpbd;
 
 pub use character::{CharacterController, CharacterInput, CharacterSettings};
@@ -52,6 +55,7 @@ pub use energy::Energy;
 pub use error::PhysicsError;
 pub use forces::{Gravity, Spring};
 pub use integrate::Integrator;
+pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring};
 pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit};
 pub use rigid::{RigidBody, Shape};
 pub use solver::{RigidSettings, RigidStats, StaticBody};
@@ -71,6 +75,8 @@ mod contacts_tests;
 mod gjk_tests;
 #[cfg(test)]
 mod gravity_tests;
+#[cfg(test)]
+mod joints_tests;
 #[cfg(test)]
 mod mesh_collider_tests;
 #[cfg(test)]

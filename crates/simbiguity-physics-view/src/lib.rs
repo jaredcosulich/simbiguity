@@ -18,6 +18,7 @@
 extern crate alloc;
 
 mod cloth;
+pub mod mechanisms;
 pub mod smooth;
 
 use simbiguity_math::float::acos;

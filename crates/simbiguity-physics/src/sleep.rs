@@ -26,9 +26,15 @@ pub(crate) fn is_awake(b: &RigidBody) -> bool {
     }
 }
 
-/// Groups touching moving bodies into islands (union–find) and puts an
-/// island to sleep once every body in it has been still long enough.
-pub(crate) fn update_sleep(bodies: &mut [RigidBody], constraints: &[Constraint], dt: f64) {
+/// Groups touching or jointed moving bodies into islands (union–find) and
+/// puts an island to sleep once every body in it has been still long
+/// enough. `links` are the body pairs held by joints.
+pub(crate) fn update_sleep(
+    bodies: &mut [RigidBody],
+    constraints: &[Constraint],
+    links: &[(usize, usize)],
+    dt: f64,
+) {
     let n = bodies.len();
     for b in bodies.iter_mut() {
         if b.kinematic || b.sleeping {
@@ -46,11 +52,15 @@ pub(crate) fn update_sleep(bodies: &mut [RigidBody], constraints: &[Constraint],
         }
         i
     }
-    for c in constraints {
-        if c.a >= n || bodies[c.a].kinematic || bodies[c.b].kinematic {
+    let pairs = constraints
+        .iter()
+        .map(|c| (c.a, c.b))
+        .chain(links.iter().copied());
+    for (a, b) in pairs {
+        if a >= n || b >= n || bodies[a].kinematic || bodies[b].kinematic {
             continue;
         }
-        let (ra, rb) = (find(&mut parent, c.a), find(&mut parent, c.b));
+        let (ra, rb) = (find(&mut parent, a), find(&mut parent, b));
         if ra != rb {
             parent[ra.max(rb)] = ra.min(rb);
         }

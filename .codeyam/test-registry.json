@@ -3093,7 +3093,7 @@
       "file": "crates/simbiguity-physics/src/contact_tests.rs",
       "format": "cargo",
       "key": "contact_tests::contacts_are_deterministic",
-      "line": 399,
+      "line": 407,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
@@ -3129,7 +3129,7 @@
       "file": "crates/simbiguity-physics/src/contact_tests.rs",
       "format": "cargo",
       "key": "contact_tests::kinematic_body_pushes_a_box",
-      "line": 331,
+      "line": 339,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
@@ -3138,7 +3138,7 @@
       "file": "crates/simbiguity-physics/src/contact_tests.rs",
       "format": "cargo",
       "key": "contact_tests::resting_box_falls_asleep",
-      "line": 289,
+      "line": 297,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
@@ -3147,7 +3147,7 @@
       "file": "crates/simbiguity-physics/src/contact_tests.rs",
       "format": "cargo",
       "key": "contact_tests::sleeping_box_wakes_when_hit",
-      "line": 309,
+      "line": 317,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
@@ -3174,7 +3174,7 @@
       "file": "crates/simbiguity-physics/src/contact_tests.rs",
       "format": "cargo",
       "key": "contact_tests::wet_slope_lets_an_oak_box_slide",
-      "line": 364,
+      "line": 372,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
       "runner": "cargo"
     },
@@ -6057,6 +6057,150 @@
       "runner": "cargo"
     },
     {
+      "description": "The effective mass of a pure twist on a free unit cube (I = m·s²/6 = 1/6 for m = 1, s = 1) against the fixed world is just that inertia: it takes 1/6 N·m·s to change the spin by 1 rad/s.",
+      "file": "crates/simbiguity-physics/src/joint_rows.rs",
+      "format": "cargo",
+      "key": "joint_rows::tests::angular_row_mass_is_the_moment_of_inertia",
+      "line": 434,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A door turning about its hinge resists with its inertia about the hinge, not its middle: for a 20 kg door 0.9 m wide that is I = m·w²/12 + m·(w/2)² = m·w²/3 = 5.4 kg·m² (about the vertical, ignoring its 4 cm thickness: 20·(0.81 + 0.0016)/12 + 20·0.2025 = 5.4027). The Schur-complement mass must come out at that, not at the 1.35 kg·m² about the centre.",
+      "file": "crates/simbiguity-physics/src/joint_rows.rs",
+      "format": "cargo",
+      "key": "joint_rows::tests::hinge_axial_mass_uses_the_inertia_about_the_hinge",
+      "line": 463,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Nothing can move a joint between two immovable things, so its effective mass is zero (not infinite): the solver then applies no impulse at all.",
+      "file": "crates/simbiguity-physics/src/joint_rows.rs",
+      "format": "cargo",
+      "key": "joint_rows::tests::row_mass_between_fixed_bodies_is_zero",
+      "line": 451,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Cramer's rule on a textbook system: x + y = 3, y + z = 5, x + z = 4 has the answer (1, 2, 3). The joint solver uses this 3×3 solve to find the one impulse that stops a hinge pin moving in every direction at once.",
+      "file": "crates/simbiguity-physics/src/joint_rows.rs",
+      "format": "cargo",
+      "key": "joint_rows::tests::solve3_finds_the_textbook_answer",
+      "line": 410,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A singular matrix (two equal columns) has no single answer; the solve says so instead of dividing by zero, so a joint between two immovable bodies applies nothing.",
+      "file": "crates/simbiguity-physics/src/joint_rows.rs",
+      "format": "cargo",
+      "key": "joint_rows::tests::solve3_refuses_a_singular_matrix",
+      "line": 425,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A joint to the world uses the solver's extra \"fixed world\" slot, which sits after the last body.",
+      "file": "crates/simbiguity-physics/src/joint_rows.rs",
+      "format": "cargo",
+      "key": "joint_rows::tests::solver_indices_put_the_world_in_the_fixed_slot",
+      "line": 485,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bad joints are refused up front: a body joined to itself, a missing body, an axis of zero length, an upside-down limit and a negative spring each give an error instead of a solver that silently misbehaves.",
+      "file": "crates/simbiguity-physics/src/joints_tests.rs",
+      "format": "cargo",
+      "key": "joints_tests::bad_joints_are_refused",
+      "line": 315,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ball joint keeps one point together and lets the body turn any way: a lamp on a 1 m cord, bumped sideways, swings for ten seconds while its cord stays 1 m long to within a millimetre.",
+      "file": "crates/simbiguity-physics/src/joints_tests.rs",
+      "format": "cargo",
+      "key": "joints_tests::ball_joint_keeps_a_lamp_on_its_cord",
+      "line": 260,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A door closer is a spring with a damper. With critical damping, `c = 2·√(k·I)` (I = 5.40 kg·m², the door's inertia about its hinge: m·(w² + t²)/12 + m·(w/2)²), a door let go at 60° closes without slamming past shut: it must never overshoot by more than 1°, and must end within 1° of closed.",
+      "file": "crates/simbiguity-physics/src/joints_tests.rs",
+      "format": "cargo",
+      "key": "joints_tests::door_closer_settles_without_overshoot",
+      "line": 151,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A door stop is a hinge limit. Flung open at 3 rad/s towards a 90° stop, the door must stop at 90° (within 0.5°), not swing through it and not bounce back off it.",
+      "file": "crates/simbiguity-physics/src/joints_tests.rs",
+      "format": "cargo",
+      "key": "joints_tests::door_stops_at_hinge_limit",
+      "line": 90,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A drawer runs on a slider: it may move in and out along its runner and nothing else. Pulled for a second by a hand that also tugs it sideways and off-centre, its runner must not wander off the axis by more than 0.1 mm, and it must stop at its 0.4 m end stop.",
+      "file": "crates/simbiguity-physics/src/joints_tests.rs",
+      "format": "cargo",
+      "key": "joints_tests::drawer_slides_only_along_its_axis",
+      "line": 179,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A weld (fixed joint) makes two parts one: an L-shaped lever, its two arms welded together and hinged to the world, falls as one piece. The second arm must not slip on the first by more than a millimetre.",
+      "file": "crates/simbiguity-physics/src/joints_tests.rs",
+      "format": "cargo",
+      "key": "joints_tests::fixed_joint_holds_two_parts_as_one",
+      "line": 282,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A uniform rod hung from a hinge at one end is a *physical pendulum*. For small swings its period is `T = 2π√(I/(m·g·d))`, with the rod's inertia about its end `I = m·L²/3` and its centre `d = L/2` below the pin, so `T = 2π√(2L/(3g))`. For L = 1 m and g = 9.81 m/s² that is 1.638 s. The simulated rod, released 5° from vertical, must keep that time within 0.5% over 20 s: a clock built from these joints keeps time.",
+      "file": "crates/simbiguity-physics/src/joints_tests.rs",
+      "format": "cargo",
+      "key": "joints_tests::hinged_rod_pendulum_period",
+      "line": 49,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two worlds given the same joints and the same pushes at the same steps end bit-for-bit identical: replay and puzzle checking rely on it.",
+      "file": "crates/simbiguity-physics/src/joints_tests.rs",
+      "format": "cargo",
+      "key": "joints_tests::joints_are_deterministic",
+      "line": 330,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A lock is a limit closed to one angle. Pushing a locked door at its handle with 200 N for two seconds (a hard shove) must turn it by no more than 0.5°: the hinge, not a script, holds it. Unlocking it (the puzzle solved) lets the same push swing it open.",
+      "file": "crates/simbiguity-physics/src/joints_tests.rs",
+      "format": "cargo",
+      "key": "joints_tests::locked_hinge_holds_against_200_newtons",
+      "line": 118,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A motor turns a hinge at its set speed when it is strong enough, and stalls when it is not. A 2 kg lever 0.6 m long held out sideways needs m·g·(L/2) = 2·9.81·0.3 ≈ 5.9 N·m just to hold it up: a 50 N·m motor lifts it at 1 rad/s; a 2 N·m motor cannot.",
+      "file": "crates/simbiguity-physics/src/joints_tests.rs",
+      "format": "cargo",
+      "key": "joints_tests::motor_turns_a_lever_unless_overloaded",
+      "line": 218,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Whitespace around and between tokens is allowed; anything after the one document is an error, so a truncated or concatenated file is caught.",
       "file": "xtask/src/json_tests.rs",
       "format": "cargo",
@@ -7209,6 +7353,186 @@
       "key": "measure::tests::volume_ignores_which_way_faces_point",
       "line": 161,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page's whole conversation with a room, natively: create it, bank one 60 Hz step, push the door, encode a frame, read the time back and free it.",
+      "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::abi::tests::a_room_steps_acts_encodes_and_reads_out",
+      "line": 204,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Actions and presets reach the room: locking reads back as 1, a preset jumps to its moment, and numbers the room does not have are refused rather than guessed at.",
+      "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::abi::tests::actions_and_presets_reach_the_room",
+      "line": 220,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A freed handle is refused everywhere.",
+      "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::abi::tests::freed_handles_are_refused",
+      "line": 235,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The room as built reads: time 0, door shut and free, drawer in, lever on its +40° stop, lamp hanging straight down.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
+      "format": "cargo",
+      "key": "mechanisms::controls::tests::a_fresh_room_reads_at_rest",
+      "line": 229,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The browser numbers actions 0–4 in the order the page's buttons list them; any other number is refused rather than guessed.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
+      "format": "cargo",
+      "key": "mechanisms::controls::tests::actions_are_numbered_for_the_browser",
+      "line": 209,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Presets are numbered 0–5 to match the page's URL names; an unknown number is refused.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
+      "format": "cargo",
+      "key": "mechanisms::controls::tests::presets_are_numbered_for_the_browser",
+      "line": 219,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Throwing the lever just reverses its motor: two throws put the motor back the way it started.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
+      "format": "cargo",
+      "key": "mechanisms::controls::tests::throwing_the_lever_reverses_its_motor",
+      "line": 254,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Toggling the lock twice is a puzzle locked and then solved: the door's original stops (0° to 100°) come back, not a free hinge.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
+      "format": "cargo",
+      "key": "mechanisms::controls::tests::toggling_the_lock_twice_restores_the_door_stops",
+      "line": 242,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each frame the moving parts are drawn afresh after the still scenery: door + two handles, drawer + knob, lever + knob, cord + shade = 9 nodes, and exactly one lamp light, however many frames are placed.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
+      "format": "cargo",
+      "key": "mechanisms::room::tests::placing_the_moving_parts_does_not_pile_up",
+      "line": 371,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The door's stops are 0° (shut) and 100° (open wide); its closer is critically damped for the door's own inertia.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
+      "format": "cargo",
+      "key": "mechanisms::room::tests::the_door_has_its_stops_and_closer",
+      "line": 346,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The lever starts on its +40° stop with its knob end up and out, its pivot exactly on the pin.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
+      "format": "cargo",
+      "key": "mechanisms::room::tests::the_lever_starts_on_its_stop",
+      "line": 358,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The room has one body and one joint per mechanism, in the same order, each the right kind: the door and lever on hinges, the drawer on a slider, the lamp on a ball joint.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
+      "format": "cargo",
+      "key": "mechanisms::room::tests::the_world_has_a_joint_for_each_mechanism",
+      "line": 321,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bumped, the lamp swings on its ball joint, and its cord keeps its length (the shade stays 1 m from the anchor).",
+      "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::tests::bumped_lamp_swings_on_its_cord",
+      "line": 346,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The door's moment of inertia about its hinge is the slab's own (m(w² + t²)/12 = 1.3527 kg·m²) plus m(w/2)² = 4.05 kg·m² for being turned about its edge rather than its middle: 5.4027 kg·m².",
+      "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::tests::door_inertia_uses_the_parallel_axis_theorem",
+      "line": 270,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pulled, the drawer slides out to its 38 cm stop and stays there.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::tests::drawer_pulls_out_to_its_stop",
+      "line": 313,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Thrown, the lever's motor carries it from one stop (+40°) to the other (−40°).",
+      "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::tests::lever_motor_throws_it_to_the_other_stop",
+      "line": 326,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A locked door does not budge when pushed; the same push opens it once its puzzle is solved (the lock toggled off).",
+      "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::tests::locked_door_holds_until_unlocked",
+      "line": 297,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Presets are exact: jumping to the same moment twice gives the same bit-for-bit state.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::tests::presets_are_deterministic",
+      "line": 357,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A pushed door swings open, then its critically damped closer brings it back shut without swinging through: by 6 s it is within a degree of shut and never went below the stop.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::tests::pushed_door_swings_open_and_closes_again",
+      "line": 278,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pausing holds time still: a paused room runs no steps however much real time passes. The page may then skip drawing, but only once the paused picture has been drawn at that size; resuming lets time run and the page draw again.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::tests::set_paused_stops_time_and_lets_the_page_idle",
+      "line": 372,
+      "registeredAt": "2026-12-07T01:48:26.943087296+00:00",
       "runner": "cargo"
     },
     {
@@ -14354,6 +14678,15 @@
       "runner": "node"
     },
     {
+      "description": "An empty or missing hash opens the room as built, with time running.",
+      "file": "site/demos/mechanisms/state.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults to the start, running",
+      "line": 8,
+      "registeredAt": "2026-12-07T01:45:30.954654304+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Test demo.js history replaceState hash write",
       "file": "site/demos/circuit-3d/demo.test.js",
       "format": "junit-xml",
@@ -14777,6 +15110,15 @@
       "runner": "node"
     },
     {
+      "description": "A misspelt or made-up preset falls back to the start rather than sending an unknown number to the engine.",
+      "file": "site/demos/mechanisms/state.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back to the start for an unknown preset",
+      "line": 24,
+      "registeredAt": "2026-12-07T01:45:30.954693593+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Unknown choices fall back to the page's defaults (London, June, west, seeded) and a bad seed to the default seed, never to -1 or NaN.",
       "file": "site/js/weather-bridge.test.js",
       "format": "junit-xml",
@@ -14845,6 +15187,15 @@
       "key": "test › fills the aperture, shutter and ISO selects",
       "line": 9,
       "registeredAt": "2026-12-06T16:38:01.994051964+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Every readout cell gets its formatted number, and the lock button is relabelled for what pressing it will do next.",
+      "file": "site/demos/mechanisms/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › fills the readouts and relabels the lock button",
+      "line": 68,
+      "registeredAt": "2026-12-07T01:45:30.954862126+00:00",
       "runner": "node"
     },
     {
@@ -15969,6 +16320,15 @@
       "runner": "node"
     },
     {
+      "description": "The lock button says what pressing it will do: lock a free door, or solve the puzzle that unlocks a locked one.",
+      "file": "site/demos/mechanisms/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › names the next thing the lock button does",
+      "line": 32,
+      "registeredAt": "2026-12-07T01:45:30.954767965+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The file slot names the .sbmesh being read.",
       "file": "site/demos/imported-model/readouts-panel.test.js",
       "format": "junit-xml",
@@ -15993,6 +16353,24 @@
       "key": "test › never sizes a hidden canvas to zero",
       "line": 31,
       "registeredAt": "2026-12-06T15:52:44.365504142+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The numbers match Rust's `Preset::from_index` order, which is how the engine knows which moment the page asked for.",
+      "file": "site/demos/mechanisms/state.test.js",
+      "format": "junit-xml",
+      "key": "test › numbers the presets 0 to 5 in the engine's order",
+      "line": 39,
+      "registeredAt": "2026-12-07T01:45:30.954722306+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The slot numbers match the Rust bridge's readout order.",
+      "file": "site/demos/mechanisms/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › numbers the slots 0 to 6",
+      "line": 40,
+      "registeredAt": "2026-12-07T01:45:30.954782657+00:00",
       "runner": "node"
     },
     {
@@ -16198,6 +16576,15 @@
       "key": "test › passes the dials through with room defaults",
       "line": 68,
       "registeredAt": "2026-12-06T17:21:02.755766783+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Only \"1\" pauses; any other value leaves time running.",
+      "file": "site/demos/mechanisms/state.test.js",
+      "format": "junit-xml",
+      "key": "test › pauses only on paused=1",
+      "line": 30,
+      "registeredAt": "2026-12-07T01:45:30.954707855+00:00",
       "runner": "node"
     },
     {
@@ -16476,6 +16863,15 @@
       "runner": "node"
     },
     {
+      "description": "The screenshot links name a preset and pause on it, so the picture holds still while it is captured.",
+      "file": "site/demos/mechanisms/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads a preset and the pause flag",
+      "line": 15,
+      "registeredAt": "2026-12-07T01:45:30.954676958+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The page's own seed reads back as the number it shows.",
       "file": "site/demos/weather/seed.test.js",
       "format": "junit-xml",
@@ -16612,6 +17008,15 @@
       "runner": "node"
     },
     {
+      "description": "Meshes and the frame's commands are views straight onto the engine's memory: no copying, just the right offsets and lengths.",
+      "file": "site/demos/mechanisms/mechanisms.test.js",
+      "format": "junit-xml",
+      "key": "test › reads meshes and commands out of shared memory",
+      "line": 64,
+      "registeredAt": "2026-12-07T01:45:30.954892041+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Readouts come back named; orbit, zoom, frame and free reach the bridge with the model's handle.",
       "file": "site/js/model-bridge.test.js",
       "format": "junit-xml",
@@ -16654,6 +17059,15 @@
       "key": "test › reads readouts and the target label",
       "line": 88,
       "registeredAt": "2026-12-06T23:29:22.902898869+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Readouts come back by name, in the bridge's slot order.",
+      "file": "site/demos/mechanisms/mechanisms.test.js",
+      "format": "junit-xml",
+      "key": "test › reads the room's readouts by name",
+      "line": 74,
+      "registeredAt": "2026-12-07T01:45:30.954906613+00:00",
       "runner": "node"
     },
     {
@@ -17138,6 +17552,15 @@
       "runner": "node"
     },
     {
+      "description": "Each action button reports its name; the pause switch reports itself.",
+      "file": "site/demos/mechanisms/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › reports which button was pressed",
+      "line": 33,
+      "registeredAt": "2026-12-07T01:45:30.954815065+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › reports zero shown",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -17571,6 +17994,15 @@
       "runner": "node"
     },
     {
+      "description": "The engine reports the lock as 1 or 0; the panel says it in words.",
+      "file": "site/demos/mechanisms/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › says locked when the lock reads 1",
+      "line": 24,
+      "registeredAt": "2026-12-07T01:45:30.954752932+00:00",
+      "runner": "node"
+    },
+    {
       "description": "With the sun down there is no beam and no air mass to quote.",
       "file": "site/demos/sun/readouts.test.js",
       "format": "junit-xml",
@@ -17610,6 +18042,15 @@
       "format": "junit-xml",
       "key": "test › searches the module path",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Action and preset names become the bridge's numbers, pause becomes 1 or 0, and frame passes seconds through and returns the steps run.",
+      "file": "site/demos/mechanisms/mechanisms.test.js",
+      "format": "junit-xml",
+      "key": "test › sends actions, presets, pauses and frames to the bridge",
+      "line": 46,
+      "registeredAt": "2026-12-07T01:45:30.954877779+00:00",
       "runner": "node"
     },
     {
@@ -17890,6 +18331,15 @@
       "key": "test › shows two decimal places",
       "line": 56,
       "registeredAt": "2026-12-06T16:28:39.460870293+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The switch shows its state as aria-pressed, for screen readers and for the page's CSS.",
+      "file": "site/demos/mechanisms/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › shows whether time is paused",
+      "line": 56,
+      "registeredAt": "2026-12-07T01:45:30.954847324+00:00",
       "runner": "node"
     },
     {
@@ -18190,6 +18640,15 @@
       "runner": "node"
     },
     {
+      "description": "A panel without a pause switch still binds its action buttons.",
+      "file": "site/demos/mechanisms/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › tolerates a missing pause switch",
+      "line": 44,
+      "registeredAt": "2026-12-07T01:45:30.954832742+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A flat cell shows the engine's own explanation; a dim bulb gets a hint; a bright one says nothing. Another part's flat-battery issue is ignored.",
       "file": "site/demos/rc-charging/torch.test.js",
       "format": "junit-xml",
@@ -18266,6 +18725,15 @@
       "key": "test › turns a refused build into a WavesError with the engine's message",
       "line": 44,
       "registeredAt": "2026-12-06T16:31:13.068863021+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A negative status is the bridge refusing: it becomes an Error carrying the bridge's own message, as does a room that could not be made.",
+      "file": "site/demos/mechanisms/mechanisms.test.js",
+      "format": "junit-xml",
+      "key": "test › turns a refused room call into an error with the bridge message",
+      "line": 83,
+      "registeredAt": "2026-12-07T01:45:30.954920413+00:00",
       "runner": "node"
     },
     {
@@ -18511,6 +18979,15 @@
       "key": "test › writes each line to its element",
       "line": 78,
       "registeredAt": "2026-12-06T18:12:06.571592216+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Each number gets its unit and a sensible number of decimals: time to the hundredth of a second, angles and travel to a tenth.",
+      "file": "site/demos/mechanisms/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › writes each readout with its unit",
+      "line": 11,
+      "registeredAt": "2026-12-07T01:45:30.954739051+00:00",
       "runner": "node"
     },
     {
@@ -19181,7 +19658,7 @@
       "file": "crates/simbiguity-walk-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::exports_refuse_bad_input",
-      "line": 178,
+      "line": 179,
       "registeredAt": "2026-12-06T23:29:01.727593436+00:00",
       "runner": "cargo"
     },
@@ -19235,7 +19712,7 @@
       "file": "crates/simbiguity-walk-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::handles_start_at_one_and_are_reused",
-      "line": 191,
+      "line": 192,
       "registeredAt": "2026-12-06T23:29:01.727593436+00:00",
       "runner": "cargo"
     },
@@ -19316,7 +19793,7 @@
       "file": "crates/simbiguity-walk-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::last_error_is_readable_through_the_exports",
-      "line": 205,
+      "line": 206,
       "registeredAt": "2026-12-06T23:30:47.486992228+00:00",
       "runner": "cargo"
     },
@@ -19829,7 +20306,7 @@
       "file": "crates/simbiguity-physics-view/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_view",
-      "line": 263,
+      "line": 264,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -19964,7 +20441,7 @@
       "file": "crates/simbiguity-physics-view/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_view::test_physics_view_creation",
-      "line": 274,
+      "line": 275,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -19973,7 +20450,7 @@
       "file": "crates/simbiguity-physics-view/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_view::test_physics_view_update",
-      "line": 282,
+      "line": 283,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -21060,7 +21537,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_attractors",
-      "line": 824,
+      "line": 845,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -21069,7 +21546,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_external_pushes",
-      "line": 871,
+      "line": 892,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -21078,7 +21555,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_forces_coverage",
-      "line": 912,
+      "line": 933,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -21087,7 +21564,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_gravity",
-      "line": 857,
+      "line": 878,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -21096,7 +21573,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_apply_spring_forces",
-      "line": 885,
+      "line": 906,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -21105,7 +21582,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_compute_energy_partitions",
-      "line": 775,
+      "line": 796,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -21114,7 +21591,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_mutual_gravity",
-      "line": 801,
+      "line": 822,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -21123,7 +21600,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_setup_deterministic_ball_pit",
-      "line": 903,
+      "line": 924,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -21132,7 +21609,7 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_setup_orbit",
-      "line": 838,
+      "line": 859,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -21141,8 +21618,53 @@
       "file": "crates/simbiguity-physics/src/world.rs",
       "format": "cargo",
       "key": "world::tests::test_world_new",
-      "line": 848,
+      "line": 869,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A joint built for a bigger world (its body no longer exists here) is refused instead of crashing the solver later.",
+      "file": "crates/simbiguity-physics/src/world_joints.rs",
+      "format": "cargo",
+      "key": "world_joints::tests::add_joint_refuses_a_missing_body",
+      "line": 85,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A joint between bodies that exist is accepted and numbered from zero, so a demo can find \"the door's hinge\" again by its index.",
+      "file": "crates/simbiguity-physics/src/world_joints.rs",
+      "format": "cargo",
+      "key": "world_joints::tests::add_joint_returns_its_index",
+      "line": 75,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Torque is lever arm × force: 10 N along x, pushed 0.5 m above the centre, gives (0, 0.5, 0) × (10, 0, 0) = (0, 0, −5) N·m. That is why a door pushed at its handle turns, and pushed at its hinge does not.",
+      "file": "crates/simbiguity-physics/src/world_joints.rs",
+      "format": "cargo",
+      "key": "world_joints::tests::an_off_centre_push_adds_force_and_torque",
+      "line": 116,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A kinematic body is moved by script, not by forces, and a push on a body that does not exist is skipped without a panic.",
+      "file": "crates/simbiguity-physics/src/world_joints.rs",
+      "format": "cargo",
+      "key": "world_joints::tests::pushes_on_kinematic_or_missing_bodies_do_nothing",
+      "line": 129,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Only body pushes are picked out of the queue; particle pushes are left for the particle step.",
+      "file": "crates/simbiguity-physics/src/world_joints.rs",
+      "format": "cargo",
+      "key": "world_joints::tests::queued_body_pushes_picks_only_body_pushes",
+      "line": 97,
+      "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
     {

@@ -172,6 +172,49 @@ integrate.rs: pub fn step_velocity_verlet_part1(particles: &mut [Particle], dt: 
 integrate.rs: pub fn velocity_verlet_step_v_half(particles: &mut [Particle], dt: f64) -> alloc::vec::Vec<simbiguity_math::vec::Vec3>
 integrate.rs: pub fn velocity_verlet_step_v_final(particles: &mut [Particle], v_half: &[simbiguity_math::vec::Vec3], dt: f64)
 integrate.rs: pub fn step_rigid_bodies(bodies: &mut [RigidBody], dt: f64)
+joints.rs: pub const JOINT_HERTZ: f64 = 240.0
+joints.rs: pub const JOINT_DAMPING_RATIO: f64 = 5.0
+joints.rs: pub enum JointKind
+joints.rs: JointKind :: Hinge
+joints.rs: JointKind :: Slider
+joints.rs: JointKind :: Ball
+joints.rs: JointKind :: Fixed
+joints.rs: pub struct JointLimit
+joints.rs: struct JointLimit :: pub lower: f64
+joints.rs: struct JointLimit :: pub upper: f64
+joints.rs: pub struct JointSpring
+joints.rs: struct JointSpring :: pub stiffness: f64
+joints.rs: struct JointSpring :: pub damping: f64
+joints.rs: struct JointSpring :: pub rest: f64
+joints.rs: pub struct JointMotor
+joints.rs: struct JointMotor :: pub speed: f64
+joints.rs: struct JointMotor :: pub max_force: f64
+joints.rs: pub struct Joint
+joints.rs: struct Joint :: pub kind: JointKind
+joints.rs: struct Joint :: pub a: Option<usize>
+joints.rs: struct Joint :: pub b: usize
+joints.rs: struct Joint :: pub anchor_a: Vec3
+joints.rs: struct Joint :: pub anchor_b: Vec3
+joints.rs: struct Joint :: pub axis_a: Vec3
+joints.rs: struct Joint :: pub reference: Quat
+joints.rs: struct Joint :: pub limit: Option<JointLimit>
+joints.rs: struct Joint :: pub spring: Option<JointSpring>
+joints.rs: struct Joint :: pub motor: Option<JointMotor>
+joints.rs: impl Joint :: pub fn hinge(bodies: &[RigidBody], a: Option<usize>, b: usize, anchor: Vec3, axis: Vec3) -> Result<Joint, PhysicsError>
+joints.rs: impl Joint :: pub fn slider(bodies: &[RigidBody], a: Option<usize>, b: usize, anchor: Vec3, axis: Vec3) -> Result<Joint, PhysicsError>
+joints.rs: impl Joint :: pub fn ball(bodies: &[RigidBody], a: Option<usize>, b: usize, anchor: Vec3) -> Result<Joint, PhysicsError>
+joints.rs: impl Joint :: pub fn fixed(bodies: &[RigidBody], a: Option<usize>, b: usize) -> Result<Joint, PhysicsError>
+joints.rs: impl Joint :: pub fn with_limit(mut self, lower: f64, upper: f64) -> Result<Joint, PhysicsError>
+joints.rs: impl Joint :: pub fn with_spring(mut self, stiffness: f64, damping: f64, rest: f64) -> Result<Joint, PhysicsError>
+joints.rs: impl Joint :: pub fn with_motor(mut self, speed: f64, max_force: f64) -> Result<Joint, PhysicsError>
+joints.rs: impl Joint :: pub fn set_limit(&mut self, limit: Option<JointLimit>)
+joints.rs: impl Joint :: pub fn lock_at(&mut self, value: f64)
+joints.rs: impl Joint :: pub fn is_locked(&self) -> bool
+joints.rs: impl Joint :: pub fn anchors(&self, bodies: &[RigidBody]) -> (Vec3, Vec3)
+joints.rs: impl Joint :: pub fn axis(&self, bodies: &[RigidBody]) -> Vec3
+joints.rs: impl Joint :: pub fn coordinate(&self, bodies: &[RigidBody]) -> f64
+joints.rs: impl Joint :: pub fn coordinate_speed(&self, bodies: &[RigidBody]) -> f64
+joints.rs: pub const SPRING_AT_REST: f64 = 1e-3
 lib.rs: pub mod character
 lib.rs: pub mod cloth
 lib.rs: pub mod cloth_collider
@@ -184,6 +227,7 @@ lib.rs: pub mod error
 lib.rs: pub mod forces
 lib.rs: pub mod gjk
 lib.rs: pub mod integrate
+lib.rs: pub mod joints
 lib.rs: pub mod mesh_collider
 lib.rs: pub mod rigid
 lib.rs: pub mod solver
@@ -197,6 +241,7 @@ lib.rs: pub use energy::Energy
 lib.rs: pub use error::PhysicsError
 lib.rs: pub use forces::{Gravity, Spring}
 lib.rs: pub use integrate::Integrator
+lib.rs: pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring}
 lib.rs: pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit}
 lib.rs: pub use rigid::{RigidBody, Shape}
 lib.rs: pub use solver::{RigidSettings, RigidStats, StaticBody}
@@ -305,7 +350,7 @@ solver.rs: struct RigidStats :: pub manifolds: usize
 solver.rs: struct RigidStats :: pub points: usize
 solver.rs: pub struct ContactCache
 solver.rs: struct ContactCache :: pub stats: RigidStats
-solver.rs: pub fn step_bodies(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache)
+solver.rs: pub fn step_bodies(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache, joints: &mut [Joint])
 surface.rs: pub struct StaticBody
 surface.rs: struct StaticBody :: pub collider: MeshCollider
 surface.rs: struct StaticBody :: pub friction: f64
@@ -327,6 +372,7 @@ world.rs: struct Particle :: pub radius: f64
 world.rs: struct Particle :: pub restitution: f64
 world.rs: pub enum PhysicsInput
 world.rs: PhysicsInput :: Push
+world.rs: PhysicsInput :: PushBody
 world.rs: PhysicsInput :: SetPinned
 world.rs: PhysicsInput :: SetGravity
 world.rs: PhysicsInput :: SetWind
@@ -348,6 +394,7 @@ world.rs: struct World :: pub cloths: alloc::vec::Vec<crate::cloth::Cloth>
 world.rs: struct World :: pub statics: alloc::vec::Vec<crate::solver::StaticBody>
 world.rs: struct World :: pub rigid: crate::solver::RigidSettings
 world.rs: struct World :: pub contacts: crate::solver::ContactCache
+world.rs: struct World :: pub joints: alloc::vec::Vec<crate::joints::Joint>
 world.rs: impl World :: pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize
 world.rs: impl World :: pub fn time(&self) -> f64
 world.rs: impl World :: pub fn add_drive(&mut self, particle: usize, drive: crate::forces::Drive) -> Result<(), PhysicsError>
@@ -380,6 +427,7 @@ world.rs: impl World :: pub fn step(&mut self, dt: f64) -> Result<(), PhysicsErr
 world.rs: impl World :: pub fn apply(&mut self, input: PhysicsInput)
 world.rs: impl World :: pub fn snapshot(&self) -> Self
 world.rs: impl World :: pub fn restore(&mut self, snapshot: &Self)
+world_joints.rs: impl World :: pub fn add_joint(&mut self, joint: Joint) -> Result<usize, PhysicsError>
 xpbd.rs: pub enum ConstraintKind
 xpbd.rs: ConstraintKind :: Stretch
 xpbd.rs: ConstraintKind :: Shear

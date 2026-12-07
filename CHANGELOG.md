@@ -43,7 +43,26 @@ update.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Joints between rigid bodies** (`simbiguity_physics::joints`): hinges,
+  sliders, ball joints and welds, each hinge or slider with optional limits,
+  an implicit spring-damper (a door closer) and a torque-capped motor. A lock
+  is a limit closed to one angle (`Joint::lock_at`, `Joint::set_limit`). Add
+  one with `World::add_joint`; read its angle or travel with
+  `Joint::coordinate`.
+- **`PhysicsInput::PushBody`**: push a rigid body with a force at a world
+  point for one step (a hand on a door handle), which also turns it.
+- **The Mechanisms demo** (`simbiguity_physics_view::mechanisms`, browser
+  exports `physics_mech_*`): a door with a closer and a puzzle lock, a
+  drawer, a motorised lever and a hanging lamp.
+
+### Breaking
+
+- `solver::step_bodies` takes a seventh argument, `joints: &mut [Joint]`.
+  Pass `&mut []` if you step bodies yourself without joints.
+- `PhysicsInput` has a new variant, `PushBody`. A `match` on it without a
+  `_` arm needs one more arm.
 
 ## [0.1.0]
 

@@ -73,11 +73,13 @@
         "site/demos/circuit-3d-parallel/demo.js::__file_root__",
         "site/demos/circuit-lab/lab.js::__file_root__",
         "site/demos/circuit-puzzles/game.js::__file_root__",
+        "site/demos/fluids/demo.js::__file_root__",
         "site/demos/hello-circuit/demo.js::__file_root__",
         "site/demos/house/demo.js::__file_root__",
         "site/demos/imported-model/demo.js::__file_root__",
         "site/demos/material-library/demo.js::__file_root__",
         "site/demos/materials/demo.js::__file_root__",
+        "site/demos/mechanisms/demo.js::__file_root__",
         "site/demos/physics/demo.js::__file_root__",
         "site/demos/rc-charging/demo.js::__file_root__",
         "site/demos/sandbox/sandbox.js::__file_root__",
@@ -85,6 +87,7 @@
         "site/demos/smoothness/demo.js::__file_root__",
         "site/demos/sun/demo.js::__file_root__",
         "site/demos/thermal/demo.js::__file_root__",
+        "site/demos/walk/demo.js::__file_root__",
         "site/demos/weather/demo.js::__file_root__"
       ],
       "imports": [],
@@ -223,6 +226,7 @@
       "filePath": "site/js/frame-pacer.js",
       "importedBy": [
         "site/demos/air/demo.js::main",
+        "site/demos/mechanisms/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/js/frame-pacer.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -245,6 +249,7 @@
       "filePath": "site/js/frame-pacer.js",
       "importedBy": [
         "site/demos/air/demo.js::main",
+        "site/demos/mechanisms/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/js/frame-pacer.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -337,6 +342,7 @@
     "site/js/gl-ops.js::createTexture": {
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
+        "site/js/gl-ops.js::uploadVolumeTexture",
         "site/js/gl-ops.test.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
@@ -392,6 +398,8 @@
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor",
+        "site/js/gl-ops.test.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "imports": [
@@ -410,7 +418,8 @@
         "site/js/gl-ops.js::setBlend",
         "site/js/gl-ops.js::setDepth",
         "site/js/gl-ops.js::setSurfaceDefaults",
-        "site/js/gl-ops.js::updateMeshVertices"
+        "site/js/gl-ops.js::updateMeshVertices",
+        "site/js/gl-ops.js::uploadVolumeTexture"
       ],
       "name": "__file_root__"
     },
@@ -598,6 +607,7 @@
       "importedBy": [
         "site/demos/air/demo.js::main",
         "site/demos/camera/demo.js::main",
+        "site/demos/fluids/demo.js::main",
         "site/demos/imported-model/demo.js::main",
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
@@ -1090,7 +1100,8 @@
         "site/js/house-bridge.js::loadHouse",
         "site/js/house-bridge.test.js::__file_root__",
         "site/js/simbiguity-render.js::viewClasses",
-        "site/js/simbiguity.js::Circuit"
+        "site/js/simbiguity.js::Circuit",
+        "site/js/walk-bridge.js::loadWalk"
       ],
       "imports": [],
       "name": "SimbiguityError"
@@ -1453,10 +1464,12 @@
         "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/circuit-puzzles/game.js::main",
+        "site/demos/fluids/demo.js::main",
         "site/demos/house/demo.js::main",
         "site/demos/imported-model/demo.js::main",
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
+        "site/demos/mechanisms/demo.js::main",
         "site/demos/physics/ui-controller.js::setupUI",
         "site/demos/rc-charging/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
@@ -1464,6 +1477,7 @@
         "site/demos/smoothness/demo.js::main",
         "site/demos/sun/demo.js::main",
         "site/demos/thermal/demo.js::main",
+        "site/demos/walk/demo.js::main",
         "site/demos/weather/demo.js::main",
         "site/examples/box-drop/main.js::main",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -1479,6 +1493,7 @@
         "site/js/gl-ops.js::setDepth",
         "site/js/gl-ops.js::setSurfaceDefaults",
         "site/js/gl-ops.js::updateMeshVertices",
+        "site/js/gl-ops.js::uploadVolumeTexture",
         "site/js/gl-setup.js::HdrUnsupportedError",
         "site/js/gl-setup.js::createTarget",
         "site/js/gl-setup.js::deleteTarget",
@@ -1561,11 +1576,13 @@
         "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-lab/lab.js",
         "site/demos/circuit-puzzles/game.js",
+        "site/demos/fluids/demo.js",
         "site/demos/hello-circuit/demo.js",
         "site/demos/house/demo.js",
         "site/demos/imported-model/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
+        "site/demos/mechanisms/demo.js",
         "site/demos/physics/demo.js",
         "site/demos/rc-charging/demo.js",
         "site/demos/sandbox/sandbox.js",
@@ -1573,6 +1590,7 @@
         "site/demos/smoothness/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/thermal/demo.js",
+        "site/demos/walk/demo.js",
         "site/demos/weather/demo.js"
       ],
       "imports": []
@@ -1617,6 +1635,7 @@
     "site/js/frame-pacer.js": {
       "importedBy": [
         "site/demos/air/demo.js",
+        "site/demos/mechanisms/demo.js",
         "site/demos/smoothness/demo.js",
         "site/js/frame-pacer.test.js",
         "site/js/webgl2-executor.js",
@@ -1718,6 +1737,7 @@
       "importedBy": [
         "site/demos/air/demo.js",
         "site/demos/camera/demo.js",
+        "site/demos/fluids/demo.js",
         "site/demos/imported-model/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
@@ -1878,6 +1898,7 @@
         "site/js/house-bridge.test.js",
         "site/js/nonlinear.test.js",
         "site/js/simbiguity-render.js",
+        "site/js/walk-bridge.js",
         "site/test/ac.test.js"
       ],
       "imports": []
@@ -1955,10 +1976,12 @@
         "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-lab/components/board-view.js",
         "site/demos/circuit-puzzles/game.js",
+        "site/demos/fluids/demo.js",
         "site/demos/house/demo.js",
         "site/demos/imported-model/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
+        "site/demos/mechanisms/demo.js",
         "site/demos/physics/ui-controller.js",
         "site/demos/rc-charging/demo.js",
         "site/demos/sandbox/components/board-area.js",
@@ -1966,6 +1989,7 @@
         "site/demos/smoothness/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/thermal/demo.js",
+        "site/demos/walk/demo.js",
         "site/demos/weather/demo.js",
         "site/examples/box-drop/main.js",
         "site/js/webgl2-executor.test.js"

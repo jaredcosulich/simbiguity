@@ -270,7 +270,15 @@ fn step_bodies_solves_contacts_without_a_world() {
     let mut cache = ContactCache::default();
     for _ in 0..SECOND {
         bodies[0].force = Vec3::new(0.0, -G * bodies[0].mass, 0.0);
-        step_bodies(&mut bodies, &statics, None, DT, &settings, &mut cache);
+        step_bodies(
+            &mut bodies,
+            &statics,
+            None,
+            DT,
+            &settings,
+            &mut cache,
+            &mut [],
+        );
     }
     assert!(
         (bodies[0].position.y - 0.2).abs() < 1e-3,

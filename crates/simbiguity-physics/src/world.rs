@@ -41,6 +41,17 @@ pub enum PhysicsInput {
         /// The push, in newtons.
         force: Vec3,
     },
+    /// Pushes rigid body `index` ([`World::bodies`]) with `force` newtons
+    /// at world point `at`, for one step. Off-centre, it also turns the
+    /// body by the torque `(at − centre) × force`: a hand on a door handle.
+    PushBody {
+        /// Index of the body in [`World::bodies`].
+        index: usize,
+        /// The push, in newtons.
+        force: Vec3,
+        /// Where the push lands, a point in world coordinates (metres).
+        at: Vec3,
+    },
     /// Pins a particle in place or releases it.
     SetPinned {
         /// Index of the particle in [`World::particles`].
@@ -104,6 +115,9 @@ pub struct World {
     pub rigid: crate::solver::RigidSettings,
     /// Last step's contact impulses (warm starting) and statistics.
     pub contacts: crate::solver::ContactCache,
+    /// Hinges, sliders, ball joints and welds between rigid bodies
+    /// ([`crate::joints`]).
+    pub joints: alloc::vec::Vec<crate::joints::Joint>,
 }
 
 impl World {
@@ -203,6 +217,7 @@ impl World {
             statics: alloc::vec::Vec::new(),
             rigid: crate::solver::RigidSettings::default(),
             contacts: crate::solver::ContactCache::default(),
+            joints: alloc::vec::Vec::new(),
         }
     }
 
@@ -752,6 +767,9 @@ impl World {
                 PhysicsInput::Push { index, force } => {
                     active_pushes.push((index, force));
                 }
+                // Body pushes are taken out in `step` before this runs,
+                // because the forces they add must outlive `apply_forces`.
+                PhysicsInput::PushBody { .. } => {}
                 PhysicsInput::SetPinned { index, pinned } => {
                     if index < self.particles.len() {
                         self.particles[index].pinned = pinned;
@@ -812,6 +830,7 @@ impl World {
             return Err(PhysicsError::InvalidTimeStep);
         }
 
+        let body_pushes = self.queued_body_pushes();
         let active_pushes = self.process_inputs();
 
         let t = self.time;
@@ -835,6 +854,10 @@ impl World {
             c.step(dt, self.gravity.acceleration)?;
         }
 
+        // Pushes on rigid bodies land after every force pass (Verlet runs
+        // `apply_forces` twice, and each pass resets the bodies' loads).
+        self.apply_body_pushes(&body_pushes);
+
         crate::solver::step_bodies(
             &mut self.bodies,
             &self.statics,
@@ -842,6 +865,7 @@ impl World {
             dt,
             &self.rigid,
             &mut self.contacts,
+            &mut self.joints,
         );
 
         self.time += dt;

@@ -26,6 +26,7 @@
 //! to an exact moment for pixel-stable captures.
 #![no_std]
 #![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 extern crate alloc;
 #[cfg(any(test, feature = "std"))]
@@ -33,6 +34,7 @@ extern crate std;
 
 pub mod board;
 pub mod board_layout;
+pub mod bulb_light;
 pub mod layout;
 pub mod look;
 #[cfg(test)]
@@ -47,6 +49,7 @@ use simbiguity_math::Vec3;
 use simbiguity_render::{encode_frame, CommandBuffer, Material, OrbitCamera, Scene};
 
 use board::{build_scene, Parts};
+pub use bulb_light::{bulb_light, bulb_lumens, TUNGSTEN_LUMENS_PER_WATT};
 use layout::{knob_transform, lever_transform, particle_offsets, CurrentLoop};
 use look::{bulb_look, charge_look, Surface};
 
@@ -113,6 +116,9 @@ pub struct CircuitView {
 }
 
 impl CircuitView {
+    /// The hello circuit: a battery of `volts` volts, a switch (closed or open),
+    /// and a 12 V, 6 W bulb wired in one loop, laid out by
+    /// [`BoardLayout::hello_layout`].
     #[allow(clippy::unwrap_used)]
     pub fn new(volts: f64, closed: bool) -> CircuitView {
         let mut c = Circuit::new();
@@ -127,6 +133,8 @@ impl CircuitView {
         Self::from_layout(c, layout).unwrap()
     }
 
+    /// A view of any circuit drawn with the given layout. Fails if the layout
+    /// does not match the circuit (see [`BoardLayout::validate`]).
     pub fn from_layout(
         circuit: Circuit,
         layout: BoardLayout,
@@ -197,6 +205,7 @@ impl CircuitView {
         )
     }
 
+    /// Has this bulb blown (its filament broken by too much power)?
     pub fn is_blown(&self, id: ComponentId) -> bool {
         matches!(
             self.sim.circuit().component(id),
@@ -204,6 +213,8 @@ impl CircuitView {
         )
     }
 
+    /// The displayed glow of this bulb, `0..=1`: its solved brightness eased
+    /// through a spring so it warms up and cools down smoothly.
     pub fn glow_of(&self, id: ComponentId) -> f64 {
         let i = self
             .layout
@@ -284,18 +295,23 @@ impl CircuitView {
         self.sync_scene();
     }
 
+    /// The circuit being shown.
     pub fn circuit(&self) -> &Circuit {
         self.sim.circuit()
     }
 
+    /// The circuit simulation behind the view.
     pub fn sim(&self) -> &CircuitSim {
         &self.sim
     }
 
+    /// The circuit simulation, for changing it directly.
     pub fn sim_mut(&mut self) -> &mut CircuitSim {
         &mut self.sim
     }
 
+    /// Like [`CircuitView::toggle_part`], but finds the component by its index
+    /// number. Returns false if no placed component has that index.
     pub fn toggle_part_by_index(&mut self, id: usize) -> bool {
         let cid = self
             .layout
@@ -311,6 +327,9 @@ impl CircuitView {
         }
     }
 
+    /// Flips a switch (open to closed or back) and re-solves the circuit.
+    /// Returns true if the part is a switch that is now closed; false otherwise
+    /// (including for parts that are not switches, which are left alone).
     pub fn toggle_part(&mut self, id: ComponentId) -> bool {
         if matches!(self.sim.circuit().component(id), Component::Switch { .. }) {
             self.input(CircuitInput::ToggleSwitch(id));
@@ -575,6 +594,32 @@ impl CircuitView {
         for (i, &knob_id) in p.knobs.iter().enumerate() {
             let angle = self.levers[i].value();
             s.node_mut(knob_id).transform = knob_transform(p.switch_bases[i], angle);
+        }
+
+        // Each bulb is also a real light: as many lumens as the power the
+        // circuit says it absorbs, times tungsten's luminous efficacy.
+        // The window light (added with the board) stays first.
+        s.lights.truncate(1);
+        let bulb_power = self
+            .layout
+            .parts
+            .iter()
+            .filter(|part| {
+                matches!(
+                    self.sim.circuit().component(part.component),
+                    Component::Bulb { .. }
+                )
+            })
+            .map(|part| {
+                self.sim
+                    .state()
+                    .solution()
+                    .map(|sol| sol.power(part.component))
+                    .unwrap_or(0.0)
+            });
+        for ((&glass_id, &blown), watts) in p.glasses.iter().zip(&blown_now).zip(bulb_power) {
+            let at = s.node(glass_id).transform.transform_point(Vec3::ZERO);
+            s.lights.extend(bulb_light(at, watts, blown));
         }
 
         for (i, &glass_id) in p.glasses.iter().enumerate() {

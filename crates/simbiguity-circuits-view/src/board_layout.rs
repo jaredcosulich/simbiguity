@@ -1,21 +1,40 @@
+//! Where each circuit component sits on the board grid.
+//!
+//! The simulator only knows which nodes a component joins; a [`BoardLayout`]
+//! adds the picture: which grid cell each part occupies, which way it faces,
+//! and the path each wire takes between parts. [`BoardLayout::validate`]
+//! checks the picture really matches the circuit.
+
 use alloc::vec::Vec;
 use simbiguity_circuits::ComponentId;
 
+/// Why a board layout does not fit its circuit (or could not be unpacked).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LayoutError {
+    /// Some component in the circuit has no place on the board.
     UnplacedComponent,
+    /// Two parts were put in the same grid cell.
     CellOccupied,
+    /// A wire ends at a cell that has no part to connect to.
     DanglingWire,
+    /// A wire route has fewer than two points, so it goes nowhere.
     RouteTooShort,
+    /// A packed layout buffer ended before all its data was read.
     BufferTooShort,
+    /// A packed layout names a component kind code that is not known.
     UnknownComponentKind,
+    /// A packed layout refers to a node number that does not exist.
     BadNodeId,
+    /// A packed layout has extra words after its last component.
     TrailingWords,
+    /// A grid coordinate is outside the allowed range (-100 to 100).
     BadCoord,
+    /// A wire's two ends are not on the nodes of the parts it touches.
     MismatchedTerminals,
 }
 
 impl LayoutError {
+    /// A short, human-readable description of the error.
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::UnplacedComponent => "a component left unplaced",
@@ -32,34 +51,53 @@ impl LayoutError {
     }
 }
 
+/// Which way a part faces on the board, in quarter turns.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rotation {
+    /// Not turned.
     Deg0,
+    /// Turned a quarter turn (90 degrees).
     Deg90,
+    /// Turned half way round (180 degrees).
     Deg180,
+    /// Turned three quarter turns (270 degrees).
     Deg270,
 }
 
+/// Where one part (battery, switch, bulb, ...) sits on the board.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PartPlacement {
+    /// The circuit component this placement draws.
     pub component: ComponentId,
+    /// The `(x, z)` grid cell it occupies.
     pub cell: (i32, i32),
+    /// Which way it faces.
     pub rotation: Rotation,
 }
 
+/// The path one wire takes across the board.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WireRoute {
+    /// The wire component in the circuit.
     pub component: ComponentId,
+    /// The `(x, z)` grid cells the wire passes through; the first and last are
+    /// the cells of the parts it joins.
     pub points: Vec<(i32, i32)>,
 }
 
+/// The full picture of a circuit on the board: every part's cell and every wire's path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BoardLayout {
+    /// Where each non-wire part sits.
     pub parts: Vec<PartPlacement>,
+    /// How each wire is routed.
     pub wires: Vec<WireRoute>,
 }
 
 impl BoardLayout {
+    /// Checks the layout matches `circuit`: no two parts share a cell, every
+    /// wire runs from one part's terminal to another's, and every component in
+    /// the circuit is placed somewhere.
     pub fn validate(&self, circuit: &simbiguity_circuits::Circuit) -> Result<(), LayoutError> {
         let mut placed = alloc::vec::Vec::new();
         let mut cells = alloc::vec::Vec::new();
@@ -118,6 +156,14 @@ impl BoardLayout {
         Ok(())
     }
 
+    /// Builds a circuit and its layout from a flat list of 32-bit words, the
+    /// form a web page sends across the WASM bridge.
+    ///
+    /// The list starts with the node count and part count; then each part is a
+    /// kind code (1 battery, 2 switch, 3 bulb, 4 wire, 5 diode, 6 LED, 7 signal
+    /// source, 8 resistor, 9 capacitor, 10 inductor, 11 transistor), its node
+    /// numbers, cell, rotation and values (each `f64` split over two words, low
+    /// word first). The result is validated before it is returned.
     pub fn unpack(words: &[u32]) -> Result<(simbiguity_circuits::Circuit, Self), LayoutError> {
         if words.len() < 2 {
             return Err(LayoutError::BufferTooShort);
@@ -408,6 +454,8 @@ impl BoardLayout {
         Ok((c, layout))
     }
 
+    /// The layout of the "hello circuit": battery at cell (-1, 0), switch at
+    /// (0, -1) and bulb at (1, 0), joined by three wires into one loop.
     pub fn hello_layout(
         battery: ComponentId,
         switch: ComponentId,

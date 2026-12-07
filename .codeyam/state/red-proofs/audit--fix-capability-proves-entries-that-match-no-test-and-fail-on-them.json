@@ -1,0 +1,43 @@
+{
+  "provenAt": "2026-12-06T17:34:10Z",
+  "slug": "audit--fix-capability-proves-entries-that-match-no-test-and-fail-on-them",
+  "paths": [
+    "crates/simbiguity-circuits/capabilities.toml",
+    "crates/simbiguity-physics/capabilities.toml"
+  ],
+  "runScope": [
+    "crates/simbiguity-circuits/capabilities.toml",
+    "crates/simbiguity-physics/capabilities.toml",
+    "crates/simbiguity-circuits/src/sim.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity-circuits/src/sim.rs",
+      "find": "self.head = (self.head + 1) % self.capacity;",
+      "replace": "self.head = 0;"
+    }
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "every_proves_entry_in_the_repo_matches_a_test": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "probe_ring_buffer_keeps_the_newest_samples_oldest_first": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "probe_ring_buffer_keeps_the_newest_samples_oldest_first"
+    ]
+  }
+}

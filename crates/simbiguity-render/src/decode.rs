@@ -5,7 +5,11 @@
 
 use alloc::vec::Vec;
 
-use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform, MAGIC, VERSION};
+use crate::commands::{
+    Blend, Command, CommandBuffer, Program, TargetFormat, Uniform, LIGHT_STRIDE, MAGIC, SCREEN,
+    VERSION,
+};
+use crate::scene::MAX_LIGHTS;
 
 /// Why a buffer could not be decoded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,6 +38,15 @@ pub enum DecodeError {
     Truncated,
     /// An enum value (program, uniform, blend) out of range, at word `at`.
     BadValue {
+        /// Word index of the command header.
+        at: usize,
+    },
+    /// A `SetLights` with more than [`MAX_LIGHTS`] lights, at word `at`.
+    /// The shader's light array has a fixed size; a ninth light would be
+    /// silently dropped on the GPU, so it is refused here instead.
+    TooManyLights {
+        /// How many lights the command carried.
+        count: usize,
         /// Word index of the command header.
         at: usize,
     },
@@ -150,9 +163,118 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 write: p[1] != 0,
             }
         }
-        12 => {
-            need(0)?;
-            Command::Bloom
+        13 => {
+            if p.len() % LIGHT_STRIDE != 0 {
+                return Err(DecodeError::BadLength { op, at });
+            }
+            let count = p.len() / LIGHT_STRIDE;
+            if count > MAX_LIGHTS {
+                return Err(DecodeError::TooManyLights { count, at });
+            }
+            let lights = p
+                .chunks(LIGHT_STRIDE)
+                .map(|c| {
+                    let mut l = [0.0f32; LIGHT_STRIDE];
+                    for (o, w) in l.iter_mut().zip(c) {
+                        *o = f32::from_bits(*w);
+                    }
+                    l
+                })
+                .collect();
+            Command::SetLights(lights)
+        }
+        14 => {
+            need(3)?;
+            Command::BindTextures([p[0], p[1], p[2]])
+        }
+        15 => {
+            need(4)?;
+            Command::CreateTarget {
+                id: p[0],
+                width: p[1],
+                height: p[2],
+                format: match p[3] {
+                    0 => TargetFormat::Scene,
+                    1 => TargetFormat::Color,
+                    2 => TargetFormat::ShadowMap,
+                    3 => TargetFormat::ShadowCube,
+                    4 => TargetFormat::GiScene,
+                    _ => return Err(bad),
+                },
+            }
+        }
+        16 => {
+            need(1)?;
+            Command::BindTarget((p[0] != SCREEN).then_some(p[0]))
+        }
+        17 => {
+            need(3)?;
+            Command::BindTexture {
+                unit: p[0],
+                target: p[1],
+                attachment: p[2],
+            }
+        }
+        18 => {
+            need(1)?;
+            match program(p[0]) {
+                Some(prog) if prog.is_fullscreen() => Command::FullscreenPass(prog),
+                _ => return Err(bad),
+            }
+        }
+        19 => {
+            need(2)?;
+            if p[1] >= 6 {
+                return Err(bad);
+            }
+            Command::BindCubeFace {
+                target: p[0],
+                face: p[1],
+            }
+        }
+        20 => {
+            need(2)?;
+            if p[0] as usize >= crate::shadow::MAX_SHADOWS {
+                return Err(bad);
+            }
+            Command::BindShadow {
+                slot: p[0],
+                target: p[1],
+            }
+        }
+        21 => {
+            if p.is_empty() || (p.len() - 1) % crate::mesh::VERTEX_STRIDE != 0 {
+                return Err(DecodeError::BadLength { op, at });
+            }
+            Command::UpdateMesh {
+                mesh: p[0],
+                vertices: p[1..].iter().map(|w| f32::from_bits(*w)).collect(),
+            }
+        }
+        22 => {
+            need(1)?;
+            Command::BindVolume(p[0])
+        }
+        23 => {
+            need(1)?;
+            Command::BindProjector(p[0])
+        }
+        24 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(2).ok_or(length)?;
+            let (width, height) = (p[0], p[1]);
+            if (width as usize)
+                .checked_mul(height as usize)
+                .and_then(|n| n.checked_mul(4))
+                != Some(texels)
+            {
+                return Err(length);
+            }
+            Command::UploadProbes {
+                width,
+                height,
+                texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
+            }
         }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
@@ -164,6 +286,18 @@ fn program(v: u32) -> Option<Program> {
         1 => Program::Lit,
         2 => Program::Glow,
         3 => Program::Instanced,
+        4 => Program::Pbr,
+        5 => Program::BloomDown,
+        6 => Program::BloomUp,
+        7 => Program::Tonemap,
+        8 => Program::Depth,
+        9 => Program::Taa,
+        10 => Program::Air,
+        11 => Program::AirApply,
+        12 => Program::Motes,
+        13 => Program::Volume,
+        14 => Program::Gtao,
+        15 => Program::Ssr,
         _ => return None,
     })
 }
@@ -171,7 +305,42 @@ fn program(v: u32) -> Option<Program> {
 fn uniform(v: u32) -> Option<Uniform> {
     use Uniform::*;
     [
-        ViewProj, Model, Color, LightDir, LightColor, Eye, Emissive, Scale,
+        ViewProj,
+        Model,
+        Color,
+        LightDir,
+        LightColor,
+        Eye,
+        Emissive,
+        Scale,
+        Surface,
+        Exposure,
+        Ambient,
+        UvScale,
+        Pass,
+        LinearOut,
+        ShadowMat0,
+        ShadowMat1,
+        ShadowMat2,
+        ShadowMat3,
+        ShadowParams0,
+        ShadowParams1,
+        ShadowParams2,
+        ShadowParams3,
+        ShadowLight,
+        Reproject,
+        InvViewProj,
+        AirMedium,
+        AirGrid,
+        AirVolume0Min,
+        AirVolume0Max,
+        AirVolume1Min,
+        AirVolume1Max,
+        Vision,
+        ProbeOrigin,
+        ProbeSpacing,
+        ProbeCounts,
+        Gi,
     ]
     .get(v as usize)
     .copied()
@@ -217,7 +386,145 @@ mod tests {
                 test: true,
                 write: false,
             },
+            Command::SetProgram(Program::Pbr),
+            Command::SetUniformVec4(Uniform::Surface, [0.75, 0.0, 0.0, 0.0]),
+            Command::SetUniformF32(Uniform::Exposure, 0.052),
+            Command::SetUniformF32(Uniform::Ambient, 3.0),
+            Command::SetLights(vec![]),
+            Command::SetLights(vec![[1.5; LIGHT_STRIDE], [-2.0; LIGHT_STRIDE]]),
+            Command::SetUniformVec4(Uniform::UvScale, [4.0, 2.0, 0.5, 0.0]),
+            Command::BindTextures([0, 7, crate::NO_TEXTURE]),
+            Command::CreateTarget {
+                id: 0,
+                width: 1280,
+                height: 800,
+                format: TargetFormat::Scene,
+            },
+            Command::CreateTarget {
+                id: 1,
+                width: 640,
+                height: 400,
+                format: TargetFormat::Color,
+            },
+            Command::BindTarget(Some(1)),
+            Command::BindTarget(None),
+            Command::BindTexture {
+                unit: 1,
+                target: 0,
+                attachment: 1,
+            },
+            Command::SetProgram(Program::BloomDown),
+            Command::SetUniformVec4(Uniform::Pass, [0.5, 1.0, 1.0 / 640.0, 1.0 / 400.0]),
+            Command::SetUniformF32(Uniform::LinearOut, 1.0),
+            Command::FullscreenPass(Program::BloomDown),
+            Command::FullscreenPass(Program::BloomUp),
+            Command::FullscreenPass(Program::Tonemap),
+            Command::SetProgram(Program::Depth),
+            Command::CreateTarget {
+                id: 16,
+                width: 1024,
+                height: 1024,
+                format: TargetFormat::ShadowMap,
+            },
+            Command::CreateTarget {
+                id: 17,
+                width: 512,
+                height: 512,
+                format: TargetFormat::ShadowCube,
+            },
+            Command::BindCubeFace {
+                target: 17,
+                face: 5,
+            },
+            Command::BindShadow {
+                slot: 3,
+                target: 17,
+            },
+            Command::SetUniformMat4(Uniform::shadow_mat(2), m),
+            Command::SetUniformVec4(Uniform::shadow_params(1), [0.01, 0.03, 2.0, 512.0]),
+            Command::SetUniformVec4(Uniform::ShadowLight, [0.0, 1.6, 0.1, 1.0]),
+            Command::SetProgram(Program::Volume),
+            Command::BindVolume(3),
+            Command::BindProjector(5),
+            Command::SetProgram(Program::Gtao),
+            Command::FullscreenPass(Program::Ssr),
+            Command::SetUniformVec4(Uniform::ProbeOrigin, [0.5, 0.5, -5.5, 0.15]),
+            Command::SetUniformVec4(Uniform::ProbeSpacing, [1.2, 1.0, 1.2, 25.0]),
+            Command::SetUniformVec4(Uniform::ProbeCounts, [5.0, 3.0, 5.0, 1.0]),
+            Command::SetUniformVec4(Uniform::Gi, [1.0, 0.6, 8.0, 1.0]),
+            Command::CreateTarget {
+                id: 2,
+                width: 1280,
+                height: 800,
+                format: TargetFormat::GiScene,
+            },
+            Command::UploadProbes {
+                width: 2,
+                height: 1,
+                texels: vec![1.0, 2.0, 3.0, 1.0, 0.5, 0.25, 0.0, 1.0],
+            },
         ]
+    }
+
+    /// The probe atlas (opcode 24) is a width, a height and then exactly
+    /// width × height × 4 floats. A 2 × 1 atlas with only one texel's
+    /// worth of floats is a length error, not a half-filled texture.
+    #[test]
+    fn upload_probes_needs_every_texel() {
+        let mut b = CommandBuffer::new();
+        b.push_upload_probes(2, 1, &[0.0; 8]);
+        let good = b.words().to_vec();
+        assert!(matches!(
+            CommandBuffer::decode(&good).unwrap()[0],
+            Command::UploadProbes {
+                width: 2,
+                height: 1,
+                ..
+            }
+        ));
+        let short = [MAGIC, VERSION, 24 | (6 << 8), 2, 1, 0, 0, 0, 0];
+        assert_eq!(
+            CommandBuffer::decode(&short),
+            Err(DecodeError::BadLength { op: 24, at: 2 })
+        );
+        let empty = [MAGIC, VERSION, 24 | (1 << 8), 2];
+        assert_eq!(
+            CommandBuffer::decode(&empty),
+            Err(DecodeError::BadLength { op: 24, at: 2 })
+        );
+    }
+
+    fn lights(n: usize) -> Vec<u32> {
+        let mut b = CommandBuffer::new();
+        b.push(&Command::SetLights(vec![[0.5; LIGHT_STRIDE]; n]));
+        b.words().to_vec()
+    }
+
+    /// The PBR shader has room for exactly eight lights. Eight decode
+    /// fine; a ninth is refused with an error that says how many there
+    /// were, instead of the GPU silently dropping one and the room going
+    /// mysteriously darker.
+    #[test]
+    fn eight_lights_decode_and_a_ninth_is_rejected() {
+        let eight = CommandBuffer::decode(&lights(MAX_LIGHTS)).unwrap();
+        assert!(matches!(&eight[0], Command::SetLights(l) if l.len() == 8));
+        assert_eq!(
+            CommandBuffer::decode(&lights(MAX_LIGHTS + 1)),
+            Err(DecodeError::TooManyLights { count: 9, at: 2 })
+        );
+    }
+
+    /// A light is always 16 floats; a payload that is not a whole number
+    /// of lights is a length error.
+    #[test]
+    fn partial_light_is_a_length_error() {
+        let mut w = lights(1);
+        w.pop();
+        w[2] = 13 | (15 << 8);
+        assert_eq!(
+            CommandBuffer::decode(&w),
+            Err(DecodeError::BadLength { op: 13, at: 2 })
+        );
     }
 
     fn encode(cs: &[Command]) -> CommandBuffer {
@@ -299,15 +606,21 @@ mod tests {
     }
 
     /// Out-of-range program, uniform and blend values are rejected.
+    /// Program 15 is the screen-space reflections pass, the last one; 16
+    /// does not exist.
     #[test]
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 4]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 15]),
+            Ok(alloc::vec![Command::SetProgram(Program::Ssr)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 16]),
             bad
         );
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 6 | (2 << 8), 8, 0]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 6 | (2 << 8), Uniform::COUNT, 0]),
             bad
         );
         assert_eq!(
@@ -325,6 +638,211 @@ mod tests {
                 test: true,
                 write: false
             }])
+        );
+    }
+
+    /// BindTextures (opcode 14) carries exactly three texture ids: albedo,
+    /// metal/rough, normal. The words decode back in that order, with
+    /// 0xFFFF_FFFF meaning "no texture"; a payload of two words is a length
+    /// error, not a guess at the missing slot.
+    #[test]
+    fn bind_textures_carries_three_ids() {
+        let words = [MAGIC, VERSION, 14 | (3 << 8), 2, 0xFFFF_FFFF, 5];
+        assert_eq!(
+            CommandBuffer::decode(&words),
+            Ok(vec![Command::BindTextures([2, 0xFFFF_FFFF, 5])])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 14 | (2 << 8), 2, 3]),
+            Err(DecodeError::BadLength { op: 14, at: 2 })
+        );
+    }
+
+    /// Uniform slot 11 is the texture repeat `u_uvScale`; slot 12 does not
+    /// exist and is refused.
+    #[test]
+    fn uv_scale_is_uniform_eleven() {
+        assert_eq!(uniform(11), Some(Uniform::UvScale));
+        assert_eq!(uniform(Uniform::COUNT), None);
+    }
+
+    /// Opcode 12 used to be a bare `Bloom` flag. Post-processing is now a
+    /// sequence of real passes, so 12 is retired: an old buffer that still
+    /// carries it is refused loudly instead of silently drawing no bloom.
+    #[test]
+    fn retired_bloom_opcode_is_unknown() {
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 12]),
+            Err(DecodeError::UnknownOp { op: 12, at: 2 })
+        );
+    }
+
+    /// A render target's format word must name a known format (0 the
+    /// scene, 1 a colour image, 2 a shadow map, 3 a shadow cube); format 4
+    /// is refused, and so is a CreateTarget with only three of its four
+    /// words.
+    #[test]
+    fn create_target_checks_format_and_length() {
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (4 << 8), 3, 64, 32, 1]),
+            Ok(vec![Command::CreateTarget {
+                id: 3,
+                width: 64,
+                height: 32,
+                format: TargetFormat::Color
+            }])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (4 << 8), 3, 64, 32, 3]),
+            Ok(vec![Command::CreateTarget {
+                id: 3,
+                width: 64,
+                height: 32,
+                format: TargetFormat::ShadowCube
+            }])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (4 << 8), 3, 64, 32, 4]),
+            Ok(vec![Command::CreateTarget {
+                id: 3,
+                width: 64,
+                height: 32,
+                format: TargetFormat::GiScene
+            }])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (4 << 8), 3, 64, 32, 5]),
+            Err(DecodeError::BadValue { at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 15 | (3 << 8), 3, 64, 32]),
+            Err(DecodeError::BadLength { op: 15, at: 2 })
+        );
+    }
+
+    /// A full-screen pass may only name a full-screen program. Asking for
+    /// the PBR mesh shader as a full-screen pass would draw nonsense, so
+    /// the decoder refuses it; the tone-map program (7) is accepted.
+    #[test]
+    fn fullscreen_pass_refuses_mesh_programs() {
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 18 | (1 << 8), 7]),
+            Ok(vec![Command::FullscreenPass(Program::Tonemap)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 18 | (1 << 8), 4]),
+            Err(DecodeError::BadValue { at: 2 })
+        );
+    }
+
+    /// Uniform slots 12 and 13 are the full-screen pass parameters and
+    /// the PBR shader's "write linear light" switch.
+    #[test]
+    fn pass_and_linear_out_are_uniforms_twelve_and_thirteen() {
+        assert_eq!(uniform(12), Some(Uniform::Pass));
+        assert_eq!(uniform(13), Some(Uniform::LinearOut));
+    }
+
+    /// The shadow uniforms follow: four matrices (14–17), four parameter
+    /// sets (18–21), one per shadow slot, then the light a depth pass
+    /// measures from (22). TAA's reprojection matrix is 23.
+    #[test]
+    fn shadow_uniforms_are_fourteen_to_twenty_two() {
+        assert_eq!(uniform(14), Some(Uniform::shadow_mat(0)));
+        assert_eq!(uniform(17), Some(Uniform::shadow_mat(3)));
+        assert_eq!(uniform(18), Some(Uniform::shadow_params(0)));
+        assert_eq!(uniform(21), Some(Uniform::shadow_params(3)));
+        assert_eq!(uniform(22), Some(Uniform::ShadowLight));
+        assert_eq!(uniform(23), Some(Uniform::Reproject));
+    }
+
+    /// The light-in-the-air uniforms: the clip-to-world matrix the air
+    /// pass turns pixels into rays with (24), the medium (25), the froxel
+    /// grid (26), then two density boxes as min/max pairs (27–30).
+    #[test]
+    fn air_uniforms_are_twenty_four_to_thirty() {
+        assert_eq!(uniform(24), Some(Uniform::InvViewProj));
+        assert_eq!(uniform(25), Some(Uniform::AirMedium));
+        assert_eq!(uniform(26), Some(Uniform::AirGrid));
+        assert_eq!(uniform(27), Some(Uniform::AirVolume0Min));
+        assert_eq!(uniform(30), Some(Uniform::AirVolume1Max));
+    }
+
+    /// The night-vision stage's parameters (1 / exposure and pixels per
+    /// degree) take slot 31, straight after the air's last density box.
+    #[test]
+    fn vision_uniform_is_slot_thirty_one() {
+        assert_eq!(uniform(31), Some(Uniform::Vision));
+    }
+
+    /// The indirect light uniforms come last: where the probes start (32),
+    /// their spacing (33), their counts (34), and the screen-space switches
+    /// `u_gi` (35). Slot 36 does not exist, so the JS table must stop at 35
+    /// too.
+    #[test]
+    fn gi_uniforms_are_thirty_two_to_thirty_five() {
+        assert_eq!(uniform(32), Some(Uniform::ProbeOrigin));
+        assert_eq!(uniform(33), Some(Uniform::ProbeSpacing));
+        assert_eq!(uniform(34), Some(Uniform::ProbeCounts));
+        assert_eq!(uniform(35), Some(Uniform::Gi));
+        assert_eq!(uniform(36), None);
+        assert_eq!(Uniform::COUNT, 36);
+    }
+
+    /// A cube map has six faces and a frame has four shadow slots: face 6
+    /// or slot 4 would draw into, or read from, memory that is not there,
+    /// so they are refused.
+    #[test]
+    fn cube_faces_and_shadow_slots_are_range_checked() {
+        let face = |f: u32| CommandBuffer::decode(&[MAGIC, VERSION, 19 | (2 << 8), 16, f]);
+        assert_eq!(
+            face(5),
+            Ok(vec![Command::BindCubeFace {
+                target: 16,
+                face: 5
+            }])
+        );
+        assert_eq!(face(6), Err(DecodeError::BadValue { at: 2 }));
+        let slot = |s: u32| CommandBuffer::decode(&[MAGIC, VERSION, 20 | (2 << 8), s, 16]);
+        assert!(slot(3).is_ok());
+        assert_eq!(slot(4), Err(DecodeError::BadValue { at: 2 }));
+    }
+
+    /// A deforming mesh's new vertices travel as UpdateMesh (opcode 21):
+    /// the mesh id, then the floats bit for bit. Encoding the command and
+    /// encoding straight from a slice with `push_update_mesh` give the same
+    /// words, and decoding either gives the command back unchanged.
+    #[test]
+    fn update_mesh_round_trips_from_either_encoder() {
+        let vertices = vec![0.5, -1.25, 2.0, 0.0, 1.0, 0.0, 3.0, 4.0, 5.0, 0.6, 0.8, 0.0];
+        let cmd = Command::UpdateMesh {
+            mesh: 9,
+            vertices: vertices.clone(),
+        };
+        let mut a = CommandBuffer::new();
+        a.push(&cmd);
+        let mut b = CommandBuffer::new();
+        b.push_update_mesh(9, &vertices);
+        assert_eq!(a.words(), b.words());
+        assert_eq!(CommandBuffer::decode(a.words()), Ok(vec![cmd]));
+    }
+
+    /// A vertex is six floats (position and normal), so an UpdateMesh
+    /// payload must be a mesh id plus a whole number of vertices. Seven
+    /// floats, or no mesh id at all, is a length error rather than a
+    /// half-drawn surface.
+    #[test]
+    fn update_mesh_with_partial_vertex_is_a_length_error() {
+        let header = |n: u32| 21 | (n << 8);
+        let mut words = vec![MAGIC, VERSION, header(8), 3];
+        words.extend([0u32; 7]);
+        assert_eq!(
+            CommandBuffer::decode(&words),
+            Err(DecodeError::BadLength { op: 21, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(0)]),
+            Err(DecodeError::BadLength { op: 21, at: 2 })
         );
     }
 }

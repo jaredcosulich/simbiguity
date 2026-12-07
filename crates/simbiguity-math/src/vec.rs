@@ -57,6 +57,17 @@ macro_rules! impl_vector_ops {
             pub fn lerp(self, o: $t, t: f64) -> $t { self + (o - self) * t }
             /// Distance between two points.
             pub fn distance(self, o: $t) -> f64 { (o - self).length() }
+            /// Whether every component is a real number (not NaN, not
+            /// infinite). Check inputs with this before trusting them: one
+            /// NaN spreads through every sum it touches.
+            pub fn is_finite(self) -> bool { true $(&& self.$f.is_finite())+ }
+            /// The same arrow, shortened to at most `max` long. Direction
+            /// is kept; a vector already short enough is unchanged. Used to
+            /// cap a pull at a strength, or a reach at an arm's length.
+            pub fn clamp_length(self, max: f64) -> $t {
+                let len = self.length();
+                if len > max { self * (max / len) } else { self }
+            }
         }
     };
 }
@@ -191,5 +202,29 @@ mod tests {
         assert_eq!(Vec3::Y.cross(Vec3::X), -Vec3::Z);
         assert_eq!(Vec2::new(1.0, 0.0).perp_dot(Vec2::new(0.0, 1.0)), 1.0);
         assert_eq!(Vec2::new(0.0, 1.0).perp_dot(Vec2::new(1.0, 0.0)), -1.0);
+    }
+
+    /// A vector is finite only when every component is: a single NaN or
+    /// infinity anywhere makes the whole vector untrustworthy.
+    #[test]
+    fn is_finite_rejects_any_nan_or_infinite_component() {
+        assert!(Vec3::new(1.0, -2.0, 3.5).is_finite());
+        assert!(Vec2::new(0.0, 0.0).is_finite());
+        assert!(!Vec3::new(f64::NAN, 0.0, 0.0).is_finite());
+        assert!(!Vec3::new(0.0, f64::INFINITY, 0.0).is_finite());
+        assert!(!Vec3::new(0.0, 0.0, f64::NEG_INFINITY).is_finite());
+        assert!(!Vec2::new(0.0, f64::NAN).is_finite());
+    }
+
+    /// Clamping a 3-4-5 arrow to length 2.5 halves it (to 1.5, 2) and keeps
+    /// its direction; an arrow already short enough comes back unchanged.
+    #[test]
+    fn clamp_length_shortens_only_long_vectors() {
+        let v = Vec3::new(3.0, 4.0, 0.0);
+        assert_eq!(v.clamp_length(2.5), Vec3::new(1.5, 2.0, 0.0));
+        assert_eq!(v.clamp_length(5.0), v);
+        assert_eq!(v.clamp_length(10.0), v);
+        assert_eq!(Vec3::ZERO.clamp_length(1.0), Vec3::ZERO);
+        assert_eq!(Vec2::new(0.0, -4.0).clamp_length(1.0), Vec2::new(0.0, -1.0));
     }
 }

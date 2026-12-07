@@ -16,7 +16,7 @@ async function getCircuit() {
 async function runExp(name, params, simTime = 0.5) {
   const sim = await getCircuit();
   // To avoid modifying `experiments.js`, we just create nodes automatically until there are 10
-  // because `circuit_new` does not create any nodes (not even 0) by default, but the layout requires them.
+  // because `circuits_new` does not create any nodes (not even 0) by default, but the layout requires them.
   for (let i = 0; i < 20; i++) sim.node();
   
   const setupData = EXPERIMENTS[name].setup(sim, params);

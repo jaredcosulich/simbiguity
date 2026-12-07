@@ -16,6 +16,7 @@ fn capability(name: &str, proves: &[&str]) -> Capability {
         description: format!("{name} works."),
         demo: None,
         proves: proves.iter().map(|s| s.to_string()).collect(),
+        ..Capability::default()
     }
 }
 
@@ -111,6 +112,39 @@ fn join_derives_capability_status_from_its_tests() {
     assert_eq!(status, vec!["passing", "failing", "untested", "untested"]);
     assert_eq!(report.capabilities[3].unmatched, vec!["capacitor::tests"]);
     assert!(report.capabilities[3].tests.is_empty());
+}
+
+/// site-report must name every broken `proves` entry before it refuses to
+/// publish, so a maintainer can fix them all in one pass. Two capabilities,
+/// one fully matched and one with two dangling entries, give exactly two
+/// lines, each naming the crate, the capability and the entry.
+#[test]
+fn unmatched_proves_names_crate_capability_and_entry() {
+    let report = join(&[input(
+        vec![result("src/lib.rs", "mna::tests::solves", Status::Passed)],
+        vec![
+            capability("Solving", &["mna::tests::solves"]),
+            capability("Probes", &["site/test/ac.test.js", "invariants_tests::kcl"]),
+        ],
+    )]);
+    assert_eq!(
+        unmatched_proves(&report),
+        vec![
+            "simbiguity-circuits capability `Probes` proves `site/test/ac.test.js`, which matched no test",
+            "simbiguity-circuits capability `Probes` proves `invariants_tests::kcl`, which matched no test",
+        ]
+    );
+}
+
+/// When every `proves` entry matches a test there is nothing to report, so
+/// site-report goes on to publish.
+#[test]
+fn unmatched_proves_is_empty_when_every_entry_matches() {
+    let report = join(&[input(
+        vec![result("src/lib.rs", "mna::tests::solves", Status::Passed)],
+        vec![capability("Solving", &["mna"])],
+    )]);
+    assert_eq!(unmatched_proves(&report), Vec::<String>::new());
 }
 
 // Overlapping proves patterns list each test only once.
@@ -238,6 +272,39 @@ fn to_json_writes_the_shape_the_page_reads() {
     }
     assert!(json.starts_with("{\n  \"commit\""));
     assert!(json.ends_with("}\n"));
+}
+
+/// The model card travels from the manifest to the page: its model,
+/// assumptions, valid range and each reference as `{ title, url }`, with
+/// `null` and `[]` standing in when a capability has no card.
+#[test]
+fn to_json_carries_the_model_card() {
+    let mut carded = capability("Pendulum", &[]);
+    carded.model = Some("A point mass on a rigid rod.".into());
+    carded.assumptions = vec!["No air resistance.".into()];
+    carded.valid_range = Some("Any amplitude.".into());
+    carded.references = vec![Reference {
+        title: "OpenStax 15.4".into(),
+        url: "https://openstax.org/x".into(),
+    }];
+    let report = join(&[input(vec![], vec![carded, capability("Bare", &[])])]);
+    assert_eq!(
+        report.capabilities[0].references[0].url,
+        "https://openstax.org/x"
+    );
+    let json = to_json(&report, &build());
+    for needle in [
+        "\"model\": \"A point mass on a rigid rod.\"",
+        "\"assumptions\": [\"No air resistance.\"]",
+        "\"validRange\": \"Any amplitude.\"",
+        "\"title\": \"OpenStax 15.4\"",
+        "\"url\": \"https://openstax.org/x\"",
+        "\"model\": null",
+        "\"validRange\": null",
+        "\"references\": []",
+    ] {
+        assert!(json.contains(needle), "missing {needle} in\n{json}");
+    }
 }
 
 // Empty containers close on the same line.

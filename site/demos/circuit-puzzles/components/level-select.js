@@ -11,7 +11,7 @@ export function bindLevelSelect(onSelect) {
 }
 
 export function updateLevelSelectUI(w, currentLevel, solved) {
-    const levelCount = w.puzzle_level_count();
+    const levelCount = w.circuits_view_puzzle_level_count();
     const ul = $("level-select");
     ul.innerHTML = "";
     for (let i = 1; i <= levelCount; i++) {
@@ -20,7 +20,7 @@ export function updateLevelSelectUI(w, currentLevel, solved) {
         if (i.toString() === currentLevel) li.classList.add("active");
         if (solved.includes(i.toString())) li.classList.add("solved");
         
-        if (w.puzzle_level_title(i - 1) === 0) {
+        if (w.circuits_view_puzzle_level_title(i - 1) === 0) {
            li.textContent = `${i}. ${stringFromWasm(w)}`;
         }
         ul.appendChild(li);

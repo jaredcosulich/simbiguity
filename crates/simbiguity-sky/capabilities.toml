@@ -1,0 +1,102 @@
+# What simbiguity-sky can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Where the sun is, for any date, time and place"
+description = "Elevation, compass bearing, declination and the equation of time, plus sunrise, solar noon and sunset: London's noon sun stands 61.9° high at the June solstice and 15.1° at the December one, and its longest day is 16.4 hours."
+demo = "demos/sun/"
+model = "NOAA's solar calculator (a condensed Meeus): Julian day, the sun's apparent ecliptic longitude with the equation of centre and nutation, declination from the obliquity of the ecliptic, the equation of time, and spherical trigonometry to the local horizon."
+assumptions = [
+    "Times are UTC and the difference between UTC and Terrestrial Time (about a minute) is ignored; it moves the sun by about 0.004°.",
+    "Positions are geocentric; parallax (under 0.003°) is ignored.",
+    "Sunrise and sunset use one refined estimate of the day's declination and equation of time.",
+    "Atmospheric refraction, when asked for, is Sæmundsson's formula for air at 10 °C and 1010 hPa.",
+]
+valid_range = "Years 1901–2099, any latitude and longitude; about 0.01° accuracy."
+references = [
+    { title = "NOAA Global Monitoring Laboratory, Solar Calculation Details", url = "https://gml.noaa.gov/grad/solcalc/calcdetails.html" },
+    { title = "Reda & Andreas, Solar Position Algorithm for Solar Radiation Applications, NREL/TP-560-34302 (2008)", url = "https://doi.org/10.2172/15003974" },
+]
+proves = ["sun::tests"]
+
+[[capability]]
+name = "Sunlight through the atmosphere"
+description = "How bright and what colour direct sunlight is at the ground: about 95 klx from overhead on a clear day, falling and reddening as the sun sinks through up to 38 air masses at the horizon."
+demo = "demos/sun/#hour=19.5"
+model = "Beer–Lambert extinction exp(−m·τ) per colour channel, with Kasten–Young air mass, Rayleigh optical depth ∝ λ⁻⁴·⁰⁸ (Leckner) and aerosol depth by Ångström's law from Preetham's turbidity relation."
+assumptions = [
+    "Three wavelengths (680, 550 and 440 nm) stand in for the red, green and blue channels.",
+    "Sea-level air; ozone absorption and the ±3% yearly change in the Earth–Sun distance are left out.",
+    "Turbidity from 1.7 (very clear) to 10 (very hazy).",
+]
+valid_range = "Sun elevations from 0° to 90°; the beam is zero below the horizon."
+references = [
+    { title = "Kasten & Young, Revised optical air mass tables and approximation formula, Applied Optics 28, 4735 (1989)", url = "https://doi.org/10.1364/AO.28.004735" },
+    { title = "Leckner, The spectral distribution of solar radiation at the earth's surface, Solar Energy 20, 143 (1978)", url = "https://doi.org/10.1016/0038-092X(78)90187-1" },
+]
+proves = ["atmosphere::tests"]
+
+[[capability]]
+name = "The colour of the clear sky"
+description = "The clear sky's brightness and colour in any direction from the Preetham model: blue overhead, paler toward the horizon, glowing round the sun, and whiter as haze rises."
+demo = "demos/sun/#haze=hazy&hour=15"
+model = "Preetham, Shirley and Smits' analytic daylight model: zenith luminance and chromaticity from sun angle and turbidity, spread over the sky by the five-parameter Perez distribution, then CIE xyY to linear sRGB."
+assumptions = [
+    "A cloudless sky with the sun at or above the horizon; a sun below it is held at the horizon and faded by a display-only twilight curve.",
+    "The model's absolute brightness runs high with the sun near the zenith; it is used for colour and relative brightness.",
+]
+valid_range = "Turbidity 1.7–10; any view direction above the horizon."
+references = [
+    { title = "Preetham, Shirley & Smits, A Practical Analytic Model for Daylight, SIGGRAPH 1999", url = "https://doi.org/10.1145/311535.311545" },
+    { title = "Perez, Seals & Michalsky, All-weather model for sky luminance distribution, Solar Energy 50, 235 (1993)", url = "https://doi.org/10.1016/0038-092X(93)90017-I" },
+]
+proves = ["preetham::tests"]
+
+[[capability]]
+name = "Where the Moon is and how much of it is lit"
+description = "The Moon's position, distance, phase and bright-limb angle for any date, time and place, with moonrise and moonset: Meeus's worked example (1992 April 12) comes out at longitude 133.162655°, 368 409.7 km and 67.86% lit, and London's moon matches the US Naval Observatory almanac to 0.02°."
+demo = "demos/sun/#date=fullmoon&hour=22&facing=e"
+model = "Meeus's truncation of the ELP-2000/82 lunar theory (60 periodic terms each for longitude and distance, 60 for latitude), nutation, topocentric parallax for the observer's place, and the phase angle and bright-limb position angle from the Sun–Moon–Earth geometry."
+assumptions = [
+    "UTC is used for Terrestrial Time (about 69 s apart in the 2020s); the Moon moves about 0.01° in that time.",
+    "The truncated theory is good to about 10″ in longitude and 4″ in latitude.",
+    "Moonrise and moonset are when the Moon's upper edge touches the horizon after 34′ of refraction, found to under a second from 15-minute samples.",
+]
+valid_range = "Years 1901–2099 from calendar dates (any Julian day for the series itself); any latitude and longitude."
+references = [
+    { title = "Meeus, Astronomical Algorithms, 2nd ed. (Willmann-Bell, 1998), chapters 47 and 48", url = "https://openlibrary.org/works/OL2009494W" },
+    { title = "US Naval Observatory, Celestial Navigation Data", url = "https://aa.usno.navy.mil/data/celnav" },
+]
+proves = ["moon::tests", "coords::tests"]
+
+[[capability]]
+name = "Moonlight and the dark of a moonless night"
+description = "How much light the Moon sheds on the ground for its phase, height and distance: about a fifth of a lux under a full moon 60° up, nothing when it is down, and about a thousandth of a lux from a clear moonless sky."
+demo = "demos/sun/#date=newmoon&hour=22"
+model = "Krisciunas–Schaefer: the Moon's magnitude from its phase angle, −12.73 + 0.026|α| + 4·10⁻⁹α⁴, corrected for distance, dimmed by extinction through the Kasten–Young air mass, and converted to lux on the Sun's photometric scale."
+assumptions = [
+    "A clear sky with a V-band extinction of 0.172 magnitudes per air mass.",
+    "No light pollution; the moonless glow (airglow, starlight and zodiacal light) is one figure, 0.001 lux, not a model.",
+    "Moonlight's colour is a colour temperature from the Moon's B−V of 0.92; the eye's colourless night vision is the renderer's business.",
+]
+valid_range = "Moon altitudes 0°–90° (the light is zero below the horizon); phase angles 0°–180°."
+references = [
+    { title = "Krisciunas & Schaefer, A model of the brightness of moonlight, PASP 103, 1033 (1991)", url = "https://doi.org/10.1086/132921" },
+    { title = "Leinert et al., The 1997 reference of diffuse night sky brightness, A&AS 127, 1 (1998)", url = "https://doi.org/10.1051/aas:1998105" },
+]
+proves = ["night::tests"]
+
+[[capability]]
+name = "The bright stars"
+description = "The 518 stars of magnitude 4.0 or brighter, moved by proper motion and precession to the scene's date and placed in the sky over any place, with colour temperatures from their B−V index: the Sun's 0.65 gives 5778 K."
+model = "The Yale Bright Star Catalogue (5th ed.) cut at V = 4.0, proper motion added linearly, Meeus's rigorous precession from J2000, Greenwich mean sidereal time, and Ballesteros's black-body fit from B−V to temperature."
+assumptions = [
+    "Mean places: nutation, aberration and refraction (each under a minute of arc above 10°) are left out.",
+    "Two catalogue stars have no B−V and so no colour temperature.",
+]
+valid_range = "Years 1901–2099 from calendar dates; positions good to about 0.01°."
+references = [
+    { title = "Hoffleit & Warren, The Bright Star Catalogue, 5th revised ed. (CDS V/50, 1991)", url = "https://cdsarc.cds.unistra.fr/viz-bin/cat/V/50" },
+    { title = "Ballesteros, New insights into black bodies, EPL 97, 34008 (2012)", url = "https://doi.org/10.1209/0295-5075/97/34008" },
+]
+proves = ["stars::tests"]

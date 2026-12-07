@@ -53,17 +53,31 @@ From the JSON, note:
 
 - `recommendedAction` — the single deterministic next action the assessment
   recommends, one of `scaffold-app`, `go-forward-only`, `adopt-vertical-slice`,
-  `backfill-tests`, `capture-scenarios`. Use it to **pre-select** the menu's
-  default option (Phase 3), not to override the user's choice.
+  `backfill-tests`, `capture-scenarios`, `identify-stack`. Use it to
+  **pre-select** the menu's default option (Phase 3), not to override the
+  user's choice.
 - `recommendationDetail` — a one-line plain-language reason for the
   recommendation. Surface it verbatim; it's already user-facing copy.
 - `visualCaptureViable` / `shape` — whether this stack renders screenshots at
   all. A CLI, a backend service, or an unsupported stack is `false`; that steers
   the menu away from "see your app as scenarios" and toward forward-only / new
   companion app.
-- `blastRadius[]` — high fan-in files carrying untested entities. The top entry
+- `visualCaptureSource` — where that verdict came from: `config` (editor.json),
+  `disk` (read from a manifest such as `package.json` — `detectedStack` names
+  the framework and the file), or `unknown`. A `disk` verdict is a reading of
+  the repo, not something the user told codeyam: say so ("this looks like a
+  Next.js app, from package.json"). An `unknown` verdict means `false` is NOT
+  "non-visual" — nothing identified the stack, and `recommendedAction` is
+  `identify-stack`.
+- `blastRadius[]` — high fan-in files carrying untested code. The top entry
   is usually the best first vertical slice. `hotspots[]` — large files worth
   deconstructing. `untestedEntities` / `untestedSample` — TDD gaps.
+- `untestedSource` — `glossary` (registered entities with no test) or
+  `estimated` (no glossary yet: source FILES no test file reaches through
+  imports, built in memory). Present an `estimated` count as an estimate,
+  in files, never as an exact entity count. `skipped` means the repo was too
+  large to estimate without a glossary: the 0 is "not measured", never
+  "fully tested".
 
 ## Phase 2 — Explain where the repo stands
 
@@ -100,6 +114,12 @@ it is additive and reversible. The options:
   normal plan → build workflow on the *next* feature. Nothing in the current
   codebase changes; codeyam only governs new work. *Default when
   `recommendedAction` is `go-forward-only` or the stack is non-visual.*
+
+When `recommendedAction` is `identify-stack`, do not present the menu yet:
+first ask the user what kind of app this is (a web app, a mobile app, a CLI, a
+backend service, …), or offer `/codeyam-onboard` to set it up properly. Once
+they answer, record it as the project description only if they agree, re-run
+`assess`, and continue from Phase 2.
 - **E. Spin up a new companion app** — scaffold a fresh, codeyam-native app
   alongside the existing repo, leaving the current code entirely untouched.
   *Default when `recommendedAction` is `scaffold-app` / the repo is empty.*
@@ -114,30 +134,20 @@ footnote — lowering felt risk is the whole point of this skill.
 
 ## Phase 4 — Route to the chosen option
 
-Hand off to the backing flow for the user's choice. Some backing flows ship as
-their own skills; others are planned and not yet built. Route what exists, and
-for the rest, **name the option and tell the user it's coming** — never pretend
-a route exists that doesn't, and never silently drop a choice:
+Hand off to the backing flow for the user's choice. Never silently drop a
+choice:
 
 - **B. See your app as scenarios** → run the `/codeyam-see-app` skill.
 - **D. Use it going forward** → start the normal workflow: `/codeyam-plan` to
   plan the next feature, then drive the editor workflow.
 - **A. Diagnose deeper** → walk the `assess` JSON with the user inline (no
   separate skill needed); the data is already in hand from Phase 1.
-- **C. Adopt one vertical slice** → backed by a dedicated adoption flow
-  (`onramp-vertical-slice-adoption`). If that skill isn't installed yet, explain
-  what adopting a slice will do and that the guided flow is coming; you can still
-  begin manually by planning a slice with `/codeyam-plan`.
-- **E. Spin up a new companion app** → backed by a dedicated scaffold flow
-  (`onramp-new-companion-app`). If not installed yet, explain what it will do and
-  that the guided flow is coming.
+- **C. Adopt one vertical slice** → run the `/codeyam-slice` skill. It reads
+  the same assessment and proposes the slice.
+- **E. Spin up a new companion app** → run the `/codeyam-new-app` skill.
 - **F. Open it in GitHub Codespaces** → run `codeyam-editor editor
   devcontainer-setup` and relay its output: the file it wrote (or the keys to
   merge into an existing one), the badge, and any notes.
-
-Routes light up as their backing plans land. This skill is shippable before
-them: it names every option and explains what each does, so the menu is honest
-and useful from day one.
 
 ## Guardrails
 
@@ -149,7 +159,8 @@ and useful from day one.
 - **State-aware.** A `modern` repo is already onboarded; a `legacy` repo routes
   to `/codeyam-onboard`; a `none` repo is the primary audience. Don't run the
   full menu on a repo that doesn't need it.
-- **Honest about what's built.** Name options that aren't wired yet as coming —
-  never fabricate a route, never silently drop a choice.
+- **Honest about what's known.** A `disk` or `estimated` value is a reading of
+  the repo, an `unknown` stack is unknown — never present a guess as a fact,
+  and never present "unknown" as "non-visual".
 - **Risk framing is product copy.** Every option states what it does and that
   it's safe to try. That copy is the deliverable, not a nicety.

@@ -10,7 +10,11 @@ mod tests {
             .to_path_buf()
     }
 
-    /// Verified test behavior
+    /// Every size limit in `site/pkg-budget.txt` explains itself and stays
+    /// tight. Each budget line needs a `# reason:` comment directly above
+    /// it, and when the WASM file is built, its budget may be at most 5%
+    /// above the real size: a loose budget would let the download grow
+    /// unnoticed.
     #[test]
     fn test_pkg_budget_reasons_and_limits() {
         let root = repo_root();

@@ -1,0 +1,314 @@
+{
+  "timestamp": "2026-12-06T22:10:46Z",
+  "title": "Room acoustics and spatial audio computed from the room",
+  "feature": "Room acoustics and spatial audio computed from the room",
+  "type": "feature",
+  "userRequest": "## Summary\n\nSound sells a place: footsteps that change from wood to stone, a clock ticking in the next room, a hall that echoes and a library that doesn't. This plan adds spatial audio and room acoustics computed from the room itself: reverberation time from volume and surface materials (Sabine and Eyring), occlusion through walls and doorways, and distance attenuation. Physics drives the sound, so it is both realistic and teachable.\n\n## Key Decisions\n\n- **Absorption and transmission loss come from the shared catalog.** Octave-band absorption and wall transmission loss are read from `simbiguity-materials`, so a room sounds like what it looks like. This crate's `materials.rs` becomes lookups, with no table of its own.\n- **Reverb from physics:** RT60 = 0.161·V / A (Sabine), with Eyring for absorptive rooms; material absorption coefficients by octave band from published tables (cited).\n- **Rooms and portals from the whole-house rendering plan** decide occlusion: sound reaches you through open doorways, muffled through closed doors (transmission loss by material).\n- **No dependency on the renderer or other engines.** `simbiguity-audio` takes rooms, portals, materials and sound sources as its own plain data types. The bridge or game converts the whole-house plan's room and portal data, and the waves and physics engines' outputs, into those types. So the audio crate never imports `simbiguity-render`, `simbiguity-waves` or `simbiguity-physics`, which keeps it to the engine layer's rules.\n- **Synthesis in Rust, playback in WebAudio.** Rust produces the parameters (and impulse responses for convolution); JS only wires nodes. No audio files needed for reverb.\n- **Sources from the simulations:** the waves engine's strings and pipes, pendulum clock ticks, contact impulses from rigid bodies (a book hitting the floor is as loud as its impact).\n\n## Implementation\n\n### 1. Acoustics\n\n**New crate**: `crates/simbiguity-audio/src/lib.rs` (`acoustics.rs`, `materials.rs`, `spatial.rs`, `impulse.rs`)\n\n### 2. Bridge and demo\n\n**New file**: `crates/simbiguity-audio-wasm/src/lib.rs`\n**New file**: `site/demos/acoustics/index.html` (change a room's size and materials; hear and see RT60 change)\n\n### 3. Register the new crate in the architecture\n\n**File**: `crates/simbiguity/Cargo.toml`\n\n- `simbiguity-audio` is an engine (layer 3: may depend only on `simbiguity-math`, `simbiguity-core` and foundation data such as `simbiguity-materials`, never on another engine or on rendering; it shares results with other engines as plain numbers passed by the caller). Add an umbrella feature `audio` (with its `std` pass-through) and a re-export in `crates/simbiguity/src/lib.rs`, and give it a `capabilities.toml`.\n- `simbiguity-audio-wasm` is a bridge (layer 6: the top layer; nothing depends on it, including other bridges). It needs no umbrella feature.\n\nIf the architecture plan (`architecture-that-stays-modular-documented-crate-layers-enforced-by-a-test`) has already landed, also add each crate to the layer table in `xtask/src/architecture_tests.rs` and to the diagram in `ARCHITECTURE.md`; the layering test fails until you do. If it hasn't landed yet, that plan registers the crate when it runs.\n\n## Reused existing code\n\n- Rooms and portals from the whole-house rendering plan\n- Contact impulses from the rigid-body contacts plan\n- Audio sample output from the waves engine plan\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `sabine_rt60_example_room` | 1.27 s | ±1% | required | 10×8×4 m room, A = 40.6 m² sabins: 0.161·320/40.6 |\n| `inverse_square_level_drop` | 6.02 dB | ±0.01 | required | doubling distance |\n| `closed_door_attenuates_more_than_open` | 1 | — | required | |\n| `impulse_response_decay_matches_rt60` | 1.27 s | ±5% | target | measured from the generated response |\n\n## Scenarios to Demonstrate\n\n- Walk from the stone hall into the carpeted library: the echo drops away\n- A clock ticking behind a door that you hear more clearly when the door opens\n- A book dropped on wood vs on carpet",
+  "description": "New zero-dependency engine simbiguity-audio computes how long a room rings (Sabine and Eyring), how loud and how muffled a source is through walls and doors, a seeded impulse response that measures back within 5% of its T60, and the click of an impact, all from room sizes and the shared material catalog; a hand-written bridge and the Room acoustics demo (a stone hall and a carpeted library joined by an oak door) play it through WebAudio. Scope: all 9 deliverables of this cycle delivered — the acoustics crate, the bridge and demo, the architecture registration, both planned files, and the four acceptance tests (Sabine 1.27 s, 6.02 dB per doubling, closed door quieter than open, impulse-response decay within 5%); none deferred. Not built (plan prose, not deliverables): sources from the other simulations (waves, pendulum, rigid-body contacts) and rooms converted from the whole-house plan; the demo uses its own impact model and two-room house. Playback was never heard (headless captures), and this plain-HTML site has no component isolation harness, so components are covered by unit tests and four page scenarios.\n\nIndependent review: plan review (claude): 9 delivered, 0 partly, 0 missing — 10s, 153214 tokens\n  - `plan-1-e142-acoustics`: delivered (crates/simbiguity-audio/src/lib.rs:62)\n  - `plan-2-e142-bridge-and-demo`: delivered (crates/simbiguity-audio-wasm/src/lib.rs:177)\n  - `plan-3-e142-register-the-new-crate-in-the`: delivered (crates/simbiguity/Cargo.toml:29)\n  - `plan-file-e142-crates-simbiguity-audio-wasm-src`: delivered (crates/simbiguity-audio-wasm/src/lib.rs:1)\n  - `plan-file-e142-site-demos-acoustics-index-html`: delivered (site/demos/acoustics/index.html:1)\n  - `plan-value-e142-sabine-rt60-example-room`: delivered (crates/simbiguity-audio/src/acoustics.rs:248)\n  - `plan-value-e142-inverse-square-level-drop`: delivered (crates/simbiguity-audio/src/spatial.rs:261)\n  - `plan-value-e142-closed-door-attenuates-more`: delivered (crates/simbiguity-audio/src/scene.rs:229)\n  - `plan-value-e142-impulse-response-decay-matches`: delivered (crates/simbiguity-audio/src/impulse.rs:181)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/room-acoustics-and-spatial-audio-computed-from-the-room.md\t.codeyam/plans/completed/room-acoustics-and-spatial-audio-computed-from-the-room.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-budgets.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/acoustics-in-the-library-door-open.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/acoustics-in-the-library-door-shut.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/acoustics-in-the-stone-hall.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/acoustics-library-with-a-wooden-floor.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-acoustics-index-html.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/src/catalog.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/src/raster.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/src/render.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/src/state.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/src/status.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/acoustics.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/impact.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/impulse.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/materials.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/spatial.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/band-table.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/components.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/heard-readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/material-select.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/range-control.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/room-fieldset.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/rt60-summary.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/sound-player.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/start-error.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/walk-panel.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/format.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/format.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/layout.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/layout.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/simbiguity-audio-mixer.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/simbiguity-audio-mixer.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/simbiguity-audio.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/simbiguity-audio.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 5,
+    "testCache": 14,
+    "dependencyGraph": 13
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Acoustics - In the Library Door Open",
+      "screenshotPath": "acoustics-in-the-library-door-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Shut",
+      "screenshotPath": "acoustics-in-the-library-door-shut--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Stone Hall",
+      "screenshotPath": "acoustics-in-the-stone-hall--desktop.png"
+    },
+    {
+      "name": "Acoustics - Library with a Wooden Floor",
+      "screenshotPath": "acoustics-library-with-a-wooden-floor--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 611,
+    "passed": 600,
+    "failed": 3,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 13,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 607,
+        "passed": 600
+      }
+    ]
+  }
+}

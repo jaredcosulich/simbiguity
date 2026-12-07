@@ -14,6 +14,12 @@
       "filePath": "site/demos/rc-charging/demo.js",
       "importedBy": [],
       "imports": [
+        "site/demos/rc-charging/state.js::stateFromHash",
+        "site/demos/rc-charging/torch-preset.js::buildTorches",
+        "site/demos/rc-charging/torch-preset.js::showPresetReadouts",
+        "site/demos/rc-charging/torch-preset.js::updateTorches",
+        "site/demos/rc-charging/torch.js::presetPlotRange",
+        "site/demos/rc-charging/torch.js::presetStepSeconds",
         "site/js/plot-labels.js::renderLabels",
         "site/js/simbiguity.js::loadCircuits",
         "site/js/webgl2-executor.js::WebGL2Executor"
@@ -36,12 +42,24 @@
       "imports": [],
       "name": "hashFromState"
     },
-    "site/demos/rc-charging/state.js::stateFromHash": {
+    "site/demos/rc-charging/state.js::presetFromTokens": {
       "filePath": "site/demos/rc-charging/state.js",
       "importedBy": [
+        "site/demos/rc-charging/state.js::stateFromHash",
         "site/demos/rc-charging/state.test.js::__file_root__"
       ],
       "imports": [],
+      "name": "presetFromTokens"
+    },
+    "site/demos/rc-charging/state.js::stateFromHash": {
+      "filePath": "site/demos/rc-charging/state.js",
+      "importedBy": [
+        "site/demos/rc-charging/demo.js::main",
+        "site/demos/rc-charging/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/rc-charging/state.js::presetFromTokens"
+      ],
       "name": "stateFromHash"
     },
     "site/demos/rc-charging/state.test.js::__file_root__": {
@@ -49,7 +67,139 @@
       "importedBy": [],
       "imports": [
         "site/demos/rc-charging/state.js::hashFromState",
+        "site/demos/rc-charging/state.js::presetFromTokens",
         "site/demos/rc-charging/state.js::stateFromHash"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/rc-charging/torch-preset.js::__file_root__": {
+      "filePath": "site/demos/rc-charging/torch-preset.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/rc-charging/torch.js::TORCH_CELLS"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/rc-charging/torch-preset.js::buildTorches": {
+      "filePath": "site/demos/rc-charging/torch-preset.js",
+      "importedBy": [
+        "site/demos/rc-charging/demo.js::main",
+        "site/demos/rc-charging/torch-preset.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/rc-charging/torch.js::TORCH_CELLS"
+      ],
+      "name": "buildTorches"
+    },
+    "site/demos/rc-charging/torch-preset.js::showPresetReadouts": {
+      "filePath": "site/demos/rc-charging/torch-preset.js",
+      "importedBy": [
+        "site/demos/rc-charging/demo.js::main",
+        "site/demos/rc-charging/torch-preset.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "showPresetReadouts"
+    },
+    "site/demos/rc-charging/torch-preset.js::updateTorches": {
+      "filePath": "site/demos/rc-charging/torch-preset.js",
+      "importedBy": [
+        "site/demos/rc-charging/demo.js::main",
+        "site/demos/rc-charging/torch-preset.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/rc-charging/torch.js::formatClock",
+        "site/demos/rc-charging/torch.js::formatPercent",
+        "site/demos/rc-charging/torch.js::torchStatus"
+      ],
+      "name": "updateTorches"
+    },
+    "site/demos/rc-charging/torch-preset.test.js::__file_root__": {
+      "filePath": "site/demos/rc-charging/torch-preset.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/rc-charging/torch-preset.js::buildTorches",
+        "site/demos/rc-charging/torch-preset.js::showPresetReadouts",
+        "site/demos/rc-charging/torch-preset.js::updateTorches"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/rc-charging/torch.js::TORCH_CELLS": {
+      "filePath": "site/demos/rc-charging/torch.js",
+      "importedBy": [
+        "site/demos/rc-charging/torch-preset.js::__file_root__",
+        "site/demos/rc-charging/torch-preset.js::buildTorches",
+        "site/demos/rc-charging/torch.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "TORCH_CELLS"
+    },
+    "site/demos/rc-charging/torch.js::formatClock": {
+      "filePath": "site/demos/rc-charging/torch.js",
+      "importedBy": [
+        "site/demos/rc-charging/torch-preset.js::updateTorches",
+        "site/demos/rc-charging/torch.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatClock"
+    },
+    "site/demos/rc-charging/torch.js::formatPercent": {
+      "filePath": "site/demos/rc-charging/torch.js",
+      "importedBy": [
+        "site/demos/rc-charging/torch-preset.js::updateTorches",
+        "site/demos/rc-charging/torch.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatPercent"
+    },
+    "site/demos/rc-charging/torch.js::presetPlotRange": {
+      "filePath": "site/demos/rc-charging/torch.js",
+      "importedBy": [
+        "site/demos/rc-charging/demo.js::main",
+        "site/demos/rc-charging/torch.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "presetPlotRange"
+    },
+    "site/demos/rc-charging/torch.js::presetStepSeconds": {
+      "filePath": "site/demos/rc-charging/torch.js",
+      "importedBy": [
+        "site/demos/rc-charging/demo.js::main",
+        "site/demos/rc-charging/torch.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/rc-charging/torch.js::torchStepSeconds"
+      ],
+      "name": "presetStepSeconds"
+    },
+    "site/demos/rc-charging/torch.js::torchStatus": {
+      "filePath": "site/demos/rc-charging/torch.js",
+      "importedBy": [
+        "site/demos/rc-charging/torch-preset.js::updateTorches",
+        "site/demos/rc-charging/torch.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "torchStatus"
+    },
+    "site/demos/rc-charging/torch.js::torchStepSeconds": {
+      "filePath": "site/demos/rc-charging/torch.js",
+      "importedBy": [
+        "site/demos/rc-charging/torch.js::presetStepSeconds",
+        "site/demos/rc-charging/torch.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "torchStepSeconds"
+    },
+    "site/demos/rc-charging/torch.test.js::__file_root__": {
+      "filePath": "site/demos/rc-charging/torch.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/rc-charging/torch.js::TORCH_CELLS",
+        "site/demos/rc-charging/torch.js::formatClock",
+        "site/demos/rc-charging/torch.js::formatPercent",
+        "site/demos/rc-charging/torch.js::presetPlotRange",
+        "site/demos/rc-charging/torch.js::presetStepSeconds",
+        "site/demos/rc-charging/torch.js::torchStatus",
+        "site/demos/rc-charging/torch.js::torchStepSeconds"
       ],
       "name": "__file_root__"
     }
@@ -63,7 +213,10 @@
         "site/js/boot.js",
         "site/js/simbiguity.js",
         "site/js/plot-labels.js",
-        "site/js/webgl2-executor.js"
+        "site/js/webgl2-executor.js",
+        "site/demos/rc-charging/state.js",
+        "site/demos/rc-charging/torch.js",
+        "site/demos/rc-charging/torch-preset.js"
       ]
     },
     "site/demos/rc-charging/index.html": {
@@ -74,6 +227,7 @@
     },
     "site/demos/rc-charging/state.js": {
       "importedBy": [
+        "site/demos/rc-charging/demo.js",
         "site/demos/rc-charging/state.test.js"
       ],
       "imports": []
@@ -82,6 +236,35 @@
       "importedBy": [],
       "imports": [
         "site/demos/rc-charging/state.js"
+      ]
+    },
+    "site/demos/rc-charging/torch-preset.js": {
+      "importedBy": [
+        "site/demos/rc-charging/demo.js",
+        "site/demos/rc-charging/torch-preset.test.js"
+      ],
+      "imports": [
+        "site/demos/rc-charging/torch.js"
+      ]
+    },
+    "site/demos/rc-charging/torch-preset.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/rc-charging/torch-preset.js"
+      ]
+    },
+    "site/demos/rc-charging/torch.js": {
+      "importedBy": [
+        "site/demos/rc-charging/demo.js",
+        "site/demos/rc-charging/torch-preset.js",
+        "site/demos/rc-charging/torch.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/rc-charging/torch.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/rc-charging/torch.js"
       ]
     }
   }

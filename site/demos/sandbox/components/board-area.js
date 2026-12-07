@@ -17,19 +17,19 @@ export class SandboxBoardArea extends HTMLElement {
     const canvas = this.querySelector("#board-canvas");
     const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
     const [{ Circuit3D, exports: w }, exec] = await Promise.all([
-      loadCircuit3D(new URL("../../../pkg/simbiguity_render_wasm.wasm", import.meta.url)),
+      loadCircuit3D(new URL("../../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url)),
       WebGL2Executor.create(gl),
     ]);
 
-    let handle = w.sandbox_new();
+    let handle = w.circuits_view_sandbox_new();
 
     if (window.location.hash.length > 1) {
       const code = window.location.hash.slice(1);
       const bytes = new TextEncoder().encode(code + "\0");
-      const ptr = w.sb_malloc(bytes.length);
+      const ptr = w.circuits_view_mem_alloc(bytes.length);
       new Uint8Array(w.memory.buffer, ptr, bytes.length).set(bytes);
-      w.sandbox_load_share(handle, ptr);
-      w.sb_free(ptr, bytes.length);
+      w.circuits_view_sandbox_load_share(handle, ptr);
+      w.circuits_view_mem_free(ptr, bytes.length);
     }
 
     const c3d = new Circuit3D(handle);
@@ -38,8 +38,8 @@ export class SandboxBoardArea extends HTMLElement {
     let kind = 4; // wire
     let rot = 0;
 
-    const xPtr = w.sb_malloc(4);
-    const zPtr = w.sb_malloc(4);
+    const xPtr = w.circuits_view_mem_alloc(4);
+    const zPtr = w.circuits_view_mem_alloc(4);
 
     canvas.addEventListener('click', (e) => {
       const rect = canvas.getBoundingClientRect();
@@ -50,11 +50,11 @@ export class SandboxBoardArea extends HTMLElement {
       if (hit) {
           // ...
       } else {
-          w.sandbox_pick_cell(handle, x, y, rect.width, rect.height, xPtr, zPtr);
+          w.circuits_view_sandbox_pick_cell(handle, x, y, rect.width, rect.height, xPtr, zPtr);
           const mem = new Int32Array(w.memory.buffer);
           const bx = mem[xPtr / 4];
           const bz = mem[zPtr / 4];
-          w.sandbox_place(handle, kind, bx, bz, rot);
+          w.circuits_view_sandbox_place(handle, kind, bx, bz, rot);
           for (const m of c3d.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
       }
     });

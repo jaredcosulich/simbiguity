@@ -1,0 +1,67 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { bindControls, pressedStates, syncControls } from "./controls.js";
+
+const ROOMS = ["bulb", "window", "lattice"];
+
+describe("pressedStates", () => {
+  // Exactly one room button and one size button read as pressed: the
+  // ones the state names.
+  it("presses the current room and size only", () => {
+    assert.deepEqual(pressedStates({ room: "window", size: 0 }, ROOMS, 4), {
+      room: { bulb: false, window: true, lattice: false },
+      size: { 0: true, 1: false, 2: false, 3: false },
+    });
+  });
+
+  // A state naming no known room presses no room button, rather than
+  // pretending one is current.
+  it("presses no room for an unknown one", () => {
+    const p = pressedStates({ room: "attic", size: 2 }, ROOMS, 4);
+    assert.deepEqual(Object.values(p.room), [false, false, false]);
+  });
+});
+
+/** A fake page with the panel's buttons. */
+function fakeDoc() {
+  const listeners = [];
+  const el = (data) => ({
+    dataset: data,
+    attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v; },
+    addEventListener(type, fn) { listeners.push({ type, fn }); },
+  });
+  const buttons = {
+    "[data-room]": ROOMS.map((room) => el({ room })),
+    "[data-size]": ["0", "1", "2", "3"].map((size) => el({ size })),
+  };
+  return { doc: { querySelectorAll: (q) => buttons[q] }, buttons, listeners };
+}
+
+describe("syncControls", () => {
+  // Each button's aria-pressed shows whether it is current, so screen
+  // readers and the pressed styling agree.
+  it("sets aria-pressed on every button", () => {
+    const { doc, buttons } = fakeDoc();
+    syncControls(doc, pressedStates({ room: "lattice", size: 3 }, ROOMS, 4));
+    assert.deepEqual(buttons["[data-room]"].map((b) => b.attrs["aria-pressed"]), ["false", "false", "true"]);
+    assert.deepEqual(buttons["[data-size]"].map((b) => b.attrs["aria-pressed"]), ["false", "false", "false", "true"]);
+  });
+});
+
+describe("bindControls", () => {
+  // Each button asks for its own change on click: a room by name, a size
+  // as a number.
+  it("turns each click into a state change", () => {
+    const { doc, listeners } = fakeDoc();
+    const changes = [];
+    bindControls(doc, (c) => changes.push(c));
+    assert.ok(listeners.every((l) => l.type === "click"));
+    for (const l of listeners) l.fn();
+    assert.deepEqual(changes, [
+      { room: "bulb" }, { room: "window" }, { room: "lattice" },
+      { size: 0 }, { size: 1 }, { size: 2 }, { size: 3 },
+    ]);
+  });
+});

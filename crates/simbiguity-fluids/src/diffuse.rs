@@ -1,0 +1,239 @@
+//! Implicit diffusion: viscosity for velocity, spreading for smoke.
+//!
+//! Diffusion evens things out: momentum leaks from fast fluid to slow
+//! (viscosity, `ν`), smoke spreads from thick to thin (`κ`). Both obey
+//! `∂q/∂t = ν·∇²q`.
+//!
+//! Stepping that **explicitly** (`q += dt·ν·∇²q`) is only stable while
+//! `ν·dt/h²` stays below about 1/6 in 3D, which syrupy fluids on fine grids
+//! break at once. Stam's stable-fluids method steps it **implicitly**
+//! instead: it asks which `q_new` would, diffused *backwards* by one step,
+//! give back today's `q`,
+//!
+//! ```text
+//! (I − ν·dt·∇²) q_new = q
+//! ```
+//!
+//! That system is symmetric and positive definite, so it is solved by the
+//! same conjugate gradient as the pressure, and it is stable for any step.
+//!
+//! The boundary conditions are built into the matrix:
+//! * a **fixed** neighbour (a face beside a wall or solid) is a known value
+//!   and moves to the right-hand side;
+//! * across a **wall** side, the fluid sticks ("no slip"): an imaginary
+//!   ghost value `−q` beyond the wall makes the velocity zero exactly at it;
+//! * across an **open** side the fluid slides freely (zero gradient);
+//! * a **periodic** side wraps to the opposite one.
+
+use alloc::vec;
+use alloc::vec::Vec;
+
+use crate::grid::{Boundary, Face, Grid};
+use crate::poisson::{conjugate_gradient, SolveStats};
+
+/// A symmetric system `A x = b` with at most six off-diagonal entries per
+/// row, held as lists so the solve is a quick sweep.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stencil {
+    diag: Vec<f64>,
+    /// Off-diagonal entries per row: `(column, value)`.
+    off: Vec<Vec<(usize, f64)>>,
+    /// The part of `b` coming from fixed neighbours.
+    fixed_rhs: Vec<f64>,
+    /// Rows that are not solved (held at their current value).
+    held: Vec<bool>,
+}
+
+impl Stencil {
+    /// `out = A·x`.
+    fn apply(&self, x: &[f64], out: &mut [f64]) {
+        for (r, o) in out.iter_mut().enumerate() {
+            let mut s = self.diag[r] * x[r];
+            for &(col, v) in &self.off[r] {
+                s += v * x[col];
+            }
+            *o = s;
+        }
+    }
+
+    /// Solves `A x = field + fixed` in place, starting from `field`.
+    pub fn solve(&self, field: &mut [f64], tolerance: f64, max_iterations: u32) -> SolveStats {
+        let mut b: Vec<f64> = field.to_vec();
+        for (r, bv) in b.iter_mut().enumerate() {
+            if !self.held[r] {
+                *bv += self.fixed_rhs[r];
+            }
+        }
+        conjugate_gradient(
+            |x, out| self.apply(x, out),
+            |r, out| {
+                for i in 0..r.len() {
+                    out[i] = r[i] / self.diag[i];
+                }
+            },
+            &b,
+            field,
+            tolerance,
+            max_iterations,
+        )
+    }
+
+    /// The implicit viscosity system for velocity component `a`, with
+    /// `c = ν·dt/h²`.
+    pub fn for_velocity(grid: &Grid, a: usize, c: f64) -> Stencil {
+        let d = grid.face_dims(a);
+        let n = grid.dims();
+        let kinds = grid.face_kinds(a);
+        let count = d[0] * d[1] * d[2];
+        let mut s = Stencil {
+            diag: vec![1.0; count],
+            off: vec![Vec::new(); count],
+            fixed_rhs: vec![0.0; count],
+            held: vec![true; count],
+        };
+        let periodic_alias = grid.periodic(a);
+        for f in 0..count {
+            let ijk = grid.face_ijk(a, f);
+            if kinds[f] != Face::Free || (periodic_alias && ijk[a] == n[a]) {
+                continue;
+            }
+            s.held[f] = false;
+            for b in 0..3 {
+                if !grid.active(b) {
+                    continue;
+                }
+                // Distinct samples along b: a periodic face axis has n.
+                let len = if grid.periodic(b) { n[b] } else { d[b] };
+                for step in [-1i64, 1] {
+                    let pos = ijk[b] as i64 + step;
+                    let mut q = ijk;
+                    if pos >= 0 && (pos as usize) < len {
+                        q[b] = pos as usize;
+                    } else if grid.periodic(b) {
+                        q[b] = (pos.rem_euclid(len as i64)) as usize;
+                    } else if b == a {
+                        // Beyond an open end face: zero gradient.
+                        continue;
+                    } else {
+                        let side = grid.boundaries().axis(b)[usize::from(step > 0)];
+                        if side != Boundary::Open {
+                            // No slip: the ghost −q makes zero at the wall.
+                            s.diag[f] += 2.0 * c;
+                        }
+                        continue;
+                    }
+                    let col = grid.face(a, q[0], q[1], q[2]);
+                    s.diag[f] += c;
+                    match kinds[col] {
+                        Face::Free => s.off[f].push((col, -c)),
+                        Face::Fixed(v) => s.fixed_rhs[f] += c * v,
+                    }
+                }
+            }
+        }
+        s
+    }
+
+    /// The implicit diffusion system for a cell-centred scalar, with
+    /// `c = κ·dt/h²`. Nothing diffuses into solids or out through walls.
+    pub fn for_cells(grid: &Grid, c: f64) -> Stencil {
+        let n = grid.dims();
+        let count = grid.cell_count();
+        let mut s = Stencil {
+            diag: vec![1.0; count],
+            off: vec![Vec::new(); count],
+            fixed_rhs: vec![0.0; count],
+            held: vec![true; count],
+        };
+        for cell in 0..count {
+            let ijk = grid.cell_ijk(cell);
+            if grid.is_solid(ijk) {
+                continue;
+            }
+            s.held[cell] = false;
+            for b in 0..3 {
+                if !grid.active(b) {
+                    continue;
+                }
+                for step in [-1i64, 1] {
+                    let pos = ijk[b] as i64 + step;
+                    let mut q = ijk;
+                    if pos >= 0 && (pos as usize) < n[b] {
+                        q[b] = pos as usize;
+                    } else if grid.periodic(b) {
+                        q[b] = (pos.rem_euclid(n[b] as i64)) as usize;
+                    } else {
+                        continue;
+                    }
+                    if grid.is_solid(q) {
+                        continue;
+                    }
+                    s.diag[cell] += c;
+                    s.off[cell].push((grid.cell(q[0], q[1], q[2]), -c));
+                }
+            }
+        }
+        s
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::grid::Boundaries;
+
+    /// With `c = 0` (no diffusion) the system is the identity: nothing
+    /// changes.
+    #[test]
+    fn no_diffusion_leaves_a_field_alone() {
+        let g = Grid::new(4, 4, 1, 0.1, Boundaries::closed()).expect("valid grid");
+        let s = Stencil::for_cells(&g, 0.0);
+        let mut q: Vec<f64> = (0..16).map(|c| c as f64).collect();
+        let before = q.clone();
+        s.solve(&mut q, 1e-12, 50);
+        assert_eq!(q, before);
+    }
+
+    /// Smoke spreading in a sealed box only moves around: the total stays
+    /// the same, while the peak drops as it shares itself with neighbours.
+    #[test]
+    fn spreading_conserves_the_total_and_lowers_the_peak() {
+        let g = Grid::new(5, 5, 1, 0.1, Boundaries::closed()).expect("valid grid");
+        let s = Stencil::for_cells(&g, 0.5);
+        let mut q = vec![0.0; 25];
+        q[g.cell(2, 2, 0)] = 1.0;
+        let stats = s.solve(&mut q, 1e-13, 200);
+        assert!(stats.converged);
+        assert!((q.iter().sum::<f64>() - 1.0).abs() < 1e-10);
+        assert!(q[g.cell(2, 2, 0)] < 1.0);
+        assert!(q[g.cell(1, 2, 0)] > 0.0);
+    }
+
+    /// Hand-solved 1D implicit step: two cells, c = 1, values (1, 0). The
+    /// system is [[2, −1], [−1, 2]]·x = (1, 0), so x = (2/3, 1/3): half
+    /// way to even, and the total of 1 is kept.
+    #[test]
+    fn two_cells_share_by_the_implicit_formula() {
+        let g = Grid::new(2, 2, 1, 1.0, Boundaries::closed()).expect("valid grid");
+        let s = Stencil::for_cells(&g, 1.0);
+        // Two rows that are identical in y behave as two cells in x.
+        let mut q = vec![1.0, 0.0, 1.0, 0.0];
+        s.solve(&mut q, 1e-14, 50);
+        assert!((q[0] - 2.0 / 3.0).abs() < 1e-12);
+        assert!((q[1] - 1.0 / 3.0).abs() < 1e-12);
+    }
+
+    /// Viscosity slows a lone fast face: its momentum leaks to its
+    /// neighbours, so its speed falls but stays positive.
+    #[test]
+    fn viscosity_slows_a_fast_face() {
+        let g = Grid::new(6, 6, 1, 0.1, Boundaries::closed()).expect("valid grid");
+        let s = Stencil::for_velocity(&g, 0, 0.5);
+        let mut u = vec![0.0; g.face_dims(0).iter().product()];
+        let f = g.face(0, 3, 3, 0);
+        u[f] = 1.0;
+        s.solve(&mut u, 1e-13, 200);
+        assert!(u[f] > 0.0 && u[f] < 1.0);
+        assert!(u[g.face(0, 3, 4, 0)] > 0.0);
+    }
+}

@@ -52,15 +52,18 @@
 //! `#![no_std]` with `alloc`; deterministic (no hashing, no platform floats).
 #![no_std]
 #![forbid(unsafe_code)]
-#![warn(missing_docs)]
+#![deny(missing_docs)]
 
 extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+pub mod chemistry;
 pub mod component;
 pub mod diagnostics;
 mod dsu;
+pub mod error;
+pub mod filament;
 mod mna;
 pub mod netlist;
 pub mod sim;
@@ -70,8 +73,10 @@ mod wires;
 #[cfg(test)]
 mod invariants_tests;
 
+pub use chemistry::{Charge, Chemistry};
 pub use component::{Component, Integrator};
 pub use diagnostics::CircuitIssue;
+pub use error::CircuitError;
 pub use netlist::{Circuit, ComponentId, NodeId, Placed, SolverKind};
 pub use sim::{CircuitInput, CircuitSim};
 pub use solution::{Analysis, Solution};

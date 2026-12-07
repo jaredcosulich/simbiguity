@@ -111,6 +111,29 @@ fn blowing_and_replacing_the_bulb() {
     assert!((v.readouts().current - 0.5).abs() < 1e-9);
 }
 
+/// The bulb lights the room only while it is powered: closing the switch on
+/// the 12 V / 6 W bulb adds a 6 × 15 = 90 lm point light next to the
+/// window light, opening it again or blowing the bulb takes it away.
+#[test]
+fn bulb_light_follows_switch_and_filament() {
+    let mut v = CircuitView::new(12.0, false);
+    v.seek(0.5);
+    assert_eq!(v.scene().lights.len(), 1, "open switch: only the window");
+    v.toggle_switch();
+    v.seek(1.0);
+    let lights = &v.scene().lights;
+    assert_eq!(lights.len(), 2, "closed switch: window + bulb");
+    match lights[1] {
+        simbiguity_render::LightSource::Point { lumens, .. } => {
+            assert!((lumens - 90.0).abs() < 1e-6, "{lumens} lm");
+        }
+        other => panic!("expected the bulb's point light, got {other:?}"),
+    }
+    v.set_volts(24.0);
+    assert!(v.readouts().blown);
+    assert_eq!(v.scene().lights.len(), 1, "blown bulb: only the window");
+}
+
 /// The switch is under the pixel its base projects to; empty sky picks nothing.
 #[test]
 fn pick_finds_the_switch() {
@@ -241,6 +264,8 @@ fn settle(mut view: CircuitView) -> CircuitView {
 }
 
 impl CircuitView {
+    /// Test helper: the centre of bulb `id`'s glass in the 3D scene
+    /// (the origin for any part that is not a bulb).
     pub fn part_position(&self, id: ComponentId) -> Vec3 {
         for p in &self.layout.parts {
             if p.component == id {

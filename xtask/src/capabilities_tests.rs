@@ -162,3 +162,355 @@ fn every_crate_manifest_in_the_repo_parses() {
         crates.display()
     );
 }
+
+/// The two test pairs the `unmatched_proves` tests below match against: a
+/// unit test inside an inner `mod tests`, and an integration test.
+fn sample_tests() -> Vec<(String, String)> {
+    vec![
+        ("invariants_tests::tests".into(), "kcl_with_diodes".into()),
+        ("tests/ac".into(), "series_rlc_at_2f0".into()),
+    ]
+}
+
+/// A capability that only lists its name and `proves` entries.
+fn proving(name: &str, proves: &[&str]) -> Capability {
+    Capability {
+        name: name.into(),
+        proves: proves.iter().map(|p| p.to_string()).collect(),
+        ..Capability::default()
+    }
+}
+
+/// Entries naming a real test, a real module or a module prefix all match,
+/// so a capability that names its tests correctly reports nothing.
+#[test]
+fn unmatched_proves_accepts_tests_modules_and_prefixes() {
+    let caps = [proving(
+        "Diodes",
+        &[
+            "invariants_tests::tests::kcl_with_diodes",
+            "invariants_tests::tests",
+            "invariants_tests",
+            "tests/ac::series_rlc_at_2f0",
+            "tests/ac",
+        ],
+    )];
+    assert_eq!(unmatched_proves(&caps, &sample_tests()), vec![]);
+}
+
+/// The three real mistakes this guard was written for: a path that skips
+/// an inner `mod tests`, a test name that never existed, and a JavaScript
+/// file `cargo test` never runs. Each is reported with its capability, in
+/// manifest order.
+#[test]
+fn unmatched_proves_reports_each_dangling_entry_with_its_capability() {
+    let caps = [
+        proving("Diodes", &["invariants_tests::kcl_with_diodes"]),
+        proving(
+            "Probes",
+            &["tests/ac::series_rlc_at_2f0", "site/test/ac.test.js"],
+        ),
+        proving("Resonance", &["tests/ac::driven_at_resonance_typo"]),
+    ];
+    let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+    assert_eq!(
+        unmatched_proves(&caps, &sample_tests()),
+        vec![
+            pair("Diodes", "invariants_tests::kcl_with_diodes"),
+            pair("Probes", "site/test/ac.test.js"),
+            pair("Resonance", "tests/ac::driven_at_resonance_typo"),
+        ]
+    );
+}
+
+/// With no tests at all, every entry is dangling; an empty `proves` list
+/// has nothing to check.
+#[test]
+fn unmatched_proves_with_no_tests_flags_every_entry() {
+    let caps = [proving("A", &["x"]), proving("B", &[])];
+    assert_eq!(
+        unmatched_proves(&caps, &[]),
+        vec![("A".to_string(), "x".to_string())]
+    );
+}
+
+/// `source_tests` reads a crate's tests straight from its source, without
+/// compiling it. A throwaway crate with one unit test in `src/lib.rs` and
+/// one integration test in `tests/ohm.rs` yields both, the integration test
+/// filed under the module `tests/ohm` just as the status report files it.
+#[test]
+fn source_tests_finds_unit_and_integration_tests() {
+    let dir = std::env::temp_dir().join(format!("xtask-source-tests-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("src")).expect("make src/");
+    std::fs::create_dir_all(dir.join("tests")).expect("make tests/");
+    std::fs::write(
+        dir.join("src/lib.rs"),
+        "#[cfg(test)]\nmod tests {\n    #[test]\n    fn unit() {}\n}\n",
+    )
+    .expect("write lib.rs");
+    std::fs::write(dir.join("tests/ohm.rs"), "#[test]\nfn v_equals_ir() {}\n")
+        .expect("write ohm.rs");
+    std::fs::write(dir.join("tests/notes.txt"), "not rust").expect("write notes");
+
+    let found = source_tests(&dir);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(
+        found,
+        vec![
+            ("tests".to_string(), "unit".to_string()),
+            ("tests/ohm".to_string(), "v_equals_ir".to_string()),
+        ]
+    );
+}
+
+/// A crate with no `src/lib.rs` and no `tests/` directory has no tests to
+/// find, and reading it must not fail.
+#[test]
+fn source_tests_of_an_empty_directory_is_empty() {
+    let dir = std::env::temp_dir().join(format!("xtask-source-empty-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("make dir");
+    let found = source_tests(&dir);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(found, Vec::<(String, String)>::new());
+}
+
+/// Every `proves` entry in every real `capabilities.toml` must name a test
+/// that exists. The engine status page marks a capability "untested" when
+/// its entries match nothing, so a renamed test or a typo would quietly
+/// publish a tested capability as unproven. Tests are found by reading
+/// source, so this runs in milliseconds under `cargo test`, long before a
+/// deploy would notice.
+#[test]
+fn every_proves_entry_in_the_repo_matches_a_test() {
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("crates");
+    assert_eq!(
+        dangling_proves(&crates),
+        Ok(Vec::new()),
+        "capability `proves` entries that match no test"
+    );
+}
+
+/// The repo-wide check walks every crate and labels each dangling entry
+/// with its crate and capability. A throwaway `crates/` with one crate
+/// whose manifest names one real and one missing test reports only the
+/// missing one; a crate without a manifest is skipped.
+#[test]
+fn dangling_proves_labels_entries_with_crate_and_capability() {
+    let root = std::env::temp_dir().join(format!("xtask-dangling-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let krate = root.join("simbiguity-demo");
+    std::fs::create_dir_all(krate.join("tests")).expect("make tests/");
+    std::fs::create_dir_all(root.join("no-manifest")).expect("make no-manifest/");
+    std::fs::write(krate.join("tests/ohm.rs"), "#[test]\nfn v_equals_ir() {}\n")
+        .expect("write ohm.rs");
+    std::fs::write(
+        krate.join("capabilities.toml"),
+        "[[capability]]\nname = \"Ohm\"\nproves = [\"tests/ohm::v_equals_ir\", \"tests/ohm::missing\"]\n",
+    )
+    .expect("write manifest");
+
+    let found = dangling_proves(&root);
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(
+        found,
+        Ok(vec![
+            "simbiguity-demo › Ohm: `tests/ohm::missing`".to_string()
+        ])
+    );
+}
+
+/// A pendulum model card, used by the model-card tests below.
+const PENDULUM_CARD: &str = r#"
+[[capability]]
+name = "Pendulum"
+model = "Simple pendulum: a point mass on a massless, rigid rod."
+assumptions = [
+  "No air resistance or pivot friction.",
+  "The rod never stretches.",
+]
+valid_range = "Any amplitude; time steps up to about 1/60 s."
+references = [
+  { title = "OpenStax University Physics, 15.4 Pendulums", url = "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums" },
+  { title = "Feynman Lectures I-21", url = "https://www.feynmanlectures.caltech.edu/I_21.html" },
+]
+"#;
+
+/// A model card's four keys are read from the manifest: the one-line
+/// model, each assumption, the valid range, and every reference as a
+/// title plus a link a learner can follow.
+#[test]
+fn references_parse_as_title_and_url() {
+    let caps = parse(PENDULUM_CARD).unwrap();
+    let cap = &caps[0];
+    assert_eq!(
+        cap.model.as_deref(),
+        Some("Simple pendulum: a point mass on a massless, rigid rod.")
+    );
+    assert_eq!(
+        cap.assumptions,
+        vec![
+            "No air resistance or pivot friction.",
+            "The rod never stretches."
+        ]
+    );
+    assert_eq!(
+        cap.valid_range.as_deref(),
+        Some("Any amplitude; time steps up to about 1/60 s.")
+    );
+    assert_eq!(
+        cap.references,
+        vec![
+            Reference {
+                title: "OpenStax University Physics, 15.4 Pendulums".into(),
+                url: "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums"
+                    .into(),
+            },
+            Reference {
+                title: "Feynman Lectures I-21".into(),
+                url: "https://www.feynmanlectures.caltech.edu/I_21.html".into(),
+            },
+        ]
+    );
+    // One `{ title, url }` table on one line is exactly one reference.
+    let one = parse(
+        "[[capability]]\nname = \"x\"\nreferences = [{ title = \"NIST\", url = \"https://www.nist.gov\" }]\n",
+    )
+    .unwrap();
+    assert_eq!(one[0].references.len(), 1);
+}
+
+/// Keys inside a reference may come in either order, and an empty list
+/// is allowed by the parser (the model-card check is what demands one).
+#[test]
+fn references_accept_any_key_order_and_an_empty_list() {
+    let text =
+        "[[capability]]\nname = \"x\"\nreferences = [{ url = \"http://a.org\", title = \"A\" }]\n";
+    let caps = parse(text).unwrap();
+    assert_eq!(caps[0].references[0].title, "A");
+    assert_eq!(caps[0].references[0].url, "http://a.org");
+    let empty = parse("[[capability]]\nname = \"x\"\nreferences = []\n").unwrap();
+    assert!(empty[0].references.is_empty());
+}
+
+/// A citation nobody can follow is worse than none, so the parser refuses
+/// a reference with no title, no web link, a stray key, or a bare string
+/// where an inline `{ title, url }` table belongs — each with the line.
+#[test]
+fn malformed_references_are_errors() {
+    let bad = [
+        r#"references = [{ url = "https://a.org" }]"#,
+        r#"references = [{ title = "A" }]"#,
+        r#"references = [{ title = "A", url = "ftp://a.org" }]"#,
+        r#"references = [{ title = "A", url = "https://a.org", page = "3" }]"#,
+        r#"references = ["https://a.org"]"#,
+        r#"references = { title = "A", url = "https://a.org" }"#,
+    ];
+    for line in bad {
+        let text = format!("[[capability]]\nname = \"x\"\n{line}\n");
+        let e = parse(&text).expect_err(line);
+        assert_eq!(e.line, 3, "{line}");
+    }
+}
+
+/// Engines that compute how the world behaves need model cards; crates
+/// that only present a simulation (rendering, animation, plotting, maths
+/// helpers, puzzles, browser bridges) do not. A brand-new engine crate is
+/// covered by default, so it cannot ship without one by accident.
+#[test]
+fn simulation_crates_need_model_cards_and_presentation_crates_do_not() {
+    for engine in [
+        "simbiguity-circuits",
+        "simbiguity-physics",
+        "simbiguity-core",
+        "simbiguity-optics",
+    ] {
+        assert!(needs_model_card(engine), "{engine}");
+    }
+    for presenter in [
+        "simbiguity",
+        "simbiguity-render",
+        "simbiguity-anim",
+        "simbiguity-math",
+        "simbiguity-circuits-wasm",
+        "simbiguity-circuits-view",
+        "simbiguity-circuits-puzzle",
+        "xtask",
+    ] {
+        assert!(!needs_model_card(presenter), "{presenter}");
+    }
+}
+
+/// A complete card is missing nothing; a capability with no card is
+/// missing all three required parts, named in the order a learner reads
+/// them. `valid_range` is encouraged but not required.
+#[test]
+fn missing_card_fields_lists_what_is_absent() {
+    let full = &parse(PENDULUM_CARD).unwrap()[0];
+    assert!(missing_card_fields(full).is_empty());
+    let bare = Capability {
+        name: "Friction".into(),
+        ..Capability::default()
+    };
+    assert_eq!(
+        missing_card_fields(&bare),
+        vec!["model", "assumptions", "references"]
+    );
+    let blank_model = Capability {
+        model: Some("   ".into()),
+        ..full.clone()
+    };
+    assert_eq!(missing_card_fields(&blank_model), vec!["model"]);
+}
+
+/// A capability with no card is reported by crate and name, so the
+/// failure message tells the author exactly which manifest entry to fix.
+/// Presentation crates report nothing even without cards.
+#[test]
+fn model_card_gaps_name_the_crate_and_capability() {
+    let mut caps = parse(PENDULUM_CARD).unwrap();
+    caps.push(Capability {
+        name: "Friction".into(),
+        assumptions: vec!["Coulomb friction.".into()],
+        ..Capability::default()
+    });
+    assert_eq!(
+        model_card_gaps("simbiguity-physics", &caps),
+        vec!["simbiguity-physics › Friction: missing model, references"]
+    );
+    assert!(model_card_gaps("simbiguity-render", &caps).is_empty());
+}
+
+/// Every capability of every simulation crate in the repo states its
+/// model, its assumptions and at least one reference. This is the check
+/// that keeps the status page honest: an engine cannot claim a capability
+/// without saying which physics it trusts and where to read about it.
+#[test]
+fn every_simulation_capability_has_a_model_card() {
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("crates");
+    let mut gaps = Vec::new();
+    let mut carded = 0;
+    for entry in std::fs::read_dir(&crates).expect("crates/ is readable") {
+        let dir = entry.expect("crates/ entry").path();
+        let Ok(text) = std::fs::read_to_string(dir.join("capabilities.toml")) else {
+            continue;
+        };
+        let name = dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default()
+            .to_string();
+        let caps = parse(&text).expect("manifest parses");
+        if needs_model_card(&name) {
+            carded += caps.len();
+        }
+        gaps.extend(model_card_gaps(&name, &caps));
+    }
+    assert!(carded > 0, "no simulation capabilities found");
+    assert_eq!(gaps, Vec::<String>::new(), "capabilities missing a card");
+}

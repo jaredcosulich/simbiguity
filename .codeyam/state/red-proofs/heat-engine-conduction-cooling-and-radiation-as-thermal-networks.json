@@ -1,0 +1,39 @@
+{
+  "provenAt": "2026-12-06T22:01:38Z",
+  "slug": "heat-engine-conduction-cooling-and-radiation-as-thermal-networks",
+  "paths": [],
+  "runScope": [
+    "crates/simbiguity-thermal/src/network.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity-thermal/src/network.rs",
+      "find": "Slope::Newton => l.kind.slopes(ta, tb),",
+      "replace": "Slope::Newton => (g, g),"
+    }
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "steady_state_balances_radiation_with_power": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "steady_state_finds_a_radiator_far_hotter_than_its_room": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "steady_state_finds_a_radiator_far_hotter_than_its_room",
+      "steady_state_balances_radiation_with_power"
+    ]
+  }
+}

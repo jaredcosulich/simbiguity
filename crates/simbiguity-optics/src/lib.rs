@@ -1,0 +1,65 @@
+//! # simbiguity-optics
+//!
+//! Geometric optics: where lenses, pinholes and mirrors form images, how
+//! big the images are, how bright, and how sharp.
+//!
+//! ## The models, simplest first
+//!
+//! - **Thin lenses** ([`lens::ThinLens`]): `1/u + 1/v = 1/f`. Enough for
+//!   a magnifying glass, spectacles, a camera and a telescope's layout.
+//! - **Ray-transfer matrices** ([`ray_matrix::RayMatrix`]): any chain of lenses,
+//!   gaps and curved glass surfaces for rays near the axis (the *paraxial*
+//!   approximation), multiplied together into one 2 × 2 matrix.
+//! - **Exact ray tracing** ([`trace::trace`]): Snell's law at real
+//!   spherical surfaces, for the aberrations a cheap lens shows at its
+//!   edge.
+//! - **Apertures and pinholes** ([`aperture`]): brightness as photometry
+//!   (`E = L·A/f²`, with `cos⁴` fall-off) and a pinhole's blur from
+//!   geometry and diffraction, with Lord Rayleigh's best hole.
+//! - **Mirrors** ([`mirror`]): flat, spherical, and the cylinders and
+//!   cones that un-stretch anamorphic pictures.
+//! - **The camera obscura** ([`obscura::CameraObscura`]): all of the
+//!   above for a dark room with a hole in the wall.
+//!
+//! ## Units and conventions
+//!
+//! Lengths are metres, angles radians, luminance cd/m², illuminance lux,
+//! lens power dioptres (1/m). Lens and mirror formulas use the
+//! real-is-positive convention described in [`lens`].
+//!
+//! Every function is pure and uses only the deterministic float functions
+//! in `simbiguity-math`, so the same inputs give bit-identical answers
+//! natively and in WASM. Optics is a calculator: there is nothing to step
+//! through time.
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
+#![no_std]
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
+extern crate alloc;
+#[cfg(any(test, feature = "std"))]
+extern crate std;
+
+pub mod aperture;
+pub mod error;
+pub mod lens;
+pub mod mirror;
+pub mod obscura;
+pub mod ray_matrix;
+pub mod trace;
+
+pub use aperture::{f_number, image_illuminance, rayleigh_optimum, Pinhole, GREEN};
+pub use error::OpticsError;
+pub use lens::{lensmaker, Image, ThinLens};
+pub use mirror::{reflect, ConeMirror, CylinderMirror, PlaneMirror, SphericalMirror};
+pub use obscura::{CameraObscura, ObscuraImage};
+pub use ray_matrix::{Ray, RayMatrix};
+pub use trace::{trace, ExactRay, Surface};

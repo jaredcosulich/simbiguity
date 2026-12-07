@@ -1,0 +1,148 @@
+# Architecture
+
+simbiguity is a family of small crates, each one small enough to read in an
+afternoon and usable on its own. That only stays true if the crates depend on
+each other in a disciplined way, so the crates are arranged in **layers**, and
+a crate may only use crates from the layers allowed below it.
+
+The rules on this page are enforced by a test,
+`the_real_crate_graph_obeys_the_architecture` in
+[`xtask/src/architecture_tests.rs`](xtask/src/architecture_tests.rs).
+If you break one, `cargo test -p xtask` fails and names the crate, the
+dependency and the rule. **The test is the source of truth**; this page
+explains why the rules exist.
+
+## The layers
+
+```text
+  7  Umbrella       `simbiguity` re-exports engines and presentation behind features
+                         │ (may use 1–4)
+  6  Bridges        *-wasm: the browser ABI. Nothing depends on a bridge.
+                         │ (may use 1–5)
+  5  Views & games  *-view, circuits-puzzle: one engine family + presentation
+                         │ (may use 1–4)
+       ┌─────────────────┴─────────────────┐
+  3  Engines                           4  Presentation
+     audio, chemistry, circuits,          render, anim, plot, texture
+     fluids, optics, physics, puzzle,     (may use 1, 2 and each other)
+     sky, thermal, waves, weather         never an engine
+     (may use 1 and 2 only;
+      never each other)
+       └─────────────────┬─────────────────┘
+  2  Runtime        core: Simulation contract, fixed clock, seeded RNG
+                         │
+  1  Foundation     math, geometry (the shared mesh), materials (cited data),
+                    colour (spectra, pigments, paint)
+```
+
+Every crate under `crates/`, by layer:
+
+| Layer | Crates | May depend on |
+| --- | --- | --- |
+| 1 Foundation | `simbiguity-math`, `simbiguity-geometry`, `simbiguity-materials`, `simbiguity-colour` | foundation |
+| 2 Runtime | `simbiguity-core` | foundation |
+| 3 Engines | `simbiguity-audio`, `simbiguity-chemistry`, `simbiguity-circuits`, `simbiguity-fluids`, `simbiguity-optics`, `simbiguity-physics`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-thermal`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
+| 4 Presentation | `simbiguity-render`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-texture` | foundation, runtime, presentation |
+| 5 Views & games | `simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle` | layers 1–4 |
+| 6 Bridges | `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-colour-wasm` | layers 1–5 |
+| 7 Umbrella | `simbiguity` | layers 1–4 |
+
+A crate's layer comes from its name when the name says it (`-wasm` is
+always a bridge, `-view` always a view) and from `LAYER_TABLE` in the test
+for everything else.
+
+## Why each rule exists
+
+- **Zero external dependencies.** simbiguity is for learning. Every line a
+  simulation runs on is in this repository, documented and tested, with
+  nothing hidden behind a crate you can't read.
+- **Engines never see rendering.** A circuit or a pendulum must run in a
+  headless test, on a server, or in a puzzle checker. Rendering and
+  animation *read* simulation output; simulation never reads them.
+- **Engines never depend on each other.** Each engine can be imported alone.
+  When two engines meet (a bulb that heats a room, wind that pushes a
+  pendulum), the code that uses both passes plain numbers between them:
+  a power in watts, a force in newtons. Neither engine knows about the other.
+- **Shapes are shared, not copied.** A room is drawn by the renderer,
+  collided with by physics and measured by acoustics. Its mesh, boxes,
+  rays and BVH live in the foundation crate `simbiguity-geometry`, so every
+  engine and the renderer accept the same `TriMesh` and a world is loaded
+  once. Units, axes and winding are written down in
+  [`CONVENTIONS.md`](CONVENTIONS.md).
+- **Presentation never depends on an engine.** The renderer draws meshes and
+  lights, not circuits. Turning one engine's state into pictures is the job
+  of a `-view` crate, which is where engine and presentation meet.
+- **Nothing depends on a bridge.** Each `-wasm` crate is its own `.wasm`
+  file with its own exports. Linking one bridge into another would
+  duplicate exports and couple two demos together.
+- **`#![no_std]` everywhere except bridges**, so every engine runs in
+  WebAssembly and on small devices. Bridges may use `std`.
+- **Every engine and presentation crate has a `capabilities.toml`** (it
+  feeds the public engine status page) and **a feature on the umbrella
+  crate**, so `simbiguity` with the right feature reaches every engine.
+
+## API habits
+
+Outside programs (a game, a lesson, a server) use several engines at
+once. They should only have to learn one way of working, so every crate
+follows the same habits:
+
+- **`new` plus small builders.** `World::new()`, `Circuit::new()`,
+  `ThermalNetwork::new()` make an empty thing; `add_*` methods and
+  `with_*` builders fill it in.
+- **One error enum per crate.** Every fallible call returns the crate's own
+  `pub enum …Error` (`PhysicsError`, `CircuitError`, `ThermalError`, …),
+  re-exported from its `lib.rs`. No `unwrap()` in library code; no panics
+  on bad input when a `try_*` form can return an error instead.
+- **Ids are newtypes, not bare `usize`.** `ComponentId`, `NodeId`, `LinkId`
+  can't be mixed up with each other or with a count. Some older APIs still
+  hand out plain indices (physics bodies and particles, audio rooms); new
+  APIs use newtypes, and the old ones will move over in a minor release.
+- **Engines implement `Simulation`** from `simbiguity-core`: fixed-step
+  `step(dt)`, `apply(input)`, `state()`, and `Snapshot` for exact
+  save/restore where the engine supports it. That is what lets a program
+  step several engines together on one `Lockstep` clock. The exceptions are
+  engines with nothing to step: `simbiguity-audio`, `simbiguity-optics` and
+  `simbiguity-sky` are calculators, and `simbiguity-puzzle` is a harness over other engines.
+- **SI units**, in the name or the doc comment, as listed in
+  [`CONVENTIONS.md`](CONVENTIONS.md).
+- **Every public item is documented**: each crate has
+  `#![deny(missing_docs)]`, and `cargo doc` runs with warnings as errors in
+  `scripts/check-all.sh`.
+
+`cargo test -p xtask` checks the mechanical habits
+(`every_crate_denies_missing_docs`,
+`every_engine_has_an_error_enum_and_implements_simulation`); the
+exceptions are listed, with reasons, in `NOT_STEPPED` and `NO_ERRORS` in
+[`xtask/src/architecture_tests.rs`](xtask/src/architecture_tests.rs).
+
+**Combining engines happens in your program.** This repository stays a set
+of building blocks. The example
+[`room_with_a_falling_book.rs`](crates/simbiguity/examples/room_with_a_falling_book.rs)
+shows the pattern: load geometry once, take values from the material
+catalog, step engines together, pass plain numbers between them.
+
+**The public surface is listed** in `api/<crate>.txt` and checked by a test,
+so any change to it is visible in review; [`CHANGELOG.md`](CHANGELOG.md)
+explains the versioning promise.
+
+## Adding a new engine crate
+
+1. Create `crates/simbiguity-<name>/` with `#![no_std]` and path dependencies
+   on `simbiguity-math` and/or `simbiguity-core` only.
+2. Add it to `LAYER_TABLE` in `xtask/src/architecture_tests.rs` (a `-wasm`
+   or `-view` crate is placed by its name and needs no entry).
+3. Add it to the layer diagram and table on this page, in backticks.
+4. Add a `<name>` feature to `crates/simbiguity/Cargo.toml` (and its `std`
+   pass-through) and re-export it in `crates/simbiguity/src/lib.rs`.
+5. Write its `capabilities.toml`.
+6. If it needs the browser, give it its own `simbiguity-<name>-wasm` bridge
+   rather than adding exports to an existing one.
+7. Give it `#![deny(missing_docs)]`, its own error enum and a `Simulation`
+   impl (see [API habits](#api-habits)), add its common types to
+   `simbiguity::prelude`, run `cargo run -p xtask -- public-api` to write
+   `api/simbiguity-<name>.txt`, and note it under *Unreleased* in
+   `CHANGELOG.md`.
+
+Run `cargo test -p xtask`; until every step is done it tells you which one
+is missing.

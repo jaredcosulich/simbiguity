@@ -12,10 +12,18 @@
 //! Renderer-agnostic 3D: Rust decides *what* to draw, a backend only issues
 //! the GPU calls.
 //!
-//! - [`mesh`] — box, cylinder, sphere, capsule and tube-along-a-path
-//!   generators, producing interleaved position + normal vertices.
+//! - [`mesh`] — the GPU-side mesh: interleaved position + normal vertices,
+//!   plus texture coordinates and tangents for normal mapping, built from
+//!   `simbiguity-geometry`'s shared `TriMesh` (box, cylinder, sphere,
+//!   capsule, tube, room shell) so engines and the renderer share one shape.
+//! - Textures: a [`Scene`] holds RGBA8 [`Texture`]s; a PBR [`Material`]'s
+//!   [`Maps`] samples them for colour, roughness/metalness and normals.
 //! - [`scene`] — meshes, nodes with transforms and materials, instanced
-//!   particles, one directional light.
+//!   particles, a directional light for simple shading, and up to
+//!   [`MAX_LIGHTS`] physically based lights in real units (lux, lumens).
+//! - [`brdf`] — the physically based reflectance model (GGX, Smith,
+//!   Schlick, Lambert) and photometry (inverse-square illuminance,
+//!   exposure), tested in `f64`; the PBR shader is a port of it.
 //! - [`camera`] — a perspective orbit camera: project points to pixels,
 //!   cast rays from pixels.
 //! - [`commands`] — the **draw-command buffer**: a versioned, documented
@@ -24,7 +32,44 @@
 //!   replays it with WebGL2; a native or software backend could replay the
 //!   same words.
 //! - [`pick`] — ray vs. bounding box, nearest pickable node wins.
+//! - [`sbmesh`] — the compact binary `.sbmesh` model format: meshes plus
+//!   PBR material factors, imported offline from Blender's `.glb`.
 //! - [`frame`] — compiles a scene + camera into one frame's commands.
+//! - [`tonemap`] — a physical camera's exposure (aperture, shutter, ISO →
+//!   EV₁₀₀) and the filmic tone curve that fits bright light onto a screen.
+//! - [`bloom`] — the energy-preserving, threshold-free glow around bright
+//!   light, as a tested CPU reference of the GPU's dual-filter chain.
+//! - [`pipeline`] — the HDR frame graph: half-float targets, the bloom
+//!   chain and the tone-map pass, emitted as commands.
+//! - [`camera`] also has a [`FirstPersonCamera`] for walking around.
+//! - [`cull`] — frustum culling: planes, frustums, clipping a doorway to
+//!   the view.
+//! - [`portals`] — rooms joined by doorways: draw only the rooms (and the
+//!   lights) you could see through open doors. Nodes can carry levels of
+//!   detail ([`LodLevel`]) chosen by their size on screen.
+//! - [`shadow`] — shadow maps for the sun, spot and point lights: the
+//!   light cameras, the depth bias, and soft penumbrae sized by the light.
+//! - [`shadow_pass`] — a frame's shadow passes: which lights get a map,
+//!   drawing every caster into it, and binding the maps for shading.
+//! - [`media`] — light in the air: fog, smoke and dust that scatter and
+//!   absorb light (Beer–Lambert, Henyey–Greenstein), marched through a
+//!   froxel grid so sunbeams are carved by the shadow maps.
+//! - [`motes`] — seeded, drifting dust motes that sparkle only in a beam.
+//! - [`taa`] — temporal anti-aliasing: Halton sub-pixel jitter, depth
+//!   reprojection and neighbourhood clamping, so thin edges stop shimmering.
+//! - [`spectral`] — opt-in 8-band spectral shading for lights and
+//!   surfaces that carry spectra, so paints that match under one lamp can
+//!   part under another (metamerism).
+//! - [`vision`] — night vision: rods and cones (CIE mesopic photometry),
+//!   the Purkinje shift, loss of colour and detail in the dark, and the
+//!   eye's slow adaptation, as a stage before the tone curve.
+//! - [`probes`] — indirect light that updates live: irradiance probes on
+//!   a grid per room, refreshed a few at a time by rays through a BVH, so
+//!   switching a lamp relights the room by bounce within half a second.
+//! - [`screen_gi`] — ground-truth ambient occlusion and screen-space
+//!   reflections, worked out from each frame's depth.
+//! - [`pathtrace`] — a reference path tracer the probes are checked
+//!   against (tests and offline tools only).
 //!
 //! Geometry and transforms are `f64` (from `simbiguity-math`) until the
 //! command buffer, which is `f32` — the GPU's native width.
@@ -32,25 +77,62 @@
 //! `#![no_std]` with `alloc`.
 #![no_std]
 #![forbid(unsafe_code)]
-#![warn(missing_docs)]
+#![deny(missing_docs)]
 
 extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+/// The colour of a hot glowing body. It lives in `simbiguity-colour` with
+/// the rest of the colour science, and is re-exported here so the renderer
+/// keeps its old path `simbiguity_render::blackbody`.
+pub use simbiguity_colour::blackbody;
+pub mod bloom;
+pub mod brdf;
 pub mod camera;
 pub mod commands;
+pub mod cull;
 pub mod decode;
+pub mod eye;
 pub mod frame;
+pub mod media;
 pub mod mesh;
+pub mod motes;
 pub mod path;
+pub mod pathtrace;
 pub mod pick;
+pub mod pipeline;
+pub mod portals;
+pub mod probes;
+pub mod projector;
+pub mod rain;
+pub mod sbmesh;
 pub mod scene;
+pub mod screen_gi;
+pub mod shadow;
+pub mod shadow_pass;
+pub mod spectral;
+pub mod taa;
+pub mod tonemap;
+pub mod vision;
 
-pub use camera::OrbitCamera;
-pub use commands::{Blend, Command, CommandBuffer, Program, Uniform};
+pub use camera::{Camera, FirstPersonCamera, OrbitCamera};
+pub use commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
+pub use cull::{Frustum, Plane};
 pub use decode::DecodeError;
-pub use frame::{encode_frame, FrameBuf};
+pub use eye::Eye;
+pub use frame::{encode_frame, encode_frame_culled, FrameBuf};
+pub use media::{DensityVolume, Medium};
 pub use mesh::Mesh;
+pub use motes::Motes;
 pub use pick::{Aabb, Hit, Ray};
-pub use scene::{Instances, Light, Material, MeshId, Node, NodeId, Scene, Shading};
+pub use pipeline::{HdrPipeline, Post, Tone};
+pub use portals::{Cell, CellId, Level, Portal, Visibility};
+pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes};
+pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
+pub use scene::{
+    Daylight, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene,
+    Shading, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
+};
+pub use screen_gi::ScreenGi;
+pub use shadow::{Shadow, MAX_SHADOWS};

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mechanisms — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .panel h2 { font-size: 0.95rem; margin: 1rem 0 0.35rem; }
+    .panel h2:first-child { margin-top: 0; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls { display: grid; gap: 0.4rem; }
+    .controls button { font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; text-align: left; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Mechanisms</h1>
+  <p class="lede">
+    A door on its hinges, a drawer on its runners, a lever and a hanging lamp. Nothing here is animated: each
+    is a rigid body held by a joint, so pushing, stopping, closing and locking all come out of the physics.
+  </p>
+
+  <div class="stage">
+    <canvas id="view" aria-label="A room with a wooden door in a white frame, a walnut cabinet with a drawer, a steel lever on a post and a glowing lamp hanging from the ceiling."></canvas>
+    <div class="panel">
+      <h2>Do something</h2>
+      <div class="controls">
+        <button type="button" data-act="door">Push the door</button>
+        <button type="button" data-act="lock">Lock the door</button>
+        <button type="button" data-act="drawer">Pull / push the drawer</button>
+        <button type="button" data-act="lever">Throw the lever</button>
+        <button type="button" data-act="lamp">Bump the lamp</button>
+        <button type="button" id="pause" aria-pressed="false">Pause</button>
+      </div>
+      <h2>Joints</h2>
+      <dl class="readouts">
+        <dt>Time</dt><dd data-readout="time">–</dd>
+        <dt>Door angle</dt><dd data-readout="door">–</dd>
+        <dt>Door lock</dt><dd data-readout="locked">–</dd>
+        <dt>Drawer out</dt><dd data-readout="drawer">–</dd>
+        <dt>Lever</dt><dd data-readout="lever">–</dd>
+        <dt>Lamp swing</dt><dd data-readout="lamp">–</dd>
+        <dt>Asleep</dt><dd data-readout="sleeping">–</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="explain">
+    <h2>A hinge is a rule, not a path</h2>
+    <p>
+      The door is a 20&nbsp;kg slab. Its hinge says two things: the pin on the door and the pin on the frame
+      stay together, and the door's hinge axis stays lined up with the frame's. Every sub-step, the solver finds
+      the impulses that make the two bodies' velocities obey those rules, exactly as it does for contacts. What
+      is left over, turning about the axis, is the door's to do: a push at the handle swings it.
+    </p>
+    <h2>Stops, closers and motors</h2>
+    <p>
+      The door's stop is a <em>limit</em>: a one-sided rule "not past 100°". Its closer is a <em>spring and
+      damper</em> on the hinge angle, set to critical damping (c&nbsp;=&nbsp;2√(k·I), with I the door's inertia
+      about its hinge), so it shuts as fast as it can without bouncing. The lever is thrown by a <em>motor</em>:
+      a rule "turn at 2.5&nbsp;rad/s" that may push with at most 30&nbsp;N·m.
+    </p>
+    <h2>A lock is a limit</h2>
+    <p>
+      Locking the door closes its limit to a single angle. The world, not a script, now holds the door: a push
+      meets the same kind of impulse a wall would give. Solving the puzzle opens the limit again.
+    </p>
+  </div>
+  <p class="source">Source: <code>crates/simbiguity-physics/src/joints.rs</code>, <code>crates/simbiguity-physics-view/src/mechanisms.rs</code>, <code>crates/simbiguity-physics-wasm/src/mechanisms.rs</code>.</p>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

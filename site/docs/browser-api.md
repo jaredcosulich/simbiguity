@@ -1,0 +1,334 @@
+# The simbiguity browser API
+
+simbiguity's engines are Rust crates. To run in a web page, each engine is
+compiled to WebAssembly through a small **bridge** crate
+(`crates/simbiguity-<engine>-wasm`) and paired with a small, hand-written
+**ES module** (`site/js/engines/<engine>.js`). This document describes that
+pair as a public API: what the files are, the rules every bridge follows, and
+the full list of exports. It is written for someone building their own page
+or game on top of simbiguity, who should not need to read any Rust.
+
+There is no npm package, no bundler and no generated glue. You copy files
+into your project (or load them from a URL) and import them.
+
+## A worked example: drop a box on a floor
+
+```html
+<canvas id="view" width="800" height="600"></canvas>
+<script type="module">
+  import { loadPhysics } from "./js/engines/physics.js";
+  import { WebGL2Executor } from "./js/webgl2-executor.js";
+
+  const physics = await loadPhysics("./pkg/simbiguity_physics_wasm.wasm");
+  const world = physics.World.create("box_drop");
+
+  const canvas = document.getElementById("view");
+  const gpu = await WebGL2Executor.create(canvas.getContext("webgl2"));
+
+  const DT = 1 / 60; // one fixed step per frame, in seconds
+  function frame() {
+    world.step(DT);
+    const words = world.encode(canvas.width, canvas.height);
+    for (let i = 0; i < world.meshCount; i++) {
+      if (!gpu.hasMesh(i)) gpu.uploadMesh(i, world.meshVertices(i), world.meshIndices(i));
+    }
+    gpu.execute(words);
+    requestAnimationFrame(frame);
+  }
+  frame();
+</script>
+```
+
+What happens, line by line:
+
+1. `loadPhysics` fetches the `.wasm`, asks it which API version it speaks,
+   checks every export the module needs is present, and returns an object
+   API. If the file and module come from different releases it throws a
+   `BridgeVersionError` with a message saying so, before anything runs.
+2. `World.create("box_drop")` builds a world inside WebAssembly and keeps
+   only a **handle** (a number) in JavaScript.
+3. Each frame advances the world by one fixed step, then asks Rust to
+   **encode** the frame as a draw-command buffer, a flat array of 32-bit
+   words. The WebGL2 executor replays those words on the GPU. JavaScript never
+   decides what to draw; it only uploads meshes and replays commands.
+
+The page at `site/examples/box-drop/` is this example, runnable, with a
+second engine loaded beside it.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `pkg/simbiguity_<engine>_wasm.wasm` | the compiled bridge; imports nothing |
+| `js/engines/bridge.js` | the shared loader, version check and helpers |
+| `js/engines/<engine>.js` | the engine's module: its export list and object API |
+| `js/<scene>-bridge.js`, `js/simbiguity*.js` | object wrappers the engine modules re-use |
+| `js/webgl2-executor.js` and `js/shaders/` | replays draw-command buffers with WebGL2 |
+
+Keep the `js/` folder's layout as it is: modules import each other, and the
+executor fetches its shaders, by relative path.
+
+## Naming
+
+Every export is named **`<engine>_<rest>`**, all lowercase, words joined by
+underscores. The engine name comes first so that several bridges on one page
+can never be confused, and so you can tell from any call which `.wasm` it
+belongs to. Where one bridge hosts several kinds of object, the object's name
+comes next: the render bridge's sun scene is `render_sun_new`,
+`render_sun_encode` and so on; the circuits view bridge's puzzle board is
+`circuits_view_puzzle_place`.
+
+| Engine | Bridge file | Module |
+|---|---|---|
+| physics | `simbiguity_physics_wasm.wasm` | `engines/physics.js` |
+| render | `simbiguity_render_wasm.wasm` | `engines/render.js` |
+| circuits | `simbiguity_circuits_wasm.wasm` | `engines/circuits.js` |
+| circuits view (3D circuits, puzzles, sandbox) | `simbiguity_circuits_view_wasm.wasm` | `engines/circuits-view.js` |
+| thermal | `simbiguity_thermal_wasm.wasm` | `engines/thermal.js` |
+| waves | `simbiguity_waves_wasm.wasm` | `engines/waves.js` |
+| audio | `simbiguity_audio_wasm.wasm` | `engines/audio.js` |
+| house | `simbiguity_house_wasm.wasm` | `engines/house.js` |
+| walk (walkable room, character controller) | `simbiguity_walk_wasm.wasm` | `engines/walk.js` |
+| fluids (smoke rooms, stir tank, liquid pools) | `simbiguity_fluids_wasm.wasm` | `engines/fluids.js` |
+| chemistry (reaction rates: letter, painting, radium dial; flames: candle, door draught, oil lamp) | `simbiguity_chemistry_wasm.wasm` | `engines/chemistry.js` |
+| colour (spectra, historical pigments, paint mixing, metamerism) | `simbiguity_colour_wasm.wasm` | `engines/colour.js` |
+
+## Versions
+
+Each bridge exports `<engine>_abi_version()`, returning a whole number (all
+bridges are at **1**). It goes up by one whenever an export is renamed,
+removed or changes meaning; adding a new export does not change it. Each
+engine module states the version it speaks as `ABI_VERSION` and refuses to
+load any other, with a message like:
+
+> simbiguity_physics_wasm.wasm speaks physics browser API version 2, but this
+> physics.js speaks version 1. Download both files from the same release.
+
+A `.wasm` with no version export at all (one built before versions existed)
+is refused the same way. Always take a `.wasm` and its module from the same
+release.
+
+## Handles
+
+Things that live inside a bridge (a world, a circuit, a scene) are created by
+a `<engine>_…_new` style export, which returns a **handle**: a positive
+32-bit number. **A handle of `0` means creation failed**; read the last error
+for why. Pass the handle as the first argument of every call about that
+object, and release it with the matching `…_free` export when you are done.
+Freed handles are never reused, so a stale handle fails cleanly instead of
+reaching a newer object.
+
+## Status codes and errors
+
+Exports that can fail return an `i32`: **zero or more is success** (often a
+useful number such as a length), **negative is an error code**. After a
+negative code (or a `0` handle), two exports locate a UTF-8 message in
+memory: `<engine>_last_error_ptr()` and `<engine>_last_error_len()`. The
+engine modules do this for you: `bridge.check(code)` returns non-negative
+codes and throws a `BridgeError` carrying `engine`, `code` and the bridge's
+own message otherwise.
+
+Codes common to all bridges: `-1` is an unknown or freed handle. Other codes
+are specific to each bridge and documented in its `status.rs`; the message
+text is always the thing to show a person.
+
+## Memory: who owns which bytes
+
+A bridge's memory is one `ArrayBuffer` (`exports.memory.buffer`). Data flows
+through it in two directions:
+
+- **Out of the bridge** (positions, mesh vertices, draw commands, text): an
+  export returns a pointer (`…_ptr`) and another gives the length (`…_len`,
+  or the return value of the call that produced it, such as an encode). The
+  **bridge owns these bytes**. Read them, or copy them, before your next call
+  into the same bridge: the next call may overwrite or move them. Never free
+  them.
+- **Into the bridge** (a saved layout, a share code): ask for space with
+  `<engine>_mem_alloc(len)`, write your bytes at the returned address, pass
+  `(ptr, len)` to the export that reads them, then release the space with
+  `<engine>_mem_free(ptr, len)`, giving the same `len`. **You own these
+  bytes** from alloc to free. Only the bridges that take bytes in
+  (circuits, circuits view, render) have these two exports.
+
+Memory can grow during any call, which detaches typed-array views made
+before it. Make views fresh after each call (the `Bridge` helpers `f32`,
+`f64`, `u32`, `u8` and `string` do exactly that) rather than keeping one.
+
+## Units
+
+SI throughout, unless a name says otherwise: metres, kilograms, seconds,
+newtons, joules, volts, amperes, ohms, watts, kelvin. Angles passed to camera
+calls are in **degrees** (their parameters say so, for example `yaw_deg`).
+Colours in pixel buffers are 8-bit RGBA. Readout arrays are documented next
+to the class that decodes them.
+
+## Time and determinism
+
+Simulations advance by **fixed steps**. Pass the same `dt` each time (for
+example 1/60 s once per animation frame), never a measured frame time. The
+same handle, given the same calls with the same numbers, produces
+bit-identical results on every machine. That is what puzzle checking, undo,
+replay and simbiguity's own tests rely on. Anything random is seeded
+explicitly through the API; no bridge reads the clock or a global random
+source.
+
+## Drawing
+
+Bridges that show something do not draw. Their `…_encode(handle, width,
+height)` export writes a draw-command buffer for a canvas of that size and
+returns its length in 32-bit words; `…_commands_ptr(handle)` locates it.
+`WebGL2Executor.execute(words)` replays it. Meshes referred to by the
+commands are numbered from 0. Upload each once with `uploadMesh(id,
+vertices, indices)` (`…_mesh_count`, `…_mesh_vertices_ptr/len`,
+`…_mesh_indices_ptr/len`), and check `hasMesh` because an encode can add
+new meshes. Several bridges can share one executor on one page, as long as
+each keeps its own mesh ids apart (or uses its own executor and canvas).
+
+## Combining engines on one page
+
+Load each bridge with its own module. They are independent WebAssembly
+instances with separate memories, so they cannot interfere with each other.
+Engines exchange data through ordinary JavaScript numbers. For example, a
+game reads a box's position from physics and passes it to a renderer scene.
+Keep each engine on the same fixed `dt` so their clocks agree.
+
+## Releases
+
+Every version tag (`v*`) publishes a GitHub release with:
+
+- each bridge's `.wasm`, as its own file;
+- `simbiguity-browser-<tag>.zip`: the `pkg/` and `js/` folders laid out as
+  above (the engine modules, the wrappers they use, the executor and its
+  shaders), ready to copy into a project.
+
+## Export reference
+
+Every export of every bridge, grouped by the object it acts on. This list,
+each engine module's `EXPORTS` array and the Rust source are checked against
+each other by `xtask/src/bridge_api_tests.rs`, so it is always complete.
+
+### physics: `simbiguity_physics_wasm.wasm`, `engines/physics.js`
+
+| Group | Exports |
+|---|---|
+| status | `physics_abi_version`, `physics_last_error_len`, `physics_last_error_ptr` |
+| world | `physics_advance`, `physics_commands_ptr`, `physics_encode`, `physics_free`, `physics_mesh_count`, `physics_mesh_indices_len`, `physics_mesh_indices_ptr`, `physics_mesh_vertices_len`, `physics_mesh_vertices_ptr`, `physics_momentum`, `physics_new_ball_pit`, `physics_new_binary`, `physics_new_box_drop`, `physics_new_chain`, `physics_new_cloth`, `physics_new_cloth_scene`, `physics_new_cradle`, `physics_new_double_pendulum`, `physics_new_driven_oscillator`, `physics_new_figure_eight`, `physics_new_orbit`, `physics_new_pendulum`, `physics_new_projectile`, `physics_new_rolling_ramp`, `physics_new_sliding_block`, `physics_new_spring_mass`, `physics_new_tennis_racket`, `physics_particle_count`, `physics_positions_ptr`, `physics_push`, `physics_results_ptr`, `physics_set_camera`, `physics_set_driven_oscillator_c`, `physics_set_driven_oscillator_omega`, `physics_set_friction`, `physics_set_integrator`, `physics_set_restitution`, `physics_set_time_scale`, `physics_set_wind`, `physics_step_time_ms`, `physics_time` |
+| smooth (frame-pacing demo) | `physics_smooth_commands_ptr`, `physics_smooth_encode`, `physics_smooth_frame`, `physics_smooth_free`, `physics_smooth_idle`, `physics_smooth_mesh_count`, `physics_smooth_mesh_indices_len`, `physics_smooth_mesh_indices_ptr`, `physics_smooth_mesh_vertices_len`, `physics_smooth_mesh_vertices_ptr`, `physics_smooth_new`, `physics_smooth_readout`, `physics_smooth_set` |
+| mech (mechanisms demo: door, drawer, lever, lamp on joints) | `physics_mech_act`, `physics_mech_commands_ptr`, `physics_mech_encode`, `physics_mech_frame`, `physics_mech_free`, `physics_mech_idle`, `physics_mech_mesh_count`, `physics_mech_mesh_indices_len`, `physics_mech_mesh_indices_ptr`, `physics_mech_mesh_vertices_len`, `physics_mech_mesh_vertices_ptr`, `physics_mech_new`, `physics_mech_pause`, `physics_mech_preset`, `physics_mech_readout` |
+| hands (hands demo: pick up, carry, tilt and push with human strength) | `physics_hands_commands_ptr`, `physics_hands_encode`, `physics_hands_frame`, `physics_hands_free`, `physics_hands_idle`, `physics_hands_mesh_count`, `physics_hands_mesh_indices_len`, `physics_hands_mesh_indices_ptr`, `physics_hands_mesh_vertices_len`, `physics_hands_mesh_vertices_ptr`, `physics_hands_new`, `physics_hands_pause`, `physics_hands_pointer_down`, `physics_hands_pointer_move`, `physics_hands_pointer_up`, `physics_hands_precision`, `physics_hands_preset`, `physics_hands_push`, `physics_hands_readout`, `physics_hands_tilt` |
+
+### render: `simbiguity_render_wasm.wasm`, `engines/render.js`
+
+| Group | Exports |
+|---|---|
+| status | `render_abi_version`, `render_last_error_len`, `render_last_error_ptr` |
+| memory | `render_mem_alloc`, `render_mem_free` |
+| air | `render_air_advance`, `render_air_commands_ptr`, `render_air_encode`, `render_air_free`, `render_air_mesh_count`, `render_air_mesh_indices_len`, `render_air_mesh_indices_ptr`, `render_air_mesh_vertices_len`, `render_air_mesh_vertices_ptr`, `render_air_new`, `render_air_orbit`, `render_air_readouts`, `render_air_readouts_ptr`, `render_air_zoom` |
+| camera | `render_camera_commands_ptr`, `render_camera_encode`, `render_camera_free`, `render_camera_mesh_count`, `render_camera_mesh_indices_len`, `render_camera_mesh_indices_ptr`, `render_camera_mesh_vertices_len`, `render_camera_mesh_vertices_ptr`, `render_camera_new`, `render_camera_orbit`, `render_camera_readouts`, `render_camera_readouts_ptr`, `render_camera_zoom` |
+| gallery | `render_gallery_commands_ptr`, `render_gallery_encode`, `render_gallery_free`, `render_gallery_mesh_count`, `render_gallery_mesh_indices_len`, `render_gallery_mesh_indices_ptr`, `render_gallery_mesh_surface_len`, `render_gallery_mesh_surface_ptr`, `render_gallery_mesh_vertices_len`, `render_gallery_mesh_vertices_ptr`, `render_gallery_new`, `render_gallery_orbit`, `render_gallery_readouts`, `render_gallery_readouts_ptr`, `render_gallery_set_time`, `render_gallery_texture_count`, `render_gallery_texture_height`, `render_gallery_texture_pixels_len`, `render_gallery_texture_pixels_ptr`, `render_gallery_texture_srgb`, `render_gallery_texture_width`, `render_gallery_zoom` |
+| indirect | `render_indirect_advance`, `render_indirect_commands_ptr`, `render_indirect_encode`, `render_indirect_free`, `render_indirect_mesh_count`, `render_indirect_mesh_indices_len`, `render_indirect_mesh_indices_ptr`, `render_indirect_mesh_vertices_len`, `render_indirect_mesh_vertices_ptr`, `render_indirect_new`, `render_indirect_orbit`, `render_indirect_readouts`, `render_indirect_readouts_ptr`, `render_indirect_set_flags`, `render_indirect_set_light`, `render_indirect_zoom` |
+| materials | `render_materials_check_lights`, `render_materials_commands_ptr`, `render_materials_encode`, `render_materials_free`, `render_materials_mesh_count`, `render_materials_mesh_indices_len`, `render_materials_mesh_indices_ptr`, `render_materials_mesh_vertices_len`, `render_materials_mesh_vertices_ptr`, `render_materials_new`, `render_materials_orbit`, `render_materials_readouts`, `render_materials_readouts_ptr`, `render_materials_zoom` |
+| model | `render_model_commands_ptr`, `render_model_encode`, `render_model_free`, `render_model_mesh_count`, `render_model_mesh_indices_len`, `render_model_mesh_indices_ptr`, `render_model_mesh_vertices_len`, `render_model_mesh_vertices_ptr`, `render_model_new`, `render_model_orbit`, `render_model_readouts`, `render_model_readouts_ptr`, `render_model_zoom` |
+| night | `render_night_advance`, `render_night_commands_ptr`, `render_night_encode`, `render_night_free`, `render_night_mesh_count`, `render_night_mesh_indices_len`, `render_night_mesh_indices_ptr`, `render_night_mesh_vertices_len`, `render_night_mesh_vertices_ptr`, `render_night_new`, `render_night_orbit`, `render_night_readouts`, `render_night_readouts_ptr`, `render_night_zoom` |
+| obscura | `render_obscura_commands_ptr`, `render_obscura_encode`, `render_obscura_free`, `render_obscura_mesh_count`, `render_obscura_mesh_indices_len`, `render_obscura_mesh_indices_ptr`, `render_obscura_mesh_vertices_len`, `render_obscura_mesh_vertices_ptr`, `render_obscura_new`, `render_obscura_orbit`, `render_obscura_readouts`, `render_obscura_readouts_ptr`, `render_obscura_texture_count`, `render_obscura_texture_height`, `render_obscura_texture_pixels_len`, `render_obscura_texture_pixels_ptr`, `render_obscura_texture_srgb`, `render_obscura_texture_width`, `render_obscura_zoom` |
+| shadows | `render_shadows_commands_ptr`, `render_shadows_encode`, `render_shadows_free`, `render_shadows_mesh_count`, `render_shadows_mesh_indices_len`, `render_shadows_mesh_indices_ptr`, `render_shadows_mesh_vertices_len`, `render_shadows_mesh_vertices_ptr`, `render_shadows_new`, `render_shadows_orbit`, `render_shadows_readouts`, `render_shadows_readouts_ptr`, `render_shadows_zoom` |
+| sun | `render_sun_commands_ptr`, `render_sun_encode`, `render_sun_free`, `render_sun_mesh_count`, `render_sun_mesh_indices_len`, `render_sun_mesh_indices_ptr`, `render_sun_mesh_vertices_len`, `render_sun_mesh_vertices_ptr`, `render_sun_new`, `render_sun_orbit`, `render_sun_readouts`, `render_sun_readouts_ptr`, `render_sun_set`, `render_sun_zoom` |
+| weather | `render_weather_commands_ptr`, `render_weather_encode`, `render_weather_free`, `render_weather_mesh_count`, `render_weather_mesh_indices_len`, `render_weather_mesh_indices_ptr`, `render_weather_mesh_vertices_len`, `render_weather_mesh_vertices_ptr`, `render_weather_new`, `render_weather_orbit`, `render_weather_readouts`, `render_weather_readouts_ptr`, `render_weather_set`, `render_weather_tick`, `render_weather_zoom` |
+
+### circuits: `simbiguity_circuits_wasm.wasm`, `engines/circuits.js`
+
+| Group | Exports |
+|---|---|
+| status | `circuits_abi_version`, `circuits_last_error_len`, `circuits_last_error_ptr` |
+| memory | `circuits_mem_alloc`, `circuits_mem_free`, `circuits_out_len`, `circuits_out_ptr` |
+| circuit | `circuits_bulb_brightness`, `circuits_free`, `circuits_has_solution`, `circuits_new`, `circuits_node`, `circuits_replace_bulb`, `circuits_results_len`, `circuits_results_ptr`, `circuits_set_integrator`, `circuits_set_value`, `circuits_solve`, `circuits_state_of_charge`, `circuits_step`, `circuits_toggle` |
+| parts | `circuits_add_battery`, `circuits_add_bjt`, `circuits_add_bulb`, `circuits_add_capacitor`, `circuits_add_cell`, `circuits_add_diode`, `circuits_add_inductor`, `circuits_add_led`, `circuits_add_opamp`, `circuits_add_resistor`, `circuits_add_signal`, `circuits_add_switch`, `circuits_add_vcvs`, `circuits_add_wire` |
+| issues | `circuits_issue_kind`, `circuits_issue_message`, `circuits_issue_part` |
+| probes | `circuits_sim_add_probe`, `circuits_sim_probe_samples_len`, `circuits_sim_probe_samples_ptr`, `circuits_sim_time` |
+| plot | `circuits_plot_commands_len`, `circuits_plot_commands_ptr`, `circuits_plot_draw`, `circuits_plot_labels_len`, `circuits_plot_labels_ptr`, `circuits_plot_mesh_count`, `circuits_plot_mesh_indices_len`, `circuits_plot_mesh_indices_ptr`, `circuits_plot_mesh_vertices_len`, `circuits_plot_mesh_vertices_ptr`, `circuits_plot_push`, `circuits_plot_push2` |
+
+### circuits view: `simbiguity_circuits_view_wasm.wasm`, `engines/circuits-view.js`
+
+| Group | Exports |
+|---|---|
+| status | `circuits_view_abi_version`, `circuits_view_last_error_len`, `circuits_view_last_error_ptr` |
+| memory | `circuits_view_mem_alloc`, `circuits_view_mem_free`, `circuits_view_out_len`, `circuits_view_out_ptr` |
+| 3D circuit | `circuits_view_add_probe`, `circuits_view_advance`, `circuits_view_commands_ptr`, `circuits_view_encode`, `circuits_view_free`, `circuits_view_new`, `circuits_view_new_from_layout`, `circuits_view_orbit`, `circuits_view_part_count`, `circuits_view_part_kind`, `circuits_view_pick`, `circuits_view_probe_samples_len`, `circuits_view_probe_samples_ptr`, `circuits_view_readouts`, `circuits_view_readouts_ptr`, `circuits_view_replace_bulb`, `circuits_view_seek`, `circuits_view_set_camera`, `circuits_view_set_volts`, `circuits_view_toggle`, `circuits_view_toggle_part`, `circuits_view_zoom` |
+| meshes | `circuits_view_mesh_count`, `circuits_view_mesh_indices_len`, `circuits_view_mesh_indices_ptr`, `circuits_view_mesh_vertices_len`, `circuits_view_mesh_vertices_ptr`, `circuits_view_vertex_stride` |
+| puzzle | `circuits_view_puzzle_goal_count`, `circuits_view_puzzle_goal_status`, `circuits_view_puzzle_goal_text`, `circuits_view_puzzle_issue_text`, `circuits_view_puzzle_level_count`, `circuits_view_puzzle_level_title`, `circuits_view_puzzle_load`, `circuits_view_puzzle_load_share`, `circuits_view_puzzle_part_cell`, `circuits_view_puzzle_pick_cell`, `circuits_view_puzzle_place`, `circuits_view_puzzle_redo`, `circuits_view_puzzle_remove`, `circuits_view_puzzle_reset`, `circuits_view_puzzle_share`, `circuits_view_puzzle_undo` |
+| sandbox | `circuits_view_sandbox_issue_text`, `circuits_view_sandbox_load_share`, `circuits_view_sandbox_new`, `circuits_view_sandbox_part_cell`, `circuits_view_sandbox_part_info`, `circuits_view_sandbox_pick_cell`, `circuits_view_sandbox_place`, `circuits_view_sandbox_redo`, `circuits_view_sandbox_remove`, `circuits_view_sandbox_reset`, `circuits_view_sandbox_set_value`, `circuits_view_sandbox_share`, `circuits_view_sandbox_undo` |
+
+### thermal: `simbiguity_thermal_wasm.wasm`, `engines/thermal.js`
+
+| Group | Exports |
+|---|---|
+| status | `thermal_abi_version`, `thermal_last_error_len`, `thermal_last_error_ptr` |
+| scene | `thermal_advance`, `thermal_draw`, `thermal_free`, `thermal_new`, `thermal_readouts`, `thermal_set_heater`, `thermal_text_ptr` |
+| drawing | `thermal_commands_len`, `thermal_commands_ptr`, `thermal_labels_len`, `thermal_labels_ptr`, `thermal_mesh_count`, `thermal_mesh_indices_len`, `thermal_mesh_indices_ptr`, `thermal_mesh_vertices_len`, `thermal_mesh_vertices_ptr` |
+
+### chemistry: `simbiguity_chemistry_wasm.wasm`, `engines/chemistry.js`
+
+| Group | Exports |
+|---|---|
+| status | `chemistry_abi_version`, `chemistry_last_error_len`, `chemistry_last_error_ptr` |
+| scene | `chemistry_advance`, `chemistry_draw`, `chemistry_free`, `chemistry_new`, `chemistry_readouts`, `chemistry_set_lamp`, `chemistry_text_ptr` |
+| flames | `chemistry_flame_new`, `chemistry_set_door`, `chemistry_set_wick` |
+| drawing | `chemistry_commands_len`, `chemistry_commands_ptr`, `chemistry_labels_len`, `chemistry_labels_ptr`, `chemistry_mesh_count`, `chemistry_mesh_indices_len`, `chemistry_mesh_indices_ptr`, `chemistry_mesh_vertices_len`, `chemistry_mesh_vertices_ptr` |
+
+### colour: `simbiguity_colour_wasm.wasm`, `engines/colour.js`
+
+Each scene call writes a JSON answer into the text buffer and returns its
+length in bytes (negative on error). A light is a black-body temperature in
+kelvin, or `0` for CIE daylight (D65).
+
+| Group | Exports |
+|---|---|
+| status | `colour_abi_version`, `colour_last_error_len`, `colour_last_error_ptr` |
+| scenes | `colour_blackbody`, `colour_fading`, `colour_metamerism`, `colour_mixing`, `colour_palette`, `colour_text_ptr` |
+
+### waves: `simbiguity_waves_wasm.wasm`, `engines/waves.js`
+
+| Group | Exports |
+|---|---|
+| status | `waves_abi_version`, `waves_last_error_len`, `waves_last_error_ptr` |
+| instruments | `waves_advance`, `waves_audio_ptr`, `waves_excite`, `waves_free`, `waves_measured_fundamental`, `waves_pipe_new`, `waves_record`, `waves_resonance`, `waves_sample_rate`, `waves_spectrum`, `waves_string_new` |
+| ripple tank | `waves_tank_advance`, `waves_tank_double_slit`, `waves_tank_measured_spacing`, `waves_tank_predicted_spacing`, `waves_tank_reset_intensity`, `waves_tank_settle_time`, `waves_tank_time` |
+| pictures | `waves_image_height`, `waves_image_ptr`, `waves_image_width`, `waves_render_line`, `waves_render_spectrum`, `waves_render_tank` |
+
+### audio: `simbiguity_audio_wasm.wasm`, `engines/audio.js`
+
+| Group | Exports |
+|---|---|
+| status | `audio_abi_version`, `audio_last_error_len`, `audio_last_error_ptr` |
+| room | `audio_material_count`, `audio_material_id_len`, `audio_material_id_ptr`, `audio_reset`, `audio_set_door`, `audio_set_listener`, `audio_set_room`, `audio_set_source` |
+| sound | `audio_hear`, `audio_heard_ptr`, `audio_impact`, `audio_impulse`, `audio_rt60`, `audio_sample_rate`, `audio_samples_ptr` |
+| contact sounds | `audio_contact_drop`, `audio_contact_latch`, `audio_contact_roll`, `audio_contact_roll_end`, `audio_contact_slide` |
+| pictures | `audio_image_height`, `audio_image_ptr`, `audio_image_width`, `audio_render_plan`, `audio_render_rt60` |
+
+### house: `simbiguity_house_wasm.wasm`, `engines/house.js`
+
+| Group | Exports |
+|---|---|
+| status | `house_abi_version`, `house_last_error_len`, `house_last_error_ptr` |
+| walk-through | `house_door_count`, `house_free`, `house_look`, `house_new`, `house_pose`, `house_readouts`, `house_readouts_ptr`, `house_set_door`, `house_set_head_bob`, `house_set_pose`, `house_set_view`, `house_walk` |
+| drawing | `house_commands_ptr`, `house_encode`, `house_mesh_count`, `house_mesh_indices_len`, `house_mesh_indices_ptr`, `house_mesh_vertices_len`, `house_mesh_vertices_ptr` |
+
+### walk: `simbiguity_walk_wasm.wasm`, `engines/walk.js`
+
+| Group | Exports |
+|---|---|
+| status | `walk_abi_version`, `walk_last_error_len`, `walk_last_error_ptr` |
+| walking | `walk_advance`, `walk_free`, `walk_look`, `walk_new`, `walk_readouts`, `walk_readouts_ptr`, `walk_set_input`, `walk_set_pose`, `walk_target_label_len`, `walk_target_label_ptr` |
+| props | `walk_push`, `walk_reset_props`, `walk_set_ramp_wetness` |
+| drawing | `walk_commands_ptr`, `walk_encode`, `walk_mesh_count`, `walk_mesh_indices_len`, `walk_mesh_indices_ptr`, `walk_mesh_vertices_len`, `walk_mesh_vertices_ptr` |
+
+### fluids: `simbiguity_fluids_wasm.wasm`, `engines/fluids.js`
+
+| Group | Exports |
+|---|---|
+| status | `fluids_abi_version`, `fluids_last_error_len`, `fluids_last_error_ptr` |
+| simulation | `fluids_advance`, `fluids_dt`, `fluids_free`, `fluids_readouts`, `fluids_readouts_ptr` |
+| smoke rooms | `fluids_room_commands_ptr`, `fluids_room_encode`, `fluids_room_new`, `fluids_room_orbit`, `fluids_room_volume`, `fluids_room_volume_dim`, `fluids_room_volume_ptr`, `fluids_room_zoom` |
+| drawing | `fluids_mesh_count`, `fluids_mesh_indices_len`, `fluids_mesh_indices_ptr`, `fluids_mesh_vertices_len`, `fluids_mesh_vertices_ptr` |
+| stir tank | `fluids_image_height`, `fluids_image_ptr`, `fluids_image_width`, `fluids_tank_new`, `fluids_tank_render`, `fluids_tank_stir`, `fluids_tank_swirl` |
+| liquid pools | `fluids_pool_drop`, `fluids_pool_new`, `fluids_pool_render` (the picture is read with the stir tank's `fluids_image_*`) |

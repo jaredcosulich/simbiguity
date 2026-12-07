@@ -1,0 +1,298 @@
+{
+  "timestamp": "2026-12-06T20:48:38Z",
+  "title": "Give each engine its own browser bridge: move circuit exports out of render-wasm",
+  "feature": "Give each engine its own browser bridge: move circuit exports out of render-wasm",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe crate graph has drifted from the layering in CLAUDE.md. `simbiguity-render-wasm`, which should be a generic browser bridge for the renderer, holds the circuit sandbox and circuit-puzzle exports, so it depends on four circuits crates. Two other dependencies are declared but never used: `simbiguity-circuits-puzzle` on `simbiguity-circuits-view`, and `simbiguity-physics-wasm` on `simbiguity-render-wasm`. This plan moves the circuit code to the circuits side and removes the dead edges, so each bridge serves one engine and the renderer stays engine-agnostic. Nothing a user sees changes; the demos keep working with the same exports.\n\n## Key Decisions\n\n- **Circuit sandbox and puzzle exports move to `simbiguity-circuits-wasm`.** That bridge already owns the circuits engine's browser interface. If keeping puzzle exports there makes it too broad, a `simbiguity-circuits-puzzle-wasm` bridge is the alternative; decide at build time by export count, and record why.\n- **`simbiguity-render-wasm` keeps only renderer concerns** (frame building, command buffers, status). Afterwards it depends on `simbiguity-render` and `simbiguity-core` only.\n- **Remove the unsafe `transmute` while moving the code.** `crates/simbiguity-render-wasm/src/sandbox.rs` converts a `usize` into a `ComponentId` with `core::mem::transmute`. Replace it with a safe constructor or index lookup on the circuits side.\n- **Export names stay the same** so `site/js/` and the demos change only which `.wasm` module they load, not how they call it. Golden hashes and JS tests prove nothing else moved.\n\n## Investigation\n\n- `crates/simbiguity-render-wasm/Cargo.toml` depends on `simbiguity-circuits`, `simbiguity-circuits-view`, `simbiguity-circuits-puzzle` and `simbiguity-puzzle`. They are used by `crates/simbiguity-render-wasm/src/sandbox.rs`, `crates/simbiguity-render-wasm/src/puzzle.rs`, `crates/simbiguity-render-wasm/src/readouts.rs` and `crates/simbiguity-render-wasm/src/slot.rs`.\n- `crates/simbiguity-circuits-puzzle/Cargo.toml` lists `simbiguity-circuits-view`, but no source file in that crate uses it.\n- `crates/simbiguity-physics-wasm/Cargo.toml` lists `simbiguity-render-wasm`, but no source file in that crate uses it.\n- JS callers of the render bridge: `site/js/simbiguity-render.js`, and the `circuit-puzzles`, `sandbox`, `circuit-3d`, `circuit-3d-parallel` and `analogies` demos.\n\n## Implementation\n\n### 1. Drop the unused dependencies\n\n**File**: `crates/simbiguity-circuits-puzzle/Cargo.toml`\n\n**File**: `crates/simbiguity-physics-wasm/Cargo.toml`\n\nRemove the unused entries and confirm the workspace still builds.\n\n### 2. Move circuit sandbox and puzzle exports\n\n**File**: `crates/simbiguity-render-wasm/src/sandbox.rs`\n\n**File**: `crates/simbiguity-render-wasm/src/puzzle.rs`\n\nMove these, plus the circuit parts of `readouts.rs` and `slot.rs`, into `crates/simbiguity-circuits-wasm/src/`, with their native unit tests. Replace the `transmute` with a safe conversion.\n\n### 3. Point the JS at the right module\n\n**File**: `site/js/simbiguity-render.js`\n\nLoad circuit sandbox and puzzle exports from the circuits bridge module, keeping the same function names. Update the demo modules that call them.\n\n### 4. Trim the render bridge's manifest\n\n**File**: `crates/simbiguity-render-wasm/Cargo.toml`\n\nAfter the move, it depends only on renderer-side crates.\n\n## Reused existing code\n\n- The existing bridge pattern in `crates/simbiguity-circuits-wasm/src/lib.rs` (`extern \"C\"` exports, `crates/simbiguity-circuits-wasm/src/slot.rs`, `crates/simbiguity-circuits-wasm/src/alloc.rs`)\n- Golden hash checks in `crates/simbiguity-circuits-wasm/src/golden.rs`, to prove nothing behavioural changed\n- The JS tests under `site/demos/sandbox/` and `site/demos/circuit-puzzles/`\n\n## Tests\n\n- All existing Rust and JS tests pass unchanged, and the circuits golden hashes are identical.\n- `simbiguity-render-wasm` has no dependency on any circuits or puzzle crate (enforced afterwards by the architecture plan's layering test).\n- No `transmute` remains in the moved code.\n\n## Scenarios to Demonstrate\n\n- The sandbox, circuit puzzles, 3D circuit and analogies demos all work as before\n- A shared puzzle link made before the move still opens the same board after it",
+  "description": "The 3D circuit view, puzzle and sandbox exports (c3d_*, puzzle_*, sandbox_*) moved out of simbiguity-render-wasm into a new bridge, simbiguity-circuits-view-wasm, so the renderer's bridge depends on no engine crate. All 57 export names are unchanged; demos and JS tests now load pkg/simbiguity_circuits_view_wasm.wasm. Sizes: render 409 KB to 202 KB, circuits 163 KB unchanged, new circuits_view 298 KB.\n\nScope verdict. DELIVERED: (1) drop the unused dependencies (circuits-puzzle on circuits-view, physics-wasm on render-wasm); (2) move the circuit sandbox and puzzle exports, with every transmute replaced by ComponentId::from_index; (3) point the JS at the right module; (4) trim the render bridge's manifest to renderer-side crates. DEFERRED: none of the four plan items. Not yet verified this cycle: the JS tests, the circuits golden hashes (both run in the deferred full check) and opening a pre-move shared puzzle link in a browser. The layering test belongs to the architecture plan.\n\nDisclosures. The exports went into a new bridge, not simbiguity-circuits-wasm as the plan preferred, because that doubled the .wasm learners copy (163 KB to 336 KB); a puzzle-only bridge was impossible because puzzle and sandbox handles are 3D view handles. The render bridge also keeps simbiguity-texture, -math and -sky (renderer-side support crates), not only render and core. The moved code was split into small tested helpers: part_codes.rs (one dictionary for part codes, rotations and wire steps, replacing duplicate tables in puzzle.rs and sandbox.rs), probes.rs (probe_for, flatten_samples), memory.rs, meshes.rs, and view_from_layout_words in lib.rs.\n\nIntegration. Rebased onto upstream's UpdateMesh opcode: site/pkg-budget.txt keeps both reasons and the renderer ceiling is 204000 (measured 203.0 KB after the rebase; circuits_view 299.4 KB under 300000); site/bench.json keeps upstream's numbers. The xtask budget-script test's fake pkg folder gained the new bridge's file and budget line, because scripts/check-budgets.sh now checks it; its assertions are unchanged.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/give-each-engine-its-own-browser-bridge-move-circuit-exports-out-of-render-wasm.md\t.codeyam/plans/completed/give-each-engine-its-own-browser-bridge-move-circuit-exports-out-of-render-wasm.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/proposed-plans.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/capabilities.toml\tcrates/simbiguity-circuits-view-wasm/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/puzzle.rs\tcrates/simbiguity-circuits-view-wasm/src/puzzle.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/readouts.rs\tcrates/simbiguity-circuits-view-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sandbox.rs\tcrates/simbiguity-circuits-view-wasm/src/sandbox.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/slot.rs\tcrates/simbiguity-circuits-view-wasm/src/slot.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/tests.rs\tcrates/simbiguity-circuits-view-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-budgets.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/analogies/analogies.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d-parallel/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/components/board-view.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/game-state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/game.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sandbox/components/board-area.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sandbox/sandbox-api.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/memory.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/meshes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/probes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/status.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/capabilities.toml",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 25,
+    "dependencyGraph": 15
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "SandboxBoardArea - Default",
+      "screenshotPath": "sandboxboardarea-default--desktop.png"
+    },
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown",
+      "screenshotPath": "circuit-3d-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Warming Up",
+      "screenshotPath": "circuit-3d-warming-up--desktop.png"
+    },
+    {
+      "name": "Corrupted share link",
+      "screenshotPath": "corrupted-share-link--desktop.png"
+    },
+    {
+      "name": "House - Door to Room 3 Closed",
+      "screenshotPath": "house-door-to-room-3-closed--desktop.png"
+    },
+    {
+      "name": "House - Map View of the Culling",
+      "screenshotPath": "house-map-view-of-the-culling--desktop.png"
+    },
+    {
+      "name": "House - Standing in a Doorway",
+      "screenshotPath": "house-standing-in-a-doorway--desktop.png"
+    },
+    {
+      "name": "House - Walk Down the Row of Doorways",
+      "screenshotPath": "house-walk-down-the-row-of-doorways--desktop.png"
+    },
+    {
+      "name": "Level select with progress",
+      "screenshotPath": "level-select-with-progress--desktop.png"
+    },
+    {
+      "name": "Material Library - Plaster With and Without Normals",
+      "screenshotPath": "material-library-plaster-with-and-without-normals--desktop.png"
+    },
+    {
+      "name": "Material Library - The Room",
+      "screenshotPath": "material-library-the-room--desktop.png"
+    },
+    {
+      "name": "Material Library - Two Seeds of Oak",
+      "screenshotPath": "material-library-two-seeds-of-oak--desktop.png"
+    }
+  ],
+  "scenarioScreenshotsOmitted": 30,
+  "testResults": {
+    "total": 464,
+    "passed": 457,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 464,
+        "passed": 457
+      }
+    ]
+  }
+}

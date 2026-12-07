@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night vision — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .frame { position: relative; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; cursor: grab; touch-action: none; }
+    .unsupported { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; border-radius: 0.75rem;
+      background: #111; color: #eee; text-align: center; }
+    .unsupported h2 { margin: 0 0 0.5rem; color: #ffa94d; font-size: 1.1rem; }
+    .unsupported p { margin: 0; max-width: 34rem; }
+    .unsupported[hidden] { display: none; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .controls [hidden] { display: none; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; min-width: 0; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .controls input[type="range"] { width: 100%; }
+    .scale { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Night vision</h1>
+  <p class="lede">
+    By moonlight the world loses its colour. Reds turn black, blues look brighter than they should, and fine detail
+    blurs, because in the dark the eye's rods take over from its cones. Dim the light on a colour chart, light a lamp
+    in a moonlit room, or walk in from a bright hall and wait for your eyes to adjust.
+  </p>
+
+  <div class="stage">
+    <div>
+      <div class="frame">
+        <canvas id="view" aria-label="A room with a colour chart on the wall, seen by a human eye at the chosen light level."></canvas>
+        <div class="unsupported" id="unsupported" hidden>
+          <div>
+            <h2>This browser cannot draw these frames</h2>
+            <p></p>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Drag to orbit, scroll to zoom.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Light</dt><dd id="r-light">–</dd>
+        <dt>Eye adapted to</dt><dd id="r-adapted">–</dd>
+        <dt>Seeing with</dt><dd id="r-regime">–</dd>
+        <dt>Red patch colour left</dt><dd id="r-red">–</dd>
+        <dt>Finest detail</dt><dd id="r-acuity">–</dd>
+        <dt>Time in the dark</dt><dd id="r-time">–</dd>
+      </dl>
+      <div class="controls">
+        <h2>View</h2>
+        <div class="row">
+          <button type="button" data-mode="chart" aria-pressed="false">Dimmer</button>
+          <button type="button" data-mode="lamp" aria-pressed="false">Lamp</button>
+          <button type="button" data-mode="hall" aria-pressed="false">From the hall</button>
+        </div>
+        <div data-show="dimmer">
+          <h2><label for="lux">Light on the chart</label></h2>
+          <input id="lux" type="range" min="-2" max="2.7" step="0.05" value="-0.3">
+          <div class="scale"><span>0.01 lux, starlight</span><span>500 lux, office</span></div>
+        </div>
+        <div data-show="lamp" hidden>
+          <h2>Lamp</h2>
+          <div class="row">
+            <button type="button" data-lamp="on" aria-pressed="false">On</button>
+            <button type="button" data-lamp="off" aria-pressed="false">Off</button>
+          </div>
+        </div>
+        <div data-show="walk" hidden>
+          <h2>Walk in</h2>
+          <div class="row">
+            <button type="button" data-walk="again">Step in again</button>
+          </div>
+        </div>
+        <h2>Seen by</h2>
+        <div class="row">
+          <button type="button" data-vision="on" aria-pressed="false">An eye</button>
+          <button type="button" data-vision="off" aria-pressed="false">A camera</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Rods and cones</h2>
+    <p>
+      The retina has two kinds of light detector. <strong>Cones</strong> see colour and fine detail but need light.
+      <strong>Rods</strong> are far more sensitive, but colour-blind and coarse. Above about 5 cd/m² (a lit room) only
+      cones work: <em>photopic</em> vision. Below about 0.005 cd/m² (a moonless night) only rods: <em>scotopic</em> vision.
+      In between both work, <em>mesopic</em> vision, and the CIE's mesopic system (CIE 191:2010) says how to blend them.
+      Colour fades across exactly that range.
+    </p>
+    <h2>Why the red goes black first</h2>
+    <p>
+      Rods are most sensitive to blue-green light at 507 nm and almost blind to red. Cones peak at 555 nm, yellow-green.
+      So as the light dims, the red patch and the red armchair go dark while the blue rug and the green plant stay
+      visible. This is the <strong>Purkinje shift</strong>, noticed by Jan Purkinje in his garden at dusk.
+    </p>
+    <h2>Getting used to the dark</h2>
+    <p>
+      Walk from a lit hall into a dark room and you see nothing at first. Your cones recover in about 7 minutes and your
+      rods keep improving for 20 to 30. The first minute here runs in real time; after that it runs 20 times faster, so
+      you don't have to wait half an hour. A camera has no such delay, so switch to "A camera" to compare.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-render/src/vision.rs</code>,
+    <code>site/js/shaders/composite.frag</code>,
+    <code>crates/simbiguity-render-wasm/src/night_scene.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

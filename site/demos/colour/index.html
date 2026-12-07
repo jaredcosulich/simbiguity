@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colour: same or different? · simbiguity</title>
+  <link rel="stylesheet" href="colour.css">
+</head>
+<body>
+  <h1>Colour: same or different?</h1>
+  <p class="lede">Colour is physics before it is RGB. A lamp gives off some light at every wavelength, a paint sends back some
+    of each, and the eye squeezes the product into three numbers. Change the lamp and two paints that matched can part.
+    Every colour on this page is worked out from measured spectra of historical pigments.</p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-scene="metamerism">Two greens</button>
+    <button role="tab" data-scene="mixing">Blue + yellow</button>
+    <button role="tab" data-scene="blackbody">Hot bodies</button>
+    <button role="tab" data-scene="fading">Fading</button>
+    <button role="tab" data-scene="palette">The pigments</button>
+  </nav>
+
+  <section>
+    <p data-about="metamerism">A restorer matched a patch of old green earth by lamplight, mixing ultramarine, orpiment,
+      carmine lake and chalk until the two looked identical. Move the light toward daylight and watch them part. The curves
+      below are the two paints' reflectance spectra: different, crossing each other, yet equal to the eye under the lamp.</p>
+    <p data-about="mixing" hidden>Paint mixes by absorbing, not adding. Each row runs from pure ultramarine to pure lead-tin
+      yellow. The top row is paint (Kubelka–Munk); the bottom row is what the same proportions of <i>light</i> would give.
+      The paint's green is dull, and only appears when there is far more yellow than blue.</p>
+    <p data-about="blackbody" hidden>Anything hot glows, and its colour depends only on its temperature: Planck's law
+      gives the spectrum, the eye turns it into a colour. Candle flames and filaments are orange, the Sun is nearly white,
+      and the hottest stars are blue.</p>
+    <p data-about="fading" hidden>Pigments change with age and light. Vermilion can darken toward black, and red lakes fade
+      toward the white they were made on. Slide the amount of change and compare with the swatch as it was painted.</p>
+    <p data-about="palette" hidden>The 23 pigments, each a measured reflectance spectrum (FORS, acrylic binder on card). Their
+      colours change with the light like everything else here.</p>
+
+    <div class="light" id="light-controls">
+      <label for="light">Light</label>
+      <input id="light" type="range" min="0" max="4" step="1" value="1">
+      <span class="chip" id="light-chip"></span>
+      <b id="light-name">–</b>
+    </div>
+    <div class="light" id="fade-controls" hidden>
+      <label for="fade">Amount of change</label>
+      <input id="fade" type="range" min="0" max="100" step="1" value="50">
+      <b id="fade-value">50 %</b>
+    </div>
+
+    <div class="stage" id="stage"></div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

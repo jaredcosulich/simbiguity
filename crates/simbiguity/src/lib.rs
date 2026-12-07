@@ -9,10 +9,26 @@
 //! just the engines it needs:
 //!
 //! ```toml
-//! simbiguity = { version = "0.0.1", default-features = false, features = ["math"] }
+//! simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.1.0", default-features = false, features = ["physics", "render"] }
 //! ```
+//!
+//! Start with [`prelude`] for the common names. The crate's `examples/`
+//! folder shows engines working together in one small world;
+//! `room_with_a_falling_book.rs` loads a room once, takes oak, paper and
+//! wool from the material catalog, drops a book onto a table and draws one
+//! frame (`cargo run -p simbiguity --example room_with_a_falling_book
+//! --features physics,render,geometry,materials`).
+//!
+//! **Combining engines is your program's job.** Engines never depend on one
+//! another; your code steps them on one clock ([`core::Lockstep`]) and
+//! passes plain numbers between them (a mass in kg, a friction
+//! coefficient, a position in metres). The habits every crate shares (`new`
+//! plus small builders, one error enum per crate, newtype ids, the
+//! [`core::Simulation`] contract, SI units) are written down in
+//! `ARCHITECTURE.md`, and the versioning promise is in `CHANGELOG.md`.
 #![no_std]
 #![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 /// Vectors, quaternions, matrices, the dense linear solver and deterministic
 /// float functions (`simbiguity-math`).
@@ -36,6 +52,149 @@ pub use simbiguity_physics as physics;
 /// The time-series plot rendering logic (`simbiguity-plot`).
 #[cfg(feature = "plot")]
 pub use simbiguity_plot as plot;
+
+/// The wave engine: vibrating strings, organ pipes and a 2D ripple tank,
+/// with audio out (`simbiguity-waves`).
+#[cfg(feature = "waves")]
+pub use simbiguity_waves as waves;
+
+/// Room acoustics and spatial audio computed from the room: Sabine and
+/// Eyring reverberation, sound through walls and doorways, distance, and
+/// impulse responses (`simbiguity-audio`).
+#[cfg(feature = "audio")]
+pub use simbiguity_audio as audio;
+
+/// The sun and sky: solar position from date, time and place, sunlight
+/// through the atmosphere, and clear-sky colour (`simbiguity-sky`).
+#[cfg(feature = "sky")]
+pub use simbiguity_sky as sky;
+
+/// Geometric optics: images from lenses, pinholes and mirrors, with their
+/// brightness and blur, and the camera obscura (`simbiguity-optics`).
+#[cfg(feature = "optics")]
+pub use simbiguity_optics as optics;
+
+/// The puzzle engine: levels, goals checked against any simulation, and
+/// undo/redo built on snapshots (`simbiguity-puzzle`).
+#[cfg(feature = "puzzle")]
+pub use simbiguity_puzzle as puzzle;
+
+/// The renderer: meshes, materials, lights and cameras compiled into a flat
+/// draw-command buffer any backend can replay (`simbiguity-render`).
+#[cfg(feature = "render")]
+pub use simbiguity_render as render;
+
+/// Animation maths: easing, tweens, keyframe tracks, timelines and springs
+/// (`simbiguity-anim`).
+#[cfg(feature = "anim")]
+pub use simbiguity_anim as anim;
+
+/// Procedural textures from a formula and a seed: noise, normal maps and a
+/// small material library (`simbiguity-texture`).
+#[cfg(feature = "texture")]
+pub use simbiguity_texture as texture;
+
+/// The weather: cloud cover, rain, wind and gusts, temperature and
+/// humidity through a day, seeded or scripted (`simbiguity-weather`).
+#[cfg(feature = "weather")]
+pub use simbiguity_weather as weather;
+
+/// The shared material catalog: how oak, brick, brass or wool look, slide,
+/// hold heat and soak up sound, with a source for every number
+/// (`simbiguity-materials`).
+#[cfg(feature = "materials")]
+pub use simbiguity_materials as materials;
+
+/// Colour as physics: spectra, illuminants and black bodies, the CIE 1931
+/// observer, ΔE 2000, measured historical pigments and Kubelka–Munk paint
+/// mixing (`simbiguity-colour`).
+#[cfg(feature = "colour")]
+pub use simbiguity_colour as colour;
+
+/// The heat engine: cups, walls and rooms as thermal masses joined by
+/// conduction, convection and radiation, the thermal twin of an RC circuit
+/// (`simbiguity-thermal`).
+#[cfg(feature = "thermal")]
+pub use simbiguity_thermal as thermal;
+
+/// The shared geometry every engine and the renderer accept: one triangle
+/// mesh, boxes, rays, transforms, a BVH, surface area and volume, and the
+/// `.sbmesh` model file (`simbiguity-geometry`).
+#[cfg(feature = "geometry")]
+pub use simbiguity_geometry as geometry;
+
+/// The fluid engine: smoke, steam and air currents by Stam's stable
+/// fluids, with buoyancy so hot air rises (`simbiguity-fluids`).
+#[cfg(feature = "fluids")]
+pub use simbiguity_fluids as fluids;
+
+/// The chemistry engine: reaction rates by half-life, Arrhenius and light
+/// dose, for ink that browns, paper that scorches and paint that fades
+/// (`simbiguity-chemistry`).
+#[cfg(feature = "chemistry")]
+pub use simbiguity_chemistry as chemistry;
+
+/// The names most programs need, in one `use`.
+///
+/// ```
+/// use simbiguity::prelude::*;
+///
+/// // A quarter second is exact in binary, so one second is exactly four
+/// // ticks. (With 1/60 s ticks, 0.05 s comes out as 2.999… ticks, and the
+/// // clock rightly takes only two: it never runs a step it hasn't earned.)
+/// let dt = Seconds::from_hz(4.0);
+/// let mut clock = FixedClock::new(dt);
+/// assert_eq!(clock.advance(Seconds(1.0)).steps, 4);
+/// ```
+///
+/// Each engine's common types appear only when its feature is on. Names two
+/// engines share (`Scene`, `Keyframe`, `Source`, `Portal`, the renderer's own
+/// `Material`, `Aabb` and `Ray`) are left out so that turning on another
+/// feature never makes a name ambiguous: reach those through the engine's
+/// module, e.g. `simbiguity::render::Material`.
+pub mod prelude {
+    #[cfg(feature = "core")]
+    pub use simbiguity_core::{
+        FixedClock, Lockstep, Rng, Seconds, Simulation, Snapshot, Steppable,
+    };
+    #[cfg(feature = "math")]
+    pub use simbiguity_math::{Mat4, Quat, Vec2, Vec3};
+
+    #[cfg(feature = "colour")]
+    pub use simbiguity_colour::{ColourError, Pigment, Spectrum};
+    #[cfg(feature = "geometry")]
+    pub use simbiguity_geometry::{Aabb, GeometryError, Transform, TriMesh};
+    #[cfg(feature = "materials")]
+    pub use simbiguity_materials::{Material, MaterialError};
+
+    #[cfg(feature = "audio")]
+    pub use simbiguity_audio::AudioError;
+    #[cfg(feature = "circuits")]
+    pub use simbiguity_circuits::{Circuit, CircuitError, CircuitInput, CircuitSim};
+    #[cfg(feature = "optics")]
+    pub use simbiguity_optics::{CameraObscura, OpticsError, ThinLens};
+    #[cfg(feature = "physics")]
+    pub use simbiguity_physics::{rigid::RigidBody, Ground, PhysicsError, PhysicsInput, World};
+    #[cfg(feature = "puzzle")]
+    pub use simbiguity_puzzle::{Goal, Level, UndoStack};
+    #[cfg(feature = "sky")]
+    pub use simbiguity_sky::{Place, SkyError, UtcDateTime};
+    #[cfg(feature = "thermal")]
+    pub use simbiguity_thermal::{ThermalError, ThermalInput, ThermalNetwork};
+    #[cfg(feature = "waves")]
+    pub use simbiguity_waves::{Pipe, Tank, WaveError, WaveString};
+    #[cfg(feature = "weather")]
+    pub use simbiguity_weather::{WeatherError, WeatherInput, WeatherSim};
+
+    #[cfg(feature = "anim")]
+    pub use simbiguity_anim::{Ease, Timeline, Tween};
+    #[cfg(feature = "plot")]
+    pub use simbiguity_plot::{Chart, Series};
+    #[cfg(feature = "render")]
+    pub use simbiguity_render::{
+        Camera, CommandBuffer, FirstPersonCamera, FrameBuf, Mesh, OrbitCamera,
+    };
+}
 
 /// The simbiguity version this build was compiled from (the crate's
 /// `Cargo.toml` version), for embedding projects and the status page to report.

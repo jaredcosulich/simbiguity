@@ -1,0 +1,163 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { AcousticsBridge, AudioBridgeError, BANDS_HZ, loadAudio } from "./simbiguity-audio.js";
+
+/**
+ * A stand-in for the WASM exports: 64 KB of memory holding an error message
+ * at byte 0, two material ids at bytes 64 and 80, a 19-number `heard` array
+ * at byte 1024 and three samples at byte 2048. Every call is recorded.
+ */
+function fakeBridge(overrides = {}) {
+  const memory = new WebAssembly.Memory({ initial: 1 });
+  const bytes = new Uint8Array(memory.buffer);
+  const enc = new TextEncoder();
+  const message = enc.encode("invalid parameter: room length");
+  bytes.set(message, 0);
+  const ids = ["brick", "wool-carpet"].map((id, i) => {
+    const b = enc.encode(id);
+    bytes.set(b, 64 + 16 * i);
+    return b;
+  });
+  const heard = new Float64Array(memory.buffer, 1024, 19);
+  heard.set([21.6, 0.25, -0.5, 707, 10, 4, 30, 29, 25, 20, 15, 10, 4.5, 4.4, 4.3, 3.9, 3.0, 2.1, 1]);
+  new Float32Array(memory.buffer, 2048, 3).set([0.5, -0.25, 0.125]);
+  const calls = [];
+  const log = (name, value) => (...args) => {
+    calls.push([name, ...args]);
+    return typeof value === "function" ? value(...args) : value;
+  };
+  const w = {
+    memory,
+    audio_last_error_ptr: () => 0,
+    audio_last_error_len: () => message.length,
+    audio_material_count: () => 2,
+    audio_material_id_ptr: (i) => 64 + 16 * i,
+    audio_material_id_len: (i) => ids[i].length,
+    audio_set_room: log("audio_set_room", 0),
+    audio_set_door: log("audio_set_door", 0),
+    audio_set_listener: log("audio_set_listener", 1),
+    audio_set_source: log("audio_set_source", 0),
+    audio_hear: log("audio_hear", 0),
+    audio_heard_ptr: () => 1024,
+    audio_rt60: log("audio_rt60", 1.25),
+    audio_sample_rate: () => 44100,
+    audio_impulse: log("audio_impulse", 3),
+    audio_impact: log("audio_impact", 3),
+    audio_contact_drop: log("audio_contact_drop", 3),
+    audio_contact_latch: log("audio_contact_latch", 3),
+    audio_contact_slide: log("audio_contact_slide", 3),
+    audio_contact_roll: log("audio_contact_roll", 3),
+    audio_contact_roll_end: () => 0.25,
+    audio_samples_ptr: () => 2048,
+    ...overrides,
+  };
+  return { w, calls };
+}
+
+describe("AcousticsBridge", () => {
+  // The material pickers are filled from ids Rust publishes as pointer and
+  // length pairs into WASM memory; the bridge decodes them once, in order.
+  it("decodes the material ids the bridge publishes", () => {
+    const { w } = fakeBridge();
+    assert.deepEqual(new AcousticsBridge(w).materials(), ["brick", "wool-carpet"]);
+  });
+
+  // Rooms are set by material id on the JS side but by index across the
+  // boundary: wool-carpet is index 1, brick index 0.
+  it("passes materials across as indices", () => {
+    const { w, calls } = fakeBridge();
+    new AcousticsBridge(w).setRoom(1, { length: 8, width: 8, height: 3, floor: "wool-carpet", walls: "brick", ceiling: "brick" });
+    assert.deepEqual(calls[0], ["audio_set_room", 1, 8, 8, 3, 1, 0, 0]);
+  });
+
+  // A negative code means Rust refused; the bridge throws with Rust's own
+  // words so the page can show them.
+  it("throws the engine's reason when a call is refused", () => {
+    const { w } = fakeBridge({ audio_set_door: () => -2 });
+    assert.throws(() => new AcousticsBridge(w).setDoor(2), (e) => e instanceof AudioBridgeError && e.message === "invalid parameter: room length");
+  });
+
+  // hear() unpacks the shared array into named numbers with the same layout
+  // as the Rust `heard` module: level, how direct, pan, cutoff, origin, six
+  // band levels, six T60s and the room.
+  it("unpacks what the listener hears", () => {
+    const { w } = fakeBridge();
+    const h = new AcousticsBridge(w).hear();
+    assert.equal(h.broadbandDb, 21.6);
+    assert.equal(h.direct, 0.25);
+    assert.equal(h.pan, -0.5);
+    assert.equal(h.cutoffHz, 707);
+    assert.deepEqual(h.from, [10, 4]);
+    assert.deepEqual(h.levels, [30, 29, 25, 20, 15, 10]);
+    assert.equal(h.rt60.length, 6);
+    assert.equal(h.room, 1);
+  });
+
+  // Samples are copied out of WASM memory, so a later call that overwrites
+  // the buffer cannot change a sound already handed to WebAudio.
+  it("copies samples out of WASM memory", () => {
+    const { w } = fakeBridge();
+    const bridge = new AcousticsBridge(w);
+    const s = bridge.impulse(0, 7);
+    new Float32Array(w.memory.buffer, 2048, 3).fill(0);
+    assert.deepEqual(Array.from(s), [0.5, -0.25, 0.125]);
+    assert.equal(bridge.impact(1, 1, 1).length, 3);
+  });
+
+  // The contact sounds pass their numbers straight to Rust and come back as
+  // copied samples; rolling also reports where the ball stopped, read from
+  // its own export after the sound is made.
+  it("forwards the contact sounds and the ball's resting place", () => {
+    const { w, calls } = fakeBridge();
+    const bridge = new AcousticsBridge(w);
+    assert.deepEqual(Array.from(bridge.contactDrop(0, 2, 0.5)), [0.5, -0.25, 0.125]);
+    assert.equal(bridge.contactLatch().length, 3);
+    assert.equal(bridge.contactSlide(1, 11).length, 3);
+    const roll = bridge.contactRoll(-8, 11);
+    assert.equal(roll.samples.length, 3);
+    assert.equal(roll.end, 0.25);
+    assert.deepEqual(calls, [["audio_contact_drop", 0, 2, 0.5], ["audio_contact_latch"], ["audio_contact_slide", 1, 11], ["audio_contact_roll", -8, 11]]);
+  });
+
+  // A refused contact sound (a negative count) throws Rust's reason.
+  it("throws when a contact sound is refused", () => {
+    const { w } = fakeBridge({ audio_contact_drop: () => -2 });
+    assert.throws(() => new AcousticsBridge(w).contactDrop(9, 0, 0.5), AudioBridgeError);
+  });
+
+  // rt60 asks for Sabine by default and Eyring when told; 1 and 0 cross the
+  // boundary because WASM has no booleans.
+  it("asks for Sabine or Eyring", () => {
+    const { w, calls } = fakeBridge();
+    const bridge = new AcousticsBridge(w);
+    bridge.rt60(0, 2);
+    bridge.rt60(0, 2, true);
+    assert.deepEqual(calls.map((c) => c[3]), [0, 1]);
+  });
+
+  // loadAudio fetches the .wasm file, instantiates it with no imports (the
+  // bridge needs none) and wraps its exports in an AcousticsBridge.
+  it("loadAudio fetches, instantiates and wraps the bridge", async () => {
+    const { w } = fakeBridge();
+    const seen = [];
+    const realFetch = globalThis.fetch;
+    const realInstantiate = WebAssembly.instantiate;
+    globalThis.fetch = async (url) => { seen.push(String(url)); return { arrayBuffer: async () => new ArrayBuffer(8) }; };
+    WebAssembly.instantiate = async (bytes, imports) => { seen.push(bytes.byteLength, imports); return { instance: { exports: w } }; };
+    try {
+      const bridge = await loadAudio("pkg/simbiguity_audio_wasm.wasm");
+      assert.ok(bridge instanceof AcousticsBridge);
+      assert.deepEqual(bridge.materials(), ["brick", "wool-carpet"]);
+      assert.deepEqual(seen, ["pkg/simbiguity_audio_wasm.wasm", 8, {}]);
+    } finally {
+      globalThis.fetch = realFetch;
+      WebAssembly.instantiate = realInstantiate;
+    }
+  });
+
+  // The six octave bands match the engine's: 125 Hz to 4 kHz.
+  it("lists the six octave bands", () => {
+    assert.deepEqual(BANDS_HZ, [125, 250, 500, 1000, 2000, 4000]);
+  });
+});

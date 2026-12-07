@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heat: cooling, warming and radiating · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #5b6170; }
+    html { background: #f6f5f2; }
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.45; color: #1b1f27; }
+    h1 { margin-bottom: 0.2rem; }
+    .lede { color: var(--muted); margin-top: 0; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1rem 0; }
+    button, select { font: inherit; padding: 0.35rem 0.9rem; border-radius: 6px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; cursor: pointer; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] { background: #1b1f27; color: #fff; border-color: #1b1f27; }
+    button[aria-pressed="true"] { background: #ffc457; color: #1a1408; border-color: #d9a030; font-weight: 600; }
+    section { background: #fff; border: 1px solid color-mix(in srgb, CanvasText 15%, Canvas); border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.1rem; }
+    [data-about] { margin: 0 0 0.6rem; color: var(--muted); }
+    #plot { position: relative; height: 300px; margin-left: 2.2rem; margin-bottom: 1.4rem; }
+    #plot canvas { display: block; width: 100%; height: 100%; background: #fff; }
+    .plot-labels-overlay span { font-size: 0.75rem; color: var(--muted); transform: translate(-50%, -50%); white-space: nowrap; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    td { padding: 0.2rem 0.4rem; border-bottom: 1px solid #eee; }
+    td:last-child { text-align: right; white-space: nowrap; }
+    td.swatch { width: 0.8rem; padding: 0; border-radius: 3px; }
+    .caption { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+  </style>
+</head>
+<body>
+  <h1>Heat</h1>
+  <p class="lede">A cup cooling, a room warming and a lamp left on, each a small network of heat stores joined by
+    conduction, convection and radiation. It is the same maths as a circuit of resistors and capacitors:
+    temperature plays voltage and heat flow plays current.</p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-scene="tea">A cup of tea</button>
+    <button role="tab" data-scene="room">A fire in a cold room</button>
+    <button role="tab" data-scene="lamp">A lamp left on</button>
+  </nav>
+
+  <section>
+    <p data-about="tea">250 ml of tea at 80 °C in a porcelain mug, in a 20 °C room. The mug soaks up heat at once, then
+      both cool together, fast at first and slower as they near room temperature: an exponential, like a capacitor discharging.</p>
+    <p data-about="room" hidden>A corner room at 8 °C on a 5 °C day, with a 1.5 kW fire. Watch how much more heat leaves through
+      2 m² of single glazing than its area would suggest, and how the plaster's heat store makes the room take hours to settle.</p>
+    <p data-about="lamp" hidden>A 60 W bulb under a linen shade. About 57 W of it is heat, not light. The thin glass heats up within
+      a couple of minutes, and at over 200 °C radiation (which grows as T⁴) carries as much heat as the air does.</p>
+    <div id="plot"><canvas></canvas></div>
+    <p id="axes" class="caption"></p>
+    <div class="controls">
+      <span>Simulated time: <b id="time">–</b></span>
+      <label>Speed <select id="speed"></select></label>
+      <button id="heater" aria-pressed="true" hidden>Heat on</button>
+      <button id="restart">Start again</button>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section>
+      <h2>Temperatures</h2>
+      <table><tbody id="probes"></tbody></table>
+    </section>
+    <section>
+      <h2>Heat flows</h2>
+      <table><tbody id="gauges"></tbody></table>
+    </section>
+    <section>
+      <h2>The same network as a circuit</h2>
+      <table><tbody id="circuit"></tbody></table>
+      <p class="caption">Each heat store is a capacitor (J/K), the fixed surroundings a battery, the heater a current source,
+        and each path a resistor (K/W). Radiation's resistance falls as things get hotter.</p>
+    </section>
+  </div>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

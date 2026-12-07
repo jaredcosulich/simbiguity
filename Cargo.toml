@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/*", "xtask"]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jaredcosulich/simbiguity"
@@ -16,3 +16,18 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# The wave engine's tests step large grids (a two-slit tank is ~10⁸ cell
+# updates); optimise just this crate in test/dev builds so they stay quick.
+[profile.dev.package.simbiguity-waves]
+opt-level = 3
+
+# The fluid solver steps tens of thousands of cells every frame (a 3D smoke
+# box is ~23 000 cells, each traced back along the flow and solved for
+# pressure). Optimise it for speed in tests and in the release WASM, where
+# the workspace default ("z") optimises for size instead.
+[profile.dev.package.simbiguity-fluids]
+opt-level = 3
+
+[profile.release.package.simbiguity-fluids]
+opt-level = 3

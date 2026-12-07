@@ -4,14 +4,45 @@
 [[capability]]
 name = "A fixed-timestep clock"
 description = "Real frame times are banked into exact fixed steps with no drift, so every engine advances the same way on every machine."
+model = "An accumulator clock: real elapsed time is banked and spent in whole, fixed-size steps, so the simulation sees the same dt no matter how fast the screen redraws."
+assumptions = [
+    "Time is banked in integer nanoseconds, not floating-point seconds, so it never drifts; a step is rounded to the nearest nanosecond.",
+    "At most a fixed number of steps run per frame (8 by default); beyond that the clock drops time rather than falling into the spiral of death.",
+    "Leftover time shorter than a step waits for the next frame; rendering may interpolate across it.",
+]
+valid_range = "Frame times from zero up to max_steps × dt; longer stalls are clamped."
+references = [
+    { title = "Glenn Fiedler, Fix Your Timestep!", url = "https://gafferongames.com/post/fix_your_timestep/" },
+    { title = "Glenn Fiedler, Deterministic Lockstep", url = "https://gafferongames.com/post/deterministic_lockstep/" },
+]
 proves = ["clock::tests", "lockstep::tests"]
 
 [[capability]]
 name = "A seeded, reproducible RNG"
 description = "PCG32, pinned bit for bit to the reference sequence, so a seeded run is identical across platforms."
+model = "PCG32 (PCG-XSH-RR 64/32): a 64-bit linear congruential generator whose output is scrambled by an xorshift and a data-dependent rotation."
+assumptions = [
+    "Pseudo-random, not random: the same seed always gives the same sequence, which is the point.",
+    "Not cryptographically secure; never use it for secrets.",
+    "Every draw comes from an explicitly seeded generator stored in the simulation's state; there is no global RNG.",
+]
+valid_range = "Any 64-bit seed and stream; the sequence repeats only after 2^64 draws."
+references = [
+    { title = "O'Neill, PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation (2014)", url = "https://www.pcg-random.org/paper.html" },
+]
 proves = ["rng::tests"]
 
 [[capability]]
 name = "Snapshots and replay"
 description = "Restoring a snapshot and replaying the same inputs reproduces a simulation exactly."
+model = "A simulation is a pure function of its state and inputs: snapshot the state, replay the same inputs at the same steps, and you get the same bits."
+assumptions = [
+    "All state lives in the snapshot, including the RNG; nothing reads the wall clock or global variables.",
+    "Floating-point arithmetic is done in the same order every time, with no platform-specific maths library.",
+]
+valid_range = "Any run whose inputs are recorded with the step they arrived on."
+references = [
+    { title = "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)", url = "https://doi.org/10.1145/103162.103163" },
+    { title = "Glenn Fiedler, Deterministic Lockstep", url = "https://gafferongames.com/post/deterministic_lockstep/" },
+]
 proves = ["simulation::tests"]

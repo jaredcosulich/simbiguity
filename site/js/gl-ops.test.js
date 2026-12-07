@@ -1,0 +1,218 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  createMesh, createMeshVao, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults, updateMeshVertices,
+  uploadVolumeTexture,
+} from "./gl-ops.js";
+
+/** A fake WebGL2 context that records every call as [name, ...args]. */
+function recordingGl() {
+  const calls = [];
+  const consts = {
+    BLEND: "BLEND", DEPTH_TEST: "DEPTH_TEST", SRC_ALPHA: "SRC_ALPHA", ONE_MINUS_SRC_ALPHA: "1-SRC_ALPHA", ONE: "ONE",
+    ARRAY_BUFFER: "ARRAY", ELEMENT_ARRAY_BUFFER: "ELEMENTS", STATIC_DRAW: "STATIC", DYNAMIC_DRAW: "DYNAMIC",
+    FLOAT: "FLOAT", TRIANGLES: "TRIANGLES", UNSIGNED_INT: "U32",
+    TEXTURE_2D: "TEXTURE_2D", SRGB8_ALPHA8: "SRGB8_ALPHA8", RGBA8: "RGBA8", RGBA: "RGBA", UNSIGNED_BYTE: "U8",
+    UNPACK_ALIGNMENT: "UNPACK_ALIGNMENT", TEXTURE_MIN_FILTER: "MIN", TEXTURE_MAG_FILTER: "MAG",
+    LINEAR_MIPMAP_LINEAR: "LINEAR_MIPMAP_LINEAR", LINEAR: "LINEAR",
+    TEXTURE_WRAP_S: "WRAP_S", TEXTURE_WRAP_T: "WRAP_T", REPEAT: "REPEAT",
+    TEXTURE_3D: "TEXTURE_3D", R8: "R8", RED: "RED", TEXTURE_WRAP_R: "WRAP_R", CLAMP_TO_EDGE: "CLAMP",
+  };
+  const gl = new Proxy(consts, {
+    get(target, name) {
+      if (name in target) return target[name];
+      return (...args) => {
+        calls.push([name, ...args]);
+        return name === "createVertexArray" ? { vao: true } : {};
+      };
+    },
+  });
+  return { gl, calls };
+}
+
+describe("setBlend", () => {
+  // Mode 0 turns blending off: opaque surfaces overwrite what is behind them.
+  it("turns blending off for mode 0", () => {
+    const { gl, calls } = recordingGl();
+    setBlend(gl, 0);
+    assert.deepEqual(calls, [["disable", "BLEND"]]);
+  });
+
+  // Mode 1 is ordinary transparency: new colour × alpha over the old colour × (1 − alpha).
+  it("uses alpha blending for mode 1", () => {
+    const { gl, calls } = recordingGl();
+    setBlend(gl, 1);
+    assert.deepEqual(calls, [["enable", "BLEND"], ["blendFunc", "SRC_ALPHA", "1-SRC_ALPHA"]]);
+  });
+
+  // Mode 2 adds light to light, the way glows and sparks brighten what is behind them.
+  it("adds colours for mode 2", () => {
+    const { gl, calls } = recordingGl();
+    setBlend(gl, 2);
+    assert.deepEqual(calls, [["enable", "BLEND"], ["blendFunc", "ONE", "ONE"]]);
+  });
+});
+
+describe("setDepth", () => {
+  // Depth testing and depth writing are separate switches, so glass can be tested against solids without hiding what is behind it.
+  it("sets test and write independently", () => {
+    const { gl, calls } = recordingGl();
+    setDepth(gl, true, false);
+    setDepth(gl, false, true);
+    assert.deepEqual(calls, [
+      ["enable", "DEPTH_TEST"], ["depthMask", false],
+      ["disable", "DEPTH_TEST"], ["depthMask", true],
+    ]);
+  });
+});
+
+describe("createMeshVao", () => {
+  // Positions and normals share one buffer with a 24-byte stride: three floats of position, then three of normal.
+  it("interleaves position and normal attributes", () => {
+    const { gl, calls } = recordingGl();
+    const vao = createMeshVao(gl, new Float32Array(6), new Uint32Array(3));
+    assert.deepEqual(vao, { vao: true });
+    const pointers = calls.filter((c) => c[0] === "vertexAttribPointer");
+    assert.deepEqual(pointers, [
+      ["vertexAttribPointer", 0, 3, "FLOAT", false, 24, 0],
+      ["vertexAttribPointer", 1, 3, "FLOAT", false, 24, 12],
+    ]);
+    assert.deepEqual(calls.at(-1), ["bindVertexArray", null]);
+  });
+});
+
+describe("drawInstanced", () => {
+  // Two xyz offsets draw the mesh twice in one call, and the per-instance attribute is switched off again afterwards.
+  it("draws once per offset", () => {
+    const { gl, calls } = recordingGl();
+    drawInstanced(gl, {}, { count: 36, offsets: Float32Array.of(1, 0, 0, 0, 1, 0) });
+    assert.ok(calls.some((c) => c[0] === "drawElementsInstanced" && c[1] === "TRIANGLES" && c[2] === 36 && c[5] === 2));
+    assert.deepEqual(calls.at(-1), ["disableVertexAttribArray", 2]);
+  });
+});
+
+describe("createMeshVao surface", () => {
+  // A mesh with UVs and tangents gets a second buffer feeding attribute 3
+  // (uv: 2 floats at byte 0) and 4 (tangent: 4 floats at byte 8), both with
+  // the 24-byte stride of six floats per vertex.
+  it("wires uv and tangent attributes when given a surface", () => {
+    const { gl, calls } = recordingGl();
+    createMeshVao(gl, new Float32Array(18), Uint32Array.of(0, 1, 2), new Float32Array(18));
+    const pointers = calls.filter((c) => c[0] === "vertexAttribPointer");
+    assert.deepEqual(pointers.slice(2), [
+      ["vertexAttribPointer", 3, 2, "FLOAT", false, 24, 0],
+      ["vertexAttribPointer", 4, 4, "FLOAT", false, 24, 8],
+    ]);
+    assert.equal(calls.filter((c) => c[0] === "createBuffer").length, 3);
+  });
+
+  // Without a surface (or with an empty one) attributes 3 and 4 stay off,
+  // so the mesh reads the constant defaults instead.
+  it("leaves uv and tangent off without a surface", () => {
+    for (const surface of [undefined, new Float32Array(0)]) {
+      const { gl, calls } = recordingGl();
+      createMeshVao(gl, new Float32Array(18), Uint32Array.of(0, 1, 2), surface);
+      assert.ok(!calls.some((c) => c[0] === "enableVertexAttribArray" && (c[1] === 3 || c[1] === 4)));
+      assert.equal(calls.filter((c) => c[0] === "createBuffer").length, 2);
+    }
+  });
+});
+
+describe("setSurfaceDefaults", () => {
+  // A mesh with no UVs reads uv (0, 0) and a tangent along +x with sign +1.
+  it("sets the constant uv and tangent", () => {
+    const { gl, calls } = recordingGl();
+    setSurfaceDefaults(gl);
+    assert.deepEqual(calls, [["vertexAttrib2f", 3, 0, 0], ["vertexAttrib4f", 4, 1, 0, 0, 1]]);
+  });
+});
+
+describe("createTexture", () => {
+  // Colour textures are stored as SRGB8_ALPHA8, so the GPU converts them to
+  // linear light when the shader samples them; data textures (normals,
+  // roughness) are plain RGBA8 and must not be converted.
+  it("picks sRGB storage only for colour", () => {
+    for (const [srgb, format] of [[true, "SRGB8_ALPHA8"], [false, "RGBA8"]]) {
+      const { gl, calls } = recordingGl();
+      createTexture(gl, 2, 1, new Uint8Array(8), srgb);
+      const upload = calls.find((c) => c[0] === "texImage2D");
+      assert.equal(upload[3], format);
+      assert.deepEqual([upload[4], upload[5]], [2, 1]);
+    }
+  });
+
+  // Textures repeat both ways (so tiles tile) and get mipmaps (so a floor
+  // seen at a grazing angle does not shimmer); the binding is left clear.
+  it("repeats, builds mipmaps and unbinds", () => {
+    const { gl, calls } = recordingGl();
+    createTexture(gl, 1, 1, new Uint8Array(4), false);
+    assert.ok(calls.some((c) => c[0] === "generateMipmap"));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "REPEAT").length, 2);
+    assert.ok(calls.some((c) => c[0] === "texParameteri" && c[3] === "LINEAR_MIPMAP_LINEAR"));
+    assert.deepEqual(calls.at(-1), ["bindTexture", "TEXTURE_2D", null]);
+  });
+});
+
+describe("createMesh and updateMeshVertices", () => {
+  const twoVertices = () => Float32Array.of(0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0);
+
+  // A mesh keeps its vertex buffer and float count, so a deforming mesh
+  // can be rewritten later; createMeshVao still hands back just the VAO.
+  it("remembers the vertex buffer and its size", () => {
+    const { gl } = recordingGl();
+    const m = createMesh(gl, twoVertices(), Uint32Array.of(0, 1, 0));
+    assert.deepEqual(m.vao, { vao: true });
+    assert.equal(m.floats, 12);
+    assert.deepEqual(createMeshVao(gl, twoVertices(), Uint32Array.of(0, 1, 0)), { vao: true });
+  });
+
+  // An UpdateMesh rewrites the whole vertex buffer in place, from offset 0,
+  // without touching the triangles.
+  it("overwrites the vertex buffer in place", () => {
+    const { gl, calls } = recordingGl();
+    const m = createMesh(gl, twoVertices(), Uint32Array.of(0, 1, 0));
+    calls.length = 0;
+    const moved = twoVertices().map((x) => x + 1);
+    assert.equal(updateMeshVertices(gl, m, moved), true);
+    assert.deepEqual(calls, [["bindBuffer", "ARRAY", m.vbo], ["bufferSubData", "ARRAY", 0, moved]]);
+  });
+
+  // A different vertex count would draw garbage or overrun the buffer, so
+  // the update is refused and no GL call is made.
+  it("refuses a vertex count that does not match", () => {
+    const { gl, calls } = recordingGl();
+    const m = createMesh(gl, twoVertices(), Uint32Array.of(0, 1, 0));
+    calls.length = 0;
+    assert.equal(updateMeshVertices(gl, m, new Float32Array(6)), false);
+    assert.deepEqual(calls, []);
+  });
+});
+
+describe("uploadVolumeTexture", () => {
+  // A new smoke volume is one byte per cell (R8), smoothly interpolated and clamped at the box edges.
+  it("creates a single-channel 3D texture", () => {
+    const { gl, calls } = recordingGl();
+    uploadVolumeTexture(gl, 4, 5, 6, new Uint8Array(120));
+    const upload = calls.find((c) => c[0] === "texImage3D");
+    assert.deepEqual(upload.slice(1, 8), ["TEXTURE_3D", 0, "R8", 4, 5, 6, 0]);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "CLAMP").length, 3);
+    assert.deepEqual(calls.at(-1), ["bindTexture", "TEXTURE_3D", null]);
+  });
+
+  // Byte rows are not padded to four, so unpack alignment is set to 1 before uploading 24-wide rows.
+  it("sets byte alignment first", () => {
+    const { gl, calls } = recordingGl();
+    uploadVolumeTexture(gl, 3, 3, 3, new Uint8Array(27));
+    assert.deepEqual(calls[0], ["pixelStorei", "UNPACK_ALIGNMENT", 1]);
+  });
+
+  // An existing texture of the same size is refilled in place with texSubImage3D, not reallocated every frame.
+  it("refills an existing texture in place", () => {
+    const { gl, calls } = recordingGl();
+    const tex = { existing: true };
+    assert.equal(uploadVolumeTexture(gl, 2, 2, 2, new Uint8Array(8), tex), tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage3D"));
+    assert.ok(!calls.some((c) => c[0] === "texImage3D" || c[0] === "createTexture"));
+  });
+});

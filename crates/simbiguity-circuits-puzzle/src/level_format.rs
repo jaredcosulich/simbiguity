@@ -1,52 +1,108 @@
+//! The plain-text level format and its parser.
+//!
+//! Each level is a small text file, one keyword per line, for example:
+//!
+//! ```text
+//! id level_1
+//! title First light
+//! grid 6 4
+//! fixed battery 0 1 rot 0 emf 9
+//! fixed bulb 4 1 rot 90 volts 9 watts 3
+//! palette wire 6
+//! goal lit_bulbs 1
+//! solution wire 1 1 2 1
+//! ```
+//!
+//! Lines starting with `#` are comments. Keeping levels as text means a
+//! learner can read, edit and write their own.
+
 use crate::PartKind;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
+/// Why a level file could not be read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LevelError {
+    /// A line or word was not understood (unknown keyword, part kind or level id).
     ParseError,
+    /// A goal line could not be understood.
     InvalidGoal,
+    /// The board layout does not make sense.
     InvalidLayout,
-    MissingValue { line: String },
+    /// A keyword line is missing a value it needs; `line` is the offending line.
+    MissingValue {
+        /// The text of the line that was missing a value.
+        line: String,
+    },
 }
 
+/// A part the level places on the board that the player cannot move or remove.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LevelFixedPart {
+    /// What kind of part it is (battery, bulb, ...).
     pub kind: PartKind,
+    /// Grid column of the part's first terminal.
     pub x: i32,
+    /// Grid row of the part's first terminal.
     pub y: i32,
+    /// Rotation in degrees (0, 90, 180 or 270); sets which way the second terminal points.
     pub rot: i32,
+    /// The part's main value: volts for a battery, ohms for a resistor, rated volts
+    /// for a bulb, farads for a capacitor, henries for an inductor, or above 0.5
+    /// for a closed switch.
     pub v1: f64,
+    /// A second value where a part needs one: a bulb's rated power in watts
+    /// (0 means the default of 3 W).
     pub v2: f64,
 }
 
+/// A wire as a path of grid points; each neighbouring pair of points is one wire segment.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LevelSolutionWire {
+    /// The `(x, y)` grid points the wire passes through, in order.
     pub points: Vec<(i32, i32)>,
 }
 
+/// A part the player places (or that a reference solution places) on the board.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LevelSolutionPart {
+    /// What kind of part it is.
     pub kind: PartKind,
+    /// Grid column of the part's first terminal.
     pub x: i32,
+    /// Grid row of the part's first terminal.
     pub y: i32,
+    /// Rotation in degrees (0, 90, 180 or 270).
     pub rot: i32,
+    /// The part's value, with the same meaning as [`LevelFixedPart::v1`].
     pub v1: f64,
 }
 
+/// One puzzle level, as read from its text file.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Level {
+    /// Short unique name of the level, for example `level_1`.
     pub id: String,
+    /// The title shown to the player.
     pub title: String,
+    /// A one-line nudge shown to a player who is stuck.
     pub hint: String,
+    /// Board size as `(columns, rows)` of grid points.
     pub grid: (i32, i32),
+    /// Parts already on the board that the player cannot change.
     pub fixed_parts: Vec<LevelFixedPart>,
+    /// The parts the player may place, and how many of each.
     pub palette: Vec<(PartKind, usize)>,
+    /// The goals, as text understood by [`crate::CircuitGoal::parse`].
     pub goals: Vec<String>,
+    /// The wires of a known-good answer, used to prove the level is solvable.
     pub solution_wires: Vec<LevelSolutionWire>,
+    /// The parts of a known-good answer.
     pub solution_parts: Vec<LevelSolutionPart>,
 }
 
+/// Turns a part name from a level file (`battery`, `bulb`, `resistor`, `switch`,
+/// `wire`) into a [`PartKind`].
 pub fn parse_part_kind(s: &str) -> Result<PartKind, LevelError> {
     match s {
         "battery" => Ok(PartKind::Battery),
@@ -58,6 +114,8 @@ pub fn parse_part_kind(s: &str) -> Result<PartKind, LevelError> {
     }
 }
 
+/// Reads the words of a `fixed <kind> <x> <y> rot <deg> <name> <v1> <name> <v2>` line.
+/// The two values are optional and default to 0.
 pub fn parse_fixed_part(parts: &[&str]) -> Result<LevelFixedPart, LevelError> {
     if parts.len() < 6 {
         return Err(LevelError::ParseError);
@@ -87,6 +145,7 @@ pub fn parse_fixed_part(parts: &[&str]) -> Result<LevelFixedPart, LevelError> {
     })
 }
 
+/// Reads the words of a `palette <kind> <count>` line: how many of a part the player may use.
 pub fn parse_palette_entry(parts: &[&str]) -> Result<(PartKind, usize), LevelError> {
     if parts.len() < 3 {
         return Err(LevelError::ParseError);
@@ -99,6 +158,8 @@ pub fn parse_palette_entry(parts: &[&str]) -> Result<(PartKind, usize), LevelErr
     Ok((kind, count))
 }
 
+/// Reads the words of a `solution part <kind> <x> <y> rot <deg> <name> <v1>` line.
+/// The value is optional and defaults to 0.
 pub fn parse_solution_part(parts: &[&str]) -> Result<LevelSolutionPart, LevelError> {
     if parts.len() < 6 {
         return Err(LevelError::ParseError);
@@ -126,6 +187,8 @@ pub fn parse_solution_part(parts: &[&str]) -> Result<LevelSolutionPart, LevelErr
     })
 }
 
+/// Loads one of the built-in levels by number, `"1"` to `"8"`.
+/// The level files are compiled into the crate, so no file system is needed.
 pub fn load_level(id: &str) -> Result<Level, LevelError> {
     let content = match id {
         "1" => include_str!("../levels/level_1.txt"),
@@ -141,6 +204,10 @@ pub fn load_level(id: &str) -> Result<Level, LevelError> {
     parse_level(content)
 }
 
+/// Parses the full text of a level file into a [`Level`].
+///
+/// Consecutive `solution wire` segments that join end-to-start are merged into
+/// one wire. A level without an `id` line is rejected.
 pub fn parse_level(content: &str) -> Result<Level, LevelError> {
     let mut level = Level {
         id: String::new(),

@@ -30,9 +30,9 @@ function buildHelloFixture(c, bulbWatts) {
 }
 
 function solveAndHash(w, h) {
-    w.circuit_solve(h);
-    const len = w.circuit_results_len(h);
-    const raw = Array.from(new Float64Array(w.memory.buffer, w.circuit_results_ptr(h), len));
+    w.circuits_solve(h);
+    const len = w.circuits_results_len(h);
+    const raw = Array.from(new Float64Array(w.memory.buffer, w.circuits_results_ptr(h), len));
     return hashF64s(raw);
 }
 

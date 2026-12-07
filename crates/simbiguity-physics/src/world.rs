@@ -1,3 +1,6 @@
+//! The physics world: everything that exists in one simulation, and the
+//! fixed-timestep loop that moves it forward.
+
 use crate::constraints::{Ground, Rod};
 use crate::energy::Energy;
 use crate::error::PhysicsError;
@@ -5,46 +8,177 @@ use crate::forces::{Attractor, Gravity, Spring};
 use crate::integrate::Integrator;
 use simbiguity_math::vec::Vec3;
 
+/// A point mass: the simplest physical object, with mass and position but no
+/// size or rotation (unless given a radius so it can collide as a ball).
 #[derive(Debug, Clone)]
 pub struct Particle {
+    /// Mass, in kilograms.
     pub mass: f64,
+    /// Position, in metres.
     pub position: Vec3,
+    /// Velocity, in m/s.
     pub velocity: Vec3,
+    /// Net force accumulated for the current step, in newtons.
     pub force: Vec3,
+    /// A pinned particle is nailed in place: forces do not move it.
     pub pinned: bool,
+    /// Collision radius, in metres. 0 means a pure point that never collides.
     pub radius: f64,
+    /// Bounciness (0 to 1) used when this ball hits another ball or the
+    /// ground; the smaller of the two values wins.
     pub restitution: f64,
 }
 
+/// A request to change the world, queued with [`World::apply`] and handled at
+/// the start of the next [`World::step`] so inputs land on exact steps (which
+/// keeps replays deterministic).
 #[derive(Debug, Clone)]
 pub enum PhysicsInput {
-    Push { index: usize, force: Vec3 },
-    SetPinned { index: usize, pinned: bool },
-    SetGravity { acceleration: Vec3 },
+    /// Pushes one particle with an extra force for the next step.
+    Push {
+        /// Index of the particle in [`World::particles`].
+        index: usize,
+        /// The push, in newtons.
+        force: Vec3,
+    },
+    /// Pushes rigid body `index` ([`World::bodies`]) with `force` newtons
+    /// at world point `at`, for one step. Off-centre, it also turns the
+    /// body by the torque `(at − centre) × force`: a hand on a door handle.
+    PushBody {
+        /// Index of the body in [`World::bodies`].
+        index: usize,
+        /// The push, in newtons.
+        force: Vec3,
+        /// Where the push lands, a point in world coordinates (metres).
+        at: Vec3,
+    },
+    /// Pins a particle in place or releases it.
+    SetPinned {
+        /// Index of the particle in [`World::particles`].
+        index: usize,
+        /// `true` to pin, `false` to let it move.
+        pinned: bool,
+    },
+    /// Changes uniform gravity.
+    SetGravity {
+        /// New gravitational acceleration, in m/s².
+        acceleration: Vec3,
+    },
+    /// Sets the wind blowing on cloth `cloth` ([`World::cloths`]), m/s.
+    SetWind {
+        /// Index of the cloth in [`World::cloths`].
+        cloth: usize,
+        /// Wind velocity, in m/s.
+        velocity: Vec3,
+    },
+    /// Hand `hand` ([`World::hands`]) takes hold of body `body` at world
+    /// point `at` (usually where a [`World::pick`] ray hit it).
+    Grab {
+        /// Index of the hand.
+        hand: usize,
+        /// Index of the body in [`World::bodies`].
+        body: usize,
+        /// The point taken hold of, world metres.
+        at: Vec3,
+    },
+    /// Moves hand `hand` toward `wanted`, as seen from `eye`, and turns it
+    /// to `turn` (see [`crate::hands::Hand::move_to`]).
+    MoveHand {
+        /// Index of the hand.
+        hand: usize,
+        /// The player's eye, world metres: the hand stays within reach.
+        eye: Vec3,
+        /// Where the player wants the hand, world metres.
+        wanted: Vec3,
+        /// How the hand is turned; a firm grip tilts the body with it.
+        turn: simbiguity_math::Quat,
+    },
+    /// Switches precision mode for fine work on or off, with the player
+    /// pointing at `wanted`.
+    SetPrecision {
+        /// Index of the hand.
+        hand: usize,
+        /// On or off.
+        on: bool,
+        /// Where the player is pointing now, world metres.
+        wanted: Vec3,
+    },
+    /// Hand `hand` lets go of whatever it holds.
+    Release {
+        /// Index of the hand.
+        hand: usize,
+    },
 }
 
+/// One complete simulation: all particles, bodies, springs, rods, cloth and
+/// force fields, plus the clock. Build it, then call [`World::step`] with a
+/// fixed `dt` to advance it.
 #[derive(Debug, Clone)]
 pub struct World {
+    /// The point masses (and balls) in the world.
     pub particles: alloc::vec::Vec<Particle>,
+    /// The rigid bodies (spheres and boxes) in the world.
     pub bodies: alloc::vec::Vec<crate::rigid::RigidBody>,
+    /// Damped Hooke's-law springs between particles.
     pub springs: alloc::vec::Vec<Spring>,
+    /// Fixed-length rods between particles.
     pub rods: alloc::vec::Vec<Rod>,
+    /// Uniform gravity acting on every particle and body.
     pub gravity: Gravity,
+    /// The floor, if there is one.
     pub ground: Option<Ground>,
+    /// The method used to advance particles each step.
     pub integrator: Integrator,
+    /// Inputs waiting to be applied at the start of the next step.
     pub input_queue: alloc::vec::Vec<PhysicsInput>,
+    /// Fixed inverse-square attractors (suns) pulling on particles.
     pub attractors: alloc::vec::Vec<Attractor>,
+    /// If set, every pair of particles attracts with this gravitational
+    /// constant G (N·m²/kg²), as in an n-body problem.
     pub mutual_gravity: Option<f64>,
+    /// Simulated time elapsed, in seconds.
     pub time: f64,
+    /// Linear drag on particles as `(particle index, c)`: force −c·v, with c
+    /// in kg/s.
     pub drags: alloc::vec::Vec<(usize, f64)>,
+    /// Time-varying driving forces as `(particle index, drive)`.
     pub drives: alloc::vec::Vec<(usize, crate::forces::Drive)>,
+    /// Ropes and sheets, stepped by their own XPBD solver alongside the
+    /// particles and rigid bodies ([`crate::cloth`]).
+    pub cloths: alloc::vec::Vec<crate::cloth::Cloth>,
+    /// Room geometry (triangle meshes) the rigid bodies collide with.
+    pub statics: alloc::vec::Vec<crate::solver::StaticBody>,
+    /// How rigid-body contacts are solved.
+    pub rigid: crate::solver::RigidSettings,
+    /// Last step's contact impulses (warm starting) and statistics.
+    pub contacts: crate::solver::ContactCache,
+    /// Hinges, sliders, ball joints and welds between rigid bodies
+    /// ([`crate::joints`]).
+    pub joints: alloc::vec::Vec<crate::joints::Joint>,
+    /// The player's hands, holding bodies with human strength
+    /// ([`crate::hands`]).
+    pub hands: alloc::vec::Vec<crate::hands::Hand>,
+    /// Gears, racks, ratchets, cams, lock stumps and escapements: rules
+    /// that tie joints together into mechanisms ([`crate::mechanisms`]).
+    pub couplings: alloc::vec::Vec<crate::mechanisms::Coupling>,
 }
 
 impl World {
+    /// Adds a rope or sheet of cloth and returns its index in
+    /// [`World::cloths`].
+    pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize {
+        self.cloths.push(cloth);
+        self.cloths.len() - 1
+    }
+
+    /// Simulated time elapsed since the world was created, in seconds.
     pub fn time(&self) -> f64 {
         self.time
     }
 
+    /// Attaches a driving force to a particle (for example to shake a
+    /// mass-spring system at a chosen frequency). Returns
+    /// [`PhysicsError::IndexOutOfBounds`] if the particle does not exist.
     pub fn add_drive(
         &mut self,
         particle: usize,
@@ -57,6 +191,8 @@ impl World {
         Ok(())
     }
 
+    /// Adds linear air drag F = −c·v to a particle, with `c` in kg/s. Errors
+    /// if the particle does not exist or `c` is negative or NaN.
     pub fn add_drag(&mut self, particle: usize, c: f64) -> Result<(), PhysicsError> {
         if particle >= self.particles.len() {
             return Err(PhysicsError::IndexOutOfBounds);
@@ -68,6 +204,7 @@ impl World {
         Ok(())
     }
 
+    /// Adds each drag force −c·v to its (unpinned) particle's force.
     pub fn apply_drags(&mut self) {
         for &(p, c) in &self.drags {
             if !self.particles[p].pinned {
@@ -77,6 +214,8 @@ impl World {
         }
     }
 
+    /// Adds each drive's force at simulated time `time` (seconds) to its
+    /// (unpinned) particle's force.
     pub fn apply_drives(&mut self, time: f64) {
         for (p, drive) in &self.drives {
             if !self.particles[*p].pinned {
@@ -98,6 +237,8 @@ impl World {
         }
     }
 
+    /// Creates an empty world with Earth gravity (0, −9.81, 0) m/s², no
+    /// ground, time 0 and the velocity Verlet integrator.
     pub fn new() -> Self {
         World {
             particles: alloc::vec::Vec::new(),
@@ -115,9 +256,19 @@ impl World {
             time: 0.0,
             drags: alloc::vec::Vec::new(),
             drives: alloc::vec::Vec::new(),
+            cloths: alloc::vec::Vec::new(),
+            statics: alloc::vec::Vec::new(),
+            rigid: crate::solver::RigidSettings::default(),
+            contacts: crate::solver::ContactCache::default(),
+            joints: alloc::vec::Vec::new(),
+            hands: alloc::vec::Vec::new(),
+            couplings: alloc::vec::Vec::new(),
         }
     }
 
+    /// Adds a point mass of `mass` kg at `position` (m), at rest, and returns
+    /// its index. A pinned particle with no valid mass is given 1 kg; an
+    /// unpinned one returns [`PhysicsError::NonPositiveMass`].
     pub fn add_particle(
         &mut self,
         mass: f64,
@@ -145,6 +296,8 @@ impl World {
         Ok(index)
     }
 
+    /// Adds a colliding ball of `mass` kg, `radius` m and bounciness
+    /// `restitution` (0 to 1) at `position`, at rest, and returns its index.
     pub fn add_ball(
         &mut self,
         mass: f64,
@@ -170,6 +323,9 @@ impl World {
         Ok(index)
     }
 
+    /// Joins particles `p1` and `p2` with a spring of natural length
+    /// `rest_length` (m), stiffness `k` (N/m) and `damping` (N·s/m). Errors
+    /// on a bad index, a negative or NaN parameter, or `p1 == p2`.
     pub fn add_spring(
         &mut self,
         p1: usize,
@@ -203,6 +359,8 @@ impl World {
         Ok(())
     }
 
+    /// Joins particles `p1` and `p2` with a rigid rod of `length` metres.
+    /// Errors on a bad index, a non-positive length, or `p1 == p2`.
     pub fn add_rod(&mut self, p1: usize, p2: usize, length: f64) -> Result<(), PhysicsError> {
         if p1 >= self.particles.len() || p2 >= self.particles.len() {
             return Err(PhysicsError::IndexOutOfBounds);
@@ -217,6 +375,8 @@ impl World {
         Ok(())
     }
 
+    /// Adds a fixed attractor at `position` (m) with gravitational parameter
+    /// `gm` (G·M, m³/s²) and `softening` length (m).
     pub fn add_attractor(&mut self, position: Vec3, gm: f64, softening: f64) {
         self.attractors.push(Attractor {
             position,
@@ -287,16 +447,27 @@ impl World {
         u
     }
 
+    /// Measures the world's kinetic, gravitational and spring energy in
+    /// joules, including any cloth. Useful for checking conservation.
     pub fn compute_energy(&self) -> Energy {
-        Energy {
+        let mut e = Energy {
             kinetic: self.compute_kinetic_energy(),
             potential_gravity: self.compute_uniform_gravity_potential()
                 + self.compute_attractors_potential()
                 + self.compute_mutual_gravity_potential(),
             potential_spring: self.compute_spring_potential(),
+        };
+        for c in &self.cloths {
+            let ce = c.energy(self.gravity.acceleration);
+            e.kinetic += ce.kinetic;
+            e.potential_gravity += ce.potential_gravity;
+            e.potential_spring += ce.potential_spring;
         }
+        e
     }
 
+    /// Scene: one 1 kg planet in a circular orbit around an attractor with
+    /// G·M = 1, starting at r = 1 m with speed 1 m/s; uniform gravity off.
     pub fn setup_orbit(&mut self) -> Result<(), PhysicsError> {
         self.gravity.acceleration = Vec3::ZERO;
         self.add_attractor(Vec3::ZERO, 1.0, 0.0);
@@ -305,6 +476,8 @@ impl World {
         Ok(())
     }
 
+    /// Scene: a binary star, two equal 1 kg masses 2 m apart orbiting their
+    /// common centre under mutual gravity with G = 1; uniform gravity off.
     pub fn setup_binary(&mut self) -> Result<(), PhysicsError> {
         self.gravity.acceleration = Vec3::ZERO;
         self.mutual_gravity = Some(1.0);
@@ -315,6 +488,9 @@ impl World {
         Ok(())
     }
 
+    /// Scene: the famous figure-eight three-body orbit (Chenciner and
+    /// Montgomery), three equal masses chasing each other along one figure
+    /// eight under mutual gravity with G = 1.
     pub fn setup_figure_eight(&mut self) -> Result<(), PhysicsError> {
         self.gravity.acceleration = Vec3::ZERO;
         self.mutual_gravity = Some(1.0);
@@ -334,6 +510,8 @@ impl World {
         Ok(())
     }
 
+    /// Scene: the tennis-racket (Dzhanibekov) effect. A box spun mostly about
+    /// its intermediate axis in zero gravity periodically flips over.
     pub fn setup_tennis_racket(&mut self) -> Result<(), PhysicsError> {
         let b = crate::rigid::RigidBody::new_box(
             1.0,
@@ -347,6 +525,8 @@ impl World {
         Ok(())
     }
 
+    /// Scene: a 1 kg, 0.5 m sphere dropped onto the ground under Earth
+    /// gravity, where friction turns its fall into bouncing and rolling.
     pub fn setup_rolling_ramp(&mut self) -> Result<(), PhysicsError> {
         let mut b = crate::rigid::RigidBody::new_sphere(1.0, 0.5, Vec3::new(-4.0, 3.0, 0.0))?;
         b.restitution = 0.5;
@@ -361,6 +541,8 @@ impl World {
         Ok(())
     }
 
+    /// Scene: a tilted 1 kg cube (1 m sides) dropped from 5 m onto the
+    /// ground, so it lands on a corner and tumbles.
     pub fn setup_box_drop(&mut self) -> Result<(), PhysicsError> {
         let mut b = crate::rigid::RigidBody::new_box(
             1.0,
@@ -383,6 +565,9 @@ impl World {
         Ok(())
     }
 
+    /// Scene: a square pen walled by pinned balls, filled with `count` 0.1 m
+    /// balls dropped from pseudo-random heights. The positions come from a
+    /// fixed-seed generator, so every run is identical.
     pub fn setup_deterministic_ball_pit(&mut self, count: u32) {
         self.gravity.acceleration = Vec3::new(0.0, -9.81, 0.0);
         self.ground = Some(Ground {
@@ -420,6 +605,9 @@ impl World {
         }
     }
 
+    /// Starts a new force tally: sets each unpinned particle's force to its
+    /// weight m·g (pinned ones to zero) and each body's force to m·g with zero
+    /// torque. Must run before the other `apply_*` force functions.
     pub fn apply_gravity(&mut self) {
         for p in &mut self.particles {
             if !p.pinned {
@@ -429,11 +617,17 @@ impl World {
             }
         }
         for b in &mut self.bodies {
-            b.force = b.mass * self.gravity.acceleration;
+            b.force = if b.kinematic {
+                Vec3::ZERO
+            } else {
+                b.mass * self.gravity.acceleration
+            };
             b.torque = Vec3::ZERO; // clear torque
         }
     }
 
+    /// Adds user pushes, given as `(particle index, force in N)`, to the
+    /// particles' forces. Out-of-range indices are ignored.
     pub fn apply_external_pushes(&mut self, active_pushes: &[(usize, Vec3)]) {
         for &(index, force) in active_pushes {
             if index < self.particles.len() {
@@ -442,6 +636,8 @@ impl World {
         }
     }
 
+    /// Adds every spring's Hooke's-law pull k·(stretch) plus its damping force
+    /// to both ends, equal and opposite (Newton's third law).
     pub fn apply_spring_forces(&mut self) {
         for s in &self.springs {
             let p1 = self.particles[s.p1].position;
@@ -466,6 +662,8 @@ impl World {
         }
     }
 
+    /// Adds the softened inverse-square pull G·M·m / (r² + ε²) of every
+    /// attractor to each unpinned particle.
     pub fn apply_attractors(&mut self) {
         for i in 0..self.particles.len() {
             if self.particles[i].pinned {
@@ -490,6 +688,8 @@ impl World {
         }
     }
 
+    /// If [`World::mutual_gravity`] is set, adds Newton's G·m₁·m₂ / r² pull
+    /// between every pair of particles (skipping pinned ones).
     pub fn apply_mutual_gravity(&mut self) {
         if let Some(g) = self.mutual_gravity {
             for i in 0..self.particles.len() {
@@ -513,6 +713,9 @@ impl World {
         }
     }
 
+    /// Recomputes every particle's net force from scratch at time `time`
+    /// (seconds): gravity, attractors, mutual gravity, pushes, springs, drag
+    /// and drives.
     pub fn apply_forces(&mut self, active_pushes: &[(usize, Vec3)], time: f64) {
         self.apply_gravity();
         self.apply_attractors();
@@ -599,13 +802,19 @@ impl World {
         }
     }
 
+    /// Drains the input queue, applying pin, gravity and wind changes at once
+    /// and returning the pushes as `(particle index, force in N)` for this
+    /// step's force tally.
     pub fn process_inputs(&mut self) -> alloc::vec::Vec<(usize, Vec3)> {
         let mut active_pushes = alloc::vec::Vec::new();
-        for input in self.input_queue.drain(..) {
+        for input in core::mem::take(&mut self.input_queue) {
             match input {
                 PhysicsInput::Push { index, force } => {
                     active_pushes.push((index, force));
                 }
+                // Body pushes are taken out in `step` before this runs,
+                // because the forces they add must outlive `apply_forces`.
+                PhysicsInput::PushBody { .. } => {}
                 PhysicsInput::SetPinned { index, pinned } => {
                     if index < self.particles.len() {
                         self.particles[index].pinned = pinned;
@@ -614,11 +823,24 @@ impl World {
                 PhysicsInput::SetGravity { acceleration } => {
                     self.gravity.acceleration = acceleration;
                 }
+                PhysicsInput::SetWind { cloth, velocity } => {
+                    if let Some(c) = self.cloths.get_mut(cloth) {
+                        c.wind = velocity;
+                    }
+                }
+                hand @ (PhysicsInput::Grab { .. }
+                | PhysicsInput::MoveHand { .. }
+                | PhysicsInput::SetPrecision { .. }
+                | PhysicsInput::Release { .. }) => self.apply_hand_input(hand),
             }
         }
         active_pushes
     }
 
+    /// Advances particles by `dt` seconds with the chosen [`Integrator`], then
+    /// enforces the rods. `old_diffs` are each rod's end-to-end vectors from
+    /// before the move; `active_pushes` are reused when velocity Verlet
+    /// recomputes forces mid-step.
     pub fn integrate_particles(
         &mut self,
         dt: f64,
@@ -657,6 +879,7 @@ impl World {
             return Err(PhysicsError::InvalidTimeStep);
         }
 
+        let body_pushes = self.queued_body_pushes();
         let active_pushes = self.process_inputs();
 
         let t = self.time;
@@ -676,33 +899,44 @@ impl World {
             self.gravity.acceleration.length(),
         );
 
-        crate::integrate::step_rigid_bodies(&mut self.bodies, dt);
-        if let Some(ref g) = self.ground {
-            let mut max_impulse = 0.0;
-            for b in &mut self.bodies {
-                crate::collide::resolve_rigid_ground_collision(
-                    b,
-                    g,
-                    dt,
-                    self.gravity.acceleration.length(),
-                    &mut max_impulse,
-                );
-            }
+        for c in &mut self.cloths {
+            c.step(dt, self.gravity.acceleration)?;
         }
+
+        // Pushes on rigid bodies land after every force pass (Verlet runs
+        // `apply_forces` twice, and each pass resets the bodies' loads).
+        self.apply_body_pushes(&body_pushes);
+
+        crate::solver::step_mechanisms(
+            &mut self.bodies,
+            &self.statics,
+            self.ground.as_ref(),
+            dt,
+            &self.rigid,
+            &mut self.contacts,
+            &mut self.joints,
+            &mut self.hands,
+            &mut self.couplings,
+        );
 
         self.time += dt;
 
         Ok(())
     }
 
+    /// Queues an input to take effect at the start of the next step.
     pub fn apply(&mut self, input: PhysicsInput) {
         self.input_queue.push(input);
     }
 
+    /// Returns a full copy of the world's state, for undo or replay.
     pub fn snapshot(&self) -> Self {
         self.clone()
     }
 
+    /// Replaces the world's state with a copy of an earlier snapshot.
+    /// Because stepping is deterministic, stepping again repeats history
+    /// exactly.
     pub fn restore(&mut self, snapshot: &Self) {
         *self = snapshot.clone();
     }
@@ -718,8 +952,11 @@ impl Default for World {
 mod tests {
     use super::*;
 
-    /// Verifies compute_energy returns correct total energy and partitions.
-    /// Verified test behavior
+    /// Energy is split into kinetic, spring and gravitational parts, each
+    /// worked by hand. A 1 kg ball moving at 2 m/s has KE = 1/2 m v^2 = 2 J.
+    /// The spring sits exactly at its 5 m rest length, so it stores 0 J. With
+    /// g = 10 m/s^2, balls at heights 10 m and 5 m store m g h = 100 + 50 =
+    /// 150 J, and a unit attractor at the origin adds -1/10 - 1/5 = -0.3 J.
     #[test]
     fn test_compute_energy_partitions() {
         let mut world = World::new();
@@ -742,8 +979,10 @@ mod tests {
         assert!((e.potential_gravity - (150.0 - 0.3)).abs() < 1e-6);
     }
 
-    /// Verifies mutual gravity is calculated and applied correctly.
-    /// Verified test behavior
+    /// Newton's law of gravitation between two bodies: two 1 kg balls 2 m
+    /// apart (G = 1) pull toward each other, equal and opposite, and their
+    /// potential energy is -G m1 m2 / r = -1 * 1 * 1 / 2 = -0.5 J. Negative,
+    /// because work would be needed to pull them apart.
     #[test]
     fn test_mutual_gravity() {
         let mut world = World::new();
@@ -764,8 +1003,9 @@ mod tests {
         assert_eq!(e.potential_gravity, -0.5); // -G*m1*m2/r = -1.0*1.0*1.0/2.0
     }
 
-    /// Verifies attractors force
-    /// Verified test behavior
+    /// A fixed attractor pulls with an inverse-square force, like a sun on a
+    /// planet. A 1 kg ball 2 m from a unit attractor at the origin feels
+    /// F = G m M / r^2 = 1 / 4 = 0.25 N, pointing back toward the origin (-x).
     #[test]
     fn test_apply_attractors() {
         let mut world = World::new();
@@ -778,8 +1018,8 @@ mod tests {
         assert_eq!(world.particles[0].force, Vec3::new(-0.25, 0.0, 0.0));
     }
 
-    /// Verifies orbit setup
-    /// Verified test behavior
+    /// The orbit preset is the smallest possible solar system: one planet
+    /// (a particle) and one sun (an attractor), and nothing else.
     #[test]
     fn test_setup_orbit() {
         let mut world = World::new();
@@ -788,15 +1028,17 @@ mod tests {
         assert_eq!(world.attractors.len(), 1);
     }
 
-    /// Verified test behavior
+    /// A new world starts empty: no particles until you add them, so every
+    /// scene is built explicitly and nothing hidden affects the simulation.
     #[test]
     fn test_world_new() {
         let world = World::new();
         assert_eq!(world.particles.len(), 0);
     }
 
-    /// Verifies that gravity is correctly applied to unpinned particles.
-    /// Verified test behavior
+    /// Weight is mass times gravity: a 2 kg ball with g = 10 m/s^2 downward
+    /// feels F = m g = 20 N down. A pinned ball is held in place, so gravity
+    /// gives it no force at all.
     #[test]
     fn test_apply_gravity() {
         let mut world = World::new();
@@ -808,8 +1050,9 @@ mod tests {
         assert_eq!(world.particles[1].force, Vec3::ZERO);
     }
 
-    /// Verifies that external forces map correctly by particle index.
-    /// Verified test behavior
+    /// Pushes from outside (a mouse drag, a wind gust) land on the particle
+    /// they name, and forces add up: pushes of (1, 2, 3) and (1, 0, 0) on
+    /// ball 0 total (2, 2, 3), while ball 1 is not touched.
     #[test]
     fn test_apply_external_pushes() {
         let mut world = World::new();
@@ -821,8 +1064,9 @@ mod tests {
         assert_eq!(world.particles[1].force, Vec3::ZERO);
     }
 
-    /// Verifies Hooke's law forces between connected particles.
-    /// Verified test behavior
+    /// Hooke's law, F = k x: a spring with rest length 1 m and stiffness
+    /// 10 N/m, stretched to 2 m (x = 1 m), pulls its two ends together with
+    /// 10 N each, equal and opposite.
     #[test]
     fn test_apply_spring_forces() {
         let mut world = World::new();
@@ -838,8 +1082,9 @@ mod tests {
         assert_eq!(world.particles[1].force, Vec3::new(-10.0, 0.0, 0.0));
     }
 
-    /// Verifies deterministic setup produces the exact correct particle count.
-    /// Verified test behavior
+    /// The ball-pit preset builds a fixed scene: 84 balls form the walls and
+    /// the 100 requested balls are dropped inside, 184 in total. Its layout
+    /// comes from a seeded generator, so every run starts from the same pit.
     #[test]
     fn test_setup_deterministic_ball_pit() {
         let mut world = World::new();

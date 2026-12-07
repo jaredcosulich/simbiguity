@@ -1,0 +1,58 @@
+# What simbiguity-thermal can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Things cool and warm over time"
+description = "Heat stores (a cup, a room's air, a wall) joined by thermal links, stepped in time: tea at 80 °C with a 600 s time constant in a 20 °C room is at 42.07 °C after one time constant, and a 1 kW heater warms a kilogram of water 14.33 K in a minute."
+demo = "demos/thermal/"
+model = "A lumped thermal network: each node holds heat C·T, each link carries G·(T₁ − T₂), solved by backward Euler, (C/dt + L)·ΔT = P − L·T, with the shared LU solver. Unconditionally stable, first-order accurate, and conserves energy in a closed network."
+assumptions = [
+    "Each node has one temperature throughout (no gradients inside a cup or a wall lump).",
+    "Material properties do not change with temperature.",
+    "No phase changes: water does not boil or freeze.",
+]
+valid_range = "Any time step; accuracy is first order, so choose dt well below the network's shortest time constant C/G for smooth curves."
+references = [
+    { title = "Incropera, DeWitt, Bergman & Lavine, Fundamentals of Heat and Mass Transfer, 7th ed. (2011), §5.2 the lumped capacitance method", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979" },
+]
+proves = ["network::tests"]
+
+[[capability]]
+name = "Conduction through walls and layers"
+description = "Fourier's law through a slab, q = k·A·ΔT/L: a 20 cm brick wall of 10 m² with 20 K across it conducts 720 W, and adding 2 cm of plaster drops it to 629.4 W because layers add their thermal resistances like resistors in series."
+demo = "demos/thermal/#scene=room"
+model = "Conductance k·A/L per slab, with k from the shared material catalog; layers become nodes joined in series."
+assumptions = ["One-dimensional heat flow straight through the slab (no corners or edges)."]
+valid_range = "Thickness above zero; conductivity, area and temperature difference finite."
+references = [
+    { title = "Incropera et al., Fundamentals of Heat and Mass Transfer, 7th ed., §3.1 the plane wall and the thermal circuit", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979" },
+]
+proves = ["network::tests", "materials::tests"]
+
+[[capability]]
+name = "Radiation and convection"
+description = "Newton's law of cooling, q = h·A·ΔT, and Stefan–Boltzmann radiation, q = ε·σ·A·(T₁⁴ − T₂⁴): one square metre of black body at 1000 K radiates 56 704 W."
+demo = "demos/thermal/#scene=lamp"
+model = "Radiation as a temperature-dependent conductance ε·σ·A·(T₁² + T₂²)(T₁ + T₂), the exact factorisation of T₁⁴ − T₂⁴, evaluated at the start of each step; steady states re-evaluate it a fixed number of rounds."
+assumptions = [
+    "Radiation is from a small surface to large surroundings (no view factors between two finite surfaces).",
+    "Convection coefficients are fixed numbers, not computed from the flow.",
+]
+valid_range = "Emissivity 0–1; temperatures in kelvin above zero."
+references = [
+    { title = "CODATA 2018: Stefan–Boltzmann constant", url = "https://physics.nist.gov/cgi-bin/cuu/Value?sigma" },
+    { title = "ISO 6946:2017, Building components and building elements — Thermal resistance and thermal transmittance (surface resistances)", url = "https://www.iso.org/standard/65708.html" },
+]
+proves = ["network::tests", "scenes::tests"]
+
+[[capability]]
+name = "Heat is a circuit"
+description = "The same network read as an electric circuit: temperature is voltage, heat flow is current, thermal resistance is resistance and heat capacity is capacitance, so a cooling cup is an RC discharge and replaying a snapshot is bit-identical."
+demo = "demos/thermal/#scene=tea"
+model = "Nodal analysis: the backward-Euler system is the one the circuits engine solves for an RC network, with temperatures for voltages."
+assumptions = ["Linear links only map exactly to resistors; radiation is a resistor whose value changes with temperature."]
+valid_range = "Any network where every massless node is connected to a heat store or a boundary."
+references = [
+    { title = "Thermal resistance and the electrical analogy (Wikipedia)", url = "https://en.wikipedia.org/wiki/Thermal_resistance" },
+]
+proves = ["network::tests"]

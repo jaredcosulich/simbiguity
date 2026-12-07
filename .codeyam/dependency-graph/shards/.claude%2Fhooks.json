@@ -418,7 +418,7 @@
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
         ".claude/hooks/editor-pretool-hook.py::_call_span",
-        ".claude/hooks/editor-pretool-hook.py::write_targets"
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_call_span"
@@ -541,7 +541,7 @@
     ".claude/hooks/editor-pretool-hook.py::_common_cd_directory": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
-        ".claude/hooks/editor-pretool-hook.py::write_targets"
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_cd_directory"
@@ -630,7 +630,8 @@
     ".claude/hooks/editor-pretool-hook.py::_editor_subcommands": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
-        ".claude/hooks/editor-pretool-hook.py::capture_and_attest_command"
+        ".claude/hooks/editor-pretool-hook.py::capture_and_attest_command",
+        ".claude/hooks/editor-pretool-hook.py::record_advance_transcript"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_gating_subcommand",
@@ -918,7 +919,7 @@
     ".claude/hooks/editor-pretool-hook.py::_in_spans": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
-        ".claude/hooks/editor-pretool-hook.py::write_targets"
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes"
       ],
       "imports": [],
       "name": "_in_spans"
@@ -1100,8 +1101,8 @@
         ".claude/hooks/editor-pretool-hook.py::_heredocs_run_as_scripts",
         ".claude/hooks/editor-pretool-hook.py::_rebased_on_cd",
         ".claude/hooks/editor-pretool-hook.py::_rewrite_sources",
-        ".claude/hooks/editor-pretool-hook.py::script_run_write_targets",
-        ".claude/hooks/editor-pretool-hook.py::write_targets"
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes",
+        ".claude/hooks/editor-pretool-hook.py::script_run_write_targets"
       ],
       "imports": [],
       "name": "_join_onto"
@@ -1116,6 +1117,14 @@
         ".claude/hooks/editor-pretool-hook.py::_substitutions"
       ],
       "name": "_kill_fed_sources"
+    },
+    ".claude/hooks/editor-pretool-hook.py::_kill_zero_pid": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::unbounded_background_poll_text"
+      ],
+      "imports": [],
+      "name": "_kill_zero_pid"
     },
     ".claude/hooks/editor-pretool-hook.py::_leading_operand": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
@@ -1557,7 +1566,7 @@
     ".claude/hooks/editor-pretool-hook.py::_rebased_on_cd": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
-        ".claude/hooks/editor-pretool-hook.py::write_targets"
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_cd_directory",
@@ -1611,6 +1620,17 @@
       ],
       "imports": [],
       "name": "_reduces_output"
+    },
+    ".claude/hooks/editor-pretool-hook.py::_refuse_stakes_kind": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::refuse_own_work_question",
+        ".claude/hooks/editor-pretool-hook.py::refuse_reader_task_question"
+      ],
+      "imports": [
+        ".claude/hooks/editor-pretool-hook.py::block"
+      ],
+      "name": "_refuse_stakes_kind"
     },
     ".claude/hooks/editor-pretool-hook.py::_registered_scenario_files": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
@@ -1670,7 +1690,7 @@
     ".claude/hooks/editor-pretool-hook.py::_resolved_expression": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
-        ".claude/hooks/editor-pretool-hook.py::write_targets"
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_concatenated_paths",
@@ -1685,6 +1705,7 @@
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
         ".claude/hooks/editor-pretool-hook.py::scripted_rewrite_details",
+        ".claude/hooks/editor-pretool-hook.py::shell_write_step_target",
         ".claude/hooks/editor-pretool-hook.py::untracked_source_append_target"
       ],
       "imports": [
@@ -1751,6 +1772,28 @@
       ],
       "imports": [],
       "name": "_same_file"
+    },
+    ".claude/hooks/editor-pretool-hook.py::_scan_writes": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::append_targets",
+        ".claude/hooks/editor-pretool-hook.py::write_targets"
+      ],
+      "imports": [
+        ".claude/hooks/editor-pretool-hook.py::_call_args",
+        ".claude/hooks/editor-pretool-hook.py::_common_cd_directory",
+        ".claude/hooks/editor-pretool-hook.py::_in_spans",
+        ".claude/hooks/editor-pretool-hook.py::_join_onto",
+        ".claude/hooks/editor-pretool-hook.py::_rebased_on_cd",
+        ".claude/hooks/editor-pretool-hook.py::_resolved_expression",
+        ".claude/hooks/editor-pretool-hook.py::_string_literal",
+        ".claude/hooks/editor-pretool-hook.py::_write_data_spans",
+        ".claude/hooks/editor-pretool-hook.py::inplace_edit_targets",
+        ".claude/hooks/editor-pretool-hook.py::resolve_identifier",
+        ".claude/hooks/editor-pretool-hook.py::tee_write_targets",
+        ".claude/hooks/editor-pretool-hook.py::write_targets"
+      ],
+      "name": "_scan_writes"
     },
     ".claude/hooks/editor-pretool-hook.py::_script_carrying": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
@@ -1859,6 +1902,7 @@
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
         ".claude/hooks/editor-pretool-hook.py::_test_run_block_message",
+        ".claude/hooks/editor-pretool-hook.py::code_change_refusal",
         ".claude/hooks/editor-pretool-hook.py::main"
       ],
       "imports": [],
@@ -1934,7 +1978,7 @@
         ".claude/hooks/editor-pretool-hook.py::_path_join_parts",
         ".claude/hooks/editor-pretool-hook.py::_plus_concat_parts",
         ".claude/hooks/editor-pretool-hook.py::_resolved_expression",
-        ".claude/hooks/editor-pretool-hook.py::write_targets"
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes"
       ],
       "imports": [],
       "name": "_string_literal"
@@ -2164,7 +2208,7 @@
     ".claude/hooks/editor-pretool-hook.py::_write_data_spans": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
-        ".claude/hooks/editor-pretool-hook.py::write_targets"
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_code_literal_spans",
@@ -2227,16 +2271,21 @@
     ".claude/hooks/editor-pretool-hook.py::allow": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::apply_zsh_compat",
+        ".claude/hooks/editor-pretool-hook.py::code_change_refusal",
+        ".claude/hooks/editor-pretool-hook.py::gate_shell_write_step",
         ".claude/hooks/editor-pretool-hook.py::invokes_codeyam_editor",
         ".claude/hooks/editor-pretool-hook.py::main",
         ".claude/hooks/editor-pretool-hook.py::notice",
         ".claude/hooks/editor-pretool-hook.py::rewrite_bash_command",
+        ".claude/hooks/editor-pretool-hook.py::shell_write_step_target",
         ".claude/hooks/editor-pretool-hook.py::test_edit_refusal_suffix",
         ".claude/hooks/editor-pretool-hook.py::windowed_handoff_read_tool"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_deliver_context_on_allow",
         ".claude/hooks/editor-pretool-hook.py::_emit_verdict",
+        ".claude/hooks/editor-pretool-hook.py::apply_zsh_compat",
         ".claude/hooks/editor-pretool-hook.py::main",
         ".claude/hooks/editor-pretool-hook.py::record_awaiting_user"
       ],
@@ -2260,6 +2309,29 @@
         ".claude/hooks/editor-pretool-hook.py::notice"
       ],
       "name": "allow_context_message"
+    },
+    ".claude/hooks/editor-pretool-hook.py::append_targets": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::untracked_source_append_target"
+      ],
+      "imports": [
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes",
+        ".claude/hooks/editor-pretool-hook.py::write_targets"
+      ],
+      "name": "append_targets"
+    },
+    ".claude/hooks/editor-pretool-hook.py::apply_zsh_compat": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::allow"
+      ],
+      "imports": [
+        ".claude/hooks/editor-pretool-hook.py::allow",
+        ".claude/hooks/editor-pretool-hook.py::zsh_compat_command",
+        ".claude/hooks/editor-pretool-hook.py::zsh_compat_opted_out"
+      ],
+      "name": "apply_zsh_compat"
     },
     ".claude/hooks/editor-pretool-hook.py::awaiting_user_marker": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
@@ -2302,18 +2374,20 @@
         ".claude/hooks/editor-pretool-hook.py::_configured_test_scripts",
         ".claude/hooks/editor-pretool-hook.py::_inferred_target_refusal",
         ".claude/hooks/editor-pretool-hook.py::_option_keyed_findings",
+        ".claude/hooks/editor-pretool-hook.py::_refuse_stakes_kind",
         ".claude/hooks/editor-pretool-hook.py::_repeat_notice",
         ".claude/hooks/editor-pretool-hook.py::_test_run_block_message",
         ".claude/hooks/editor-pretool-hook.py::_unbounded_poll_guard",
         ".claude/hooks/editor-pretool-hook.py::_without_glossary_skip",
+        ".claude/hooks/editor-pretool-hook.py::code_change_refusal",
         ".claude/hooks/editor-pretool-hook.py::describe_call",
         ".claude/hooks/editor-pretool-hook.py::gate_question_copy",
+        ".claude/hooks/editor-pretool-hook.py::gate_shell_write_step",
         ".claude/hooks/editor-pretool-hook.py::gate_waived_check_in_question",
         ".claude/hooks/editor-pretool-hook.py::inspector_nudge",
         ".claude/hooks/editor-pretool-hook.py::main",
         ".claude/hooks/editor-pretool-hook.py::notice",
         ".claude/hooks/editor-pretool-hook.py::piped_gating_command",
-        ".claude/hooks/editor-pretool-hook.py::refuse_own_work_question",
         ".claude/hooks/editor-pretool-hook.py::refuse_recommended_resend",
         ".claude/hooks/editor-pretool-hook.py::refuse_unparseable",
         ".claude/hooks/editor-pretool-hook.py::run_structured_question_check",
@@ -2377,12 +2451,27 @@
     ".claude/hooks/editor-pretool-hook.py::classify_write_target": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
-        ".claude/hooks/editor-pretool-hook.py::main"
+        ".claude/hooks/editor-pretool-hook.py::main",
+        ".claude/hooks/editor-pretool-hook.py::shell_write_step_target"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_repo_relative"
       ],
       "name": "classify_write_target"
+    },
+    ".claude/hooks/editor-pretool-hook.py::code_change_refusal": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::gate_shell_write_step",
+        ".claude/hooks/editor-pretool-hook.py::main"
+      ],
+      "imports": [
+        ".claude/hooks/editor-pretool-hook.py::_slug_label",
+        ".claude/hooks/editor-pretool-hook.py::allow",
+        ".claude/hooks/editor-pretool-hook.py::block",
+        ".claude/hooks/editor-pretool-hook.py::test_edit_refusal_suffix"
+      ],
+      "name": "code_change_refusal"
     },
     ".claude/hooks/editor-pretool-hook.py::collect_unfinished_runs": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
@@ -2594,6 +2683,7 @@
         ".claude/hooks/editor-pretool-hook.py::_script_carrying",
         ".claude/hooks/editor-pretool-hook.py::eligible_json_pathspecs",
         ".claude/hooks/editor-pretool-hook.py::scripted_rewrite_details",
+        ".claude/hooks/editor-pretool-hook.py::shell_write_step_target",
         ".claude/hooks/editor-pretool-hook.py::split_by_script_target",
         ".claude/hooks/editor-pretool-hook.py::terminal_only_paths",
         ".claude/hooks/editor-pretool-hook.py::tracked_source_lookup",
@@ -2648,10 +2738,26 @@
         ".claude/hooks/editor-pretool-hook.py::question_payload_was_bounced",
         ".claude/hooks/editor-pretool-hook.py::recommended_subjects",
         ".claude/hooks/editor-pretool-hook.py::refuse_own_work_question",
+        ".claude/hooks/editor-pretool-hook.py::refuse_reader_task_question",
         ".claude/hooks/editor-pretool-hook.py::refuse_recommended_resend",
         ".claude/hooks/editor-pretool-hook.py::remember_question_bounce"
       ],
       "name": "gate_question_copy"
+    },
+    ".claude/hooks/editor-pretool-hook.py::gate_shell_write_step": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::main"
+      ],
+      "imports": [
+        ".claude/hooks/editor-pretool-hook.py::allow",
+        ".claude/hooks/editor-pretool-hook.py::block",
+        ".claude/hooks/editor-pretool-hook.py::code_change_refusal",
+        ".claude/hooks/editor-pretool-hook.py::merge_in_progress",
+        ".claude/hooks/editor-pretool-hook.py::resolved_context",
+        ".claude/hooks/editor-pretool-hook.py::shell_write_step_target"
+      ],
+      "name": "gate_shell_write_step"
     },
     ".claude/hooks/editor-pretool-hook.py::gate_waived_check_in_question": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
@@ -2739,6 +2845,7 @@
     ".claude/hooks/editor-pretool-hook.py::harness_applies_updated_input": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::main",
         ".claude/hooks/editor-pretool-hook.py::rewrite_windowed_handoff"
       ],
       "imports": [],
@@ -2767,7 +2874,7 @@
     ".claude/hooks/editor-pretool-hook.py::inplace_edit_targets": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
-        ".claude/hooks/editor-pretool-hook.py::write_targets"
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_expand_shell_operand",
@@ -3031,6 +3138,7 @@
         ".claude/hooks/editor-pretool-hook.py::capture_and_attest_command",
         ".claude/hooks/editor-pretool-hook.py::claim_pipe_notice",
         ".claude/hooks/editor-pretool-hook.py::classify_write_target",
+        ".claude/hooks/editor-pretool-hook.py::code_change_refusal",
         ".claude/hooks/editor-pretool-hook.py::compound_gating_command",
         ".claude/hooks/editor-pretool-hook.py::compound_gating_notice",
         ".claude/hooks/editor-pretool-hook.py::compound_stage_evidence",
@@ -3041,12 +3149,14 @@
         ".claude/hooks/editor-pretool-hook.py::explain_requested",
         ".claude/hooks/editor-pretool-hook.py::file_narrowed_run_is_test_code",
         ".claude/hooks/editor-pretool-hook.py::gate_question_copy",
+        ".claude/hooks/editor-pretool-hook.py::gate_shell_write_step",
         ".claude/hooks/editor-pretool-hook.py::gate_waived_check_in_question",
         ".claude/hooks/editor-pretool-hook.py::git_add_paths_are_plans_only",
         ".claude/hooks/editor-pretool-hook.py::glossary_skip_hand_edit",
         ".claude/hooks/editor-pretool-hook.py::glossary_skip_hand_edit_refusal",
         ".claude/hooks/editor-pretool-hook.py::handoff_refusal_collateral",
         ".claude/hooks/editor-pretool-hook.py::handoff_refusal_offender",
+        ".claude/hooks/editor-pretool-hook.py::harness_applies_updated_input",
         ".claude/hooks/editor-pretool-hook.py::inspector_nudge",
         ".claude/hooks/editor-pretool-hook.py::invokes_codeyam_editor",
         ".claude/hooks/editor-pretool-hook.py::invokes_git_subcommand",
@@ -3068,6 +3178,7 @@
         ".claude/hooks/editor-pretool-hook.py::quality_approval_forgery",
         ".claude/hooks/editor-pretool-hook.py::quality_approval_forgery_refusal",
         ".claude/hooks/editor-pretool-hook.py::read_event",
+        ".claude/hooks/editor-pretool-hook.py::record_advance_transcript",
         ".claude/hooks/editor-pretool-hook.py::record_awaiting_user",
         ".claude/hooks/editor-pretool-hook.py::recursive_rm_refusal",
         ".claude/hooks/editor-pretool-hook.py::refuse_unparseable",
@@ -3090,7 +3201,6 @@
         ".claude/hooks/editor-pretool-hook.py::split_by_script_target",
         ".claude/hooks/editor-pretool-hook.py::staged_paths_are_plans_only",
         ".claude/hooks/editor-pretool-hook.py::test_edit_allowed",
-        ".claude/hooks/editor-pretool-hook.py::test_edit_refusal_suffix",
         ".claude/hooks/editor-pretool-hook.py::tracked_recursive_rm",
         ".claude/hooks/editor-pretool-hook.py::unpushed_range_is_plan_only",
         ".claude/hooks/editor-pretool-hook.py::untracked_source_append_refusal",
@@ -3119,6 +3229,7 @@
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
         ".claude/hooks/editor-pretool-hook.py::_test_run_block_message",
+        ".claude/hooks/editor-pretool-hook.py::gate_shell_write_step",
         ".claude/hooks/editor-pretool-hook.py::main"
       ],
       "imports": [],
@@ -3465,6 +3576,16 @@
       ],
       "name": "recommended_subjects"
     },
+    ".claude/hooks/editor-pretool-hook.py::record_advance_transcript": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::main"
+      ],
+      "imports": [
+        ".claude/hooks/editor-pretool-hook.py::_editor_subcommands"
+      ],
+      "name": "record_advance_transcript"
+    },
     ".claude/hooks/editor-pretool-hook.py::record_awaiting_user": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
@@ -3524,9 +3645,19 @@
         ".claude/hooks/editor-pretool-hook.py::gate_question_copy"
       ],
       "imports": [
-        ".claude/hooks/editor-pretool-hook.py::block"
+        ".claude/hooks/editor-pretool-hook.py::_refuse_stakes_kind"
       ],
       "name": "refuse_own_work_question"
+    },
+    ".claude/hooks/editor-pretool-hook.py::refuse_reader_task_question": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::gate_question_copy"
+      ],
+      "imports": [
+        ".claude/hooks/editor-pretool-hook.py::_refuse_stakes_kind"
+      ],
+      "name": "refuse_reader_task_question"
     },
     ".claude/hooks/editor-pretool-hook.py::refuse_recommended_resend": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
@@ -3595,7 +3726,7 @@
       "importedBy": [
         ".claude/hooks/editor-pretool-hook.py::_concatenated_paths",
         ".claude/hooks/editor-pretool-hook.py::_resolved_expression",
-        ".claude/hooks/editor-pretool-hook.py::write_targets"
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_argv_value",
@@ -3607,6 +3738,7 @@
     ".claude/hooks/editor-pretool-hook.py::resolved_context": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::gate_shell_write_step",
         ".claude/hooks/editor-pretool-hook.py::main"
       ],
       "imports": [],
@@ -3863,6 +3995,7 @@
         ".claude/hooks/editor-pretool-hook.py::main",
         ".claude/hooks/editor-pretool-hook.py::scripted_rewrite_details",
         ".claude/hooks/editor-pretool-hook.py::scripted_rewrite_stage",
+        ".claude/hooks/editor-pretool-hook.py::shell_write_step_target",
         ".claude/hooks/editor-pretool-hook.py::untracked_source_append_target",
         ".claude/hooks/editor-pretool-hook.py::write_targets"
       ],
@@ -3870,6 +4003,21 @@
         ".claude/hooks/editor-pretool-hook.py::_cd_directory"
       ],
       "name": "session_start_directory"
+    },
+    ".claude/hooks/editor-pretool-hook.py::shell_write_step_target": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::gate_shell_write_step"
+      ],
+      "imports": [
+        ".claude/hooks/editor-pretool-hook.py::_rewrite_sources",
+        ".claude/hooks/editor-pretool-hook.py::allow",
+        ".claude/hooks/editor-pretool-hook.py::classify_write_target",
+        ".claude/hooks/editor-pretool-hook.py::eligible_pathspecs",
+        ".claude/hooks/editor-pretool-hook.py::session_start_directory",
+        ".claude/hooks/editor-pretool-hook.py::test_edit_allowed"
+      ],
+      "name": "shell_write_step_target"
     },
     ".claude/hooks/editor-pretool-hook.py::split_by_script_notice": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
@@ -3927,7 +4075,7 @@
     ".claude/hooks/editor-pretool-hook.py::tee_write_targets": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
-        ".claude/hooks/editor-pretool-hook.py::write_targets"
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_expand_shell_operand",
@@ -3955,7 +4103,8 @@
     ".claude/hooks/editor-pretool-hook.py::test_edit_allowed": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
-        ".claude/hooks/editor-pretool-hook.py::main"
+        ".claude/hooks/editor-pretool-hook.py::main",
+        ".claude/hooks/editor-pretool-hook.py::shell_write_step_target"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::is_test_edit"
@@ -3965,7 +4114,7 @@
     ".claude/hooks/editor-pretool-hook.py::test_edit_refusal_suffix": {
       "filePath": ".claude/hooks/editor-pretool-hook.py",
       "importedBy": [
-        ".claude/hooks/editor-pretool-hook.py::main"
+        ".claude/hooks/editor-pretool-hook.py::code_change_refusal"
       ],
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::allow"
@@ -4070,6 +4219,7 @@
         ".claude/hooks/editor-pretool-hook.py::_unbounded_poll_guard"
       ],
       "imports": [
+        ".claude/hooks/editor-pretool-hook.py::_kill_zero_pid",
         ".claude/hooks/editor-pretool-hook.py::bounded_poll_rewrite",
         ".claude/hooks/editor-pretool-hook.py::notice"
       ],
@@ -4128,6 +4278,7 @@
       "imports": [
         ".claude/hooks/editor-pretool-hook.py::_rewrite_sources",
         ".claude/hooks/editor-pretool-hook.py::_untracked_beside_tracked",
+        ".claude/hooks/editor-pretool-hook.py::append_targets",
         ".claude/hooks/editor-pretool-hook.py::eligible_pathspecs",
         ".claude/hooks/editor-pretool-hook.py::on_disk_source_paths",
         ".claude/hooks/editor-pretool-hook.py::scripted_rewrite_details",
@@ -4266,6 +4417,8 @@
         ".claude/hooks/editor-pretool-hook.py::_offending_stage",
         ".claude/hooks/editor-pretool-hook.py::_pipeline_carves_by_line_count",
         ".claude/hooks/editor-pretool-hook.py::_rewrite_sources",
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes",
+        ".claude/hooks/editor-pretool-hook.py::append_targets",
         ".claude/hooks/editor-pretool-hook.py::preview_origin_hand_write_target",
         ".claude/hooks/editor-pretool-hook.py::quality_approval_forgery",
         ".claude/hooks/editor-pretool-hook.py::script_run_write_targets",
@@ -4276,21 +4429,11 @@
         ".claude/hooks/editor-pretool-hook.py::writes_into_codeyam"
       ],
       "imports": [
-        ".claude/hooks/editor-pretool-hook.py::_call_args",
-        ".claude/hooks/editor-pretool-hook.py::_common_cd_directory",
         ".claude/hooks/editor-pretool-hook.py::_has_inplace_editor",
-        ".claude/hooks/editor-pretool-hook.py::_in_spans",
-        ".claude/hooks/editor-pretool-hook.py::_join_onto",
-        ".claude/hooks/editor-pretool-hook.py::_rebased_on_cd",
-        ".claude/hooks/editor-pretool-hook.py::_resolved_expression",
-        ".claude/hooks/editor-pretool-hook.py::_string_literal",
-        ".claude/hooks/editor-pretool-hook.py::_write_data_spans",
-        ".claude/hooks/editor-pretool-hook.py::inplace_edit_targets",
+        ".claude/hooks/editor-pretool-hook.py::_scan_writes",
         ".claude/hooks/editor-pretool-hook.py::interpreter_argument",
-        ".claude/hooks/editor-pretool-hook.py::resolve_identifier",
         ".claude/hooks/editor-pretool-hook.py::script_run_write_targets",
         ".claude/hooks/editor-pretool-hook.py::session_start_directory",
-        ".claude/hooks/editor-pretool-hook.py::tee_write_targets",
         ".claude/hooks/editor-pretool-hook.py::write_construct_data_spans"
       ],
       "name": "write_targets"
@@ -4304,6 +4447,22 @@
         ".claude/hooks/editor-pretool-hook.py::write_targets"
       ],
       "name": "writes_into_codeyam"
+    },
+    ".claude/hooks/editor-pretool-hook.py::zsh_compat_command": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::apply_zsh_compat"
+      ],
+      "imports": [],
+      "name": "zsh_compat_command"
+    },
+    ".claude/hooks/editor-pretool-hook.py::zsh_compat_opted_out": {
+      "filePath": ".claude/hooks/editor-pretool-hook.py",
+      "importedBy": [
+        ".claude/hooks/editor-pretool-hook.py::apply_zsh_compat"
+      ],
+      "imports": [],
+      "name": "zsh_compat_opted_out"
     },
     ".claude/hooks/editor-step-hook.py::_answer_payload": {
       "filePath": ".claude/hooks/editor-step-hook.py",

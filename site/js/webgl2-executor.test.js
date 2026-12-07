@@ -1,7 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { CommandBufferError, MAGIC, UNIFORMS, VERSION, decodeCommands, WebGL2Executor } from "./webgl2-executor.js";
+import {
+  CommandBufferError, FramePacer, HdrUnsupportedError, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS, PASS_UNITS,
+  PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
+  UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
+} from "./webgl2-executor.js";
 
 const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
 const head = (op, len) => op | (len << 8);
@@ -74,11 +78,50 @@ describe("decodeCommands", () => {
 });
 
 describe("UNIFORMS", () => {
-  // Uniform names are in the slot order Rust writes (crates/simbiguity-render/src/commands.rs).
-  it("lists the eight slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 8);
+  // Uniform names are in the slot order Rust writes
+  // (crates/simbiguity-render/src/commands.rs); 12 and 13 are a
+  // full-screen pass's parameters and the PBR "write linear light" switch,
+  // then the shadow slots: four matrices, four parameter sets, and the
+  // light a depth pass measures from; the last is the TAA pass's
+  // reprojection matrix.
+  // After it come the air pass's slots: clip → world, the medium, the
+  // froxel grid and two density boxes, the night-vision stage's parameters,
+  // then the indirect light's four: the probe grid's origin, spacing and
+  // counts, and the GI settings.
+  it("lists the thirty-six slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 36);
+    assert.equal(UNIFORMS[31], "u_vision");
+    assert.equal(UNIFORMS[32], "u_probeOrigin");
+    assert.equal(UNIFORMS[35], "u_gi");
+    assert.equal(UNIFORMS[24], "u_invViewProj");
+    assert.equal(UNIFORMS[30], "u_airVolume1Max");
+    assert.equal(UNIFORMS[14], "u_shadowMat[0]");
+    assert.equal(UNIFORMS[18], "u_shadowParams[0]");
+    assert.equal(UNIFORMS[22], "u_shadowLight");
+    assert.equal(UNIFORMS[23], "u_reproject");
     assert.equal(UNIFORMS[0], "u_viewProj");
     assert.equal(UNIFORMS[7], "u_scale");
+    assert.equal(UNIFORMS[8], "u_surface");
+    assert.equal(UNIFORMS[10], "u_ambient");
+    assert.equal(UNIFORMS[11], "u_uvScale");
+    assert.equal(UNIFORMS[12], "u_pass");
+    assert.equal(UNIFORMS[13], "u_linearOut");
+  });
+});
+
+describe("decodeCommands textures", () => {
+  // Opcode 14 binds three textures (albedo, metal/rough, normal) by id;
+  // 0xFFFFFFFF is NO_TEXTURE, "use the neutral texture in this slot".
+  it("decodes the three texture ids", () => {
+    assert.deepEqual(decodeCommands(words([head(14, 3), 4, NO_TEXTURE, 0])), [
+      { op: "textures", ids: [4, NO_TEXTURE, 0] },
+    ]);
+    assert.equal(NO_TEXTURE, 0xffffffff);
+  });
+
+  // Two ids is not a whole BindTextures: refused, like Rust's decoder.
+  it("rejects a short texture bind", () => {
+    assert.throws(() => decodeCommands(words([head(14, 2), 1, 2])), /bad length 2 for opcode 14/);
   });
 });
 
@@ -129,7 +172,9 @@ describe("WebGL2Executor", () => {
         useProgram: () => {}, uniformMatrix4fv: () => {},
         uniform4fv: () => {}, uniform1f: () => {}, uniform1i: () => {}, uniform2f: () => {},
         disable: () => {}, blendFunc: () => {}, depthMask: () => {},
-        activeTexture: () => {}, drawArrays: () => {}
+        activeTexture: () => {}, drawArrays: () => {},
+        vertexAttrib2f: () => {}, vertexAttrib4f: () => {},
+        pixelStorei: () => {}, generateMipmap: () => {}
       };
       
       const exec = await WebGL2Executor.create(gl);
@@ -154,78 +199,25 @@ describe("WebGL2Executor", () => {
     }
   });
 
-  // WebGL only clears the depth buffer while depth writes are on. The bloom
-  // post-pass turns them off at the end of every frame, so a clear on the
-  // NEXT frame must turn them back on first — otherwise the old frame's depth
-  // survives and every new fragment fails the depth test (a blank canvas).
-  it("clears depth on every frame, even after the post-pass", async () => {
-    const originalFetch = global.fetch;
-    global.fetch = async () => new Response("fake shader text");
-    try {
-      let mask = true;
-      const clearsWithMaskOff = [];
-      const noop = () => {};
-      const gl = new Proxy({
-        COLOR_BUFFER_BIT: 1, DEPTH_BUFFER_BIT: 2,
-        depthMask: (on) => { mask = on; },
-        clear: (bits) => { if (bits & 2 && !mask) clearsWithMaskOff.push(bits); },
-        getShaderParameter: () => true, getProgramParameter: () => true,
-        getUniformLocation: () => ({}), createShader: () => ({}), createProgram: () => ({}),
-      }, { get: (t, k) => (k in t ? t[k] : noop) });
-
-      const exec = await WebGL2Executor.create(gl);
-      const frame = words(
-        [head(2, 2), 640, 400],
-        [head(1, 4), f(0), f(0), f(0), f(1)],
-        [head(11, 2), 1, 1],
-        [head(12, 0)],
-      );
-      exec.execute(frame);
-      exec.execute(frame);
-      assert.deepEqual(clearsWithMaskOff, [], "a depth clear ran while depth writes were off");
-    } finally {
-      global.fetch = originalFetch;
-    }
-  });
-
-  // Bloom adds the blurred emissive target on top of the scene. A frame's
-  // clear colour is background, not light, so after a clear the emissive
-  // target (draw buffer 1) must be reset to black — otherwise the background
-  // glows and the whole scene is washed out roughly twice as bright.
-  it("keeps the background out of the bloom target", async () => {
-    const originalFetch = global.fetch;
-    global.fetch = async () => new Response("fake shader text");
-    try {
-      const calls = [];
-      const noop = () => {};
-      const gl = new Proxy({
-        COLOR: 6144,
-        clear: () => calls.push("clear"),
-        clearBufferfv: (buffer, index, value) => calls.push(`clearBufferfv ${buffer} ${index} ${Array.from(value)}`),
-        getShaderParameter: () => true, getProgramParameter: () => true,
-        getUniformLocation: () => ({}), createShader: () => ({}), createProgram: () => ({}),
-      }, { get: (t, k) => (k in t ? t[k] : noop) });
-
-      const exec = await WebGL2Executor.create(gl);
-      exec.execute(words([head(2, 2), 640, 400], [head(1, 4), f(0.1), f(0.1), f(0.12), f(1)], [head(12, 0)]));
-      const lastClear = calls.lastIndexOf("clear");
-      assert.ok(lastClear >= 0, "the frame's clear ran");
-      assert.equal(calls[lastClear + 1], "clearBufferfv 6144 1 0,0,0,0");
-    } finally {
-      global.fetch = originalFetch;
-    }
-  });
-
-  /** A fake GL that records framebuffer binds, full-screen draws and uniform lookups. */
+  /** A fake GL that records framebuffer binds, full-screen draws, clears and uniform lookups. */
   const recordingGl = () => {
-    const log = { binds: [], fullscreen: 0, lookups: 0, clearBuffers: 0 };
+    const log = { binds: [], fullscreen: 0, lookups: 0, clearBuffers: [], framebuffers: 0, calls: [] };
     const noop = () => {};
-    let fbo = 0;
+    let mask = true;
+    log.clearsWithMaskOff = 0;
     const gl = new Proxy({
-      createFramebuffer: () => ({ fbo: ++fbo }),
+      COLOR: 6144, COLOR_BUFFER_BIT: 1, DEPTH_BUFFER_BIT: 2, COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 36053,
+      checkFramebufferStatus: () => 36053,
+      createTexture: () => ({}),
+      createFramebuffer: () => ({ fbo: ++log.framebuffers }),
       bindFramebuffer: (_target, fb) => log.binds.push(fb),
       drawArrays: () => { log.fullscreen += 1; },
-      clearBufferfv: () => { log.clearBuffers += 1; },
+      depthMask: (on) => { mask = on; },
+      clear: (bits) => { log.calls.push("clear"); if (bits & 2 && !mask) log.clearsWithMaskOff += 1; },
+      clearBufferfv: (buffer, index, value) => {
+        log.calls.push(`clearBufferfv ${buffer} ${index} ${Array.from(value)}`);
+        log.clearBuffers.push(index);
+      },
       getUniformLocation: () => { log.lookups += 1; return {}; },
       getShaderParameter: () => true, getProgramParameter: () => true,
       createShader: () => ({}), createProgram: () => ({}),
@@ -233,70 +225,635 @@ describe("WebGL2Executor", () => {
     return { gl, log };
   };
 
+  /** Runs `body` with shader fetches answered by placeholder text. */
+  const withFakeShaders = async (body) => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      await body();
+    } finally {
+      global.fetch = originalFetch;
+    }
+  };
+
   const plainFrame = () => words([head(2, 2), 640, 400], [head(1, 4), f(0), f(0), f(0), f(1)]);
 
-  // Opcode 12 is the Bloom flag Rust writes when something in the frame glows.
-  it("decodes the bloom flag", () => {
-    assert.deepEqual(decodeCommands(words([head(12, 0)])), [{ op: "bloom" }]);
-    assert.throws(() => decodeCommands(words([head(12, 1), 0])), /bad length 1 for opcode 12/);
+  /**
+   * The shape of a small HDR frame as pipeline.rs writes it: a scene target
+   * and a half-size colour target, the scene drawn into the first, one bloom
+   * pass into the second, then the tone-map pass to the screen.
+   */
+  const hdrFrame = (width = 640, height = 400) => words(
+    [head(15, 4), 0, width, height, 0],
+    [head(15, 4), 1, width / 2, height / 2, 1],
+    [head(16, 1), 0],
+    [head(2, 2), width, height],
+    [head(1, 4), f(0.1), f(0.1), f(0.12), f(1)],
+    [head(16, 1), 1],
+    [head(17, 3), 0, 0, 0],
+    [head(3, 1), 5],
+    [head(18, 1), 5],
+    [head(16, 1), 0xffffffff],
+    [head(17, 3), 1, 1, 0],
+    [head(3, 1), 7],
+    [head(11, 2), 0, 0],
+    [head(18, 1), 7],
+  );
+
+  // WebGL only clears the depth buffer while depth writes are on. The
+  // tone-map pass turns them off at the end of an HDR frame, so a clear on
+  // the NEXT frame must turn them back on first — otherwise the old frame's
+  // depth survives and every new fragment fails the depth test (a blank
+  // canvas).
+  it("clears depth on every frame, even after the post-pass", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(hdrFrame());
+    exec.execute(hdrFrame());
+    assert.equal(log.clearsWithMaskOff, 0, "a depth clear ran while depth writes were off");
+  }));
+
+  // A frame's clear colour is background, not light. In a scene target the
+  // glow image (draw buffer 1) feeds the bloom, so after a clear it is reset
+  // to black — otherwise the background glows and washes the scene out.
+  it("keeps the background out of the glow image", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(hdrFrame());
+    const clear = log.calls.indexOf("clear");
+    assert.ok(clear >= 0, "the frame's clear ran");
+    assert.equal(log.calls[clear + 1], "clearBufferfv 6144 1 0,0,0,0");
+  }));
+
+  // Opcode 12 was the old Bloom flag. Bloom is now a chain of real passes,
+  // so the executor refuses 12 like any unknown opcode, matching Rust.
+  it("refuses the retired bloom opcode", () => {
+    assert.throws(() => decodeCommands(words([head(12, 0)])), /unknown opcode 12 at word 2/);
   });
 
-  // A frame where nothing glows has nothing to bloom, so it is drawn straight
-  // to the screen: no off-screen framebuffer, no blur, no composite. That is
-  // what keeps a scene like the physics pendulum as fast as it was before
-  // bloom existed, and the picture is identical.
-  it("draws straight to the screen when nothing glows", async () => {
+  // The four new opcodes decode to target, bindTarget (0xFFFFFFFF is the
+  // screen, null), bindTexture and pass. Target formats run 0 to 4 (4 is
+  // the GI scene), so format 5 is refused.
+  it("decodes the target and pass opcodes", () => {
+    assert.deepEqual(decodeCommands(words(
+      [head(15, 4), 2, 320, 200, 1],
+      [head(16, 1), 0xffffffff],
+      [head(16, 1), 2],
+      [head(17, 3), 1, 2, 0],
+      [head(18, 1), 7],
+    )), [
+      { op: "target", id: 2, width: 320, height: 200, format: 1 },
+      { op: "bindTarget", id: null },
+      { op: "bindTarget", id: 2 },
+      { op: "bindTexture", unit: 1, target: 2, attachment: 0 },
+      { op: "pass", id: 7 },
+    ]);
+    assert.throws(() => decodeCommands(words([head(15, 4), 0, 1, 1, 5])), /unknown target format 5/);
+  });
+
+  // Shadows add two opcodes: 19 draws into one face (0..5) of a cube
+  // target, 20 binds a finished map to a shadow slot (0..3). A face or slot
+  // past the end is refused, matching Rust's decoder.
+  it("decodes the cube-face and shadow opcodes", () => {
+    assert.deepEqual(decodeCommands(words(
+      [head(15, 4), 16, 512, 512, 3],
+      [head(19, 2), 16, 5],
+      [head(20, 2), 3, 16],
+    )), [
+      { op: "target", id: 16, width: 512, height: 512, format: 3 },
+      { op: "cubeFace", target: 16, face: 5 },
+      { op: "shadow", slot: 3, target: 16 },
+    ]);
+    assert.throws(() => decodeCommands(words([head(19, 2), 16, 6])), /cube face 6/);
+    assert.throws(() => decodeCommands(words([head(20, 2), 4, 16])), /shadow slot 4/);
+  });
+
+  // The HDR frame renders off-screen, draws one full-screen triangle per
+  // pass (here the bloom pass and the tone map) and ends on the screen.
+  it("replays the pass chain and ends on the screen", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    log.binds.length = 0;
+    exec.execute(hdrFrame());
+    assert.ok(log.binds.some((fb) => fb !== null), "never rendered off-screen");
+    assert.equal(log.fullscreen, 2);
+    assert.equal(log.binds.at(-1), null, "the tone map must land on the screen");
+  }));
+
+  // Targets are declared every frame; one of the same size is reused, and
+  // a resized viewport reallocates them.
+  it("reuses targets until the size changes", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(hdrFrame());
+    exec.execute(hdrFrame());
+    assert.equal(log.framebuffers, 2);
+    exec.execute(hdrFrame(800, 600));
+    assert.equal(log.framebuffers, 4);
+  }));
+
+  // Without float render targets there is no honest way to keep light
+  // brighter than white, so an HDR frame is refused with a named error
+  // the page can explain.
+  it("refuses HDR frames without float targets", () => withFakeShaders(async () => {
+    const { gl } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: false });
+    assert.equal(exec.supportsHdr, false);
+    assert.throws(() => exec.execute(hdrFrame()), HdrUnsupportedError);
+    exec.execute(plainFrame());
+  }));
+
+  // A pass must be drawn with its own program bound, and only full-screen
+  // programs are passes; anything else is a malformed frame.
+  it("refuses a pass with the wrong program", () => withFakeShaders(async () => {
+    const { gl } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.throws(() => exec.execute(words([head(3, 1), 5], [head(18, 1), 7])), /pass 7 drawn while program 5 is bound/);
+    assert.throws(() => exec.execute(words([head(3, 1), 4], [head(18, 1), 4])), /program 4 is not a full-screen pass/);
+  }));
+
+  // Reading a target that no CreateTarget made is refused by name.
+  it("refuses an unknown target", () => withFakeShaders(async () => {
+    const { gl } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.throws(() => exec.execute(words([head(16, 1), 9])), /render target 9 was never created/);
+  }));
+
+  // A frame with no targets (nothing glows, display look) is drawn straight
+  // to the screen: no off-screen framebuffer, no passes. That is what keeps
+  // a scene like the physics pendulum as fast as it was before HDR existed.
+  it("draws straight to the screen when nothing glows", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl);
+    log.binds.length = 0;
+    exec.execute(plainFrame());
+    assert.ok(log.binds.every((fb) => fb === null), "bound an off-screen framebuffer");
+    assert.equal(log.fullscreen, 0, "ran a full-screen post-pass");
+    assert.deepEqual(log.clearBuffers, [], "the screen has no glow image to reset");
+  }));
+
+  // Asking GL for a uniform's location is a round trip to the driver. Every
+  // program's uniforms are looked up once when the executor is built, not
+  // again on every frame.
+  it("looks up post-pass uniforms once, not every frame", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(hdrFrame());
+    const afterFirst = log.lookups;
+    exec.execute(hdrFrame());
+    exec.execute(hdrFrame());
+    assert.equal(log.lookups, afterFirst);
+  }));
+
+  // A GI scene target draws into four colour images. The clear colour is
+  // background, so the glow, surface and indirect light images (draw
+  // buffers 1, 2 and 3) are all reset to zero after it; only the light
+  // image keeps the background colour.
+  it("keeps the background out of a GI scene's extra images", () => withFakeShaders(async () => {
+    const { gl, log } = recordingGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(words(
+      [head(15, 4), 0, 64, 64, 4],
+      [head(16, 1), 0],
+      [head(1, 4), f(0.1), f(0.1), f(0.12), f(1)],
+    ));
+    const clear = log.calls.indexOf("clear");
+    assert.deepEqual(log.calls.slice(clear + 1, clear + 4), [
+      "clearBufferfv 6144 1 0,0,0,0", "clearBufferfv 6144 2 0,0,0,0", "clearBufferfv 6144 3 0,0,0,0",
+    ]);
+    assert.deepEqual(log.clearBuffers, [1, 2, 3]);
+  }));
+});
+
+describe("WebGL2Executor textures", () => {
+  /** A fake GL that hands out numbered textures and records texture calls. */
+  const textureGl = () => {
+    const log = { binds: [], deleted: [], samplers: [] };
+    let next = 0;
+    let unit = 0;
+    const noop = () => {};
+    const gl = new Proxy({
+      TEXTURE0: 33984,
+      createTexture: () => ({ tex: next++ }),
+      deleteTexture: (t) => log.deleted.push(t.tex),
+      activeTexture: (u) => { unit = u - 33984; },
+      bindTexture: (_target, t) => { if (t) log.binds.push([unit, t.tex]); },
+      getUniformLocation: (_prog, name) => name,
+      uniform1i: (loc, v) => { if (TEXTURE_SLOTS.includes(loc)) log.samplers.push([loc, v]); },
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    return { gl, log };
+  };
+
+  const withShaders = async (fn) => {
     const originalFetch = global.fetch;
     global.fetch = async () => new Response("fake shader text");
     try {
-      const { gl, log } = recordingGl();
-      const exec = await WebGL2Executor.create(gl);
-      log.binds.length = 0;
-      exec.execute(plainFrame());
-      assert.ok(log.binds.every((fb) => fb === null), "bound an off-screen framebuffer");
-      assert.equal(log.fullscreen, 0, "ran a full-screen post-pass");
-      assert.equal(log.clearBuffers, 0, "the screen has no bloom target to reset");
+      await fn();
     } finally {
       global.fetch = originalFetch;
     }
-  });
+  };
 
-  // A frame that asks for bloom renders off-screen, blurs the emissive light
-  // in six passes and composites it back: seven full-screen draws, ending on
-  // the screen.
-  it("blooms a frame that asks for it", async () => {
+  // Each texture slot reads its own texture unit: albedo on unit 0,
+  // metal/rough on 1, normal on 2. The executor points every program's
+  // samplers at those units once, when it is built.
+  it("points the samplers at units 0, 1 and 2", () => withShaders(async () => {
+    const { gl, log } = textureGl();
+    await WebGL2Executor.create(gl);
+    assert.deepEqual(TEXTURE_SLOTS, ["u_albedoMap", "u_metalRoughMap", "u_normalMap"]);
+    for (const [k, name] of TEXTURE_SLOTS.entries()) {
+      assert.ok(log.samplers.some(([n, v]) => n === name && v === k), `${name} → unit ${k}`);
+    }
+  }));
+
+  // A textures command binds each uploaded texture to its slot's unit, and
+  // NO_TEXTURE binds that slot's own neutral 1×1 texture (white for colour
+  // and metal/rough, flat for normals).
+  it("binds uploaded and neutral textures by slot", () => withShaders(async () => {
+    const { gl, log } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    exec.uploadTexture(5, 1, 1, new Uint8Array(4), true);
+    log.binds.length = 0;
+    exec.execute(words([head(14, 3), 5, NO_TEXTURE, NO_TEXTURE]));
+    // Every frame first resets the projector unit to plain white, so a
+    // frame without a projector never samples the last frame's picture.
+    assert.deepEqual(log.binds, [
+      [PROJECTOR_UNIT, exec.neutral[0].tex],
+      [0, exec.textures.get(5).tex], [1, exec.neutral[1].tex], [2, exec.neutral[2].tex],
+    ]);
+    assert.notEqual(exec.neutral[1].tex, exec.neutral[2].tex);
+  }));
+
+  // A projector bind (opcode 23) puts the uploaded picture on the
+  // projector's own unit, 12, where the PBR shader's u_projMap reads it.
+  it("binds a projector picture to its own unit", () => withShaders(async () => {
+    const { gl, log } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    exec.uploadTexture(0, 1, 1, new Uint8Array(4), true);
+    log.binds.length = 0;
+    exec.execute(words([head(23, 1), 0]));
+    assert.equal(PROJECTOR_UNIT, 12);
+    assert.deepEqual(log.binds, [[PROJECTOR_UNIT, exec.neutral[0].tex], [PROJECTOR_UNIT, exec.textures.get(0).tex]]);
+  }));
+
+  // Throwing a picture that was never uploaded is a caller bug, reported
+  // by name rather than drawn with whatever happened to be bound.
+  it("refuses a projector picture that was never uploaded", () => withShaders(async () => {
+    const { gl } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    assert.throws(() => exec.execute(words([head(23, 1), 4])), /texture 4 was never uploaded/);
+  }));
+
+  // Uploading a texture under an id that is already taken replaces it and
+  // frees the old one on the GPU, so rebuilding a scene does not leak.
+  it("replaces a texture and frees the old one", () => withShaders(async () => {
+    const { gl, log } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    exec.uploadTexture(0, 1, 1, new Uint8Array(4), false);
+    const first = exec.textures.get(0).tex;
+    exec.uploadTexture(0, 1, 1, new Uint8Array(4), false);
+    assert.deepEqual(log.deleted, [first]);
+    assert.notEqual(exec.textures.get(0).tex, first);
+  }));
+
+  // Binding an id that was never uploaded is a bug in the caller, reported
+  // by name rather than drawn with whatever texture happened to be bound.
+  it("refuses a texture that was never uploaded", () => withShaders(async () => {
+    const { gl } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    assert.throws(() => exec.execute(words([head(14, 3), 9, NO_TEXTURE, NO_TEXTURE])), /texture 9 was never uploaded/);
+  }));
+});
+
+describe("WebGL2Executor shadows", () => {
+  /** A fake GL that records which texture each unit holds, and how. */
+  const shadowGl = () => {
+    const log = { units: {}, faces: [], samplers: {} };
+    let next = 0;
+    let unit = 0;
+    const noop = () => {};
+    const gl = new Proxy({
+      TEXTURE0: 33984, TEXTURE_2D: "2D", TEXTURE_CUBE_MAP: "CUBE", TEXTURE_CUBE_MAP_POSITIVE_X: 34069,
+      COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 36053,
+      checkFramebufferStatus: () => 36053,
+      createTexture: () => ({ tex: next++ }),
+      activeTexture: (u) => { unit = u - 33984; },
+      bindTexture: (target, t) => { if (t) log.units[unit] = [target, t.tex]; },
+      framebufferTexture2D: (_fb, _att, face) => log.faces.push(face),
+      getUniformLocation: (_prog, name) => name,
+      uniform1i: (loc, v) => { if (String(loc).startsWith("u_shadow")) log.samplers[loc] = v; },
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    return { gl, log };
+  };
+
+  const withShaders = async (fn) => {
     const originalFetch = global.fetch;
     global.fetch = async () => new Response("fake shader text");
     try {
-      const { gl, log } = recordingGl();
-      const exec = await WebGL2Executor.create(gl);
-      log.binds.length = 0;
-      exec.execute(words([head(2, 2), 640, 400], [head(1, 4), f(0), f(0), f(0), f(1)], [head(12, 0)]));
-      assert.ok(log.binds.some((fb) => fb !== null), "never rendered off-screen");
-      assert.equal(log.fullscreen, 7);
-      assert.equal(log.binds.at(-1), null, "the composite must land on the screen");
+      await fn();
     } finally {
       global.fetch = originalFetch;
     }
+  };
+
+  // A sun map (target 16) and a bulb's cube (target 17) are drawn, the
+  // cube face by face, then bound for the PBR pass: flat maps from unit 3,
+  // cubes from unit 7, each slot on its own unit, so a 2D sampler and a
+  // cube sampler never share one.
+  it("draws cube faces and binds maps to their slots' units", () => withShaders(async () => {
+    const { gl, log } = shadowGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.equal(log.samplers.u_shadow0, 3);
+    assert.equal(log.samplers.u_shadowCube1, 8);
+    exec.execute(words(
+      [head(15, 4), 16, 64, 64, 2],
+      [head(15, 4), 17, 32, 32, 3],
+      [head(19, 2), 17, 4],
+      [head(16, 1), 0xffffffff],
+      [head(20, 2), 0, 16],
+      [head(20, 2), 1, 17],
+    ));
+    assert.equal(log.faces.at(-1), 34069 + 4);
+    assert.equal(log.units[3][0], "2D");
+    assert.equal(log.units[8][0], "CUBE");
+  }));
+
+  // Drawing into a cube face of a flat target, or binding a colour image
+  // as a shadow map, is a malformed frame and refused by name.
+  it("refuses cube faces of flat targets and non-shadow maps", () => withShaders(async () => {
+    const { gl } = shadowGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.throws(() => exec.execute(words([head(15, 4), 16, 64, 64, 2], [head(19, 2), 16, 0])), /target 16 is not a cube/);
+    assert.throws(() => exec.execute(words([head(15, 4), 1, 64, 64, 1], [head(20, 2), 0, 1])), /target 1 is not a shadow map/);
+  }));
+
+  // The depth program (id 8) draws meshes, so it is not a full-screen pass.
+  it("refuses the depth program as a pass", () => withShaders(async () => {
+    const { gl } = shadowGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.throws(() => exec.execute(words([head(3, 1), 8], [head(18, 1), 8])), /program 8 is not a full-screen pass/);
+  }));
+});
+
+describe("PROGRAMS and PASS_SLOTS", () => {
+  // Program ids are positions in PROGRAMS, matching Rust's Program enum:
+  // the tenth, id 9, is the TAA resolve, a full-screen pass, after the
+  // shadow depth program at 8.
+  // After it, 10 and 11 are the air march and the pass that lays the air
+  // over the picture, 12 the instanced dust motes, 13 the smoke volume
+  // ray-marcher, and 14 and 15 the indirect light's ambient occlusion and
+  // reflection passes.
+  it("puts the TAA resolve at program 9 and the air after it", () => {
+    assert.equal(PROGRAMS.length, 16);
+    assert.deepEqual(PROGRAMS[14], ["fullscreen.vert", "gtao.frag"]);
+    assert.deepEqual(PROGRAMS[15], ["fullscreen.vert", "ssr.frag"]);
+    assert.deepEqual(PROGRAMS[9], ["fullscreen.vert", "taa.frag"]);
+    assert.deepEqual(PROGRAMS[10], ["fullscreen.vert", "air.frag"]);
+    assert.deepEqual(PROGRAMS[11], ["fullscreen.vert", "air_apply.frag"]);
+    assert.deepEqual(PROGRAMS[12], ["instanced.vert", "motes.frag"]);
+    assert.deepEqual(PROGRAMS[13], ["mesh.vert", "volume.frag"]);
   });
 
-  // Asking GL for a uniform's location is a round trip to the driver. The
-  // post-pass uniforms never move, so they are looked up once when the
-  // executor is built, not again on every frame.
-  it("looks up post-pass uniforms once, not every frame", async () => {
+  // Full-screen passes are the programs drawn with fullscreen.vert: bloom
+  // down and up, the tone map, TAA, the two air passes and the two
+  // indirect light passes. The depth program and the motes draw meshes,
+  // so a pass of either is refused.
+  it("treats exactly the fullscreen.vert programs as passes", () => {
+    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9, 10, 11, 14, 15]);
+  });
+
+  // A full-screen pass can read five images: TAA needs the scene, last
+  // frame's history and the scene's depth at once, and the reflection
+  // pass also reads the occlusion and the indirect light.
+  it("gives full-screen passes five source slots", () => {
+    assert.deepEqual([...PASS_SLOTS], ["u_src0", "u_src1", "u_src2", "u_src3", "u_src4"]);
+  });
+
+  // Each source slot has its own GL texture unit. Slots 3 and 4 sit on
+  // units 13 and 14, above the shadow maps, cubes, smoke volume and
+  // projector picture, and the probe atlas takes 15, the last of the 16
+  // units WebGL2 promises a fragment shader. No two samplers share a
+  // unit, so a pass can read its sources while the shadow maps stay bound
+  // and the probe atlas is never replaced by another binding.
+  it("gives every sampler its own texture unit within the sixteen WebGL2 guarantees", () => {
+    assert.deepEqual([...PASS_UNITS], [0, 1, 2, 13, 14]);
+    assert.equal(PASS_UNITS.length, PASS_SLOTS.length);
+    const others = [
+      ...[0, 1, 2, 3].map((s) => SHADOW_UNIT + s), ...[0, 1, 2, 3].map((s) => SHADOW_CUBE_UNIT + s),
+      VOLUME_UNIT, PROJECTOR_UNIT, PROBE_UNIT,
+    ];
+    assert.equal(PROBE_UNIT, 15);
+    assert.ok(PASS_UNITS.every((u) => !others.includes(u)));
+    assert.equal(new Set(others).size, others.length);
+    assert.ok([...PASS_UNITS, ...others].every((u) => u < 16));
+  });
+
+  // Pages get frame pacing from the executor module, beside the renderer
+  // it paces.
+  it("re-exports the frame pacer", () => {
+    assert.equal(typeof FramePacer, "function");
+    assert.equal(typeof startFrameLoop, "function");
+  });
+});
+
+describe("WebGL2Executor updateMesh", () => {
+  /** A fake GL that records every bufferSubData upload. */
+  const meshGl = () => {
+    const uploads = [];
+    const noop = () => {};
+    const gl = new Proxy({
+      FRAMEBUFFER_COMPLETE: 36053,
+      checkFramebufferStatus: () => 36053,
+      createBuffer: () => ({ buffer: true }),
+      bufferSubData: (_target, offset, data) => uploads.push([offset, Array.from(data)]),
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    return { gl, uploads };
+  };
+  const withShaders = async (fn) => {
     const originalFetch = global.fetch;
     global.fetch = async () => new Response("fake shader text");
     try {
-      const { gl, log } = recordingGl();
-      const exec = await WebGL2Executor.create(gl);
-      const bloomFrame = words([head(2, 2), 640, 400], [head(12, 0)]);
-      exec.execute(bloomFrame);
-      const afterFirst = log.lookups;
-      exec.execute(bloomFrame);
-      exec.execute(bloomFrame);
-      assert.equal(log.lookups, afterFirst);
+      await fn();
     } finally {
       global.fetch = originalFetch;
     }
+  };
+  const vertex = [1, 2, 3, 0, 1, 0];
+
+  // A cloth's mesh is uploaded once; each frame's UpdateMesh then writes
+  // its new vertices into the same buffer, and hasMesh reports it is there.
+  it("rewrites an uploaded mesh's vertices", () => withShaders(async () => {
+    const { gl, uploads } = meshGl();
+    const exec = await WebGL2Executor.create(gl);
+    assert.equal(exec.hasMesh(3), false);
+    exec.uploadMesh(3, new Float32Array(6), Uint32Array.of(0, 0, 0));
+    assert.equal(exec.hasMesh(3), true);
+    exec.execute(words([head(21, 7), 3, ...vertex.map(f)]));
+    assert.deepEqual(uploads, [[0, vertex]]);
+  }));
+
+  // Updating a mesh that was never uploaded, or with a different number of
+  // vertices, is a bug upstream, refused by name rather than drawn wrong.
+  it("refuses unknown meshes and mismatched sizes", () => withShaders(async () => {
+    const { gl } = meshGl();
+    const exec = await WebGL2Executor.create(gl);
+    assert.throws(() => exec.execute(words([head(21, 7), 3, ...vertex.map(f)])), /mesh 3 was never uploaded/);
+    exec.uploadMesh(3, new Float32Array(12), Uint32Array.of(0, 0, 0));
+    assert.throws(
+      () => exec.execute(words([head(21, 7), 3, ...vertex.map(f)])),
+      /mesh 3 has 12 vertex floats, update has 6/,
+    );
+  }));
+});
+
+describe("WebGL2Executor.uploadVolume", () => {
+  /** Just the GL calls uploadVolume makes, recorded, on an executor-shaped object. */
+  function volumeHost() {
+    const calls = [];
+    let next = 0;
+    const gl = new Proxy({}, {
+      get(_, name) {
+        if (typeof name !== "string" || /^[A-Z_0-9]+$/.test(name)) return name;
+        return (...args) => {
+          calls.push(name);
+          return name === "createTexture" ? { tex: next++ } : undefined;
+        };
+      },
+    });
+    return { host: { gl, volumes: new Map() }, calls };
+  }
+  const upload = (host, ...args) => WebGL2Executor.prototype.uploadVolume.call(host, ...args);
+
+  // Smoke changes every frame but the box does not: a same-sized upload reuses the texture instead of making a new one.
+  it("reuses a same-sized volume texture", () => {
+    const { host, calls } = volumeHost();
+    upload(host, 0, 2, 2, 2, new Uint8Array(8));
+    const first = host.volumes.get(0).tex;
+    upload(host, 0, 2, 2, 2, new Uint8Array(8));
+    assert.equal(host.volumes.get(0).tex, first);
+    assert.equal(calls.filter((c) => c === "createTexture").length, 1);
+    assert.equal(calls.filter((c) => c === "texSubImage3D").length, 1);
   });
+
+  // A volume of a new size replaces the old texture, deleting it so GPU memory is not leaked.
+  it("replaces a resized volume and frees the old one", () => {
+    const { host, calls } = volumeHost();
+    upload(host, 0, 2, 2, 2, new Uint8Array(8));
+    upload(host, 0, 3, 3, 3, new Uint8Array(27));
+    assert.equal(calls.filter((c) => c === "deleteTexture").length, 1);
+    assert.deepEqual([host.volumes.get(0).width, host.volumes.get(0).depth], [3, 3]);
+  });
+});
+
+describe("WebGL2Executor indirect light", () => {
+  /** A fake GL that tracks the active unit, numbered textures, float uploads and sampler units. */
+  const giGl = () => {
+    const log = { binds: [], deleted: [], uploads: [], samplers: {} };
+    let next = 0;
+    let unit = 0;
+    const noop = () => {};
+    const gl = new Proxy({
+      TEXTURE0: 33984, TEXTURE_2D: "2D", COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 36053,
+      checkFramebufferStatus: () => 36053,
+      createTexture: () => ({ tex: next++ }),
+      deleteTexture: (t) => log.deleted.push(t.tex),
+      activeTexture: (u) => { unit = u - 33984; },
+      bindTexture: (_target, t) => log.binds.push([unit, t ? t.tex : null]),
+      texImage2D: (...a) => { if (a[8] instanceof Float32Array) log.uploads.push(["image", unit, a[3], a[4]]); },
+      texSubImage2D: (...a) => log.uploads.push(["sub", unit, a[4], a[5]]),
+      getUniformLocation: (_prog, name) => name,
+      uniform1i: (loc, v) => { log.samplers[loc] = v; },
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    return { gl, log };
+  };
+
+  const withShaders = async (fn) => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      await fn();
+    } finally {
+      global.fetch = originalFetch;
+    }
+  };
+
+  /** An UploadProbes command for a `width` × `height` atlas of zeros. */
+  const probes = (width, height) => [head(24, 2 + width * height * 4), width, height, ...Array(width * height * 4).fill(0)];
+
+  // Every program's pass samplers are pointed at their units once, when
+  // the executor is built: u_src3 and u_src4 at units 13 and 14, and the
+  // probe atlas sampler u_probes at unit 15.
+  it("points the pass and probe samplers at their units", () => withShaders(async () => {
+    const { gl, log } = giGl();
+    await WebGL2Executor.create(gl, { floatTargets: true });
+    PASS_SLOTS.forEach((name, k) => assert.equal(log.samplers[name], PASS_UNITS[k], name));
+    assert.equal(log.samplers.u_probes, PROBE_UNIT);
+  }));
+
+  // Before any frame uploads probes, u_probes must still read something:
+  // the executor uploads one dark 1×1 texel on the probe unit when it is
+  // built, so a shader sampling it never reads an unbound texture.
+  it("starts with a dark one-texel probe atlas", () => withShaders(async () => {
+    const { gl, log } = giGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    assert.deepEqual(log.uploads, [["image", PROBE_UNIT, 1, 1]]);
+    assert.deepEqual([exec.probes.width, exec.probes.height], [1, 1]);
+  }));
+
+  // A probe atlas of a new size replaces the old texture on the probe
+  // unit and frees it; the next upload of the same size rewrites that
+  // texture in place, so steady frames allocate nothing.
+  it("replaces a resized probe atlas and rewrites a same-sized one", () => withShaders(async () => {
+    const { gl, log } = giGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    const first = exec.probes.tex.tex;
+    log.uploads.length = 0;
+    exec.execute(words(probes(2, 1)));
+    assert.deepEqual(log.deleted, [first]);
+    assert.deepEqual(log.uploads, [["image", PROBE_UNIT, 2, 1]]);
+    const second = exec.probes.tex.tex;
+    exec.execute(words(probes(2, 1)));
+    assert.equal(exec.probes.tex.tex, second);
+    assert.deepEqual(log.deleted, [first]);
+    assert.deepEqual(log.uploads.at(-1), ["sub", PROBE_UNIT, 2, 1]);
+  }));
+
+  // Each frame starts by unbinding the units passes read from, so no
+  // target is sampled while it is drawn into, but it leaves the probe
+  // atlas bound: frames only send probes when they change, so nothing at
+  // the start of a frame (not even the projector's white default) may
+  // bind anything else on the probe unit.
+  it("unbinds the pass units each frame but keeps the probes bound", () => withShaders(async () => {
+    const { gl, log } = giGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    log.binds.length = 0;
+    exec.execute(words());
+    const unbound = log.binds.filter(([, t]) => t === null).map(([u]) => u);
+    assert.deepEqual(unbound.slice(0, PASS_UNITS.length), [...PASS_UNITS]);
+    assert.ok(!log.binds.some(([u]) => u === PROBE_UNIT));
+  }));
+
+  // BindTexture names a pass slot, 0 to 4; the executor maps the slot to
+  // its GL unit, so slot 3 lands on unit 13. A slot past the end is a
+  // malformed frame, refused by name.
+  it("binds pass slot 3 on unit 13 and refuses slot 5", () => withShaders(async () => {
+    const { gl, log } = giGl();
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    log.binds.length = 0;
+    exec.execute(words([head(15, 4), 1, 8, 8, 1], [head(16, 1), 0xffffffff], [head(17, 3), 3, 1, 0]));
+    const image = exec.targets.get(1).textures[0].tex;
+    assert.ok(log.binds.some(([u, t]) => u === 13 && t === image));
+    assert.throws(
+      () => exec.execute(words([head(15, 4), 1, 8, 8, 1], [head(17, 3), 5, 1, 0])),
+      /no pass texture unit 5/,
+    );
+  }));
 });

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smoothness — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .panel h2 { font-size: 0.95rem; margin: 1rem 0 0.35rem; }
+    .panel h2:first-child { margin-top: 0; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls { display: grid; gap: 0.4rem; }
+    .controls button { font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; text-align: left; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .controls button[aria-pressed]::before { content: "○ "; }
+    .controls button[aria-pressed="true"]::before { content: "● "; }
+    .controls button:disabled { opacity: 0.55; cursor: default; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Smoothness</h1>
+  <p class="lede">
+    A brass pendulum swings beside a staircase. The physics steps exactly 60 times a second whatever your screen
+    does; each frame is drawn between two steps, so the swing stays even at 60, 120 or 144&nbsp;Hz. The thin
+    balusters stop shimmering with temporal anti-aliasing, and a sudden heavy moment is absorbed without a
+    dropped frame.
+  </p>
+
+  <div class="stage">
+    <canvas id="view" aria-label="A wooden staircase with a white banister of thin balusters, and a brass pendulum swinging in front of it."></canvas>
+    <div class="panel">
+      <h2>Switches</h2>
+      <div class="controls">
+        <button type="button" data-toggle="interpolate" aria-pressed="true">Interpolate between steps</button>
+        <button type="button" data-toggle="taa" aria-pressed="true">Temporal anti-aliasing</button>
+        <button type="button" data-toggle="drift" aria-pressed="true">Camera drift</button>
+        <button type="button" data-toggle="paused" aria-pressed="false">Pause</button>
+        <button type="button" id="heavy">Heavy moment: lamps on, books fall</button>
+      </div>
+      <h2>Simulation</h2>
+      <dl class="readouts">
+        <dt>Time</dt><dd data-readout="time">–</dd>
+        <dt>Fixed steps</dt><dd data-readout="steps">–</dd>
+        <dt>Drawn at α</dt><dd data-readout="alpha">–</dd>
+        <dt>State hash</dt><dd data-readout="hash">–</dd>
+      </dl>
+      <h2>Frames</h2>
+      <dl class="readouts">
+        <dt>Display</dt><dd data-readout="refresh">–</dd>
+        <dt>Cost p50</dt><dd data-readout="p50">–</dd>
+        <dt>Cost p95</dt><dd data-readout="p95">–</dd>
+        <dt>Cost p99</dt><dd data-readout="p99">–</dd>
+        <dt>Dropped</dt><dd data-readout="dropped">–</dd>
+        <dt>Resolution</dt><dd data-readout="scale">–</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="explain">
+    <h2>Fixed steps, interpolated frames</h2>
+    <p>
+      Physics that stepped by "whatever time passed" would behave differently on every screen. So the simulation
+      banks real time and steps by exactly 1/60&nbsp;s, as many times as the bank allows. A 144&nbsp;Hz screen
+      shows 2.4 frames per step: drawing only the latest step would hold the pendulum still for two frames and
+      jump on the third. Instead each frame is drawn α of the way from the previous step to the latest one.
+      Switch interpolation off to see the judder.
+    </p>
+    <h2>Temporal anti-aliasing</h2>
+    <p>
+      Each baluster is about two pixels wide. A pixel samples only its centre, so as the camera drifts a
+      baluster flickers in and out. TAA nudges the camera by a different sub-pixel each frame (a Halton sequence)
+      and blends the frames: 16 samples per pixel, spread over time. Last frame's image is found again through
+      the depth buffer, and clamped to what is on screen now, so the swinging pendulum leaves no ghost.
+    </p>
+    <h2>Budgets and the safety net</h2>
+    <p>
+      Every frame's cost goes into a histogram; smoothness is the p99, not the average. When a frame runs close
+      to its budget, the next frames are drawn with fewer pixels until it is calm again. Only pixels change:
+      the state hash is identical whatever the resolution or anti-aliasing.
+    </p>
+  </div>
+  <p class="source">Source: <code>crates/simbiguity-physics-wasm/src/smooth.rs</code>, <code>crates/simbiguity-render/src/taa.rs</code>, <code>site/js/frame-pacer.js</code>.</p>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

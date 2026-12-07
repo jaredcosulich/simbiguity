@@ -25,7 +25,19 @@
 //! | 9  | `DrawInstanced`  | index count (`u32`), then 3 × `f32` per instance offset |
 //! | 10 | `SetBlend`       | mode (`u32`, see [`Blend`])               |
 //! | 11 | `SetDepth`       | test (`0`/`1`), write (`0`/`1`)           |
-//! | 12 | `Bloom`          | none: this frame's glow spreads into its surroundings |
+//! | 12 | —                | retired (was `Bloom`; post-processing is now [`crate::pipeline`]) |
+//! | 13 | `SetLights`      | `n × 16` `f32`, `n ≤ 8`: one packed light each (see [`Command::SetLights`]) |
+//! | 14 | `BindTextures`   | albedo, metal/rough, normal texture ids (`u32`, `0xFFFF_FFFF` = none) |
+//! | 15 | `CreateTarget`   | id, width, height, format (`u32`, see [`TargetFormat`]) |
+//! | 16 | `BindTarget`     | target id (`u32`, `0xFFFF_FFFF` = the screen) |
+//! | 17 | `BindTexture`    | unit, target id, attachment (`u32`)       |
+//! | 18 | `FullscreenPass` | program (`u32`, see [`Program`])          |
+//! | 19 | `BindCubeFace`   | target id, face `0..6` (`u32`)            |
+//! | 20 | `BindShadow`     | slot `0..4`, target id (`u32`)            |
+//! | 21 | `UpdateMesh`     | mesh id (`u32`), then 6 × `f32` per vertex |
+//! | 22 | `BindVolume`     | volume id (`u32`)                         |
+//! | 23 | `BindProjector`  | texture id (`u32`) a projector light throws |
+//! | 24 | `UploadProbes`   | width height (`u32`), then `width · height · 4` `f32` |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -50,6 +62,71 @@ pub enum Program {
     Glow = 2,
     /// Instanced self-lit particles.
     Instanced = 3,
+    /// Physically based: GGX specular + Lambert diffuse under real-unit
+    /// lights ([`crate::brdf`]).
+    Pbr = 4,
+    /// Full-screen pass: halve an image with a small blur
+    /// ([`crate::bloom::downsample`]).
+    BloomDown = 5,
+    /// Full-screen pass: double an image with a tent filter and mix it with
+    /// the level of the same size ([`crate::bloom::upsample_mix`]).
+    BloomUp = 6,
+    /// Full-screen pass to the screen: add the bloom back, then tone-map
+    /// and encode for the screen ([`crate::tonemap`]).
+    Tonemap = 7,
+    /// Draws a shadow map: each fragment writes its distance from the
+    /// light in metres ([`crate::shadow`]), nothing else.
+    Depth = 8,
+    /// Full-screen pass: temporal anti-aliasing. Blends this frame's
+    /// jittered image into the reprojected history, clamped to this
+    /// frame's neighbourhood ([`crate::taa`]).
+    Taa = 9,
+    /// Full-screen pass: march every pixel's ray through the scene's
+    /// participating medium ([`crate::media`]), gathering the light the
+    /// air scatters toward the eye and how much it dims what is behind.
+    /// Writes in-scattered light (rgb) and transmittance (a).
+    Air = 10,
+    /// Full-screen pass: put the air on the picture, `scene · T + in-scatter`
+    /// ([`crate::media::Scatter::apply`]).
+    AirApply = 11,
+    /// Instanced dust motes ([`crate::motes`]) lit by the scene's lights
+    /// through the shadow maps, so they shine only inside a beam.
+    Motes = 12,
+    /// Ray-marches a 3D density texture (smoke, steam, fog) bound with
+    /// [`Command::BindVolume`]. It is drawn on a unit cube mesh whose
+    /// `u_model` scales and moves it onto the volume's world box; each
+    /// fragment walks the ray through the box and lets light fade by
+    /// Beer–Lambert absorption (`u_color` tints it, `u_scale` turns density
+    /// into extinction per metre).
+    Volume = 13,
+    /// Full-screen pass: ground-truth ambient occlusion from the scene's
+    /// depth ([`crate::screen_gi::gtao_slice`]). Writes the visible
+    /// fraction (`0..1`) in r.
+    Gtao = 14,
+    /// Full-screen pass: puts the indirect light on the picture. Adds the
+    /// probes' diffuse light (darkened by the ambient occlusion) and the
+    /// specular reflections: marched through the depth image where the
+    /// mirrored ray finds something on screen, from the probes where it
+    /// does not ([`crate::screen_gi`]).
+    Ssr = 15,
+}
+
+impl Program {
+    /// `true` for the programs [`Command::FullscreenPass`] draws: they read
+    /// render targets and cover the whole viewport instead of drawing meshes.
+    pub fn is_fullscreen(self) -> bool {
+        matches!(
+            self,
+            Program::BloomDown
+                | Program::BloomUp
+                | Program::Tonemap
+                | Program::Taa
+                | Program::Air
+                | Program::AirApply
+                | Program::Gtao
+                | Program::Ssr
+        )
+    }
 }
 
 /// Uniform slots. A backend maps each slot to a named uniform
@@ -73,12 +150,151 @@ pub enum Uniform {
     Emissive = 6,
     /// `float u_scale`: instance mesh scale.
     Scale = 7,
+    /// `vec4 u_surface`: PBR roughness, metallic (z, w unused).
+    Surface = 8,
+    /// `float u_exposure`: luminance (cd/m²) → pixel value multiplier.
+    Exposure = 9,
+    /// `float u_ambient`: even all-around illuminance, lux.
+    Ambient = 10,
+    /// `vec4 u_uvScale`: texture repeats along u and v, normal-map
+    /// strength (w unused).
+    UvScale = 11,
+    /// `vec4 u_pass`: a full-screen pass's parameters. `x`, `y` are its
+    /// weights (see [`crate::pipeline`]); `z`, `w` the size of one pixel of
+    /// the target being drawn, `1/width` and `1/height`.
+    Pass = 12,
+    /// `float u_linearOut`: `1` makes [`Program::Pbr`] write linear,
+    /// exposed light for the tone-map pass; `0` (the default) encodes it
+    /// for the screen directly.
+    LinearOut = 13,
+    /// `mat4 u_shadowMat[0]`: world → clip of shadow slot 0's map (sun and
+    /// spot maps; a cube map is looked up by direction instead).
+    ShadowMat0 = 14,
+    /// `mat4 u_shadowMat[1]`.
+    ShadowMat1 = 15,
+    /// `mat4 u_shadowMat[2]`.
+    ShadowMat2 = 16,
+    /// `mat4 u_shadowMat[3]`.
+    ShadowMat3 = 17,
+    /// `vec4 u_shadowParams[0]`: shadow slot 0's texel size, light size,
+    /// map kind and resolution ([`crate::shadow::ShadowMap::params`]).
+    ShadowParams0 = 18,
+    /// `vec4 u_shadowParams[1]`.
+    ShadowParams1 = 19,
+    /// `vec4 u_shadowParams[2]`.
+    ShadowParams2 = 20,
+    /// `vec4 u_shadowParams[3]`.
+    ShadowParams3 = 21,
+    /// `vec4 u_shadowLight`: for [`Program::Depth`], the light's position
+    /// and `1`, or the direction toward the sun and `0`.
+    ShadowLight = 22,
+    /// `mat4 u_reproject`: for [`Program::Taa`], this frame's (jittered)
+    /// clip position → last frame's clip position. It is the camera's
+    /// motion vector field in one matrix: every pixel's depth plus this
+    /// matrix says where that point was on screen a frame ago.
+    Reproject = 23,
+    /// `mat4 u_invViewProj`: clip → world, for [`Program::Air`] to turn a
+    /// pixel and its depth back into a point in the room.
+    InvViewProj = 24,
+    /// `vec4 u_airMedium`: σs, σa (per metre at density 1), phase `g`, and
+    /// how far to march into empty sky ([`crate::media::Medium::uniforms`]).
+    AirMedium = 25,
+    /// `vec4 u_airGrid`: everywhere-density, froxel slices, nearest slice.
+    AirGrid = 26,
+    /// `vec4 u_airVolume0Min`: density box 0's low corner and density.
+    AirVolume0Min = 27,
+    /// `vec4 u_airVolume0Max`: density box 0's high corner.
+    AirVolume0Max = 28,
+    /// `vec4 u_airVolume1Min`: density box 1's low corner and density.
+    AirVolume1Min = 29,
+    /// `vec4 u_airVolume1Max`: density box 1's high corner.
+    AirVolume1Max = 30,
+    /// `vec4 u_vision`: the tone-map pass's night-vision stage
+    /// ([`crate::vision::uniform`]): x = 1 / exposure (0 = off), y = pixels
+    /// per degree.
+    Vision = 31,
+    /// `vec4 u_probeOrigin`: the first irradiance probe's position, and
+    /// the normal bias in w ([`crate::probes::Probes::uniforms`]).
+    ProbeOrigin = 32,
+    /// `vec4 u_probeSpacing`: metres between probes per axis, and the
+    /// probe tiles per atlas row in w.
+    ProbeSpacing = 33,
+    /// `vec4 u_probeCounts`: probes per axis, and `1` in w when the
+    /// probes are on (`0`: shade with the even ambient light instead).
+    ProbeCounts = 34,
+    /// `vec4 u_gi`: x `1` when the screen-space passes run (the PBR
+    /// shader then writes its indirect light into the scene target's
+    /// own images instead of adding it), y the occlusion radius (m),
+    /// z the reflection distance (m), w `1` when reflections are on.
+    Gi = 35,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 8;
+    pub const COUNT: u32 = 36;
+
+    /// The medium's uniform slots, in [`crate::media::Medium::uniforms`]
+    /// order.
+    pub const AIR: [Uniform; 6] = [
+        Uniform::AirMedium,
+        Uniform::AirGrid,
+        Uniform::AirVolume0Min,
+        Uniform::AirVolume0Max,
+        Uniform::AirVolume1Min,
+        Uniform::AirVolume1Max,
+    ];
+
+    /// The `ShadowMat` slot of shadow slot `s` (`0..4`).
+    pub fn shadow_mat(s: usize) -> Uniform {
+        [
+            Uniform::ShadowMat0,
+            Uniform::ShadowMat1,
+            Uniform::ShadowMat2,
+            Uniform::ShadowMat3,
+        ][s.min(3)]
+    }
+
+    /// The `ShadowParams` slot of shadow slot `s` (`0..4`).
+    pub fn shadow_params(s: usize) -> Uniform {
+        [
+            Uniform::ShadowParams0,
+            Uniform::ShadowParams1,
+            Uniform::ShadowParams2,
+            Uniform::ShadowParams3,
+        ][s.min(3)]
+    }
 }
+
+/// What a render target holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum TargetFormat {
+    /// What a scene is drawn into: two half-float RGBA images (attachment
+    /// 0 the light, attachment 1 the glow of glowing surfaces) and a depth
+    /// image, readable as attachment 2.
+    Scene = 0,
+    /// One half-float RGBA image, for full-screen passes.
+    Color = 1,
+    /// A shadow map: one 32-bit float image of distances (metres) and a
+    /// depth buffer, sampled without filtering.
+    ShadowMap = 2,
+    /// A point light's shadow map: six 32-bit float images on the faces
+    /// of a cube, and one depth buffer they share. Drawn one face at a time
+    /// ([`Command::BindCubeFace`]).
+    ShadowCube = 3,
+    /// A [`TargetFormat::Scene`] with two more half-float images for the
+    /// screen-space indirect light ([`crate::screen_gi`]): attachment 3
+    /// each pixel's specular reflectance (rgb) and roughness (a), and
+    /// attachment 4 its diffuse indirect light, both written by the PBR
+    /// shader. Attachments 0–2 are as in a scene target.
+    GiScene = 4,
+}
+
+/// The [`Command::BindTarget`] word that means "the screen".
+pub const SCREEN: u32 = u32::MAX;
+
+/// `f32`s per light in [`Command::SetLights`].
+pub const LIGHT_STRIDE: usize = 16;
 
 /// How fragments combine with what is already drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,13 +348,110 @@ pub enum Command {
         /// Depth writes on.
         write: bool,
     },
-    /// Render this whole frame with bloom: the light of glowing surfaces is
-    /// blurred and added back on top, the way a bright bulb seems to spill
-    /// light into the air around it. A frame-level flag, not a draw step: the
-    /// backend reads it before drawing, wherever it appears in the frame. A
-    /// frame without it draws straight to the screen, which is cheaper and
-    /// looks the same when nothing glows.
-    Bloom,
+    /// Sets the lights the [`Program::Pbr`] shader loops over
+    /// (`vec4 u_lights[32]`, `int u_lightCount`). At most
+    /// [`crate::MAX_LIGHTS`]: the decoder rejects a ninth. Each light is
+    /// [`LIGHT_STRIDE`] floats, as four `vec4`s:
+    ///
+    /// ```text
+    /// 0  position.xyz (sun: direction toward it)   kind (0 sun, 1 point, 2 spot)
+    /// 4  colour.rgb                                intensity (sun: lux, else candela)
+    /// 8  spot axis.xyz (away from the lamp)        range (0 = none)
+    /// 12 cos(outer)  cos(inner)  shadow slot + 1 (0 = casts none)  0
+    /// ```
+    SetLights(Vec<[f32; LIGHT_STRIDE]>),
+    /// Binds the textures the [`Program::Pbr`] shader samples: albedo,
+    /// metal/roughness and normal map, by the ids the backend uploaded them
+    /// under ([`crate::TextureId`]). [`crate::scene::NO_TEXTURE`] in a slot
+    /// binds a neutral 1×1 texture (white; or a flat normal) so the
+    /// material's own values come through unchanged.
+    BindTextures([u32; 3]),
+    /// Makes sure render target `id` exists at `width × height` pixels in
+    /// `format`. A backend allocates it the first time, reallocates it when
+    /// the size changes and otherwise does nothing, so a frame can (and
+    /// does) carry its targets every time: each frame is complete on its
+    /// own, whatever the backend saw before. Targets hold half-float
+    /// (16-bit) colour, so light far brighter than white is kept.
+    CreateTarget {
+        /// The target's id, chosen by the frame.
+        id: u32,
+        /// Pixels across.
+        width: u32,
+        /// Pixels down.
+        height: u32,
+        /// What it holds.
+        format: TargetFormat,
+    },
+    /// Draws from now on go into target `id`, or to the screen for `None`.
+    BindTarget(Option<u32>),
+    /// Lets the next full-screen pass read image number `attachment` of
+    /// target `target` through texture unit `unit` (`u_src0` reads unit 0,
+    /// `u_src1` unit 1).
+    BindTexture {
+        /// Texture unit, 0 or 1.
+        unit: u32,
+        /// The target to read.
+        target: u32,
+        /// Which of its images: 0 the light, 1 the glow, and for a
+        /// [`TargetFormat::Scene`] target 2 its depth (what TAA reprojects).
+        attachment: u32,
+    },
+    /// Draws one triangle covering the viewport with full-screen program
+    /// `p` (see [`Program::is_fullscreen`]). It must already be the bound
+    /// program: its uniforms are set first, then the pass is drawn.
+    FullscreenPass(Program),
+    /// Draws from now on go into face `face` (`0..6`: +x, −x, +y, −y, +z,
+    /// −z) of [`TargetFormat::ShadowCube`] target `target`.
+    BindCubeFace {
+        /// The cube target.
+        target: u32,
+        /// Which face.
+        face: u32,
+    },
+    /// Lets [`Program::Pbr`] read shadow map target `target` as shadow
+    /// slot `slot` (`0..4`, [`crate::shadow::MAX_SHADOWS`]). A light whose
+    /// packed slot word names this slot is tested against it.
+    BindShadow {
+        /// The shadow slot.
+        slot: u32,
+        /// A [`TargetFormat::ShadowMap`] or [`TargetFormat::ShadowCube`] target.
+        target: u32,
+    },
+    /// Replaces the vertices of mesh `mesh`, which the backend already
+    /// holds, with new interleaved positions and normals
+    /// ([`crate::mesh::VERTEX_STRIDE`] floats each). Its triangles stay the
+    /// same, so only the moving part of a deforming surface (a curtain in a
+    /// breeze, a falling tablecloth) crosses to the GPU each frame. The
+    /// vertex count must match what was uploaded.
+    UpdateMesh {
+        /// The mesh to update.
+        mesh: u32,
+        /// Its new vertices.
+        vertices: Vec<f32>,
+    },
+    /// Binds the 3D texture uploaded under volume id `id` for
+    /// [`Program::Volume`] to sample as `u_volume`. Like meshes and
+    /// textures, the backend uploads volumes outside the command stream (a
+    /// simulation can refresh one every frame); the command only names it.
+    BindVolume(u32),
+    /// Binds the texture uploaded under `id` as the picture a
+    /// [`crate::LightSource::Projector`] throws (`u_projMap` in the PBR
+    /// shader). Sent after [`Command::SetLights`] when a projector is lit.
+    BindProjector(u32),
+    /// Uploads the irradiance probes' texture atlas
+    /// ([`crate::probes::Probes::write_texels`]): `width × height` RGBA
+    /// texels as `f32`s, rows from the top. The backend keeps it (half
+    /// float, bilinear) and binds it as `u_probes` for every program that
+    /// reads probes, until the next upload: a frame sends it only when the
+    /// probes have changed, like [`Command::UpdateMesh`].
+    UploadProbes {
+        /// Texels across.
+        width: u32,
+        /// Texels down.
+        height: u32,
+        /// `width · height · 4` floats.
+        texels: Vec<f32>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -226,10 +539,86 @@ impl CommandBuffer {
                 w.extend([u32::from(*test), u32::from(*write)]);
                 11
             }
-            Command::Bloom => 12,
+            Command::SetLights(lights) => {
+                for l in lights {
+                    w.extend(l.iter().map(|f| f.to_bits()));
+                }
+                13
+            }
+            Command::BindTextures(ids) => {
+                w.extend(ids);
+                14
+            }
+            Command::CreateTarget {
+                id,
+                width,
+                height,
+                format,
+            } => {
+                w.extend([*id, *width, *height, *format as u32]);
+                15
+            }
+            Command::BindTarget(t) => {
+                w.push(t.unwrap_or(SCREEN));
+                16
+            }
+            Command::BindTexture {
+                unit,
+                target,
+                attachment,
+            } => {
+                w.extend([*unit, *target, *attachment]);
+                17
+            }
+            Command::FullscreenPass(p) => {
+                w.push(*p as u32);
+                18
+            }
+            Command::BindCubeFace { target, face } => {
+                w.extend([*target, *face]);
+                19
+            }
+            Command::BindShadow { slot, target } => {
+                w.extend([*slot, *target]);
+                20
+            }
+            Command::UpdateMesh { mesh, vertices } => {
+                w.push(*mesh);
+                w.extend(vertices.iter().map(|f| f.to_bits()));
+                21
+            }
+            Command::BindVolume(id) => {
+                w.push(*id);
+                22
+            }
+            Command::BindProjector(id) => {
+                w.push(*id);
+                23
+            }
+            Command::UploadProbes {
+                width,
+                height,
+                texels,
+            } => {
+                w.extend([*width, *height]);
+                w.extend(texels.iter().map(|f| f.to_bits()));
+                24
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
+    }
+
+    /// Appends an UploadProbes command straight from a texel slice, without
+    /// building a `Vec` first.
+    pub fn push_upload_probes(&mut self, width: u32, height: u32, texels: &[f32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.push(0);
+        w.extend([width, height]);
+        w.extend(texels.iter().map(|f| f.to_bits()));
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 24 | (payload << 8);
     }
 
     /// Appends a DrawInstanced command directly.
@@ -243,6 +632,31 @@ impl CommandBuffer {
         }
         let payload = (w.len() - header - 1) as u32;
         w[header] = 9 | (payload << 8);
+    }
+
+    /// Appends a SetLights command directly from an iterator of packed
+    /// lights, without building a `Vec` first (no per-frame allocation).
+    pub fn push_lights(&mut self, lights: impl Iterator<Item = [f32; LIGHT_STRIDE]>) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.push(0);
+        for l in lights {
+            w.extend(l.iter().map(|f| f.to_bits()));
+        }
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 13 | (payload << 8);
+    }
+
+    /// Appends an UpdateMesh command straight from a vertex slice, without
+    /// copying it into a `Vec` first.
+    pub fn push_update_mesh(&mut self, mesh: u32, vertices: &[f32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.push(0);
+        w.push(mesh);
+        w.extend(vertices.iter().map(|f| f.to_bits()));
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 21 | (payload << 8);
     }
 
     /// The capacity of the underlying buffer.
@@ -267,17 +681,30 @@ mod tests {
         assert_eq!(&b.words()[2..], &[2 | (2 << 8), 3, 4, 11 | (2 << 8), 1, 0]);
     }
 
-    /// Bloom is a bare flag with no payload: its header is opcode 12 with a
-    /// payload length of zero, and it decodes back to itself.
+    /// The screen is not a target with an id: binding it writes the
+    /// reserved word `0xFFFF_FFFF`, and that decodes back to `None`.
     #[test]
-    fn bloom_is_a_payload_free_flag() {
+    fn binding_the_screen_uses_the_reserved_word() {
         let mut b = CommandBuffer::new();
-        b.push(&Command::Bloom);
-        assert_eq!(&b.words()[2..], &[12]);
+        b.push(&Command::BindTarget(None));
+        b.push(&Command::BindTarget(Some(3)));
+        assert_eq!(&b.words()[2..], &[16 | (1 << 8), SCREEN, 16 | (1 << 8), 3]);
         assert_eq!(
             CommandBuffer::decode(b.words()),
-            Ok(alloc::vec![Command::Bloom])
+            Ok(alloc::vec![
+                Command::BindTarget(None),
+                Command::BindTarget(Some(3))
+            ])
         );
+    }
+
+    /// Only the three post-process programs are full-screen passes; the
+    /// mesh programs are not.
+    #[test]
+    fn fullscreen_programs_are_the_post_passes() {
+        assert!(Program::Tonemap.is_fullscreen());
+        assert!(Program::BloomDown.is_fullscreen() && Program::BloomUp.is_fullscreen());
+        assert!(!Program::Pbr.is_fullscreen() && !Program::Lit.is_fullscreen());
     }
 
     /// f32 payloads are stored as their bit patterns.
@@ -288,14 +715,35 @@ mod tests {
         assert_eq!(&b.words()[2..], &[6 | (2 << 8), 6, 1.5f32.to_bits()]);
     }
 
-    /// clear drops every command but keeps the header, and Default equals new.
+    /// clear drops every command but keeps the header, and Default equals
+    /// new. Uniform::COUNT is one past the last slot (the indirect light
+    /// switches `u_gi`, which follow the night-vision stage's 31, after the
+    /// air's last density box at 30); TAA's reprojection matrix, 23,
+    /// follows the shadow light at 22.
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Scale as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Gi as u32 + 1);
+        assert_eq!(Uniform::ProbeOrigin as u32, Uniform::Vision as u32 + 1);
+        assert_eq!(Uniform::Vision as u32, Uniform::AirVolume1Max as u32 + 1);
+        assert_eq!(Uniform::Reproject as u32, Uniform::ShadowLight as u32 + 1);
+        assert_eq!(Uniform::InvViewProj as u32, Uniform::Reproject as u32 + 1);
+    }
+
+    /// Shadow slot `s` has its own matrix and parameter uniforms, numbered
+    /// in a row so the shader can index them as arrays; slots past the last
+    /// clamp to it rather than naming a uniform that does not exist.
+    #[test]
+    fn shadow_uniforms_are_numbered_by_slot() {
+        assert_eq!(Uniform::shadow_mat(0) as u32, 14);
+        assert_eq!(Uniform::shadow_mat(3) as u32, 17);
+        assert_eq!(Uniform::shadow_params(0) as u32, 18);
+        assert_eq!(Uniform::shadow_params(3) as u32, 21);
+        assert_eq!(Uniform::shadow_mat(9), Uniform::ShadowMat3);
+        assert_eq!(Uniform::shadow_params(9), Uniform::ShadowParams3);
     }
 
     /// Both forms of DrawInstanced encode identically.
@@ -312,5 +760,45 @@ mod tests {
         });
 
         assert_eq!(b1.words(), b2.words());
+    }
+
+    /// `push_lights` streams lights straight into the buffer so a frame
+    /// allocates nothing, but the words it writes must be exactly those of
+    /// an ordinary `SetLights` command, including for zero lights.
+    #[test]
+    fn push_lights_matches_set_lights() {
+        let lights = [[1.0; LIGHT_STRIDE], [2.0; LIGHT_STRIDE]];
+        for n in 0..=lights.len() {
+            let mut streamed = CommandBuffer::new();
+            streamed.push_lights(lights[..n].iter().copied());
+            let mut built = CommandBuffer::new();
+            built.push(&Command::SetLights(lights[..n].to_vec()));
+            assert_eq!(streamed.words(), built.words(), "{n} lights");
+        }
+    }
+
+    /// `push_upload_probes` sends the probe atlas straight from the probes'
+    /// own texel slice, but writes exactly the words of an `UploadProbes`
+    /// command: opcode 24, the size, then every float as its bits.
+    #[test]
+    fn push_upload_probes_matches_enum() {
+        let texels = [0.5, 1.0, 2.0, 1.0, 0.25, 0.0, 0.0, 1.0];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_probes(2, 1, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadProbes {
+            width: 2,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 24 | (10 << 8));
+    }
+
+    /// Ambient occlusion and reflections are drawn over the whole screen,
+    /// like the bloom and tone-map passes.
+    #[test]
+    fn gi_programs_are_fullscreen() {
+        assert!(Program::Gtao.is_fullscreen() && Program::Ssr.is_fullscreen());
     }
 }

@@ -1,18 +1,33 @@
 //! Compiling a scene and a camera into one frame of draw commands.
 //!
 //! Draw order is decided here, not by the backend:
+//! 0. a shadow map for each light that casts shadows ([`crate::shadow`]):
+//!    every opaque, non-glowing node drawn from the light with
+//!    [`Program::Depth`], once (sun, spot) or once per cube face (point);
 //! 1. opaque nodes, grouped by program (depth test + write, no blending);
 //! 2. translucent nodes, back to front (alpha blending, no depth write);
 //! 3. glow halos (additive, no depth write);
-//! 4. instanced particles (additive, no depth write).
+//! 4. instanced particles (additive, no depth write);
+//! 5. when the frame needs it, the HDR pipeline's bloom and tone-map passes
+//!    ([`crate::pipeline`]): always under the physical camera
+//!    ([`crate::pipeline::Tone::Filmic`]), otherwise only when something
+//!    glows.
 
 use alloc::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 
-use crate::camera::OrbitCamera;
+use crate::brdf::exposure;
+use crate::camera::Camera;
 use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform};
-use crate::scene::{Node, Scene, Shading};
+use crate::media::Froxels;
+use crate::pipeline::{HdrPipeline, Tone};
+use crate::portals::Visibility;
+use crate::scene::{MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS};
+use crate::shadow_pass::Shadows;
+use crate::taa::TaaHistory;
+
+mod gi;
 
 /// Writes one frame of `scene` seen through `camera` at `width × height`
 /// pixels into `out` (which is cleared first).
@@ -27,6 +42,13 @@ pub struct FrameBuf {
     pub glows: Vec<usize>,
     /// Particle offsets.
     pub offsets: Vec<[f32; 3]>,
+    /// Temporal anti-aliasing history: the jitter frame and last frame's
+    /// camera. Kept across frames (not touched by [`FrameBuf::clear`]),
+    /// which is why a view that wants TAA must reuse one `FrameBuf`.
+    pub taa: TaaHistory,
+    /// The [`crate::Probes::version`] last sent to the GPU, so the atlas
+    /// crosses only when the probes change. Kept across frames.
+    pub probes_sent: Option<u64>,
 }
 
 impl FrameBuf {
@@ -54,24 +76,102 @@ impl FrameBuf {
 /// pixels into `out` (which is cleared first).
 pub fn encode_frame(
     scene: &Scene,
-    camera: &OrbitCamera,
+    camera: &impl Camera,
     width: u32,
     height: u32,
     buf: &mut FrameBuf,
     out: &mut CommandBuffer,
 ) {
+    encode(scene, camera, width, height, None, buf, out);
+}
+
+/// Like [`encode_frame`], but draws only the nodes `visible` keeps and
+/// sends only its lights: the frame after frustum and portal culling
+/// ([`crate::portals::Level::visibility`]).
+pub fn encode_frame_culled(
+    scene: &Scene,
+    camera: &impl Camera,
+    width: u32,
+    height: u32,
+    visible: &Visibility,
+    buf: &mut FrameBuf,
+    out: &mut CommandBuffer,
+) {
+    encode(scene, camera, width, height, Some(visible), buf, out);
+}
+
+fn encode(
+    scene: &Scene,
+    camera: &impl Camera,
+    width: u32,
+    height: u32,
+    visible: Option<&Visibility>,
+    buf: &mut FrameBuf,
+    out: &mut CommandBuffer,
+) {
     out.clear();
     let (w, h) = (width.max(1), height.max(1));
-    let view_proj = mat(&camera.view_projection(f64::from(w) / f64::from(h)));
+    let camera_vp = camera.view_projection(f64::from(w) / f64::from(h));
+    let taa = if scene.post.taa {
+        Some(buf.taa.begin(&camera_vp, w, h))
+    } else {
+        buf.taa.reset();
+        None
+    };
+    let view_proj = mat(taa.as_ref().map_or(&camera_vp, |t| &t.view_proj));
     let eye = camera.eye();
+    // Deforming meshes go first, so every pass below (shadows included)
+    // draws this frame's shape.
+    for id in &scene.dynamic_meshes {
+        if let Some(m) = scene.meshes.get(id.0 as usize) {
+            out.push_update_mesh(id.0, &m.vertices);
+        }
+    }
+    gi::upload_probes(scene, &mut buf.probes_sent, out);
+    // Shadow maps are drawn from every opaque node, before culling: a box
+    // out of view can still throw its shadow into view.
+    draw_order(scene, eye, buf);
+    let shadows = Shadows::plan(scene, &buf.opaque);
+    shadows.encode(scene, &buf.opaque, out);
+    if let Some(v) = visible {
+        draw_order_kept(scene, eye, Some(v.nodes.as_slice()), buf);
+    }
     let mut enc = Encoder {
         out,
         program: None,
         view_proj,
         scene,
         eye,
+        lights: visible.map(|v| v.lights.as_slice()),
+        lod_scale: f64::from(h) / simbiguity_math::float::tan(camera.fov_y() * 0.5),
+        shadows: &shadows,
+        gi: false,
     };
-    enc.out.push(&Command::Viewport(w, h));
+    let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
+    let glows = !buf.glows.is_empty() || has_particles;
+    // Light in the air needs real units, so only the physical camera
+    // draws a medium; clear air draws nothing extra.
+    let air = scene.post.tone == Tone::Filmic && scene.medium.is_active();
+    // A physical camera always needs the HDR pipeline; the display look
+    // only when something glows, so a frame without glows draws straight
+    // to the screen and pays nothing.
+    // TAA blends frames in an off-screen history, so it needs the pipeline too.
+    let hdr =
+        (scene.post.tone == Tone::Filmic || glows || taa.is_some()).then(|| HdrPipeline::new(w, h));
+    let drawn_vp = taa.as_ref().map_or(&camera_vp, |t| &t.view_proj);
+    let inv_view_proj = drawn_vp.inverse().map(|m| mat(&m));
+    // Screen-space indirect light, like the air, needs real units.
+    let gi = scene.post.tone == Tone::Filmic
+        && scene.screen_gi.active()
+        && hdr.is_some()
+        && inv_view_proj.is_some();
+    // Set before anything is drawn: it tells the PBR shader where to put
+    // its indirect light.
+    enc.gi = gi;
+    match &hdr {
+        Some(p) => p.begin_with(gi, enc.out),
+        None => enc.out.push(&Command::Viewport(w, h)),
+    }
     enc.out.push(&Command::Clear(scene.clear));
     enc.out.push(&Command::SetDepth {
         test: true,
@@ -79,9 +179,8 @@ pub fn encode_frame(
     });
     enc.out.push(&Command::SetBlend(Blend::Off));
 
-    draw_order(scene, eye, buf);
     for &i in &buf.opaque {
-        enc.draw(&scene.nodes[i]);
+        enc.draw(NodeId(i));
     }
 
     if !buf.glass.is_empty() {
@@ -91,14 +190,11 @@ pub fn encode_frame(
         });
         enc.out.push(&Command::SetBlend(Blend::Alpha));
         for &i in &buf.glass {
-            enc.draw(&scene.nodes[i]);
+            enc.draw(NodeId(i));
         }
     }
 
-    let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
-    if !buf.glows.is_empty() || has_particles {
-        // Only glowing things bloom, so only a frame that has some pays for it.
-        enc.out.push(&Command::Bloom);
+    if glows {
         enc.out.push(&Command::SetDepth {
             test: true,
             write: false,
@@ -106,7 +202,7 @@ pub fn encode_frame(
         enc.out.push(&Command::SetBlend(Blend::Additive));
     }
     for &i in &buf.glows {
-        enc.draw(&scene.nodes[i]);
+        enc.draw(NodeId(i));
     }
     for inst in scene.instances.iter().filter(|i| !i.offsets.is_empty()) {
         enc.use_program(Program::Instanced);
@@ -129,18 +225,86 @@ pub fn encode_frame(
         );
         enc.out.push_draw_instanced(count, &buf.offsets);
     }
-    enc.out.push(&Command::SetDepth {
-        test: true,
-        write: true,
-    });
+    if let Some(m) = scene.motes.as_ref().filter(|m| !m.positions().is_empty()) {
+        // Motes add the light they scatter; they hide behind walls but do
+        // not hide each other.
+        enc.out.push(&Command::SetDepth {
+            test: true,
+            write: false,
+        });
+        enc.out.push(&Command::SetBlend(Blend::Additive));
+        enc.use_program(Program::Motes);
+        enc.out.push(&Command::SetUniformVec4(
+            Uniform::Color,
+            [m.albedo[0], m.albedo[1], m.albedo[2], m.g as f32],
+        ));
+        enc.out
+            .push(&Command::SetUniformF32(Uniform::Scale, m.radius as f32));
+        enc.out.push(&Command::BindMesh(m.mesh.0));
+        let count = scene
+            .meshes
+            .get(m.mesh.0 as usize)
+            .map_or(0, |mesh| mesh.indices.len() as u32);
+        buf.offsets.clear();
+        buf.offsets.extend(
+            m.positions()
+                .iter()
+                .map(|p| [p.x as f32, p.y as f32, p.z as f32]),
+        );
+        enc.out.push_draw_instanced(count, &buf.offsets);
+    }
     enc.out.push(&Command::SetBlend(Blend::Off));
+    match &hdr {
+        Some(p) => {
+            let bloom = scene.post.tone == Tone::Filmic || glows;
+            let mut source = crate::pipeline::SCENE_TARGET;
+            if let (true, Some(inv)) = (gi, inv_view_proj) {
+                source = enc.gi_passes(p, inv);
+            }
+            if let (true, Some(inv)) = (air, inv_view_proj) {
+                p.air_begin(enc.out);
+                enc.use_program(Program::Air);
+                let froxels = Froxels::new(w, h, scene.medium.far);
+                enc.out
+                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+                for (slot, v) in Uniform::AIR
+                    .iter()
+                    .zip(scene.medium.uniforms(&froxels).iter())
+                {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                source = p.air_passes(source, enc.out);
+            }
+            // Night vision sits between exposure and the tone curve: it
+            // needs the exposure (to get back to cd/m²) and how many
+            // pixels make a degree (to size the acuity blur).
+            let seen = crate::vision::uniform(
+                scene.ev100,
+                crate::vision::pixels_per_degree(f64::from(h), camera.fov_y()),
+            );
+            p.finish_seen(&scene.post, taa.as_ref(), bloom, source, seen, enc.out)
+        }
+        None => enc.out.push(&Command::SetDepth {
+            test: true,
+            write: true,
+        }),
+    }
 }
 
 /// Sorts the visible nodes of `scene` into the three node passes of a frame
 /// seen from `eye`. Hidden nodes and unlit glows are left out.
 pub fn draw_order(scene: &Scene, eye: Vec3, buf: &mut FrameBuf) {
+    draw_order_kept(scene, eye, None, buf);
+}
+
+/// [`draw_order`] for only the nodes `keep` marks `true` (all, if `None`):
+/// what is left after culling.
+pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mut FrameBuf) {
     buf.clear();
-    let visible = scene.nodes.iter().enumerate().filter(|(_, n)| n.visible);
+    let visible =
+        scene.nodes.iter().enumerate().filter(|(i, n)| {
+            n.visible && keep.map_or(true, |k| k.get(*i).copied().unwrap_or(false))
+        });
     for (i, n) in visible {
         if !n.material.is_blended() {
             buf.opaque.push(i);
@@ -164,6 +328,14 @@ struct Encoder<'a> {
     view_proj: [f32; 16],
     scene: &'a Scene,
     eye: Vec3,
+    /// Which of the scene's lights to send; `None` = the first eight.
+    lights: Option<&'a [usize]>,
+    /// Viewport height ÷ tan(half the field of view): multiply a size ÷
+    /// distance by this to get pixels on screen.
+    lod_scale: f64,
+    shadows: &'a Shadows,
+    /// The frame runs the screen-space indirect light passes.
+    gi: bool,
 }
 
 impl Encoder<'_> {
@@ -194,22 +366,129 @@ impl Encoder<'_> {
             Uniform::Eye,
             [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
         ));
+        if matches!(p, Program::Pbr | Program::Ssr) {
+            self.push_probe_uniforms();
+        }
+        let o = &mut *self.out;
+        // The air and the motes are lit by the same lights, through the
+        // same shadow maps, as the surfaces.
+        if matches!(
+            p,
+            Program::Pbr | Program::Air | Program::Motes | Program::Ssr
+        ) {
+            let s = self.scene;
+            o.push(&Command::SetUniformF32(
+                Uniform::Exposure,
+                exposure(s.ev100) as f32,
+            ));
+            // Set every frame: a program keeps its uniforms between frames,
+            // and the next scene drawn with it may want the other output.
+            let linear = if s.post.tone == Tone::Filmic {
+                1.0
+            } else {
+                0.0
+            };
+            o.push(&Command::SetUniformF32(Uniform::LinearOut, linear));
+            o.push(&Command::SetUniformF32(
+                Uniform::Ambient,
+                s.ambient_lux as f32,
+            ));
+            // The shader has room for MAX_LIGHTS; any more are left out
+            // here so the frame stays valid.
+            // After culling, only the lights reaching a visible room. Each
+            // keeps its scene index `i`, which is how its shadow map is named.
+            let pick = self.lights;
+            let sh = self.shadows;
+            o.push_lights(
+                s.lights
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| pick.map_or(true, |p| p.contains(i)))
+                    .take(MAX_LIGHTS)
+                    .map(|(i, l)| {
+                        let mut p = l.pack();
+                        p[14] = sh.slot_word(i);
+                        p
+                    }),
+            );
+            // The shader samples one projected picture: the first lit
+            // projector's.
+            if let Some(image) = s
+                .lights
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| pick.map_or(true, |p| p.contains(i)))
+                .take(MAX_LIGHTS)
+                .find_map(|(_, l)| l.projected_image())
+            {
+                o.push(&Command::BindProjector(image.0));
+            }
+            sh.push_uniforms(o);
+        }
     }
 
-    fn draw(&mut self, n: &Node) {
+    /// The mesh to draw for node `id` this frame, by its size on screen.
+    fn lod_mesh(&self, id: NodeId) -> MeshId {
+        let n = &self.scene.nodes[id.0];
+        if n.lod.is_empty() {
+            return n.mesh;
+        }
+        n.mesh_for(screen_pixels(
+            &self.scene.world_bounds(id),
+            self.eye,
+            self.lod_scale,
+        ))
+    }
+
+    fn draw(&mut self, id: NodeId) {
+        let mesh = self.lod_mesh(id);
+        let n = &self.scene.nodes[id.0];
         self.use_program(program_of(n.material.shading));
         let m = &n.material;
-        let count = self.scene.meshes[n.mesh.0 as usize].indices.len() as u32;
+        let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
         let o = &mut *self.out;
         o.push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
         o.push(&Command::SetUniformVec4(
             Uniform::Color,
             [m.color[0], m.color[1], m.color[2], m.alpha],
         ));
-        o.push(&Command::SetUniformF32(Uniform::Emissive, m.emissive));
-        o.push(&Command::BindMesh(n.mesh.0));
+        // Under the physical camera a PBR surface's glow is a luminance in
+        // cd/m², exposed by the same camera as the light it reflects.
+        let emissive = if m.shading == Shading::Pbr && self.scene.post.tone == Tone::Filmic {
+            m.emissive * exposure(self.scene.ev100) as f32
+        } else {
+            m.emissive
+        };
+        o.push(&Command::SetUniformF32(Uniform::Emissive, emissive));
+        if m.shading == Shading::Pbr {
+            o.push(&Command::SetUniformVec4(
+                Uniform::Surface,
+                [m.roughness, m.metallic, 0.0, 0.0],
+            ));
+            let t = &m.maps;
+            o.push(&Command::SetUniformVec4(
+                Uniform::UvScale,
+                [t.uv_scale[0], t.uv_scale[1], t.normal_strength, 0.0],
+            ));
+            o.push(&Command::BindTextures(t.words()));
+        }
+        o.push(&Command::BindMesh(mesh.0));
         o.push(&Command::DrawIndexed { count, first: 0 });
     }
+}
+
+/// About how many pixels tall a box looks from `eye`: the sphere around
+/// it, of radius `r` at distance `d`, spans `r / (d · tan(fov/2))` of the
+/// viewport height. `scale` is height ÷ tan(fov/2). Inside the sphere it
+/// fills the screen (infinite).
+pub fn screen_pixels(bounds: &crate::pick::Aabb, eye: Vec3, scale: f64) -> f64 {
+    let centre = (bounds.min + bounds.max) * 0.5;
+    let r = (bounds.max - bounds.min).length() * 0.5;
+    let d = (centre - eye).length();
+    if d <= r {
+        return f64::INFINITY;
+    }
+    r / d * scale
 }
 
 fn program_of(s: Shading) -> Program {
@@ -217,6 +496,7 @@ fn program_of(s: Shading) -> Program {
         Shading::Unlit => Program::Unlit,
         Shading::Lit => Program::Lit,
         Shading::Glow => Program::Glow,
+        Shading::Pbr => Program::Pbr,
     }
 }
 
@@ -226,7 +506,8 @@ fn depth(n: &Node, eye: Vec3) -> f64 {
     (p - eye).length_squared()
 }
 
-fn mat(m: &Mat4) -> [f32; 16] {
+/// `m` narrowed to the `f32`s the GPU takes, column-major like [`Mat4`].
+pub(crate) fn mat(m: &Mat4) -> [f32; 16] {
     let mut out = [0.0; 16];
     for (o, v) in out.iter_mut().zip(m.m.iter()) {
         *o = *v as f32;
@@ -237,8 +518,9 @@ fn mat(m: &Mat4) -> [f32; 16] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::camera::OrbitCamera;
     use crate::mesh::Mesh;
-    use crate::scene::{Instances, Material};
+    use crate::scene::{Instances, LightSource, Material};
     use alloc::vec;
 
     /// Opaque lit and unlit boxes, two glass boxes at different depths, a lit and an unlit halo, one hidden box.
@@ -306,21 +588,32 @@ mod tests {
         CommandBuffer::decode(out.words()).unwrap()
     }
 
-    /// A frame starts with viewport, clear and opaque state, ends restoring it, and draws every visible lit node.
+    /// A frame's scene pass starts with the viewport and a clear (after
+    /// any render targets it declares), the frame ends with blending off
+    /// and depth writes back on, and every visible lit node is drawn.
     #[test]
     fn frame_brackets_its_passes() {
         let cs = encode(&scene());
-        assert_eq!(cs[0], Command::Viewport(640, 400));
-        assert!(matches!(cs[1], Command::Clear(_)));
-        let n = cs.len();
-        assert_eq!(cs[n - 1], Command::SetBlend(Blend::Off));
-        assert_eq!(
-            cs[n - 2],
-            Command::SetDepth {
-                test: true,
-                write: true
-            }
-        );
+        let vp = cs
+            .iter()
+            .position(|c| *c == Command::Viewport(640, 400))
+            .unwrap();
+        assert!(cs[..vp]
+            .iter()
+            .all(|c| matches!(c, Command::CreateTarget { .. } | Command::BindTarget(_))));
+        assert!(matches!(cs[vp + 1], Command::Clear(_)));
+        let blend_off = cs
+            .iter()
+            .rposition(|c| *c == Command::SetBlend(Blend::Off))
+            .unwrap();
+        let depth_on = Command::SetDepth {
+            test: true,
+            write: true,
+        };
+        assert_eq!(cs.last(), Some(&depth_on));
+        assert!(!cs[blend_off..]
+            .iter()
+            .any(|c| matches!(c, Command::SetBlend(b) if *b != Blend::Off)));
         let draws = cs
             .iter()
             .filter(|c| matches!(c, Command::DrawIndexed { .. }))
@@ -375,19 +668,28 @@ mod tests {
     }
 
     /// Bloom spreads the light of glowing things into their surroundings, and
-    /// it costs several full-screen passes per frame. A frame with nothing
-    /// glowing would blur an all-black emissive buffer — paying for an effect
-    /// that cannot change a pixel — so the frame only asks for bloom when a lit
-    /// halo or a particle is actually drawn, and then asks exactly once.
+    /// it costs several full-screen passes per frame. In the display look, a
+    /// frame with nothing glowing would pay for an effect that barely changes
+    /// a pixel, so it only runs the HDR pipeline (ending in one tone-map pass)
+    /// when a lit halo or a particle is actually drawn, and then exactly once.
+    /// The physical camera always runs it: its tone curve is not optional.
     #[test]
     fn bloom_is_requested_only_when_something_glows() {
-        let blooms = |s: &Scene| encode(s).iter().filter(|c| **c == Command::Bloom).count();
+        let blooms = |s: &Scene| {
+            encode(s)
+                .iter()
+                .filter(|c| **c == Command::FullscreenPass(Program::Tonemap))
+                .count()
+        };
 
         let mut plain = Scene::new();
         let m = plain.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
         plain.add_node(m, Mat4::IDENTITY, Material::lit([1.0; 3]));
         plain.add_node(m, Mat4::IDENTITY, Material::glow([1.0; 3], 0.0));
         assert_eq!(blooms(&plain), 0, "an unlit halo gives off no light");
+        let mut camera = plain.clone();
+        camera.post = crate::pipeline::Post::filmic();
+        assert_eq!(blooms(&camera), 1, "a physical camera always tone-maps");
 
         assert_eq!(blooms(&scene()), 1, "one lit halo asks for bloom once");
 
@@ -439,5 +741,541 @@ mod tests {
             assert_eq!(buf.capacity(), buf_cap);
             assert_eq!(out.capacity(), out_cap);
         }
+    }
+
+    /// A PBR scene with `lights` point bulbs and two PBR boxes of
+    /// different roughness.
+    fn pbr_scene(lights: usize) -> Scene {
+        let mut s = Scene::new();
+        s.ev100 = 4.0;
+        s.ambient_lux = 18.0;
+        let m = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.add_node(m, Mat4::IDENTITY, Material::pbr([0.5; 3], 0.8, 0.0));
+        s.add_node(m, Mat4::IDENTITY, Material::pbr([0.9; 3], 0.2, 1.0));
+        for i in 0..lights {
+            s.lights.push(LightSource::Point {
+                position: Vec3::new(i as f64, 2.0, 0.0),
+                lumens: 800.0,
+                range: f64::INFINITY,
+                color: [1.0; 3],
+            });
+        }
+        s
+    }
+
+    fn light_counts(cs: &[Command]) -> Vec<usize> {
+        cs.iter()
+            .filter_map(|c| match c {
+                Command::SetLights(ls) => Some(ls.len()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// A lit projector's picture is bound right after the lights it
+    /// belongs to, so the shader samples the right texture; a frame with
+    /// no projector binds none and leaves the executor's white default.
+    #[test]
+    fn a_projector_binds_its_picture_after_the_lights() {
+        let mut s = pbr_scene(1);
+        let pic = s.add_texture(crate::Texture {
+            width: 1,
+            height: 1,
+            pixels: vec![255; 4],
+            srgb: true,
+        });
+        s.lights.push(LightSource::Projector {
+            position: Vec3::new(0.0, 1.5, 3.0),
+            direction: Vec3::new(0.0, 0.0, -1.0),
+            lux: 0.05,
+            throw: 3.0,
+            half_width: 0.5,
+            half_height: 0.33,
+            image: pic,
+            blur: 0.0,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        });
+        let cs = encode(&s);
+        let at = cs
+            .iter()
+            .position(|c| *c == Command::BindProjector(pic.0))
+            .expect("the projector's picture is bound");
+        assert!(matches!(cs[at - 1], Command::SetLights(ref ls) if ls.len() == 2));
+        let plain = encode(&pbr_scene(1));
+        assert!(!plain.iter().any(|c| matches!(c, Command::BindProjector(_))));
+    }
+
+    /// Binding the PBR program also sends the camera exposure (EV₁₀₀ 4 →
+    /// 1 / (1.2 × 2⁴) = 1/19.2), the ambient lux and the light array, once
+    /// per bind rather than once per object, since they are the same for
+    /// every surface in the frame.
+    #[test]
+    fn pbr_bind_sends_exposure_ambient_and_lights_once() {
+        let cs = encode(&pbr_scene(1));
+        assert!(cs.contains(&Command::SetProgram(Program::Pbr)));
+        let exposures: Vec<&Command> = cs
+            .iter()
+            .filter(|c| matches!(c, Command::SetUniformF32(Uniform::Exposure, _)))
+            .collect();
+        assert_eq!(
+            exposures,
+            [&Command::SetUniformF32(
+                Uniform::Exposure,
+                (1.0 / 19.2_f64) as f32
+            )]
+        );
+        assert!(cs.contains(&Command::SetUniformF32(Uniform::Ambient, 18.0)));
+        assert_eq!(light_counts(&cs), [1]);
+    }
+
+    /// Every PBR object carries its own roughness and metalness in the
+    /// `Surface` uniform, so a rough wooden box and a polished metal box
+    /// can share one program.
+    #[test]
+    fn each_pbr_node_sends_its_surface() {
+        let cs = encode(&pbr_scene(1));
+        let surfaces: Vec<&Command> = cs
+            .iter()
+            .filter(|c| matches!(c, Command::SetUniformVec4(Uniform::Surface, _)))
+            .collect();
+        assert_eq!(surfaces.len(), 2);
+        assert!(cs.contains(&Command::SetUniformVec4(
+            Uniform::Surface,
+            [0.8, 0.0, 0.0, 0.0]
+        )));
+        assert!(cs.contains(&Command::SetUniformVec4(
+            Uniform::Surface,
+            [0.2, 1.0, 0.0, 0.0]
+        )));
+    }
+
+    /// The shader has room for eight lights. A scene with ten still makes a
+    /// valid frame: the first eight are sent and the rest left out, rather
+    /// than producing a frame the decoder would refuse.
+    #[test]
+    fn more_than_eight_lights_are_truncated_to_eight() {
+        assert_eq!(light_counts(&encode(&pbr_scene(8))), [MAX_LIGHTS]);
+        assert_eq!(light_counts(&encode(&pbr_scene(10))), [MAX_LIGHTS]);
+    }
+
+    /// Scenes without PBR objects send no exposure, surface or lights, so
+    /// the older Lit demos produce exactly the frames they always did.
+    #[test]
+    fn lit_scenes_send_no_pbr_uniforms() {
+        let cs = encode(&scene());
+        assert!(light_counts(&cs).is_empty());
+        assert!(!cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformF32(Uniform::Exposure, _))));
+        assert!(!cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::Surface, _))));
+        assert!(!cs.iter().any(|c| matches!(c, Command::BindTextures(_))));
+    }
+
+    /// A textured PBR object sends its texture repeats and normal strength
+    /// (`UvScale`) and binds its three textures before it is drawn; an
+    /// untextured PBR object binds "no texture" in every slot, so it never
+    /// inherits the previous object's maps.
+    #[test]
+    fn pbr_nodes_bind_their_textures() {
+        let mut s = pbr_scene(1);
+        let tex = s.add_texture(crate::Texture {
+            width: 1,
+            height: 1,
+            pixels: vec![255; 4],
+            srgb: true,
+        });
+        let maps = crate::Maps {
+            albedo: Some(tex),
+            uv_scale: [4.0, 2.0],
+            normal_strength: 0.5,
+            ..crate::Maps::NONE
+        };
+        s.nodes[0].material = s.nodes[0].material.with_maps(maps);
+        let cs = encode(&s);
+        assert!(cs.contains(&Command::SetUniformVec4(
+            Uniform::UvScale,
+            [4.0, 2.0, 0.5, 0.0]
+        )));
+        let binds: Vec<&Command> = cs
+            .iter()
+            .filter(|c| matches!(c, Command::BindTextures(_)))
+            .collect();
+        assert_eq!(
+            binds,
+            [
+                &Command::BindTextures([tex.0, crate::NO_TEXTURE, crate::NO_TEXTURE]),
+                &Command::BindTextures([crate::NO_TEXTURE; 3]),
+            ]
+        );
+        let bind = cs
+            .iter()
+            .position(|c| matches!(c, Command::BindTextures(_)));
+        let draw = cs
+            .iter()
+            .position(|c| matches!(c, Command::DrawIndexed { .. }));
+        assert!(bind < draw);
+    }
+
+    /// One unit box at `at`, seen by a walker at the origin (eye 1.6 m up)
+    /// looking toward −z, culled by the walker's frustum alone; the frame's
+    /// commands.
+    fn culled_frame_with_box_at(at: Vec3) -> Vec<Command> {
+        use crate::camera::FirstPersonCamera;
+        use crate::portals::{view_frustum, Visibility};
+        let mut s = Scene::new();
+        let m = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.add_node(m, Mat4::translation(at), Material::lit([1.0; 3]));
+        let cam = FirstPersonCamera::default();
+        let visible = Visibility::frustum_only(&s, &view_frustum(&cam.view_projection(1.6)));
+        let mut out = CommandBuffer::new();
+        encode_frame_culled(&s, &cam, 640, 400, &visible, &mut FrameBuf::new(), &mut out);
+        CommandBuffer::decode(out.words()).unwrap()
+    }
+
+    fn draw_count(cs: &[Command]) -> usize {
+        cs.iter()
+            .filter(|c| matches!(c, Command::DrawIndexed { .. }))
+            .count()
+    }
+
+    /// Acceptance: a box 5 m behind the camera is wholly outside the near
+    /// plane, so frustum culling drops it: zero draws are emitted.
+    #[test]
+    fn box_behind_camera_is_culled() {
+        let cs = culled_frame_with_box_at(Vec3::new(0.0, 1.6, 5.0));
+        assert_eq!(draw_count(&cs), 0);
+    }
+
+    /// The control for the test above: the same box 5 m in front is drawn
+    /// once, so the zero there is culling, not a broken frame.
+    #[test]
+    fn box_in_front_of_camera_is_drawn() {
+        let cs = culled_frame_with_box_at(Vec3::new(0.0, 1.6, -5.0));
+        assert_eq!(draw_count(&cs), 1);
+    }
+
+    /// `draw_order_kept` with no mask is `draw_order`; with a mask it keeps
+    /// only the marked nodes, and nodes past the end of a short mask are
+    /// dropped (an out-of-date mask never draws by accident).
+    #[test]
+    fn draw_order_kept_applies_the_mask() {
+        let s = scene();
+        let (mut all, mut none) = (FrameBuf::new(), FrameBuf::new());
+        draw_order(&s, eye(), &mut all);
+        draw_order_kept(&s, eye(), None, &mut none);
+        assert_eq!((&all.opaque, &all.glass), (&none.opaque, &none.glass));
+        let mut kept = FrameBuf::new();
+        draw_order_kept(&s, eye(), Some(&[false, true]), &mut kept);
+        assert_eq!(kept.opaque, [1]);
+        assert!(kept.glass.is_empty() && kept.glows.is_empty());
+    }
+
+    /// A box with half-diagonal r = √3 / 2 ≈ 0.866 m, 10 m away, on a
+    /// screen whose scale (height ÷ tan(fov/2)) is 1000 px, is about
+    /// 0.866 / 10 × 1000 ≈ 86.6 px tall. From inside it, it fills the
+    /// screen.
+    #[test]
+    fn screen_pixels_by_size_over_distance() {
+        let b = crate::pick::Aabb {
+            min: Vec3::new(-0.5, -0.5, -10.5),
+            max: Vec3::new(0.5, 0.5, -9.5),
+        };
+        let px = screen_pixels(&b, Vec3::ZERO, 1000.0);
+        assert!((px - 3f64.sqrt() / 2.0 * 100.0).abs() < 1e-9);
+        assert_eq!(
+            screen_pixels(&b, Vec3::new(0.0, 0.0, -10.0), 1000.0),
+            f64::INFINITY
+        );
+    }
+
+    /// A far node with levels of detail binds its coarse mesh, not the full
+    /// one: level of detail happens inside the frame compiler.
+    #[test]
+    fn far_nodes_draw_their_coarse_mesh() {
+        let mut s = Scene::new();
+        let full = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let coarse = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let n = s.add_node(
+            full,
+            Mat4::translation(Vec3::new(0.0, 0.0, -80.0)),
+            Material::lit([1.0; 3]),
+        );
+        s.node_mut(n).lod = vec![crate::scene::LodLevel {
+            mesh: coarse,
+            below_pixels: 40.0,
+        }];
+        let cam = OrbitCamera {
+            distance: 10.0,
+            ..OrbitCamera::default()
+        };
+        let mut out = CommandBuffer::new();
+        encode_frame(&s, &cam, 640, 400, &mut FrameBuf::new(), &mut out);
+        let cs = CommandBuffer::decode(out.words()).unwrap();
+        assert!(cs.contains(&Command::BindMesh(coarse.0)));
+        assert!(!cs.contains(&Command::BindMesh(full.0)));
+    }
+
+    /// After culling, only the lights the visibility picked are sent: of
+    /// ten bulbs, picking bulbs 2 and 7 sends exactly two.
+    #[test]
+    fn culled_frames_send_only_the_picked_lights() {
+        use crate::portals::Visibility;
+        let s = pbr_scene(10);
+        let visible = Visibility {
+            nodes: vec![true; s.nodes.len()],
+            lights: vec![2, 7],
+            ..Visibility::default()
+        };
+        let mut out = CommandBuffer::new();
+        encode_frame_culled(
+            &s,
+            &OrbitCamera::default(),
+            640,
+            400,
+            &visible,
+            &mut FrameBuf::new(),
+            &mut out,
+        );
+        let cs = CommandBuffer::decode(out.words()).unwrap();
+        assert_eq!(light_counts(&cs), [2]);
+    }
+
+    /// Culling and shadows together: when the visibility sends only bulb 1
+    /// of two, and bulb 1 casts shadows, the one light sent still reads
+    /// slot 0 + 1 = 1 in word 14. A light keeps its scene index through
+    /// culling, so it never reads another light's shadow map.
+    #[test]
+    fn culled_lights_keep_their_shadow_slot() {
+        use crate::portals::Visibility;
+        let mut s = pbr_scene(2);
+        s.shadows.push(crate::shadow::Shadow {
+            light: 1,
+            size: 0.03,
+        });
+        let visible = Visibility {
+            nodes: vec![true; s.nodes.len()],
+            lights: vec![1],
+            ..Visibility::default()
+        };
+        let mut out = CommandBuffer::new();
+        encode_frame_culled(
+            &s,
+            &OrbitCamera::default(),
+            640,
+            400,
+            &visible,
+            &mut FrameBuf::new(),
+            &mut out,
+        );
+        let cs = CommandBuffer::decode(out.words()).unwrap();
+        let words: Vec<f32> = cs
+            .iter()
+            .find_map(|c| match c {
+                Command::SetLights(ls) => Some(ls.iter().map(|l| l[14]).collect()),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(words, [1.0]);
+    }
+
+    /// Shadows are drawn before the picture: every shadow map is finished
+    /// and bound before the main pass sets its viewport, and in the light
+    /// array the bulb that casts shadows reads slot 0 + 1 = 1 in word 14
+    /// while the one that does not reads 0.
+    #[test]
+    fn shadow_maps_come_first_and_lights_name_their_slot() {
+        let mut s = pbr_scene(2);
+        s.shadows.push(crate::shadow::Shadow {
+            light: 1,
+            size: 0.03,
+        });
+        let cs = encode(&s);
+        let bound = cs
+            .iter()
+            .position(|c| matches!(c, Command::BindShadow { slot: 0, .. }))
+            .unwrap();
+        let main = cs
+            .iter()
+            .position(|c| *c == Command::Viewport(640, 400))
+            .unwrap();
+        assert!(bound < main);
+        let words: Vec<f32> = cs
+            .iter()
+            .find_map(|c| match c {
+                Command::SetLights(ls) => Some(ls.iter().map(|l| l[14]).collect()),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(words, [0.0, 1.0]);
+        assert!(cs.contains(&Command::SetProgram(Program::Depth)));
+    }
+
+    /// Without any shadow-casting light, a frame has no depth passes at
+    /// all, so scenes from before shadows existed cost exactly what they did.
+    #[test]
+    fn no_shadows_no_depth_program() {
+        let cs = encode(&pbr_scene(2));
+        assert!(!cs.contains(&Command::SetProgram(Program::Depth)));
+        assert!(!cs.iter().any(|c| matches!(c, Command::BindShadow { .. })));
+    }
+
+    fn view_projs(cs: &[Command]) -> Vec<[f32; 16]> {
+        cs.iter()
+            .filter_map(|c| match c {
+                Command::SetUniformMat4(Uniform::ViewProj, m) => Some(*m),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// With TAA on, a frame that would otherwise go straight to the screen
+    /// (display look, nothing glowing) runs the HDR pipeline and its TAA
+    /// pass, and each frame's camera is nudged by a different sub-pixel:
+    /// the view-projection differs from frame to frame of a still camera.
+    #[test]
+    fn taa_frames_jitter_the_camera_and_run_the_taa_pass() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::default().with_taa(true);
+        let mut buf = FrameBuf::new();
+        let mut frame = || {
+            let mut out = CommandBuffer::new();
+            encode_frame(&s, &OrbitCamera::default(), 640, 400, &mut buf, &mut out);
+            CommandBuffer::decode(out.words()).unwrap()
+        };
+        let (a, b) = (frame(), frame());
+        assert!(a.contains(&Command::FullscreenPass(Program::Taa)));
+        assert_ne!(view_projs(&a)[0], view_projs(&b)[0]);
+        assert_eq!(buf.taa.frame(), 2);
+    }
+
+    /// With TAA off, the camera is never jittered (two frames send the
+    /// same view-projection), no TAA pass runs and the history is cleared,
+    /// so switching TAA back on starts from a fresh history.
+    #[test]
+    fn frames_without_taa_are_unjittered_and_reset_history() {
+        let s = pbr_scene(1);
+        let mut buf = FrameBuf::new();
+        buf.taa.begin(&Mat4::IDENTITY, 640, 400);
+        let mut frame = || {
+            let mut out = CommandBuffer::new();
+            encode_frame(&s, &OrbitCamera::default(), 640, 400, &mut buf, &mut out);
+            CommandBuffer::decode(out.words()).unwrap()
+        };
+        let (a, b) = (frame(), frame());
+        assert!(!a.contains(&Command::FullscreenPass(Program::Taa)));
+        assert_eq!(view_projs(&a), view_projs(&b));
+        assert_eq!(buf.taa.frame(), 0);
+    }
+
+    /// A mesh listed in `dynamic_meshes` (a cloth) gets an UpdateMesh with
+    /// its current vertices before anything is drawn, so every pass,
+    /// shadows included, sees this frame's shape. Ordinary meshes get none:
+    /// their vertices were uploaded once and never change.
+    #[test]
+    fn dynamic_meshes_are_updated_before_any_drawing() {
+        let mut s = scene();
+        let cloth = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.dynamic_meshes.push(cloth);
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        encode_frame(&s, &OrbitCamera::default(), 640, 400, &mut buf, &mut out);
+        let cmds = CommandBuffer::decode(out.words()).unwrap();
+        let updates: Vec<usize> = cmds
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| matches!(c, Command::UpdateMesh { .. }))
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(updates.len(), 1);
+        let first_draw = cmds
+            .iter()
+            .position(|c| matches!(c, Command::DrawIndexed { .. }))
+            .unwrap();
+        assert!(updates[0] < first_draw);
+        match &cmds[updates[0]] {
+            Command::UpdateMesh { mesh, vertices } => {
+                assert_eq!(*mesh, cloth.0);
+                assert_eq!(vertices, &s.meshes[cloth.0 as usize].vertices);
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    fn marches_air(cmds: &[Command]) -> bool {
+        cmds.contains(&Command::FullscreenPass(Program::Air))
+    }
+
+    /// The air is marched only when there is air to march and real light
+    /// units to march it in: the physical camera with a hazy medium. Clear
+    /// air, or the display look, which has no units for scattered light,
+    /// draws no air passes and costs nothing.
+    #[test]
+    fn air_passes_run_only_for_filmic_frames_with_a_medium() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        assert!(!marches_air(&encode(&s)));
+        s.medium = crate::media::Medium::fog(0.1);
+        let cs = encode(&s);
+        assert!(marches_air(&cs));
+        assert!(cs.contains(&Command::FullscreenPass(Program::AirApply)));
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformMat4(Uniform::InvViewProj, _))));
+        s.post = crate::Post::default();
+        assert!(!marches_air(&encode(&s)));
+    }
+
+    /// The air is lit by the same lights as the surfaces: binding the air
+    /// program sends the exposure, so the beam and the floor it lands on are
+    /// measured in the same units.
+    #[test]
+    fn air_program_is_sent_the_lights() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        s.medium = crate::media::Medium::fog(0.1);
+        let cs = encode(&s);
+        let bind = cs
+            .iter()
+            .position(|c| *c == Command::SetProgram(Program::Air))
+            .unwrap();
+        let pass = cs
+            .iter()
+            .position(|c| *c == Command::FullscreenPass(Program::Air))
+            .unwrap();
+        assert!(cs[bind..pass]
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformF32(Uniform::Exposure, _))));
+    }
+
+    /// Dust motes draw in one instanced call, one offset per mote, adding
+    /// the light they scatter on top of the room; a room without motes binds
+    /// no mote program at all.
+    #[test]
+    fn motes_draw_additively_in_one_call() {
+        let mut s = pbr_scene(1);
+        let sphere = s.add_mesh(Mesh::sphere(1.0, 4, 6));
+        assert!(!encode(&s).contains(&Command::SetProgram(Program::Motes)));
+        s.motes = Some(crate::motes::Motes::new(
+            sphere,
+            5,
+            Vec3::new(-1.0, 0.0, -1.0),
+            Vec3::new(1.0, 2.0, 1.0),
+            0.004,
+            7,
+        ));
+        let cs = encode(&s);
+        let bind = cs
+            .iter()
+            .position(|c| *c == Command::SetProgram(Program::Motes))
+            .unwrap();
+        assert!(cs[..bind].contains(&Command::SetBlend(Blend::Additive)));
+        let offsets = cs[bind..].iter().find_map(|c| match c {
+            Command::DrawInstanced { offsets, .. } => Some(offsets.len()),
+            _ => None,
+        });
+        assert_eq!(offsets, Some(5));
     }
 }

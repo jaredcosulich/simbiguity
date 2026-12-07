@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fluids: smoke, steam and air currents · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #5b6170; }
+    html { background: #f6f5f2; }
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.45; color: #1b1f27; }
+    h1 { margin-bottom: 0.2rem; }
+    .lede { color: var(--muted); margin-top: 0; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
+    button { font: inherit; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; cursor: pointer; }
+    .tabs button[aria-selected="true"] { background: #1b1f27; color: #fff; border-color: #1b1f27; }
+    section { background: #fff; border: 1px solid color-mix(in srgb, CanvasText 15%, Canvas); border-radius: 10px; padding: 1rem 1.2rem; margin: 1.2rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.2rem; }
+    section > p { margin: 0 0 0.8rem; color: var(--muted); }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 1rem; align-items: start; }
+    canvas { display: block; width: 100%; border-radius: 6px; }
+    #view { aspect-ratio: 4 / 3; background: #1c1f26; touch-action: none; cursor: grab; }
+    #tank { aspect-ratio: 3 / 2; background: #ecf3f7; touch-action: none; cursor: crosshair; }
+    canvas[hidden] { display: none; }
+    .readouts { display: flex; flex-direction: column; gap: 0.35rem; font-variant-numeric: tabular-nums; }
+    .readouts b { font-weight: 600; }
+    .readouts .why { font-size: 0.8rem; color: var(--muted); margin: -0.2rem 0 0.3rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
+    .caption { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    [data-only][hidden] { display: none; }
+    @media (max-width: 760px) { .stage { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Fluids</h1>
+  <p class="lede">Smoke, steam and moving air, simulated on a grid with Stam's "stable fluids" method.
+    Hot air is lighter, so it rises. The air can't be squeezed, so whatever flows into a cell must flow out again,
+    and that is what makes rising smoke pull fresh air in behind it and curl into eddies.</p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-view="candle">Candle</button>
+    <button role="tab" data-view="draught">Candle in a draught</button>
+    <button role="tab" data-view="kettle">Kettle steam</button>
+    <button role="tab" data-view="tank">Stir the tank (2D)</button>
+    <button role="tab" data-view="fill">Tap fills a basin</button>
+    <button role="tab" data-view="drain">Tank with a hole</button>
+    <button role="tab" data-view="ripple">Pebble in a pond</button>
+  </nav>
+
+  <section>
+    <h2 id="title">A candle in still air</h2>
+    <p id="blurb"></p>
+    <div class="stage">
+      <div>
+        <canvas id="view"></canvas>
+        <canvas id="tank" hidden></canvas>
+        <p class="caption" id="caption"></p>
+        <div class="controls">
+          <button id="pause">Pause</button>
+          <button id="restart">Restart</button>
+          <button id="swirl" data-only="tank" hidden>Swirl it</button>
+          <button id="drop" data-only="ripple" hidden>Drop a pebble</button>
+        </div>
+      </div>
+      <div class="readouts">
+        <span>Simulated time: <b id="r-time">–</b></span>
+        <span>Fastest flow: <b id="r-fastest">–</b></span>
+        <span data-only="candle draught kettle tank">Pressure-solve iterations: <b id="r-iterations">–</b></span>
+        <span class="why" data-only="candle draught kettle tank">Conjugate gradient, started from last step's pressure.</span>
+        <span data-only="candle draught kettle tank">Largest divergence: <b id="r-divergence">–</b></span>
+        <span class="why" data-only="candle draught kettle tank">How much any cell is gaining or losing air. Incompressible flow keeps this near zero.</span>
+        <span data-only="fill drain" hidden>Water: <b id="r-litres">–</b></span>
+        <span class="why" data-only="fill drain" hidden>In a slice of tank 1 cm deep.</span>
+        <span data-only="fill drain ripple" hidden><span id="level-label">Level</span>: <b id="r-level">–</b></span>
+        <span class="why" data-only="ripple" hidden>Above or below the still level, as the ripples pass.</span>
+        <span data-only="drain" hidden>Jet speed: <b id="r-jet">–</b></span>
+        <span data-only="drain" hidden>Torricelli's √(2gh): <b id="r-torricelli">–</b></span>
+        <span class="why" data-only="drain" hidden>The speed of a stone dropped from the water's surface to the hole. The jet should match it.</span>
+        <span data-only="tank" hidden>Dye kept: <b id="r-kept">–</b></span>
+        <span class="why" data-only="tank" hidden>Real dye is only carried, never lost. The simulation blurs a little each step as it looks back along the flow, and that blur leaks a little dye against the walls, so this creeps down: an honest weakness of the method.</span>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

@@ -8,7 +8,19 @@
     )
 )]
 #![no_std]
+#![deny(missing_docs)]
+//! # simbiguity-physics-view
+//!
+//! Turns a [`simbiguity_physics::World`] into a 3D [`Scene`] for the
+//! renderer: particles become spheres, springs and rods become cylinders,
+//! rigid bodies become boxes and balls, and cloth becomes a deforming mesh.
+//! It only reads the simulation; physics never depends on this crate.
 extern crate alloc;
+
+mod cloth;
+pub mod hands;
+pub mod mechanisms;
+pub mod smooth;
 
 use simbiguity_math::float::acos;
 use simbiguity_math::mat::Mat4;
@@ -17,22 +29,42 @@ use simbiguity_math::vec::Vec3;
 use simbiguity_physics::World;
 use simbiguity_render::{Material, Mesh, MeshId, OrbitCamera, Scene};
 
+/// Keeps a renderable scene in step with a physics world. Call
+/// [`PhysicsView::update`] after each physics step, then draw `scene` from
+/// `camera`.
 pub struct PhysicsView {
+    /// The 3D scene rebuilt from the world on every update.
     pub scene: Scene,
+    /// The camera that orbits the scene; the user drags it to look around.
     pub camera: OrbitCamera,
     particle_mesh: MeshId,
     spring_mesh: MeshId,
     rod_mesh: MeshId,
     ground_mesh: MeshId,
     box_mesh: MeshId,
+    /// If `Some(n)`, the world's particles form an n × n grid that is drawn
+    /// as one surface (mass-spring cloth) instead of separate balls.
     pub cloth_grid: Option<u32>,
+    /// The dynamic mesh used to draw that grid, created on first use.
     pub cloth_mesh: Option<MeshId>,
+    /// When `true`, each particle leaves a trail of its recent positions, so
+    /// orbits are visible as curves.
     pub orbit_trail: bool,
+    /// The recorded trail positions, in metres, one list per particle (the
+    /// most recent 500 points).
     pub trails: alloc::vec::Vec<alloc::vec::Vec<Vec3>>,
+    /// Scratch buffer of per-particle surface normals for shading the cloth
+    /// grid, reused between frames to avoid reallocating.
     pub norms_buf: alloc::vec::Vec<Vec3>,
+    rope_mesh: MeshId,
+    /// One deforming mesh per sheet in `World::cloths` (ropes have none).
+    xpbd_meshes: alloc::vec::Vec<Option<MeshId>>,
+    vertex_buf: alloc::vec::Vec<f32>,
 }
 
 impl PhysicsView {
+    /// Creates a view with the shared meshes (sphere, cylinders, ground,
+    /// box) loaded, a default orbit camera, and trails and cloth off.
     pub fn new() -> Self {
         let mut scene = Scene::new();
         let particle_mesh = scene.add_mesh(Mesh::sphere(1.0, 16, 24));
@@ -40,6 +72,7 @@ impl PhysicsView {
         let rod_mesh = scene.add_mesh(Mesh::cylinder(0.06, 1.0, 12));
         let ground_mesh = scene.add_mesh(Mesh::cylinder(10.0, 0.1, 32)); // large flat cylinder for ground
         let box_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let rope_mesh = scene.add_mesh(Mesh::cylinder(0.015, 1.0, 8));
         let camera = OrbitCamera::default();
 
         Self {
@@ -55,9 +88,14 @@ impl PhysicsView {
             orbit_trail: false,
             trails: alloc::vec::Vec::new(),
             norms_buf: alloc::vec::Vec::new(),
+            rope_mesh,
+            xpbd_meshes: alloc::vec::Vec::new(),
+            vertex_buf: alloc::vec::Vec::new(),
         }
     }
 
+    /// Rebuilds the scene from the world's current state: ground, particles,
+    /// springs, rods, rigid bodies, cloth and (if enabled) orbit trails.
     pub fn update(&mut self, world: &World) {
         self.scene.nodes.clear();
 
@@ -87,6 +125,7 @@ impl PhysicsView {
                 id
             } else {
                 let id = self.scene.add_mesh(Mesh::default());
+                self.scene.dynamic_meshes.push(id);
                 self.cloth_mesh = Some(id);
                 id
             };
@@ -174,15 +213,18 @@ impl PhysicsView {
                         let t = transform * Mat4::scale(Vec3::new(r, r, r));
                         self.scene.add_node(self.particle_mesh, t, mat);
                     }
-                    simbiguity_physics::rigid::Shape::Box { half_extents } => {
-                        // The unit cuboid has size 1 (extents -0.5 to 0.5), we want size 2 * half_extents
-                        let size = half_extents * 2.0;
+                    _ => {
+                        // The unit cuboid has size 1 (extents -0.5 to 0.5);
+                        // other shapes are drawn as their bounding box.
+                        let size = b.shape.half_extents() * 2.0;
                         let t = transform * Mat4::scale(size);
                         self.scene.add_node(self.box_mesh, t, mat);
                     }
                 }
             }
         }
+
+        self.draw_cloths(world);
 
         if self.orbit_trail {
             if self.trails.len() < world.particles.len() {

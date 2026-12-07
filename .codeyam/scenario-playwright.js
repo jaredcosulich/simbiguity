@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: eba7c8d38bac5a23394671dcefd9de8afea22a6fd1ff99a93d9efad40d1a937b
+// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: e2c072c71dedb223625ddfd1fc667a3de88ec1da6399995ca6a752d582e8180e
 const {
   hasLoadingMarkers,
   shouldStopWaitingForImages,
@@ -10,9 +10,8 @@ const {
   probeCanvasDominated,
   probeCanvasTextMiss,
 } = require("./scenario-content-probe");
+const { candidateLabelSummary, canvasTextWaitGuidance } = require("./scenario-text-target");
 const {
-  candidateLabelSummary,
-  canvasTextWaitGuidance,
   pageOf,
   targetBox,
   pointIn,
@@ -586,114 +585,6 @@ async function waitForPredicate(
   }
 }
 
-// Drive an ordered sequence of interactions against the settled frame, settling
-// the page between each so a later step sees the DOM the earlier one produced.
-// This is the persisted-scenario path (`scenario.interactions`): unlike the
-// single fire-and-forget `preview-interact`, the whole sequence is replayed on
-// every capture and recapture. Any step that matches nothing throws (with the
-// candidate-labels hint from `performInteraction`), and the caller turns that
-// into a failed capture — never a silent resting-state screenshot for a
-// sequence that didn't fully run.
-// A step that matches SOMETHING but changes nothing is the other half: after a
-// redesign a text target can still resolve to an inert label, and a canvas
-// click at a stale position lands on empty paint. So the viewport is
-// snapshotted before the first step and after each step until one changes it,
-// and a sequence that was meant to change the page but in which no step did
-// fails too (see `deadInteractionSequenceMessage`). A sequence that changes the
-// page and then undoes it is not dead, even though it ends where it began. A pure `waitFor` sequence is exempt — it
-// asserts state, it does not change it. A snapshot that could not be taken
-// (null) never fails the capture.
-// `settle`, `pixelSettle` and `snapshot` are injectable so unit tests that
-// drive a mock frame stay network-free and fast; production callers use the
-// real `waitForStablePage` re-settle and a full-viewport `pixelSnapshot`.
-async function performInteractionSequence(
-  page,
-  frame,
-  interactions,
-  {
-    timeoutMs = 5000,
-    appearTimeoutMs = timeoutMs,
-    settleMs = 5000,
-    loadingMarkers,
-    settle = waitForStablePage,
-    pixelSettle = waitForPixelStable,
-    snapshot = pixelSnapshot,
-    warnings,
-  } = {},
-) {
-  const expectsEffect = interactions.some((step) => (step || {}).action !== "waitFor");
-  // The frame the next step is judged against, and whether any step so far
-  // changed it. Judging each step against its predecessor (not the last frame
-  // against the first) lets a sequence that undoes itself — select then clear,
-  // open then close — pass, while one where no step did anything still fails.
-  let previous = expectsEffect ? await snapshot(page, null) : null;
-  let changed = false;
-  for (let i = 0; i < interactions.length; i += 1) {
-    try {
-      await performInteraction(frame, interactions[i], {
-        timeoutMs,
-        appearTimeoutMs,
-        warnings,
-      });
-    } catch (err) {
-      // Prefix the failing step's index so a miss in a multi-step sequence is
-      // locatable, matching the model-side `interactions[i]` validator.
-      throw new Error(`interactions[${i}]: ${err.message}`);
-    }
-    await settle(page, frame, settleMs, loadingMarkers);
-    if (isCanvasInteraction(interactions[i])) {
-      await pixelSettle(page, { timeoutMs: settleMs });
-    }
-    // Once any step changed the frame there is nothing left to prove, so the
-    // remaining steps take no snapshot. A null snapshot is unknown, and
-    // `samePixels` reads it as "changed" so it never fails a capture.
-    if (expectsEffect && !changed) {
-      const current = await snapshot(page, null);
-      changed = !samePixels(previous, current);
-      previous = current;
-    }
-  }
-  if (expectsEffect && !changed) {
-    throw new Error(deadInteractionSequenceMessage(interactions));
-  }
-}
-
-// The stable head of the dead-sequence failure. `recapture-stale` matches it
-// (with the no-match wording) to report a sweep's dead targets as one cause.
-const DEAD_INTERACTION_MARKER = "interactions had no visible effect";
-
-// One step as the operator wrote it: `click text "Save"`, `click selector
-// "canvas" at (120, 40)`, `key "Enter"`.
-function describeInteractionStep(step) {
-  const { action, text, selector, position, value } = step || {};
-  let target = "";
-  if (typeof text === "string" && text) target = ` text "${text}"`;
-  else if (typeof selector === "string" && selector) target = ` selector "${selector}"`;
-  else if (typeof value === "string" && value) target = ` "${value}"`;
-  const at =
-    position && typeof position.x === "number" && typeof position.y === "number"
-      ? ` at (${position.x}, ${position.y})`
-      : "";
-  return `${action || "?"}${target}${at}`;
-}
-
-// Why a sequence whose frame did not change fails, naming every step so the
-// scenario author can see which targets the current UI no longer honors.
-function deadInteractionSequenceMessage(interactions) {
-  const steps = interactions
-    .map((step, i) => `[${i}] ${describeInteractionStep(step)}`)
-    .join("; ");
-  return (
-    `${DEAD_INTERACTION_MARKER}: the viewport is pixel-identical before and ` +
-    `after each of all ${interactions.length} step(s) (${steps}). Each step resolved a ` +
-    `target, but nothing it did changed the page, so this frame would be the ` +
-    `scenario's resting screen, not the state it declares. The usual cause is a ` +
-    `UI change that moved or renamed the control a step aims at (a text label ` +
-    `that now matches inert copy, or a canvas position that is now empty). ` +
-    `Update the scenario's interactions to target the current control.`
-  );
-}
-
 // The query-param isolation harness renders a placeholder instead of the
 // component when the component manifest has no entry for it (most often a fresh
 // checkout, where the gitignored manifest is absent). That placeholder is a
@@ -809,9 +700,6 @@ module.exports = {
   waitForPixelStable,
   waitForPredicate,
   probeCanvasDominated,
-  performInteractionSequence,
-  DEAD_INTERACTION_MARKER,
-  describeInteractionStep,
   ISOLATE_MISSING_ATTR,
   isolateMissingComponent,
   isolateMissingComponentMessage,

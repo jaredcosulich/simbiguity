@@ -16,3 +16,65 @@ proves = ["pick::tests", "scene::tests"]
 name = "Renderer-agnostic draw commands"
 description = "Each frame is sorted into opaque and back-to-front glass passes and encoded as a compact command buffer that survives a decode round trip unchanged."
 proves = ["frame::tests", "commands::tests", "decode::tests"]
+
+[[capability]]
+name = "Frustum and portal culling"
+description = "Only the rooms you could see through open doorways are drawn, and only the lamps that light them are sent: the view is narrowed through each doorway, and it never misses an object a straight line of sight could reach."
+demo = "demos/house/"
+proves = ["cull::tests", "portals::tests"]
+
+[[capability]]
+name = "First-person camera and level of detail"
+description = "A walking camera at eye height that turns, tilts and steps along the floor, and objects that swap in simpler meshes when they are small on screen."
+demo = "demos/house/"
+proves = ["camera::tests", "scene::tests::mesh_for_picks_the_level_by_pixels", "frame::tests::far_nodes_draw_their_coarse_mesh"]
+
+[[capability]]
+name = "Light in the air"
+description = "Fog, smoke and dusty air that scatter and absorb light: Beer–Lambert transmittance, a phase function that sums to one over every direction, sunbeams carved out by the shadow maps, and seeded dust motes that sparkle only inside a beam and replay bit for bit."
+demo = "demos/air/#t=4"
+proves = ["media::tests", "motes::tests"]
+
+[[capability]]
+name = "Night vision"
+description = "The eye by moonlight: below about 5 cd/m² the rods take over from the cones, so colour drains (reds first, the Purkinje shift), fine detail blurs and a moonlit scene turns a blue-shifted grey, while the eye adapts slowly when you walk from a lit hall into the dark."
+model = "A stage between exposure and the filmic tone curve, on absolute luminance: scotopic luminance from the CIE 1951 V′(λ) carried to linear sRGB by a least-squares fit to the colour-matching functions, the CIE 191:2010 mesopic blend of photopic and scotopic vision, desaturation by the cone weight toward the blue-shifted grey of Jensen et al. (2001), a blur sized by Ferwerda et al.'s fit to Shaler's acuity data, and exponential adaptation of log luminance with separate light, cone and rod time constants on the fixed simulation clock."
+assumptions = [
+    "The average adult observer (the CIE standard observers): no individual differences, no age, no colour blindness.",
+    "Colours are linear sRGB, not spectra: rod response is a fitted mix of the colour-matching functions, so very saturated colours are approximate.",
+    "Dark adaptation runs at the real pace for the first minute, then 20 times faster, so the 30-minute rod curve takes about two and a half minutes.",
+    "The eye adapts to the scene's average luminance, not to where you are looking.",
+]
+valid_range = "Photopic down to scotopic: about 0.001 to 10 000 cd/m²."
+references = [
+    { title = "CIE 191:2010, Recommended System for Mesopic Photometry Based on Visual Performance", url = "https://cie.co.at/publications/recommended-system-mesopic-photometry-based-visual-performance" },
+    { title = "Wyszecki & Stiles, Color Science, 2nd ed. (1982): the CIE 1951 scotopic luminous efficiency V′(λ)", url = "https://www.wiley.com/en-us/Color+Science%3A+Concepts+and+Methods%2C+Quantitative+Data+and+Formulae%2C+2nd+Edition-p-9780471399186" },
+    { title = "Ferwerda, Pattanaik, Shirley & Greenberg, A Model of Visual Adaptation for Realistic Image Synthesis, SIGGRAPH 1996", url = "https://doi.org/10.1145/237170.237262" },
+    { title = "Jensen, Durand, Stark, Premože, Dorsey & Shirley, A Physically-Based Night Sky Model, SIGGRAPH 2001", url = "https://doi.org/10.1145/383259.383306" },
+    { title = "Krawczyk, Myszkowski & Seidel, Perceptual Effects in Real-time Tone Mapping, SCCG 2005", url = "https://doi.org/10.1145/1090122.1090154" },
+]
+demo = "demos/night/#lux=0.05"
+proves = ["vision::tests", "eye::tests"]
+
+[[capability]]
+name = "A projected-image light: a picture thrown onto the scene"
+description = "A light that paints a texture into the scene through a frustum, like a slide projector or the hole in a camera obscura's shutter. A wall facing it at its throw distance receives exactly the illuminance it was given at the picture's centre, a wall twice as far a quarter of that, and the picture is softened by a blur radius the caller supplies."
+demo = "demos/obscura/"
+model = "A small source whose intensity varies by direction: a scene point maps into the picture by pinhole projection (u, v from q·right and q·up over depth times the half-angle tangents), and receives E = I·cos θ / d² with I = E₀·throw², times the picture's texel there. Shadowed like a spot lamp whose cone just holds the picture's corners."
+assumptions = [
+    "The light is a point: its own size only enters through the blur radius the caller passes.",
+    "The picture is drawn through the PBR path only; the spectral path does not yet carry projectors.",
+    "Only the first projector in a scene has its picture bound in a frame.",
+    "Any extra fall-off across the picture (such as a pinhole's fourth cos θ) is baked into the texture by the caller.",
+]
+valid_range = "Half-angles up to about 60°; points in front of the light and inside its frame."
+references = [
+    { title = "Segal, Korobkin, van Widenfelt, Foran & Haeberli, Fast Shadows and Lighting Effects Using Texture Mapping, SIGGRAPH 1992", url = "https://doi.org/10.1145/142920.134071" },
+]
+proves = ["projector::tests"]
+
+[[capability]]
+name = "Indirect light that updates live"
+description = "Light that bounces: irradiance probes refreshed every frame match a reference path tracer to within 10 % on the walls of a Cornell box and give exactly the white-furnace answer, fade within half a second when a lamp switches off, and are joined by ground-truth ambient occlusion and screen-space reflections."
+demo = "demos/indirect/#t=0"
+proves = ["probes::tests", "probes::octahedral::tests", "probes::gi_scene::tests", "probes::grid::tests", "probes::lookup::tests", "probes::atlas::tests", "probes::blend::tests", "pathtrace::tests", "screen_gi::tests", "frame::gi::tests"]

@@ -25,7 +25,7 @@ async function main() {
   const { Circuit, exports: circWasmCore } = await loadCircuits(new URL("../../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
   const { Physics } = await loadPhysics(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url));
 
-  const { Circuit3D, exports: circWasm } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
+  const { Circuit3D, exports: circWasm } = await loadCircuit3D(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
 
   let currentState = parseState(window.location.hash);
 
@@ -127,17 +127,17 @@ async function main() {
       wires: []
     };
     const buf = buildLayout(layout.nodeCount, layout.parts, layout.wires);
-    const ptr = circWasm.sb_malloc(buf.length * 4);
+    const ptr = circWasm.circuits_view_mem_alloc(buf.length * 4);
     const mem = new Uint32Array(circWasm.memory.buffer, ptr, buf.length);
     mem.set(buf);
-    const handle = circWasm.c3d_new_from_layout(ptr, buf.length);
-    circWasm.sb_free(ptr, buf.length * 4);
+    const handle = circWasm.circuits_view_new_from_layout(ptr, buf.length);
+    circWasm.circuits_view_mem_free(ptr, buf.length * 4);
     if (handle === 0) {
         const utf8 = new TextDecoder();
-        const errLen = circWasm.sb_last_error_len();
-        const errPtr = circWasm.sb_last_error_ptr();
+        const errLen = circWasm.circuits_view_last_error_len();
+        const errPtr = circWasm.circuits_view_last_error_ptr();
         const msg = utf8.decode(new Uint8Array(circWasm.memory.buffer, errPtr, errLen));
-        throw new Error("c3d_new_from_layout failed: " + msg);
+        throw new Error("circuits_view_new_from_layout failed: " + msg);
     }
     // wrap handle manually
     circuit3D = new Circuit3D({ volts: 0, closed: false }); 
@@ -189,15 +189,15 @@ async function main() {
     circExecutor.execute(cmds);
 
     circuit.plotDraw(plotCanvas.width, plotCanvas.height, -1.0, 1.0);
-    const count = circWasmCore.circuit_plot_mesh_count(circuit.handle);
+    const count = circWasmCore.circuits_plot_mesh_count(circuit.handle);
     for (let i = 0; i < count; i++) {
-        const vLen = circWasmCore.circuit_plot_mesh_vertices_len(circuit.handle, i);
-        const vPtr = circWasmCore.circuit_plot_mesh_vertices_ptr(circuit.handle, i);
-        const iLen = circWasmCore.circuit_plot_mesh_indices_len(circuit.handle, i);
-        const iPtr = circWasmCore.circuit_plot_mesh_indices_ptr(circuit.handle, i);
+        const vLen = circWasmCore.circuits_plot_mesh_vertices_len(circuit.handle, i);
+        const vPtr = circWasmCore.circuits_plot_mesh_vertices_ptr(circuit.handle, i);
+        const iLen = circWasmCore.circuits_plot_mesh_indices_len(circuit.handle, i);
+        const iPtr = circWasmCore.circuits_plot_mesh_indices_ptr(circuit.handle, i);
         plotExecutor.uploadMesh(i, new Float32Array(circWasmCore.memory.buffer, vPtr, vLen), new Uint32Array(circWasmCore.memory.buffer, iPtr, iLen));
     }
-    const plotCmds = new Uint32Array(circWasmCore.memory.buffer, circWasmCore.circuit_plot_commands_ptr(circuit.handle), circWasmCore.circuit_plot_commands_len(circuit.handle));
+    const plotCmds = new Uint32Array(circWasmCore.memory.buffer, circWasmCore.circuits_plot_commands_ptr(circuit.handle), circWasmCore.circuits_plot_commands_len(circuit.handle));
     
     // The plot executor needs a program active before setting uniforms
     if (!plotExecutor.current) {

@@ -14,7 +14,7 @@ export class BoardView {
   
   async init() {
     const [{ Circuit3D, exports: w }, exec] = await Promise.all([
-      loadCircuit3D(new URL("../../../pkg/simbiguity_render_wasm.wasm", import.meta.url)),
+      loadCircuit3D(new URL("../../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url)),
       WebGL2Executor.create(this.gl)
     ]);
     this.w = w;
@@ -24,15 +24,15 @@ export class BoardView {
   
   loadLayout(layout) {
     const buf = buildLayout(layout.nodeCount, layout.parts, layout.wires);
-    const ptr = this.w.sb_malloc(buf.length * 4);
+    const ptr = this.w.circuits_view_mem_alloc(buf.length * 4);
     const mem = new Uint32Array(this.w.memory.buffer, ptr, buf.length);
     mem.set(buf);
     
-    const handle = this.w.c3d_new_from_layout(ptr, buf.length);
-    this.w.sb_free(ptr, buf.length * 4);
+    const handle = this.w.circuits_view_new_from_layout(ptr, buf.length);
+    this.w.circuits_view_mem_free(ptr, buf.length * 4);
     
     if (handle === 0) {
-      const err = new TextDecoder().decode(new Uint8Array(this.w.memory.buffer, this.w.sb_last_error_ptr(), this.w.sb_last_error_len()));
+      const err = new TextDecoder().decode(new Uint8Array(this.w.memory.buffer, this.w.circuits_view_last_error_ptr(), this.w.circuits_view_last_error_len()));
       throw new Error(err);
     }
     

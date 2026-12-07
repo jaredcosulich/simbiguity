@@ -12,6 +12,7 @@ import {
   filterTests,
   formatDate,
   formatFilters,
+  modelCardSummary,
   nextHash,
   parseFilters,
   proofSummary,
@@ -497,5 +498,42 @@ describe("capabilityLabel", () => {
   // An unknown status shows as itself.
   it("passes an unknown status through", () => {
     assert.equal(capabilityLabel("pending"), "pending");
+  });
+});
+
+describe("modelCardSummary", () => {
+  const card = {
+    model: "A point mass on a rigid rod.",
+    assumptions: ["No air resistance.", "The rod never stretches."],
+    validRange: "Any amplitude.",
+    references: [{ title: "OpenStax 15.4", url: "https://openstax.org/x" }],
+  };
+
+  // A full card counts its parts so a learner knows what opening it shows.
+  it("counts assumptions, the valid range and references", () => {
+    assert.equal(modelCardSummary(card), "2 assumptions · valid range · 1 reference");
+  });
+
+  // Counts of one read in the singular.
+  it("uses the singular for one assumption", () => {
+    assert.equal(
+      modelCardSummary({ ...card, assumptions: ["x"], references: [card.references[0], card.references[0]] }),
+      "1 assumption · valid range · 2 references",
+    );
+  });
+
+  // Parts the card does not have are left out of the line.
+  it("leaves out missing parts", () => {
+    assert.equal(modelCardSummary({ model: "m", references: card.references }), "1 reference");
+  });
+
+  // A capability with no model has no card at all.
+  it("is null without a model", () => {
+    assert.equal(modelCardSummary({ assumptions: ["x"] }), null);
+  });
+
+  // A model with nothing to expand gives no summary line, so no empty disclosure.
+  it("is null when only the model is given", () => {
+    assert.equal(modelCardSummary({ model: "m", assumptions: [], references: [] }), null);
   });
 });

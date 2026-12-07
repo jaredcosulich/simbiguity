@@ -1,5 +1,64 @@
 {
   "views": {
+    "AirPage": {
+      "empty": {
+        "status": "added"
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "the page always shows exactly one room; there is no item list"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "the wasm loads before the first frame and the page shows nothing until ready; there is no visible pending state to capture"
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "added"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "CameraPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "The room is a fixed scene built in Rust; there is no list or data set that could be empty."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "No collection of items on this page; the scene always has one bulb and one window."
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "No collection that could overflow; the scene's contents are fixed."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "The wasm and shaders load before first paint and the page shows nothing until ready; there is no pending state to capture."
+      },
+      "edge": {
+        "status": "n-a",
+        "reason": "No free text or optional fields; dial values come only from fixed lists and unknown hash values fall back to defaults, covered by state.test.js."
+      },
+      "error": {
+        "status": "added"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
     "Circuit3DPage": {
       "empty": {
         "status": "covered"
@@ -23,6 +82,37 @@
       },
       "error": {
         "status": "covered"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "ColourPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Every scene is computed from pigment spectra compiled into the WASM; there is no user data that could be empty."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Scenes always show a fixed set (two greens, eleven mix steps, 23 pigments); the count never varies with input."
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "The answer is computed synchronously in WASM; the page has no pending state beyond the one-time module load."
+      },
+      "edge": {
+        "status": "n-a",
+        "reason": "All text and data are fixed in the engine; no user-supplied strings or optional fields reach the page."
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Inputs come from clamped sliders and a sanitised URL hash, so the bridge never refuses; a failed WASM load is handled by the shared boot.js for all demos."
       },
       "key-interaction": {
         "status": "added"
@@ -87,6 +177,96 @@
         "reason": "Every interacted state the controls can reach is linkable by URL hash and captured directly: open, lit, dim, blown and short."
       }
     },
+    "MaterialLibraryPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "The page has no user data: every scene is baked from code and a seed, so there is never nothing to show."
+      },
+      "single": {
+        "status": "added"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "The library is a fixed set of seven materials in fixed layouts; nothing can grow past what fits."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Textures bake synchronously before the first frame is drawn, so there is no visible pending state."
+      },
+      "edge": {
+        "status": "n-a",
+        "reason": "There is no free text; out-of-range hash values fall back to defaults field by field, which state.test.js covers."
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "The only failure is a browser without WebGL2 or WebAssembly, reported by the shared boot.js for every demo and not reproducible in a capture."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "MaterialsDemo": {
+      "empty": {
+        "status": "n-a",
+        "reason": "The scene always has its room, two spheres and at least one bulb; light count is clamped to 1..8, so there is no empty state"
+      },
+      "single": {
+        "status": "added"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "The page shows nothing until WASM and shaders load and then renders synchronously; there is no pending state to capture"
+      },
+      "edge": {
+        "status": "n-a",
+        "reason": "No user text or optional data; out-of-range hash values fall back to defaults, covered by state.test.js"
+      },
+      "error": {
+        "status": "added"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "NightPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "The page always shows the room; there is no data set that can be empty. The darkest view (0.01 lux) is still a full room."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "The page shows one fixed room with a fixed 24-patch chart; there is no count of items to reduce to one."
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "Nothing on the page is a list that can grow or overflow; the chart and readouts are fixed in size."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "The wasm loads before the page marks itself ready and the first frame is drawn synchronously; there is no visible pending state to capture."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "added"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
     "SandboxApp": {
       "empty": {
         "status": "covered"
@@ -116,6 +296,130 @@
         "status": "covered"
       }
     },
+    "ShadowsPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "every room always has its one light and solid casters; there is no empty or zero-data state"
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "the page shows exactly one room with one light by design; one-versus-many items does not apply"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "rooms are a fixed set of three built in Rust and nothing overflows; the lattice room shows the busiest shadow pattern"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "the WASM and shaders load before first draw and the page reveals itself only when ready; there is no visible pending state"
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "added"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "WalkPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "The room is a fixed level built in Rust; there is no data that can be empty."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "There is always exactly one walker in one fixed room; no list to shrink to one item."
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "The level has a fixed set of pieces and no list that can overflow."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "The page draws nothing until the wasm bridge has loaded; capture waits for that, so a pending state is never on screen long enough to show."
+      },
+      "edge": {
+        "status": "n-a",
+        "reason": "No user text or optional fields; hand-edited links with junk values are repaired to the start pose, tested in state.test.js."
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "The only failure is a browser without WebGL2 or WebAssembly, shown by the shared boot error box; the preview browser always has both, so it cannot be captured here."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "WeatherPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "The page always shows a full day of weather from a seed or script; there is no data set that can be empty."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "No list on this page: one room, one day, a fixed set of readouts."
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "No list or collection to overflow; the readout panel has a fixed set of lines."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "The wasm loads before the first frame and the day is computed synchronously, so there is no visible pending state to capture."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "The only failure view is the no-WebGL2 explanation, which the capture browser cannot trigger; the no-float fallback renders normally."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "site/demos/acoustics/index.html": {
+      "empty": {
+        "status": "n-a",
+        "reason": "the page always shows the fixed two-room house; there is no data that can be empty"
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "exactly two rooms and one door by design; no list whose count varies"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "no list or collection: two rooms, one clock, one listener; room sizes are clamped by the sliders"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "the WASM bridge loads in well under a second and the page shows its static shell meanwhile; no loading UI exists"
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "the only failure is the engine file failing to load, which URL state cannot trigger; showStartError is unit-tested in components.test.js"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
     "site/demos/circuit-lab/index.html": {
       "empty": {
         "status": "n-a",
@@ -143,6 +447,67 @@
       "error": {
         "status": "n-a",
         "reason": "Component handles layout errors via UI overlay, no separate full page view."
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
+    "site/demos/fluids/index.html": {
+      "empty": {
+        "status": "added"
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "The demo shows fields, not lists of items; there is no one-item case"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "No collection to overflow; grid sizes are fixed per view"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Warm-up is chunked per frame and captures wait for data-ready; there is no separate loading UI"
+      },
+      "edge": {
+        "status": "n-a",
+        "reason": "No user text or optional fields; inputs are fixed scenes and hash parameters, clamped and tested in state.test.js"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Engine refusals surface through the shared boot error box, covered by other demos; no fluids-specific error state"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "site/demos/imported-model/index.html": {
+      "empty": {
+        "status": "n-a",
+        "reason": "There is no empty input: every picker choice names a shipped .sbmesh, and an unknown hash falls back to the chair. A zero-part model is covered by the importer test an_empty_scene_warns."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "The page always shows exactly one model; there is no list whose count could be one versus many."
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "One model is shown at a time and parts are merged by material, so nothing can overflow; the chair at about 1,300 triangles is the richest sample."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "The .sbmesh is fetched and decoded before first paint; the capture waits for data-ready, so no pending state is ever visible."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "added"
       },
       "key-interaction": {
         "status": "covered"

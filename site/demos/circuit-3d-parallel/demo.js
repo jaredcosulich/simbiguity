@@ -12,7 +12,7 @@ async function main() {
   Object.assign(canvas.style, { width: "100%", height: "80vh", display: "block" });
   
   const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-  const { Circuit3D, exports: w } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
+  const { Circuit3D, exports: w } = await loadCircuit3D(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
   const exec = await WebGL2Executor.create(gl);
 
   // Layout buffer format for a parallel circuit
@@ -60,14 +60,14 @@ async function main() {
   buf[pos++] = 4; buf[pos++] = 4; buf[pos++] = 4; buf[pos++] = 2; // 2 points
   buf[pos++] = 2; buf[pos++] = -2 >>> 0; buf[pos++] = 4; buf[pos++] = -2 >>> 0;
 
-  const ptr = w.sb_malloc(pos * 4);
+  const ptr = w.circuits_view_mem_alloc(pos * 4);
   const mem = new Uint32Array(w.memory.buffer, ptr, pos);
   mem.set(buf.subarray(0, pos));
   
-  const handle = w.c3d_new_from_layout(ptr, pos);
-  w.sb_free(ptr, pos * 4);
+  const handle = w.circuits_view_new_from_layout(ptr, pos);
+  w.circuits_view_mem_free(ptr, pos * 4);
   if (handle === 0) {
-    const err = new TextDecoder().decode(new Uint8Array(w.memory.buffer, w.sb_last_error_ptr(), w.sb_last_error_len()));
+    const err = new TextDecoder().decode(new Uint8Array(w.memory.buffer, w.circuits_view_last_error_ptr(), w.circuits_view_last_error_len()));
     console.error("Layout error:", err);
     return;
   }

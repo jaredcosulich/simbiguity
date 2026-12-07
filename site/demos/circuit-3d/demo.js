@@ -19,7 +19,7 @@ async function main() {
   const canvas = $("view");
   const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const [{ Circuit3D }, exec] = await Promise.all([
-    loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url)),
+    loadCircuit3D(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url)),
     WebGL2Executor.create(gl),
   ]);
 

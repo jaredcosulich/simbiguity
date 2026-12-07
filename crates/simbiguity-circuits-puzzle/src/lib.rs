@@ -1,4 +1,15 @@
+//! Circuit puzzles: levels, goals, undo and share codes, built on top of the
+//! `simbiguity-circuits` simulator.
+//!
+//! A [`level_format::Level`] sets up a board with some fixed parts and a
+//! palette of parts the player may add. The player's changes live in
+//! [`BoardEdits`]; [`build_circuit`] turns level + edits into a real
+//! [`Circuit`], and each [`CircuitGoal`] checks the simulated result (is the
+//! bulb lit? is there a short circuit?). [`PuzzleSession`] and
+//! [`SandboxSession`] add undo/redo, and [`share`] packs a board into a link.
+
 #![no_std]
+#![deny(missing_docs)]
 #![cfg_attr(
     not(test),
     deny(
@@ -21,20 +32,32 @@ use simbiguity_circuits::{Circuit, CircuitIssue, Component, ComponentId};
 use simbiguity_core::Simulation;
 use simbiguity_puzzle::Goal;
 
+/// The kind of a [`CircuitIssue`], without its details, so a goal can say
+/// "no short circuits" without naming a particular battery.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IssueKind {
+    /// The solver hit an internal problem.
     SolverFailure,
+    /// A part has a value that cannot exist (for example zero or negative ohms).
     InvalidValue,
+    /// A battery's terminals are joined by wire alone, so a huge current flows.
     ShortCircuit,
+    /// Ideal batteries form a closed loop on their own, so the voltages contradict.
     VoltageSourceLoop,
+    /// Part of the circuit is not connected to any battery, so its voltages are undefined.
     FloatingNode,
+    /// A battery has no complete loop, so no current flows from it.
     OpenCircuit,
+    /// A bulb got too much power and its filament broke.
     BulbBlown,
+    /// A capacitor sits straight across an ideal battery and would charge instantly.
     Inrush,
+    /// The simulation was asked to step by a zero, negative or non-number time.
     InvalidTimeStep,
 }
 
 impl IssueKind {
+    /// True if `issue` is of this kind.
     pub fn matches(&self, issue: &CircuitIssue) -> bool {
         matches!(
             (self, issue),
@@ -54,18 +77,27 @@ impl IssueKind {
     }
 }
 
+/// The kinds of part a player can see or place on a puzzle board.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PartKind {
+    /// A source of voltage (volts) that pushes current around a loop.
     Battery,
+    /// A part that resists current; its value is in ohms.
     Resistor,
+    /// A light bulb, rated in volts and watts; it glows when enough power flows through it.
     Bulb,
+    /// A switch that either joins its two terminals (closed) or breaks the loop (open).
     Switch,
+    /// A capacitor, which stores charge; its value is in farads.
     Capacitor,
+    /// An inductor, a coil that resists changes in current; its value is in henries.
     Inductor,
+    /// A plain wire joining two grid points.
     Wire,
 }
 
 impl PartKind {
+    /// True if the simulator component `comp` is this kind of part.
     pub fn matches_component(&self, comp: &Component) -> bool {
         matches!(
             (self, comp),
@@ -80,35 +112,64 @@ impl PartKind {
     }
 }
 
+/// Something the player's circuit must achieve to solve a level.
+///
+/// "Brightness" here is a bulb's power divided by its rated power, so 1.0 is
+/// full brightness; a bulb counts as lit at 0.05 (5%) or more.
 #[derive(Debug, Clone, PartialEq)]
 pub enum CircuitGoal {
+    /// At least this many bulbs are lit.
     LitBulbs(usize),
+    /// One bulb's brightness lies between `min` and `max` (inclusive).
     BulbBrightness {
+        /// Which bulb, counting only bulbs, from 0 in the order they were added.
         bulb: usize,
+        /// The lowest allowed brightness (power / rated power).
         min: f64,
+        /// The highest allowed brightness (power / rated power).
         max: f64,
     },
+    /// A switch controls the lights: with it open exactly `open_lit` bulbs are lit,
+    /// and with it closed exactly `closed_lit` are.
     SwitchStates {
+        /// Which switch, counting only switches, from 0 in the order they were added.
         switch_index: usize,
+        /// How many bulbs must be lit when the switch is open.
         open_lit: usize,
+        /// How many bulbs must be lit when the switch is closed.
         closed_lit: usize,
     },
+    /// The circuit must not have any issue of this kind (for example a short circuit).
     NoIssue(IssueKind),
+    /// Use no more than `max` parts of one kind, to reward a tidy solution.
     PartBudget {
+        /// The kind of part being counted.
         kind: PartKind,
+        /// The most of that part allowed.
         max: usize,
     },
+    /// The current through one component is `amps`, give or take `tolerance`.
+    /// Direction is ignored: only the size of the current counts.
     CurrentThrough {
+        /// The component whose current is measured.
         component: ComponentId,
+        /// The wanted current, in amps.
         amps: f64,
+        /// How far off (in amps) the current may be and still pass.
         tolerance: f64,
     },
+    /// Every goal in the list must pass.
     All(Vec<CircuitGoal>),
+    /// At least one goal in the list must pass.
     Any(Vec<CircuitGoal>),
+    /// The inner goal must fail.
     Not(Box<CircuitGoal>),
 }
 
 impl CircuitGoal {
+    /// Reads a goal from a level file's `goal` text, such as `lit_bulbs 1`,
+    /// `no_issue short_circuit`, `part_budget wire 6`, `brightness 0 0.5 1.0`
+    /// or `switch_states 0 open:0 closed:1`. Returns `None` if it is not understood.
     pub fn parse(s: &str) -> Option<CircuitGoal> {
         let parts: Vec<&str> = s.split_whitespace().collect();
         if parts.is_empty() {
@@ -163,10 +224,14 @@ impl CircuitGoal {
     }
 }
 
+/// A bulb's brightness: the power it is using (watts) divided by its rated
+/// power (watts). 1.0 means as bright as it was designed to be; a 3 W bulb
+/// using 0.75 W has brightness 0.25.
 pub fn calculate_brightness(watts: f64, rated_power: f64) -> f64 {
     watts.abs() / rated_power
 }
 
+/// How many parts of `kind` the circuit contains.
 pub fn count_parts_by_kind(circuit: &Circuit, kind: PartKind) -> usize {
     circuit
         .parts()
@@ -175,6 +240,8 @@ pub fn count_parts_by_kind(circuit: &Circuit, kind: PartKind) -> usize {
         .count()
 }
 
+/// True if the size of `current` is within `tolerance` amps of the size of `amps`.
+/// Signs are ignored, so current flowing either way counts.
 pub fn check_current_tolerance(current: f64, amps: f64, tolerance: f64) -> bool {
     (current.abs() - amps.abs()).abs() <= tolerance
 }
@@ -189,7 +256,7 @@ impl Goal<CircuitSim> for CircuitGoal {
                     let mut lit = 0;
                     for (i, p) in circuit.parts().iter().enumerate() {
                         if let Component::Bulb { rated_power, .. } = p.component {
-                            let cid = unsafe { core::mem::transmute::<usize, ComponentId>(i) };
+                            let cid = ComponentId::from_index(i);
                             let watts = sol.power(cid);
                             let brightness = calculate_brightness(watts, rated_power);
                             if brightness >= 0.05 {
@@ -208,7 +275,7 @@ impl Goal<CircuitSim> for CircuitGoal {
                     for (i, p) in circuit.parts().iter().enumerate() {
                         if let Component::Bulb { rated_power, .. } = p.component {
                             if b_count == *bulb {
-                                let cid = unsafe { core::mem::transmute::<usize, ComponentId>(i) };
+                                let cid = ComponentId::from_index(i);
                                 let watts = sol.power(cid);
                                 let brightness = calculate_brightness(watts, rated_power);
                                 return brightness >= *min && brightness <= *max;
@@ -229,8 +296,7 @@ impl Goal<CircuitSim> for CircuitGoal {
                 for (i, p) in circuit.parts().iter().enumerate() {
                     if matches!(p.component, Component::Switch { .. }) {
                         if switch_count == *switch_index {
-                            target_cid =
-                                Some(unsafe { core::mem::transmute::<usize, ComponentId>(i) });
+                            target_cid = Some(ComponentId::from_index(i));
                             break;
                         }
                         switch_count += 1;
@@ -250,8 +316,7 @@ impl Goal<CircuitSim> for CircuitGoal {
                         if let Some(sol) = sim_mod.state().solution() {
                             for (j, p) in sim_mod.circuit().parts().iter().enumerate() {
                                 if let Component::Bulb { rated_power, .. } = p.component {
-                                    let bcid =
-                                        unsafe { core::mem::transmute::<usize, ComponentId>(j) };
+                                    let bcid = ComponentId::from_index(j);
                                     let watts = sol.power(bcid);
                                     if calculate_brightness(watts, rated_power) >= 0.05 {
                                         lit += 1;
@@ -290,15 +355,25 @@ use crate::level_format::{Level, LevelSolutionWire};
 use simbiguity_core::Snapshot;
 use simbiguity_puzzle::UndoStack;
 
+/// Everything the player has added to the board: the wires they drew and the
+/// parts they placed. This is what undo/redo saves and restores.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BoardEdits {
+    /// The wires the player drew.
     pub wires: Vec<LevelSolutionWire>,
+    /// The parts the player placed.
     pub parts: Vec<crate::level_format::LevelSolutionPart>,
 }
 
 use alloc::collections::BTreeMap;
 use simbiguity_circuits::NodeId;
 
+/// Builds a simulator [`Circuit`] from a level's fixed parts plus the player's edits.
+///
+/// Every grid point touched becomes one circuit node, so anything that meets at
+/// the same point is connected. Each part runs from its `(x, y)` point to the
+/// neighbouring point its rotation faces. Components are added in this order:
+/// wire segments, then fixed parts, then placed parts.
 pub fn build_circuit(level: &Level, edits: &BoardEdits) -> Circuit {
     let mut c = Circuit::new();
     let mut nodes = BTreeMap::new();
@@ -384,9 +459,13 @@ pub fn build_circuit(level: &Level, edits: &BoardEdits) -> Circuit {
     c
 }
 
+/// One player's attempt at a level: the level, their edits, and an undo history.
 pub struct PuzzleSession {
+    /// The level being played.
     pub level: Level,
+    /// What the player has added so far.
     pub edits: BoardEdits,
+    /// Earlier and undone versions of `edits`, for undo and redo.
     pub stack: UndoStack<PuzzleSession>,
 }
 
@@ -411,6 +490,7 @@ impl Snapshot for PuzzleSession {
 }
 
 impl PuzzleSession {
+    /// Starts a fresh attempt at `level` with an empty board and no history.
     pub fn new(level: Level) -> Self {
         Self {
             level,
@@ -421,11 +501,14 @@ impl PuzzleSession {
             stack: UndoStack::new(),
         }
     }
+    /// Draws a wire on the board (undoable).
     pub fn place(&mut self, wire: LevelSolutionWire) {
         let snap = self.snapshot();
         self.edits.wires.push(wire);
         self.stack.push(snap);
     }
+    /// Removes the wire at position `index` in the wire list (undoable).
+    /// An out-of-range index does nothing.
     pub fn remove(&mut self, index: usize) {
         if index < self.edits.wires.len() {
             let snap = self.snapshot();
@@ -433,18 +516,21 @@ impl PuzzleSession {
             self.stack.push(snap);
         }
     }
+    /// Steps back to the board as it was before the last change, if there is one.
     pub fn undo(&mut self) {
         let curr = self.snapshot();
         if let Some(prev) = self.stack.undo(curr) {
             self.restore(&prev);
         }
     }
+    /// Re-applies the change most recently undone, if there is one.
     pub fn redo(&mut self) {
         let curr = self.snapshot();
         if let Some(next) = self.stack.redo(curr) {
             self.restore(&next);
         }
     }
+    /// Clears every wire and part the player added (undoable).
     pub fn reset(&mut self) {
         let snap = self.snapshot();
         self.edits.wires.clear();
@@ -453,10 +539,17 @@ impl PuzzleSession {
     }
 }
 
+/// A free-build board with no level or goals: place any parts and watch the
+/// circuit simulate live. Keeps an undo history like [`PuzzleSession`].
 pub struct SandboxSession {
+    /// The wires and parts on the board.
     pub edits: BoardEdits,
+    /// Earlier and undone versions of `edits`, for undo and redo.
     pub stack: UndoStack<SandboxSession>,
+    /// The running simulation of the current board.
     pub sim: CircuitSim,
+    /// The edits `sim` was last built from, used to carry capacitor and
+    /// inductor state across a rebuild.
     pub last_edits: BoardEdits,
 }
 
@@ -489,6 +582,7 @@ impl Default for SandboxSession {
 }
 
 impl SandboxSession {
+    /// Starts an empty 16 x 12 sandbox board.
     pub fn new() -> Self {
         let edits = BoardEdits {
             wires: Vec::new(),
@@ -513,17 +607,23 @@ impl SandboxSession {
             last_edits: edits,
         }
     }
+    /// Draws a wire on the board (undoable). The simulation is not rebuilt
+    /// until the next call to [`SandboxSession::update_sim`].
     pub fn place(&mut self, wire: LevelSolutionWire) {
         let snap = self.snapshot();
         self.edits.wires.push(wire);
         self.stack.push(snap);
     }
+    /// Places a part on the board (undoable) and rebuilds the simulation.
     pub fn place_part(&mut self, part: crate::level_format::LevelSolutionPart) {
         let snap = self.snapshot();
         self.edits.parts.push(part);
         self.stack.push(snap);
         self.update_sim();
     }
+    /// Removes whatever is at grid point `(x, z)`: a part there if there is one,
+    /// otherwise a wire through that point (or the point just left of or above it).
+    /// Returns true if something was removed; the change is undoable.
     pub fn remove(&mut self, x: i32, z: i32) -> bool {
         let snap = self.snapshot();
         let mut changed = false;
@@ -544,6 +644,8 @@ impl SandboxSession {
         }
         changed
     }
+    /// Changes the value (volts, ohms, farads, ...) of the part at `(x, z)`.
+    /// Returns true if a part was there; the change is undoable.
     pub fn set_value(&mut self, x: i32, z: i32, v1: f64) -> bool {
         let snap = self.snapshot();
         let mut changed = false;
@@ -560,6 +662,7 @@ impl SandboxSession {
         }
         changed
     }
+    /// Steps back to the board as it was before the last change, if there is one.
     pub fn undo(&mut self) {
         let curr = self.snapshot();
         if let Some(prev) = self.stack.undo(curr) {
@@ -567,6 +670,7 @@ impl SandboxSession {
             self.update_sim();
         }
     }
+    /// Re-applies the change most recently undone, if there is one.
     pub fn redo(&mut self) {
         let curr = self.snapshot();
         if let Some(next) = self.stack.redo(curr) {
@@ -574,6 +678,7 @@ impl SandboxSession {
             self.update_sim();
         }
     }
+    /// Clears the whole board (undoable).
     pub fn reset(&mut self) {
         let snap = self.snapshot();
         self.edits.wires.clear();
@@ -582,6 +687,10 @@ impl SandboxSession {
         self.update_sim();
     }
 
+    /// Rebuilds the simulation from the current board.
+    ///
+    /// A capacitor or inductor that is still in the same place keeps its
+    /// voltage and current, so editing elsewhere does not suddenly discharge it.
     pub fn update_sim(&mut self) {
         let level = crate::level_format::Level {
             id: "sandbox".into(),
@@ -671,8 +780,11 @@ impl SandboxSession {
 
 #[cfg(test)]
 mod tests {
-    /// Ensures all 8 authored levels evaluate successfully with their reference solutions.
-    /// Verified test behavior
+    /// Every shipped level is solvable, and none is solved by doing nothing.
+    /// Each of the 8 levels is built with its reference solution and run for
+    /// 0.1 s, and every goal must pass; the same level with an empty board must
+    /// fail at least one goal. A level that broke either way would be
+    /// impossible or trivial for a player.
     #[test]
     fn every_level_reference_solution_meets_all_its_goals() {
         for level_id in 1..=8 {
@@ -723,8 +835,10 @@ mod tests {
         }
     }
 
-    /// Verifies that circuit builder connects the right components.
-    /// Verified test behavior
+    /// The board becomes a real circuit: a level's fixed parts plus the
+    /// player's edits are both turned into components. One fixed 9 V battery
+    /// and one placed wire give a circuit with exactly one battery and one
+    /// wire, so nothing the player drew is lost or duplicated.
     #[test]
     fn test_build_circuit() {
         use crate::level_format::{Level, LevelFixedPart};
@@ -761,10 +875,11 @@ mod tests {
     use alloc::string::ToString;
     use simbiguity_circuits::Circuit;
 
-    /// A goal must be able to say "no". A bulb across an open switch carries no
-    /// current and stays dark, so "light this bulb" has to fail. A goal that
-    /// always passes would let every learner "solve" every level.
-    /// Verified test behavior
+    /// Level 7 ("Dimmer") wants the bulb at 40-60% brightness, and the wrong
+    /// resistor misses it. The 9 V / 3 W bulb is 9^2 / 3 = 27 ohms. The 10 ohm
+    /// reference resistor gives I = 9 / 37 A, P = I^2 * 27 = 1.6 W, about 53%.
+    /// Swapping in 27 ohms drops the current to 9 / 54 = 1/6 A, so
+    /// P = 0.75 W, only 25%, and the brightness goal must fail.
     #[test]
     fn level_7_rejects_27_ohm_resistor() {
         let level_id_str = "7";
@@ -791,7 +906,9 @@ mod tests {
         assert!(!goal.check(&sim));
     }
 
-    /// Verified test behavior
+    /// A goal must be able to say "no". A bulb across an open switch carries no
+    /// current and stays dark, so "light this bulb" has to fail. A goal that
+    /// always passes would let every learner "solve" every level.
     #[test]
     fn lit_bulb_goal_fails_when_the_bulb_is_dark() {
         let mut c = Circuit::new();
@@ -808,16 +925,18 @@ mod tests {
         assert!(!goal.check(&sim));
     }
 
-    /// Verifies calculation of brightness from power
-    /// Verified test behavior
+    /// Brightness is the power a bulb draws divided by its rated power: 10 W
+    /// into a 5 W bulb is 2.0, twice its rated glow. The sign of the power
+    /// (which way current flows) does not matter, so -10 W is also 2.0.
     #[test]
     fn test_calculate_brightness() {
         assert_eq!(calculate_brightness(10.0, 5.0), 2.0);
         assert_eq!(calculate_brightness(-10.0, 5.0), 2.0);
     }
 
-    /// Verifies part counting
-    /// Verified test behavior
+    /// Parts are counted by kind, which is how goals like "use at most two
+    /// resistors" are checked. A circuit with one battery and one switch has
+    /// one battery and zero bulbs.
     #[test]
     fn test_count_parts_by_kind() {
         let mut c = Circuit::new();
@@ -829,8 +948,10 @@ mod tests {
         assert_eq!(count_parts_by_kind(&c, PartKind::Bulb), 0);
     }
 
-    /// Verifies tolerance checking for currents
-    /// Verified test behavior
+    /// A current goal passes within a tolerance, ignoring direction. Aiming
+    /// for 1 A with +/-0.1 A: 1.0 A and -1.0 A pass, 1.05 A passes, and 1.2 A
+    /// (0.2 A off) fails. Real meters and solvers are never exact, so goals
+    /// compare with a margin instead of `==`.
     #[test]
     fn test_check_current_tolerance() {
         assert!(check_current_tolerance(1.0, 1.0, 0.1));
@@ -839,8 +960,10 @@ mod tests {
         assert!(!check_current_tolerance(1.2, 1.0, 0.1));
     }
 
-    /// Verifies undo/redo over board edits
-    /// Verified test behavior
+    /// Undo and redo walk back and forth through the player's edits. Place
+    /// three wires, undo twice (one left), redo once (two). A new edit after
+    /// an undo throws away the redo history, so a later redo does nothing.
+    /// Reset clears the board.
     #[test]
     fn test_puzzle_session_undo_redo() {
         use crate::level_format::Level;
@@ -885,8 +1008,9 @@ mod tests {
         assert_eq!(session.edits.wires.len(), 0);
     }
 
-    // Verifies that a basic battery and bulb circuit produces the correct current reading in the sandbox.
-    /// Verified test behavior
+    /// Ohm's law for a bulb: a 6 V / 3 W bulb has R = 6^2 / 3 = 12 ohms, so on
+    /// a 1.5 V battery it draws I = 1.5 / 12 = 0.125 A. A bulb run below its
+    /// rated voltage draws proportionally less current.
     #[test]
     fn bare_circuit_1_5v_battery_and_6v_bulb_reads_0_125_amp() {
         let mut c = Circuit::new();
@@ -937,7 +1061,9 @@ mod tests {
         assert!(check_current_tolerance(sol.current(bulb), 0.33333, 1e-5));
     }
 
-    /// Verified test behavior
+    /// Rebuilding the simulation of an empty sandbox is safe and changes
+    /// nothing: no wires appear out of thin air, and there is no crash on a
+    /// board with no parts.
     #[test]
     fn test_update_sim_is_called() {
         let mut session = SandboxSession::new();
@@ -951,7 +1077,8 @@ mod tests {
         let _cid = simbiguity_circuits::ComponentId::from_index(1);
         assert!(PartKind::Battery.matches_component(&Component::Battery {
             emf: 0.0,
-            internal_r: 0.0
+            internal_r: 0.0,
+            charge: None,
         }));
         assert!(PartKind::Resistor.matches_component(&Component::Resistor { r: 0.0 }));
         assert!(PartKind::Bulb.matches_component(&Component::Bulb {

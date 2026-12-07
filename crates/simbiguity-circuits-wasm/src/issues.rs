@@ -3,8 +3,10 @@
 use simbiguity_circuits::CircuitIssue;
 
 /// The number JS reads back for an issue's kind: 1 invalid value, 2 short
-/// circuit, 3 battery loop, 4 floating node, 5 open circuit, 6 blown bulb.
-/// `site/js/simbiguity.js` maps these to names in `IssueKind`.
+/// circuit, 3 battery loop, 4 floating node, 5 open circuit, 6 blown bulb,
+/// 7 solver failure, 8 inrush, 9 invalid time step, 10 flat battery,
+/// 11 charge refused. `site/js/simbiguity.js` maps these to names in
+/// `IssueKind`.
 pub fn issue_kind_code(issue: &CircuitIssue) -> i32 {
     match issue {
         CircuitIssue::InvalidValue { .. } => 1,
@@ -16,6 +18,8 @@ pub fn issue_kind_code(issue: &CircuitIssue) -> i32 {
         CircuitIssue::SolverFailure { .. } => 7,
         CircuitIssue::Inrush { .. } => 8,
         CircuitIssue::InvalidTimeStep => 9,
+        CircuitIssue::BatteryDrained { .. } => 10,
+        CircuitIssue::ChargeRefused { .. } => 11,
     }
 }
 
@@ -27,7 +31,9 @@ pub fn issue_part_index(issue: &CircuitIssue) -> u32 {
         CircuitIssue::InvalidValue { component } => component.index(),
         CircuitIssue::ShortCircuit { battery, .. }
         | CircuitIssue::VoltageSourceLoop { battery }
-        | CircuitIssue::OpenCircuit { battery } => battery.index(),
+        | CircuitIssue::OpenCircuit { battery }
+        | CircuitIssue::BatteryDrained { battery }
+        | CircuitIssue::ChargeRefused { battery } => battery.index(),
         CircuitIssue::FloatingNode { node } => node.index(),
         CircuitIssue::BulbBlown { bulb } => bulb.index(),
         CircuitIssue::Inrush { capacitor } => capacitor.index(),
@@ -72,6 +78,8 @@ mod tests {
             },
             CircuitIssue::Inrush { capacitor: comp },
             CircuitIssue::InvalidTimeStep,
+            CircuitIssue::BatteryDrained { battery: comp },
+            CircuitIssue::ChargeRefused { battery: comp },
         ];
         let mut codes = vec![];
         for issue in issues {

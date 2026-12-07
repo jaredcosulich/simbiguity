@@ -1,0 +1,338 @@
+{
+  "timestamp": "2026-12-07T03:23:41Z",
+  "title": "Optics: lenses, pinholes and mirrors that form real images",
+  "feature": "Optics: lenses, pinholes and mirrors that form real images",
+  "type": "feature",
+  "userRequest": "## Summary\n\nSome of the most beautiful effects in an old house are optics: a pinhole in a shutter painting the garden upside-down on the wall (the camera obscura), a magnifying glass bringing a maker's mark into focus, spectacles, a telescope, a cylindrical mirror that un-stretches a distorted picture. simbiguity's renderer draws images; it has no model of how lenses, apertures and mirrors form them. This plan adds `simbiguity-optics`: geometric optics for thin and thick lenses, pinholes, plane, spherical and cylindrical mirrors, with image position, size, brightness and blur computed from real formulas, plus one renderer feature, a projected-image light, so a camera obscura's image on a wall has the brightness and sharpness physics says it should.\n\n## Key Decisions\n\n- **Geometric optics with the paraxial and thin-lens models first**, ray tracing through surfaces second. The thin-lens equation and pinhole formulas cover a camera obscura, a loupe and spectacles; exact ray tracing through spherical surfaces handles aberrations where a puzzle needs them (a cheap lens's blurry edge).\n- **Brightness is photometry, not a guess.** An image's illuminance follows from the scene's luminance and the aperture's solid angle (E = L·A/f² for a small aperture on axis, with cos⁴ fall-off off axis). A pinhole image of a sunlit garden is a few lux; by moonlight it is invisible. Both are honest.\n- **Blur from geometry and diffraction.** A pinhole's blur combines its geometric size with diffraction (an Airy disc), giving Rayleigh's optimum pinhole diameter; a lens's blur follows from defocus and aperture (depth of field).\n- **Mirrors include cylinders and cones** for anamorphic art (a smeared picture that comes right in a curved mirror).\n- **A projected-image light in the renderer.** A spot-like light carries a texture (for a camera obscura, a rendered view of the outside from the pinhole) and an illuminance from the optics crate. The renderer stays engine-agnostic: the game passes the numbers and texture through.\n- **An engine crate, layer 3**, depending on `simbiguity-math` and foundation data only.\n\n## Implementation\n\n### 1. The crate\n\n**New file**: `crates/simbiguity-optics/src/lib.rs`\n**New file**: `crates/simbiguity-optics/src/lens.rs`\n**New file**: `crates/simbiguity-optics/src/aperture.rs`\n**New file**: `crates/simbiguity-optics/src/mirror.rs`\n\nThin and thick lenses, pinholes and stops, mirrors, image formation, brightness and blur, and a small paraxial ray tracer.\n\n### 2. Projected-image light\n\n**File**: `crates/simbiguity-render/src/scene.rs`\n\nA `LightSource` variant (or a light attachment) that projects a texture into a frustum with a given illuminance and blur radius, drawn through the PBR and spectral paths and shadowed by the shadow plan's maps when present.\n\n### 3. Model card, umbrella feature and demo\n\nA `capabilities.toml` (assumptions: paraxial unless ray traced, monochromatic blur at 550 nm unless stated), an umbrella feature `optics`, and a camera obscura demo: a dark room, a hole whose diameter you set, a screen you move, and the image's brightness and sharpness changing as physics says.\n\n## Reused existing code\n\n- `Vec3` and `Quat` in `crates/simbiguity-math/src/vec.rs` and `crates/simbiguity-math/src/quat.rs`\n- `LightSource::Spot` in `crates/simbiguity-render/src/scene.rs` as the starting point for the projected-image light\n- `spot_candela` and `illuminance` in `crates/simbiguity-render/src/brdf.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `thin_lens_image_distance` | 0.5 m | ±1e-12 | required | f = 0.4 m, object at 2 m |\n| `thin_lens_magnification` | −0.25 | ±1e-12 | required | same |\n| `rayleigh_pinhole_diameter` | 2.44 mm | ±0.01 mm | required | 1.9·√(fλ), f = 3 m, λ = 550 nm |\n| `pinhole_image_illuminance` | 5.20e-4 lx | ±1% | required | L = 1000 cd/m², d = 2.44 mm, f = 3 m |\n| `plane_mirror_image_is_as_far_behind` | 0 | ±1e-12 | required | distance difference |\n| `projected_image_cost_at_1440p` | ≤ 0.5 ms | — | advisory | reference machine |\n\n## Scenarios to Demonstrate\n\n- A camera obscura in a dark room: open the hole wider and the image grows brighter and blurrier\n- A magnifying glass over small engraved text: focus by moving it\n- An anamorphic smear made whole in a cylindrical mirror",
+  "description": "Added simbiguity-optics, a zero-dependency engine crate for geometric optics: thin and thick lenses, spectacles and magnifiers, ray-transfer matrices, exact Snell ray tracing showing spherical aberration, pinhole brightness E = L·πd²/(4f²)·cos⁴θ with geometric plus Airy blur and Rayleigh's best hole, and plane, spherical, cylinder and cone mirrors. The renderer gained a projected-image light (LightSource::Projector, BindProjector opcode 23, shadowed like a spot lamp), and a camera obscura demo shows the garden upside down on a sliding screen, brighter and blurrier as the hole opens and invisible by moonlight. Scope verdict: delivered the crate (lens, aperture, mirror, plus ray_matrix, trace and obscura modules), all five required acceptance values, the capabilities card, the umbrella feature and the camera obscura demo. Deferred, decided by agent and not yet confirmed by the user: the projector's spectral-path drawing (the renderer has no spectral path; PBR only) and the advisory 1440p projector cost (needs a GPU; this host renders headless). The plan's magnifying-glass and anamorphic-mirror demo scenes were not built, though their maths is done and tested.\n\nIndependent review: plan review (claude): 11 delivered, 1 partly, 1 missing — 15s, 170452 tokens\n  - `plan-1-cc05-the-crate`: delivered (crates/simbiguity-optics/src/lib.rs:51)\n  - `plan-2-cc05-projected-image-light`: partly (crates/simbiguity-render/capabilities.toml:67) — The Projector light is drawn only through the PBR path. The plan also asked for the spectral path, and the capability card says it does not carry projectors yet.\n  - `plan-3-cc05-model-card-umbrella-feature-and-demo`: delivered (crates/simbiguity/Cargo.toml:23)\n  - `plan-file-cc05-crates-simbiguity-optics-src-lib`: delivered (crates/simbiguity-optics/src/lib.rs:1)\n  - `plan-file-cc05-crates-simbiguity-optics-src`: delivered (crates/simbiguity-optics/src/lens.rs:1)\n  - `plan-file-cc05-crates-simbiguity-optics-src-2`: delivered (crates/simbiguity-optics/src/aperture.rs:1)\n  - `plan-file-cc05-crates-simbiguity-optics-src-3`: delivered (crates/simbiguity-optics/src/mirror.rs:1)\n  - `plan-value-cc05-thin-lens-image-distance`: delivered (crates/simbiguity-optics/src/lens.rs:221)\n  - `plan-value-cc05-thin-lens-magnification`: delivered (crates/simbiguity-optics/src/lens.rs:232)\n  - `plan-value-cc05-rayleigh-pinhole-diameter`: delivered (crates/simbiguity-optics/src/aperture.rs:160)\n  - `plan-value-cc05-pinhole-image-illuminance`: delivered (crates/simbiguity-optics/src/aperture.rs:170)\n  - `plan-value-cc05-plane-mirror-image-is-as-far`: delivered (crates/simbiguity-optics/src/mirror.rs:294)\n  - `plan-value-cc05-projected-image-cost-at-1440p`: missing (absent) — There is no projected_image_cost_at_1440p test or benchmark, and site/bench.json has no projector entry.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/optics-lenses-pinholes-and-mirrors-that-form-real-images.md\t.codeyam/plans/completed/optics-lenses-pinholes-and-mirrors-that-form-real-images.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/brdf.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/media.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/portals.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/air.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/motes.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-obscura-by-moonlight.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-obscura-rayleigh-s-best-hole.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-obscura-tiny-hole-eyes-used-to-the-dark.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-obscura-wide-20-mm-hole.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-optics.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/src/aperture.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/src/lens.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/src/mirror.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/src/obscura.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/src/ray_matrix.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/src/trace.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/obscura_garden.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/projector.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/obscura/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/obscura/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/obscura/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/obscura/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/obscura/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/obscura/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/obscura/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/obscura/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/obscura/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/obscura-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/obscura-bridge.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 81,
+    "dependencyGraph": 35
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Camera Obscura - By Moonlight",
+      "screenshotPath": "camera-obscura-by-moonlight--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole",
+      "screenshotPath": "camera-obscura-rayleigh-s-best-hole--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark",
+      "screenshotPath": "camera-obscura-tiny-hole-eyes-used-to-the-dark--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole",
+      "screenshotPath": "camera-obscura-wide-20-mm-hole--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 884,
+    "passed": 871,
+    "failed": 5,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 51,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 878,
+        "passed": 871
+      }
+    ]
+  }
+}

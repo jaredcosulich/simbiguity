@@ -41,6 +41,9 @@ education. Work is driven by the plans in `.codeyam/plans/` (run them in their
 
 ## Layout
 
+The crate layers and their rules are in `ARCHITECTURE.md` and enforced by
+`xtask/src/architecture_tests.rs`; a new crate must be added to its layer table.
+
 - `crates/simbiguity`: umbrella crate re-exporting engines behind features.
 - `crates/simbiguity-<engine>`: one engine per crate; `*-wasm` crates are its
   browser bridge.

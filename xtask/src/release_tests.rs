@@ -1,0 +1,199 @@
+#[cfg(test)]
+mod tests {
+    use crate::release::{
+        changelog_section, check_listings_current, check_tree_ready, check_workspace_version,
+        parse_args, parse_semver, workspace_version,
+    };
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    /// A version is exactly three whole numbers: `0.1.0` is accepted,
+    /// while `0.1`, `v0.1.0` and `0.1.0-beta` are refused, because the
+    /// git tag outside programs pin to is built from it.
+    #[test]
+    fn parse_semver_accepts_only_major_minor_patch() {
+        assert_eq!(parse_semver("0.1.0"), Ok((0, 1, 0)));
+        assert_eq!(parse_semver("12.4.30"), Ok((12, 4, 30)));
+        assert!(parse_semver("0.1").is_err());
+        assert!(parse_semver("v0.1.0").is_err());
+        assert!(parse_semver("0.1.0-beta").is_err());
+        assert!(parse_semver("").is_err());
+    }
+
+    /// The version is read from `[workspace.package]` only: a crate's own
+    /// `version` in another table is ignored.
+    #[test]
+    fn workspace_version_reads_the_workspace_table() {
+        let manifest = "[package]\nversion = \"9.9.9\"\n\n[workspace.package]\nedition = \"2021\"\nversion = \"0.1.0\"\n";
+        assert_eq!(workspace_version(manifest).as_deref(), Some("0.1.0"));
+        assert_eq!(workspace_version("[package]\nversion = \"1.0.0\"\n"), None);
+    }
+
+    /// Tagging a version the workspace doesn't carry is refused with the
+    /// fix spelled out; the matching version passes.
+    #[test]
+    fn check_workspace_version_refuses_a_mismatch() {
+        let manifest = "[workspace.package]\nversion = \"0.1.0\"\n";
+        assert_eq!(check_workspace_version(manifest, "0.1.0"), Ok(()));
+        let err = check_workspace_version(manifest, "0.2.0").unwrap_err();
+        assert!(err.contains("Cargo.toml says 0.1.0, not 0.2.0"), "{err}");
+        assert!(check_workspace_version("[package]\n", "0.1.0").is_err());
+    }
+
+    /// The release notes are the section's body up to the next version
+    /// heading; a missing or empty section is refused, because a tag with
+    /// no notes tells outside programs nothing.
+    #[test]
+    fn changelog_section_returns_the_notes_or_refuses() {
+        let log = "# Changelog\n\n## [0.2.0]\n\n- Added waves.\n\n## [0.1.0]\n\n- First.\n";
+        assert_eq!(
+            changelog_section(log, "0.2.0").as_deref(),
+            Ok("- Added waves.")
+        );
+        assert_eq!(changelog_section(log, "0.1.0").as_deref(), Ok("- First."));
+        let missing = changelog_section(log, "0.3.0").unwrap_err();
+        assert!(missing.contains("no `## [0.3.0]` section"), "{missing}");
+        let empty = changelog_section("## [0.4.0]\n\n## [0.3.0]\n- x\n", "0.4.0").unwrap_err();
+        assert!(empty.contains("is empty"), "{empty}");
+    }
+
+    /// The version may come before or after `--dry-run`; with no version
+    /// at all the usage line is returned.
+    #[test]
+    fn parse_args_finds_the_version_and_dry_run_flag() {
+        assert_eq!(
+            parse_args(&args(&["0.1.0", "--dry-run"])),
+            Ok(("0.1.0".to_string(), true))
+        );
+        assert_eq!(
+            parse_args(&args(&["--dry-run", "0.1.0"])),
+            Ok(("0.1.0".to_string(), true))
+        );
+        assert_eq!(
+            parse_args(&args(&["0.1.0"])),
+            Ok(("0.1.0".to_string(), false))
+        );
+        assert!(parse_args(&args(&["--dry-run"]))
+            .unwrap_err()
+            .contains("usage"));
+    }
+
+    /// Out-of-date listings stop a release and every stale crate is named,
+    /// so the changelog can't be written against an API that isn't the
+    /// one being tagged.
+    #[test]
+    fn check_listings_current_refuses_stale_listings() {
+        assert_eq!(check_listings_current(&[]), Ok(()));
+        let err = check_listings_current(&args(&[
+            "api/simbiguity-core.txt is out of date",
+            "api/simbiguity-math.txt is missing",
+        ]))
+        .unwrap_err();
+        assert!(err.contains("simbiguity-core"), "{err}");
+        assert!(err.contains("simbiguity-math"), "{err}");
+    }
+
+    fn git(dir: &std::path::Path, list: &[&str]) {
+        let ok = std::process::Command::new("git")
+            .current_dir(dir)
+            .args([
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(list)
+            .output()
+            .expect("git runs")
+            .status
+            .success();
+        assert!(ok, "git {list:?} failed");
+    }
+
+    /// Against a real scratch repository: a clean tree with no tag passes,
+    /// an uncommitted file is refused, and an existing tag is refused, so
+    /// a tag always describes committed code and is never made twice.
+    #[test]
+    fn check_tree_ready_refuses_dirty_trees_and_existing_tags() {
+        let dir = std::env::temp_dir().join(format!("xtask-release-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch dir");
+        git(&dir, &["init", "-q"]);
+        std::fs::write(dir.join("a.txt"), "a").expect("write");
+        git(&dir, &["add", "a.txt"]);
+        git(&dir, &["commit", "-q", "-m", "first"]);
+        assert_eq!(check_tree_ready(&dir, "v0.1.0"), Ok(()));
+
+        std::fs::write(dir.join("b.txt"), "b").expect("write");
+        let dirty = check_tree_ready(&dir, "v0.1.0").unwrap_err();
+        assert!(dirty.contains("uncommitted"), "{dirty}");
+        std::fs::remove_file(dir.join("b.txt")).expect("remove");
+
+        git(&dir, &["tag", "v0.1.0"]);
+        let tagged = check_tree_ready(&dir, "v0.1.0").unwrap_err();
+        assert!(tagged.contains("already exists"), "{tagged}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The `git` output of `args` run in `dir`, as text.
+    fn git_out(dir: &std::path::Path, list: &[&str]) -> String {
+        let out = std::process::Command::new("git")
+            .current_dir(dir)
+            .args(list)
+            .output()
+            .expect("git runs");
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    }
+
+    /// The whole `release` command against a real scratch repository whose
+    /// workspace is at 0.3.0 with changelog notes. A dry run makes no tag; a
+    /// dirty tree is refused and leaves no tag behind; a real run makes the
+    /// annotated tag `v0.3.0` carrying the changelog notes; running it again
+    /// is refused. This observes the effect itself, not just the checks.
+    #[test]
+    fn release_tags_only_a_clean_checked_version() {
+        let dir = std::env::temp_dir().join(format!("xtask-release-run-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("crates")).expect("scratch dir");
+        git(&dir, &["init", "-q"]);
+        git(&dir, &["config", "user.name", "t"]);
+        git(&dir, &["config", "user.email", "t@t"]);
+        git(&dir, &["config", "tag.gpgSign", "false"]);
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            "[workspace.package]\nversion = \"0.3.0\"\n",
+        )
+        .expect("write");
+        std::fs::write(
+            dir.join("CHANGELOG.md"),
+            "# Changelog\n\n## [0.3.0]\n\n- Added waves.\n",
+        )
+        .expect("write");
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "first"]);
+        let tags = |d: &std::path::Path| git_out(d, &["tag", "--list", "v0.3.0"]);
+
+        crate::release::run(&dir, &args(&["0.3.0", "--dry-run"])).expect("dry run passes");
+        assert_eq!(tags(&dir).trim(), "", "a dry run makes no tag");
+
+        std::fs::write(dir.join("notes.txt"), "wip").expect("write");
+        let dirty = crate::release::run(&dir, &args(&["0.3.0"])).unwrap_err();
+        assert!(dirty.contains("uncommitted"), "{dirty}");
+        assert_eq!(tags(&dir).trim(), "", "a refused release leaves no tag");
+        std::fs::remove_file(dir.join("notes.txt")).expect("remove");
+
+        crate::release::run(&dir, &args(&["0.3.0"])).expect("release passes");
+        assert_eq!(tags(&dir).trim(), "v0.3.0");
+        let message = git_out(&dir, &["tag", "-l", "--format=%(contents)", "v0.3.0"]);
+        assert!(message.contains("simbiguity 0.3.0"), "{message}");
+        assert!(message.contains("- Added waves."), "{message}");
+
+        let again = crate::release::run(&dir, &args(&["0.3.0"])).unwrap_err();
+        assert!(again.contains("already exists"), "{again}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

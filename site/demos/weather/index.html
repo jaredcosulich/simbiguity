@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather through the day — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .frame { position: relative; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; cursor: grab; touch-action: none; }
+    .unsupported { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; border-radius: 0.75rem;
+      background: #111; color: #eee; text-align: center; }
+    .unsupported h2 { margin: 0 0 0.5rem; color: #ffa94d; font-size: 1.1rem; }
+    .unsupported p { margin: 0; max-width: 34rem; }
+    .unsupported[hidden] { display: none; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .time { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
+    .time input { flex: 1; }
+    .time output { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.5rem; text-align: right; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .readouts .group { grid-column: 1 / -1; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-top: 0.45rem; }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; min-width: 0; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .seed { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.9rem; }
+    .seed input { width: 7rem; font: inherit; padding: 0.25rem 0.4rem; border-radius: 0.4rem; border: 1px solid var(--line); background: Canvas; color: inherit; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Weather through the day</h1>
+  <p class="lede">
+    The same room as the sun demo, with weather outside. Slide through a day and watch the cloud build, the light dim,
+    the evening turn cold and the rain arrive: the stone outside darkens, drops run down the glass, and the curtain
+    billows in the gusts. Every day comes from one number, its seed, so the same seed always brings the same weather.
+  </p>
+
+  <div class="stage">
+    <div>
+      <div class="frame">
+        <canvas id="view" aria-label="A room with an open window and a curtain, with the day's weather outside."></canvas>
+        <div class="unsupported" id="unsupported" hidden>
+          <div>
+            <h2>This browser cannot draw these frames</h2>
+            <p></p>
+          </div>
+        </div>
+      </div>
+      <label class="time">Local time
+        <input id="hour" type="range" min="0" max="23.75" step="0.25" value="9" aria-label="Local mean time">
+        <output id="time">09:00</output>
+      </label>
+      <p class="hint">Drag to orbit, scroll to zoom. The weather is worked out from midnight to the chosen time, so
+        moving the slider back and forth always shows the same day.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt class="group">Sky</dt>
+        <dt>Cloud</dt><dd id="r-cloud">–</dd>
+        <dt>Daylight</dt><dd id="r-daylight">–</dd>
+        <dt>Outdoors</dt><dd id="r-outdoor">–</dd>
+        <dt>Rain</dt><dd id="r-rain">–</dd>
+        <dt>Drops</dt><dd id="r-drops">–</dd>
+        <dt class="group">Wind</dt>
+        <dt>Mean</dt><dd id="r-wind">–</dd>
+        <dt>Right now</dt><dd id="r-gust">–</dd>
+        <dt class="group">Air</dt>
+        <dt>Temperature</dt><dd id="r-temperature">–</dd>
+        <dt>Feels like</dt><dd id="r-feels">–</dd>
+        <dt>Dew point</dt><dd id="r-dew">–</dd>
+        <dt>Humidity</dt><dd id="r-humidity">–</dd>
+        <dt class="group">Room</dt>
+        <dt>Temperature</dt><dd id="r-room">–</dd>
+        <dt>Heating</dt><dd id="r-heating">–</dd>
+        <dt>Sun through glass</dt><dd id="r-solar">–</dd>
+      </dl>
+      <div class="controls">
+        <h2>Sky</h2>
+        <div class="row">
+          <button type="button" data-sky="seeded">Seeded</button>
+          <button type="button" data-sky="clear">Clear</button>
+          <button type="button" data-sky="overcast">Overcast</button>
+          <button type="button" data-sky="storm">Storm 9 pm</button>
+        </div>
+        <label class="seed">Seed <input id="seed" type="number" min="0" step="1" value="216" aria-label="Weather seed"></label>
+        <h2>Place</h2>
+        <div class="row">
+          <button type="button" data-place="london">London</button>
+          <button type="button" data-place="quito">Quito</button>
+          <button type="button" data-place="sydney">Sydney</button>
+          <button type="button" data-place="tromso">Tromsø</button>
+        </div>
+        <h2>Day</h2>
+        <div class="row">
+          <button type="button" data-date="mar">20 Mar</button>
+          <button type="button" data-date="jun">21 Jun</button>
+          <button type="button" data-date="sep">22 Sep</button>
+          <button type="button" data-date="dec">21 Dec</button>
+        </div>
+        <h2>Window faces</h2>
+        <div class="row">
+          <button type="button" data-facing="n">N</button>
+          <button type="button" data-facing="e">E</button>
+          <button type="button" data-facing="s">S</button>
+          <button type="button" data-facing="w">W</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Why cloud dims the day so suddenly</h2>
+    <p>
+      A few clouds barely matter: half the sky covered still lets through 93% of the daylight. The light only collapses
+      as the last gaps close, and a fully overcast sky passes a quarter. That is the Kasten–Czeplak formula,
+      1&nbsp;−&nbsp;0.75&nbsp;·&nbsp;N<sup>3.4</sup>, fitted to ten years of measurements in Hamburg. Under full cloud
+      there is no direct sun at all, so there are no shadows: all the light is diffuse.
+    </p>
+    <h2>Why the afternoon is warmer than noon</h2>
+    <p>
+      The sun is highest at noon, but the air keeps warming for as long as it gains more heat than it loses, which goes
+      on for a few hours. The air here catches up with the sun with a three-hour lag, so the warmest time is mid
+      afternoon and the coldest is just after dawn. Cloud by day keeps the ground cool; cloud by night is a blanket that
+      stops it cooling.
+    </p>
+    <h2>Dew point and humidity</h2>
+    <p>
+      The dew point is how much water the air carries, as the temperature it would have to cool to before that water
+      condenses. Overnight the air cools toward it, so the humidity climbs toward 100% and dew forms. The Magnus formula
+      links them: at 20&nbsp;°C and 50% humidity the dew point is 9.3&nbsp;°C.
+    </p>
+    <h2>How fast rain falls</h2>
+    <p>
+      A raindrop speeds up until air drag balances its weight. Gunn and Kinzer measured those speeds in 1949: a 2&nbsp;mm
+      drop falls at 6.5&nbsp;m/s, and no drop falls faster than about 9&nbsp;m/s, because big drops flatten and then break
+      up. Harder rain has bigger drops (Marshall and Palmer), so it falls faster too.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-weather/src/evolve.rs</code>,
+    <code>crates/simbiguity-weather/src/derived.rs</code>, <code>crates/simbiguity-render/src/rain.rs</code>,
+    <code>crates/simbiguity-render-wasm/src/weather_scene.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

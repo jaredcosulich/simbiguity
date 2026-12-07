@@ -44,6 +44,12 @@ pub enum Component {
         emf: f64,
         /// Internal resistance in ohms. `0.0` is an ideal battery.
         internal_r: f64,
+        /// The charge a battery that can run down still holds. `None` is a
+        /// battery that never runs down (every battery before capacities
+        /// existed). With `Some`, [`crate::CircuitSim`] counts the charge
+        /// drawn each step and refreshes `emf` and `internal_r` from the
+        /// chemistry's discharge curve (see [`crate::chemistry`]).
+        charge: Option<crate::chemistry::Charge>,
     },
     /// A resistor of `r` ohms.
     Resistor {
@@ -57,6 +63,21 @@ pub enum Component {
         rated_voltage: f64,
         /// The power it draws at its rated voltage, in watts.
         rated_power: f64,
+        /// A blown bulb is a broken filament: it no longer conducts.
+        blown: bool,
+    },
+    /// A real incandescent bulb whose tungsten filament's resistance rises
+    /// with its temperature (see [`crate::filament`]). Cold, it has about a
+    /// fifteenth of its working resistance, so it surges at switch-on; at
+    /// half voltage it draws about a third of its power, not a quarter.
+    TungstenBulb {
+        /// The voltage at which it glows at full brightness.
+        rated_voltage: f64,
+        /// The power it draws at its rated voltage, in watts.
+        rated_power: f64,
+        /// Filament temperature in kelvin, carried from step to step by
+        /// [`crate::CircuitSim`]. Starts at room temperature.
+        kelvin: f64,
         /// A blown bulb is a broken filament: it no longer conducts.
         blown: bool,
     },
@@ -191,6 +212,44 @@ impl Component {
         Component::Battery {
             emf,
             internal_r: 0.0,
+            charge: None,
+        }
+    }
+
+    /// A battery that runs down: a cell of the given chemistry holding
+    /// `capacity_ah` amp-hours, `soc` full (`1.0` = fully charged). Its EMF
+    /// and internal resistance start at the chemistry's values for `soc`.
+    pub fn cell(chemistry: crate::chemistry::Chemistry, capacity_ah: f64, soc: f64) -> Component {
+        let charge = crate::chemistry::Charge::new(chemistry, capacity_ah, soc);
+        Component::Battery {
+            emf: charge.emf(),
+            internal_r: charge.internal_r(),
+            charge: Some(charge),
+        }
+    }
+
+    /// The stored charge of a battery that runs down; `None` for anything
+    /// else (including a battery that never runs down).
+    pub fn charge(&self) -> Option<&crate::chemistry::Charge> {
+        match self {
+            Component::Battery { charge, .. } => charge.as_ref(),
+            _ => None,
+        }
+    }
+
+    /// Counts the charge a battery that runs down delivered (`amps > 0`) or
+    /// absorbed (`amps < 0`) over `dt` seconds, then refreshes its EMF and
+    /// internal resistance from its chemistry. Anything else is unchanged.
+    pub fn count_charge(&mut self, amps: f64, dt: f64) {
+        if let Component::Battery {
+            emf,
+            internal_r,
+            charge: Some(charge),
+        } = self
+        {
+            charge.count(amps, dt);
+            *emf = charge.emf();
+            *internal_r = charge.internal_r();
         }
     }
 
@@ -199,6 +258,17 @@ impl Component {
         Component::Bulb {
             rated_voltage,
             rated_power,
+            blown: false,
+        }
+    }
+
+    /// A new, cold tungsten-filament bulb with the given rating. Unlike
+    /// [`Component::bulb`], its resistance depends on how hot it is.
+    pub fn tungsten_bulb(rated_voltage: f64, rated_power: f64) -> Component {
+        Component::TungstenBulb {
+            rated_voltage,
+            rated_power,
+            kelvin: crate::filament::AMBIENT_KELVIN,
             blown: false,
         }
     }
@@ -212,8 +282,15 @@ impl Component {
     /// and ratings positive, internal resistance not negative.
     pub fn is_valid(&self) -> bool {
         match *self {
-            Component::Battery { emf, internal_r } => {
-                emf.is_finite() && internal_r.is_finite() && internal_r >= 0.0
+            Component::Battery {
+                emf,
+                internal_r,
+                charge,
+            } => {
+                emf.is_finite()
+                    && internal_r.is_finite()
+                    && internal_r >= 0.0
+                    && charge.map_or(true, |c| c.is_valid())
             }
             Component::Resistor { r } => r.is_finite() && r > 0.0,
             Component::Bulb {
@@ -225,6 +302,19 @@ impl Component {
                     && rated_power.is_finite()
                     && rated_voltage > 0.0
                     && rated_power > 0.0
+            }
+            Component::TungstenBulb {
+                rated_voltage,
+                rated_power,
+                kelvin,
+                ..
+            } => {
+                rated_voltage.is_finite()
+                    && rated_power.is_finite()
+                    && kelvin.is_finite()
+                    && rated_voltage > 0.0
+                    && rated_power > 0.0
+                    && kelvin > 0.0
             }
             Component::Diode {
                 saturation_amps,
@@ -340,7 +430,13 @@ impl Component {
     /// How this component enters the system. Assumes [`Component::is_valid`].
     pub(crate) fn stamp(&self, t_eval: f64) -> Stamp {
         match *self {
-            Component::Battery { emf, internal_r } if internal_r > 0.0 => Stamp::Norton {
+            // A flat cell has nothing left to push: it conducts nothing.
+            Component::Battery {
+                charge: Some(c), ..
+            } if c.is_drained() => Stamp::Open,
+            Component::Battery {
+                emf, internal_r, ..
+            } if internal_r > 0.0 => Stamp::Norton {
                 g: 1.0 / internal_r,
                 current: emf / internal_r,
             },
@@ -352,6 +448,18 @@ impl Component {
                 rated_power,
                 ..
             } => Stamp::Conductance(rated_power / (rated_voltage * rated_voltage)),
+            Component::TungstenBulb { blown: true, .. } => Stamp::Open,
+            // Its resistance at the filament's present temperature. A time
+            // step uses this as is; a DC solve replaces it with the
+            // steady-state curve's tangent while iterating (see `mna`).
+            Component::TungstenBulb {
+                rated_voltage,
+                rated_power,
+                kelvin,
+                ..
+            } => Stamp::Conductance(
+                1.0 / crate::filament::resistance(rated_voltage, rated_power, kelvin),
+            ),
             Component::Switch { closed: true } | Component::Wire => Stamp::Merge,
             Component::Switch { closed: false } => Stamp::Open,
             Component::Diode { .. } => Stamp::Open,
@@ -414,8 +522,12 @@ impl Component {
     /// clamped to `0..=1`, and `0` once blown. `None` for anything else.
     pub fn brightness(&self, power: f64, current: f64) -> Option<f64> {
         match *self {
-            Component::Bulb { blown: true, .. } => Some(0.0),
-            Component::Bulb { rated_power, .. } => Some((power / rated_power).clamp(0.0, 1.0)),
+            Component::Bulb { blown: true, .. } | Component::TungstenBulb { blown: true, .. } => {
+                Some(0.0)
+            }
+            Component::Bulb { rated_power, .. } | Component::TungstenBulb { rated_power, .. } => {
+                Some((power / rated_power).clamp(0.0, 1.0))
+            }
             Component::Led { blown: true, .. } => Some(0.0),
             Component::Led { rated_amps, .. } => Some((current.abs() / rated_amps).clamp(0.0, 1.5)),
             _ => None,
@@ -425,9 +537,35 @@ impl Component {
     /// Burns out a bulb's filament. Anything that is not a bulb is unchanged.
     pub fn blow(&mut self) {
         match self {
-            Component::Bulb { blown, .. } => *blown = true,
-            Component::Led { blown, .. } => *blown = true,
+            Component::Bulb { blown, .. }
+            | Component::TungstenBulb { blown, .. }
+            | Component::Led { blown, .. } => *blown = true,
             _ => {}
+        }
+        self.cool_filament();
+    }
+
+    /// Lets a tungsten filament cool to room temperature, as a broken or
+    /// freshly screwed-in filament is. Anything else is unchanged.
+    pub fn cool_filament(&mut self) {
+        if let Component::TungstenBulb { kelvin, .. } = self {
+            *kelvin = crate::filament::AMBIENT_KELVIN;
+        }
+    }
+
+    /// The rating `(rated_voltage, rated_power)` of an intact tungsten bulb:
+    /// the parts whose resistance depends on temperature, which the solver
+    /// must iterate (DC) or re-solve every step (transient). `None` for a
+    /// blown one or anything else.
+    pub fn live_filament_rating(&self) -> Option<(f64, f64)> {
+        match *self {
+            Component::TungstenBulb {
+                rated_voltage,
+                rated_power,
+                blown: false,
+                ..
+            } => Some((rated_voltage, rated_power)),
+            _ => None,
         }
     }
 
@@ -461,7 +599,8 @@ impl Component {
         match self {
             Component::Battery { emf, .. } => *emf = v,
             Component::Resistor { r } => *r = v,
-            Component::Bulb { rated_voltage, .. } => *rated_voltage = v,
+            Component::Bulb { rated_voltage, .. }
+            | Component::TungstenBulb { rated_voltage, .. } => *rated_voltage = v,
             Component::Switch { closed } => *closed = v != 0.0,
             Component::Capacitor { farads, .. } => *farads = v,
             Component::Inductor { henries, .. } => *henries = v,
@@ -526,7 +665,8 @@ mod tests {
         assert_eq!(
             Component::Battery {
                 emf: 6.0,
-                internal_r: 2.0
+                internal_r: 2.0,
+                charge: None,
             }
             .stamp(0.0),
             Stamp::Norton {
@@ -556,7 +696,8 @@ mod tests {
         assert!(Component::battery(-3.0).is_valid());
         assert!(!Component::Battery {
             emf: 1.0,
-            internal_r: -1.0
+            internal_r: -1.0,
+            charge: None,
         }
         .is_valid());
         assert!(!Component::battery(f64::INFINITY).is_valid());
@@ -620,5 +761,140 @@ mod tests {
     #[test]
     fn bulb_resistance_from_rating() {
         assert_eq!(Component::bulb_resistance(6.0, 3.0), 12.0);
+    }
+
+    /// Blowing a hot tungsten bulb breaks the filament and lets it cool to
+    /// room temperature, so a dead bulb never shows a glow.
+    #[test]
+    fn blowing_a_tungsten_bulb_cools_it() {
+        let mut b = Component::TungstenBulb {
+            rated_voltage: 12.0,
+            rated_power: 6.0,
+            kelvin: 2800.0,
+            blown: false,
+        };
+        b.blow();
+        assert_eq!(
+            b,
+            Component::TungstenBulb {
+                rated_voltage: 12.0,
+                rated_power: 6.0,
+                kelvin: crate::filament::AMBIENT_KELVIN,
+                blown: true,
+            }
+        );
+    }
+
+    /// Blowing an ideal bulb or an LED only marks it broken; they have no
+    /// temperature to reset.
+    #[test]
+    fn blowing_ideal_bulb_and_led_marks_them_blown() {
+        let mut b = Component::bulb(12.0, 6.0);
+        b.blow();
+        assert!(matches!(b, Component::Bulb { blown: true, .. }));
+        let mut r = Component::Resistor { r: 10.0 };
+        r.blow();
+        assert_eq!(r, Component::Resistor { r: 10.0 });
+    }
+
+    /// Cooling resets only a tungsten filament's temperature: whether it is
+    /// blown, and every other kind of part, are left alone.
+    #[test]
+    fn cool_filament_resets_only_tungsten_temperature() {
+        let mut hot = Component::TungstenBulb {
+            rated_voltage: 120.0,
+            rated_power: 60.0,
+            kelvin: 2500.0,
+            blown: false,
+        };
+        hot.cool_filament();
+        assert_eq!(
+            hot,
+            Component::TungstenBulb {
+                rated_voltage: 120.0,
+                rated_power: 60.0,
+                kelvin: crate::filament::AMBIENT_KELVIN,
+                blown: false,
+            }
+        );
+        let mut ideal = Component::bulb(12.0, 6.0);
+        ideal.cool_filament();
+        assert_eq!(ideal, Component::bulb(12.0, 6.0));
+    }
+
+    /// Only an intact tungsten bulb reports a filament rating: a blown one
+    /// conducts nothing, and an ideal bulb's resistance never changes, so
+    /// neither needs the solver's temperature handling.
+    #[test]
+    fn live_filament_rating_only_for_intact_tungsten() {
+        let live = Component::tungsten_bulb(120.0, 60.0);
+        assert_eq!(live.live_filament_rating(), Some((120.0, 60.0)));
+        let mut blown = Component::tungsten_bulb(120.0, 60.0);
+        blown.blow();
+        assert_eq!(blown.live_filament_rating(), None);
+        assert_eq!(Component::bulb(120.0, 60.0).live_filament_rating(), None);
+        assert_eq!(Component::Wire.live_filament_rating(), None);
+    }
+
+    /// A cell's EMF and internal resistance start at its chemistry's table
+    /// values for its state of charge: a half-full alkaline AA is 1.32 V
+    /// with 0.20 Ω inside.
+    #[test]
+    fn cell_starts_at_its_chemistrys_values() {
+        let cell = Component::cell(crate::Chemistry::AlkalineAa, 2.5, 0.5);
+        match cell {
+            Component::Battery {
+                emf,
+                internal_r,
+                charge: Some(c),
+            } => {
+                assert_eq!(emf, 1.32);
+                assert_eq!(internal_r, 0.20);
+                assert_eq!(c.soc, 0.5);
+            }
+            other => panic!("expected a cell, got {other:?}"),
+        }
+    }
+
+    /// Only a battery that runs down has a charge; an ordinary battery and
+    /// a resistor report none.
+    #[test]
+    fn only_a_cell_reports_a_charge() {
+        let cell = Component::cell(crate::Chemistry::NimhAa, 2.0, 1.0);
+        assert_eq!(cell.charge().map(|c| c.capacity_ah), Some(2.0));
+        assert_eq!(Component::battery(9.0).charge(), None);
+        assert_eq!(Component::Resistor { r: 1.0 }.charge(), None);
+    }
+
+    /// Counting charge drains the cell and moves its EMF down the curve;
+    /// counting on an ordinary battery changes nothing.
+    #[test]
+    fn count_charge_drains_a_cell_and_refreshes_its_emf() {
+        let mut cell = Component::cell(crate::Chemistry::NimhAa, 1.0, 1.0);
+        // 1 A for 1800 s is 0.5 Ah: half of a 1 Ah cell.
+        cell.count_charge(1.0, 1800.0);
+        assert_eq!(cell, Component::cell(crate::Chemistry::NimhAa, 1.0, 0.5));
+        let mut plain = Component::battery(9.0);
+        plain.count_charge(1.0, 1800.0);
+        assert_eq!(plain, Component::battery(9.0));
+    }
+
+    /// A cell with an impossible charge (state of charge above 100%, or no
+    /// capacity) is invalid, like a resistor of negative ohms.
+    #[test]
+    fn a_cell_with_an_impossible_charge_is_invalid() {
+        assert!(Component::cell(crate::Chemistry::AlkalineAa, 2.5, 1.0).is_valid());
+        assert!(!Component::cell(crate::Chemistry::AlkalineAa, 2.5, 1.5).is_valid());
+        assert!(!Component::cell(crate::Chemistry::AlkalineAa, 0.0, 1.0).is_valid());
+    }
+
+    /// A flat cell enters the circuit as an open gap (it can push nothing);
+    /// a cell with charge left is a Norton source like any real battery.
+    #[test]
+    fn a_flat_cell_stamps_open() {
+        let flat = Component::cell(crate::Chemistry::AlkalineAa, 2.5, 0.0);
+        assert_eq!(flat.stamp(0.0), Stamp::Open);
+        let live = Component::cell(crate::Chemistry::AlkalineAa, 2.5, 0.5);
+        assert!(matches!(live.stamp(0.0), Stamp::Norton { .. }));
     }
 }

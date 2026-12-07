@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 58880716737c6c3c4532f30831aa240db7dac56d  source-sha256: 322d381e1877f9f10d86a26a09fb35141f7462ac85c063929540232121d37af4
+// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: 74b4275997d5874c8f2b05387715eb32c23a199137d0854ddcd67f3fb6aa4d10
 const { createIssue } = require("./scenario-issues");
 
 // Known substrings that mean the app refused to initialize because it was loaded
@@ -56,7 +56,7 @@ const TERMINAL_SOCKET_PATH_SUFFIX = "/ws/terminal";
 // no reconnect spam to silence and stubbing only hides the very state we are
 // trying to capture. The flag is computed by the capture orchestrator from the
 // scenario's `mocks.transcripts` / `mocks.streams` — see
-// `scenarioScriptsLiveSocket` in scenario-check.js.
+// `scenarioScriptsLiveSocket` in scenario-browser-state.js.
 //
 // The interception is SCOPED BY URL and never blanket-replaces the global
 // constructor. A dead global `WebSocket` also kills the framework's HMR socket,

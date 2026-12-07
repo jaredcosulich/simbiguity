@@ -1,0 +1,125 @@
+# What simbiguity-chemistry can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Half-lives and first-order change"
+description = "A change where a fixed share of what is left goes each moment: radium-226, half-life 1600 years, is exactly half gone after 1600 years and 95.8 % is still there after a century."
+demo = "demos/chemistry/#scene=radium"
+model = "First-order kinetics: progress p moves on as 1 − (1 − p)·e^(−k·dt), the exact answer for a rate constant held over the step, with k = ln 2 / t½."
+assumptions = [
+    "Well mixed: every part of the material reacts at the same rate (no diffusion).",
+    "Composition fixed apart from the reaction's own progress.",
+]
+valid_range = "Any step; the update is exact for constant conditions, so only the sampling of changing conditions depends on the step."
+references = [
+    { title = "NNDC, National Nuclear Data Center: radium-226 half-life 1600 ± 7 years (ENSDF)", url = "https://www.nndc.bnl.gov/nudat3/" },
+    { title = "Atkins & de Paula, Physical Chemistry, 11th ed. (2018), §17B integrated rate laws", url = "https://global.oup.com/academic/product/atkins-physical-chemistry-9780198769866" },
+]
+proves = ["rates::tests", "reactions::tests"]
+
+[[capability]]
+name = "Temperature speeds reactions (Arrhenius)"
+description = "k = A·e^(−Eₐ/RT): with Eₐ = 50 kJ/mol, warming from 20 to 30 °C multiplies the rate by 1.97 (the old 'ten degrees doubles it' rule). Lemon-juice ink (100 kJ/mol) is readable in about four minutes by a hot bulb, long before the paper (110 kJ/mol) scorches."
+demo = "demos/chemistry/#scene=letter"
+model = "The Arrhenius equation for each reaction's rate constant, evaluated at the temperature the caller passes in at the start of each step."
+assumptions = [
+    "One activation energy over the whole temperature range.",
+    "Ink and paper parameters are fitted: a literature activation energy scaled to one stated everyday observation.",
+    "The demo's letter warms toward 150 °C by Newton's law, standing in for the heat engine.",
+]
+valid_range = "Temperatures above 0 K; the fitted ink and paper entries are meant for roughly 100–250 °C."
+references = [
+    { title = "Labuza & Baisier, The kinetics of nonenzymatic browning, in Physical Chemistry of Foods (1992)", url = "https://www.routledge.com/Physical-Chemistry-of-Foods/Schwartzberg-Hartel/p/book/9780824786937" },
+    { title = "Zou, Uesaka & Gurnagul, Prediction of paper permanence by accelerated aging, Cellulose 3 (1996)", url = "https://doi.org/10.1007/BF02228805" },
+]
+proves = ["rates::tests", "catalog::tests", "scenes::tests"]
+
+[[capability]]
+name = "Light fades colours (dose and reciprocity)"
+description = "Fading set by the light dose in lux·hours: 100 lux for 10 hours fades a colour exactly as much as 1000 lux for 1 hour. Colours are graded on the Blue Wool scale; by a sunny window a carmine red lake is noticeably faded in its first year while vermilion takes decades."
+demo = "demos/chemistry/#scene=painting"
+model = "A light-dose law k = E / (H_e · 3600), with H_e fitted so a colour reaches a just noticeable fade (10 %) at its Blue Wool grade's dose."
+assumptions = [
+    "Reciprocity (Bunsen–Roscoe): only the dose matters, not how bright or how long.",
+    "The same spectrum throughout (no separate ultraviolet).",
+    "A just noticeable fade is taken as a 10 % change in colour.",
+]
+valid_range = "Illuminance 0 lux and up; Blue Wool grades 1–8."
+references = [
+    { title = "Michalski, Agent of Deterioration: Light, Ultraviolet and Infrared (Canadian Conservation Institute)", url = "https://www.canada.ca/en/conservation-institute/services/agents-deterioration/light.html" },
+    { title = "CIE 157:2004, Control of damage to museum objects by optical radiation", url = "https://cie.co.at/publications/control-damage-museum-objects-optical-radiation" },
+]
+proves = ["rates::tests", "catalog::tests", "reactions::tests"]
+
+[[capability]]
+name = "Visible changes and replayable progress"
+description = "Each reaction names the progress at which a person would notice it ('readable', 'scorched', 'just noticeably faded'), and many reactions stepped together replay bit-identically from a snapshot."
+demo = "demos/chemistry/"
+model = "Named thresholds on progress, each with a source or a stated assumption; Reactions implements Simulation and Snapshot."
+assumptions = ["A threshold is a single progress level, the same for every viewer and light."]
+valid_range = "Progress 0–1, never exceeded."
+references = [
+    { title = "Extent of reaction (IUPAC Gold Book)", url = "https://goldbook.iupac.org/terms/view/E02283" },
+]
+proves = ["reactions::tests", "catalog::tests"]
+
+[[capability]]
+name = "Flames as sources of heat, light and smoke"
+description = "A paraffin candle gives 80 W of heat and 12.6 lumens (one candela) at a colour temperature of 1900 K, burning 6.86 g of wax an hour; an oil lamp turned up is brighter, hotter and burns faster in proportion. Seven fuels: paraffin wax, beeswax, tallow, lamp oil, coal gas, oak and coal."
+demo = "demos/flames/#scene=lamp"
+model = "Heat Q = ṁ·ΔH from the fuel's burning rate and heat of combustion; light = Q × a measured luminous efficacy; colour from the measured flame colour temperature (pass it to simbiguity-colour's blackbody_rgb); soot = ṁ × a smoke yield; plume speed by Heskestad's w = 3.4·B^⅓·z^−⅓."
+assumptions = [
+    "Laminar diffusion flames described by measured averages, not a combustion simulation.",
+    "Luminous efficacies are measured or estimated per fuel and held constant with wick setting.",
+    "No detail of soot radiation: 70 % of the heat is convected, 30 % radiated.",
+    "Burning rate proportional to the oxygen around the flame; it goes out below the fuel's limiting oxygen (about 16 % for a candle).",
+]
+valid_range = "Fresh air down to the limiting oxygen fraction; wick settings 10–100 %; still air up to the blow-out speed (2 m/s for a bare candle)."
+references = [
+    { title = "Hamins, Bundy & Dillon, Characterization of candle flames, Journal of Fire Protection Engineering 15 (2005)", url = "https://doi.org/10.1177/1042391505053163" },
+    { title = "Heskestad, Fire plumes, flame height and air entrainment, SFPE Handbook of Fire Protection Engineering", url = "https://link.springer.com/referencework/10.1007/978-1-4939-2565-0" },
+    { title = "Faraday, The Chemical History of a Candle (1861)", url = "https://www.gutenberg.org/ebooks/14474" },
+]
+proves = ["flames::tests"]
+
+[[capability]]
+name = "Burning down: a candle as a clock"
+description = "Fuel runs out as it burns: a 10 cm, 22 mm paraffin candle shortens about 2 cm an hour and lasts about five hours; a lamp's reservoir empties; a tallow candle's wick grows until it is snuffed."
+demo = "demos/flames/"
+model = "Fuel left falls by ṁ·dt each step; a candle's length is fuel left ÷ (density × cross-section)."
+assumptions = ["The whole cross-section burns evenly (no tunnelling or dripping)."]
+valid_range = "Any fuel mass; the flame goes out when it reaches zero."
+references = [
+    { title = "Faraday, The Chemical History of a Candle (1861)", url = "https://www.gutenberg.org/ebooks/14474" },
+]
+proves = ["flames::tests", "flame_scenes::tests"]
+
+[[capability]]
+name = "Flicker from buoyancy"
+description = "A flame puffs at a frequency set by its size alone, f ≈ 1.5/√D: about 10 Hz for a candle, under 3 Hz for a log fire. Gusts are drawn from a seeded generator, so the same seed gives the same flicker bit for bit."
+demo = "demos/flames/#scene=door"
+model = "An oscillator at the puffing frequency; brightness 1 + depth·sin(phase); when the step is longer than half a period the average is shown instead (the Nyquist limit)."
+assumptions = [
+    "Still-air flicker depth of 2 %, deepening with the draught (chosen, not measured).",
+    "Gusts are an Ornstein–Uhlenbeck process at 15 % turbulence intensity with a 0.3 s correlation time.",
+]
+valid_range = "Flame base diameters from millimetres to metres; steps under half a period to see the flicker."
+references = [
+    { title = "Cetegen & Ahmed, Experiments on the periodic instability of buoyant plumes and pool fires, Combustion and Flame 93 (1993)", url = "https://doi.org/10.1016/0010-2180(93)90084-E" },
+]
+proves = ["flicker::tests", "flames::tests"]
+
+[[capability]]
+name = "Flames bend and gutter in a draught"
+description = "A draught pushes the rising flame gas sideways: a candle leans atan(u/w) ≈ 40° downwind in a 0.5 m/s draught from an opened door, flickers more deeply in the gusts, and blows out above about 2 m/s. A lamp's chimney shields its flame."
+demo = "demos/flames/#scene=door&door=open"
+model = "Lean toward atan(u/w), w = √(g·H·ΔT/T) the buoyant rise speed, followed with a lag of H/w; the air speed is passed in by the caller (the fluids engine), here a door's draught building over 2 s."
+assumptions = [
+    "The flame as a single leaning column; no detailed shape.",
+    "The door's draught is a stand-in for the fluids engine.",
+]
+valid_range = "Air speeds below the blow-out speed."
+references = [
+    { title = "Cetegen & Ahmed, Combustion and Flame 93 (1993)", url = "https://doi.org/10.1016/0010-2180(93)90084-E" },
+]
+proves = ["flicker::tests", "flame_scenes::tests"]

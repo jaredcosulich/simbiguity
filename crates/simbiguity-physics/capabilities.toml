@@ -1,6 +1,17 @@
 [[capability]]
 name = "integrators"
 description = "Simulation of point masses with different integrators."
+model = "Newton's second law for point masses, F = ma, stepped forward in time by explicit Euler, symplectic Euler or velocity Verlet."
+assumptions = [
+    "Every body is a point: it has mass and position but no size or spin.",
+    "Forces are constant across one time step, so a smaller step is a better answer.",
+    "Explicit Euler adds energy on every step (undamped_spring_energy_grows_under_euler shows it); prefer symplectic Euler or Verlet for anything that oscillates or orbits.",
+]
+valid_range = "Time steps well below the fastest motion's period: the tests use 1/1000 s to 1/100 s; a non-positive or non-finite step is refused."
+references = [
+    { title = "Feynman Lectures on Physics, Vol. I, Ch. 9: Newton's Laws of Dynamics (numerical solution)", url = "https://www.feynmanlectures.caltech.edu/I_09.html" },
+    { title = "Hairer, Lubich & Wanner, Geometric numerical integration illustrated by the Störmer–Verlet method (Acta Numerica, 2003)", url = "https://doi.org/10.1017/S0962492902000144" },
+]
 proves = [
     "world_tests::determinism",
     "world_tests::pendulum_energy_is_conserved_by_verlet",
@@ -12,6 +23,18 @@ proves = [
 [[capability]]
 name = "springs and rods"
 description = "Simulation of springs and rods."
+model = "Hooke's-law springs (F = −kx, with optional damping) and rigid rods held to length by constraint projection. A pendulum on a rod is the full nonlinear one, so it matches both the small-angle period and the exact large-angle period."
+assumptions = [
+    "Springs are massless and perfectly linear at any stretch.",
+    "Rods are massless and never stretch; the solver corrects their length a little each step (rod_length checks the drift stays tiny).",
+    "The textbook period T = 2π√(L/g) holds only for small swings: pendulum_small_angle checks it at 5°, and pendulum_large_angle shows a 90° swing takes about 18% longer.",
+    "No air resistance or pivot friction unless damping is added.",
+]
+valid_range = "Any amplitude; time steps at least ten times shorter than the stiffest spring's period (the tests use 1/240 s)."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 15.1 Simple Harmonic Motion", url = "https://openstax.org/books/university-physics-volume-1/pages/15-1-simple-harmonic-motion" },
+    { title = "OpenStax University Physics Vol. 1, 15.4 Pendulums", url = "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums" },
+]
 proves = [
     "world_tests::spring_period",
     "world_tests::pendulum_small_angle",
@@ -23,6 +46,18 @@ proves = [
 [[capability]]
 name = "collisions and restitution"
 description = "Particle-particle and particle-ground collisions with restitution."
+model = "Instantaneous impulses between hard spheres: momentum is conserved and the coefficient of restitution e sets how much of the closing speed bounces back (e = 1 elastic, e = 0 perfectly inelastic)."
+assumptions = [
+    "Collisions take no time and the balls do not deform.",
+    "A pair uses the smaller of its two restitution coefficients.",
+    "Contacts are found at the end of each step, so a ball moving more than its own radius in one step can pass through another.",
+    "No spin is transferred: particles are frictionless spheres to each other.",
+]
+valid_range = "0 ≤ e ≤ 1; speeds where a ball moves less than its radius per step."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 9.4 Types of Collisions", url = "https://openstax.org/books/university-physics-volume-1/pages/9-4-types-of-collisions" },
+    { title = "OpenStax University Physics Vol. 1, 9.5 Collisions in Multiple Dimensions", url = "https://openstax.org/books/university-physics-volume-1/pages/9-5-collisions-in-multiple-dimensions" },
+]
 proves = [
     "collide_tests::elastic_collision_one_kg_into_three_kg_bounces_back_at_minus_one",
     "collide_tests::perfectly_inelastic_collision",
@@ -36,12 +71,35 @@ proves = [
 [[capability]]
 name = "friction"
 description = "Coulomb friction on the ground."
+model = "Coulomb friction: the ground pushes back along the surface with at most μ times the normal force, enough to stop sliding but never more."
+assumptions = [
+    "One coefficient μ serves as both static and kinetic friction.",
+    "Friction does not depend on speed or contact area.",
+    "Only the ground has friction; particles slide freely past each other.",
+]
+valid_range = "μ ≥ 0 on a flat, horizontal ground plane."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 6.2 Friction", url = "https://openstax.org/books/university-physics-volume-1/pages/6-2-friction" },
+]
 proves = [
     "collide_tests::ground_friction_slide"
 ]
+
 [[capability]]
 name = "Gravity and orbits (Kepler-checked)"
 description = "Inverse-square gravity and Kepler-checked orbits."
+model = "Newtonian gravity, F = GMm/r², from fixed attractors or between every pair of bodies, checked against Kepler's laws and the three-body figure-eight."
+assumptions = [
+    "Bodies are point masses; an optional softening length keeps the force finite when two pass very close.",
+    "No relativity: Mercury's perihelion does not precess.",
+    "A symplectic integrator keeps orbital energy bounded; explicit Euler spirals outward (circular_orbit_euler_explodes).",
+]
+valid_range = "Orbits where each step covers a small arc of the path; close passes need softening or a smaller step."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 13.4 Satellite Orbits and Energy", url = "https://openstax.org/books/university-physics-volume-1/pages/13-4-satellite-orbits-and-energy" },
+    { title = "OpenStax University Physics Vol. 1, 13.5 Kepler's Laws of Planetary Motion", url = "https://openstax.org/books/university-physics-volume-1/pages/13-5-keplers-laws-of-planetary-motion" },
+    { title = "Chenciner & Montgomery, A remarkable periodic solution of the three-body problem (Annals of Mathematics, 2000)", url = "https://doi.org/10.2307/2661357" },
+]
 proves = [
     "gravity_tests::circular_orbit_period_is_two_pi",
     "gravity_tests::circular_orbit_energy_drift_is_bounded",
@@ -54,14 +112,43 @@ proves = [
 
 [[capability]]
 name = "Damped and driven oscillators (resonance)"
-description = "Simulates damped and driven oscillators (resonance)."
+description = "Springs that ring down under damping, and that swing hardest when pushed at their natural frequency: damping sets how high that resonance peak grows."
+model = "A mass on a spring with linear (viscous) damping, driven by a sinusoidal or step force: m·x″ + c·x′ + k·x = F(t). At resonance the steady amplitude is F₀/(cω)."
+assumptions = [
+    "Damping is proportional to velocity (a viscous dashpot), not quadratic air drag.",
+    "The spring stays linear however far it is driven.",
+    "Amplitudes are read after the start-up transient has died away.",
+]
+valid_range = "Drive frequencies whose period spans many time steps; light to moderate damping."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 15.5 Damped Oscillations", url = "https://openstax.org/books/university-physics-volume-1/pages/15-5-damped-oscillations" },
+    { title = "OpenStax University Physics Vol. 1, 15.6 Forced Oscillations", url = "https://openstax.org/books/university-physics-volume-1/pages/15-6-forced-oscillations" },
+]
 proves = [
-    "oscillator_tests::driven_oscillator_at_resonance_has_amplitude_f0_over_c_omega"
+    "oscillator_tests::driven_at_resonance",
+    "oscillator_tests::phase_lag_at_resonance",
+    "oscillator_tests::power_balance_at_resonance",
+    "oscillator_tests::damped_period",
+    "oscillator_tests::critical_damping_no_overshoot"
 ]
 
 [[capability]]
 name = "Rigid bodies"
 description = "Simulation of rigid bodies with forces, torques, orientation, angular velocity."
+model = "Rigid spheres and boxes: Newton's law for the centre of mass, Euler's equations for rotation with the body's inertia tensor, and orientation tracked as a unit quaternion. The gyroscopic term ω × Iω is stepped by implicit Euler (Newton's method to convergence), which never gains energy, so a thin key tumbling at 70 rad/s stays finite. Contacts with the ground are impulses with restitution and Coulomb friction."
+assumptions = [
+    "Bodies never bend or deform, and their mass is uniform.",
+    "Implicit gyroscopic stepping loses a little spin energy, most when a body's moments of inertia differ a lot at a large step: a tumbling key's spin settles toward its most stable axis within a second or two.",
+    "Rigid bodies collide with the ground plane only, not with each other.",
+    "The intermediate-axis flip (spin_about_intermediate_axis_flips) is real physics, not a bug: it is the tennis-racket theorem.",
+    "Rolling uses the same Coulomb friction as sliding; with μ = 0.05 on a 30° ramp a sphere slips instead of rolling.",
+]
+valid_range = "Angular speeds where a body turns well under a radian per step; flat, horizontal ground."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 10.5 Calculating Moments of Inertia", url = "https://openstax.org/books/university-physics-volume-1/pages/10-5-calculating-moments-of-inertia" },
+    { title = "OpenStax University Physics Vol. 1, 11.1 Rolling Motion", url = "https://openstax.org/books/university-physics-volume-1/pages/11-1-rolling-motion" },
+    { title = "Baraff, Physically Based Modeling: Rigid Body Simulation (SIGGRAPH course notes)", url = "https://www.cs.cmu.edu/~baraff/sigcourse/notesd1.pdf" },
+]
 proves = [
     "rigid_tests::box_inertia_tensor_matches_formula",
     "rigid_tests::torque_free_box_spinning_conserves_momentum_and_energy",
@@ -71,5 +158,210 @@ proves = [
     "rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_5",
     "rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_05",
     "rigid_tests::box_resting_on_ground_is_stable",
-    "rigid_tests::box_dropped_corner_first_comes_to_rest"
+    "rigid_tests::box_dropped_corner_first_comes_to_rest",
+    "rigid_tests::implicit_gyroscopic_never_gains_energy",
+    "rigid_tests::implicit_gyroscopic_matches_eulers_equations_for_small_steps",
+    "rigid_tests::free_spinning_key_stays_finite"
+]
+
+[[capability]]
+name = "cloth and rope"
+description = "Curtains, tablecloths, flags and ropes simulated with extended position-based dynamics (XPBD)."
+model = "Particles joined by stretch, shear and bend distance constraints, solved by XPBD with substeps so a material's stiffness does not depend on the time step. A rope's links are solved together, exactly, as a tridiagonal system. Air drag acts on each triangle's area facing the relative wind, and particles are pushed out of planes, spheres, capsules and boxes."
+assumptions = [
+    "Threads pull but never push: stretch and shear links go slack when squashed, so cloth wrinkles instead of compressing. This also keeps the solver from adding energy (cloth_does_not_gain_energy_without_forces).",
+    "Bending is modelled by links between particles two apart, not by true hinge angles.",
+    "A steady breeze gives a steady lean, not flutter: there is no turbulence or vortex shedding.",
+    "Ropes feel no air drag, so a breeze does not move them.",
+    "Cloth does not collide with itself or with arbitrary triangle meshes, only with planes, spheres, capsules and axis-aligned boxes.",
+]
+valid_range = "Time steps of 1/60 s with 4 to 16 substeps (stiffness_does_not_change_with_substeps); sheets of up to a few thousand particles at interactive rates; non-positive or non-finite steps are refused."
+references = [
+    { title = "Macklin, Müller & Chentanez, XPBD: Position-Based Simulation of Compliant Constrained Dynamics (MIG 2016)", url = "https://doi.org/10.1145/2994258.2994272" },
+    { title = "Macklin, Storey, Lu, Terdiman, Chentanez, Jeschke & Müller, Small Steps in Physics Simulation (SCA 2019)", url = "https://doi.org/10.1145/3309486.3340247" },
+    { title = "OpenStax University Physics Vol. 1, 6.4 Drag Force and Terminal Speed", url = "https://openstax.org/books/university-physics-volume-1/pages/6-4-drag-force-and-terminal-speed" },
+]
+proves = [
+    "cloth_tests::hanging_rope_sags_like_a_catenary",
+    "cloth_tests::rope_length_is_preserved_under_load",
+    "cloth_tests::falling_sheet_reaches_terminal_velocity",
+    "cloth_tests::tablecloth_rests_on_a_box_without_passing_through",
+    "cloth_tests::stiffness_does_not_change_with_substeps",
+    "cloth_tests::cloth_snapshot_restore_replay_is_bit_identical",
+    "cloth_tests::cloth_does_not_gain_energy_without_forces"
+]
+
+[[capability]]
+name = "triangle-mesh colliders"
+description = "Static level geometry (floors, walls, stairs) as triangle meshes that rays, spheres and capsules collide with, indexed by the shared bounding-volume hierarchy."
+model = "Exact geometry: a ray cast finds the first triangle along a half-line; closest points use Ericson's seven-region triangle test; a capsule sweep uses conservative advancement (move by the measured gap, measure again) so it can never tunnel through a thin wall."
+assumptions = [
+    "Colliders are static: they never move or deform.",
+    "Triangles with almost no area (under 1e-12 m²) are refused, because they have no facing to push along.",
+    "Sweeps stop within a skin width (1 mm for the character) of a surface, not exactly on it.",
+    "A capsule skimming a surface at a very shallow angle may stop after 32 measuring rounds a little short of where it could have reached.",
+]
+valid_range = "Rooms of tens of thousands of triangles; motions of any length per step (a 10 m move in one step is still stopped by a wall)."
+references = [
+    { title = "Ericson, Real-Time Collision Detection (Morgan Kaufmann, 2005), §5.1.5 Closest point on triangle to point and §9.5 Conservative advancement", url = "https://realtimecollisiondetection.net/" },
+    { title = "Möller & Trumbore, Fast, Minimum Storage Ray/Triangle Intersection (Journal of Graphics Tools, 1997)", url = "https://doi.org/10.1080/10867651.1997.10487468" },
+]
+proves = [
+    "mesh_collider_tests::ray_hits_nearest_triangle",
+    "mesh_collider_tests::bvh_matches_brute_force",
+    "mesh_collider_tests::sphere_dropped_on_a_floor_stops_on_it",
+    "mesh_collider_tests::fast_sweep_does_not_tunnel_through_a_wall",
+    "mesh_collider_tests::degenerate_triangle_is_refused"
+]
+
+[[capability]]
+name = "first-person character controller"
+description = "A person-sized capsule that walks, slides along walls, climbs stairs, stays off steep slopes and falls off ledges, for first-person games."
+model = "Kinematic collide-and-slide: each step the wished motion is swept against the level; at each hit the part of the leftover motion into the surface is removed and the rest swept again (up to 4 times). On the ground each move is also tried lifted by a step height. In the air the walker falls by v·dt − ½·g·dt², exact for constant gravity."
+assumptions = [
+    "The player is kinematic: forces do not push them, and they do not yet push dynamic bodies.",
+    "Defaults are real-world figures: radius 0.3 m, height 1.75 m, eyes at 1.6 m, walking at 1.4 m/s, 0.2 m step, 45° steepest slope, g = 9.80665 m/s².",
+    "Surfaces tilted more than the slope limit act as walls; standing on the edge of a ledge holds only while floor lies within a step below the soles.",
+    "No jumping, crouching or running.",
+]
+valid_range = "Fixed steps around 1/60 s; static triangle-mesh levels. Non-positive or non-finite steps and impossible bodies (shorter than they are wide, a 90° slope limit) are refused."
+references = [
+    { title = "Fauerby, Improved Collision Detection and Response (2003)", url = "https://www.peroxide.dk/papers/collision/collision.pdf" },
+    { title = "OpenStax University Physics Vol. 1, 3.5 Free Fall", url = "https://openstax.org/books/university-physics-volume-1/pages/3-5-free-fall" },
+]
+proves = [
+    "character_tests::walks_up_a_staircase",
+    "character_tests::cannot_climb_a_50_degree_slope",
+    "character_tests::slides_along_a_wall_at_45_degrees",
+    "character_tests::falls_with_g",
+    "character_tests::same_walk_twice_is_bit_identical"
+]
+
+[[capability]]
+name = "rigid-body contacts"
+description = "Spheres, boxes, capsules and convex hulls that land on, slide over, stack on and knock into each other and static triangle-mesh rooms, with friction and densities from the materials catalog."
+model = "Each step: a bounding-volume hierarchy finds close pairs; GJK (distance) and EPA (penetration) on the Minkowski difference give each pair a contact manifold of up to four points; sequential impulses (Catto 2005) then enforce 'do not approach' at every point and Coulomb friction |f| ≤ μN on the whole patch, sub-stepped with soft contacts (Catto's Solver2D 'soft step'), warm-started from the last step, with Newton's restitution for impacts above 0.25 m/s. Groups of touching bodies still for 0.5 s fall asleep until something awake touches them."
+assumptions = [
+    "One μ serves as static and kinetic friction. A pair's μ is the handbook-measured value when the catalog has one, else √(μa·μb); finish and wetness factors on both surfaces multiply in. The legacy infinite ground keeps its product rule μ_ground·μ_body.",
+    "A pair bounces with the larger of its two restitution coefficients.",
+    "Contacts are stiff soft springs (240 Hz, capped at a quarter of the sub-step rate: 180 Hz at 12 sub-steps of a 1/60 s step; heavily damped), so a load sags by about g/ω² per contact before holding: the top of a stack of ten 1 m boxes settles about 0.8 mm (stack_of_ten_boxes_is_stable).",
+    "Friction acts once at the patch centre with a torsional term (arm 2/3 of the patch's mean radius), so sliding boxes do not twist; friction does not depend on speed or area.",
+    "Hulls take the mass and inertia of their bounding box; a body given a known mass (with_mass, e.g. a hollow crate) keeps its solid inertia scaled to that mass.",
+    "Static triangles are one-sided: a body behind a triangle passes through it.",
+    "Kinematic bodies (the walker) are infinitely heavy to what they push and are moved only by the program.",
+]
+valid_range = "Fixed steps around 1/60 s (12 sub-steps × 2 iterations by default); mass ratios up to about 10:1 between stacked bodies. Contacts are found once per step with a 2 cm margin; small fast bodies that would outrun that are handled by continuous collision (see that capability)."
+references = [
+    { title = "Catto, Iterative Dynamics with Temporal Coherence (GDC 2005)", url = "https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf" },
+    { title = "Catto, Solver2D (2024)", url = "https://box2d.org/posts/2024/02/solver2d/" },
+    { title = "Ericson, Real-Time Collision Detection (2005), §5.1.5 and §9.5", url = "https://realtimecollisiondetection.net/" },
+    { title = "OpenStax University Physics Vol. 1, 6.2 Friction", url = "https://openstax.org/books/university-physics-volume-1/pages/6-2-friction" },
+    { title = "OpenStax University Physics Vol. 1, 9.4 Types of Collisions", url = "https://openstax.org/books/university-physics-volume-1/pages/9-4-types-of-collisions" },
+]
+proves = [
+    "contact_tests::box_slides_down_incline_mu_0_2",
+    "contact_tests::box_rests_on_incline_mu_0_7",
+    "contact_tests::stack_of_ten_boxes_is_stable",
+    "contact_tests::elastic_sphere_pair_swaps_velocity",
+    "contact_tests::box_on_static_mesh_table_rests",
+    "contact_tests::existing_rigid_tests_still_pass",
+    "contact_tests::hundred_sleeping_bodies_step_time",
+    "contact_tests::wet_slope_lets_an_oak_box_slide",
+    "contact_tests::contacts_are_deterministic",
+    "gjk_tests::overlapping_cubes_report_depth_and_normal",
+    "contacts_tests::box_on_box_gives_four_corner_points"
+]
+
+[[capability]]
+name = "continuous collision"
+description = "Keys, coins and pins dropped onto paper, felt and oak never end up on the wrong side, however fast they fall or spin; a key rides a sheet pulled slowly and slips when it is yanked."
+model = "Two layers for bodies flagged small-and-fast (RigidBody::ccd) or that would move further than their own thinnest dimension in a step. (1) Speculative contacts: such a body looks for contacts as far ahead as any of its points can travel this step (|v|·dt plus its fastest corner's spin speed), so the solver slows it to exactly touch a thin sheet. A body-pair contact keeps last step's normal if the new one flips, so a key pressed into paper comes back out of the top. Thin solids count only their near face as touching (feature tolerance at most half the thickness). (2) A post-step safety net: each such body's motion is swept from its start pose to its end pose, turning as well as moving, by conservative advancement (Mirtich 1996: advance by gap ÷ (approach + angle × distance from the turn axis)). If it ended more than 0.5 mm past the first surface it hit, or a body it was already touching spun right through, it is rewound to its pose at impact and loses its velocity into the surface."
+assumptions = [
+    "The safety net's response is perfectly inelastic and does not push back on what was hit; the speculative contacts, which do conserve momentum, do almost all the work.",
+    "A body already touching a surface at the start of a step is left to the contacts unless its centre ends past the other body's middle over its footprint; a key rocking fast on paper can dip a corner a few millimetres into it for a step before the contact pushes it back out.",
+    "A folded newspaper is a thin rigid plate (a 0.4 mm box), not cloth.",
+    "Bodies the sweep hits are taken as translating over the step; only the swept body's own turning is followed.",
+    "Static triangles are one-sided and have no thickness, so the touching pass-through check applies to bodies only.",
+]
+valid_range = "Fixed steps around 1/60 s with the default 12 sub-steps; sheets down to 0.4 mm; keys (45 g), coins and pins dropped from up to 2 m with spins of tens of rad/s. Pins (0.1 g capsules) can still spin up to very high rates about their length through contact friction; they stay on the right side of the paper, but their spin is not physical."
+references = [
+    { title = "Mirtich, Impulse-based Dynamic Simulation of Rigid Body Systems (PhD thesis, 1996), ch. 2 conservative advancement", url = "https://people.eecs.berkeley.edu/~jfc/mirtich/thesis/mirtichThesis.pdf" },
+    { title = "Catto, Continuous Collision (GDC 2013)", url = "https://box2d.org/files/ErinCatto_ContinuousCollision_GDC2013.pdf" },
+    { title = "Catto, Numerical Methods (GDC 2015), implicit gyroscopic torque", url = "https://box2d.org/files/ErinCatto_NumericalMethods_GDC2015.pdf" },
+    { title = "OpenStax University Physics Vol. 1, 6.2 Friction", url = "https://openstax.org/books/university-physics-volume-1/pages/6-2-friction" },
+]
+proves = [
+    "ccd_scene_tests::fast_key_never_passes_a_thin_sheet",
+    "ccd_scene_tests::nothing_passes_any_surface_in_the_drop_table",
+    "ccd_scene_tests::keys_pass_through_paper_without_continuous_collision",
+    "ccd_scene_tests::key_rides_a_slowly_pulled_sheet",
+    "ccd_scene_tests::key_slips_on_a_quickly_pulled_sheet",
+    "ccd_scene_tests::key_impact_speed_after_one_metre",
+    "ccd_scene_tests::resting_coin_has_no_jitter",
+    "ccd_scene_tests::ccd_room_step_cost",
+    "ccd_scene_tests::seeded_drops_are_bit_identical",
+    "ccd_tests::sweep_impact_catches_a_tip_swung_down_by_turning",
+    "ccd_tests::earliest_body_hit_catches_a_touching_key_that_went_through",
+    "ccd_tests::catch_tunnelling_puts_a_key_back_on_the_paper",
+    "ccd_tests::key_on_thin_sheet_touches_the_top_face",
+    "ccd_tests::bevelled_thin_plate_touches_the_ground_with_its_bottom",
+    "ccd_tests::collide_keeping_side_keeps_last_steps_side"
+]
+
+[[capability]]
+name = "joints"
+description = "Hinges (doors, lids, levers, pendulums), sliders (drawers, sash windows), ball joints (hanging lamps) and welds between rigid bodies or to the world, each hinge or slider with optional limits, an implicit spring-damper (door closers) and a torque-capped motor. A lock is a limit closed to one angle, so a puzzle can lock and unlock a door."
+model = "Joints are velocity constraints in the rigid-body solver's sequential-impulse loop (Catto 2005), solved before contacts in every sub-step and warm-started from the last one. A pin is a 3×3 block (its effective-mass matrix K); orientation is two angular rows (hinge) or a 3×3 angular block (slider, weld); a slider's line is two rows across its axis. Drift is pulled back by a soft spring (240 Hz capped at a quarter of the sub-step rate, damping ratio 5). Hinge limits, springs and motors use the effective mass about the hinge (the Schur complement through the pin, I_centre + m·r²), each paired with the pin impulse that keeps the pin still. Limits are one-sided and speculative (they stop the joint at the limit within a sub-step, without bounce); springs are Catto's soft constraint γ = 1/(h(c + hk)), exact implicit Euler for any stiffness; motors clamp their impulse to max torque × h."
+assumptions = [
+    "A hinge angle is measured in (−π, π]: limits must lie inside that range.",
+    "Limits stop a joint without bounce (perfectly inelastic stops).",
+    "Joints are soft by about g/ω²: a 20 kg drawer sags about 8 µm under its own weight at the default 180 Hz; a locked 20 kg door turns about 0.001° under 200 N at its handle.",
+    "Limits, springs and motors act only on a hinge's or slider's one free coordinate; ball and fixed joints ignore them.",
+    "A spring still more than 1 mm (or 1 mrad) from rest keeps its bodies awake, so a closer finishes closing its door.",
+    "Bodies joined by joints sleep and wake together.",
+]
+valid_range = "Fixed steps around 1/60 s with the default 12 sub-steps × 2 iterations; mass ratios up to about 10:1 across a joint; chains of a few links (Gauss–Seidel sweeps converge slowly along a long chain, which then stretches slightly)."
+references = [
+    { title = "Catto, Iterative Dynamics with Temporal Coherence (GDC 2005)", url = "https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf" },
+    { title = "Catto, Soft Constraints (GDC 2011)", url = "https://box2d.org/files/ErinCatto_SoftConstraints_GDC2011.pdf" },
+    { title = "Catto, Solver2D (2024)", url = "https://box2d.org/posts/2024/02/solver2d/" },
+    { title = "OpenStax University Physics Vol. 1, 15.5 Pendulums (physical pendulum)", url = "https://openstax.org/books/university-physics-volume-1/pages/15-5-pendulums" },
+    { title = "OpenStax University Physics Vol. 1, 15.6 Damped Oscillations (critical damping)", url = "https://openstax.org/books/university-physics-volume-1/pages/15-6-damped-oscillations" },
+]
+proves = [
+    "joints_tests::hinged_rod_pendulum_period",
+    "joints_tests::door_stops_at_hinge_limit",
+    "joints_tests::locked_hinge_holds_against_200_newtons",
+    "joints_tests::door_closer_settles_without_overshoot",
+    "joints_tests::drawer_slides_only_along_its_axis"
+]
+
+[[capability]]
+name = "mechanisms"
+description = "Gear pairs (with optional backlash), rack and pinion, ratchet and pawl, cam and follower, spring latches, lever-tumbler and warded locks opened by a key's real bit profile, counterweighted levers, and an anchor escapement that ticks at its pendulum's period. Each is built from rigid bodies and joints, so a wrong key fails for a physical reason: its bit leaves a lever out of its gate and the stump stops the bolt."
+model = "A coupling is one more velocity row in the joint solver, tying the free coordinates (hinge angles, slider travels) of one or two joints: a gear is θ_f = −(N_d/N_f)·θ_d, a rack x = r·θ, a ratchet θ ≥ its last tooth, a cam x ≥ lift(θ) with the profile's slope as the Jacobian. Each push is made along each joint's coordinate with the hinge's effective mass about its pin. Hinge angles are unwrapped, so turns are counted past ±π. A lever lock's bit is a set of cams (one per lever, plus one throwing the bolt); its stump is a one-sided rule 'bolt travel ≤ 0' while any lever is more than the tolerance from its gate. The escapement holds the escape wheel at its lock angle while the pendulum is outside ±lift, and during the impulse ties the wheel to the pendulum along the pallet's slope, half a tooth across the zone; the drop moves the lock on half a tooth and counts a tick. A counterweighted lever is one compound body (centre of mass Σmᵢxᵢ/M, inertia by the parallel-axis theorem)."
+assumptions = [
+    "Rigid teeth with no wear and no tooth friction: a gear ratio is exact, and a gear train carries torque without loss.",
+    "Coupled parts act on each other through couplings, not contacts: their bodies are proxies placed apart so they never collide.",
+    "Couplings are soft like joints, by about τ/(I·ω²): a 2 kg, 10 cm drum held by its pawl against 5 N·m sits 0.3 mrad back from its tooth. Very light parts under large torques sag more, so give a key its bow.",
+    "Joints a coupling ties must belong to different bodies and should be mounted on the world (or on the same frame).",
+    "A ratchet has one pawl: the wheel falls back up to one tooth before it catches.",
+    "A lock's levers are held by the bit while the stump passes; once the bolt is part-way out the stump is taken to be inside the gates (no deadlocking of a half-thrown bolt).",
+    "Deadbeat escapement with no drop or recoil: the pallet's impulse face is a straight ramp, and pivot friction is a viscous damper.",
+]
+valid_range = "Fixed steps around 1/60 s with the default 12 sub-steps × 2 iterations; gear ratios up to about 10:1 per mesh; pendulums of small swing (a few degrees), where the period is 2π√(L/g)."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 10.6 Torque, and 12.1 Conditions for Static Equilibrium (the balance)", url = "https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium" },
+    { title = "OpenStax University Physics Vol. 1, 15.4 Pendulums", url = "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums" },
+    { title = "Catto, Soft Constraints (GDC 2011)", url = "https://box2d.org/files/ErinCatto_SoftConstraints_GDC2011.pdf" },
+    { title = "Encyclopaedia Britannica, Escapement", url = "https://www.britannica.com/technology/escapement" },
+    { title = "Encyclopaedia Britannica, Lock (security device): lever tumbler and warded locks", url = "https://www.britannica.com/technology/lock-security-device" },
+]
+proves = [
+    "mechanism_tests::gear_pair_turns_seven_thirds",
+    "mechanism_tests::ratchet_holds_against_back_torque",
+    "mechanism_tests::right_key_lifts_every_lever_into_its_gate",
+    "mechanism_tests::wrong_key_by_one_step_does_not_open",
+    "mechanism_tests::counterweighted_lever_balances",
+    "mechanism_tests::escapement_ticks_with_a_seconds_pendulum"
 ]

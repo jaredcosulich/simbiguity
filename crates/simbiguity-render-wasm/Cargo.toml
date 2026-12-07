@@ -15,16 +15,18 @@ rust-version.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-simbiguity-circuits-view = { path = "../simbiguity-circuits-view", version = "0.0.1", features = ["std"] }
-simbiguity-circuits = { path = "../simbiguity-circuits", version = "0.0.1", optional = true }
-simbiguity-circuits-puzzle = { path = "../simbiguity-circuits-puzzle", version = "0.0.1", optional = true }
-simbiguity-puzzle = { path = "../simbiguity-puzzle", version = "0.0.1", optional = true }
-simbiguity-core = { path = "../simbiguity-core", version = "0.0.1" }
-simbiguity-render = { path = "../simbiguity-render", version = "0.0.1", features = ["std"] }
-
-[dev-dependencies]
-simbiguity-math = { path = "../simbiguity-math", version = "0.0.1" }
-
-[features]
-default = ["puzzle"]
-puzzle = ["dep:simbiguity-circuits", "dep:simbiguity-circuits-puzzle", "dep:simbiguity-puzzle"]
+# Renderer-side crates only: this bridge must never depend on an engine
+# (circuits, physics, …). Engines seen in 3D export from their own bridge.
+simbiguity-core = { path = "../simbiguity-core", version = "0.1.0" }
+simbiguity-render = { path = "../simbiguity-render", version = "0.1.0", features = ["std"] }
+simbiguity-texture = { path = "../simbiguity-texture", version = "0.1.0", features = ["std"] }
+simbiguity-math = { path = "../simbiguity-math", version = "0.1.0" }
+simbiguity-sky = { path = "../simbiguity-sky", version = "0.1.0", features = ["std"] }
+# The exceptions: the sun and weather demos are built here from the sky and
+# weather engines (plain numbers in, lights and rain out) and the weather
+# demo's cloth curtain from physics, so they can share the sun demo's room.
+simbiguity-weather = { path = "../simbiguity-weather", version = "0.1.0", features = ["std"] }
+simbiguity-physics = { path = "../simbiguity-physics", version = "0.1.0", features = ["std"] }
+# The camera obscura demo takes its picture's brightness and blur from the
+# optics engine and throws it with the renderer's projected-image light.
+simbiguity-optics = { path = "../simbiguity-optics", version = "0.1.0", features = ["std"] }

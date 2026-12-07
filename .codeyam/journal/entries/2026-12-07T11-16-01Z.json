@@ -1,0 +1,806 @@
+{
+  "timestamp": "2026-12-07T11:16:01Z",
+  "title": "Mechanisms: gears, ratchets, latches, lever locks and clock escapements",
+  "feature": "Mechanisms: gears, ratchets, latches, lever locks and clock escapements",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn old house is full of mechanisms: lever-tumbler locks and their keys, latches, ratchets, gear trains, clock escapements, cams in music boxes, counterweighted levers. The joints plan gives simbiguity hinges, sliders, limits, springs and motors, which are the parts. This plan adds the mechanisms built from them, as tested, reusable building blocks: gear pairs and racks as ratio constraints, ratchet and pawl, cam and follower, spring latches, lever-tumbler and warded locks driven by a key's real bit profile, counterweighted levers, and an anchor escapement driven by a pendulum. Each is a physical model a game composes, not an animation. The right key opens a lock because its bit lifts every lever into its gate, not because a flag says so.\n\n## Key Decisions\n\n- **Built on the joint solver, in `simbiguity-physics`**, as a `mechanisms` module. Mechanisms are compositions of rigid bodies, joints and contacts plus a few extra constraint rows (gear ratio, one-way ratchet), so they belong to the physics engine and keep its determinism.\n- **Gear pairs as velocity-ratio constraints**, with backlash as an optional dead band. Real tooth contact is overkill for a house; the ratio is exact, which is what a gear puzzle tests.\n- **Locks from geometry.** A lever-tumbler lock has levers with gate heights; a key's bit is a profile of step heights. Turning the key lifts each lever by the step under it; the bolt moves only if every lever's gate lines up within a tolerance. A warded lock checks the key's cuts against fixed wards. Both take data (heights, wards), so a game can author a lock and a key, and a wrong key fails for a physical reason.\n- **Escapement honest to the pendulum.** An anchor escapement driven by a hinged pendulum ticks at the pendulum's period and gives it small impulses; the clock keeps time the way the pendulum tests say it should.\n- **Each mechanism has a worked textbook example** as its test: a 21:9 gear pair, a ratchet that holds against a back torque, a counterweighted lever in balance.\n\n## Implementation\n\n### 1. Constraint rows\n\n**New file**: `crates/simbiguity-physics/src/mechanisms.rs`\n\nGear ratio, rack-and-pinion, one-way ratchet, and cam-follower rows in the joint solver.\n\n### 2. Locks and latches\n\n**New file**: `crates/simbiguity-physics/src/locks.rs`\n\nSpring latch, lever-tumbler lock and warded lock built from bodies, joints and the constraint rows above, plus the key-profile data type.\n\n### 3. Escapement\n\n**New file**: `crates/simbiguity-physics/src/escapement.rs`\n\nAnchor escapement and escape wheel coupled to a hinged pendulum, with a falling weight or spring as the drive.\n\n### 4. Model card and demo\n\nCapabilities entries (assumptions: rigid teeth, no wear, Coulomb friction) and a demo: a gear train, a ratchet, a lock with two keys, and a pendulum clock movement.\n\n## Reused existing code\n\n- `RigidBody` in `crates/simbiguity-physics/src/rigid.rs`\n- The joints module and solver rows from the joints plan this depends on\n- The existing pendulum tests in `crates/simbiguity-physics/src/oscillator_tests.rs` as the timing reference for the escapement\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `gear_pair_turns_seven_thirds` | 2.3333 turns | ±1e-6 | required | 21-tooth driver, 9-tooth follower, 1 turn in |\n| `ratchet_holds_against_back_torque` | 0 rad | ±1e-3 | required | 5 N·m reverse torque |\n| `right_key_lifts_every_lever_into_its_gate` | 1 | exact | required | bolt throws |\n| `wrong_key_by_one_step_does_not_open` | 0 | exact | required | one bit 1 mm high |\n| `counterweighted_lever_balances` | 0 rad/s² | ±1e-6 | required | 0.2 kg at 0.3 m vs 0.3 kg at 0.2 m |\n| `escapement_ticks_with_a_seconds_pendulum` | 1.000 s | ±0.5% | target | 0.994 m pendulum, g = 9.81 |\n\n## Scenarios to Demonstrate\n\n- Turning the right key and the wrong key in a lever lock, levers visible\n- A ratchet winding a weight that stays up\n- A clock movement ticking off seconds from a pendulum",
+  "description": "Adds mechanisms to simbiguity-physics as couplings: rules between the free coordinates (hinge angle, slider travel) of joints, solved as extra sequential-impulse rows right after the joints. Gear pairs (exact ratio, optional backlash), rack and pinion, ratchet and pawl, cam and follower; lever-tumbler locks whose key bit is a set of cams and whose stump stops the bolt unless every lever is in its gate; warded locks; spring latches; counterweighted levers (balance.rs); and an anchor escapement driving a seconds pendulum. Also fixes a joint bug: a motor taken off a joint kept replaying its last impulse. The extraction split solver rows into mechanism_rows.rs, CamProfile into cam.rs and the lever into balance.rs, and trimmed step_mechanisms with solver_bodies. Merged with the upstream Hands feature: step_mechanisms is now the whole rigid step taking both hands and couplings (grips, then joints, then couplings, then contacts); step_bodies and step_held_bodies delegate to it, World::step calls it, and the wasm budgets carry both reasons (physics 330854 B, walk 309689 B measured).\n\nScope verdict. DELIVERED: 1. Constraint rows (mechanisms.rs, mechanism_rows.rs); 2. Locks and latches (locks.rs); 3. Escapement (escapement.rs); the three planned new files; all six acceptance values (gear 21/9 to 1e-6, measured error 4e-16; ratchet slip 2.9e-4 rad within 1e-3; right key opens; wrong key stays locked and sticks at 47 degrees; balance 0 rad/s^2 within 1e-6; clock mean tick 1.0005 s within 0.5%); 4. the model card (capabilities.toml mechanisms entry). DEFERRED: the visual browser demo from 4. Model card and demo (gear train, ratchet, lock with two keys, pendulum clock), because the cycle went to the physics and its tests; the clockwork example prints every one of them against its textbook answer, and a follow-up plan is proposed. Decided by the user: the gear target is exactly 21/9, since the plan 2.3333 at 1e-6 is unsatisfiable. Disclosures: the clock falling weight is a constant-torque motor (m g r); pivot friction is a viscous damper and teeth are frictionless, not Coulomb friction.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/mechanisms-gears-ratchets-latches-lever-locks-and-clock-escapements.md\t.codeyam/plans/completed/mechanisms-gears-ratchets-latches-lever-locks-and-clock-escapements.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/joint_rows.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/joints_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/solver.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_joints.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/mechanisms-gears-ratchets-latches-lever-locks-and-clock-escapements.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/balance.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/cam.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/escapement.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/locks.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/mechanism_rows.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/mechanism_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/mechanisms.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity/examples/clockwork.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 229,
+    "testCache": 59,
+    "dependencyGraph": 29
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Acoustics - In the Library Door Open",
+      "screenshotPath": "acoustics-in-the-library-door-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Shut",
+      "screenshotPath": "acoustics-in-the-library-door-shut--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Stone Hall",
+      "screenshotPath": "acoustics-in-the-stone-hall--desktop.png"
+    },
+    {
+      "name": "Acoustics - Library with a Wooden Floor",
+      "screenshotPath": "acoustics-library-with-a-wooden-floor--desktop.png"
+    },
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Ball pit settled",
+      "screenshotPath": "ball-pit-settled--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - By Moonlight",
+      "screenshotPath": "camera-obscura-by-moonlight--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole",
+      "screenshotPath": "camera-obscura-rayleigh-s-best-hole--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark",
+      "screenshotPath": "camera-obscura-tiny-hole-eyes-used-to-the-dark--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole",
+      "screenshotPath": "camera-obscura-wide-20-mm-hole--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown",
+      "screenshotPath": "circuit-3d-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Warming Up",
+      "screenshotPath": "circuit-3d-warming-up--desktop.png"
+    },
+    {
+      "name": "Circuit 3D Parallel - Working",
+      "screenshotPath": "circuit-3d-parallel-working.png"
+    },
+    {
+      "name": "Circuit Lab Demo",
+      "screenshotPath": "circuit-lab-demo--desktop.png"
+    },
+    {
+      "name": "Cloth - Springs",
+      "screenshotPath": "cloth--desktop.png"
+    },
+    {
+      "name": "Colour - Blue and Yellow Paint",
+      "screenshotPath": "colour-blue-and-yellow-paint--desktop.png"
+    },
+    {
+      "name": "Colour - Hot Bodies",
+      "screenshotPath": "colour-hot-bodies--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments Aged Most of the Way",
+      "screenshotPath": "colour-pigments-aged-most-of-the-way--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments by Candlelight",
+      "screenshotPath": "colour-pigments-by-candlelight--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments in Daylight",
+      "screenshotPath": "colour-pigments-in-daylight--desktop.png"
+    },
+    {
+      "name": "Colour - Two Greens by Lamplight",
+      "screenshotPath": "colour-two-greens-by-lamplight--desktop.png"
+    },
+    {
+      "name": "Colour - Two Greens in Daylight",
+      "screenshotPath": "colour-two-greens-in-daylight--desktop.png"
+    },
+    {
+      "name": "Corrupted share link",
+      "screenshotPath": "corrupted-share-link--desktop.png"
+    },
+    {
+      "name": "Cradle mid-swing",
+      "screenshotPath": "cradle-mid-swing--desktop.png"
+    },
+    {
+      "name": "Curtain - Breeze",
+      "screenshotPath": "curtain-breeze--desktop.png"
+    },
+    {
+      "name": "Curtain - Still Air",
+      "screenshotPath": "curtain-still-air--desktop.png"
+    },
+    {
+      "name": "Double pendulum diverged",
+      "screenshotPath": "double-pendulum-diverged--desktop.png"
+    },
+    {
+      "name": "Euler orbit spiral",
+      "screenshotPath": "euler-orbit-spiral--desktop.png"
+    },
+    {
+      "name": "Figure eight",
+      "screenshotPath": "figure-eight--desktop.png"
+    },
+    {
+      "name": "Flag - Steady Wind",
+      "screenshotPath": "flag-steady-wind--desktop.png"
+    },
+    {
+      "name": "Fluids - Candle Smoke in Still Air",
+      "screenshotPath": "fluids-candle-smoke-in-still-air--desktop.png"
+    },
+    {
+      "name": "Fluids - Candle in a Draught",
+      "screenshotPath": "fluids-candle-in-a-draught--desktop.png"
+    },
+    {
+      "name": "Fluids - Kettle Steam",
+      "screenshotPath": "fluids-kettle-steam--desktop.png"
+    },
+    {
+      "name": "Fluids - Pebble in a Pond",
+      "screenshotPath": "fluids-pebble-in-a-pond--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Emptying Through a Hole",
+      "screenshotPath": "fluids-tank-emptying-through-a-hole--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Swirled",
+      "screenshotPath": "fluids-tank-swirled--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank at Rest",
+      "screenshotPath": "fluids-tank-at-rest--desktop.png"
+    },
+    {
+      "name": "Fluids - Tap Filling a Basin",
+      "screenshotPath": "fluids-tap-filling-a-basin--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Bulb Blown",
+      "screenshotPath": "hello-circuit-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Dim at Low Voltage",
+      "screenshotPath": "hello-circuit-dim-at-low-voltage--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Lit at Rated Voltage",
+      "screenshotPath": "hello-circuit-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Short Circuit",
+      "screenshotPath": "hello-circuit-short-circuit--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Switch Open",
+      "screenshotPath": "hello-circuit-switch-open--desktop.png"
+    },
+    {
+      "name": "House - Door to Room 3 Closed",
+      "screenshotPath": "house-door-to-room-3-closed--desktop.png"
+    },
+    {
+      "name": "House - Map View of the Culling",
+      "screenshotPath": "house-map-view-of-the-culling--desktop.png"
+    },
+    {
+      "name": "House - Standing in a Doorway",
+      "screenshotPath": "house-standing-in-a-doorway--desktop.png"
+    },
+    {
+      "name": "House - Walk Down the Row of Doorways",
+      "screenshotPath": "house-walk-down-the-row-of-doorways--desktop.png"
+    },
+    {
+      "name": "Level select with progress",
+      "screenshotPath": "level-select-with-progress--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Foggy Hallway",
+      "screenshotPath": "light-in-the-air-foggy-hallway--desktop.png"
+    },
+    {
+      "name": "Light in the Air - No Float Render Targets",
+      "screenshotPath": "light-in-the-air-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Smoky Study",
+      "screenshotPath": "light-in-the-air-smoky-study--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam Through Dusty Air",
+      "screenshotPath": "light-in-the-air-sunbeam-through-dusty-air--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam in Clear Air",
+      "screenshotPath": "light-in-the-air-sunbeam-in-clear-air--desktop.png"
+    },
+    {
+      "name": "Material Library - Plaster With and Without Normals",
+      "screenshotPath": "material-library-plaster-with-and-without-normals--desktop.png"
+    },
+    {
+      "name": "Material Library - The Room",
+      "screenshotPath": "material-library-the-room--desktop.png"
+    },
+    {
+      "name": "Material Library - Two Seeds of Oak",
+      "screenshotPath": "material-library-two-seeds-of-oak--desktop.png"
+    },
+    {
+      "name": "Materials - Bulb Twice as Far",
+      "screenshotPath": "materials-bulb-twice-as-far--desktop.png"
+    },
+    {
+      "name": "Materials - Eight Lights and a Refused Ninth",
+      "screenshotPath": "materials-eight-lights-and-a-refused-ninth--desktop.png"
+    },
+    {
+      "name": "Materials - One Bulb at One Metre",
+      "screenshotPath": "materials-one-bulb-at-one-metre--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Door Closing",
+      "screenshotPath": "mechanisms-door-closing--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Door Unlocked And Pushed",
+      "screenshotPath": "mechanisms-door-unlocked-and-pushed--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Drawer Out",
+      "screenshotPath": "mechanisms-drawer-out--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Lamp Swinging",
+      "screenshotPath": "mechanisms-lamp-swinging--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Locked Door Pushed",
+      "screenshotPath": "mechanisms-locked-door-pushed--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Room At Rest",
+      "screenshotPath": "mechanisms-room-at-rest--desktop.png"
+    },
+    {
+      "name": "Mid-build with live current flow",
+      "screenshotPath": "mid-build-with-live-current-flow--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Chair",
+      "screenshotPath": "models-from-blender-chair--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Damaged File",
+      "screenshotPath": "models-from-blender-damaged-file--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Rigged Cube Warnings",
+      "screenshotPath": "models-from-blender-rigged-cube-warnings--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux",
+      "screenshotPath": "night-vision-chart-at-0-05-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux Seen by a Camera",
+      "screenshotPath": "night-vision-chart-at-0-05-lux-seen-by-a-camera--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.5 lux",
+      "screenshotPath": "night-vision-chart-at-0-5-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 5 lux",
+      "screenshotPath": "night-vision-chart-at-5-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 500 lux",
+      "screenshotPath": "night-vision-chart-at-500-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp Off",
+      "screenshotPath": "night-vision-moonlit-room-with-the-lamp-off--desktop.png"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp On",
+      "screenshotPath": "night-vision-moonlit-room-with-the-lamp-on--desktop.png"
+    },
+    {
+      "name": "Night Vision - No Float Render Targets",
+      "screenshotPath": "night-vision-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 0 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-0-s--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 150 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-150-s--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 30 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-30-s--desktop.png"
+    },
+    {
+      "name": "Physics Engine Demo",
+      "screenshotPath": "physics-engine-demo.png"
+    },
+    {
+      "name": "RC Charging Demo",
+      "screenshotPath": "rc-charging-demo--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Letter Held Too Long",
+      "screenshotPath": "reaction-rates-letter-held-too-long--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Letter Ink Appears",
+      "screenshotPath": "reaction-rates-letter-ink-appears--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Painting by a Window",
+      "screenshotPath": "reaction-rates-painting-by-a-window--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Radium Dial Century",
+      "screenshotPath": "reaction-rates-radium-dial-century--desktop.png"
+    },
+    {
+      "name": "Rope - Catenary",
+      "screenshotPath": "rope-catenary--desktop.png"
+    },
+    {
+      "name": "Sandbox - Lit 9 V Bulb with Inspector",
+      "screenshotPath": "sandbox-lit-9-v-bulb-with-inspector--desktop.png"
+    },
+    {
+      "name": "Sandbox - Resistor and Scope",
+      "screenshotPath": "sandbox-resistor-and-scope--desktop.png"
+    },
+    {
+      "name": "Sandbox - Short Circuit",
+      "screenshotPath": "sandbox-short-circuit--desktop.png"
+    },
+    {
+      "name": "Shadows - Bulb Inside a Lattice",
+      "screenshotPath": "shadows-bulb-inside-a-lattice--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Large Bulb",
+      "screenshotPath": "shadows-chair-under-a-large-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Medium Bulb",
+      "screenshotPath": "shadows-chair-under-a-medium-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Pinpoint Bulb",
+      "screenshotPath": "shadows-chair-under-a-pinpoint-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - No Float Render Targets",
+      "screenshotPath": "shadows-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Shadows - Sunlight Through a Window",
+      "screenshotPath": "shadows-sunlight-through-a-window--desktop.png"
+    },
+    {
+      "name": "Short-circuit feedback",
+      "screenshotPath": "short-circuit-feedback--desktop.png"
+    },
+    {
+      "name": "Smoothness - Banister Without TAA",
+      "screenshotPath": "smoothness-banister-without-taa--desktop.png"
+    },
+    {
+      "name": "Smoothness - Heavy Moment",
+      "screenshotPath": "smoothness-heavy-moment--desktop.png"
+    },
+    {
+      "name": "Smoothness - Pendulum and Banister with TAA",
+      "screenshotPath": "smoothness-pendulum-and-banister-with-taa--desktop.png"
+    },
+    {
+      "name": "Solved state with explanation and share",
+      "screenshotPath": "solved-state-with-explanation-and-share--desktop.png"
+    },
+    {
+      "name": "Sun - Hazy Afternoon",
+      "screenshotPath": "sun-hazy-afternoon--desktop.png"
+    },
+    {
+      "name": "Sun - June Evening in London",
+      "screenshotPath": "sun-june-evening-in-london--desktop.png"
+    },
+    {
+      "name": "Sun - Midnight Sun in Tromso",
+      "screenshotPath": "sun-midnight-sun-in-tromso--desktop.png"
+    },
+    {
+      "name": "Sun - No Float Render Targets",
+      "screenshotPath": "sun-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Sun - Polar Night in Tromso",
+      "screenshotPath": "sun-polar-night-in-tromso--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Morning Through an East Window",
+      "screenshotPath": "sun-summer-morning-through-an-east-window--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Noon Through a South Window",
+      "screenshotPath": "sun-summer-noon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Sun - Winter Noon Through a South Window",
+      "screenshotPath": "sun-winter-noon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Tablecloth - Draped",
+      "screenshotPath": "tablecloth-draped--desktop.png"
+    },
+    {
+      "name": "Walk - Book Knocked off the Shelf",
+      "screenshotPath": "walk-book-knocked-off-the-shelf--desktop.png"
+    },
+    {
+      "name": "Walk - Books on the Shelf",
+      "screenshotPath": "walk-books-on-the-shelf--desktop.png"
+    },
+    {
+      "name": "Walk - Climbed the Stairs",
+      "screenshotPath": "walk-climbed-the-stairs--desktop.png"
+    },
+    {
+      "name": "Walk - Crate Pyramid",
+      "screenshotPath": "walk-crate-pyramid--desktop.png"
+    },
+    {
+      "name": "Walk - Crate Pyramid Toppled",
+      "screenshotPath": "walk-crate-pyramid-toppled--desktop.png"
+    },
+    {
+      "name": "Walk - Crosshair on the Crate",
+      "screenshotPath": "walk-crosshair-on-the-crate--desktop.png"
+    },
+    {
+      "name": "Walk - Dry Ramp Holds the Crate",
+      "screenshotPath": "walk-dry-ramp-holds-the-crate--desktop.png"
+    },
+    {
+      "name": "Walk - Landed Below the Ledge",
+      "screenshotPath": "walk-landed-below-the-ledge--desktop.png"
+    },
+    {
+      "name": "Walk - Sliding Along the 45 Degree Wall",
+      "screenshotPath": "walk-sliding-along-the-45-degree-wall--desktop.png"
+    },
+    {
+      "name": "Walk - Standing in the Room",
+      "screenshotPath": "walk-standing-in-the-room--desktop.png"
+    },
+    {
+      "name": "Walk - Up the 20 Degree Ramp",
+      "screenshotPath": "walk-up-the-20-degree-ramp--desktop.png"
+    },
+    {
+      "name": "Walk - Wet Ramp Lets the Crate Slide",
+      "screenshotPath": "walk-wet-ramp-lets-the-crate-slide--desktop.png"
+    },
+    {
+      "name": "Waves - Double-Slit Fringes",
+      "screenshotPath": "waves-double-slit-fringes--desktop.png"
+    },
+    {
+      "name": "Waves - Open Organ Pipe",
+      "screenshotPath": "waves-open-organ-pipe--desktop.png"
+    },
+    {
+      "name": "Waves - Plucked String",
+      "screenshotPath": "waves-plucked-string--desktop.png"
+    },
+    {
+      "name": "Waves - Slits Moved Closer",
+      "screenshotPath": "waves-slits-moved-closer--desktop.png"
+    },
+    {
+      "name": "Waves - Stopped Organ Pipe",
+      "screenshotPath": "waves-stopped-organ-pipe--desktop.png"
+    },
+    {
+      "name": "Waves - String Plucked in the Middle",
+      "screenshotPath": "waves-string-plucked-in-the-middle--desktop.png"
+    },
+    {
+      "name": "Waves - Unstable Time Step Refused",
+      "screenshotPath": "waves-unstable-time-step-refused--desktop.png"
+    },
+    {
+      "name": "Weather - Clear Afternoon",
+      "screenshotPath": "weather-clear-afternoon--desktop.png"
+    },
+    {
+      "name": "Weather - Cold Clear Winter Morning",
+      "screenshotPath": "weather-cold-clear-winter-morning--desktop.png"
+    },
+    {
+      "name": "Weather - Overcast Afternoon",
+      "screenshotPath": "weather-overcast-afternoon--desktop.png"
+    },
+    {
+      "name": "Weather - Seeded Clear Morning",
+      "screenshotPath": "weather-seeded-clear-morning--desktop.png"
+    },
+    {
+      "name": "Weather - Seeded Rainy Evening",
+      "screenshotPath": "weather-seeded-rainy-evening--desktop.png"
+    },
+    {
+      "name": "Weather - Storm at 9 pm",
+      "screenshotPath": "weather-storm-at-9-pm--desktop.png"
+    },
+    {
+      "name": "Breeze Control - Gentle Breeze",
+      "screenshotPath": "breeze-control-gentle-breeze--desktop.png"
+    },
+    {
+      "name": "Breeze Control - Preset Wind",
+      "screenshotPath": "breeze-control-preset-wind--desktop.png"
+    },
+    {
+      "name": "Energy Chart - Default",
+      "screenshotPath": "energy-chart-default--desktop.png"
+    },
+    {
+      "name": "Physics Controls - Default",
+      "screenshotPath": "physics-controls-default--desktop.png"
+    },
+    {
+      "name": "Physics Header - Default",
+      "screenshotPath": "physics-header-default--desktop.png"
+    },
+    {
+      "name": "Physics Readouts - Default",
+      "screenshotPath": "physics-readouts-default--desktop.png"
+    },
+    {
+      "name": "SandboxApp - Default",
+      "screenshotPath": "sandboxapp-default.png"
+    },
+    {
+      "name": "SandboxBoardArea - Default",
+      "screenshotPath": "sandboxboardarea-default--desktop.png"
+    },
+    {
+      "name": "SandboxCanvas - Default",
+      "screenshotPath": "sandboxcanvas-default--desktop.png"
+    },
+    {
+      "name": "SandboxInspector - Default",
+      "screenshotPath": "sandboxinspector-default.png"
+    },
+    {
+      "name": "SandboxIssues - Default",
+      "screenshotPath": "sandboxissues-default--desktop.png"
+    },
+    {
+      "name": "SandboxOscilloscope - Default",
+      "screenshotPath": "sandboxoscilloscope-default.png"
+    },
+    {
+      "name": "SandboxPalette - Default",
+      "screenshotPath": "sandboxpalette-default.png"
+    },
+    {
+      "name": "SandboxSidebar - Default",
+      "screenshotPath": "sandboxsidebar-default.png"
+    },
+    {
+      "name": "SandboxToolbar - Default",
+      "screenshotPath": "sandboxtoolbar-default.png"
+    },
+    {
+      "name": "Simulation View - Default",
+      "screenshotPath": "simulation-view-default--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 927,
+    "passed": 915,
+    "failed": 4,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 39,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 922,
+        "passed": 915
+      }
+    ]
+  }
+}

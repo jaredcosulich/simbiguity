@@ -1,0 +1,203 @@
+// gl-setup.js — the one-off WebGL2 plumbing the executor needs: compiling
+// and linking shader programs, and (re)allocating the off-screen render
+// targets Rust's CreateTarget commands ask for. No frame logic lives here:
+// which targets exist, their sizes and what reads them are all decided in
+// crates/simbiguity-render/src/pipeline.rs.
+
+import { TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS } from "./command-decode.js";
+
+/**
+ * Uploads the irradiance probes' atlas (an UploadProbes command) as a
+ * half-float RGBA texture, bilinearly filtered: into `tex` when it already
+ * has this size, otherwise into a new texture. Returns the texture.
+ */
+export function uploadProbeTexture(gl, width, height, texels, tex = null, sameSize = false) {
+  const t = tex ?? gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  if (sameSize) {
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.FLOAT, texels);
+  } else {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.FLOAT, texels);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  return t;
+}
+
+/**
+ * Thrown when this browser cannot draw HDR frames: its WebGL2 lacks
+ * EXT_color_buffer_float, so it cannot render into half-float targets.
+ * There is deliberately no lower-precision fallback.
+ */
+export class HdrUnsupportedError extends Error {
+  constructor() {
+    super(
+      "This browser's WebGL2 cannot render into floating-point images (EXT_color_buffer_float is missing), " +
+      "so it cannot draw light brighter than white. HDR scenes need it; there is no lower-quality fallback.",
+    );
+    this.name = "HdrUnsupportedError";
+  }
+}
+
+/** Compiles one shader stage, throwing the driver's log on failure. */
+function compileShader(gl, type, src, label) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    throw new Error(`shader ${label} failed to compile: ${gl.getShaderInfoLog(s)}`);
+  }
+  return s;
+}
+
+/**
+ * Compiles and links a vertex + fragment pair and looks up every uniform
+ * slot Rust can name, plus the PBR light array (absent in other programs,
+ * where the lookups return `null` and GL ignores writes to them).
+ * @returns {{ prog: WebGLProgram, loc: Array<WebGLUniformLocation|null>, lights: WebGLUniformLocation|null, lightCount: WebGLUniformLocation|null }}
+ */
+export function linkProgram(gl, vs, fs, label) {
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compileShader(gl, gl.VERTEX_SHADER, vs, label));
+  gl.attachShader(prog, compileShader(gl, gl.FRAGMENT_SHADER, fs, label));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    throw new Error(`program ${label} failed to link: ${gl.getProgramInfoLog(prog)}`);
+  }
+  return {
+    prog,
+    loc: UNIFORMS.map((u) => gl.getUniformLocation(prog, u)),
+    lights: gl.getUniformLocation(prog, "u_lights[0]"),
+    lightCount: gl.getUniformLocation(prog, "u_lightCount"),
+  };
+}
+
+/** One half-float RGBA texture, linearly filtered and clamped at the edges. */
+function floatTexture(gl, width, height) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+}
+
+/**
+ * A 24-bit depth texture, read without filtering: TAA reads each pixel's
+ * exact depth to find where it was last frame.
+ */
+function depthTexture(gl, width, height) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, width, height, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+}
+
+/** Frees everything a target holds (its depth image is one of its textures). */
+export function deleteTarget(gl, t) {
+  t.textures.forEach((tex) => gl.deleteTexture(tex));
+  // Shadow maps keep a depth renderbuffer; scene targets keep theirs as a texture.
+  if (t.depth) gl.deleteRenderbuffer(t.depth);
+  gl.deleteFramebuffer(t.fbo);
+}
+
+/**
+ * One 32-bit float image of distances on `bind` (TEXTURE_2D, or each face
+ * of a TEXTURE_CUBE_MAP), read texel by texel: averaging distances across
+ * an edge would invent surfaces that are not there, so the shader does its
+ * own filtering on the comparisons instead.
+ */
+function shadowTexture(gl, size, cube) {
+  const tex = gl.createTexture();
+  const bind = cube ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D;
+  gl.bindTexture(bind, tex);
+  const faces = cube ? [0, 1, 2, 3, 4, 5].map((k) => gl.TEXTURE_CUBE_MAP_POSITIVE_X + k) : [gl.TEXTURE_2D];
+  for (const f of faces) gl.texImage2D(f, 0, gl.R32F, size, size, 0, gl.RED, gl.FLOAT, null);
+  gl.texParameteri(bind, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(bind, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(bind, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(bind, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (cube) gl.texParameteri(bind, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+  gl.bindTexture(bind, null);
+  return tex;
+}
+
+/**
+ * Allocates a shadow-map target (format 2) or a point light's cube of them
+ * (format 3): a float image (or cube) of distances and a depth buffer. A
+ * cube starts with its +x face attached; BindCubeFace attaches the others.
+ */
+function createShadowTarget(gl, width, height, format) {
+  const cube = format === TARGET_SHADOW_CUBE;
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  const tex = shadowTexture(gl, width, cube);
+  const face = cube ? gl.TEXTURE_CUBE_MAP_POSITIVE_X : gl.TEXTURE_2D;
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, face, tex, 0);
+  const depth = gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+  return { fbo, textures: [tex], depth, width, height, format, cube };
+}
+
+/** How many colour images a target of `format` draws into. */
+export function colorImages(format) {
+  if (format === TARGET_GI_SCENE) return 4;
+  return format === TARGET_SCENE ? 2 : 1;
+}
+
+/**
+ * Allocates a render target for a CreateTarget command: a framebuffer with
+ * one half-float image (format 1), or two plus a depth image for a scene
+ * (format 0: attachment 0 the light, 1 the glow, 2 the depth), or for a GI
+ * scene (format 4) those plus the surface (3) and indirect light (4)
+ * images. Throws if the driver reports the framebuffer incomplete, rather
+ * than drawing nothing silently.
+ * @returns {{ fbo, textures: WebGLTexture[], width, height, format }}
+ */
+export function createTarget(gl, width, height, format) {
+  let t;
+  if (format === TARGET_SHADOW || format === TARGET_SHADOW_CUBE) {
+    t = createShadowTarget(gl, width, height, format);
+  } else {
+    const images = colorImages(format);
+    const scene = images > 1;
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    const attach = (k) => {
+      const tex = floatTexture(gl, width, height);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + k, gl.TEXTURE_2D, tex, 0);
+      return tex;
+    };
+    const textures = (scene ? [0, 1] : [0]).map(attach);
+    if (scene) {
+      // The scene's depth is a texture (attachment 2), so the TAA pass can
+      // read each pixel's depth to find where it was last frame.
+      const depth = depthTexture(gl, width, height);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
+      textures.push(depth);
+    }
+    // A GI scene's surface and indirect images draw through colour
+    // attachments 2 and 3 but are read as attachments 3 and 4.
+    for (let k = 2; k < images; k++) textures.push(attach(k));
+    gl.drawBuffers(Array.from({ length: images }, (_, k) => gl.COLOR_ATTACHMENT0 + k));
+    t = { fbo, textures, depth: null, width, height, format, cube: false };
+  }
+  const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if (status !== gl.FRAMEBUFFER_COMPLETE) {
+    deleteTarget(gl, t);
+    throw new Error(`render target ${width}×${height} is incomplete (status 0x${status.toString(16)})`);
+  }
+  return t;
+}

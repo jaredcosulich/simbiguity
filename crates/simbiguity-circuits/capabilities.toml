@@ -7,6 +7,18 @@
 name = "Circuits that change over time"
 description = "Capacitors and inductors evaluated with backward Euler and trapezoidal integration to simulate transient responses."
 demo = "demos/rc-charging/"
+model = "Ideal capacitors (i = C·dv/dt) and inductors (v = L·di/dt), each replaced at every time step by a resistor and a source, the companion model SPICE uses."
+assumptions = [
+    "Parts are ideal: no capacitor leakage, no winding resistance in an inductor.",
+    "Backward Euler is stable but bleeds energy (lc_ringing_backward_euler_decays_energy); the trapezoidal rule keeps an LC circuit ringing (lc_ringing_trapezoidal_preserves_energy).",
+    "Accuracy depends on the time step being small compared with the RC or L/R time constant.",
+]
+valid_range = "Time steps at most about a tenth of the shortest time constant; component values finite and positive."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 10.5 RC Circuits", url = "https://openstax.org/books/university-physics-volume-2/pages/10-5-rc-circuits" },
+    { title = "OpenStax University Physics Vol. 2, 14.4 RL Circuits", url = "https://openstax.org/books/university-physics-volume-2/pages/14-4-rl-circuits" },
+    { title = "OpenStax University Physics Vol. 2, 14.5 Oscillations in an LC Circuit", url = "https://openstax.org/books/university-physics-volume-2/pages/14-5-oscillations-in-an-lc-circuit" },
+]
 proves = [
   "tests/analysis::trapezoidal_rc_matches_hand_computed_discrete_answer",
   "tests/analysis::rc_circuit_charging_matches_exact_solution",
@@ -21,6 +33,17 @@ proves = [
 name = "Ohm's law, series and parallel"
 description = "Current, voltage and power through resistors in series and in parallel, matching the hand calculation to nine decimal places."
 demo = "demos/hello-circuit/#closed"
+model = "Ohm's law, V = IR, for linear resistors, combined with Kirchhoff's current and voltage laws."
+assumptions = [
+    "Resistors are ohmic: resistance does not change with current or temperature.",
+    "Wires have zero resistance.",
+    "Batteries are ideal (a fixed EMF) unless given an internal resistance.",
+]
+valid_range = "Any finite, positive resistance and finite EMF; DC (steady) conditions."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 9.4 Ohm's Law", url = "https://openstax.org/books/university-physics-volume-2/pages/9-4-ohms-law" },
+    { title = "OpenStax University Physics Vol. 2, 10.2 Resistors in Series and Parallel", url = "https://openstax.org/books/university-physics-volume-2/pages/10-2-resistors-in-series-and-parallel" },
+]
 proves = [
   "tests/analysis::ohms_law_single_resistor",
   "tests/analysis::series_voltage_divider",
@@ -31,6 +54,16 @@ proves = [
 [[capability]]
 name = "Real batteries and bridge circuits"
 description = "Internal resistance that sags the terminal voltage, balanced and unbalanced Wheatstone bridges, and batteries of different EMF fighting in parallel."
+model = "A real battery is an ideal EMF in series with a fixed internal resistance r, so its terminal voltage is EMF − I·r. Bridges are solved by Kirchhoff's laws over the whole network."
+assumptions = [
+    "Internal resistance is constant: the battery never runs down or warms up (for one that does run down, see \"Batteries that run down\").",
+    "A battery's EMF does not depend on the current drawn from it.",
+]
+valid_range = "Internal resistance ≥ 0 (0 means an ideal battery); DC conditions."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 10.1 Electromotive Force", url = "https://openstax.org/books/university-physics-volume-2/pages/10-1-electromotive-force" },
+    { title = "OpenStax University Physics Vol. 2, 10.3 Kirchhoff's Rules", url = "https://openstax.org/books/university-physics-volume-2/pages/10-3-kirchhoffs-rules" },
+]
 proves = [
   "tests/analysis::internal_resistance_sags_terminal_voltage",
   "tests/analysis::balanced_wheatstone_bridge_carries_no_bridge_current",
@@ -42,6 +75,16 @@ proves = [
 name = "Switches and bulb brightness"
 description = "A switch opens and closes the loop, and a bulb's brightness follows the power it dissipates relative to its rating."
 demo = "demos/hello-circuit/#closed&v=4"
+model = "A switch is a perfect wire when closed and a perfect gap when open. A bulb is a fixed resistor R = V_rated² / P_rated, and its brightness is the power it dissipates divided by its rating."
+assumptions = [
+    "Bulbs are ohmic: a real filament's resistance rises several times as it heats up, which this model ignores (use a tungsten bulb for that; see \"Tungsten filament bulbs\").",
+    "Brightness is proportional to electrical power, clamped to 0–1; colour and light output efficiency are not modelled.",
+    "A switch changes state instantly, between one step and the next (switch_input_takes_effect_on_step).",
+]
+valid_range = "Positive rated voltage and power; brightness is meaningful up to the bulb's blow-out power."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 9.5 Electrical Energy and Power", url = "https://openstax.org/books/university-physics-volume-2/pages/9-5-electrical-energy-and-power" },
+]
 proves = [
   "tests/analysis::switch_lights_a_bulb",
   "tests/analysis::bulb_brightness_scales_with_power",
@@ -53,6 +96,16 @@ proves = [
 name = "Diagnostics a learner can understand"
 description = "Short circuits, impossible values and floating parts are reported in plain language instead of producing a wrong number."
 demo = "demos/hello-circuit/#closed&short"
+model = "Before solving, the circuit's graph is checked for situations an ideal model cannot answer: a wire across an ideal battery, a loop of ideal batteries, a part connected to nothing, or a value that is not a finite, positive number."
+assumptions = [
+    "An ideal battery shorted by a wire would drive infinite current, so it is reported instead of solved; a real battery's short is solved as EMF / r (real_battery_short_reports_emf_over_r).",
+    "A floating island of parts has no defined voltage, so it is reported and left unmeasured.",
+]
+valid_range = "Every circuit: solve always returns an analysis, with a solution when one exists."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 10.1 Electromotive Force", url = "https://openstax.org/books/university-physics-volume-2/pages/10-1-electromotive-force" },
+    { title = "OpenStax University Physics Vol. 2, 10.3 Kirchhoff's Rules", url = "https://openstax.org/books/university-physics-volume-2/pages/10-3-kirchhoffs-rules" },
+]
 proves = [
   "tests/analysis::ideal_battery_short_is_fatal",
   "tests/analysis::real_battery_short_reports_emf_over_r",
@@ -66,6 +119,15 @@ proves = [
 name = "Bulbs that blow"
 description = "Overdrive a bulb and its filament burns out, opening the circuit, and it stays blown until it is replaced. In series, the most overloaded bulb goes first."
 demo = "demos/hello-circuit/#closed&v=20"
+model = "A bulb burns out the moment it dissipates more than twice its rated power (about 1.41 × its rated voltage), and from then on it is an open circuit."
+assumptions = [
+    "Burn-out is instant and certain at the threshold; a real filament heats over time and fails with some randomness.",
+    "When several bulbs are overloaded at once, only the most overloaded one blows in that step, and the circuit is re-solved.",
+]
+valid_range = "Steady overloads; brief surges shorter than one step are not seen."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 9.5 Electrical Energy and Power", url = "https://openstax.org/books/university-physics-volume-2/pages/9-5-electrical-energy-and-power" },
+]
 proves = [
   "tests/analysis::overloaded_bulb_blows_and_opens_the_circuit",
   "tests/analysis::most_overloaded_series_bulb_blows_first_and_saves_the_other",
@@ -75,6 +137,17 @@ proves = [
 [[capability]]
 name = "Modified Nodal Analysis solver"
 description = "Netlists are built from components and wires, merged into nodes and solved as one linear system per connected island."
+model = "Modified Nodal Analysis: one unknown voltage per node plus one unknown current per voltage source, solved as a single linear system by LU decomposition with partial pivoting."
+assumptions = [
+    "Lumped elements: every part sits at a point, and signals cross wires instantly.",
+    "Wires and closed switches merge nodes instead of becoming tiny resistors, which keeps the system well-conditioned.",
+    "Each connected island is solved on its own, with its own ground.",
+]
+valid_range = "Any topology of the supported parts, at frequencies where wires are much shorter than a wavelength."
+references = [
+    { title = "Ho, Ruehli & Brennan, The modified nodal approach to network analysis (IEEE Trans. Circuits and Systems, 1975)", url = "https://doi.org/10.1109/TCS.1975.1084079" },
+    { title = "Nagel, SPICE2: A Computer Program to Simulate Semiconductor Circuits (UC Berkeley, 1975)", url = "https://www2.eecs.berkeley.edu/Pubs/TechRpts/1975/9602.html" },
+]
 proves = [
   "mna::tests",
   "netlist::tests",
@@ -86,6 +159,15 @@ proves = [
 [[capability]]
 name = "Deterministic, snapshot-able simulation"
 description = "The same circuit always solves to the same bits, and a snapshot restores a running simulation exactly."
+model = "A circuit simulation is a pure function of its parts, its state and its inputs, so replaying from a snapshot reproduces every bit."
+assumptions = [
+    "No hashing or platform maths library decides the order of arithmetic; nodes are numbered and solved in a fixed order.",
+    "All time-varying state (capacitor voltages, inductor currents, blown bulbs, probe buffers) is inside the snapshot.",
+]
+valid_range = "Any circuit, on any platform that runs the same build."
+references = [
+    { title = "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)", url = "https://doi.org/10.1145/103162.103163" },
+]
 proves = [
   "tests/analysis::snapshot_round_trip_restores_state",
   "tests/analysis::solving_is_deterministic",
@@ -94,6 +176,17 @@ proves = [
 [[capability]]
 name = "Diodes and LEDs (nonlinear solving)"
 description = "Newton-Raphson nonlinear solver for Shockley diode and LED components."
+model = "The Shockley diode equation, I = I_s·(e^(V / (n·V_T)) − 1), solved by Newton-Raphson with SPICE's junction-voltage limiting to stop the exponential overshooting."
+assumptions = [
+    "Room temperature: the thermal voltage V_T is fixed near 25.85 mV.",
+    "No reverse breakdown, junction capacitance or series resistance; a reversed diode only leaks its tiny saturation current (diode_reversed).",
+    "An LED is a Shockley diode with a higher turn-on voltage that blows when driven with no current-limiting resistor (led_direct_blows).",
+]
+valid_range = "Forward and reverse bias at room temperature, below breakdown; Newton runs at most 100 iterations per solve."
+references = [
+    { title = "Shockley, The Theory of p-n Junctions in Semiconductors and p-n Junction Transistors (Bell System Technical Journal, 1949)", url = "https://doi.org/10.1002/j.1538-7305.1949.tb03645.x" },
+    { title = "Nagel, SPICE2: A Computer Program to Simulate Semiconductor Circuits (UC Berkeley, 1975)", url = "https://www2.eecs.berkeley.edu/Pubs/TechRpts/1975/9602.html" },
+]
 proves = [
   "tests/nonlinear::diode_with_1k_from_5v_drops_0_6925_volts",
   "tests/nonlinear::two_diodes_in_series",
@@ -101,12 +194,23 @@ proves = [
   "tests/nonlinear::led_with_160_ohm",
   "tests/nonlinear::led_with_330_ohm",
   "tests/nonlinear::led_direct_blows",
-  "invariants_tests::kcl_with_diodes"
+  "invariants_tests::tests::kcl_with_diodes"
 ]
 
 [[capability]]
 name = "AC signal sources and resonance"
 description = "Sine, square, and triangle waveforms that drive transient analyses, including RLC resonance."
+model = "Ideal voltage sources whose EMF follows a sine, square or triangle wave, solved step by step in the time domain; resonance and filtering emerge from the transient solution rather than from phasor formulas."
+assumptions = [
+    "Sources are ideal: no output impedance unless a resistor is added.",
+    "The waveform is sampled once per step, so a step must be much shorter than the period; backward Euler visibly damps a resonance (backward_euler_damps_resonance).",
+    "Amplitudes are measured after the start-up transient has settled.",
+]
+valid_range = "Frequencies whose period spans at least a few dozen time steps."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 15.1 AC Sources", url = "https://openstax.org/books/university-physics-volume-2/pages/15-1-ac-sources" },
+    { title = "OpenStax University Physics Vol. 2, 15.5 Resonance in an AC Circuit", url = "https://openstax.org/books/university-physics-volume-2/pages/15-5-resonance-in-an-ac-circuit" },
+]
 proves = [
   "tests/ac::series_rlc_at_resonance_draws_r_limited_current",
   "tests/ac::series_rlc_at_2f0",
@@ -122,27 +226,112 @@ proves = [
 [[capability]]
 name = "Oscilloscope probes"
 description = "Fixed-capacity ring buffers that record voltage and current over time for plotting."
+model = "A probe samples one voltage or current once per simulation step into a ring buffer of fixed capacity, keeping the most recent samples."
+assumptions = [
+    "Probes are ideal meters: measuring never changes the circuit.",
+    "The sample rate is the step rate, so a signal faster than half of it is aliased.",
+]
+valid_range = "Signals slower than half the step rate; the window lasts capacity × dt seconds."
+references = [
+    { title = "Shannon, Communication in the Presence of Noise (Proceedings of the IRE, 1949)", url = "https://doi.org/10.1109/JRPROC.1949.232969" },
+]
 proves = [
   "tests/ac::series_rlc_at_resonance_draws_r_limited_current",
-  "site/test/ac.test.js"
+  "sim::tests::probe_ring_buffer_keeps_the_newest_samples_oldest_first"
 ]
 
 [[capability]]
 name = "Large circuits (sparse solver)"
 description = "Fast left-looking LU factorization with partial pivoting and fill-reducing ordering, automatically chosen for large node counts."
+model = "The same MNA equations, factored by a sparse left-looking LU (Gilbert–Peierls) after a fill-reducing reordering, so only the non-zero entries are stored and touched."
+assumptions = [
+    "Islands with 64 or more unknowns use the sparse solver; smaller ones use dense LU, and both give the same answer (dense_and_sparse_agree).",
+    "Partial pivoting keeps the factorisation stable for the well-conditioned systems node merging produces.",
+]
+valid_range = "Thousands of nodes per island; tested up to a 1,000-rung ladder and a 32×32 mesh."
+references = [
+    { title = "Gilbert & Peierls, Sparse Partial Pivoting in Time Proportional to Arithmetic Operations (SIAM J. Sci. Stat. Comput., 1988)", url = "https://doi.org/10.1137/0909058" },
+    { title = "Davis, Direct Methods for Sparse Linear Systems (SIAM, 2006)", url = "https://doi.org/10.1137/1.9780898718881" },
+]
 proves = [
   "tests/large::thousand_rung_ladder_draws_one_over_phi_amps",
   "tests/large::mesh_32x32_kcl_and_symmetry",
   "tests/large::lc_chain_200_section_delay",
-  "invariants_tests::dense_and_sparse_agree"
+  "invariants_tests::tests::dense_and_sparse_agree"
 ]
 
 [[capability]]
 name = "Op-amps and controlled sources"
+description = "Voltage-controlled voltage sources, and op-amps with a large but finite gain that saturate smoothly at their supply limits."
+model = "An op-amp is a voltage-controlled voltage source whose output is V_sat·tanh(A·(V+ − V−) / V_sat): linear with gain A near zero, flattening at ±V_sat."
+assumptions = [
+    "Infinite input impedance and zero output impedance: the inputs draw no current.",
+    "No bandwidth limit or slew rate, so the output responds instantly at any frequency.",
+    "Saturation is a smooth tanh curve at symmetric rails rather than a hard clip.",
+]
+valid_range = "Large finite gain; outputs within ±V_sat (inverting_amp_saturated shows the edge)."
+references = [
+    { title = "All About Circuits, Lessons in Electric Circuits Vol. III, Ch. 8: Operational Amplifiers", url = "https://www.allaboutcircuits.com/textbook/semiconductors/chpt-8/introduction-operational-amplifiers/" },
+    { title = "Nagel, SPICE2: A Computer Program to Simulate Semiconductor Circuits (UC Berkeley, 1975)", url = "https://www2.eecs.berkeley.edu/Pubs/TechRpts/1975/9602.html" },
+]
 proves = [
   "tests/opamp::inverting_amp_gain_of_minus_ten",
   "tests/opamp::inverting_amp_saturated",
   "tests/opamp::voltage_follower",
   "tests/opamp::comparator_open_loop",
   "tests/opamp::non_inverting_amp"
+]
+
+[[capability]]
+name = "Tungsten filament bulbs"
+description = "A real bulb beside the ideal one: its resistance rises about fifteenfold as the filament heats, so it surges at switch-on, draws about a third of its power (not a quarter) at half voltage, and reports a filament temperature that sets its glow colour."
+model = "Resistance follows the tungsten power law R(T) = R_hot·(T/2800 K)^1.2, with R_hot = V_rated²/P_rated. The filament loses heat by radiation, P = k·(T⁴ − T₀⁴), calibrated so rated voltage gives rated power at 2800 K. A DC solve finds where electrical power in equals radiated power out (iterated by Newton–Raphson, like a diode); a time step advances C·dT/dt = V²/R(T) − P_rad(T) implicitly, with C set for a 0.1 s time constant when hot."
+assumptions = [
+    "The exponent 1.2 and the 2800 K working temperature are typical values for small bulbs; real bulbs measure a cold-to-hot resistance ratio of 10 to 15 (tungsten_cold_to_hot_resistance_ratio).",
+    "All heat leaves by radiation from a single uniform filament temperature: no conduction through the supports, no gas convection, no cooler ends.",
+    "During a time step the electrical solve uses the resistance at the start of the step, so the first step after switch-on shows the full cold surge (tungsten_inrush_peak_ratio).",
+    "The filament burns out when its temperature passes where it would radiate twice its rated power (about 3330 K), so a brief switch-on surge never blows it.",
+    "A new simulation starts with every filament cold, at 293 K.",
+]
+valid_range = "Positive rated voltage and power; voltages up to the burn-out point (about 1.6 × rated). Steady-state power follows P ∝ V^1.54 (tungsten_half_voltage_power_fraction); measured bulbs are closer to V^1.6."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 9.4 Ohm's Law (resistivity and temperature)", url = "https://openstax.org/books/university-physics-volume-2/pages/9-4-ohms-law" },
+    { title = "OpenStax University Physics Vol. 3, 6.1 Blackbody Radiation", url = "https://openstax.org/books/university-physics-volume-3/pages/6-1-blackbody-radiation" },
+    { title = "Wikipedia, Incandescent light bulb (filament resistance and inrush current)", url = "https://en.wikipedia.org/wiki/Incandescent_light_bulb" },
+]
+proves = [
+  "tests/tungsten::tungsten_rated_voltage_gives_rated_power",
+  "tests/tungsten::tungsten_cold_to_hot_resistance_ratio",
+  "tests/tungsten::tungsten_half_voltage_power_fraction",
+  "tests/tungsten::tungsten_inrush_peak_ratio",
+  "tests/tungsten::ideal_bulb_unchanged",
+]
+
+[[capability]]
+name = "Batteries that run down"
+description = "A battery with a capacity in amp-hours drains as it delivers current: its state of charge falls, its voltage slides down its chemistry's discharge curve, its internal resistance rises, and a torch bulb dims and then goes out. Alkaline, NiMH, 9 V and 12 V lead-acid cells; NiMH and lead-acid recharge, alkaline refuses."
+demo = "demos/rc-charging/#torch"
+model = "Coulomb counting: each step the state of charge falls by I·dt / (3600 · capacity_ah), using the current just solved. Open-circuit voltage and internal resistance are read from an 11-point table per chemistry (every 10% of charge, from manufacturers' published curves) by straight-line interpolation, and the cell enters the circuit as that EMF behind that resistance."
+assumptions = [
+    "Capacity is fixed: real cells deliver less at high current (the Peukert effect) and in the cold, which is not modelled.",
+    "Voltage depends only on state of charge, not on temperature, age or recent load; there is no recovery after a rest.",
+    "Charge is counted with the current at the end of each step, so a step must be short compared with the time the cell takes to drain.",
+    "A flat cell (0% charge) becomes an open gap and reports that it is drained (drained_battery_sources_no_current); because it then carries no current, a completely flat rechargeable cell cannot be recharged in this model, though one with any charge left can (nimh_cell_recharges_and_alkaline_refuses).",
+    "A battery made without a capacity never runs down and behaves exactly as before (battery_without_capacity_is_unchanged).",
+]
+valid_range = "Positive, finite capacity; state of charge 0–100%; time steps up to a few minutes for a cell that lasts hours."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 10.1 Electromotive Force", url = "https://openstax.org/books/university-physics-volume-2/pages/10-1-electromotive-force" },
+    { title = "Energizer E91 alkaline AA product data sheet", url = "https://data.energizer.com/pdfs/e91.pdf" },
+    { title = "Battery University, BU-903: How to Measure State-of-charge", url = "https://batteryuniversity.com/article/bu-903-how-to-measure-state-of-charge" },
+]
+proves = [
+  "chemistry::tests::alkaline_open_circuit_voltage_follows_its_curve",
+  "chemistry::tests::two_amp_hour_cell_at_half_amp_for_an_hour_is_three_quarters_full",
+  "chemistry::tests::two_amp_hour_cell_at_half_amp_lasts_four_hours",
+  "chemistry::tests::nimh_cell_recharges_and_alkaline_refuses",
+  "mna::tests::drained_battery_sources_no_current",
+  "sim::tests::battery_without_capacity_is_unchanged",
+  "sim::tests::torch_dims_as_its_battery_drains",
+  "sim::tests::discharge_snapshot_restore_replay_is_bit_identical",
 ]

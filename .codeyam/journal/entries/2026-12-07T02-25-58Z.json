@@ -1,0 +1,246 @@
+{
+  "timestamp": "2026-12-07T02:25:58Z",
+  "title": "Liquid water with a free surface: pouring, filling and ripples",
+  "feature": "Liquid water with a free surface: pouring, filling and ripples",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe fluids plan covers smoke, steam and air, but leaves out liquids with a free surface: water poured into a basin, a filling bath, a leaking pipe, ripples in a bucket. This plan adds liquid water to `simbiguity-fluids` with a FLIP/PIC particle-in-cell method on the same staggered grid, so liquids and gases share one solver and one set of tests. Each behaviour is checked against a textbook answer (hydrostatic pressure, Torricelli's law, shallow-water wave speed), so it teaches fluid statics and dynamics as well as looking right.\n\n## Key Decisions\n\n- **FLIP/PIC on the existing grid, inside `simbiguity-fluids`.** Particles carry the liquid and its surface; the grid does pressure projection exactly as for smoke. Same crate and the same projection code, no duplicate solver. SPH was considered, but it would add a second, unrelated method to maintain.\n- **A FLIP/PIC blend parameter.** Pure FLIP is lively but noisy; PIC is smooth but damps too much. A blend (around 0.95 FLIP) is standard; expose it with a doc comment explaining the trade-off.\n- **Surface for rendering from particles.** Build a smooth surface mesh (marching cubes over a particle density field) in Rust and send it through the deforming-mesh draw command from the cloth plan. If that plan hasn't landed, add the command here.\n- **Seeded particle placement.** Particles are placed using `Rng` with an explicit seed, so a pour is bit-identical on replay.\n- **Depends on the fluids plan**, whose grid, projection and `Simulation` implementation this extends.\n\n## Implementation\n\n### 1. Liquid particles and transfer\n\n**New file**: `crates/simbiguity-fluids/src/flip.rs`\n\nParticle storage, particle-to-grid and grid-to-particle transfers, the FLIP/PIC blend, and liquid/air cell marking for the free-surface pressure boundary.\n\n### 2. Sources, sinks and solids\n\n**New file**: `crates/simbiguity-fluids/src/emitters.rs`\n\nTaps (an inflow rate), drains, and solid obstacles shared with the smoke solver.\n\n### 3. Surface extraction\n\n**New file**: `crates/simbiguity-fluids/src/surface.rs`\n\nMarching cubes over a smoothed particle density, producing positions and normals for rendering.\n\n### 4. Capabilities and demo\n\n**File**: `crates/simbiguity-fluids/capabilities.toml` (created by the fluids plan)\n\nAdd \"Liquids with a free surface\" proved by the tests below, plus a tap-filling-a-basin demo.\n\n## Reused existing code\n\n- The staggered grid, pressure projection and `Simulation` implementation from the fluids plan\n- `Rng` in `crates/simbiguity-core/src/rng.rs` for seeded particle placement\n- `Command` in `crates/simbiguity-render/src/commands.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `still_water_pressure_at_one_metre` | 9810 Pa | ±2% | required | ρgh = 1000 × 9.81 × 1 |\n| `torricelli_jet_from_half_a_metre` | 3.13 m/s | ±5% | required | √(2gh), h = 0.5 m |\n| `shallow_wave_speed_in_ten_centimetres` | 0.990 m/s | ±5% | target | √(gh), h = 0.1 m |\n| `still_water_stays_still` | ≤ 1e-4 m/s | — | required | no spurious surface currents after 200 steps |\n| `liquid_volume_is_conserved` | 1.0 | ±2% | required | volume after 500 steps / initial |\n| `liquid_snapshot_restore_replay_is_bit_identical` | 0 differing bits | exact | required | determinism |\n\n## Tests\n\n- `water_finds_its_level`: two connected tanks filled to different heights settle to the same height.\n\n## Scenarios to Demonstrate\n\n- A tap filling a basin, the surface rising and settling\n- Water released from a tank through a hole, with the jet slowing as the level drops\n- A pebble dropped into still water, sending out ripples",
+  "description": "simbiguity-fluids gains FLIP/PIC liquid water: particles carry the water, the MAC grid solves pressure only in water cells, and the ghost-fluid method places the surface between cells from a per-cell particle count, with taps, drains, splashes and a marching-tetrahedra surface mesh. The fluids demo has three new side-on views: a tap filling a basin, a tank emptying through a hole at Torricelli's speed, and a pebble in a pond. Scope: delivered plan items 1 (particles and transfer), 2 (taps, drains, solids) and 4 (capabilities and demo), and every acceptance value (9810 Pa at 1 m, a 3.13 m/s jet, waves at 0.99 m/s, still water ≤1e-4 m/s, volume within 2 %, bit-identical replay). Deferred: item 3 is only partly done. The 3D surface mesh is built and tested but not rendered, because the deforming-mesh command needs a fixed topology; that gap was recorded by the agent, not confirmed by the user. Also: the fluids WASM budget rose from 167000 to 216000 bytes.\n\nIndependent review: plan review (claude): 12 delivered, 1 partly, 0 missing — 17s, 157163 tokens\n  - `plan-1-c6c4-liquid-particles-and-transfer`: delivered (crates/simbiguity-fluids/src/flip.rs:261)\n  - `plan-2-c6c4-sources-sinks-and-solids`: delivered (crates/simbiguity-fluids/src/emitters.rs:23)\n  - `plan-3-c6c4-surface-extraction`: partly (crates/simbiguity-fluids/src/surface.rs:308) — The marching-tetrahedra mesh with normals is built but nothing renders it: no draw command was added, and the demo draws a 2D pixel image from the density field instead.\n  - `plan-4-c6c4-capabilities-and-demo`: delivered (crates/simbiguity-fluids/capabilities.toml:54)\n  - `plan-file-c6c4-crates-simbiguity-fluids-src`: delivered (crates/simbiguity-fluids/src/flip.rs:1)\n  - `plan-file-c6c4-crates-simbiguity-fluids-src-2`: delivered (crates/simbiguity-fluids/src/emitters.rs:1)\n  - `plan-file-c6c4-crates-simbiguity-fluids-src-3`: delivered (crates/simbiguity-fluids/src/surface.rs:1)\n  - `plan-value-c6c4-still-water-pressure-at-one`: delivered (crates/simbiguity-fluids/src/flip.rs:501)\n  - `plan-value-c6c4-torricelli-jet-from-half-a-metre`: delivered (crates/simbiguity-fluids/src/flip.rs:578)\n  - `plan-value-c6c4-shallow-wave-speed-in-ten`: delivered (crates/simbiguity-fluids/src/flip.rs:623)\n  - `plan-value-c6c4-still-water-stays-still`: delivered (crates/simbiguity-fluids/src/flip.rs:516)\n  - `plan-value-c6c4-liquid-volume-is-conserved`: delivered (crates/simbiguity-fluids/src/flip.rs:535)\n  - `plan-value-c6c4-liquid-snapshot-restore-replay`: delivered (crates/simbiguity-fluids/src/flip.rs:689)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/liquid-water-with-a-free-surface-pouring-filling-and-ripples.md\t.codeyam/plans/completed/liquid-water-with-a-free-surface-pouring-filling-and-ripples.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-fluids-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-fluids.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/poisson.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/components/components.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/components/scene-copy.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/copy.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/format.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/format.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/fluids.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-fluids.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-fluids.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/fluids-pebble-in-a-pond.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/fluids-tank-emptying-through-a-hole.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/fluids-tap-filling-a-basin.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids-wasm/src/pool.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/emitters.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/flip.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/flip/measure.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/flip/motion.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/flip/transfer.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/flip/types.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/poisson/cg.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/surface.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fluids/components/pebble-input.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 14,
+    "testCache": 18,
+    "dependencyGraph": 34
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Fluids - Candle Smoke in Still Air",
+      "screenshotPath": "fluids-candle-smoke-in-still-air--desktop.png"
+    },
+    {
+      "name": "Fluids - Candle in a Draught",
+      "screenshotPath": "fluids-candle-in-a-draught--desktop.png"
+    },
+    {
+      "name": "Fluids - Kettle Steam",
+      "screenshotPath": "fluids-kettle-steam--desktop.png"
+    },
+    {
+      "name": "Fluids - Pebble in a Pond",
+      "screenshotPath": "fluids-pebble-in-a-pond--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Emptying Through a Hole",
+      "screenshotPath": "fluids-tank-emptying-through-a-hole--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Swirled",
+      "screenshotPath": "fluids-tank-swirled--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank at Rest",
+      "screenshotPath": "fluids-tank-at-rest--desktop.png"
+    },
+    {
+      "name": "Fluids - Tap Filling a Basin",
+      "screenshotPath": "fluids-tap-filling-a-basin--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 804,
+    "passed": 796,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 17,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 803,
+        "passed": 796
+      }
+    ]
+  }
+}

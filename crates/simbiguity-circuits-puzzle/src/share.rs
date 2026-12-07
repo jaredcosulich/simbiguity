@@ -1,22 +1,41 @@
+//! Share codes: turning a board into a short, URL-safe text string and back.
+//!
+//! A board is packed into bytes (a version byte, the wires and parts, then a
+//! CRC-32 checksum) and written in URL-safe base64, so a player can paste a
+//! link and a friend sees exactly the same circuit.
+
 use crate::PuzzleSession;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+/// Why a share code could not be read back.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShareError {
+    /// The text contains a character that is not in the URL-safe base64 alphabet.
     BadCharacter,
+    /// The decoded bytes are too few to hold a version byte and a checksum.
     TooShort,
+    /// The first byte names a format version this code does not understand.
     UnknownVersion,
+    /// The CRC-32 checksum does not match the data, so the code was mistyped or damaged.
     CrcMismatch,
+    /// The code is for a different level than expected (or its level id is unterminated).
     LevelMismatch,
 }
 
+/// A decoded version-1 puzzle share code: which level it is for, plus the raw wire bytes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Attempt {
+    /// The id of the level the attempt was made on (for example `"level_1"`).
     pub level_id: String,
+    /// The encoded wires: `(x, y)` byte pairs, each wire ended by a `255` byte.
     pub data: Vec<u8>,
 }
 
+/// The standard CRC-32 checksum (the one used by zip and PNG) of `data`.
+///
+/// A share code carries this number so a mistyped or truncated code is caught
+/// instead of silently loading the wrong board.
 pub fn crc32(data: &[u8]) -> u32 {
     let mut crc = 0xFFFFFFFFu32;
     for &b in data {
@@ -34,6 +53,8 @@ pub fn crc32(data: &[u8]) -> u32 {
 
 const B64: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
+/// Writes bytes as URL-safe base64 (`-` and `_` instead of `+` and `/`, no `=` padding),
+/// so the result can sit in a link without escaping.
 pub fn encode_b64(data: &[u8]) -> String {
     let mut out = String::new();
     let mut i = 0;
@@ -57,6 +78,10 @@ pub fn encode_b64(data: &[u8]) -> String {
     out
 }
 
+/// Reads URL-safe base64 text back into bytes; the reverse of [`encode_b64`].
+///
+/// Any `=` padding is ignored; any other character outside the alphabet gives
+/// [`ShareError::BadCharacter`].
 pub fn decode_b64(s: &str) -> Result<Vec<u8>, ShareError> {
     let mut out = Vec::new();
     let mut buf = 0u32;
@@ -83,6 +108,8 @@ pub fn decode_b64(s: &str) -> Result<Vec<u8>, ShareError> {
     Ok(out)
 }
 
+/// Packs a puzzle attempt into a version-1 share code: the level id and the
+/// player's wires, followed by a CRC-32 checksum, as URL-safe base64.
 pub fn encode_solution(session: &PuzzleSession) -> String {
     let mut data = Vec::new();
     data.push(1);
@@ -102,6 +129,8 @@ pub fn encode_solution(session: &PuzzleSession) -> String {
     encode_b64(&data)
 }
 
+/// Reads a version-1 share code made by [`encode_solution`], checking its checksum
+/// and that it belongs to `expected_level` (pass `""` to accept any level).
 pub fn decode_solution(sol: &str, expected_level: &str) -> Result<Attempt, ShareError> {
     let data = decode_b64(sol)?;
     if data.len() < 6 {
@@ -139,6 +168,8 @@ pub fn decode_solution(sol: &str, expected_level: &str) -> Result<Attempt, Share
 
 use crate::SandboxSession;
 
+/// The one-byte code a part kind is stored as in a share code
+/// (battery 1, switch 2, bulb 3, wire 4, resistor 5, capacitor 6, inductor 7).
 pub fn part_kind_to_u8(kind: crate::PartKind) -> u8 {
     match kind {
         crate::PartKind::Battery => 1,
@@ -151,6 +182,8 @@ pub fn part_kind_to_u8(kind: crate::PartKind) -> u8 {
     }
 }
 
+/// The part kind for a one-byte share-code value; the reverse of [`part_kind_to_u8`].
+/// Returns `None` for an unknown code.
 pub fn u8_to_part_kind(k: u8) -> Option<crate::PartKind> {
     match k {
         1 => Some(crate::PartKind::Battery),
@@ -164,6 +197,8 @@ pub fn u8_to_part_kind(k: u8) -> Option<crate::PartKind> {
     }
 }
 
+/// Packs a sandbox board into a version-2 share code: its wires, then each part's
+/// kind, grid position, rotation and value (as an 8-byte float), then a CRC-32 checksum.
 pub fn encode_share_v2(session: &SandboxSession) -> String {
     let mut data = Vec::new();
     data.push(2); // version 2
@@ -201,6 +236,9 @@ pub fn encode_share_v2(session: &SandboxSession) -> String {
     encode_b64(&data)
 }
 
+/// Rebuilds a sandbox board from a share code made by [`encode_share_v2`].
+///
+/// A version-1 puzzle code is also accepted; only its wires are loaded.
 pub fn decode_share_v2(sol: &str) -> Result<SandboxSession, ShareError> {
     let data = decode_b64(sol)?;
     if data.len() < 5 {

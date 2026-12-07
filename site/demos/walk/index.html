@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Walkable worlds: a first-person character controller — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .view { position: relative; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #050506; cursor: crosshair; touch-action: none; outline: none; }
+    canvas:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, CanvasText 40%, Canvas); }
+    .crosshair { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none; }
+    .crosshair::before, .crosshair::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
+    .crosshair::before { left: 6px; top: 0; width: 2px; height: 14px; }
+    .crosshair::after { top: 6px; left: 0; width: 14px; height: 2px; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    kbd { font: inherit; font-size: 0.8rem; border: 1px solid var(--line); border-radius: 0.25rem; padding: 0 0.3rem; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 1rem; margin: 0; font-variant-numeric: tabular-nums; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .controls button { display: block; width: 100%; font: inherit; padding: 0.4rem; margin-top: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; }
+    .controls .wet { display: flex; justify-content: space-between; margin-top: 0.75rem; font-size: 0.9rem; }
+    .controls input[type="range"] { width: 100%; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Walkable worlds</h1>
+  <p class="lede">
+    Walk around a room as a person-sized capsule: 1.75&nbsp;m tall, 0.3&nbsp;m in radius, walking at
+    1.4&nbsp;m/s. Climb ten 0.2&nbsp;m stairs, walk up a 20° ramp, fail to climb a 50° slope, slide along
+    a wall and walk off a 2&nbsp;m ledge. Every floor, wall and step is a triangle mesh. The renderer
+    draws it, and physics collides with the same triangles. The books, crates and the crate on the ramp
+    are rigid bodies made of real materials: knock a book off the shelf, topple the crates, or wet the
+    ramp until friction lets its crate slide.
+  </p>
+
+  <div class="stage">
+    <div>
+      <div class="view">
+        <canvas id="view" aria-label="A first-person view of a room with stairs, a ramp, a steep slope and an angled wall."></canvas>
+        <div class="crosshair" aria-hidden="true"></div>
+      </div>
+      <p class="hint">Click the picture to look around with the mouse (<kbd>Esc</kbd> lets go).
+        Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>; <kbd>←</kbd><kbd>→</kbd> turn;
+        <kbd>E</kbd> pushes what you are looking at.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Feet at height</dt><dd id="r-feet">–</dd>
+        <dt>Position (x, z)</dt><dd id="r-where">–</dd>
+        <dt>Standing</dt><dd id="r-ground">–</dd>
+        <dt>Walking speed</dt><dd id="r-speed">–</dd>
+        <dt>Vertical speed</dt><dd id="r-fall">–</dd>
+        <dt>Slope underfoot</dt><dd id="r-slope">–</dd>
+        <dt>Under the crosshair</dt><dd id="r-target">–</dd>
+        <dt>Distance to it</dt><dd id="r-distance">–</dd>
+        <dt>Loose objects</dt><dd id="r-props">–</dd>
+        <dt>Ramp grip μ vs tan 20°</dt><dd id="r-ramp-mu">–</dd>
+        <dt>Crate on the ramp</dt><dd id="r-ramp-crate">–</dd>
+      </dl>
+      <div class="controls">
+        <h2>Try it</h2>
+        <button type="button" id="push">Push what I'm looking at (<kbd>E</kbd>)</button>
+        <label class="wet" for="wet">Wet the ramp <output id="wet-out">0 %</output></label>
+        <input type="range" id="wet" min="0" max="100" step="1" value="0">
+        <div id="places"></div>
+        <button type="button" id="reset">Back to the start</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Collide and slide</h2>
+    <p>
+      The player is <strong>kinematic</strong>: no forces push them around. Each step the controller works
+      out where you want to go and <strong>sweeps</strong> the capsule there, stopping at the first triangle
+      in the way. Whatever motion is left, it removes the part that points into the surface and sweeps
+      again along the surface. Walk into a wall at 45° at 1.4&nbsp;m/s and you slide along it at
+      1.4&nbsp;×&nbsp;cos&nbsp;45° ≈ 0.99&nbsp;m/s.
+    </p>
+    <h2>Sweeping without tunnelling</h2>
+    <p>
+      How far can the capsule move before it touches something? Measure the gap to the nearest triangle.
+      Nothing can be reached before the capsule has moved that far, so move that far, measure again, and
+      repeat until the gap is under a millimetre. This is <strong>conservative advancement</strong>. A
+      <strong>bounding-volume hierarchy</strong> (a tree of boxes around the triangles) means each
+      measurement looks at only the few triangles nearby.
+    </p>
+    <h2>Stairs and slopes</h2>
+    <p>
+      On the ground, every move is tried twice: once flat, and once lifted by a step height (0.2&nbsp;m),
+      moved, and set back down. If the lifted move gets further and lands on something you can stand
+      on, it wins. That is how you climb stairs but not the 0.6&nbsp;m crate. A surface tilted more than 45°
+      from level can't be stood on, so walking into the 50° slope is like walking into a wall.
+    </p>
+    <h2>Falling</h2>
+    <p>
+      Off the ledge, nothing is underfoot and gravity takes over at 9.80665&nbsp;m/s². Each step moves
+      you by <em>v·dt − ½·g·dt²</em>, which is exact for constant gravity: after one second you have
+      fallen 4.903&nbsp;m, whatever the step size.
+    </p>
+    <h2>What am I looking at?</h2>
+    <p>
+      A ray from your eyes through the crosshair finds the first triangle it crosses, using the same
+      tree. The piece it hits is lit up and named in the panel.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-physics/src/character.rs</code>,
+    <code>crates/simbiguity-physics/src/mesh_collider.rs</code>,
+    <code>crates/simbiguity-geometry/src/bvh.rs</code>,
+    <code>crates/simbiguity-walk-wasm/src/walk.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

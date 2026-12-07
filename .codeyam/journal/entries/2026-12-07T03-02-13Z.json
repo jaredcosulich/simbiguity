@@ -1,0 +1,278 @@
+{
+  "timestamp": "2026-12-07T03:02:13Z",
+  "title": "Reaction rates: ink that browns, paper that scorches, paint that fades",
+  "feature": "Reaction rates: ink that browns, paper that scorches, paint that fades",
+  "type": "feature",
+  "userRequest": "## Summary\n\nMany of the most telling changes in an old house are chemistry over time: invisible ink that browns when the paper is warmed, paper that scorches if held too long, paint that fades in sunlight, a radium dial that glows less each decade, a candle burning down. simbiguity has no model of reaction rates. This plan adds `simbiguity-chemistry`, a small engine for how fast things change: first-order kinetics and half-lives, Arrhenius temperature dependence, light-dose (photochemical) fading, and threshold \"visible change\" measures, with real cited parameters for a handful of house-scale reactions. It is coupled to other engines the simbiguity way, by the caller passing numbers: the heat engine supplies a temperature, the renderer or sky supplies a light dose, and this engine returns how far a reaction has gone.\n\n## Key Decisions\n\n- **An engine crate, layer 3.** It depends only on `simbiguity-math`, `simbiguity-core` and foundation data. It never imports the heat engine; a caller passes temperatures in.\n- **Extent of reaction as the state.** Each reaction tracks a progress value from 0 to 1 per object (or per small patch of a surface, for ink and scorch marks), stepped on the fixed clock, so a half-browned letter stays half-browned through saves and replays.\n- **Three rate laws, each textbook:**\n  - first order with a rate constant or half-life (radioactive decay, slow ageing)\n  - Arrhenius, k = A·exp(−Eₐ/RT) (browning, scorching, wax and oil softening)\n  - photochemical dose, where fading depends on the light received (lux·hours) under reciprocity (Bunsen–Roscoe), with the Blue Wool standard scale as a reference\n- **Visible change is a named threshold.** \"The ink is readable\" or \"the paper is scorched\" is a progress level with a source or a documented assumption, so a game asks the engine rather than inventing its own cut-off.\n- **A small starter set of reactions with sources:** sugar-and-acid ink (lemon or onion juice) browning, cellulose (paper) scorching, lead-white and vermilion darkening, an organic lake fading in light, and radium-226 decay. Each entry names its source and states whether its parameters are measured or fitted.\n- **No combustion here.** Burning is heat release plus fluids plus this engine's rates; the flames plan builds it.\n\n## Implementation\n\n### 1. The crate\n\n**New file**: `crates/simbiguity-chemistry/src/lib.rs`\n**New file**: `crates/simbiguity-chemistry/src/rates.rs`\n\n`#![no_std]` + `alloc`, a `ChemistryError` enum, rate laws as pure functions, and a `Reactions` simulation (implements `Simulation` and `Snapshot`) that steps many progress values given their temperatures and light doses.\n\n### 2. Reaction data\n\n**New file**: `crates/simbiguity-chemistry/src/catalog.rs`\n\nThe starter reactions with sources, units in every doc comment, and their visible-change thresholds.\n\n### 3. Model card, umbrella feature and demo\n\nA `capabilities.toml` (assumptions: well-mixed, no diffusion, constant composition), an umbrella feature `chemistry`, a layer-table entry if the architecture plan has landed, and a demo: a letter warmed over a lamp with temperature and ink and paper progress plotted, plus a painting fading under a window over a simulated century.\n\n## Reused existing code\n\n- `exp` and `ln` in `crates/simbiguity-math/src/float.rs`\n- `Simulation`, `Snapshot` and `Seconds` in `crates/simbiguity-core/src/simulation.rs`\n- `simbiguity-plot` for the demo's curves\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `radium_halves_in_sixteen_hundred_years` | 0.5 | ±1e-9 | required | half-life 1600 y |\n| `arrhenius_ten_degrees_nearly_doubles_the_rate` | 1.967 | ±0.005 | required | Eₐ = 50 kJ/mol, 20 → 30 °C |\n| `same_light_dose_same_fading` | 0 | ±1e-12 | required | reciprocity: 100 lx for 10 h equals 1000 lx for 1 h |\n| `ink_browns_before_paper_scorches` | ≥ 2 | — | target | ratio of time to scorch over time to readable ink, letter held 5 cm from a hot bulb |\n| `progress_never_exceeds_one` | 0 | exact | required | randomized inputs |\n| `chemistry_snapshot_replay_is_bit_identical` | 0 differing bits | exact | required | |\n\n## Scenarios to Demonstrate\n\n- A blank letter held near a lamp: the ink appears, then the paper starts to brown if held too long\n- A painting by a sunny window over 100 simulated years, its red lake fading first\n- A radium dial's activity across a century",
+  "description": "Adds simbiguity-chemistry, a no_std reaction-rate engine: first-order progress with an exact step update, rate set by half-life, Arrhenius temperature dependence or light dose with reciprocity; a sourced catalogue (lemon-juice ink, paper scorch, lead white, vermilion, carmine red lake, radium-226) with named visible changes; Reactions implementing Simulation and Snapshot; and ready-made scenes (letter by a lamp, painting by a window, radium dial). A new simbiguity-chemistry-wasm bridge (exports chemistry_*, engine module site/js/engines/chemistry.js, browser-api.md section, api/ listings and CHANGELOG entry) and site/demos/chemistry page plot progress and the driving condition over accelerated time. Deconstruct hoisted chart helpers the heat bridge had copied (JSON quoting, hex, tick-label JSON, triangle flip) into simbiguity-plot, and the table-filling and chart-canvas code into site/js/table.js and site/js/chart-canvas.js, used by both demos.\n\nScope verdict: DELIVERED all 12 deliverables of this cycle - plan sections 1 (the crate), 2 (reaction data) and 3 (model card, umbrella feature and demo); the files lib.rs, rates.rs and catalog.rs; and all six acceptance values (radium 0.5 at 1600 y, Arrhenius ratio 1.967, reciprocity within 1e-12, ink-before-paper ratio at least 2 with about 30 observed, progress never above 1 over 2000 seeded runs, bit-identical snapshot replay). DEFERRED: none. No deliverable was decided by the agent on the user's behalf beyond the plan's own modelling assumptions (fitted Ea and observations), which are documented in doc comments and capabilities.toml.\n\nDisclosures: the bridge exports were renamed from chem_* to chemistry_* and the engine module, docs, api/ listings and CHANGELOG were added after the pre-commit sync brought in upstream bridge and public-API checks; per-patch progress needs one reaction per patch, and the demo tracks the whole letter; plot hex() rounds by adding 0.5 because f32::round is not available without std, giving the same 0..1 results; the four demo screenshots predate the shared chart-canvas refactor and recapture is deferred to finalize. Follow-up: frameAdvance, preRunSlices and MAX_FRAME in the chemistry demo duplicate the thermal demo's state.js.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/reaction-rates-ink-that-browns-paper-that-scorches-paint-that-fades.md\t.codeyam/plans/completed/reaction-rates-ink-that-browns-paper-that-scorches-paint-that-fades.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plot/src/chart.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plot/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/reaction-rates-letter-held-too-long.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/reaction-rates-letter-ink-appears.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/reaction-rates-painting-by-a-window.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/reaction-rates-radium-dial-century.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry-wasm/src/kind.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry-wasm/src/readouts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry-wasm/src/slot.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry-wasm/src/status.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry-wasm/src/view.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/src/catalog.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/src/rates.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/src/reactions.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/src/scenes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plot/src/json.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/chemistry/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/chemistry/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/chemistry/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/chemistry/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/chemistry/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/chemistry/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/chemistry/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/chart-canvas.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/chart-canvas.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/chemistry-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/chemistry-bridge.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/table.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/table.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 24,
+    "dependencyGraph": 26
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Reaction Rates - Letter Held Too Long",
+      "screenshotPath": "reaction-rates-letter-held-too-long--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Letter Ink Appears",
+      "screenshotPath": "reaction-rates-letter-ink-appears--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Painting by a Window",
+      "screenshotPath": "reaction-rates-painting-by-a-window--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Radium Dial Century",
+      "screenshotPath": "reaction-rates-radium-dial-century--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 850,
+    "passed": 842,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 15,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 849,
+        "passed": 842
+      }
+    ]
+  }
+}

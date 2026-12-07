@@ -1,8 +1,196 @@
-//! A perspective camera that orbits a target point.
+//! Perspective cameras: one that orbits a target point, and one that walks
+//! around at eye height looking where you point it.
 
 use simbiguity_math::{float, Mat4, Vec3};
 
 use crate::pick::Ray;
+
+/// What the frame compiler needs from any camera: where the eye is, and the
+/// matrix that takes a world point to clip space.
+///
+/// Both [`OrbitCamera`] and [`FirstPersonCamera`] implement it, so
+/// [`crate::encode_frame`] draws through either.
+pub trait Camera {
+    /// Where the camera is, world space.
+    fn eye(&self) -> Vec3;
+    /// World → clip for a viewport of `aspect` = width / height.
+    fn view_projection(&self, aspect: f64) -> Mat4;
+    /// Vertical field of view, radians (level of detail measures size on
+    /// screen with it).
+    fn fov_y(&self) -> f64;
+}
+
+impl Camera for OrbitCamera {
+    fn eye(&self) -> Vec3 {
+        OrbitCamera::eye(self)
+    }
+    fn view_projection(&self, aspect: f64) -> Mat4 {
+        OrbitCamera::view_projection(self, aspect)
+    }
+    fn fov_y(&self) -> f64 {
+        self.fov_y
+    }
+}
+
+/// How far one footstep carries a walker, metres. Head-bob rises and falls
+/// once per step.
+pub const STEP_LENGTH: f64 = 0.7;
+
+/// A camera you walk with: it stands at `position` (the eye, about 1.6 m
+/// above the floor) and looks along `yaw` and `pitch`.
+///
+/// `yaw` turns around the vertical axis; at `yaw = 0` the camera looks
+/// toward −Z, and a positive yaw turns it to the left (counter-clockwise
+/// seen from above), the same convention as [`OrbitCamera`]. `pitch` tilts
+/// the gaze up (positive) or down, and stays short of straight up or down,
+/// where "forward" would stop meaning anything.
+///
+/// **Head-bob** lifts and drops the eye by `head_bob` metres once per
+/// footstep as you walk. It helps some people feel the motion and makes
+/// others queasy, so it is `0` (off) by default.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FirstPersonCamera {
+    /// Where the eye stands, metres (not including head-bob).
+    pub position: Vec3,
+    /// Heading around +Y, radians; `0` looks toward −Z.
+    pub yaw: f64,
+    /// Up/down tilt, radians; kept within `±max_pitch`.
+    pub pitch: f64,
+    /// Vertical field of view, radians.
+    pub fov_y: f64,
+    /// Near clip plane distance.
+    pub near: f64,
+    /// Far clip plane distance.
+    pub far: f64,
+    /// The steepest allowed look up or down.
+    pub max_pitch: f64,
+    /// Head-bob height, metres; `0` turns it off.
+    pub head_bob: f64,
+    /// How far along the current footstep cycle the walker is, radians.
+    pub bob_phase: f64,
+}
+
+impl Default for FirstPersonCamera {
+    fn default() -> FirstPersonCamera {
+        FirstPersonCamera {
+            position: Vec3::new(0.0, 1.6, 0.0),
+            yaw: 0.0,
+            pitch: 0.0,
+            fov_y: 70f64.to_radians(),
+            near: 0.05,
+            far: 100.0,
+            max_pitch: 85f64.to_radians(),
+            head_bob: 0.0,
+            bob_phase: 0.0,
+        }
+    }
+}
+
+impl FirstPersonCamera {
+    /// The unit direction the camera looks along.
+    pub fn forward(&self) -> Vec3 {
+        let (sy, cy) = float::sin_cos(self.yaw);
+        let (sp, cp) = float::sin_cos(self.pitch);
+        Vec3::new(-sy * cp, sp, -cy * cp)
+    }
+
+    /// The unit direction "straight ahead" along the floor, ignoring pitch:
+    /// the way you walk when you press forward.
+    pub fn heading(&self) -> Vec3 {
+        let (sy, cy) = float::sin_cos(self.yaw);
+        Vec3::new(-sy, 0.0, -cy)
+    }
+
+    /// The unit direction to your right along the floor: the way you
+    /// sidestep (strafe).
+    pub fn right(&self) -> Vec3 {
+        let (sy, cy) = float::sin_cos(self.yaw);
+        Vec3::new(cy, 0.0, -sy)
+    }
+
+    /// Where the eye is right now, head-bob included.
+    pub fn eye(&self) -> Vec3 {
+        self.position + Vec3::new(0.0, self.head_bob * float::sin(self.bob_phase), 0.0)
+    }
+
+    /// World → view matrix.
+    pub fn view(&self) -> Mat4 {
+        let eye = self.eye();
+        Mat4::look_at(eye, eye + self.forward(), Vec3::Y)
+    }
+
+    /// View → clip matrix for a viewport of `aspect` = width / height.
+    pub fn projection(&self, aspect: f64) -> Mat4 {
+        Mat4::perspective(self.fov_y, aspect, self.near, self.far)
+    }
+
+    /// World → clip, the product the vertex shader uses.
+    pub fn view_projection(&self, aspect: f64) -> Mat4 {
+        self.projection(aspect) * self.view()
+    }
+
+    /// Turns by `d_yaw` and tilts by `d_pitch` (radians); the tilt stops at
+    /// `±max_pitch`.
+    pub fn look(&mut self, d_yaw: f64, d_pitch: f64) {
+        if d_yaw.is_finite() {
+            self.yaw += d_yaw;
+        }
+        if d_pitch.is_finite() {
+            self.pitch += d_pitch;
+        }
+        self.pitch = self.pitch.clamp(-self.max_pitch, self.max_pitch);
+    }
+
+    /// Where a walk of `forward` metres ahead and `strafe` metres to the
+    /// right would end, without moving. Walking never changes height.
+    pub fn step_target(&self, forward: f64, strafe: f64) -> Vec3 {
+        self.position + self.heading() * forward + self.right() * strafe
+    }
+
+    /// Walks `forward` metres ahead and `strafe` metres right, and advances
+    /// the head-bob by the distance covered (one rise and fall per
+    /// [`STEP_LENGTH`]).
+    pub fn walk(&mut self, forward: f64, strafe: f64) {
+        let to = self.step_target(forward, strafe);
+        self.move_to(to);
+    }
+
+    /// Moves the eye to `to` (same height rules as [`Self::walk`]), advancing
+    /// the head-bob by the distance covered.
+    pub fn move_to(&mut self, to: Vec3) {
+        let to = Vec3::new(to.x, self.position.y, to.z);
+        let d = (to - self.position).length();
+        if !d.is_finite() {
+            return;
+        }
+        self.position = to;
+        let tau = core::f64::consts::TAU;
+        self.bob_phase = (self.bob_phase + d / STEP_LENGTH * tau) % tau;
+    }
+
+    /// Where `p` lands on a `width × height` viewport, in pixels from the
+    /// top-left corner; `None` if it is behind the camera.
+    pub fn project(&self, p: Vec3, width: f64, height: f64) -> Option<(f64, f64)> {
+        let view = self.view().transform_point(p);
+        if view.z >= 0.0 {
+            return None;
+        }
+        let ndc = self.projection(width / height).transform_point(view);
+        Some(((ndc.x + 1.0) * 0.5 * width, (1.0 - ndc.y) * 0.5 * height))
+    }
+}
+
+impl Camera for FirstPersonCamera {
+    fn eye(&self) -> Vec3 {
+        FirstPersonCamera::eye(self)
+    }
+    fn view_projection(&self, aspect: f64) -> Mat4 {
+        FirstPersonCamera::view_projection(self, aspect)
+    }
+    fn fov_y(&self) -> f64 {
+        self.fov_y
+    }
+}
 
 /// Creates an orthographic projection matrix.
 pub fn orthographic_projection(
@@ -260,5 +448,105 @@ mod tests {
         let pt2 = p2.transform_point(Vec3::new(0.0, 0.0, -1.0));
         assert!((pt2.x + 1.0).abs() < 1e-6);
         assert!((pt2.y + 1.0).abs() < 1e-6);
+    }
+
+    fn close(a: Vec3, b: Vec3) -> bool {
+        (a - b).length() < 1e-9
+    }
+
+    /// A walker starts at eye height (1.6 m) looking toward −z, with
+    /// "right" toward +x, and head-bob off.
+    #[test]
+    fn first_person_starts_level_looking_down_minus_z() {
+        let c = FirstPersonCamera::default();
+        assert!(close(c.forward(), Vec3::new(0.0, 0.0, -1.0)));
+        assert!(close(c.right(), Vec3::X));
+        assert_eq!(c.eye(), Vec3::new(0.0, 1.6, 0.0));
+        assert_eq!(c.head_bob, 0.0);
+    }
+
+    /// Turning 90° (a positive yaw turns left) faces −x; tilting up 30°
+    /// lifts the gaze, so forward rises by sin 30° = 0.5 but the walking
+    /// heading stays flat on the floor.
+    #[test]
+    fn first_person_turns_left_and_looks_up() {
+        let mut c = FirstPersonCamera::default();
+        c.look(core::f64::consts::FRAC_PI_2, 30f64.to_radians());
+        assert!(close(c.heading(), Vec3::new(-1.0, 0.0, 0.0)));
+        assert!((c.forward().y - 0.5).abs() < 1e-12);
+        assert_eq!(c.heading().y, 0.0);
+    }
+
+    /// You cannot look past straight up: the tilt stops at the 85° limit,
+    /// and a NaN turn is ignored rather than poisoning the camera.
+    #[test]
+    fn first_person_pitch_is_clamped() {
+        let mut c = FirstPersonCamera::default();
+        c.look(0.0, 10.0);
+        assert_eq!(c.pitch, c.max_pitch);
+        c.look(f64::NAN, f64::NAN);
+        assert_eq!((c.yaw, c.pitch), (0.0, c.max_pitch));
+    }
+
+    /// Walking follows the heading and never changes height, even while
+    /// looking up: 2 m forward and 1 m right from the origin lands at
+    /// (1, 1.6, −2).
+    #[test]
+    fn first_person_walks_on_the_floor() {
+        let mut c = FirstPersonCamera::default();
+        c.look(0.0, 0.7);
+        c.walk(2.0, 1.0);
+        assert!(close(c.position, Vec3::new(1.0, 1.6, -2.0)));
+    }
+
+    /// `step_target` previews a step without taking it (so collision can
+    /// check it first); `move_to` then takes it, keeping eye height even if
+    /// asked to go up, and ignoring a nonsense (NaN) target.
+    #[test]
+    fn step_target_previews_and_move_to_takes_the_step() {
+        let mut c = FirstPersonCamera::default();
+        let to = c.step_target(3.0, 0.0);
+        assert!(close(to, Vec3::new(0.0, 1.6, -3.0)));
+        assert_eq!(c.position, Vec3::new(0.0, 1.6, 0.0));
+        c.move_to(Vec3::new(to.x, 9.0, to.z));
+        assert!(close(c.position, to));
+        c.move_to(Vec3::new(f64::NAN, 0.0, 0.0));
+        assert!(close(c.position, to));
+    }
+
+    /// Head-bob rises and falls once per 0.7 m step: a quarter step in,
+    /// the eye is at the top of its bob, 3 cm up.
+    #[test]
+    fn head_bob_peaks_a_quarter_step_in() {
+        let mut c = FirstPersonCamera {
+            head_bob: 0.03,
+            ..FirstPersonCamera::default()
+        };
+        c.walk(STEP_LENGTH / 4.0, 0.0);
+        assert!((c.eye().y - 1.63).abs() < 1e-12);
+        assert_eq!(c.position.y, 1.6);
+    }
+
+    /// A point straight ahead lands in the middle of the screen; one
+    /// behind the camera is not on screen at all.
+    #[test]
+    fn first_person_projects_ahead_to_the_centre() {
+        let c = FirstPersonCamera::default();
+        let (x, y) = c.project(Vec3::new(0.0, 1.6, -5.0), 800.0, 600.0).unwrap();
+        assert!((x - 400.0).abs() < 1e-9 && (y - 300.0).abs() < 1e-9);
+        assert!(c.project(Vec3::new(0.0, 1.6, 5.0), 800.0, 600.0).is_none());
+    }
+
+    /// Both cameras answer the `Camera` trait the same way their own
+    /// methods do, so the frame compiler can draw through either.
+    #[test]
+    fn camera_trait_matches_each_camera() {
+        fn via<C: Camera>(c: &C) -> (Vec3, Mat4, f64) {
+            (c.eye(), c.view_projection(1.5), c.fov_y())
+        }
+        let o = cam();
+        assert_eq!(via(&o), (o.eye(), o.view_projection(1.5), o.fov_y));
+        let f = FirstPersonCamera::default();
+        assert_eq!(via(&f), (f.eye(), f.view_projection(1.5), f.fov_y));
     }
 }

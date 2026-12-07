@@ -18,11 +18,40 @@ lockstep on one clock.
 | `simbiguity-math` | Vectors, matrices, quaternions, linear solvers |
 | `simbiguity-core` | `Simulation` trait, fixed-timestep clock, seeded RNG, snapshot/restore |
 | `simbiguity-circuits` | Circuit solver: DC, then transient and AC |
-| `simbiguity-physics` | Particles, springs, pendulums, orbits, collisions |
+| `simbiguity-physics` | Particles, springs, pendulums, orbits, collisions, triangle-mesh colliders, a first-person character controller |
+| `simbiguity-waves` | Vibrating strings, organ pipes and a 2D ripple tank, with audio out |
+| `simbiguity-audio` | Room acoustics: Sabine/Eyring reverberation, sound through walls and doors, impulse responses |
+| `simbiguity-fluids` | Smoke, steam and air currents: Stam's stable fluids with buoyancy |
 | `simbiguity-markets` | Order books, agent-based traders, price models |
 | `simbiguity-anim` | Easing, tweens, timelines, keyframes, spring motion |
 | `simbiguity-render` | Renderer-agnostic scene and draw-command data |
 | `simbiguity-plot3d` | 3D surfaces, scatter and time-series charts |
+| `simbiguity-texture` | Seeded, tileable procedural textures and normal maps |
+
+How the crates fit together, which may depend on which, and how to add a new
+engine: see [ARCHITECTURE.md](ARCHITECTURE.md). Those rules are checked by
+`cargo test -p xtask`.
+
+## Use it from your own Rust program
+
+Depend on a release tag and turn on the engines you need:
+
+```toml
+[dependencies]
+simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.1.0", default-features = false, features = ["physics", "render", "geometry", "materials"] }
+```
+
+```rust
+use simbiguity::prelude::*;
+```
+
+Then read
+[`room_with_a_falling_book.rs`](crates/simbiguity/examples/room_with_a_falling_book.rs),
+a small world built from several engines (run it with
+`cargo run -p simbiguity --all-features --example room_with_a_falling_book`).
+Every public item is documented (`cargo doc --open -p simbiguity --all-features`),
+the habits every crate shares are in [ARCHITECTURE.md](ARCHITECTURE.md#api-habits),
+and the versioning promise is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Design principles
 
@@ -32,7 +61,10 @@ lockstep on one clock.
 - **Readable** — the source is part of the lesson.
 - **Portable** — engines run natively or in the browser. Web embedding uses a
   hand-written WASM interface (plain `extern "C"` exports and shared memory buffers)
-  and a from-scratch WebGL2 renderer; no `wasm-bindgen`.
+  and a from-scratch WebGL2 renderer; no `wasm-bindgen`. To use the engines from your
+  own page or game, see the [browser API guide](site/docs/browser-api.md) and the
+  standalone [box-drop example](site/examples/box-drop/); tagged releases (`v*`) attach
+  the `.wasm` files and JS modules as one download.
 
 ## Demos
 
@@ -48,6 +80,107 @@ double as the reference for how your own project can embed the engines.
   `simbiguity-anim`, `simbiguity-render` and `simbiguity-circuits-view` build every frame
   as draw commands in Rust (bridge: [`crates/simbiguity-render-wasm`](crates/simbiguity-render-wasm));
   [`site/js/webgl2-executor.js`](site/js/webgl2-executor.js) only replays them with WebGL2.
+  Each lit bulb is also a real light (watts × 15 lm/W) that brightens the wooden board.
+- [Materials and light in real units](site/demos/materials/) — rough wood, polished brass
+  and plaster under an 800 lm bulb, shaded with a physically based BRDF
+  ([`crates/simbiguity-render/src/brdf.rs`](crates/simbiguity-render/src/brdf.rs)) and lit in
+  lumens, candela and lux. Move the bulb twice as far and the readouts show a quarter of
+  the light; ring the spheres with eight coloured bulbs, and watch a ninth get refused.
+- [A procedural material library](site/demos/material-library/) — worn floorboards,
+  damask wallpaper, plaster, oak, walnut and brass, every texel computed from a seed by
+  [`crates/simbiguity-texture`](crates/simbiguity-texture): tileable noise, normal maps
+  from height maps, and the same pixels on every machine.
+- [Models from Blender](site/demos/imported-model/) — a dining chair exported as `.glb`,
+  converted offline by `cargo run -p xtask -- import-mesh in.glb out.sbmesh` into a small
+  `.sbmesh` file, and lit with PBR materials; a rigged cube shows the importer's warnings,
+  and a damaged file shows a readable error instead of a crash.
+- [Waves](site/demos/waves/) — pluck a string and hear its 110 Hz, compare an open
+  organ pipe with a stopped one (an octave lower, odd harmonics only), and watch two-slit
+  fringes form in a ripple tank at Young's λL/d. `simbiguity-waves` computes every sample
+  and every pixel (bridge: [`crates/simbiguity-waves-wasm`](crates/simbiguity-waves-wasm)),
+  and a time step past the CFL limit is refused with an explanation instead of blowing up.
+- [Room acoustics](site/demos/acoustics/) — a stone hall and a carpeted library joined by
+  an oak door. How long each room rings (Sabine's 0.161·V/A), how loud a ticking clock is
+  where you stand, and how muffled it sounds through the shut door all come from the rooms'
+  sizes and the shared material catalog; the reverb you hear is the room's own computed
+  impulse response (bridge: [`crates/simbiguity-audio-wasm`](crates/simbiguity-audio-wasm)).
+- [Fluids](site/demos/fluids/) — candle smoke rising and curling in still air, the same
+  candle bent by a draught, steam billowing from a kettle, and a 2D tank of water to stir.
+  `simbiguity-fluids` solves incompressible flow on a staggered grid with Stam's stable
+  fluids, and hot air rises by the Boussinesq approximation (bridge:
+  [`crates/simbiguity-fluids-wasm`](crates/simbiguity-fluids-wasm)); the smoke is
+  ray-marched from a 3D density texture by
+  [`site/js/shaders/volume.frag`](site/js/shaders/volume.frag).
+- [A camera in a dark room](site/demos/camera/) — one bulb and a sunlit window, seen
+  through a camera's aperture, shutter and ISO. The scene is drawn in high dynamic range,
+  then a filmic tone curve
+  ([`crates/simbiguity-render/src/tonemap.rs`](crates/simbiguity-render/src/tonemap.rs))
+  and an energy-preserving bloom
+  ([`crates/simbiguity-render/src/bloom.rs`](crates/simbiguity-render/src/bloom.rs)) map
+  it to the screen. Expose for the room and the window blows out; expose for the window
+  and the room goes black. Needs a browser that can render into floating-point images.
+- [Walk through a house](site/demos/house/) — ten rooms joined by doorways, walked with a
+  first-person camera. Each frame draws only the rooms (and lamps) you could see through
+  open doorways, and swaps far objects for simpler shapes; a map view shows the decision
+  from above (bridge: [`crates/simbiguity-house-wasm`](crates/simbiguity-house-wasm)).
+- [Soft shadows](site/demos/shadows/) — a chair under a bare bulb, sunlight through a
+  window frame and a bulb inside a lattice. Each light draws the scene from where it
+  stands into a shadow map (a cube of six for a bulb), and the shadow's soft edge widens
+  with the light's size, by similar triangles
+  ([`crates/simbiguity-render/src/shadow.rs`](crates/simbiguity-render/src/shadow.rs)).
+  Needs a browser that can render into floating-point images.
+- [Sun and sky](site/demos/sun/) — one room lit by the real sun for a chosen place, day
+  and time. The new engine [`crates/simbiguity-sky`](crates/simbiguity-sky) works out where
+  the sun is (NOAA's solar calculator), how bright and what colour its beam is after the
+  atmosphere (Kasten–Young air mass, Rayleigh and haze extinction) and the colour of the
+  clear sky (the Preetham model); the renderer only receives the numbers. Compare London's
+  noon sun in June and December to see the seasons, or Tromsø for the polar night.
+  Needs a browser that can render into floating-point images.
+- [Weather through the day](site/demos/weather/) — the same room with weather outside.
+  The new engine [`crates/simbiguity-weather`](crates/simbiguity-weather) runs a day of
+  cloud, rain, wind, temperature and humidity from one seed (or a script such as "a storm
+  at 9 pm"), using textbook relations: Kasten–Czeplak cloud dimming, the Magnus dew point,
+  the wind-chill index and Gunn–Kinzer raindrop speeds. The renderer wets the outdoor
+  stone and runs drops down the glass from the rain rate alone
+  ([`crates/simbiguity-render/src/rain.rs`](crates/simbiguity-render/src/rain.rs)), and a
+  cloth curtain from `simbiguity-physics` billows in the gusts. Needs a browser that can
+  render into floating-point images.
+- [Light in the air](site/demos/air/) — sun through a dusty window, a desk lamp in a
+  smoky study and fog down a long hallway. Each pixel's line of sight is marched through
+  the air, checking the shadow maps, so beams have edges; Beer–Lambert extinction and the
+  Henyey–Greenstein phase function say how much light is lost and scattered toward you,
+  and seeded dust motes sparkle only inside the beam
+  ([`crates/simbiguity-render/src/media.rs`](crates/simbiguity-render/src/media.rs)).
+- [Night vision](site/demos/night/) — a colour chart dimmed from office light to
+  starlight, a lamp in a moonlit room and a walk in from a lit hall. The tone-map pass
+  sees the scene's absolute luminance through a human eye: the CIE 191 mesopic blend of
+  rods and cones, the Purkinje shift that turns reds black first, the blur of rod vision,
+  and dark adaptation that takes minutes (sped up after the first one)
+  ([`crates/simbiguity-render/src/vision.rs`](crates/simbiguity-render/src/vision.rs),
+  [`eye.rs`](crates/simbiguity-render/src/eye.rs)). Needs a browser that can render into
+  floating-point images.
+  Switch the air off to compare. Needs a browser that can render into floating-point images.
+- [Camera obscura](site/demos/obscura/) — a dark room with a hole in the shutter, and the
+  garden outside painted upside down on a screen. Open the hole and the picture brightens
+  by E = L·πd²/(4f²) but blurs; shrink it and diffraction blurs it again; Lord Rayleigh's
+  d = 1.9·√(fλ) is the sharpest. By moonlight there is nothing to see
+  ([`crates/simbiguity-optics/src/aperture.rs`](crates/simbiguity-optics/src/aperture.rs),
+  projected by [`crates/simbiguity-render/src/projector.rs`](crates/simbiguity-render/src/projector.rs)).
+- [Indirect light](site/demos/indirect/) — a foyer with red wallpaper under a chandelier,
+  where most of the light has bounced at least once. A grid of irradiance probes traces
+  rays through the room every frame and stores the bounce light it finds, so the white
+  ceiling turns faintly pink and switching the chandelier off fades the bounce light
+  within half a second. The probes are checked against a reference path tracer in a
+  Cornell box ([`crates/simbiguity-render/src/probes.rs`](crates/simbiguity-render/src/probes.rs)).
+  Ambient occlusion darkens the corners and screen-space reflections mirror the polished
+  floor; switch each effect off to compare. Needs a browser that can render into
+  floating-point images.
+- [Walkable worlds](site/demos/walk/) — walk a room in first person as a person-sized
+  capsule: climb ten 0.2 m stairs, walk up a 20° ramp, fail to climb a 50° slope, slide
+  along a wall and walk off a 2 m ledge. Floors, walls and stairs are triangle-mesh
+  colliders, and the controller sweeps the capsule through them by collide and slide
+  ([`crates/simbiguity-physics/src/character.rs`](crates/simbiguity-physics/src/character.rs);
+  bridge: [`crates/simbiguity-walk-wasm`](crates/simbiguity-walk-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:
@@ -99,10 +232,22 @@ codeyam-editor start
 ```
 <!-- codeyam:run-and-edit:end -->
 
-<!-- codeyam:scenario-gallery:start d=5a7179eb8c64 -->
+<!-- codeyam:scenario-gallery:start d=a063399a82f8 -->
 ## Scenario gallery
 
 States captured as runnable scenarios with codeyam-editor:
+
+### Acoustics - In the Library Door Open
+
+<img src=".codeyam/scenarios/screenshots/acoustics-in-the-library-door-open--desktop.png" alt="Acoustics - In the Library Door Open" width="280">
+
+The same spot with the door open: the clock is tens of decibels louder in every band and the tone is clear, because the doorway lets everything through.
+
+### Circuit 3D Parallel - Working
+
+<img src=".codeyam/scenarios/screenshots/circuit-3d-parallel-working.png" alt="Circuit 3D Parallel - Working" width="280">
+
+Parallel branches with current visibly splitting, frozen at t=2.5 s so every capture shows the same frame: three bulbs glowing with bloom halos over a dark background.
 
 ### Analogies - Heavily Damped
 
@@ -110,11 +255,11 @@ States captured as runnable scenarios with codeyam-editor:
 
 Analogies demo heavily damped (c = 5).
 
-### Circuit 3D Parallel - Working
+### Physics Engine Demo
 
-<img src=".codeyam/scenarios/screenshots/circuit-3d-parallel-working.png" alt="Circuit 3D Parallel - Working" width="280">
+<img src=".codeyam/scenarios/screenshots/physics-engine-demo.png" alt="Physics Engine Demo" width="280">
 
-Parallel branches with current visibly splitting.
+Demonstrates physics features
 
 ### Ball pit settled
 
@@ -122,33 +267,21 @@ Parallel branches with current visibly splitting.
 
 Ball pit settled.
 
-### Physics Engine Demo
+### Box Drop - Refuses a wasm from another release
 
-<img src=".codeyam/scenarios/screenshots/physics-engine-demo.png" alt="Physics Engine Demo" width="280">
+<img src=".codeyam/scenarios/screenshots/box-drop-refuses-a-wasm-from-another-release--desktop.png" alt="Box Drop - Refuses a wasm from another release" width="280">
 
-Demonstrates physics features
+What happens when a page's physics.js and its .wasm come from different releases: the version check refuses to start, the canvas and readouts are hidden, and the message names both versions and says to download both files from the same release.
 
-### Circuit 3D - Bulb Blown
+### Browser API Docs - Conventions
 
-<img src=".codeyam/scenarios/screenshots/circuit-3d-bulb-blown--desktop.png" alt="Circuit 3D - Bulb Blown" width="280">
+<img src=".codeyam/scenarios/screenshots/browser-api-docs-conventions--desktop.png" alt="Browser API Docs - Conventions" width="280">
 
-Far too much voltage burns the filament through: the glass goes smoky, the broken filament shows, the charges stop, and the panel offers to replace the bulb.
+The published browser API guide, rendered from browser-api.md: the export naming pattern, version checks, status codes and memory conventions, and a table of every engine's exports.
 
-### Circuit Lab Demo
+### Camera - Day Exposed for the Room
 
-<img src=".codeyam/scenarios/screenshots/circuit-lab-demo--desktop.png" alt="Circuit Lab Demo" width="280">
+<img src=".codeyam/scenarios/screenshots/camera-day-exposed-for-the-room--desktop.png" alt="Camera - Day Exposed for the Room" width="280">
 
-Circuit Lab Demo.
-
-### Cloth
-
-<img src=".codeyam/scenarios/screenshots/cloth--desktop.png" alt="Cloth" width="280">
-
-Cloth.
-
-### Corrupted share link
-
-<img src=".codeyam/scenarios/screenshots/corrupted-share-link--desktop.png" alt="Corrupted share link" width="280">
-
-Corrupted share link.
+Sunlight through the window with the camera still set for the room: the window and the sunlit patch blow out to white, as any honest camera would.
 <!-- codeyam:scenario-gallery:end -->

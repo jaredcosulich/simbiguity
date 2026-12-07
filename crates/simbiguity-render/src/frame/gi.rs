@@ -1,0 +1,204 @@
+//! The frame's indirect-light work: sending the probe atlas when it has
+//! changed, the probe and screen-space uniforms the PBR and reflection
+//! shaders read, and the ambient-occlusion and reflection passes
+//! ([`crate::screen_gi`]) between drawing the scene and tone mapping it.
+
+use super::Encoder;
+use crate::commands::{Command, CommandBuffer, Program, Uniform};
+use crate::pipeline::HdrPipeline;
+use crate::scene::Scene;
+
+/// Sends `scene`'s probe atlas to the GPU only when the probes have
+/// changed since `sent` (the version last sent, updated here). A scene
+/// without probes forgets what was sent, so the next probes go across.
+pub(super) fn upload_probes(scene: &Scene, sent: &mut Option<u64>, out: &mut CommandBuffer) {
+    match &scene.probes {
+        Some(p) if *sent != Some(p.version()) && !p.texels().is_empty() => {
+            let (aw, ah) = p.atlas_size();
+            out.push_upload_probes(aw, ah, p.texels());
+            *sent = Some(p.version());
+        }
+        Some(_) => {}
+        None => *sent = None,
+    }
+}
+
+impl Encoder<'_> {
+    /// The `u_gi` uniform: split on, occlusion radius (0 = off),
+    /// reflection distance, reflections on.
+    pub(super) fn gi_uniform(&self) -> [f32; 4] {
+        let g = &self.scene.screen_gi;
+        let on = |b: bool| if b { 1.0 } else { 0.0 };
+        [
+            on(self.gi),
+            if g.ao { g.ao_radius as f32 } else { 0.0 },
+            g.reflection_distance as f32,
+            on(g.reflections),
+        ]
+    }
+
+    /// The probes and the screen-space switches, for the programs that
+    /// read them. A scene without probes sends a grid of zero probes, which
+    /// the shader reads as "off".
+    pub(super) fn push_probe_uniforms(&mut self) {
+        let probe = self.scene.probes.as_ref().map_or(
+            [[0.0; 4], [1.0, 1.0, 1.0, 1.0], [0.0; 4]],
+            crate::probes::Probes::uniforms,
+        );
+        let gi = self.gi_uniform();
+        let o = &mut *self.out;
+        o.push(&Command::SetUniformVec4(Uniform::ProbeOrigin, probe[0]));
+        o.push(&Command::SetUniformVec4(Uniform::ProbeSpacing, probe[1]));
+        o.push(&Command::SetUniformVec4(Uniform::ProbeCounts, probe[2]));
+        o.push(&Command::SetUniformVec4(Uniform::Gi, gi));
+    }
+
+    /// Ambient occlusion (if on), then reflections, over the drawn scene;
+    /// `inv` un-projects depth back to world positions. Returns the target
+    /// holding the result.
+    pub(super) fn gi_passes(&mut self, p: &HdrPipeline, inv: [f32; 16]) -> u32 {
+        p.gi_begin(self.out);
+        let g = self.gi_uniform();
+        if self.scene.screen_gi.ao {
+            self.use_program(Program::Gtao);
+            self.out
+                .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+            self.out.push(&Command::SetUniformVec4(Uniform::Gi, g));
+            p.gtao_pass(self.out);
+        }
+        self.use_program(Program::Ssr);
+        self.out
+            .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+        p.gi_passes(self.out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{encode_frame, FrameBuf};
+    use crate::camera::OrbitCamera;
+    use crate::commands::{Command, CommandBuffer, Program, Uniform};
+    use crate::mesh::Mesh;
+    use crate::pipeline::Post;
+    use crate::probes::{GiScene, ProbeGrid, ProbeSettings, Probes};
+    use crate::scene::{Material, Scene};
+    use crate::screen_gi::ScreenGi;
+    use alloc::vec::Vec;
+    use simbiguity_geometry::Aabb;
+    use simbiguity_math::{Mat4, Vec3};
+
+    /// One PBR box under the physical camera, with probes that have
+    /// updated once, and both screen-space passes on.
+    fn scene() -> Scene {
+        let mut s = Scene::new();
+        let m = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.add_node(m, Mat4::IDENTITY, Material::pbr([0.8; 3], 0.5, 0.0));
+        s.post = Post::filmic();
+        s.screen_gi = ScreenGi::on();
+        let room = Aabb {
+            min: Vec3::new(-2.0, -2.0, -2.0),
+            max: Vec3::new(2.0, 2.0, 2.0),
+        };
+        let mut p = Probes::new(ProbeGrid::in_cell(&room, 2.0), ProbeSettings::default());
+        p.update(&GiScene::from_scene(&s));
+        s.probes = Some(p);
+        s
+    }
+
+    fn frame(s: &Scene, buf: &mut FrameBuf) -> Vec<Command> {
+        let mut out = CommandBuffer::new();
+        encode_frame(s, &OrbitCamera::default(), 320, 200, buf, &mut out);
+        CommandBuffer::decode(out.words()).unwrap()
+    }
+
+    fn uploads(cs: &[Command]) -> usize {
+        cs.iter()
+            .filter(|c| matches!(c, Command::UploadProbes { .. }))
+            .count()
+    }
+
+    /// The probe atlas is the biggest thing a frame can carry, so it
+    /// crosses to the GPU only when the probes have changed: once on the
+    /// first frame, not again on the second, and again after an update.
+    #[test]
+    fn probe_atlas_is_sent_only_when_it_changes() {
+        let mut s = scene();
+        let mut buf = FrameBuf::new();
+        assert_eq!(uploads(&frame(&s, &mut buf)), 1);
+        assert_eq!(uploads(&frame(&s, &mut buf)), 0);
+        let gi = GiScene::from_scene(&s);
+        s.probes.as_mut().unwrap().update(&gi);
+        assert_eq!(uploads(&frame(&s, &mut buf)), 1);
+    }
+
+    /// Taking the probes away forgets what was sent, so probes that come
+    /// back (the demo's "Probes" toggle) are sent again even if their
+    /// version did not change.
+    #[test]
+    fn removing_probes_forgets_the_upload() {
+        let mut s = scene();
+        let mut buf = FrameBuf::new();
+        frame(&s, &mut buf);
+        let parked = s.probes.take();
+        frame(&s, &mut buf);
+        assert_eq!(buf.probes_sent, None);
+        s.probes = parked;
+        assert_eq!(uploads(&frame(&s, &mut buf)), 1);
+    }
+
+    /// With both screen-space passes on, the frame runs ambient occlusion
+    /// then reflections, and tells the shaders so through `u_gi`: split on,
+    /// the occlusion radius, the reflection distance, reflections on.
+    #[test]
+    fn gi_passes_run_in_order_with_their_uniform() {
+        let cs = frame(&scene(), &mut FrameBuf::new());
+        let at = |p: Program| cs.iter().position(|c| *c == Command::FullscreenPass(p));
+        let (gtao, ssr) = (at(Program::Gtao).unwrap(), at(Program::Ssr).unwrap());
+        assert!(gtao < ssr);
+        let g = ScreenGi::on();
+        let want = [1.0, g.ao_radius as f32, g.reflection_distance as f32, 1.0];
+        assert!(cs.contains(&Command::SetUniformVec4(Uniform::Gi, want)));
+    }
+
+    /// Occlusion off: the GTAO pass is skipped and `u_gi` carries a zero
+    /// radius, but reflections still run.
+    #[test]
+    fn ao_off_skips_its_pass() {
+        let mut s = scene();
+        s.screen_gi.ao = false;
+        let cs = frame(&s, &mut FrameBuf::new());
+        assert!(!cs.contains(&Command::FullscreenPass(Program::Gtao)));
+        assert!(cs.contains(&Command::FullscreenPass(Program::Ssr)));
+        assert!(cs.iter().any(|c| matches!(
+            c,
+            Command::SetUniformVec4(Uniform::Gi, [1.0, r, _, 1.0]) if *r == 0.0
+        )));
+    }
+
+    /// The PBR shader is told where the probes are: their three uniforms
+    /// (from [`Probes::uniforms`]) go out with the program. Without probes
+    /// it gets a grid of zero probes, which it reads as "none".
+    #[test]
+    fn pbr_gets_the_probe_uniforms() {
+        let s = scene();
+        let u = s.probes.as_ref().unwrap().uniforms();
+        let cs = frame(&s, &mut FrameBuf::new());
+        assert!(cs.contains(&Command::SetUniformVec4(Uniform::ProbeOrigin, u[0])));
+        assert!(cs.contains(&Command::SetUniformVec4(Uniform::ProbeCounts, u[2])));
+        let mut bare = scene();
+        bare.probes = None;
+        let cs = frame(&bare, &mut FrameBuf::new());
+        assert!(cs.contains(&Command::SetUniformVec4(Uniform::ProbeCounts, [0.0; 4])));
+    }
+
+    /// The display look (no physical camera) never runs the screen-space
+    /// passes: they need real light units.
+    #[test]
+    fn display_look_skips_screen_space_passes() {
+        let mut s = scene();
+        s.post = Post::default();
+        let cs = frame(&s, &mut FrameBuf::new());
+        assert!(!cs.contains(&Command::FullscreenPass(Program::Gtao)));
+        assert!(!cs.contains(&Command::FullscreenPass(Program::Ssr)));
+    }
+}

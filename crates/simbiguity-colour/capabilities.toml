@@ -1,0 +1,99 @@
+# What simbiguity-colour can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "From a spectrum to the colour the eye sees"
+description = "Daylight D65 integrated against the CIE 1931 observer lands at chromaticity (0.3127, 0.3290) and is exactly white on an sRGB screen; a tungsten bulb (illuminant A) sits at (0.4476, 0.4074), the same point as a 2856 K black body."
+demo = "demos/colour/#scene=blackbody"
+model = "Spectra sampled every 5 nm from 380 to 780 nm; XYZ = Σ S(λ)·x̄ȳz̄(λ); chromaticity (x, y) = (X, Y)/(X + Y + Z); the IEC 61966-2-1 matrix to linear sRGB. Illuminant A and black bodies from Planck's law."
+assumptions = [
+    "The CIE 1931 2° standard observer: a small patch seen straight on by an average eye.",
+    "5 nm sampling of the CIE tables (the 1 nm tables give the same white points to 4 decimals).",
+]
+valid_range = "380–780 nm; black bodies at any positive temperature (the demo shows 1500–10 000 K)."
+references = [
+    { title = "CIE 15:2004, Colorimetry, 3rd ed.", url = "https://cie.co.at/publications/colorimetry-3rd-edition" },
+    { title = "Colour & Vision Research Laboratory, UCL: CIE 1931 2° CMFs and illuminant D65 tables", url = "http://www.cvrl.org/" },
+    { title = "IEC 61966-2-1:1999, Default RGB colour space: sRGB", url = "https://webstore.iec.ch/publication/6169" },
+]
+proves = ["cie::tests", "spectrum::tests", "blackbody::tests"]
+
+[[capability]]
+name = "Do these two look the same? CIELAB and ΔE 2000"
+description = "ΔE00 below 1 is invisible and above 5 obvious. The implementation reproduces the published CIEDE2000 test pairs to 4 decimals (for example 2.0425 and 27.1492), and the Bradford transform maps a lamp's white to daylight's white exactly."
+model = "CIELAB relative to the light's own white (an adapted eye); CIEDE2000 with kL = kC = kH = 1; Bradford chromatic adaptation."
+assumptions = [
+    "The eye is fully adapted to the light the colours are seen under.",
+    "Standard viewing: the parametric weights kL, kC, kH are 1.",
+]
+valid_range = "Surface colours; ΔE00 is most meaningful below about 10."
+references = [
+    { title = "Sharma, Wu & Dalal, The CIEDE2000 color-difference formula, Color Res. Appl. 30, 21 (2005)", url = "https://doi.org/10.1002/col.20070" },
+    { title = "Lam, Metamerism and colour constancy (PhD thesis, Bradford, 1985): the Bradford transform", url = "http://www.brucelindbloom.com/index.html?Eqn_ChromAdapt.html" },
+]
+proves = ["difference::tests"]
+
+[[capability]]
+name = "Historical pigments, measured"
+description = "Reflectance spectra of 23 artists' pigments, from lead white, vermilion and lead-tin yellow to natural ultramarine, smalt, Prussian blue and bone black, each under a stable id with a line of history. Vermilion shows its sharp red edge near 590 nm."
+demo = "demos/colour/#scene=palette"
+model = "Fibre-optic reflectance spectroscopy (FORS) of each pigment in an acrylic binder on card, averaged into 5 nm samples."
+assumptions = [
+    "All spectra are for an acrylic binder on cardboard; oil or egg tempera shift them a little.",
+    "Brushed swatches are not infinitely thick: light pigments read a little low and the card shows through transparent glazes.",
+    "Gamboge stands in for Indian yellow and malachite for emerald green, which the source does not include.",
+]
+valid_range = "380–780 nm, as measured; one sample of each pigment."
+references = [
+    { title = "CHSOS, Pigments Checker: reflectance spectra database (FORS), Cultural Heritage Science Open Source", url = "https://chsopensource.org/pigments-checker/" },
+    { title = "Cosentino, FORS spectral database of historical pigments in different binders, e-conservation Journal 2 (2014)", url = "https://chsopensource.org/download/7142/" },
+]
+proves = ["pigments::tests"]
+
+[[capability]]
+name = "Paint mixing: why blue and yellow make a dull green"
+description = "Kubelka–Munk mixing of measured pigments: ultramarine and lead-tin yellow make a dull green; a tenth of Prussian blue in lead white tints far deeper than smalt; thin layers show their ground; a red lake fades lighter and vermilion darkens. A matcher finds the pigment proportions for a colour under a given light."
+demo = "demos/colour/#scene=mixing"
+model = "Two-constant Kubelka–Munk: K/S = (1 − R)²/2R from each measured masstone, K = (K/S)·S, K and S added in proportion; R∞ = 1 + K/S − √((K/S)² + 2K/S); Kubelka's finite-layer formula over a ground; Gauss–Newton colour matching."
+assumptions = [
+    "Each pigment's scattering S is an estimate (lead white = 1), not measured, and the same at every wavelength.",
+    "The measured masstones are treated as opaque (infinitely thick) layers.",
+    "No surface reflection correction (Saunderson): the gloss of the binder is ignored.",
+    "Diffuse light and diffuse viewing; no fluorescence.",
+]
+valid_range = "Mixtures and layers of the listed pigments; matches are accepted below ΔE00 0.5."
+references = [
+    { title = "Kubelka & Munk, Ein Beitrag zur Optik der Farbanstriche, Z. Tech. Phys. 12, 593 (1931)", url = "https://www.graphics.cornell.edu/~westin/pubs/kubelka.pdf" },
+    { title = "Kubelka, New contributions to the optics of intensely light-scattering materials, JOSA 38, 448 (1948)", url = "https://doi.org/10.1364/JOSA.38.000448" },
+]
+proves = ["paint::tests"]
+
+[[capability]]
+name = "Metamerism: two greens that match by lamplight"
+description = "Green earth with chalk, and a restorer's mix of ultramarine, orpiment, carmine lake and chalk matched to it under a 2200 K lamp: ΔE00 below 1 by lamplight, above 5 in daylight. Their reflectance curves cross at least three times."
+demo = "demos/colour/#scene=metamerism"
+model = "Both paints from Kubelka–Munk mixing of measured pigments; the copy's proportions solved by Gauss–Newton to match L*a*b* under the lamp; ΔE00 compared under the lamp and under D65."
+assumptions = [
+    "As for paint mixing: estimated scattering, opaque layers, diffuse viewing.",
+    "The eye is fully adapted to each light in turn.",
+]
+valid_range = "The two lights compared; the pair is built for 2200 K lamplight against daylight."
+references = [
+    { title = "Wyszecki & Stiles, Color Science, 2nd ed. (Wiley, 1982), §3.8 metamerism", url = "https://www.wiley.com/en-us/Color+Science%3A+Concepts+and+Methods%2C+Quantitative+Data+and+Formulae%2C+2nd+Edition-p-9780471399186" },
+]
+proves = ["metamerism::tests"]
+
+[[capability]]
+name = "Eight bands for the renderer"
+description = "Spectra cut to 8 bands (edges 380, 410, 480, 525, 570, 600, 640, 700, 780 nm) keep every pigment within ΔE00 2 of its full 5 nm colour under tungsten and daylight (worst about 1.5); the renderer shades spectral surfaces band by band so metamers split on screen."
+demo = "demos/colour/#scene=metamerism"
+model = "Band averages of light and reflectance multiplied band by band, then an 8 × 3 table of summed colour-matching functions to XYZ."
+assumptions = [
+    "Band edges chosen by search over this pigment set under illuminants A and D65.",
+    "Under very red light (a 1900 K candle) the worst error grows to about ΔE00 3.",
+]
+valid_range = "Smooth-ish reflectances and broadband lights; line spectra (sodium, fluorescent tubes) are not represented well by 8 bands."
+references = [
+    { title = "Peercy, Linear color representations for full spectral rendering, SIGGRAPH 1993", url = "https://doi.org/10.1145/166117.166145" },
+]
+proves = ["bands::tests"]

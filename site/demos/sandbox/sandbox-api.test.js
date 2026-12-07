@@ -7,7 +7,7 @@ import { Sandbox } from "./sandbox-api.js";
 let wasmBytes;
 async function getSandbox() {
   if (!wasmBytes) {
-    wasmBytes = await fs.readFile(new URL('../../pkg/simbiguity_render_wasm.wasm', import.meta.url));
+    wasmBytes = await fs.readFile(new URL('../../pkg/simbiguity_circuits_view_wasm.wasm', import.meta.url));
   }
   return await Sandbox.load(wasmBytes);
 }

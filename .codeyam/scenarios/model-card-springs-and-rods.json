@@ -1,0 +1,36 @@
+{
+  "name": "Model Card - Springs And Rods",
+  "id": "cc0f23c3-e18f-4dc1-bc94-44392a9b7626",
+  "url": "/isolated-components/ModelCard/?s=full",
+  "dimensions": [
+    "Desktop"
+  ],
+  "mocks": {},
+  "clock": {
+    "now": "2026-12-06T14:58:18Z"
+  },
+  "componentName": "renderModelCard",
+  "scenarioType": "component",
+  "description": "A full model card, opened: the springs-and-rods model, its assumptions (each naming the test that shows its edge), the valid range and numbered references.",
+  "props": {
+    "assumptions": [
+      "Springs are massless and perfectly linear at any stretch.",
+      "Rods are massless and never stretch; the solver corrects their length a little each step (rod_length checks the drift stays tiny).",
+      "The textbook period T = 2π√(L/g) holds only for small swings: pendulum_small_angle checks it at 5°, and pendulum_large_angle shows a 90° swing takes about 18% longer.",
+      "No air resistance or pivot friction unless damping is added."
+    ],
+    "model": "Hooke's-law springs (F = −kx, with optional damping) and rigid rods held to length by constraint projection. A pendulum on a rod is the full nonlinear one, so it matches both the small-angle period and the exact large-angle period.",
+    "name": "springs and rods",
+    "references": [
+      {
+        "title": "OpenStax University Physics Vol. 1, 15.1 Simple Harmonic Motion",
+        "url": "https://openstax.org/books/university-physics-volume-1/pages/15-1-simple-harmonic-motion"
+      },
+      {
+        "title": "OpenStax University Physics Vol. 1, 15.4 Pendulums",
+        "url": "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums"
+      }
+    ],
+    "validRange": "Any amplitude; time steps at least ten times shorter than the stiffest spring's period (the tests use 1/240 s)."
+  }
+}

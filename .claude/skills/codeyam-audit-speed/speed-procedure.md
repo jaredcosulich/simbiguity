@@ -44,7 +44,8 @@ Run, bare (no pipes):
 - `codeyam-editor editor config-query --format json`: the test runners, their
   partitions, and the static checks, with local overrides merged.
 - `codeyam-editor editor rebuild-self --check`: `not-applicable` means a
-  **client project** (the usual case). Any other verdict means this is the
+  **client project** (the usual case); it exits `0` with an informational
+  note on stderr, not an error. Any other verdict means this is the
   editor's own repository (**self-host**); only then do rebuild / restart
   costs and the self-host owner rule apply.
 - `git branch --show-current` and `codeyam-editor editor finalize-debt show --format json`:
@@ -253,7 +254,9 @@ recommendations with their estimated savings, and the report's full path.
 Ask once, with the harness's structured-question tool (on Claude,
 `AskUserQuestion`): write plans for all of the plan-eligible
 recommendations, choose which ones, or write none. Run the question copy
-through `codeyam-editor editor check-question-copy --structured` first.
+through `codeyam-editor editor check-question-copy --structured --file <path>`
+first (or pipe the JSON on stdin; a positional argument is the copy itself,
+never a path).
 Plan-eligible means app-owned, plus CodeYam-owned on self-host only.
 
 For each chosen recommendation:

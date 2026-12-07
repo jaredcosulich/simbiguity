@@ -1,0 +1,115 @@
+{
+  "timestamp": "2026-12-06T21:32:29Z",
+  "title": "Shared material catalog: one cited source for how every material looks, moves, heats and sounds",
+  "feature": "Shared material catalog: one cited source for how every material looks, moves, heats and sounds",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA real material is more than its look. Oak has a colour and a roughness, but also a density, a friction against other surfaces, a heat conductivity and a way of absorbing sound. Today each queued plan keeps its own table: the heat plan its own material list, the acoustics plan its own absorption values, the rigid-body plan its own friction, the texture plan its own looks. Built that way, a program using several engines would get several slightly different oaks, and a floor could look polished but sound and slide like carpet. This plan adds one shared, cited material catalog, `simbiguity-materials`, so every engine, and any program that builds worlds from them, reads the same oak. It is data, not logic, and every number names its source, so the model-cards plan can show learners where each value comes from.\n\n## Key Decisions\n\n- **A data-only crate in the foundation layer.** It sits beside `simbiguity-math`, depends on nothing else, and contains tables plus a few small derived helpers. Because it's foundation data rather than an engine, any engine may depend on it without breaking the \"engines never depend on each other\" rule.\n- **One entry per material, every domain on it:**\n  - **Look:** linear base colour (albedo), roughness, metalness, index of refraction, and which procedural texture recipe to use\n  - **Mechanics:** density and a friction coefficient, plus a table of measured pairs (such as steel on steel, or rubber on concrete) that overrides the combining rule where data exists\n  - **Heat:** conductivity, specific heat and emissivity\n  - **Sound:** absorption coefficients by octave band (125 Hz to 4 kHz) and transmission loss for walls and doors\n  - **Sources:** a citation for every number\n- **Finishes and conditions as documented modifiers**, not duplicate entries. Polished, raw and worn change roughness and friction. Wet darkens colour, lowers roughness and lowers friction, so the weather plan can make a garden path slippery and glossy from one number.\n- **Stable ids for programs that use the engines, and for Blender.** Each material has a stable string id (`oak`, `brick`, `brass`). The Blender import plan maps a `.glb` material named `oak` to this entry, and a program building a world can name materials by id.\n- **Start with about 25 materials** that cover an old house and garden: oak, pine, walnut, brick, lime plaster, concrete, marble, granite, slate, window glass, brass, copper, cast iron, steel, silver, wool carpet, cotton, linen, leather, paper, porcelain, rubber, water, air and soil. Adding one is a single table entry with sources.\n\n## Implementation\n\n### 1. The crate\n\n**New file**: `crates/simbiguity-materials/src/lib.rs`\n\n`#![no_std]`, no dependencies except `simbiguity-math` if a helper needs it, a `MaterialError` enum, and the `Material` record with units in every field's doc comment. Module docs explain what albedo, roughness, conductivity and absorption mean for a learner.\n\n### 2. The catalog\n\n**New file**: `crates/simbiguity-materials/src/catalog.rs`\n\nThe entries, each with its citations, plus lookup by id. Keep the sources in one place so a reviewer can check them.\n\n### 3. Pairs, finishes and conditions\n\n**New file**: `crates/simbiguity-materials/src/modifiers.rs`\n\nThe measured friction-pair table and the documented combining rule for unmeasured pairs, plus the finish and wetness modifiers.\n\n### 4. Derived helpers\n\n**New file**: `crates/simbiguity-materials/src/derived.rs`\n\nSmall, tested helpers that other crates would otherwise each rewrite: Fresnel reflectance at normal incidence from the index of refraction, thermal diffusivity, mass from volume, and Sabine absorption area from surface area.\n\n### 5. Register the crate\n\n**File**: `crates/simbiguity/Cargo.toml`\n\nAdd a `materials` umbrella feature and a `capabilities.toml`. If the architecture plan has landed, add the crate to its layer table as foundation data, beside `simbiguity-math`. If it hasn't, that plan registers it.\n\n## Reused existing code\n\n- `sqrt` and `exp` in `crates/simbiguity-math/src/float.rs`, if a helper needs them\n- The `Material` struct in `crates/simbiguity-render/src/scene.rs`, whose look fields the catalog's look data will drive once the physically based materials plan extends it\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `glass_reflects_four_percent_head_on` | 0.04 | ±1e-9 | required | F0 = ((n − 1)/(n + 1))², n = 1.5 |\n| `water_reflects_two_percent_head_on` | 0.0204 | ±1e-4 | required | n = 1.333 |\n| `cubic_metre_of_water_has_a_mass_of_a_tonne` | 1000 kg | ±1e-9 | required | density × volume |\n| `wet_surface_is_darker_and_smoother` | 1 | exact | required | 1 = darker albedo and lower roughness than dry, for every non-metal |\n| `every_number_has_a_source` | 0 missing | exact | required | no property without a citation |\n| `ids_are_unique_and_stable` | 0 duplicates | exact | required | |\n\n## Tests\n\n- `albedos_are_physically_plausible`: every base colour lies between about 0.02 and 0.95, since no real surface reflects more or less diffuse light than that.\n- `measured_pair_overrides_the_combining_rule`: steel on steel uses its measured friction, not the combined value.\n\n## Scenarios to Demonstrate\n\n- A catalog page on the site: each material as a swatch with its properties and sources\n- Oak, marble and wool side by side, showing how they differ in look, friction, heat and sound\n- One floor, dry and wet",
+  "description": "Added simbiguity-materials, a zero-dependency no_std foundation crate (beside simbiguity-math, which it uses for sqrt and ln). It holds 25 materials covering an old house and garden under stable ids, each with look (linear albedo, roughness, optional index of refraction, texture recipe name), mechanics (density, representative friction), heat (conductivity, specific heat, emissivity) and sound (six-octave absorption, typical barrier thickness). Every number is a Cited value naming a Source in one SOURCES table; judged values cite an explicit 'estimate' source (78 of 204). Measured friction pairs (steel on steel 0.74, rubber on concrete 1.0, ...) override a geometric-mean combining rule; Raw/Polished/Worn finishes and a 0..1 wetness modify gloss, colour and grip. Derived helpers: fresnel_f0, thermal_diffusivity, mass, absorption_area, reverberation_time (Sabine) and transmission_loss_db (field-incidence mass law). Registered via a 'materials' umbrella feature, the Foundation layer in the architecture test and ARCHITECTURE.md, a capabilities.toml with model cards, and its own test partition. 31 tests.\n\nScope verdict: DELIVERED all 15 cycle deliverables (plan items 1-5, the four new files, and all six required acceptance values: glass 0.04, water 0.0204, a cubic metre of water 1000 kg, wet darker and smoother, 0 missing sources, 0 duplicate ids). DEFERRED: none of the cycle deliverables. Not built: the plan's 'Scenarios to Demonstrate' (site catalog page, oak/marble/wool side by side, a floor dry and wet), because this was a backend-mode cycle with no site surface (recorded as a plan-remainder).\n\nDisclosures: transmission loss is derived by the mass law rather than stored; metalness is a boolean; water uses the textbook 1000 kg/m3 (Serway Table 14.1), not 998.2 at 20 C. Warning: catalog values were transcribed from memory of the cited handbooks and not re-checked against the source pages this session, so they need a spot-check.\n\nIndependent review: plan review (claude): 15 delivered, 0 partly, 0 missing — 17s, 94865 tokens\n  - `plan-1-34af-the-crate`: delivered (crates/simbiguity-materials/src/lib.rs:71)\n  - `plan-2-34af-the-catalog`: delivered (crates/simbiguity-materials/src/catalog.rs:151)\n  - `plan-3-34af-pairs-finishes-and-conditions`: delivered (crates/simbiguity-materials/src/modifiers.rs:30)\n  - `plan-4-34af-derived-helpers`: delivered (crates/simbiguity-materials/src/derived.rs:16)\n  - `plan-5-34af-register-the-crate`: delivered (crates/simbiguity/Cargo.toml:28)\n  - `plan-file-34af-crates-simbiguity-materials-src`: delivered (crates/simbiguity-materials/src/lib.rs:1)\n  - `plan-file-34af-crates-simbiguity-materials-src-2`: delivered (crates/simbiguity-materials/src/catalog.rs:1)\n  - `plan-file-34af-crates-simbiguity-materials-src-3`: delivered (crates/simbiguity-materials/src/modifiers.rs:1)\n  - `plan-file-34af-crates-simbiguity-materials-src-4`: delivered (crates/simbiguity-materials/src/derived.rs:1)\n  - `plan-value-34af-glass-reflects-four-percent`: delivered (crates/simbiguity-materials/src/derived.rs:103)\n  - `plan-value-34af-water-reflects-two-percent-head`: delivered (crates/simbiguity-materials/src/derived.rs:111)\n  - `plan-value-34af-cubic-metre-of-water-has-a-mass`: delivered (crates/simbiguity-materials/src/derived.rs:127)\n  - `plan-value-34af-wet-surface-is-darker-and`: delivered (crates/simbiguity-materials/src/modifiers.rs:250)\n  - `plan-value-34af-every-number-has-a-source`: delivered (crates/simbiguity-materials/src/catalog.rs:693)\n  - `plan-value-34af-ids-are-unique-and-stable`: delivered (crates/simbiguity-materials/src/catalog.rs:707)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/shared-material-catalog-one-cited-source-for-how-every-material-looks-moves-heats-and-sounds.md\t.codeyam/plans/completed/shared-material-catalog-one-cited-source-for-how-every-material-looks-moves-heats-and-sounds.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/shared-material-catalog-one-cited-source-for-how-every-material-looks-moves-heats-and-sounds.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/catalog.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/derived.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/modifiers.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 10,
+    "dependencyGraph": 17
+  },
+  "testResults": {
+    "total": 569,
+    "passed": 558,
+    "failed": 3,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 13,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 565,
+        "passed": 558
+      }
+    ]
+  }
+}

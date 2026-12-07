@@ -11,9 +11,13 @@ test("demo.js history.replaceState hash write", async () => {
             if (!elements[id]) {
                 elements[id] = {
                     getContext: () => ({
-                        getExtension: () => {},
-                        createTexture: () => {},
-                        createFramebuffer: () => {},
+                        // The glowing circuit is drawn in HDR, which needs
+                        // float render targets: report the extension present
+                        // and every framebuffer complete.
+                        FRAMEBUFFER_COMPLETE: 36053,
+                        getExtension: (name) => (name === "EXT_color_buffer_float" ? {} : null),
+                        createTexture: () => ({}),
+                        createFramebuffer: () => ({}),
                         createRenderbuffer: () => {},
                         bindFramebuffer: () => {},
                         bindRenderbuffer: () => {},
@@ -39,7 +43,9 @@ test("demo.js history.replaceState hash write", async () => {
                         useProgram: () => {}, uniformMatrix4fv: () => {},
                         uniform4fv: () => {}, uniform1f: () => {}, uniform1i: () => {}, uniform2f: () => {},
                         disable: () => {}, blendFunc: () => {}, depthMask: () => {},
-                        activeTexture: () => {}, drawArrays: () => {}
+                        activeTexture: () => {}, drawArrays: () => {},
+                        vertexAttrib2f: () => {}, vertexAttrib4f: () => {},
+                        pixelStorei: () => {}, generateMipmap: () => {}
                     }),
                     clientWidth: 100, clientHeight: 100, value: '',
                     style: {}, addEventListener: () => {}, replaceChildren: () => {},

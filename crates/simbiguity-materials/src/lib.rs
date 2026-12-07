@@ -1,0 +1,367 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
+//! # simbiguity-materials
+//!
+//! One shared catalog of real materials, so every engine reads the same oak.
+//!
+//! A real material is more than its look. Oak has a colour and a sheen, but
+//! also a density, a grip against other surfaces, a way of holding heat and
+//! a way of soaking up sound. If each engine kept its own table, a program
+//! using several of them would get several slightly different oaks, and a
+//! floor could look polished but slide and sound like carpet. This crate is
+//! that one table. It is data, not simulation: engines and programs read it
+//! and pass the plain numbers on.
+//!
+//! ## What the numbers mean
+//!
+//! **Look** ([`Look`]):
+//! - **Albedo** (base colour) is the fraction of light of each colour, red,
+//!   green and blue, that a surface sends back, as *linear* values `0..=1`
+//!   (not the gamma-encoded sRGB numbers a paint program shows). For a metal
+//!   it is the colour of its mirror reflection instead.
+//! - **Roughness** `0..=1` is how blurred reflections are: 0 is a mirror,
+//!   1 is chalk.
+//! - **Index of refraction** `n` is how much the material slows light
+//!   (light is `n` times slower inside). It sets how strongly a surface
+//!   reflects when seen head on; see [`fresnel_f0`].
+//!
+//! **Mechanics** ([`Mechanics`]):
+//! - **Density** ρ in kg/m³: the mass of one cubic metre.
+//! - **Friction coefficient** μ: the sideways force needed to start a block
+//!   sliding, divided by the weight pressing it down. See [`friction_between`].
+//! - **Elastic** constants ([`Elastic`]): Young's modulus `E`, Poisson's
+//!   ratio `ν` and the loss factor `η`, which together set the pitch and
+//!   ring of a struck object and how long a contact lasts.
+//!
+//! **Heat** ([`Heat`]):
+//! - **Thermal conductivity** k in W/(m·K): how fast heat flows through it.
+//!   Copper (≈400) feels cold to the touch; wool (≈0.05) feels warm.
+//! - **Specific heat** c in J/(kg·K): energy to warm one kilogram by one
+//!   degree. Water's huge 4182 is why the sea warms slowly.
+//! - **Emissivity** ε `0..=1`: how well a surface radiates heat compared with
+//!   a perfect black body. Polished metal (≈0.03) is a poor radiator.
+//!
+//! **Sound** ([`Sound`]):
+//! - **Absorption coefficient** α `0..=1` in six octave bands from 125 Hz to
+//!   4 kHz: the fraction of sound energy a surface soaks up instead of
+//!   reflecting. Carpet swallows high notes; brick reflects nearly all.
+//! - **Typical thickness** of a wall, pane or door made of it, from which
+//!   [`transmission_loss_db`] estimates how much sound gets through.
+//!
+//! ## Every number names its source
+//!
+//! Each value is a [`Cited`]: the number plus the key of a [`Source`] in
+//! [`SOURCES`]. Values copied from a handbook cite the handbook; values that
+//! are judged rather than measured (most roughnesses, most per-material
+//! friction values) cite [`ESTIMATE`] so a learner can see which numbers to
+//! trust least. Where a source gives a range, the catalog uses a typical
+//! value inside it.
+//!
+//! ## Finishes and conditions
+//!
+//! Polished, raw and worn ([`Finish`]) and wet ([`Material::surface`]) are
+//! documented modifiers, not separate entries: a wet garden path is the
+//! same slate, darker, glossier and more slippery.
+//!
+//! `#![no_std]`; enable the `std` feature for `std::error::Error` impls.
+#![no_std]
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
+#[cfg(any(test, feature = "std"))]
+extern crate std;
+
+pub mod catalog;
+pub mod derived;
+pub mod modifiers;
+
+pub use catalog::{all, find, source, ESTIMATE, SOURCES};
+pub use derived::{
+    absorption_area, fresnel_f0, mass, reverberation_time, thermal_diffusivity,
+    transmission_loss_db,
+};
+pub use modifiers::{
+    friction_between, measured_pair, Finish, FrictionPair, Surface, MEASURED_PAIRS,
+};
+
+use core::fmt;
+
+/// The six octave-band centre frequencies, in hertz, that [`Sound`]
+/// absorption coefficients are given at. These are the bands acoustic
+/// handbooks tabulate.
+pub const OCTAVE_BANDS_HZ: [f64; 6] = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0];
+
+/// Every way a material lookup or helper can refuse its inputs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum MaterialError {
+    /// No material has this id. Ids are lowercase words joined by `-`
+    /// (`"oak"`, `"cast-iron"`).
+    UnknownMaterial,
+    /// A number that must be finite and in range was not. The payload names
+    /// it (a wetness, a volume, an index of refraction, …).
+    InvalidParameter(&'static str),
+    /// The material has no data for what was asked, e.g. the sound
+    /// absorption of air or the look of a gas.
+    NoData(&'static str),
+}
+
+impl fmt::Display for MaterialError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            MaterialError::UnknownMaterial => write!(f, "no material has that id"),
+            MaterialError::InvalidParameter(what) => write!(f, "invalid parameter: {what}"),
+            MaterialError::NoData(what) => write!(f, "this material has no {what} data"),
+        }
+    }
+}
+
+#[cfg(feature = "std")]
+impl std::error::Error for MaterialError {}
+
+/// `value` if it is finite and within `lo..=hi`, else an
+/// [`MaterialError::InvalidParameter`] naming `what`.
+pub(crate) fn in_range(
+    value: f64,
+    lo: f64,
+    hi: f64,
+    what: &'static str,
+) -> Result<f64, MaterialError> {
+    if value.is_finite() && value >= lo && value <= hi {
+        Ok(value)
+    } else {
+        Err(MaterialError::InvalidParameter(what))
+    }
+}
+
+/// Where a number came from: a handbook table, a database or a paper.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Source {
+    /// Short stable key the catalog cites, e.g. `"incropera"`.
+    pub key: &'static str,
+    /// Author, title and the table or page the numbers came from.
+    pub title: &'static str,
+    /// Where to read it: an `https://` link, or an ISBN for a print book.
+    pub locator: &'static str,
+}
+
+/// A value together with the key of the [`Source`] it came from.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Cited<T> {
+    /// The number (or numbers) themselves, in the units the field documents.
+    pub value: T,
+    /// Key into [`SOURCES`].
+    pub source: &'static str,
+}
+
+/// Shorthand the catalog uses to write `Cited { value, source }`.
+pub(crate) const fn cite<T>(value: T, source: &'static str) -> Cited<T> {
+    Cited { value, source }
+}
+
+/// Whether a material is a solid, a liquid or a gas at room temperature.
+/// Finishes and wetness only make sense on solids.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Phase {
+    /// Keeps its shape: wood, stone, metal, cloth.
+    Solid,
+    /// Flows and takes the shape of its container: water.
+    Liquid,
+    /// Fills whatever holds it: air.
+    Gas,
+}
+
+/// How a material looks to a renderer.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Look {
+    /// Linear base colour `[r, g, b]`, each `0..=1`. For a metal, the colour
+    /// of its reflection.
+    pub albedo: Cited<[f64; 3]>,
+    /// Roughness `0..=1`: 0 a mirror, 1 fully matte.
+    pub roughness: Cited<f64>,
+    /// Index of refraction, for materials where it is well defined. `None`
+    /// means "an ordinary dielectric": use [`DEFAULT_DIELECTRIC_IOR`].
+    pub ior: Option<Cited<f64>>,
+    /// The procedural texture recipe in `simbiguity-texture` that paints
+    /// this material (its `Preset` name, such as `"oak"`), if one exists.
+    pub texture: Option<&'static str>,
+}
+
+/// The index of refraction renderers assume for a non-metal with no
+/// measured value. With [`fresnel_f0`] it gives the familiar 4% head-on
+/// reflection of plastic, paint and varnish.
+pub const DEFAULT_DIELECTRIC_IOR: f64 = 1.5;
+
+/// How a material moves and pushes back.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Mechanics {
+    /// Density ρ, kg/m³. For cloth, the density of the solid fibre (cloth
+    /// itself is mostly air).
+    pub density: Cited<f64>,
+    /// A representative dry static friction coefficient μ, used when no
+    /// measured pair exists (see [`friction_between`]). `None` for fluids.
+    pub friction: Option<Cited<f64>>,
+    /// How stiffly it springs back and how quickly it stops ringing. `None`
+    /// for fluids and for cloth, which drapes instead of ringing.
+    pub elastic: Option<Elastic>,
+}
+
+/// How a solid springs back when pushed, and how much of each vibration it
+/// turns into heat. These numbers decide what it sounds like when struck.
+///
+/// - **Young's modulus** `E` in pascals: stress divided by strain, the
+///   stiffness of the material itself. Steel (≈200 GPa) is about twenty
+///   times stiffer than oak (≈12 GPa); rubber is thousands of times softer.
+///   A bar's ringing pitch rises with `√(E/ρ)`, the speed of sound in it.
+/// - **Poisson's ratio** `ν`: how much it bulges sideways when squeezed,
+///   between 0 (cork) and 0.5 (rubber, which keeps its volume). Plates and
+///   contacts need it.
+/// - **Loss factor** `η`: the fraction of a vibration's energy lost each
+///   cycle, divided by 2π. A mode at frequency `f` dies away 60 dB in
+///   `T60 = 6.908/(π·f·η)`: steel (η ≈ 0.0002) rings for seconds, oak
+///   (η ≈ 0.01) knocks, rubber (η ≈ 0.1) thuds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Elastic {
+    /// Young's modulus `E`, Pa. For wood, along the grain.
+    pub youngs_modulus: Cited<f64>,
+    /// Poisson's ratio `ν`, `0..0.5`.
+    pub poisson_ratio: Cited<f64>,
+    /// Loss factor `η`, a small positive fraction.
+    pub loss_factor: Cited<f64>,
+}
+
+/// How a material holds and passes on heat, at room temperature.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Heat {
+    /// Thermal conductivity k, W/(m·K).
+    pub conductivity: Cited<f64>,
+    /// Specific heat capacity c, J/(kg·K).
+    pub specific_heat: Cited<f64>,
+    /// Emissivity ε `0..=1` of its surface. `None` for air, which has no
+    /// surface.
+    pub emissivity: Option<Cited<f64>>,
+}
+
+/// How a material treats sound.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Sound {
+    /// Absorption coefficients α at [`OCTAVE_BANDS_HZ`]. `None` where no
+    /// standard table lists the material; treat the surface underneath.
+    pub absorption: Option<Cited<[f64; 6]>>,
+    /// Typical thickness in metres of a wall, pane or door made of it, for
+    /// [`transmission_loss_db`]. `None` if it is not used as a barrier.
+    pub barrier_thickness: Option<Cited<f64>>,
+}
+
+/// One material: its stable id and everything every engine needs to know
+/// about it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Material {
+    /// Stable id programs and imported models refer to it by, e.g. `"oak"`.
+    /// A `.glb` material named `oak` maps to this entry. Never renamed.
+    pub id: &'static str,
+    /// A human name.
+    pub name: &'static str,
+    /// Solid, liquid or gas at room temperature.
+    pub phase: Phase,
+    /// Whether it is a metal: metals reflect with their own colour and
+    /// do not darken when wet.
+    pub metal: bool,
+    /// How it looks. `None` for air, which is not a surface.
+    pub look: Option<Look>,
+    /// Density and friction.
+    pub mechanics: Mechanics,
+    /// Conductivity, specific heat and emissivity.
+    pub heat: Heat,
+    /// Absorption and barrier thickness.
+    pub sound: Sound,
+}
+
+impl Material {
+    /// Calls `f(property, source_key)` once for every number this material
+    /// carries, so a status page (or a test) can list where each came from.
+    pub fn for_each_citation(&self, mut f: impl FnMut(&'static str, &'static str)) {
+        if let Some(look) = &self.look {
+            f("albedo", look.albedo.source);
+            f("roughness", look.roughness.source);
+            if let Some(ior) = &look.ior {
+                f("ior", ior.source);
+            }
+        }
+        f("density", self.mechanics.density.source);
+        if let Some(mu) = &self.mechanics.friction {
+            f("friction", mu.source);
+        }
+        if let Some(el) = &self.mechanics.elastic {
+            f("youngs_modulus", el.youngs_modulus.source);
+            f("poisson_ratio", el.poisson_ratio.source);
+            f("loss_factor", el.loss_factor.source);
+        }
+        f("conductivity", self.heat.conductivity.source);
+        f("specific_heat", self.heat.specific_heat.source);
+        if let Some(e) = &self.heat.emissivity {
+            f("emissivity", e.source);
+        }
+        if let Some(a) = &self.sound.absorption {
+            f("absorption", a.source);
+        }
+        if let Some(t) = &self.sound.barrier_thickness {
+            f("barrier_thickness", t.source);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::string::ToString;
+
+    /// Each error reads as a sentence, so a learner who misspells an id or
+    /// asks for the look of air is told what went wrong.
+    #[test]
+    fn errors_explain_themselves() {
+        assert_eq!(
+            MaterialError::UnknownMaterial.to_string(),
+            "no material has that id"
+        );
+        assert_eq!(
+            MaterialError::InvalidParameter("wetness").to_string(),
+            "invalid parameter: wetness"
+        );
+        assert_eq!(
+            MaterialError::NoData("look").to_string(),
+            "this material has no look data"
+        );
+    }
+
+    /// The range check accepts both ends and refuses anything outside or
+    /// not a number, naming what was wrong.
+    #[test]
+    fn in_range_accepts_the_ends_and_refuses_the_rest() {
+        assert_eq!(in_range(0.0, 0.0, 1.0, "w"), Ok(0.0));
+        assert_eq!(in_range(1.0, 0.0, 1.0, "w"), Ok(1.0));
+        for bad in [-0.001, 1.001, f64::NAN, f64::INFINITY] {
+            assert_eq!(
+                in_range(bad, 0.0, 1.0, "w"),
+                Err(MaterialError::InvalidParameter("w"))
+            );
+        }
+    }
+
+    /// Air has no look and no surface, so it lists only the numbers it has:
+    /// density, conductivity and specific heat.
+    #[test]
+    fn air_lists_only_the_numbers_it_has() {
+        let mut props = std::vec::Vec::new();
+        catalog::find("air")
+            .unwrap()
+            .for_each_citation(|p, _| props.push(p));
+        assert_eq!(props, ["density", "conductivity", "specific_heat"]);
+    }
+}

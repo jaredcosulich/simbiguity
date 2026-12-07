@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hands — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    canvas { width: 100%; touch-action: none; cursor: grab; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .panel h2 { font-size: 0.95rem; margin: 1rem 0 0.35rem; }
+    .panel h2:first-child { margin-top: 0; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls { display: grid; gap: 0.4rem; }
+    .controls button { font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; text-align: left; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0 0; }
+    kbd { font: inherit; border: 1px solid var(--line); border-radius: 0.25rem; padding: 0 0.25rem; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Hands</h1>
+  <p class="lede">
+    Take hold of things on and around a table with a hand as strong as a person's. The hand is a spring with a
+    strength limit, solved alongside contacts and joints: a book follows it, a box tilts and its marble rolls, a
+    wardrobe stays on the floor, and a door will not go past its stop.
+  </p>
+
+  <div class="stage">
+    <div>
+      <canvas id="view" tabindex="0" aria-label="A wooden table holding a red book, an open pine puzzle box with a blue marble, a steel pin and a brass keyhole. A dark wardrobe stands to the right and a door sits in the wall behind."></canvas>
+      <p class="hint">
+        Drag an object to carry it. Wheel: push it away or pull it closer. <kbd>Q</kbd> / <kbd>E</kbd>: tilt it.
+        Hold <kbd>Shift</kbd> for precision (the hand moves a fifth as far).
+      </p>
+    </div>
+    <div class="panel">
+      <h2>Show me</h2>
+      <div class="controls">
+        <button type="button" data-preset="start">Start again</button>
+        <button type="button" data-preset="book-lifted">Lift the book</button>
+        <button type="button" data-preset="box-tilted">Tilt the puzzle box</button>
+        <button type="button" data-preset="wardrobe-too-heavy">Try to lift the wardrobe</button>
+        <button type="button" data-preset="wardrobe-dragged">Drag the wardrobe instead</button>
+        <button type="button" data-preset="door-against-stop">Pull the door against its stop</button>
+        <button type="button" data-preset="door-pushed-open">Push the door open</button>
+        <button type="button" data-preset="drawer-out">Pull out the drawer</button>
+        <button type="button" data-preset="pin-in-keyhole">Pin into the keyhole</button>
+        <button type="button" id="pause" aria-pressed="false">Pause</button>
+      </div>
+      <h2>The hand</h2>
+      <dl class="readouts">
+        <dt>Time</dt><dd data-readout="time">–</dd>
+        <dt>Holding</dt><dd data-readout="held">–</dd>
+        <dt>Strain</dt><dd data-readout="strain">–</dd>
+        <dt>Lag behind hand</dt><dd data-readout="sag">–</dd>
+        <dt>Precision</dt><dd data-readout="precision">–</dd>
+      </dl>
+      <h2>The room</h2>
+      <dl class="readouts">
+        <dt>Book raised</dt><dd data-readout="book">–</dd>
+        <dt>Marble off centre</dt><dd data-readout="marble">–</dd>
+        <dt>Wardrobe lifted</dt><dd data-readout="wardrobeLift">–</dd>
+        <dt>Wardrobe dragged</dt><dd data-readout="wardrobeMoved">–</dd>
+        <dt>Door angle</dt><dd data-readout="door">–</dd>
+        <dt>Drawer out</dt><dd data-readout="drawer">–</dd>
+        <dt>Pin in keyhole</dt><dd data-readout="pin">–</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="explain">
+    <h2>A grip is a spring with a limit</h2>
+    <p>
+      Taking hold ties a point on the object to the hand with a stiff spring (2000&nbsp;N/m) and a critically
+      damped damper. Held still, a weight stretches the spring by m·g&nbsp;/&nbsp;k (Hooke's law): the 1&nbsp;kg
+      book hangs 4.9&nbsp;mm below the hand. The spring is solved in the same impulse solver as contacts and
+      joints, so walls, table tops and hinges always win over the hand.
+    </p>
+    <h2>Human strength</h2>
+    <p>
+      The spring may pull with at most 250&nbsp;N, about what manual-handling guidance allows for a two-handed lift
+      (25&nbsp;kg), and twist with at most 20&nbsp;N·m. The 30&nbsp;kg wardrobe weighs 294&nbsp;N, so the hand
+      strains at its limit and the wardrobe stays on the floor. Pulled sideways, it needs only friction's share,
+      μ·m·g, and it drags.
+    </p>
+    <h2>Tilting, pushing and fine work</h2>
+    <p>
+      A firm grip also holds the object's angle to the hand, so turning the hand tilts the puzzle box, and the
+      marble rolls through ordinary contacts. A door or drawer is held by the point only: its hinge or slider decides
+      how it moves, and its stop holds however hard you pull. In precision mode the hand moves a fifth as far as the
+      pointer, enough to line a 6&nbsp;mm pin up with a 10&nbsp;mm slot.
+    </p>
+  </div>
+  <p class="source">Source: <code>crates/simbiguity-physics/src/hands.rs</code>, <code>crates/simbiguity-physics-view/src/hands.rs</code>, <code>crates/simbiguity-physics-wasm/src/hands.rs</code>.</p>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

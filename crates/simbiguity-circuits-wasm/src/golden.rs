@@ -1,3 +1,7 @@
+//! Golden-hash tests: run known circuits through the bridge and compare a
+//! hash of the results with a stored value, so any change to the numbers the
+//! browser sees is caught. Contains tests only.
+
 #[cfg(test)]
 mod tests {
     use crate::*;
@@ -25,8 +29,8 @@ mod tests {
     }
 
     fn results(h: u32) -> std::vec::Vec<f64> {
-        let len = circuit_results_len(h) as usize;
-        unsafe { std::slice::from_raw_parts(circuit_results_ptr(h), len) }.to_vec()
+        let len = circuits_results_len(h) as usize;
+        unsafe { std::slice::from_raw_parts(circuits_results_ptr(h), len) }.to_vec()
     }
 
     /// Verifies that the native WASM engine produces deterministic outputs matching golden hashes.
@@ -35,17 +39,17 @@ mod tests {
         let json_str = fs::read_to_string("golden-hashes.json").unwrap();
         // A minimal determinism check.
         // Hello circuit scenario
-        let h = circuit_new();
-        let p = circuit_node(h) as u32;
-        let m = circuit_node(h) as u32;
-        let t = circuit_node(h) as u32;
-        circuit_add_battery(h, p, m, 12.0);
-        circuit_add_switch(h, p, t, 1);
-        circuit_add_bulb(h, t, m, 12.0, 6.0);
-        circuit_solve(h);
+        let h = circuits_new();
+        let p = circuits_node(h) as u32;
+        let m = circuits_node(h) as u32;
+        let t = circuits_node(h) as u32;
+        circuits_add_battery(h, p, m, 12.0);
+        circuits_add_switch(h, p, t, 1);
+        circuits_add_bulb(h, t, m, 12.0, 6.0);
+        circuits_solve(h);
 
         let hash_hello = hash_f64s(&results(h));
-        circuit_free(h);
+        circuits_free(h);
 
         assert!(json_str.contains(&std::format!("\"hello\": \"{}\"", hash_hello)));
     }

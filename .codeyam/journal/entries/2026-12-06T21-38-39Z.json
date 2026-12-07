@@ -1,0 +1,250 @@
+{
+  "timestamp": "2026-12-06T21:38:39Z",
+  "title": "Light in the air: sunbeams, fog and dust motes",
+  "feature": "Light in the air: sunbeams, fog and dust motes",
+  "type": "feature",
+  "userRequest": "## Summary\n\nLight you can see in the air is one of the strongest cues that a room is real: sunbeams through a dusty window, a lamp's glow in a smoky study, dust motes drifting in a shaft of light. The queued lighting plans light surfaces only; the air between them stays perfectly clear. This plan adds participating media to the renderer: air that scatters and absorbs light, shafts shaped by the soft-shadow maps, and dust motes that drift and sparkle. The physics is checked against textbook answers (Beer–Lambert absorption, a correctly normalised scattering phase function), so it also teaches why the sky is bright and why fog hides distance.\n\n## Key Decisions\n\n- **Ray-marched single scattering in a froxel grid.** Scattering is accumulated in a low-resolution camera-aligned 3D grid, then applied to the frame. That's the standard real-time method; it keeps the cost bounded and works with every light type.\n- **Henyey–Greenstein phase function.** One parameter (`g`) moves between forward-scattering dust and even fog. It is easy to normalise and to test.\n- **Density from data, not hard-coded.** The medium's density per region (a dusty attic, a smoky room) is a plain field the scene provides, so the fluids engine's smoke density can feed it later without the renderer depending on fluids.\n- **Dust motes as instanced particles.** Seeded drift with `Rng`, lit only when inside a light shaft (sampled from the shadow map), so they sparkle in the beam and vanish outside it. All logic is in Rust; the JS runs one shader.\n- **Depends on soft shadows and HDR.** Shafts need shadow maps, and scattered light needs high dynamic range to look right.\n\n## Implementation\n\n### 1. Medium description\n\n**File**: `crates/simbiguity-render/src/scene.rs`\n\nAdd a participating-medium description to `Scene`: global density, scattering and absorption coefficients, phase `g`, and optional local density volumes.\n\n### 2. Scattering math\n\n**New file**: `crates/simbiguity-render/src/media.rs`\n\nBeer–Lambert transmittance, the Henyey–Greenstein phase function and froxel-grid sizing, all in Rust with tests. Docs explain scattering versus absorption for a learner.\n\n### 3. Draw commands and shader\n\n**File**: `crates/simbiguity-render/src/commands.rs`\n\nCommands for the froxel scattering pass and its composite, and the matching shader in `site/js/shaders/`.\n\n### 4. Dust motes\n\n**New file**: `crates/simbiguity-render/src/motes.rs`\n\nSeeded mote positions and drift, emitted as one instanced draw.\n\n### 5. Capabilities and demo\n\n**File**: `crates/simbiguity-render/capabilities.toml`\n\nAdd \"Light in the air\" proved by the tests below, plus a demo: a dusty room with a sunbeam and a smoky study with a lamp.\n\n## Reused existing code\n\n- `Scene` in `crates/simbiguity-render/src/scene.rs`\n- `Command` and `CommandBuffer` in `crates/simbiguity-render/src/commands.rs`\n- The bloom pass and its shaders (`site/js/shaders/blur.frag`, `site/js/shaders/composite.frag`) as the model for a full-screen composite\n- `Rng` in `crates/simbiguity-core/src/rng.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `fog_transmittance_over_ten_metres` | 0.3679 | ±1e-4 | required | Beer–Lambert e^(−σd), σ = 0.1 /m, d = 10 m |\n| `henyey_greenstein_integrates_to_one` | 1.0 | ±1e-3 | required | over the sphere, for g = −0.5, 0, 0.8 |\n| `isotropic_phase_is_one_over_four_pi` | 0.0796 | ±1e-4 | required | g = 0 gives 1/(4π) |\n| `no_medium_leaves_the_frame_unchanged` | 0 | ±1e-6 | required | zero density adds no light |\n| `motes_snapshot_replay_is_bit_identical` | 0 differing bits | exact | required | determinism |\n\n## Tests\n\n- `shadowed_air_scatters_no_light`: a froxel fully inside a shadow receives no in-scattered light from that light.\n\n## Scenarios to Demonstrate\n\n- A sunbeam through a dusty window, with motes sparkling only inside it\n- The same room with the medium turned off, for comparison\n- A smoky study lit by one lamp\n- Fog in a long hallway hiding its far end",
+  "description": "The renderer now draws participating media: a new media module (Beer–Lambert transmittance, Henyey–Greenstein phase, froxel slicing, a CPU reference ray march) feeds two new full-screen passes that march each pixel's ray through the air at half resolution, check the shadow maps so beams have edges, and composite the haze before TAA; seeded, deterministic dust motes drift and sparkle only inside light shafts. A new 'Light in the air' demo shows a dusty sunbeam, a smoky study and a foggy hallway with the air switchable off and live Beer–Lambert readouts. Scope verdict: all 12 deliverables of this cycle delivered (the five plan sections, both new files and all five acceptance values, confirmed by the independent plan review); none deferred. Disclosures: the froxel grid is a per-pixel march at exponential slice depths rather than a stored 3D texture; the plan's blur.frag does not exist, so air_apply.frag uses a tent filter; air draws only with the filmic look. Follow-ups: faint grain in the shafts, and Program/Uniform id collisions to renumber if the fluids or weather plans land first.\n\nIndependent review: plan review (claude): 12 delivered, 0 partly, 0 missing — 19s, 130502 tokens\n  - `plan-1-3f06-medium-description`: delivered (crates/simbiguity-render/src/scene.rs:469)\n  - `plan-2-3f06-scattering-math`: delivered (crates/simbiguity-render/src/media.rs:233)\n  - `plan-3-3f06-draw-commands-and-shader`: delivered (crates/simbiguity-render/src/commands.rs:84)\n  - `plan-4-3f06-dust-motes`: delivered (crates/simbiguity-render/src/motes.rs:79)\n  - `plan-5-3f06-capabilities-and-demo`: delivered (crates/simbiguity-render/capabilities.toml:32)\n  - `plan-file-3f06-crates-simbiguity-render-src`: delivered (crates/simbiguity-render/src/media.rs:1)\n  - `plan-file-3f06-crates-simbiguity-render-src-2`: delivered (crates/simbiguity-render/src/motes.rs:1)\n  - `plan-value-3f06-fog-transmittance-over-ten`: delivered (crates/simbiguity-render/src/media.rs:477)\n  - `plan-value-3f06-henyey-greenstein-integrates-to`: delivered (crates/simbiguity-render/src/media.rs:512)\n  - `plan-value-3f06-isotropic-phase-is-one-over`: delivered (crates/simbiguity-render/src/media.rs:523)\n  - `plan-value-3f06-no-medium-leaves-the-frame`: delivered (crates/simbiguity-render/src/media.rs:592)\n  - `plan-value-3f06-motes-snapshot-replay-is-bit`: delivered (crates/simbiguity-render/src/motes.rs:219)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/light-in-the-air-sunbeams-fog-and-dust-motes.md\t.codeyam/plans/completed/light-in-the-air-sunbeams-fog-and-dust-motes.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/light-in-the-air-foggy-hallway.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/light-in-the-air-no-float-render-targets.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/light-in-the-air-smoky-study.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/light-in-the-air-sunbeam-in-clear-air.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/light-in-the-air-sunbeam-through-dusty-air.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/air.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/air_scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/media.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/motes.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/air/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/air/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/air/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/air/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/air/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/air/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/air/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/air/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/air/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/air-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/air-bridge.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/air.frag",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/air_apply.frag",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/motes.frag",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 49,
+    "dependencyGraph": 9
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Light in the Air - Foggy Hallway",
+      "screenshotPath": "light-in-the-air-foggy-hallway--desktop.png"
+    },
+    {
+      "name": "Light in the Air - No Float Render Targets",
+      "screenshotPath": "light-in-the-air-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Smoky Study",
+      "screenshotPath": "light-in-the-air-smoky-study--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam Through Dusty Air",
+      "screenshotPath": "light-in-the-air-sunbeam-through-dusty-air--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam in Clear Air",
+      "screenshotPath": "light-in-the-air-sunbeam-in-clear-air--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 557,
+    "passed": 547,
+    "failed": 2,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 15,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 554,
+        "passed": 547
+      }
+    ]
+  }
+}

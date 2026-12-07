@@ -1,0 +1,32 @@
+{
+  "provenAt": "2026-12-07T05:29:22Z",
+  "slug": "mechanisms-gears-ratchets-latches-lever-locks-and-clock-escapements",
+  "paths": [],
+  "runScope": [
+    "crates/simbiguity-physics/src/joint_rows.rs",
+    "crates/simbiguity-physics/src/joints_tests.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity-physics/src/joint_rows.rs",
+      "find": "if j.motor.is_none() {",
+      "replace": "if j.motor.is_none() && false {"
+    }
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "a_removed_motor_stops_pushing": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "a_removed_motor_stops_pushing"
+    ]
+  }
+}

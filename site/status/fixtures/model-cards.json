@@ -1,0 +1,1833 @@
+{
+  "commit": "5d47b4a2ec86747feae6051b9799a2d1c40fe47d",
+  "committedAt": "2026-11-26T18:49:08+00:00",
+  "generatedAt": "2026-11-26T18:55:17Z",
+  "repository": "https://github.com/jaredcosulich/simbiguity",
+  "totals": {
+    "passed": 121,
+    "failed": 0,
+    "ignored": 0,
+    "tests": 121,
+    "externalDependencies": 0,
+    "capabilities": 17
+  },
+  "crates": [
+    {
+      "name": "simbiguity-circuits",
+      "description": "A DC circuit engine for education: batteries, resistors, bulbs, switches and wires, solved by Modified Nodal Analysis, with diagnostics a learner can understand.",
+      "workspaceDependencies": [
+        "simbiguity-math",
+        "simbiguity-core"
+      ],
+      "externalDependencies": [],
+      "passed": 62,
+      "failed": 0,
+      "ignored": 0,
+      "buildFailed": false
+    },
+    {
+      "name": "simbiguity-core",
+      "description": "Shared contracts for simbiguity engines: the Simulation trait, snapshots, a fixed-timestep clock, a seeded RNG and a lockstep runner.",
+      "workspaceDependencies": [
+        "simbiguity-math"
+      ],
+      "externalDependencies": [],
+      "passed": 24,
+      "failed": 0,
+      "ignored": 0,
+      "buildFailed": false
+    },
+    {
+      "name": "simbiguity-physics",
+      "description": "Deterministic rigid-body and particle physics: integrators, springs, rods, collisions, gravity.",
+      "workspaceDependencies": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "externalDependencies": [],
+      "passed": 35,
+      "failed": 0,
+      "ignored": 0,
+      "buildFailed": false
+    }
+  ],
+  "capabilities": [
+    {
+      "crate": "simbiguity-circuits",
+      "name": "Ohm's law, series and parallel",
+      "description": "Current, voltage and power through resistors in series and in parallel, matching the hand calculation to nine decimal places.",
+      "demo": "demos/hello-circuit/#closed",
+      "status": "passing",
+      "tests": [
+        "simbiguity-circuits::tests/analysis::ohms_law_single_resistor",
+        "simbiguity-circuits::tests/analysis::series_voltage_divider",
+        "simbiguity-circuits::tests/analysis::parallel_resistors_share_current",
+        "simbiguity-circuits::tests/analysis::wire_carries_the_loop_current"
+      ],
+      "unmatched": [],
+      "model": "Ohm's law, V = IR, for linear resistors, combined with Kirchhoff's current and voltage laws.",
+      "assumptions": [
+        "Resistors are ohmic: resistance does not change with current or temperature.",
+        "Wires have zero resistance.",
+        "Batteries are ideal (a fixed EMF) unless given an internal resistance."
+      ],
+      "validRange": "Any finite, positive resistance and finite EMF; DC (steady) conditions.",
+      "references": [
+        {
+          "title": "OpenStax University Physics Vol. 2, 9.4 Ohm's Law",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/9-4-ohms-law"
+        },
+        {
+          "title": "OpenStax University Physics Vol. 2, 10.2 Resistors in Series and Parallel",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/10-2-resistors-in-series-and-parallel"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-circuits",
+      "name": "Real batteries and bridge circuits",
+      "description": "Internal resistance that sags the terminal voltage, balanced and unbalanced Wheatstone bridges, and batteries of different EMF fighting in parallel.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-circuits::tests/analysis::internal_resistance_sags_terminal_voltage",
+        "simbiguity-circuits::tests/analysis::balanced_wheatstone_bridge_carries_no_bridge_current",
+        "simbiguity-circuits::tests/analysis::unbalanced_wheatstone_bridge_carries_known_current",
+        "simbiguity-circuits::tests/analysis::parallel_batteries_with_different_emfs_circulate_current"
+      ],
+      "unmatched": [],
+      "model": "A real battery is an ideal EMF in series with a fixed internal resistance r, so its terminal voltage is EMF − I·r. Bridges are solved by Kirchhoff's laws over the whole network.",
+      "assumptions": [
+        "Internal resistance is constant: the battery never runs down or warms up.",
+        "A battery's EMF does not depend on the current drawn from it."
+      ],
+      "validRange": "Internal resistance ≥ 0 (0 means an ideal battery); DC conditions.",
+      "references": [
+        {
+          "title": "OpenStax University Physics Vol. 2, 10.1 Electromotive Force",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/10-1-electromotive-force"
+        },
+        {
+          "title": "OpenStax University Physics Vol. 2, 10.3 Kirchhoff's Rules",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/10-3-kirchhoffs-rules"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-circuits",
+      "name": "Switches and bulb brightness",
+      "description": "A switch opens and closes the loop, and a bulb's brightness follows the power it dissipates relative to its rating.",
+      "demo": "demos/hello-circuit/#closed&v=4",
+      "status": "passing",
+      "tests": [
+        "simbiguity-circuits::tests/analysis::switch_lights_a_bulb",
+        "simbiguity-circuits::tests/analysis::bulb_brightness_scales_with_power",
+        "simbiguity-circuits::tests/analysis::non_bulbs_have_no_brightness",
+        "simbiguity-circuits::tests/analysis::switch_input_takes_effect_on_step"
+      ],
+      "unmatched": [],
+      "model": "A switch is a perfect wire when closed and a perfect gap when open. A bulb is a fixed resistor R = V_rated² / P_rated, and its brightness is the power it dissipates divided by its rating.",
+      "assumptions": [
+        "Bulbs are ohmic: a real filament's resistance rises several times as it heats up, which this model ignores.",
+        "Brightness is proportional to electrical power, clamped to 0–1; colour and light output efficiency are not modelled.",
+        "A switch changes state instantly, between one step and the next (switch_input_takes_effect_on_step)."
+      ],
+      "validRange": "Positive rated voltage and power; brightness is meaningful up to the bulb's blow-out power.",
+      "references": [
+        {
+          "title": "OpenStax University Physics Vol. 2, 9.5 Electrical Energy and Power",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/9-5-electrical-energy-and-power"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-circuits",
+      "name": "Diagnostics a learner can understand",
+      "description": "Short circuits, impossible values and floating parts are reported in plain language instead of producing a wrong number.",
+      "demo": "demos/hello-circuit/#closed&short",
+      "status": "passing",
+      "tests": [
+        "simbiguity-circuits::tests/analysis::ideal_battery_short_is_fatal",
+        "simbiguity-circuits::tests/analysis::real_battery_short_reports_emf_over_r",
+        "simbiguity-circuits::tests/analysis::parallel_ideal_batteries_are_a_voltage_source_loop",
+        "simbiguity-circuits::tests/analysis::invalid_value_is_fatal",
+        "simbiguity-circuits::tests/analysis::floating_island_is_reported_and_unmeasured",
+        "simbiguity-circuits::diagnostics::tests::fatal_issues_are_exactly_the_unsolvable_ones",
+        "simbiguity-circuits::diagnostics::tests::messages_name_the_part"
+      ],
+      "unmatched": [],
+      "model": "Before solving, the circuit's graph is checked for situations an ideal model cannot answer: a wire across an ideal battery, a loop of ideal batteries, a part connected to nothing, or a value that is not a finite, positive number.",
+      "assumptions": [
+        "An ideal battery shorted by a wire would drive infinite current, so it is reported instead of solved; a real battery's short is solved as EMF / r (real_battery_short_reports_emf_over_r).",
+        "A floating island of parts has no defined voltage, so it is reported and left unmeasured."
+      ],
+      "validRange": "Every circuit: solve always returns an analysis, with a solution when one exists.",
+      "references": [
+        {
+          "title": "OpenStax University Physics Vol. 2, 10.1 Electromotive Force",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/10-1-electromotive-force"
+        },
+        {
+          "title": "OpenStax University Physics Vol. 2, 10.3 Kirchhoff's Rules",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/10-3-kirchhoffs-rules"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-circuits",
+      "name": "Bulbs that blow",
+      "description": "Overdrive a bulb and its filament burns out, opening the circuit, and it stays blown until it is replaced. In series, the most overloaded bulb goes first.",
+      "demo": "demos/hello-circuit/#closed&v=20",
+      "status": "passing",
+      "tests": [
+        "simbiguity-circuits::tests/analysis::overloaded_bulb_blows_and_opens_the_circuit",
+        "simbiguity-circuits::tests/analysis::most_overloaded_series_bulb_blows_first_and_saves_the_other",
+        "simbiguity-circuits::tests/analysis::blown_bulb_persists_until_replaced"
+      ],
+      "unmatched": [],
+      "model": "A bulb burns out the moment it dissipates more than twice its rated power (about 1.41 × its rated voltage), and from then on it is an open circuit.",
+      "assumptions": [
+        "Burn-out is instant and certain at the threshold; a real filament heats over time and fails with some randomness.",
+        "When several bulbs are overloaded at once, only the most overloaded one blows in that step, and the circuit is re-solved."
+      ],
+      "validRange": "Steady overloads; brief surges shorter than one step are not seen.",
+      "references": [
+        {
+          "title": "OpenStax University Physics Vol. 2, 9.5 Electrical Energy and Power",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/9-5-electrical-energy-and-power"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-circuits",
+      "name": "Modified Nodal Analysis solver",
+      "description": "Netlists are built from components and wires, merged into nodes and solved as one linear system per connected island.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-circuits::mna::tests::blown_bulb_issues_lists_blown_bulbs_in_order",
+        "simbiguity-circuits::mna::tests::component_current_per_stamp",
+        "simbiguity-circuits::mna::tests::conductance_stamps_symmetric_block",
+        "simbiguity-circuits::mna::tests::current_source_stamps_plus_into_a_minus_out_of_b",
+        "simbiguity-circuits::mna::tests::explicit_ground_applies_to_its_island_only",
+        "simbiguity-circuits::mna::tests::invalid_components_names_each_bad_part",
+        "simbiguity-circuits::mna::tests::island_without_battery_has_no_reference",
+        "simbiguity-circuits::mna::tests::issue_for_pivot_names_node_or_battery",
+        "simbiguity-circuits::mna::tests::powers_multiply_and_treat_floating_as_zero",
+        "simbiguity-circuits::mna::tests::references_default_to_first_battery_minus",
+        "simbiguity-circuits::mna::tests::touched_nodes_marks_only_connected_nodes",
+        "simbiguity-circuits::mna::tests::voltage_source_stamps_incidence_and_emf",
+        "simbiguity-circuits::netlist::tests::ids_follow_creation_order",
+        "simbiguity-circuits::netlist::tests::foreign_node_panics",
+        "simbiguity-circuits::netlist::tests::replace_bulb_unblows",
+        "simbiguity-circuits::netlist::tests::set_switch_ignores_non_switches",
+        "simbiguity-circuits::netlist::tests::set_switch_sets_the_state",
+        "simbiguity-circuits::netlist::tests::toggle_switch_flips_and_reports",
+        "simbiguity-circuits::wires::tests::forest_leaves_out_the_chord_of_a_wire_loop",
+        "simbiguity-circuits::wires::tests::inflow_follows_each_components_sign_convention",
+        "simbiguity-circuits::wires::tests::no_wires_changes_nothing",
+        "simbiguity-circuits::wires::tests::wire_currents_carry_the_loop_current",
+        "simbiguity-circuits::wires::tests::wire_only_loop_chord_reports_zero",
+        "simbiguity-circuits::wires::tests::forest_visits_every_node_with_lowest_roots",
+        "simbiguity-circuits::wires::tests::wires_go_into_the_adjacency_not_the_inflow",
+        "simbiguity-circuits::dsu::tests::empty_structure_is_allowed",
+        "simbiguity-circuits::dsu::tests::fresh_elements_are_their_own_roots",
+        "simbiguity-circuits::dsu::tests::lowest_index_is_root_regardless_of_order",
+        "simbiguity-circuits::dsu::tests::union_joins_two_sets",
+        "simbiguity-circuits::dsu::tests::union_of_joined_elements_returns_false",
+        "simbiguity-circuits::component::tests::blow_only_affects_bulbs",
+        "simbiguity-circuits::component::tests::blown_bulbs_are_dark_and_others_have_none",
+        "simbiguity-circuits::component::tests::brightness_is_power_ratio_clamped",
+        "simbiguity-circuits::component::tests::set_value_changes_the_main_value",
+        "simbiguity-circuits::component::tests::bulb_resistance_from_rating",
+        "simbiguity-circuits::component::tests::validity_rejects_non_physical_values",
+        "simbiguity-circuits::component::tests::stamps_match_each_component"
+      ],
+      "unmatched": [],
+      "model": "Modified Nodal Analysis: one unknown voltage per node plus one unknown current per voltage source, solved as a single linear system by LU decomposition with partial pivoting.",
+      "assumptions": [
+        "Lumped elements: every part sits at a point, and signals cross wires instantly.",
+        "Wires and closed switches merge nodes instead of becoming tiny resistors, which keeps the system well-conditioned.",
+        "Each connected island is solved on its own, with its own ground."
+      ],
+      "validRange": "Any topology of the supported parts, at frequencies where wires are much shorter than a wavelength.",
+      "references": [
+        {
+          "title": "Ho, Ruehli & Brennan, The modified nodal approach to network analysis (IEEE Trans. Circuits and Systems, 1975)",
+          "url": "https://doi.org/10.1109/TCS.1975.1084079"
+        },
+        {
+          "title": "Nagel, SPICE2: A Computer Program to Simulate Semiconductor Circuits (UC Berkeley, 1975)",
+          "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/1975/9602.html"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-circuits",
+      "name": "Deterministic, snapshot-able simulation",
+      "description": "The same circuit always solves to the same bits, and a snapshot restores a running simulation exactly.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-circuits::tests/analysis::snapshot_round_trip_restores_state",
+        "simbiguity-circuits::tests/analysis::solving_is_deterministic"
+      ],
+      "unmatched": [],
+      "model": "A circuit simulation is a pure function of its parts, its state and its inputs, so replaying from a snapshot reproduces every bit.",
+      "assumptions": [
+        "No hashing or platform maths library decides the order of arithmetic; nodes are numbered and solved in a fixed order.",
+        "All time-varying state (capacitor voltages, inductor currents, blown bulbs, probe buffers) is inside the snapshot."
+      ],
+      "validRange": "Any circuit, on any platform that runs the same build.",
+      "references": [
+        {
+          "title": "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)",
+          "url": "https://doi.org/10.1145/103162.103163"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-core",
+      "name": "A fixed-timestep clock",
+      "description": "Real frame times are banked into exact fixed steps with no drift, so every engine advances the same way on every machine.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-core::clock::tests::max_steps_caps_and_reports_dropped",
+        "simbiguity-core::clock::tests::bad_durations_bank_nothing_and_reset_clears",
+        "simbiguity-core::clock::tests::nanos_to_seconds_converts",
+        "simbiguity-core::clock::tests::new_rejects_infinite_step",
+        "simbiguity-core::clock::tests::remainder_becomes_alpha_and_carries_over",
+        "simbiguity-core::clock::tests::sixty_frames_make_exactly_sixty_steps",
+        "simbiguity-core::clock::tests::step_reports_rounded_nanoseconds",
+        "simbiguity-core::clock::tests::to_nanos_rounds_clamps_and_saturates",
+        "simbiguity-core::clock::tests::new_rejects_zero_step",
+        "simbiguity-core::lockstep::tests::advance_with_calls_closure_per_step",
+        "simbiguity-core::lockstep::tests::sims_stay_in_step_across_uneven_frames",
+        "simbiguity-core::lockstep::tests::steppable_tick_forwards_to_step",
+        "simbiguity-core::lockstep::tests::advance_steps_every_sim_equally"
+      ],
+      "unmatched": [],
+      "model": "An accumulator clock: real elapsed time is banked and spent in whole, fixed-size steps, so the simulation sees the same dt no matter how fast the screen redraws.",
+      "assumptions": [
+        "Time is banked in integer nanoseconds, not floating-point seconds, so it never drifts; a step is rounded to the nearest nanosecond.",
+        "At most a fixed number of steps run per frame (8 by default); beyond that the clock drops time rather than falling into the spiral of death.",
+        "Leftover time shorter than a step waits for the next frame; rendering may interpolate across it."
+      ],
+      "validRange": "Frame times from zero up to max_steps × dt; longer stalls are clamped.",
+      "references": [
+        {
+          "title": "Glenn Fiedler, Fix Your Timestep!",
+          "url": "https://gafferongames.com/post/fix_your_timestep/"
+        },
+        {
+          "title": "Glenn Fiedler, Deterministic Lockstep",
+          "url": "https://gafferongames.com/post/deterministic_lockstep/"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-core",
+      "name": "A seeded, reproducible RNG",
+      "description": "PCG32, pinned bit for bit to the reference sequence, so a seeded run is identical across platforms.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-core::rng::tests::box_muller_known_values",
+        "simbiguity-core::rng::tests::clamp_below_keeps_range_half_open",
+        "simbiguity-core::rng::tests::next_u64_is_two_u32_draws",
+        "simbiguity-core::rng::tests::pcg32_matches_reference_sequence",
+        "simbiguity-core::rng::tests::chance_honours_probability",
+        "simbiguity-core::rng::tests::seeding_and_streams_are_reproducible",
+        "simbiguity-core::rng::tests::range_u32_is_unbiased_and_covers_span",
+        "simbiguity-core::rng::tests::floats_and_ranges_stay_in_bounds",
+        "simbiguity-core::rng::tests::normal_has_unit_moments"
+      ],
+      "unmatched": [],
+      "model": "PCG32 (PCG-XSH-RR 64/32): a 64-bit linear congruential generator whose output is scrambled by an xorshift and a data-dependent rotation.",
+      "assumptions": [
+        "Pseudo-random, not random: the same seed always gives the same sequence, which is the point.",
+        "Not cryptographically secure; never use it for secrets.",
+        "Every draw comes from an explicitly seeded generator stored in the simulation's state; there is no global RNG."
+      ],
+      "validRange": "Any 64-bit seed and stream; the sequence repeats only after 2^64 draws.",
+      "references": [
+        {
+          "title": "O'Neill, PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation (2014)",
+          "url": "https://www.pcg-random.org/paper.html"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-core",
+      "name": "Snapshots and replay",
+      "description": "Restoring a snapshot and replaying the same inputs reproduces a simulation exactly.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-core::simulation::tests::restore_then_replay_is_bit_identical",
+        "simbiguity-core::simulation::tests::seconds_arithmetic"
+      ],
+      "unmatched": [],
+      "model": "A simulation is a pure function of its state and inputs: snapshot the state, replay the same inputs at the same steps, and you get the same bits.",
+      "assumptions": [
+        "All state lives in the snapshot, including the RNG; nothing reads the wall clock or global variables.",
+        "Floating-point arithmetic is done in the same order every time, with no platform-specific maths library."
+      ],
+      "validRange": "Any run whose inputs are recorded with the step they arrived on.",
+      "references": [
+        {
+          "title": "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)",
+          "url": "https://doi.org/10.1145/103162.103163"
+        },
+        {
+          "title": "Glenn Fiedler, Deterministic Lockstep",
+          "url": "https://gafferongames.com/post/deterministic_lockstep/"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-physics",
+      "name": "integrators",
+      "description": "Simulation of point masses with different integrators.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-physics::world_tests::determinism",
+        "simbiguity-physics::world_tests::pendulum_energy_is_conserved_by_verlet",
+        "simbiguity-physics::world_tests::projectile_range",
+        "simbiguity-physics::world_tests::bounce",
+        "simbiguity-physics::world_tests::error_paths"
+      ],
+      "unmatched": [],
+      "model": "Newton's second law for point masses, F = ma, stepped forward in time by explicit Euler, symplectic Euler or velocity Verlet.",
+      "assumptions": [
+        "Every body is a point: it has mass and position but no size or spin.",
+        "Forces are constant across one time step, so a smaller step is a better answer.",
+        "Explicit Euler adds energy on every step (undamped_spring_energy_grows_under_euler shows it); prefer symplectic Euler or Verlet for anything that oscillates or orbits."
+      ],
+      "validRange": "Time steps well below the fastest motion's period: the tests use 1/1000 s to 1/100 s; a non-positive or non-finite step is refused.",
+      "references": [
+        {
+          "title": "Feynman Lectures on Physics, Vol. I, Ch. 9: Newton's Laws of Dynamics (numerical solution)",
+          "url": "https://www.feynmanlectures.caltech.edu/I_09.html"
+        },
+        {
+          "title": "Hairer, Lubich & Wanner, Geometric numerical integration illustrated by the Störmer–Verlet method (Acta Numerica, 2003)",
+          "url": "https://doi.org/10.1017/S0962492902000144"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-physics",
+      "name": "springs and rods",
+      "description": "Simulation of springs and rods.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-physics::world_tests::spring_period",
+        "simbiguity-physics::world_tests::pendulum_small_angle",
+        "simbiguity-physics::world_tests::pendulum_large_angle",
+        "simbiguity-physics::world_tests::rod_length",
+        "simbiguity-physics::world_tests::undamped_spring_energy_grows_under_euler"
+      ],
+      "unmatched": [],
+      "model": "Hooke's-law springs (F = −kx, with optional damping) and rigid rods held to length by constraint projection. A pendulum on a rod is the full nonlinear one, so it matches both the small-angle period and the exact large-angle period.",
+      "assumptions": [
+        "Springs are massless and perfectly linear at any stretch.",
+        "Rods are massless and never stretch; the solver corrects their length a little each step (rod_length checks the drift stays tiny).",
+        "The textbook period T = 2π√(L/g) holds only for small swings: pendulum_small_angle checks it at 5°, and pendulum_large_angle shows a 90° swing takes about 18% longer.",
+        "No air resistance or pivot friction unless damping is added."
+      ],
+      "validRange": "Any amplitude; time steps at least ten times shorter than the stiffest spring's period (the tests use 1/240 s).",
+      "references": [
+        {
+          "title": "OpenStax University Physics Vol. 1, 15.1 Simple Harmonic Motion",
+          "url": "https://openstax.org/books/university-physics-volume-1/pages/15-1-simple-harmonic-motion"
+        },
+        {
+          "title": "OpenStax University Physics Vol. 1, 15.4 Pendulums",
+          "url": "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-physics",
+      "name": "collisions and restitution",
+      "description": "Particle-particle and particle-ground collisions with restitution.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-physics::collide_tests::elastic_collision_one_kg_into_three_kg_bounces_back_at_minus_one",
+        "simbiguity-physics::collide_tests::perfectly_inelastic_collision",
+        "simbiguity-physics::collide_tests::equal_masses_elastic_head_on",
+        "simbiguity-physics::collide_tests::newtons_cradle",
+        "simbiguity-physics::collide_tests::bounce_drop",
+        "simbiguity-physics::collide_tests::balls_in_box_overlap_and_momentum",
+        "simbiguity-physics::collide_tests::broadphase_equivalence"
+      ],
+      "unmatched": [],
+      "model": "Instantaneous impulses between hard spheres: momentum is conserved and the coefficient of restitution e sets how much of the closing speed bounces back (e = 1 elastic, e = 0 perfectly inelastic).",
+      "assumptions": [
+        "Collisions take no time and the balls do not deform.",
+        "A pair uses the smaller of its two restitution coefficients.",
+        "Contacts are found at the end of each step, so a ball moving more than its own radius in one step can pass through another.",
+        "No spin is transferred: particles are frictionless spheres to each other."
+      ],
+      "validRange": "0 ≤ e ≤ 1; speeds where a ball moves less than its radius per step.",
+      "references": [
+        {
+          "title": "OpenStax University Physics Vol. 1, 9.4 Types of Collisions",
+          "url": "https://openstax.org/books/university-physics-volume-1/pages/9-4-types-of-collisions"
+        },
+        {
+          "title": "OpenStax University Physics Vol. 1, 9.5 Collisions in Multiple Dimensions",
+          "url": "https://openstax.org/books/university-physics-volume-1/pages/9-5-collisions-in-multiple-dimensions"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-physics",
+      "name": "friction",
+      "description": "Coulomb friction on the ground.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-physics::collide_tests::ground_friction_slide"
+      ],
+      "unmatched": [],
+      "model": "Coulomb friction: the ground pushes back along the surface with at most μ times the normal force, enough to stop sliding but never more.",
+      "assumptions": [
+        "One coefficient μ serves as both static and kinetic friction.",
+        "Friction does not depend on speed or contact area.",
+        "Only the ground has friction; particles slide freely past each other."
+      ],
+      "validRange": "μ ≥ 0 on a flat, horizontal ground plane.",
+      "references": [
+        {
+          "title": "OpenStax University Physics Vol. 1, 6.2 Friction",
+          "url": "https://openstax.org/books/university-physics-volume-1/pages/6-2-friction"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-physics",
+      "name": "Gravity and orbits (Kepler-checked)",
+      "description": "Inverse-square gravity and Kepler-checked orbits.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-physics::gravity_tests::circular_orbit_period_is_two_pi",
+        "simbiguity-physics::gravity_tests::circular_orbit_energy_drift_is_bounded",
+        "simbiguity-physics::gravity_tests::circular_orbit_euler_explodes",
+        "simbiguity-physics::gravity_tests::ellipse_period_and_aphelion",
+        "simbiguity-physics::gravity_tests::ellipse_keplers_second_law",
+        "simbiguity-physics::gravity_tests::two_body_binary_momentum_and_separation",
+        "simbiguity-physics::gravity_tests::three_body_figure_eight_returns_to_start"
+      ],
+      "unmatched": [],
+      "model": "Newtonian gravity, F = GMm/r², from fixed attractors or between every pair of bodies, checked against Kepler's laws and the three-body figure-eight.",
+      "assumptions": [
+        "Bodies are point masses; an optional softening length keeps the force finite when two pass very close.",
+        "No relativity: Mercury's perihelion does not precess.",
+        "A symplectic integrator keeps orbital energy bounded; explicit Euler spirals outward (circular_orbit_euler_explodes)."
+      ],
+      "validRange": "Orbits where each step covers a small arc of the path; close passes need softening or a smaller step.",
+      "references": [
+        {
+          "title": "OpenStax University Physics Vol. 1, 13.4 Satellite Orbits and Energy",
+          "url": "https://openstax.org/books/university-physics-volume-1/pages/13-4-satellite-orbits-and-energy"
+        },
+        {
+          "title": "OpenStax University Physics Vol. 1, 13.5 Kepler's Laws of Planetary Motion",
+          "url": "https://openstax.org/books/university-physics-volume-1/pages/13-5-keplers-laws-of-planetary-motion"
+        },
+        {
+          "title": "Chenciner & Montgomery, A remarkable periodic solution of the three-body problem (Annals of Mathematics, 2000)",
+          "url": "https://doi.org/10.2307/2661357"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-physics",
+      "name": "Damped and driven oscillators (resonance)",
+      "description": "Simulates damped and driven oscillators (resonance).",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-physics::oscillator_tests::driven_oscillator_at_resonance_has_amplitude_f0_over_c_omega"
+      ],
+      "unmatched": [],
+      "model": "A mass on a spring with linear (viscous) damping, driven by a sinusoidal or step force: m·x″ + c·x′ + k·x = F(t). At resonance the steady amplitude is F₀/(cω).",
+      "assumptions": [
+        "Damping is proportional to velocity (a viscous dashpot), not quadratic air drag.",
+        "The spring stays linear however far it is driven.",
+        "Amplitudes are read after the start-up transient has died away."
+      ],
+      "validRange": "Drive frequencies whose period spans many time steps; light to moderate damping.",
+      "references": [
+        {
+          "title": "OpenStax University Physics Vol. 1, 15.5 Damped Oscillations",
+          "url": "https://openstax.org/books/university-physics-volume-1/pages/15-5-damped-oscillations"
+        },
+        {
+          "title": "OpenStax University Physics Vol. 1, 15.6 Forced Oscillations",
+          "url": "https://openstax.org/books/university-physics-volume-1/pages/15-6-forced-oscillations"
+        }
+      ]
+    },
+    {
+      "crate": "simbiguity-physics",
+      "name": "Rigid bodies",
+      "description": "Simulation of rigid bodies with forces, torques, orientation, angular velocity.",
+      "demo": null,
+      "status": "passing",
+      "tests": [
+        "simbiguity-physics::rigid_tests::box_inertia_tensor_matches_formula",
+        "simbiguity-physics::rigid_tests::torque_free_box_spinning_conserves_momentum_and_energy",
+        "simbiguity-physics::rigid_tests::spin_about_largest_inertia_axis_is_stable",
+        "simbiguity-physics::rigid_tests::spin_about_smallest_inertia_axis_is_stable",
+        "simbiguity-physics::rigid_tests::spin_about_intermediate_axis_flips",
+        "simbiguity-physics::rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_5",
+        "simbiguity-physics::rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_05",
+        "simbiguity-physics::rigid_tests::box_resting_on_ground_is_stable",
+        "simbiguity-physics::rigid_tests::box_dropped_corner_first_comes_to_rest"
+      ],
+      "unmatched": [],
+      "model": "Rigid spheres and boxes: Newton's law for the centre of mass, Euler's equations for rotation with the body's inertia tensor, and orientation tracked as a unit quaternion. Contacts with the ground are impulses with restitution and Coulomb friction.",
+      "assumptions": [
+        "Bodies never bend or deform, and their mass is uniform.",
+        "Rigid bodies collide with the ground plane only, not with each other.",
+        "The intermediate-axis flip (spin_about_intermediate_axis_flips) is real physics, not a bug: it is the tennis-racket theorem.",
+        "Rolling uses the same Coulomb friction as sliding; with μ = 0.05 on a 30° ramp a sphere slips instead of rolling."
+      ],
+      "validRange": "Angular speeds where a body turns well under a radian per step; flat, horizontal ground.",
+      "references": [
+        {
+          "title": "OpenStax University Physics Vol. 1, 10.5 Calculating Moments of Inertia",
+          "url": "https://openstax.org/books/university-physics-volume-1/pages/10-5-calculating-moments-of-inertia"
+        },
+        {
+          "title": "OpenStax University Physics Vol. 1, 11.1 Rolling Motion",
+          "url": "https://openstax.org/books/university-physics-volume-1/pages/11-1-rolling-motion"
+        },
+        {
+          "title": "Baraff, Physically Based Modeling: Rigid Body Simulation (SIGGRAPH course notes)",
+          "url": "https://www.cs.cmu.edu/~baraff/sigcourse/notesd1.pdf"
+        }
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "id": "simbiguity-circuits::component::tests::blow_only_affects_bulbs",
+      "crate": "simbiguity-circuits",
+      "module": "component::tests",
+      "name": "blow_only_affects_bulbs",
+      "description": "Blowing marks a bulb blown and keeps its rating; anything else is unchanged.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "line": 187
+    },
+    {
+      "id": "simbiguity-circuits::component::tests::blown_bulbs_are_dark_and_others_have_none",
+      "crate": "simbiguity-circuits",
+      "module": "component::tests",
+      "name": "blown_bulbs_are_dark_and_others_have_none",
+      "description": "A blown bulb is dark whatever the power; non-bulbs have no brightness.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "line": 176
+    },
+    {
+      "id": "simbiguity-circuits::component::tests::brightness_is_power_ratio_clamped",
+      "crate": "simbiguity-circuits",
+      "module": "component::tests",
+      "name": "brightness_is_power_ratio_clamped",
+      "description": "Brightness is power over rated power, clamped to the 0..=1 range.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "line": 167
+    },
+    {
+      "id": "simbiguity-circuits::component::tests::set_value_changes_the_main_value",
+      "crate": "simbiguity-circuits",
+      "module": "component::tests",
+      "name": "set_value_changes_the_main_value",
+      "description": "set_value changes each component's main value; a wire ignores it.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "line": 250
+    },
+    {
+      "id": "simbiguity-circuits::component::tests::bulb_resistance_from_rating",
+      "crate": "simbiguity-circuits",
+      "module": "component::tests",
+      "name": "bulb_resistance_from_rating",
+      "description": "R = V² / P for a bulb.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "line": 264
+    },
+    {
+      "id": "simbiguity-circuits::diagnostics::tests::fatal_issues_are_exactly_the_unsolvable_ones",
+      "crate": "simbiguity-circuits",
+      "module": "diagnostics::tests",
+      "name": "fatal_issues_are_exactly_the_unsolvable_ones",
+      "description": "Only invalid values, ideal shorts and source loops stop a solution.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/diagnostics.rs",
+      "line": 124
+    },
+    {
+      "id": "simbiguity-circuits::dsu::tests::empty_structure_is_allowed",
+      "crate": "simbiguity-circuits",
+      "module": "dsu::tests",
+      "name": "empty_structure_is_allowed",
+      "description": "An empty structure is allowed (a circuit with no nodes).",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/dsu.rs",
+      "line": 84
+    },
+    {
+      "id": "simbiguity-circuits::diagnostics::tests::messages_name_the_part",
+      "crate": "simbiguity-circuits",
+      "module": "diagnostics::tests",
+      "name": "messages_name_the_part",
+      "description": "Each message names the part, so a learner knows where to look.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/diagnostics.rs",
+      "line": 145
+    },
+    {
+      "id": "simbiguity-circuits::component::tests::validity_rejects_non_physical_values",
+      "crate": "simbiguity-circuits",
+      "module": "component::tests",
+      "name": "validity_rejects_non_physical_values",
+      "description": "Non-physical values are rejected; physical ones accepted.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "line": 234
+    },
+    {
+      "id": "simbiguity-circuits::dsu::tests::fresh_elements_are_their_own_roots",
+      "crate": "simbiguity-circuits",
+      "module": "dsu::tests",
+      "name": "fresh_elements_are_their_own_roots",
+      "description": "A fresh set structure has every element as its own root.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/dsu.rs",
+      "line": 40
+    },
+    {
+      "id": "simbiguity-circuits::component::tests::stamps_match_each_component",
+      "crate": "simbiguity-circuits",
+      "module": "component::tests",
+      "name": "stamps_match_each_component",
+      "description": "Each component enters the system in the documented way.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/component.rs",
+      "line": 203
+    },
+    {
+      "id": "simbiguity-circuits::dsu::tests::lowest_index_is_root_regardless_of_order",
+      "crate": "simbiguity-circuits",
+      "module": "dsu::tests",
+      "name": "lowest_index_is_root_regardless_of_order",
+      "description": "The lowest index is always the root, whatever order the unions came in, so the solver's numbering is deterministic.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/dsu.rs",
+      "line": 69
+    },
+    {
+      "id": "simbiguity-circuits::dsu::tests::union_joins_two_sets",
+      "crate": "simbiguity-circuits",
+      "module": "dsu::tests",
+      "name": "union_joins_two_sets",
+      "description": "Joining two sets returns true and makes them share a root.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/dsu.rs",
+      "line": 49
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::blown_bulb_issues_lists_blown_bulbs_in_order",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "blown_bulb_issues_lists_blown_bulbs_in_order",
+      "description": "Blown bulbs are reported in component order; intact ones are not.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 144
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::component_current_per_stamp",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "component_current_per_stamp",
+      "description": "Each stamp turns the voltage across it into the right current, and an ideal battery's unknown is negated to read \"out of +\".",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 97
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::conductance_stamps_symmetric_block",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "conductance_stamps_symmetric_block",
+      "description": "A conductance between two unknowns stamps the classic ±g pattern; against the reference it only touches the diagonal.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 69
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::current_source_stamps_plus_into_a_minus_out_of_b",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "current_source_stamps_plus_into_a_minus_out_of_b",
+      "description": "A current source adds into `a` and out of `b`, skipping the reference.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 58
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::explicit_ground_applies_to_its_island_only",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "explicit_ground_applies_to_its_island_only",
+      "description": "An explicit ground wins for its own island only; another island still falls back to its battery.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 29
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::invalid_components_names_each_bad_part",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "invalid_components_names_each_bad_part",
+      "description": "Every component with a nonsensical value is named, in order.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 121
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::island_without_battery_has_no_reference",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "island_without_battery_has_no_reference",
+      "description": "An island with no battery and no ground has no reference.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 41
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::issue_for_pivot_names_node_or_battery",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "issue_for_pivot_names_node_or_battery",
+      "description": "The unexpected-singular safety net names a node for a voltage pivot and a battery for a current pivot.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 165
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::powers_multiply_and_treat_floating_as_zero",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "powers_multiply_and_treat_floating_as_zero",
+      "description": "Power is V × I, and a floating component's is zero.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 114
+    },
+    {
+      "id": "simbiguity-circuits::dsu::tests::union_of_joined_elements_returns_false",
+      "crate": "simbiguity-circuits",
+      "module": "dsu::tests",
+      "name": "union_of_joined_elements_returns_false",
+      "description": "Joining already-joined elements returns false, which is how loops of ideal batteries are detected.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/dsu.rs",
+      "line": 59
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::references_default_to_first_battery_minus",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "references_default_to_first_battery_minus",
+      "description": "Without an explicit ground, an island measures from the − terminal of its first battery.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 20
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::touched_nodes_marks_only_connected_nodes",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "touched_nodes_marks_only_connected_nodes",
+      "description": "Only nodes with a component attached count as touched.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 50
+    },
+    {
+      "id": "simbiguity-circuits::netlist::tests::ids_follow_creation_order",
+      "crate": "simbiguity-circuits",
+      "module": "netlist::tests",
+      "name": "ids_follow_creation_order",
+      "description": "Ids are handed out in creation order.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/netlist.rs",
+      "line": 245
+    },
+    {
+      "id": "simbiguity-circuits::netlist::tests::foreign_node_panics",
+      "crate": "simbiguity-circuits",
+      "module": "netlist::tests",
+      "name": "foreign_node_panics",
+      "description": "Placing a component on a node from elsewhere panics.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/netlist.rs",
+      "line": 259
+    },
+    {
+      "id": "simbiguity-circuits::mna::tests::voltage_source_stamps_incidence_and_emf",
+      "crate": "simbiguity-circuits",
+      "module": "mna::tests",
+      "name": "voltage_source_stamps_incidence_and_emf",
+      "description": "A voltage source puts ±1 in its row and column and the EMF on the right-hand side.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "line": 83
+    },
+    {
+      "id": "simbiguity-circuits::netlist::tests::replace_bulb_unblows",
+      "crate": "simbiguity-circuits",
+      "module": "netlist::tests",
+      "name": "replace_bulb_unblows",
+      "description": "replace_bulb restores a blown bulb to a fresh one of the same rating.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/netlist.rs",
+      "line": 236
+    },
+    {
+      "id": "simbiguity-circuits::netlist::tests::set_switch_ignores_non_switches",
+      "crate": "simbiguity-circuits",
+      "module": "netlist::tests",
+      "name": "set_switch_ignores_non_switches",
+      "description": "set_switch on anything else is a no-op.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/netlist.rs",
+      "line": 217
+    },
+    {
+      "id": "simbiguity-circuits::netlist::tests::set_switch_sets_the_state",
+      "crate": "simbiguity-circuits",
+      "module": "netlist::tests",
+      "name": "set_switch_sets_the_state",
+      "description": "set_switch sets a switch to exactly the requested state.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/netlist.rs",
+      "line": 205
+    },
+    {
+      "id": "simbiguity-circuits::wires::tests::forest_leaves_out_the_chord_of_a_wire_loop",
+      "crate": "simbiguity-circuits",
+      "module": "wires::tests",
+      "name": "forest_leaves_out_the_chord_of_a_wire_loop",
+      "description": "In a loop of wires, the wire that closes the loop is not a tree edge.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/wires.rs",
+      "line": 147
+    },
+    {
+      "id": "simbiguity-circuits::wires::tests::inflow_follows_each_components_sign_convention",
+      "crate": "simbiguity-circuits",
+      "module": "wires::tests",
+      "name": "inflow_follows_each_components_sign_convention",
+      "description": "A battery's current counts as flowing out of its + terminal and into its − terminal; a resistor's flows out of a and into b.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/wires.rs",
+      "line": 110
+    },
+    {
+      "id": "simbiguity-circuits::wires::tests::no_wires_changes_nothing",
+      "crate": "simbiguity-circuits",
+      "module": "wires::tests",
+      "name": "no_wires_changes_nothing",
+      "description": "A circuit with no wires leaves every current untouched.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/wires.rs",
+      "line": 188
+    },
+    {
+      "id": "simbiguity-circuits::wires::tests::wire_currents_carry_the_loop_current",
+      "crate": "simbiguity-circuits",
+      "module": "wires::tests",
+      "name": "wire_currents_carry_the_loop_current",
+      "description": "The current a battery drives through a resistor also flows through the wires on its way, with the sign of each wire's a → b direction.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/wires.rs",
+      "line": 162
+    },
+    {
+      "id": "simbiguity-circuits::wires::tests::wire_only_loop_chord_reports_zero",
+      "crate": "simbiguity-circuits",
+      "module": "wires::tests",
+      "name": "wire_only_loop_chord_reports_zero",
+      "description": "A loop made only of wires gets zero on its chord, as documented.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/wires.rs",
+      "line": 176
+    },
+    {
+      "id": "simbiguity-circuits::wires::tests::forest_visits_every_node_with_lowest_roots",
+      "crate": "simbiguity-circuits",
+      "module": "wires::tests",
+      "name": "forest_visits_every_node_with_lowest_roots",
+      "description": "Every node is visited once, each tree is rooted at its lowest node, and children point at their parent through the joining wire.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/wires.rs",
+      "line": 137
+    },
+    {
+      "id": "simbiguity-circuits::wires::tests::wires_go_into_the_adjacency_not_the_inflow",
+      "crate": "simbiguity-circuits",
+      "module": "wires::tests",
+      "name": "wires_go_into_the_adjacency_not_the_inflow",
+      "description": "Wires contribute no inflow; they only appear in the adjacency, from both ends.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/wires.rs",
+      "line": 124
+    },
+    {
+      "id": "simbiguity-circuits::netlist::tests::toggle_switch_flips_and_reports",
+      "crate": "simbiguity-circuits",
+      "module": "netlist::tests",
+      "name": "toggle_switch_flips_and_reports",
+      "description": "toggle_switch flips and reports the new state, or None for a non-switch.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/netlist.rs",
+      "line": 226
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::balanced_wheatstone_bridge_carries_no_bridge_current",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "balanced_wheatstone_bridge_carries_no_bridge_current",
+      "description": "A balanced Wheatstone bridge carries no current through its bridge resistor — a topology no series/parallel reduction handles.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 78
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::blown_bulb_persists_until_replaced",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "blown_bulb_persists_until_replaced",
+      "description": "A blown bulb stays blown in a CircuitSim until replaced, even once the voltage that blew it is lowered.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 335
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::ideal_battery_short_is_fatal",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "ideal_battery_short_is_fatal",
+      "description": "An ideal battery shorted by a wire is fatal: no solution, a named ShortCircuit with unlimited current.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 183
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::bulb_brightness_scales_with_power",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "bulb_brightness_scales_with_power",
+      "description": "A bulb at its rated voltage glows at full brightness; at half its rated voltage it draws a quarter of the power, so a quarter of the brightness.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 146
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::internal_resistance_sags_terminal_voltage",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "internal_resistance_sags_terminal_voltage",
+      "description": "Internal resistance makes the terminal voltage sag: 12 V with 1 Ω inside into 5 Ω gives 2 A and 10 V at the terminals.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 65
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::floating_island_is_reported_and_unmeasured",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "floating_island_is_reported_and_unmeasured",
+      "description": "A piece with no battery floats: it is named, its voltages are unknown, and the rest of the circuit still solves.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 248
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::invalid_value_is_fatal",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "invalid_value_is_fatal",
+      "description": "A nonsensical value is reported, fatally, before anything is solved.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 234
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::ohms_law_single_resistor",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "ohms_law_single_resistor",
+      "description": "Ohm's law: 6 V across 3 Ω drives 2 A, and the battery delivers the 12 W the resistor absorbs.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 22
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::non_bulbs_have_no_brightness",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "non_bulbs_have_no_brightness",
+      "description": "A resistor has no brightness.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 159
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::most_overloaded_series_bulb_blows_first_and_saves_the_other",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "most_overloaded_series_bulb_blows_first_and_saves_the_other",
+      "description": "In series, only the most overloaded bulb blows; that opens the loop and saves the other one.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 289
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::parallel_ideal_batteries_are_a_voltage_source_loop",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "parallel_ideal_batteries_are_a_voltage_source_loop",
+      "description": "Two ideal batteries side by side contradict each other: fatal loop.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 219
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::parallel_resistors_share_current",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "parallel_resistors_share_current",
+      "description": "Parallel resistors: 3 Ω ‖ 6 Ω is 2 Ω, so a 6 V battery delivers 3 A.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 50
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::overloaded_bulb_blows_and_opens_the_circuit",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "overloaded_bulb_blows_and_opens_the_circuit",
+      "description": "An overloaded bulb blows, leaving the battery with an open circuit; the blown bulb is listed last.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 266
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::real_battery_short_reports_emf_over_r",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "real_battery_short_reports_emf_over_r",
+      "description": "A real battery shorted by a wire still solves, reporting emf / r.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 201
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::series_voltage_divider",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "series_voltage_divider",
+      "description": "A series divider: 12 V over 1 Ω then 2 Ω puts the middle node at 8 V.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 37
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::snapshot_round_trip_restores_state",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "snapshot_round_trip_restores_state",
+      "description": "Restoring a snapshot brings back the exact earlier state.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 356
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::parallel_batteries_with_different_emfs_circulate_current",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "parallel_batteries_with_different_emfs_circulate_current",
+      "description": "Two real batteries with different EMFs in parallel: 1 A circulates, the stronger one discharging and the weaker one charging, at 9 V.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 132
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::solving_is_deterministic",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "solving_is_deterministic",
+      "description": "Solving the same circuit twice gives bit-identical answers.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 373
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::switch_input_takes_effect_on_step",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "switch_input_takes_effect_on_step",
+      "description": "Flipping a switch through the Simulation API completes the circuit at the next step.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 304
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::unbalanced_wheatstone_bridge_carries_known_current",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "unbalanced_wheatstone_bridge_carries_known_current",
+      "description": "An unbalanced bridge (one lower arm 200 Ω) drives a known current through the bridge, from the hand-solved node equations 4·Vl − 2·Vr = 10 and 7·Vr − 4·Vl = 20.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 96
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::switch_lights_a_bulb",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "switch_lights_a_bulb",
+      "description": "An open switch leaves a bulb dark; closing it through the Simulation API lights it fully at its rated voltage.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 114
+    },
+    {
+      "id": "simbiguity-circuits::tests/analysis::wire_carries_the_loop_current",
+      "crate": "simbiguity-circuits",
+      "module": "tests/analysis",
+      "name": "wire_carries_the_loop_current",
+      "description": "Wire current through merged nodes is recovered from Kirchhoff's law.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/tests/analysis.rs",
+      "line": 169
+    },
+    {
+      "id": "simbiguity-circuits::doc::crate docs (lib.rs:8)",
+      "crate": "simbiguity-circuits",
+      "module": "doc",
+      "name": "crate docs (lib.rs:8)",
+      "description": "The crate-level documentation example compiles and runs as written.",
+      "status": "passed",
+      "file": "crates/simbiguity-circuits/src/lib.rs",
+      "line": 8
+    },
+    {
+      "id": "simbiguity-core::clock::tests::max_steps_caps_and_reports_dropped",
+      "crate": "simbiguity-core",
+      "module": "clock::tests",
+      "name": "max_steps_caps_and_reports_dropped",
+      "description": "Past the per-call cap, owed steps are dropped and reported rather than spiralling; the cap never goes below one.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/clock.rs",
+      "line": 165
+    },
+    {
+      "id": "simbiguity-core::clock::tests::bad_durations_bank_nothing_and_reset_clears",
+      "crate": "simbiguity-core",
+      "module": "clock::tests",
+      "name": "bad_durations_bank_nothing_and_reset_clears",
+      "description": "Negative and NaN frame times bank nothing; reset empties the bank.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/clock.rs",
+      "line": 180
+    },
+    {
+      "id": "simbiguity-core::clock::tests::nanos_to_seconds_converts",
+      "crate": "simbiguity-core",
+      "module": "clock::tests",
+      "name": "nanos_to_seconds_converts",
+      "description": "The nanosecond-to-second conversion is the shared inverse of to_nanos.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/clock.rs",
+      "line": 225
+    },
+    {
+      "id": "simbiguity-core::clock::tests::new_rejects_infinite_step",
+      "crate": "simbiguity-core",
+      "module": "clock::tests",
+      "name": "new_rejects_infinite_step",
+      "description": "Infinite steps would make every advance owe nothing forever.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/clock.rs",
+      "line": 200
+    },
+    {
+      "id": "simbiguity-core::clock::tests::remainder_becomes_alpha_and_carries_over",
+      "crate": "simbiguity-core",
+      "module": "clock::tests",
+      "name": "remainder_becomes_alpha_and_carries_over",
+      "description": "Leftover time is banked as alpha in [0, 1) and paid out on later calls.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/clock.rs",
+      "line": 151
+    },
+    {
+      "id": "simbiguity-core::clock::tests::sixty_frames_make_exactly_sixty_steps",
+      "crate": "simbiguity-core",
+      "module": "clock::tests",
+      "name": "sixty_frames_make_exactly_sixty_steps",
+      "description": "Sixty frames of 1/60 s must make exactly sixty steps with no drift, which f64 banking would not guarantee.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/clock.rs",
+      "line": 136
+    },
+    {
+      "id": "simbiguity-core::clock::tests::step_reports_rounded_nanoseconds",
+      "crate": "simbiguity-core",
+      "module": "clock::tests",
+      "name": "step_reports_rounded_nanoseconds",
+      "description": "The step is reported back rounded to whole nanoseconds.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/clock.rs",
+      "line": 206
+    },
+    {
+      "id": "simbiguity-core::clock::tests::to_nanos_rounds_clamps_and_saturates",
+      "crate": "simbiguity-core",
+      "module": "clock::tests",
+      "name": "to_nanos_rounds_clamps_and_saturates",
+      "description": "to_nanos rounds to nearest, clamps negatives and NaN to 0 and saturates huge values.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/clock.rs",
+      "line": 214
+    },
+    {
+      "id": "simbiguity-core::clock::tests::new_rejects_zero_step",
+      "crate": "simbiguity-core",
+      "module": "clock::tests",
+      "name": "new_rejects_zero_step",
+      "description": "A zero, sub-nanosecond or non-finite step is refused at construction.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/clock.rs",
+      "line": 193
+    },
+    {
+      "id": "simbiguity-core::lockstep::tests::advance_with_calls_closure_per_step",
+      "crate": "simbiguity-core",
+      "module": "lockstep::tests",
+      "name": "advance_with_calls_closure_per_step",
+      "description": "advance_with calls the closure once per owed step with the fixed dt.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/lockstep.rs",
+      "line": 140
+    },
+    {
+      "id": "simbiguity-core::lockstep::tests::sims_stay_in_step_across_uneven_frames",
+      "crate": "simbiguity-core",
+      "module": "lockstep::tests",
+      "name": "sims_stay_in_step_across_uneven_frames",
+      "description": "Across uneven frames (16, 17, 50, 3 ms) two simulations stay in lockstep and receive exactly the steps the banked time allows.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/lockstep.rs",
+      "line": 120
+    },
+    {
+      "id": "simbiguity-core::lockstep::tests::steppable_tick_forwards_to_step",
+      "crate": "simbiguity-core",
+      "module": "lockstep::tests",
+      "name": "steppable_tick_forwards_to_step",
+      "description": "The blanket Steppable impl forwards tick to Simulation::step.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/lockstep.rs",
+      "line": 155
+    },
+    {
+      "id": "simbiguity-core::rng::tests::box_muller_known_values",
+      "crate": "simbiguity-core",
+      "module": "rng::tests",
+      "name": "box_muller_known_values",
+      "description": "Box–Muller with u2 = 0 puts everything in the cosine output; u1 = 1 gives radius 0; a known u1 gives the expected radius.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/rng.rs",
+      "line": 269
+    },
+    {
+      "id": "simbiguity-core::rng::tests::clamp_below_keeps_range_half_open",
+      "crate": "simbiguity-core",
+      "module": "rng::tests",
+      "name": "clamp_below_keeps_range_half_open",
+      "description": "A value that rounded onto hi is pulled just below it, but never below lo; values already below hi pass through.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/rng.rs",
+      "line": 252
+    },
+    {
+      "id": "simbiguity-core::rng::tests::next_u64_is_two_u32_draws",
+      "crate": "simbiguity-core",
+      "module": "rng::tests",
+      "name": "next_u64_is_two_u32_draws",
+      "description": "next_u64 concatenates two u32 draws high-first.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/rng.rs",
+      "line": 182
+    },
+    {
+      "id": "simbiguity-core::lockstep::tests::advance_steps_every_sim_equally",
+      "crate": "simbiguity-core",
+      "module": "lockstep::tests",
+      "name": "advance_steps_every_sim_equally",
+      "description": "Every simulation, whatever its types, is stepped the same number of times with the clock's fixed dt.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/lockstep.rs",
+      "line": 100
+    },
+    {
+      "id": "simbiguity-core::rng::tests::pcg32_matches_reference_sequence",
+      "crate": "simbiguity-core",
+      "module": "rng::tests",
+      "name": "pcg32_matches_reference_sequence",
+      "description": "The PCG32 reference sequence for seed 42, stream 54 (from the pcg-c demo) pins the algorithm bit for bit across platforms.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/rng.rs",
+      "line": 154
+    },
+    {
+      "id": "simbiguity-core::rng::tests::chance_honours_probability",
+      "crate": "simbiguity-core",
+      "module": "rng::tests",
+      "name": "chance_honours_probability",
+      "description": "chance honours its probability, including the 0 and 1 extremes.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/rng.rs",
+      "line": 226
+    },
+    {
+      "id": "simbiguity-core::rng::tests::seeding_and_streams_are_reproducible",
+      "crate": "simbiguity-core",
+      "module": "rng::tests",
+      "name": "seeding_and_streams_are_reproducible",
+      "description": "Same seed gives the same sequence; different seeds or streams differ; clones continue identically (snapshot safety).",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/rng.rs",
+      "line": 166
+    },
+    {
+      "id": "simbiguity-core::simulation::tests::restore_then_replay_is_bit_identical",
+      "crate": "simbiguity-core",
+      "module": "simulation::tests",
+      "name": "restore_then_replay_is_bit_identical",
+      "description": "Restoring a snapshot and replaying the same inputs reproduces the exact same state bit for bit, RNG included.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/simulation.rs",
+      "line": 156
+    },
+    {
+      "id": "simbiguity-core::simulation::tests::seconds_arithmetic",
+      "crate": "simbiguity-core",
+      "module": "simulation::tests",
+      "name": "seconds_arithmetic",
+      "description": "Seconds arithmetic and from_hz behave like plain f64 durations.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/simulation.rs",
+      "line": 142
+    },
+    {
+      "id": "simbiguity-core::rng::tests::range_u32_is_unbiased_and_covers_span",
+      "crate": "simbiguity-core",
+      "module": "rng::tests",
+      "name": "range_u32_is_unbiased_and_covers_span",
+      "description": "range_u32 must reach every value with no visible bias, including a span that does not divide 2^32.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/rng.rs",
+      "line": 212
+    },
+    {
+      "id": "simbiguity-core::rng::tests::floats_and_ranges_stay_in_bounds",
+      "crate": "simbiguity-core",
+      "module": "rng::tests",
+      "name": "floats_and_ranges_stay_in_bounds",
+      "description": "Floats stay in [0, 1) and ranges stay half-open; empty ranges return lo.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/rng.rs",
+      "line": 193
+    },
+    {
+      "id": "simbiguity-core::rng::tests::normal_has_unit_moments",
+      "crate": "simbiguity-core",
+      "module": "rng::tests",
+      "name": "normal_has_unit_moments",
+      "description": "Normals have mean ≈ 0 and variance ≈ 1; normal_with shifts and scales.",
+      "status": "passed",
+      "file": "crates/simbiguity-core/src/rng.rs",
+      "line": 236
+    },
+    {
+      "id": "simbiguity-physics::world_tests::determinism",
+      "crate": "simbiguity-physics",
+      "module": "world_tests",
+      "name": "determinism",
+      "description": " Verifies that running the physics step repeatedly gives exactly the same state each time, including when saving and restoring snapshots.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/world_tests.rs",
+      "line": 149
+    },
+    {
+      "id": "simbiguity-physics::world_tests::pendulum_energy_is_conserved_by_verlet",
+      "crate": "simbiguity-physics",
+      "module": "world_tests",
+      "name": "pendulum_energy_is_conserved_by_verlet",
+      "description": " A swinging pendulum with no friction keeps its energy: kinetic plus potential stays constant. Velocity Verlet with a properly enforced rod should keep it within 1% over 10 seconds. If it doesn't, the integrator or the rod is leaking energy that real physics wouldn't.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/world_tests.rs",
+      "line": 211
+    },
+    {
+      "id": "simbiguity-physics::world_tests::projectile_range",
+      "crate": "simbiguity-physics",
+      "module": "world_tests",
+      "name": "projectile_range",
+      "description": " Verifies projectile range without constraints.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/world_tests.rs",
+      "line": 8
+    },
+    {
+      "id": "simbiguity-physics::world_tests::bounce",
+      "crate": "simbiguity-physics",
+      "module": "world_tests",
+      "name": "bounce",
+      "description": " Verifies bounce.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/world_tests.rs",
+      "line": 124
+    },
+    {
+      "id": "simbiguity-physics::world_tests::error_paths",
+      "crate": "simbiguity-physics",
+      "module": "world_tests",
+      "name": "error_paths",
+      "description": " Verifies that invalid inputs like negative mass or self-connected springs return expected errors.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/world_tests.rs",
+      "line": 177
+    },
+    {
+      "id": "simbiguity-physics::world_tests::spring_period",
+      "crate": "simbiguity-physics",
+      "module": "world_tests",
+      "name": "spring_period",
+      "description": " Verifies spring period.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/world_tests.rs",
+      "line": 33
+    },
+    {
+      "id": "simbiguity-physics::world_tests::pendulum_small_angle",
+      "crate": "simbiguity-physics",
+      "module": "world_tests",
+      "name": "pendulum_small_angle",
+      "description": " Verifies pendulum at small angles.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/world_tests.rs",
+      "line": 57
+    },
+    {
+      "id": "simbiguity-physics::world_tests::pendulum_large_angle",
+      "crate": "simbiguity-physics",
+      "module": "world_tests",
+      "name": "pendulum_large_angle",
+      "description": " Verifies pendulum at large angles.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/world_tests.rs",
+      "line": 81
+    },
+    {
+      "id": "simbiguity-physics::world_tests::rod_length",
+      "crate": "simbiguity-physics",
+      "module": "world_tests",
+      "name": "rod_length",
+      "description": " Verifies rod length is maintained.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/world_tests.rs",
+      "line": 103
+    },
+    {
+      "id": "simbiguity-physics::world_tests::undamped_spring_energy_grows_under_euler",
+      "crate": "simbiguity-physics",
+      "module": "world_tests",
+      "name": "undamped_spring_energy_grows_under_euler",
+      "description": " Verifies that Euler integration causes an undamped spring to gain energy over time.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/world_tests.rs",
+      "line": 235
+    },
+    {
+      "id": "simbiguity-physics::collide_tests::elastic_collision_one_kg_into_three_kg_bounces_back_at_minus_one",
+      "crate": "simbiguity-physics",
+      "module": "collide_tests",
+      "name": "elastic_collision_one_kg_into_three_kg_bounces_back_at_minus_one",
+      "description": " Verifies that an elastic collision between different masses results in correct post-collision velocities.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/collide_tests.rs",
+      "line": 8
+    },
+    {
+      "id": "simbiguity-physics::collide_tests::perfectly_inelastic_collision",
+      "crate": "simbiguity-physics",
+      "module": "collide_tests",
+      "name": "perfectly_inelastic_collision",
+      "description": " Verifies that a perfectly inelastic collision results in both objects sticking together with zero restitution.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/collide_tests.rs",
+      "line": 40
+    },
+    {
+      "id": "simbiguity-physics::collide_tests::equal_masses_elastic_head_on",
+      "crate": "simbiguity-physics",
+      "module": "collide_tests",
+      "name": "equal_masses_elastic_head_on",
+      "description": " Verifies that two equal masses with an elastic head-on collision swap their velocities.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/collide_tests.rs",
+      "line": 65
+    },
+    {
+      "id": "simbiguity-physics::collide_tests::newtons_cradle",
+      "crate": "simbiguity-physics",
+      "module": "collide_tests",
+      "name": "newtons_cradle",
+      "description": " Verifies Newton's cradle momentum transfer behavior across multiple aligned balls.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/collide_tests.rs",
+      "line": 91
+    },
+    {
+      "id": "simbiguity-physics::collide_tests::bounce_drop",
+      "crate": "simbiguity-physics",
+      "module": "collide_tests",
+      "name": "bounce_drop",
+      "description": " Verifies that a ball dropped on a restitution 0.5 ground bounces to exactly the expected height.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/collide_tests.rs",
+      "line": 117
+    },
+    {
+      "id": "simbiguity-physics::collide_tests::balls_in_box_overlap_and_momentum",
+      "crate": "simbiguity-physics",
+      "module": "collide_tests",
+      "name": "balls_in_box_overlap_and_momentum",
+      "description": " Verifies momentum conservation for a large number of randomly overlapping balls inside a box.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/collide_tests.rs",
+      "line": 230
+    },
+    {
+      "id": "simbiguity-physics::collide_tests::broadphase_equivalence",
+      "crate": "simbiguity-physics",
+      "module": "collide_tests",
+      "name": "broadphase_equivalence",
+      "description": " Verifies that the broadphase collision pair generation matches the brute-force O(N^2) pair generation exactly.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/collide_tests.rs",
+      "line": 307
+    },
+    {
+      "id": "simbiguity-physics::collide_tests::ground_friction_slide",
+      "crate": "simbiguity-physics",
+      "module": "collide_tests",
+      "name": "ground_friction_slide",
+      "description": " Verifies that sliding friction stops an object at the correct position",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/collide_tests.rs",
+      "line": 185
+    },
+    {
+      "id": "simbiguity-physics::gravity_tests::circular_orbit_period_is_two_pi",
+      "crate": "simbiguity-physics",
+      "module": "gravity_tests",
+      "name": "circular_orbit_period_is_two_pi",
+      "description": " Verifies circular orbit period is two pi",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/gravity_tests.rs",
+      "line": 45
+    },
+    {
+      "id": "simbiguity-physics::gravity_tests::circular_orbit_energy_drift_is_bounded",
+      "crate": "simbiguity-physics",
+      "module": "gravity_tests",
+      "name": "circular_orbit_energy_drift_is_bounded",
+      "description": " Verifies circular orbit energy drift is bounded",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/gravity_tests.rs",
+      "line": 63
+    },
+    {
+      "id": "simbiguity-physics::gravity_tests::circular_orbit_euler_explodes",
+      "crate": "simbiguity-physics",
+      "module": "gravity_tests",
+      "name": "circular_orbit_euler_explodes",
+      "description": " Verifies circular orbit explodes with euler integration",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/gravity_tests.rs",
+      "line": 84
+    },
+    {
+      "id": "simbiguity-physics::gravity_tests::ellipse_period_and_aphelion",
+      "crate": "simbiguity-physics",
+      "module": "gravity_tests",
+      "name": "ellipse_period_and_aphelion",
+      "description": " Verifies ellipse period and aphelion are correct",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/gravity_tests.rs",
+      "line": 110
+    },
+    {
+      "id": "simbiguity-physics::gravity_tests::ellipse_keplers_second_law",
+      "crate": "simbiguity-physics",
+      "module": "gravity_tests",
+      "name": "ellipse_keplers_second_law",
+      "description": " Verifies Kepler's second law for an ellipse",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/gravity_tests.rs",
+      "line": 131
+    },
+    {
+      "id": "simbiguity-physics::gravity_tests::two_body_binary_momentum_and_separation",
+      "crate": "simbiguity-physics",
+      "module": "gravity_tests",
+      "name": "two_body_binary_momentum_and_separation",
+      "description": " Verifies binary momentum is conserved and separation is constant",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/gravity_tests.rs",
+      "line": 160
+    },
+    {
+      "id": "simbiguity-physics::gravity_tests::three_body_figure_eight_returns_to_start",
+      "crate": "simbiguity-physics",
+      "module": "gravity_tests",
+      "name": "three_body_figure_eight_returns_to_start",
+      "description": " Verifies figure eight system returns to start",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/gravity_tests.rs",
+      "line": 193
+    },
+    {
+      "id": "simbiguity-physics::oscillator_tests::driven_oscillator_at_resonance_has_amplitude_f0_over_c_omega",
+      "crate": "simbiguity-physics",
+      "module": "oscillator_tests",
+      "name": "driven_oscillator_at_resonance_has_amplitude_f0_over_c_omega",
+      "description": null,
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
+      "line": 522
+    },
+    {
+      "id": "simbiguity-physics::rigid_tests::box_inertia_tensor_matches_formula",
+      "crate": "simbiguity-physics",
+      "module": "rigid_tests",
+      "name": "box_inertia_tensor_matches_formula",
+      "description": " Verifies that the box inertia tensor matches the standard formula for a 1x2x3 m box",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "line": 8
+    },
+    {
+      "id": "simbiguity-physics::rigid_tests::torque_free_box_spinning_conserves_momentum_and_energy",
+      "crate": "simbiguity-physics",
+      "module": "rigid_tests",
+      "name": "torque_free_box_spinning_conserves_momentum_and_energy",
+      "description": " Verifies angular momentum and kinetic energy conservation for torque-free spin.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "line": 22
+    },
+    {
+      "id": "simbiguity-physics::rigid_tests::spin_about_largest_inertia_axis_is_stable",
+      "crate": "simbiguity-physics",
+      "module": "rigid_tests",
+      "name": "spin_about_largest_inertia_axis_is_stable",
+      "description": " Verifies that spin about the largest inertia axis is stable.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "line": 44
+    },
+    {
+      "id": "simbiguity-physics::rigid_tests::spin_about_smallest_inertia_axis_is_stable",
+      "crate": "simbiguity-physics",
+      "module": "rigid_tests",
+      "name": "spin_about_smallest_inertia_axis_is_stable",
+      "description": " Verifies that spin about the smallest inertia axis is stable.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "line": 62
+    },
+    {
+      "id": "simbiguity-physics::rigid_tests::spin_about_intermediate_axis_flips",
+      "crate": "simbiguity-physics",
+      "module": "rigid_tests",
+      "name": "spin_about_intermediate_axis_flips",
+      "description": " Verifies the tennis-racket effect for intermediate axis spin.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "line": 80
+    },
+    {
+      "id": "simbiguity-physics::rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_5",
+      "crate": "simbiguity-physics",
+      "module": "rigid_tests",
+      "name": "sphere_rolling_down_30_deg_ramp_mu_0_5",
+      "description": " Verifies solid sphere rolling down a 30° ramp with μ = 0.5.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "line": 106
+    },
+    {
+      "id": "simbiguity-physics::rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_05",
+      "crate": "simbiguity-physics",
+      "module": "rigid_tests",
+      "name": "sphere_rolling_down_30_deg_ramp_mu_0_05",
+      "description": " Verifies solid sphere rolling down a 30° ramp with μ = 0.05 (slipping).",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "line": 138
+    },
+    {
+      "id": "simbiguity-physics::rigid_tests::box_resting_on_ground_is_stable",
+      "crate": "simbiguity-physics",
+      "module": "rigid_tests",
+      "name": "box_resting_on_ground_is_stable",
+      "description": " Verifies a box resting on the ground for 10 s is stable.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "line": 164
+    },
+    {
+      "id": "simbiguity-physics::rigid_tests::box_dropped_corner_first_comes_to_rest",
+      "crate": "simbiguity-physics",
+      "module": "rigid_tests",
+      "name": "box_dropped_corner_first_comes_to_rest",
+      "description": " Verifies a box dropped corner-first comes to rest flat on a face.",
+      "status": "passed",
+      "file": "crates/simbiguity-physics/src/rigid_tests.rs",
+      "line": 190
+    }
+  ]
+}

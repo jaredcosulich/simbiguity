@@ -1,0 +1,155 @@
+// gl-ops.js — the WebGL2 calls behind single draw commands that take more
+// than one GL call: uploading a mesh, an instanced draw, blend and depth
+// state. Each mirrors one opcode in crates/simbiguity-render/src/commands.rs.
+
+/**
+ * Uploads a mesh into a new vertex array: interleaved position + normal
+ * floats (24-byte stride, attributes 0 and 1) and u32 triangle indices.
+ * `surface`, when given, is the mesh's UV + tangent floats (24-byte
+ * stride: attribute 3 = uv, attribute 4 = tangent with its sign in w).
+ * Without it attributes 3 and 4 stay disabled and read the constant
+ * defaults `setSurfaceDefaults` sets.
+ * @returns {WebGLVertexArrayObject}
+ */
+export function createMeshVao(gl, vertices, indices, surface = null) {
+  return createMesh(gl, vertices, indices, surface).vao;
+}
+
+/**
+ * Like `createMeshVao`, but also hands back the vertex buffer and its
+ * length in floats, so `updateMeshVertices` can rewrite a deforming mesh
+ * in place.
+ * @returns {{vao: WebGLVertexArrayObject, vbo: WebGLBuffer, floats: number}}
+ */
+export function createMesh(gl, vertices, indices, surface = null) {
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+  if (surface && surface.length > 0) {
+    const sbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, sbo);
+    gl.bufferData(gl.ARRAY_BUFFER, surface, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(4);
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 24, 8);
+  }
+  const ibo = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { vao, vbo, floats: vertices.length };
+}
+
+/**
+ * The UpdateMesh opcode: overwrites a mesh's vertex buffer with new
+ * position + normal floats. The triangles are untouched, so the count must
+ * match what was uploaded; a mismatch is a bug upstream and is refused.
+ * @returns {boolean} whether the update was applied.
+ */
+export function updateMeshVertices(gl, mesh, vertices) {
+  if (vertices.length !== mesh.floats) return false;
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices);
+  return true;
+}
+
+/**
+ * The values a mesh without UVs and tangents reads: uv (0, 0) and a
+ * tangent along +x. Constant attribute values are context state, so this
+ * runs once.
+ */
+export function setSurfaceDefaults(gl) {
+  gl.vertexAttrib2f(3, 0, 0);
+  gl.vertexAttrib4f(4, 1, 0, 0, 1);
+}
+
+/**
+ * Uploads an RGBA8 texture and builds its mipmaps on the GPU. `srgb`
+ * textures (colour) are stored as SRGB8_ALPHA8 so sampling returns linear
+ * light; data textures (normals, roughness) as plain RGBA8. Rows run from
+ * v = 0, the way Rust wrote them, so no flip. Repeats in both directions.
+ * @returns {WebGLTexture}
+ */
+export function createTexture(gl, width, height, pixels, srgb) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  return tex;
+}
+
+/**
+ * Uploads a single-channel 3D texture (a density grid) as R8: `data` holds
+ * `width × height × depth` bytes, x fastest, then y, then z. Sampling is
+ * trilinear (LINEAR, no mipmaps) and clamps at the edges on all three axes,
+ * so a ray marcher reads a smooth field and never wraps round to the far
+ * side. Pass `tex` (made by an earlier call at the same size) to overwrite
+ * its texels in place with texSubImage3D instead of allocating new storage:
+ * a simulation refreshes its volume every frame.
+ * @returns {WebGLTexture}
+ */
+export function uploadVolumeTexture(gl, width, height, depth, data, tex = null) {
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  if (tex) {
+    gl.bindTexture(gl.TEXTURE_3D, tex);
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, width, height, depth, gl.RED, gl.UNSIGNED_BYTE, data);
+    gl.bindTexture(gl.TEXTURE_3D, null);
+    return tex;
+  }
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_3D, t);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, width, height, depth, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+  gl.bindTexture(gl.TEXTURE_3D, null);
+  return t;
+}
+
+/**
+ * Draws the bound mesh once per xyz offset in `c.offsets` (attribute 2,
+ * advanced once per instance).
+ */
+export function drawInstanced(gl, buffer, c) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, c.offsets, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(2);
+  gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 12, 0);
+  gl.vertexAttribDivisor(2, 1);
+  gl.drawElementsInstanced(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, 0, c.offsets.length / 3);
+  gl.disableVertexAttribArray(2);
+}
+
+/** Blend mode 0 = off, 1 = alpha ("over"), 2 = additive (light adds up). */
+export function setBlend(gl, mode) {
+  if (mode === 0) {
+    gl.disable(gl.BLEND);
+    return;
+  }
+  gl.enable(gl.BLEND);
+  if (mode === 1) gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  else gl.blendFunc(gl.ONE, gl.ONE);
+}
+
+/** Turns the depth test and depth writes on or off independently. */
+export function setDepth(gl, test, write) {
+  if (test) gl.enable(gl.DEPTH_TEST); else gl.disable(gl.DEPTH_TEST);
+  gl.depthMask(write);
+}

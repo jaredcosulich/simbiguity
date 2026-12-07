@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Light in the air — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .frame { position: relative; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; cursor: grab; touch-action: none; }
+    .unsupported { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; border-radius: 0.75rem;
+      background: #111; color: #eee; text-align: center; }
+    .unsupported h2 { margin: 0 0 0.5rem; color: #ffa94d; font-size: 1.1rem; }
+    .unsupported p { margin: 0; max-width: 34rem; }
+    .unsupported[hidden] { display: none; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; min-width: 0; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Light in the air</h1>
+  <p class="lede">
+    Sun through a dusty window, a desk lamp in a smoky study, fog down a long hallway. Air with dust, smoke or droplets
+    in it scatters light toward you, so you see the beam itself and not only where it lands. Switch the air off to see
+    the same light in perfectly clear air.
+  </p>
+
+  <div class="stage">
+    <div>
+      <div class="frame">
+        <canvas id="view" aria-label="A room whose air glows where light passes through it."></canvas>
+        <div class="unsupported" id="unsupported" hidden>
+          <div>
+            <h2>This browser cannot draw these frames</h2>
+            <p></p>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Drag to orbit, scroll to zoom.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Air</dt><dd id="r-medium">–</dd>
+        <dt>Extinction</dt><dd id="r-extinction">–</dd>
+        <dt>Light through 10&nbsp;m</dt><dd id="r-through">–</dd>
+        <dt>Visibility</dt><dd id="r-visibility">–</dd>
+        <dt>Dust motes</dt><dd id="r-motes">–</dd>
+      </dl>
+      <div class="controls">
+        <h2>Room</h2>
+        <div class="row">
+          <button type="button" data-room="sunbeam" aria-pressed="false">Sunbeam</button>
+          <button type="button" data-room="study" aria-pressed="false">Study</button>
+          <button type="button" data-room="hallway" aria-pressed="false">Hallway</button>
+        </div>
+        <h2>Air</h2>
+        <div class="row">
+          <button type="button" data-air="on" aria-pressed="false">Dusty, smoky, foggy</button>
+          <button type="button" data-air="off" aria-pressed="false">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Scattering and absorption</h2>
+    <p>
+      Every metre of hazy air does two things to light passing through it. Some is <strong>absorbed</strong> and turns to
+      heat. Some is <strong>scattered</strong>, bounced off in a new direction. Together they make the
+      <strong>extinction</strong>: the fraction that gets through d metres is e<sup>−σd</sup> (the Beer–Lambert law). Fog with
+      σ = 0.1 per metre lets e<sup>−1</sup>, about 37&nbsp;%, through over ten metres. That is why the far end of the hallway
+      fades away.
+    </p>
+    <h2>Why a sunbeam is brightest toward the sun</h2>
+    <p>
+      Scattered light does not go everywhere equally. Dust throws most of it onward, nearly straight ahead. The
+      <strong>Henyey–Greenstein</strong> phase function describes this with one number, g: 0 scatters evenly, and dust at
+      about 0.7 strongly forward. Its total over every direction is always exactly 1, because scattering only redirects
+      light. Look up the beam toward the window and the dust glows. Look across it and it is faint.
+    </p>
+    <h2>Shafts from shadow maps</h2>
+    <p>
+      Each pixel's line of sight is cut into slices, thin up close and thick far away. In each slice the renderer asks the
+      sun's shadow map whether that bit of air is lit, adds the light it scatters toward you, and dims everything behind it.
+      Air in the shadow of the wall gets no sunlight, so the beam has edges. Dust motes use the same shadow map, which is
+      why they sparkle inside the beam and vanish outside it.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-render/src/media.rs</code>,
+    <code>crates/simbiguity-render/src/motes.rs</code>, <code>site/js/shaders/air.frag</code>,
+    <code>crates/simbiguity-render-wasm/src/air_scene.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

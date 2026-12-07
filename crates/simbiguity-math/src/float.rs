@@ -373,6 +373,27 @@ pub fn asin(x: f64) -> f64 {
     atan2(x, unit_complement(x))
 }
 
+/// `x` raised to the real power `p`, as `exp(p·ln x)`. Defined for `x > 0`;
+/// a zero or negative base gives 0 (fractional powers of negatives are not
+/// real numbers, and physical quantities that reach zero should stay zero).
+pub fn powf(x: f64, p: f64) -> f64 {
+    if x <= 0.0 {
+        0.0
+    } else {
+        exp(p * ln(x))
+    }
+}
+
+/// Hyperbolic cosine, `(eˣ + e⁻ˣ)/2`: the shape of a hanging chain.
+pub fn cosh(x: f64) -> f64 {
+    0.5 * (exp(x) + exp(-x))
+}
+
+/// Hyperbolic sine, `(eˣ − e⁻ˣ)/2`.
+pub fn sinh(x: f64) -> f64 {
+    0.5 * (exp(x) - exp(-x))
+}
+
 /// Computes the hyperbolic tangent of `x`.
 pub fn tanh(x: f64) -> f64 {
     let ax = abs(x);
@@ -746,5 +767,44 @@ mod tests {
         assert_eq!(atan(0.0), 0.0);
         assert_eq!(atan2(0.0, 1.0), 0.0);
         assert_eq!(tanh(0.0), 0.0);
+    }
+
+    /// `powf` is `exp(p·ln x)`: 2³ is 8, √9 is 3 and 1000^(1/3) is 10, all to
+    /// within a few parts in 10¹⁵. Physics formulas like Hertz contact
+    /// (`δ^(3/2)`, `(…)^(2/5)`) need fractional powers, and this is the one
+    /// copy every engine shares.
+    #[test]
+    fn powf_matches_hand_computed_powers() {
+        assert!((powf(2.0, 3.0) - 8.0).abs() < 1e-13);
+        assert!((powf(9.0, 0.5) - 3.0).abs() < 1e-14);
+        assert!((powf(1000.0, 1.0 / 3.0) - 10.0).abs() < 1e-13);
+        assert!((powf(0.25, -0.5) - 2.0).abs() < 1e-14);
+    }
+
+    /// Zero and negative bases have no real fractional power; `powf` returns
+    /// 0 for them rather than NaN, so a quantity that has shrunk to nothing
+    /// (a dent, a vapour pressure) stays nothing instead of poisoning every
+    /// sum it joins.
+    #[test]
+    fn powf_of_zero_or_negative_base_is_zero() {
+        assert_eq!(powf(0.0, 0.4), 0.0);
+        assert_eq!(powf(-8.0, 1.0 / 3.0), 0.0);
+    }
+
+    /// The hyperbolic functions from their definitions: `cosh 0 = 1`,
+    /// `sinh 0 = 0`, and at x = 1 they are (e ± 1/e)/2 = 1.5431 and 1.1752.
+    /// They always satisfy `cosh² − sinh² = 1`, the hyperbola's equation that
+    /// gives them their name. A bar's vibration shapes are built from them.
+    #[test]
+    fn cosh_and_sinh_match_their_definitions() {
+        assert_eq!(cosh(0.0), 1.0);
+        assert_eq!(sinh(0.0), 0.0);
+        assert!((cosh(1.0) - 1.543_080_634_815_243_7).abs() < 1e-14);
+        assert!((sinh(1.0) - 1.175_201_193_643_801_4).abs() < 1e-14);
+        assert_eq!(sinh(-1.0), -sinh(1.0));
+        for x in [0.3, 2.0, 5.0] {
+            let (c, s) = (cosh(x), sinh(x));
+            assert!((c * c - s * s - 1.0).abs() < 1e-9 * c * c);
+        }
     }
 }

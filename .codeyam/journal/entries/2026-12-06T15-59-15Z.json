@@ -1,0 +1,294 @@
+{
+  "timestamp": "2026-12-06T15:59:15Z",
+  "title": "Import Blender models as glb into a compact simbiguity mesh format",
+  "feature": "Import Blender models as glb into a compact simbiguity mesh format",
+  "type": "feature",
+  "userRequest": "## Summary\n\nBeautiful rooms need modelled furniture, mouldings and fittings that no one should build in code. This plan lets artists model in Blender and export `.glb`, then imports it through an `xtask` command into a compact simbiguity mesh format (`.sbmesh`) that the renderer loads. The engine crates stay dependency-free: the glTF reader lives in the xtask, also hand-written.\n\n## Key Decisions\n\n- **Import offline, not at runtime.** `cargo run -p xtask -- import-mesh in.glb out.sbmesh` does the parsing. The browser only loads a simple binary format, so the game stays small and fast.\n- **A minimal glTF subset.** Binary `.glb`, triangle meshes, positions, normals, UV0, indices, node transforms, and PBR metallic-roughness material factors. Anything else is reported clearly and skipped.\n- **A hand-written JSON reader** in the xtask, small and tested, keeping the zero-dependency rule.\n- **`.sbmesh` is documented and versioned** (magic, version, little-endian arrays), decoded by `simbiguity-render` with the same error style as `decode.rs`.\n\n## Implementation\n\n### 1. glTF reader and importer\n\n**New files**: `xtask/src/json.rs`, `xtask/src/gltf.rs`, `xtask/src/import_mesh.rs`\n**File**: `xtask/src/main.rs` (new `import-mesh` subcommand)\n\n### 2. Mesh format\n\n**New file**: `crates/simbiguity-render/src/sbmesh.rs`\n\nEncode (used by the xtask) and decode (used at runtime) for `Mesh` plus material factors; errors for bad magic, version, and lengths.\n\n### 3. Loader in the browser\n\n**File**: `site/js/simbiguity-render.js`\n\nFetch `.sbmesh`, pass the bytes into WASM, register the mesh.\n\n## Reused existing code\n\n- `Mesh` from `crates/simbiguity-render/src/mesh.rs`\n- `DecodeError` style from `crates/simbiguity-render/src/decode.rs`\n- xtask command structure in `xtask/src/main.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `cube_glb_imports_24_vertices_12_triangles` | 12 | — | required | triangles in a flat-shaded cube |\n| `sbmesh_round_trips` | 0 | ±0 | required | byte difference after encode → decode → encode |\n| `bad_magic_is_an_error` | 1 | — | required | 1 = `BadMagic` returned |\n| `chair_sbmesh_size` | ≤ 200 KB | — | advisory | typical furniture piece |\n\n## Scenarios to Demonstrate\n\n- A Blender-modelled chair imported and lit with PBR materials\n- A `.glb` with an unsupported feature (skinning) imported with a clear warning\n- A corrupt `.sbmesh` failing with a readable error, not a crash",
+  "description": "Artists' .glb models now convert offline with `cargo run -p xtask -- import-mesh in.glb out.sbmesh`: a hand-written JSON and glTF reader walks the node tree, bakes transforms into the vertices (normals by the inverse transpose, winding flipped under mirrors), merges primitives by material and writes a versioned .sbmesh that simbiguity-render decodes without ever panicking. A new Models from Blender demo shows the imported chair lit with PBR materials, a rigged cube imported at rest with clear warnings, and a damaged file refused with a readable error. Scope verdict: all eight deliverables of this plan were delivered (glTF reader and importer, the .sbmesh format, the browser loader, sbmesh.rs, and the four acceptance tests: cube 24 vertices / 12 triangles, round trip 0 bytes differ, bad magic is an error, chair 62,632 bytes within 200 KB); none deferred, and no deliverable row was decided by the agent alone. Disclosures: the sample .glb files are generated in code because this machine has no Blender, the browser bridge uploads positions and normals but not yet UVs and tangents, the render WASM budget rose by 12 KB, and the loader lives in site/js/model-bridge.js rather than inline in simbiguity-render.js.\n\nIndependent review: plan review (claude): 8 delivered, 0 partly, 0 missing — 12s, 147678 tokens\n  - `plan-1-d1dd-gltf-reader-and-importer`: delivered (xtask/src/import_mesh.rs:49)\n  - `plan-2-d1dd-mesh-format`: delivered (crates/simbiguity-render/src/sbmesh.rs:288)\n  - `plan-3-d1dd-loader-in-the-browser`: delivered (site/js/simbiguity-render.js:197)\n  - `plan-file-d1dd-crates-simbiguity-render-src`: delivered (crates/simbiguity-render/src/sbmesh.rs:1)\n  - `plan-value-d1dd-cube-glb-imports-24-vertices-12`: delivered (xtask/src/import_mesh_tests.rs:66)\n  - `plan-value-d1dd-sbmesh-round-trips`: delivered (crates/simbiguity-render/src/sbmesh.rs:499)\n  - `plan-value-d1dd-bad-magic-is-an-error`: delivered (crates/simbiguity-render/src/sbmesh.rs:547)\n  - `plan-value-d1dd-chair-sbmesh-size`: delivered (xtask/src/import_mesh_tests.rs:91)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/import-blender-models-as-glb-into-a-compact-simbiguity-mesh-format.md\t.codeyam/plans/completed/import-blender-models-as-glb-into-a-compact-simbiguity-mesh-format.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-imported-model-demo-js.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/models-from-blender-chair.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/models-from-blender-damaged-file.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/models-from-blender-rigged-cube-warnings.json",
+      "status": "added"
+    },
+    {
+      "path": "assets/models/chair.glb",
+      "status": "added"
+    },
+    {
+      "path": "assets/models/cube.glb",
+      "status": "added"
+    },
+    {
+      "path": "assets/models/skinned.glb",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/models.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/sbmesh.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/failure-card.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/failure-card.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/fit-canvas.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/fit-canvas.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/log-list.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/log-list.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/model-picker.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/model-picker.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/readouts-panel.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/readouts-panel.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/model-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/model-bridge.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/models/chair.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/chair.sbmesh",
+      "status": "added"
+    },
+    {
+      "path": "site/models/corrupt.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/corrupt.sbmesh",
+      "status": "added"
+    },
+    {
+      "path": "site/models/skinned.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/skinned.sbmesh",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/glb_write.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/gltf.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/gltf_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/import_mesh.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/import_mesh_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/import_prim.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/import_prim_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/json.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/json_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 15,
+    "dependencyGraph": 20
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Landing - Demos",
+      "screenshotPath": "landing-demos--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Chair",
+      "screenshotPath": "models-from-blender-chair--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Damaged File",
+      "screenshotPath": "models-from-blender-damaged-file--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Rigged Cube Warnings",
+      "screenshotPath": "models-from-blender-rigged-cube-warnings--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 310,
+    "passed": 302,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 5,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 309,
+        "passed": 302
+      }
+    ]
+  }
+}

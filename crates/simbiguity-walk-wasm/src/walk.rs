@@ -1,0 +1,314 @@
+//! The browser bridge for walking: `walk_*` exports over a
+//! [`WalkView`] (the room, the walker and the crosshair). Exports follow
+//! the other bridges' rules: plain numbers in, status codes out, bulk data
+//! through linear memory, and every decision made in Rust.
+
+use std::cell::RefCell;
+use std::vec::Vec;
+
+use simbiguity_math::Vec3;
+use simbiguity_physics::PhysicsError;
+use simbiguity_render::Mesh;
+
+use crate::status::{fail, ERR_HANDLE, ERR_INDEX, ERR_PARAM, ERR_PHYSICS, OK};
+pub use crate::view::{WalkView, REACH, WALK_READOUT_COUNT, WALK_STEP};
+
+/// A live view and the readouts buffer [`walk_readouts`] fills for it.
+type Slot = (WalkView, [f64; WALK_READOUT_COUNT]);
+
+thread_local! {
+    static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
+}
+
+fn with(h: u32, f: impl FnOnce(&mut WalkView, &mut [f64; WALK_READOUT_COUNT]) -> i32) -> i32 {
+    VIEWS.with(|t| {
+        let mut t = t.borrow_mut();
+        match (h as usize)
+            .checked_sub(1)
+            .and_then(|i| t.get_mut(i))
+            .and_then(Option::as_mut)
+        {
+            Some((v, r)) => f(v, r),
+            None => fail(ERR_HANDLE, "invalid handle".into()),
+        }
+    })
+}
+
+fn physics_fail(e: PhysicsError) -> i32 {
+    match e {
+        PhysicsError::InvalidTimeStep | PhysicsError::InvalidParameter => {
+            fail(ERR_PARAM, "invalid parameter".into())
+        }
+        _ => fail(ERR_PHYSICS, "physics error".into()),
+    }
+}
+
+/// A new walk; returns its handle (from 1), or 0 with the error recorded.
+#[no_mangle]
+pub extern "C" fn walk_new() -> u32 {
+    match WalkView::new() {
+        Ok(v) => VIEWS.with(|t| {
+            let mut t = t.borrow_mut();
+            let slot = Some((v, [0.0; WALK_READOUT_COUNT]));
+            if let Some(i) = t.iter().position(Option::is_none) {
+                t[i] = slot;
+                i as u32 + 1
+            } else {
+                t.push(slot);
+                t.len() as u32
+            }
+        }),
+        Err(e) => {
+            physics_fail(e);
+            0
+        }
+    }
+}
+
+/// Frees a walk.
+#[no_mangle]
+pub extern "C" fn walk_free(h: u32) -> i32 {
+    VIEWS.with(|t| {
+        let mut t = t.borrow_mut();
+        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
+            Some(slot @ Some(_)) => {
+                *slot = None;
+                OK
+            }
+            _ => fail(ERR_HANDLE, "invalid handle".into()),
+        }
+    })
+}
+
+/// Holds walk input until changed: `forward` and `strafe` in −1..1.
+#[no_mangle]
+pub extern "C" fn walk_set_input(h: u32, forward: f64, strafe: f64) -> i32 {
+    if !(forward.is_finite() && strafe.is_finite()) {
+        return fail(ERR_PARAM, "invalid parameter".into());
+    }
+    with(h, |v, _| {
+        v.held = (forward.clamp(-1.0, 1.0), strafe.clamp(-1.0, 1.0));
+        OK
+    })
+}
+
+/// Banks `seconds` of real time and runs the fixed steps it owes; returns
+/// how many ran.
+#[no_mangle]
+pub extern "C" fn walk_advance(h: u32, seconds: f64) -> i32 {
+    with(h, |v, _| match v.advance(seconds) {
+        Ok(n) => n as i32,
+        Err(e) => physics_fail(e),
+    })
+}
+
+/// Turns by `d_yaw_deg` (positive turns left) and tilts by `d_pitch_deg`.
+#[no_mangle]
+pub extern "C" fn walk_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
+    if !(d_yaw_deg.is_finite() && d_pitch_deg.is_finite()) {
+        return fail(ERR_PARAM, "invalid parameter".into());
+    }
+    with(h, |v, _| {
+        v.look(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+        OK
+    })
+}
+
+/// Puts the walker's soles at `(x, y, z)` facing `yaw_deg`, tilted
+/// `pitch_deg`, standing still.
+#[no_mangle]
+pub extern "C" fn walk_set_pose(
+    h: u32,
+    x: f64,
+    y: f64,
+    z: f64,
+    yaw_deg: f64,
+    pitch_deg: f64,
+) -> i32 {
+    if ![x, y, z, yaw_deg, pitch_deg].iter().all(|n| n.is_finite()) {
+        return fail(ERR_PARAM, "invalid parameter".into());
+    }
+    with(h, |v, _| {
+        v.set_pose(
+            Vec3::new(x, y, z),
+            yaw_deg.to_radians(),
+            pitch_deg.to_radians(),
+        );
+        OK
+    })
+}
+
+/// Pushes the prop under the crosshair if it is within reach; returns 1
+/// if something was pushed, 0 if not.
+#[no_mangle]
+pub extern "C" fn walk_push(h: u32) -> i32 {
+    with(h, |v, _| i32::from(v.push()))
+}
+
+/// Puts every loose prop back where it started and dries the ramp.
+#[no_mangle]
+pub extern "C" fn walk_reset_props(h: u32) -> i32 {
+    with(h, |v, _| match v.reset_props() {
+        Ok(()) => OK,
+        Err(e) => physics_fail(e),
+    })
+}
+
+/// Sets how wet the ramp is, 0 (dry) … 1 (soaked).
+#[no_mangle]
+pub extern "C" fn walk_set_ramp_wetness(h: u32, wetness: f64) -> i32 {
+    if !wetness.is_finite() {
+        return fail(ERR_PARAM, "invalid parameter".into());
+    }
+    with(h, |v, _| match v.set_ramp_wetness(wetness) {
+        Ok(()) => OK,
+        Err(e) => physics_fail(e),
+    })
+}
+
+/// Encodes a frame; returns its length in words (see [`walk_commands_ptr`]).
+#[no_mangle]
+pub extern "C" fn walk_encode(h: u32, width: u32, height: u32) -> i32 {
+    with(h, |v, _| v.encode(width, height).len() as i32)
+}
+
+/// Address of the last encoded frame's words.
+#[no_mangle]
+pub extern "C" fn walk_commands_ptr(h: u32) -> *const u32 {
+    let mut ptr = core::ptr::null();
+    with(h, |v, _| {
+        ptr = v.out.words().as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Fills the readouts buffer; returns how many numbers it holds.
+#[no_mangle]
+pub extern "C" fn walk_readouts(h: u32) -> i32 {
+    with(h, |v, r| {
+        *r = v.readouts();
+        WALK_READOUT_COUNT as i32
+    })
+}
+
+/// Address of the readouts buffer.
+#[no_mangle]
+pub extern "C" fn walk_readouts_ptr(h: u32) -> *const f64 {
+    let mut ptr = core::ptr::null();
+    with(h, |_, r| {
+        ptr = r.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Address of the UTF-8 label of the piece under the crosshair.
+#[no_mangle]
+pub extern "C" fn walk_target_label_ptr(h: u32) -> *const u8 {
+    let mut ptr = core::ptr::null();
+    with(h, |v, _| {
+        ptr = v.target_label().as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Length in bytes of the label at [`walk_target_label_ptr`].
+#[no_mangle]
+pub extern "C" fn walk_target_label_len(h: u32) -> i32 {
+    with(h, |v, _| v.target_label().len() as i32)
+}
+
+/// Number of meshes to upload.
+#[no_mangle]
+pub extern "C" fn walk_mesh_count(h: u32) -> i32 {
+    with(h, |v, _| v.scene.meshes.len() as i32)
+}
+
+fn with_mesh(h: u32, i: u32, f: impl FnOnce(&Mesh) -> i32) -> i32 {
+    with(h, |v, _| match v.scene.meshes.get(i as usize) {
+        Some(m) => f(m),
+        None => fail(ERR_INDEX, "no such mesh".into()),
+    })
+}
+
+/// Address of mesh `i`'s interleaved vertices.
+#[no_mangle]
+pub extern "C" fn walk_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
+    let mut ptr = core::ptr::null();
+    with_mesh(h, i, |m| {
+        ptr = m.vertices.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Number of `f32`s at [`walk_mesh_vertices_ptr`].
+#[no_mangle]
+pub extern "C" fn walk_mesh_vertices_len(h: u32, i: u32) -> i32 {
+    with_mesh(h, i, |m| m.vertices.len() as i32)
+}
+
+/// Address of mesh `i`'s indices.
+#[no_mangle]
+pub extern "C" fn walk_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
+    let mut ptr = core::ptr::null();
+    with_mesh(h, i, |m| {
+        ptr = m.indices.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Number of indices at [`walk_mesh_indices_ptr`].
+#[no_mangle]
+pub extern "C" fn walk_mesh_indices_len(h: u32, i: u32) -> i32 {
+    with_mesh(h, i, |m| m.indices.len() as i32)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::status::{last_error, walk_last_error_len, walk_last_error_ptr};
+    use std::string::String;
+
+    /// Reads the last error back the way the page does: from the pointer
+    /// and byte length in linear memory, decoded as UTF-8.
+    fn message_through_exports() -> String {
+        let len = walk_last_error_len() as usize;
+        // SAFETY: the pointer and length describe the live error string
+        // on this thread, and nothing records a new error while we read.
+        let bytes = unsafe { core::slice::from_raw_parts(walk_last_error_ptr(), len) };
+        String::from_utf8(bytes.to_vec()).unwrap_or_default()
+    }
+
+    /// The physics engine has many error kinds, but the page only needs
+    /// to know whose fault it was. A bad time step or a bad parameter is
+    /// the caller's mistake, so `physics_fail` turns those into
+    /// `ERR_PARAM`; anything else (a broken collision mesh, an unknown
+    /// material) is the engine refusing, so it becomes `ERR_PHYSICS`. Each
+    /// call also leaves a readable message behind for the page to show.
+    #[test]
+    fn physics_errors_split_into_caller_mistakes_and_engine_refusals() {
+        for e in [
+            PhysicsError::InvalidTimeStep,
+            PhysicsError::InvalidParameter,
+        ] {
+            assert_eq!(physics_fail(e), ERR_PARAM);
+            assert_eq!(last_error(), "invalid parameter");
+            assert_eq!(message_through_exports(), "invalid parameter");
+        }
+        for e in [
+            PhysicsError::NonPositiveMass,
+            PhysicsError::IndexOutOfBounds,
+            PhysicsError::InvalidMesh,
+            PhysicsError::DegenerateTriangle(3),
+            PhysicsError::UnknownMaterial,
+        ] {
+            assert_eq!(physics_fail(e), ERR_PHYSICS);
+            assert_eq!(last_error(), "physics error");
+            assert_eq!(message_through_exports(), "physics error");
+        }
+    }
+}

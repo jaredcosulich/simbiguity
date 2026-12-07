@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Soft shadows — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .frame { position: relative; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; cursor: grab; touch-action: none; }
+    .unsupported { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; border-radius: 0.75rem;
+      background: #111; color: #eee; text-align: center; }
+    .unsupported h2 { margin: 0 0 0.5rem; color: #ffa94d; font-size: 1.1rem; }
+    .unsupported p { margin: 0; max-width: 34rem; }
+    .unsupported[hidden] { display: none; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; min-width: 0; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Soft shadows</h1>
+  <p class="lede">
+    A chair under a hanging bulb, low sun through a window, a bulb inside an iron lattice. Each light draws the
+    scene from where it stands to learn what it can see, and everything it cannot is in shadow. Change the size of the
+    light and watch the edges: a big light casts soft shadows and a pinpoint casts sharp ones.
+  </p>
+
+  <div class="stage">
+    <div>
+      <div class="frame">
+        <canvas id="view" aria-label="A room lit by one light, with the shadows its objects cast."></canvas>
+        <div class="unsupported" id="unsupported" hidden>
+          <div>
+            <h2>This browser cannot draw these frames</h2>
+            <p></p>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Drag to orbit, scroll to zoom.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Light</dt><dd id="r-light">–</dd>
+        <dt>Size</dt><dd id="r-size">–</dd>
+        <dt>Seat's penumbra</dt><dd id="r-penumbra">–</dd>
+      </dl>
+      <div class="controls">
+        <h2>Room</h2>
+        <div class="row">
+          <button type="button" data-room="bulb" aria-pressed="false">Chair</button>
+          <button type="button" data-room="window" aria-pressed="false">Window</button>
+          <button type="button" data-room="lattice" aria-pressed="false">Lattice</button>
+        </div>
+        <h2>Light size</h2>
+        <div class="row">
+          <button type="button" data-size="0" aria-pressed="false">Pinpoint</button>
+          <button type="button" data-size="1" aria-pressed="false">Small</button>
+          <button type="button" data-size="2" aria-pressed="false">Medium</button>
+          <button type="button" data-size="3" aria-pressed="false">Large</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>What a light can see</h2>
+    <p>
+      Before the frame is drawn, each shadow-casting light draws the scene from its own position into a <strong>shadow
+      map</strong>. Each pixel of the map holds how far the nearest surface is from the light. To shade a point, look it up
+      in the map. If the map holds something nearer, the point is in shadow. The sun is so far away that its rays are
+      parallel, so it gets one square map. A spot lamp gets one map shaped by its cone. A bare bulb shines every way, so it
+      needs six maps, one through each face of a cube.
+    </p>
+    <h2>Why edges blur</h2>
+    <p>
+      Real lights have a size. Near a shadow's edge, part of the bulb is hidden and part is not. That band of partial
+      light is the <strong>penumbra</strong>. Similar triangles give its width: light size × (floor − blocker) / blocker.
+      A 5&nbsp;cm bulb 1.6&nbsp;m above the floor, with the seat 1.13&nbsp;m below it, blurs the seat's edge over about
+      2&nbsp;cm. The shader estimates that width at every pixel and averages sixteen shadow tests across it.
+    </p>
+    <h2>Acne, measured instead of tuned</h2>
+    <p>
+      A map pixel covers a patch of surface. On a tilted surface that patch spans a range of distances, so compared
+      naively a surface shadows itself in stripes. A small allowance fixes it, and it grows with the tilt. It is computed
+      in Rust from the pixel's size and the angle, and tested, instead of being nudged until the stripes go away.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-render/src/shadow.rs</code>,
+    <code>crates/simbiguity-render/src/frame.rs</code>, <code>site/js/shaders/pbr.frag</code>,
+    <code>crates/simbiguity-render-wasm/src/shadows_scene.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { parseState, formatState } from './state.js';
+import { parseState, formatState, onlyWindChanged } from './state.js';
 import { WebGL2Executor } from '../../js/webgl2-executor.js';
 import { loadPhysics } from './physics.js';
 import { PhysicsHeader } from './components/header.js';
@@ -43,9 +43,15 @@ export async function setupUI() {
     let physics = null;
 
     function syncUI() {
+        const previous = state;
         state = parseState(window.location.hash);
         syncControls(state);
-        
+
+        if (physics && onlyWindChanged(previous, state)) {
+            physics.setWind(state.wind ?? 0);
+            return;
+        }
+
         if (physics) {
             physics.free();
         }
@@ -54,6 +60,7 @@ export async function setupUI() {
         physics.setTimeScale(state.timeScale);
         physics.setRestitution(state.restitution);
         physics.setFriction(state.friction);
+        if (state.wind !== null) physics.setWind(state.wind);
     }
 
     window.addEventListener('hashchange', syncUI);

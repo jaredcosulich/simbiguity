@@ -1,0 +1,26 @@
+[package]
+name = "simbiguity-circuits-view-wasm"
+description = "A hand-written C-ABI / WebAssembly bridge for the circuits engine seen in 3D: the circuit view, circuit puzzles and the sandbox board. No wasm-bindgen."
+keywords = ["circuits", "3d", "wasm", "ffi", "education"]
+categories = ["simulation", "wasm"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[lib]
+# cdylib → the .wasm the browser loads; rlib → native unit tests link it.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+simbiguity-circuits = { path = "../simbiguity-circuits", version = "0.1.0", features = ["std"] }
+simbiguity-circuits-puzzle = { path = "../simbiguity-circuits-puzzle", version = "0.1.0" }
+simbiguity-circuits-view = { path = "../simbiguity-circuits-view", version = "0.1.0", features = ["std"] }
+simbiguity-core = { path = "../simbiguity-core", version = "0.1.0", features = ["std"] }
+simbiguity-puzzle = { path = "../simbiguity-puzzle", version = "0.1.0" }
+simbiguity-render = { path = "../simbiguity-render", version = "0.1.0", features = ["std"] }
+
+[dev-dependencies]
+simbiguity-math = { path = "../simbiguity-math", version = "0.1.0" }

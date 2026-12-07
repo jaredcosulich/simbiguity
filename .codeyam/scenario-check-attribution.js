@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: 34e666bc381c0dc97df0e8d80925e568cb04b05aaeb7973bafa5ec65a8333f21
+// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: f61cdd598667f08cd38efd6073a1f98ca8537e73944d40ddb43e507ed5f51548
 // The rendered-sources record inside the capture. Two sources feed it: the
 // app's own `capture.renderedSourcesSignal`, and rendered-source attribution —
 // watching which of the app's own functions run while the scenario loads. Both
@@ -28,6 +28,9 @@ const { registerArmedAttempt } = require("./scenario-check-attribution-retry");
 // never guessed at. `wasm-function-entry` watches a Rust app compiled to wasm;
 // `v8-coverage` reads V8 precise coverage for a browser-rendered JS/TS app.
 const ATTRIBUTION_STRATEGIES = ["wasm-function-entry", "v8-coverage"];
+
+// How many `Debugger.setBreakpoint` round-trips the watcher keeps in flight.
+const SET_BREAKPOINT_BATCH = 2000;
 
 // The declared strategy from `.codeyam/stack.json`, or null. Never throws; an
 // unreadable stack.json declares no strategy.
@@ -196,19 +199,22 @@ async function watchWasmFunctionEntries(
       });
       ranges.forEach((r) => r.files.forEach((f) => universe.add(f)));
       noteHubWatched(ranges, hubWatched);
-      await Promise.all(
-        ranges.map((range) =>
-          cdp
-            .send("Debugger.setBreakpoint", {
-              location: { scriptId: e.scriptId, lineNumber: 0, columnNumber: range.start },
-            })
-            .then(({ breakpointId }) => {
-              range.breakpointId = breakpointId;
-              breakpoints++;
-            })
-            .catch(() => {}),
-        ),
-      );
+      // Bounded batches: 100k sends in flight at once starve the armed deadline's timer.
+      for (let i = 0; i < ranges.length && !finished; i += SET_BREAKPOINT_BATCH) {
+        await Promise.all(
+          ranges.slice(i, i + SET_BREAKPOINT_BATCH).map((range) =>
+            cdp
+              .send("Debugger.setBreakpoint", {
+                location: { scriptId: e.scriptId, lineNumber: 0, columnNumber: range.start },
+              })
+              .then(({ breakpointId }) => {
+                range.breakpointId = breakpointId;
+                breakpoints++;
+              })
+              .catch(() => {}),
+          ),
+        );
+      }
       modules.set(e.scriptId, ranges);
       setupMs += Date.now() - setupStartedAt;
     });

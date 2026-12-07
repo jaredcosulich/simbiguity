@@ -1,0 +1,40 @@
+{
+  "provenAt": "2026-12-07T06:16:21Z",
+  "slug": "flames-candles-oil-lamps-and-fires-as-sources-of-heat-light-and-smoke",
+  "paths": [],
+  "runScope": [
+    "crates/simbiguity-chemistry-wasm/src/clock.rs",
+    "crates/simbiguity-chemistry-wasm/src/flame_view.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity-chemistry-wasm/src/clock.rs",
+      "find": "self.carry >= dt * (1.0 - STEP_SLACK)",
+      "replace": "self.carry >= dt + 0.0 * STEP_SLACK"
+    }
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "flame_view_advances_in_fixed_steps": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "step_clock_does_not_lose_steps_to_round_off": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "step_clock_does_not_lose_steps_to_round_off",
+      "flame_view_advances_in_fixed_steps"
+    ]
+  }
+}

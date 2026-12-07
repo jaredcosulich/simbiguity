@@ -1,0 +1,442 @@
+//! `.sbmesh` models, ready to draw.
+//!
+//! The file format itself (its byte layout, the encoder and the decoder
+//! that trusts nothing) lives in `simbiguity-geometry`'s
+//! [`sbmesh`](simbiguity_geometry::sbmesh) module, so physics and acoustics
+//! read the very same file into a shared `TriMesh`. This module wraps it
+//! for drawing: each part becomes a GPU [`Mesh`] and its material factors
+//! a renderer [`Material`].
+
+use alloc::vec::Vec;
+
+use simbiguity_geometry::sbmesh as format;
+pub use simbiguity_geometry::sbmesh::{
+    SbmeshError, FLAG_SURFACE, FLAG_U16, HEADER_BYTES, MAGIC, MATERIAL_FLOATS, VERSION,
+};
+
+use crate::mesh::Mesh;
+use crate::pick::Aabb;
+use crate::scene::Material;
+
+/// The physically based material factors of one part: the subset of a
+/// glTF `pbrMetallicRoughness` material that survives without textures.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PartMaterial {
+    /// Linear RGB base colour, `0..=1` (glTF `baseColorFactor`).
+    pub color: [f32; 3],
+    /// Opacity, `0..=1` (the fourth `baseColorFactor` component).
+    pub alpha: f32,
+    /// Perceptual roughness, `0..=1` (glTF `roughnessFactor`).
+    pub roughness: f32,
+    /// Metalness, `0..=1` (glTF `metallicFactor`).
+    pub metallic: f32,
+    /// Self-illumination strength (the brightest `emissiveFactor` channel).
+    pub emissive: f32,
+}
+
+impl Default for PartMaterial {
+    /// glTF's default material: white, fully rough, fully metallic. (The
+    /// specification really does default `metallicFactor` to 1.)
+    fn default() -> PartMaterial {
+        PartMaterial {
+            color: [1.0, 1.0, 1.0],
+            alpha: 1.0,
+            roughness: 1.0,
+            metallic: 1.0,
+            emissive: 0.0,
+        }
+    }
+}
+
+impl PartMaterial {
+    /// The renderer's [`Material`] for these factors ([`Shading::Pbr`](crate::Shading::Pbr)).
+    pub fn to_material(&self) -> Material {
+        Material::pbr(self.color, self.roughness, self.metallic)
+            .with_alpha(self.alpha)
+            .with_emissive(self.emissive)
+    }
+
+    /// The same factors as the file format stores them.
+    pub fn to_factors(&self) -> format::PbrFactors {
+        format::PbrFactors {
+            color: self.color,
+            alpha: self.alpha,
+            roughness: self.roughness,
+            metallic: self.metallic,
+            emissive: self.emissive,
+        }
+    }
+}
+
+impl From<format::PbrFactors> for PartMaterial {
+    fn from(f: format::PbrFactors) -> PartMaterial {
+        PartMaterial {
+            color: f.color,
+            alpha: f.alpha,
+            roughness: f.roughness,
+            metallic: f.metallic,
+            emissive: f.emissive,
+        }
+    }
+}
+
+/// One mesh and the material it is drawn with.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Part {
+    /// The triangles, already in model space (node transforms baked in).
+    pub mesh: Mesh,
+    /// How the surface reflects light.
+    pub material: PartMaterial,
+}
+
+/// An imported model: every part of one `.sbmesh` file.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Model {
+    /// The parts, in file order.
+    pub parts: Vec<Part>,
+}
+
+impl Model {
+    /// Total triangles across every part.
+    pub fn triangle_count(&self) -> usize {
+        self.parts.iter().map(|p| p.mesh.triangle_count()).sum()
+    }
+
+    /// Total vertices across every part.
+    pub fn vertex_count(&self) -> usize {
+        self.parts.iter().map(|p| p.mesh.vertex_count()).sum()
+    }
+
+    /// The smallest box holding every part (empty model → a point at 0).
+    pub fn bounds(&self) -> Aabb {
+        let mut b = Aabb::EMPTY;
+        for p in &self.parts {
+            if p.mesh.vertex_count() > 0 {
+                let m = p.mesh.bounds();
+                b = b.including(m.min).including(m.max);
+            }
+        }
+        if b.is_empty() {
+            Aabb::point(simbiguity_math::Vec3::ZERO)
+        } else {
+            b
+        }
+    }
+
+    /// The same model as the shared file format holds it: each part's mesh
+    /// as a `TriMesh` (`f32` widened exactly to `f64`).
+    pub fn to_format(&self) -> format::Model {
+        format::Model {
+            parts: self
+                .parts
+                .iter()
+                .map(|p| format::Part {
+                    mesh: p.mesh.to_trimesh(),
+                    factors: p.material.to_factors(),
+                })
+                .collect(),
+        }
+    }
+
+    /// The drawable model for a decoded file.
+    pub fn from_format(model: &format::Model) -> Model {
+        Model {
+            parts: model
+                .parts
+                .iter()
+                .map(|p| Part {
+                    mesh: Mesh::from_trimesh(&p.mesh),
+                    material: PartMaterial::from(p.factors),
+                })
+                .collect(),
+        }
+    }
+
+    /// Writes the model in the version-1 layout (see
+    /// [`simbiguity_geometry::sbmesh`]). A part whose `surface` does not
+    /// cover every vertex is written without one.
+    pub fn encode(&self) -> Vec<u8> {
+        self.to_format().encode()
+    }
+
+    /// Reads a model written by [`Model::encode`] (or by any tool following
+    /// the layout).
+    pub fn decode(bytes: &[u8]) -> Result<Model, SbmeshError> {
+        format::Model::decode(bytes).map(|m| Model::from_format(&m))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::vec;
+    use simbiguity_math::Vec3;
+
+    /// One triangle in the z = 0 plane, facing +z, with no UVs.
+    fn triangle() -> Mesh {
+        Mesh {
+            vertices: vec![
+                0.0, 0.0, 0.0, 0.0, 0.0, 1.0, //
+                1.0, 0.0, 0.0, 0.0, 0.0, 1.0, //
+                0.0, 1.0, 0.0, 0.0, 0.0, 1.0,
+            ],
+            indices: vec![0, 1, 2],
+            surface: Vec::new(),
+        }
+    }
+
+    /// A brass part (a cube with UVs) and a white triangle.
+    fn two_parts() -> Model {
+        Model {
+            parts: vec![
+                Part {
+                    mesh: Mesh::cuboid(Vec3::new(1.0, 2.0, 0.5)),
+                    material: PartMaterial {
+                        color: [0.9, 0.6, 0.2],
+                        alpha: 1.0,
+                        roughness: 0.3,
+                        metallic: 1.0,
+                        emissive: 0.0,
+                    },
+                },
+                Part {
+                    mesh: triangle(),
+                    material: PartMaterial::default(),
+                },
+            ],
+        }
+    }
+
+    fn one_triangle_file() -> Vec<u8> {
+        Model {
+            parts: vec![Part {
+                mesh: triangle(),
+                material: PartMaterial::default(),
+            }],
+        }
+        .encode()
+    }
+
+    /// Encode → decode → encode gives the very same bytes (a difference of
+    /// 0): nothing is lost or reordered on the way through, so a model can
+    /// be checked, cached or hashed by its file alone. (Acceptance row:
+    /// sbmesh_round_trips = 0.)
+    #[test]
+    fn sbmesh_round_trips() {
+        let model = two_parts();
+        let bytes = model.encode();
+        let back = Model::decode(&bytes).unwrap();
+        assert_eq!(back, model);
+        let again = back.encode();
+        let differing = bytes.iter().zip(&again).filter(|(a, b)| a != b).count()
+            + bytes.len().abs_diff(again.len());
+        assert_eq!(differing, 0);
+    }
+
+    /// A worked byte count for one triangle: 16 header, plus 12 counts and
+    /// flags, plus 28 material (7 × 4), plus 72 vertices (3 × 6 × 4), plus 6
+    /// index bytes (3 × u16), plus 2 padding bytes, is 136 bytes.
+    #[test]
+    fn one_triangle_is_136_bytes() {
+        let bytes = one_triangle_file();
+        assert_eq!(bytes.len(), 136);
+        assert_eq!(&bytes[0..4], b"SBMS");
+        assert_eq!(bytes[4], 1, "version 1, little-endian");
+        let flags = u32::from_le_bytes([bytes[24], bytes[25], bytes[26], bytes[27]]);
+        assert_eq!(flags, FLAG_U16, "no UVs, and 3 vertices fit in u16");
+    }
+
+    /// Past 65 536 vertices an index no longer fits in 16 bits, so the part
+    /// switches to u32 indices, and still round-trips.
+    #[test]
+    fn large_parts_use_u32_indices() {
+        let n = (1 << 16) + 3;
+        let mut mesh = Mesh::default();
+        for i in 0..n {
+            mesh.vertices
+                .extend_from_slice(&[i as f32, 0.0, 0.0, 0.0, 0.0, 1.0]);
+        }
+        mesh.indices = vec![0, 1, (n - 1) as u32];
+        let model = Model {
+            parts: vec![Part {
+                mesh,
+                material: PartMaterial::default(),
+            }],
+        };
+        let bytes = model.encode();
+        let flags = u32::from_le_bytes([bytes[24], bytes[25], bytes[26], bytes[27]]);
+        assert_eq!(flags & FLAG_U16, 0);
+        assert_eq!(Model::decode(&bytes).unwrap(), model);
+    }
+
+    /// A file that does not start with "SBMS" is refused as `BadMagic`,
+    /// naming the four bytes it found: a `.glb` passed by mistake starts
+    /// "glTF". (Acceptance row: bad_magic_is_an_error = 1.)
+    #[test]
+    fn bad_magic_is_an_error() {
+        let mut bytes = one_triangle_file();
+        bytes[0..4].copy_from_slice(b"glTF");
+        let e = Model::decode(&bytes).unwrap_err();
+        let is_bad_magic = u8::from(matches!(e, SbmeshError::BadMagic(m) if &m == b"glTF"));
+        assert_eq!(is_bad_magic, 1);
+        assert_eq!(
+            e.message(),
+            "not an .sbmesh file: it starts with bytes 67 6c 54 46, not \"SBMS\""
+        );
+    }
+
+    /// Fewer than 16 bytes cannot even hold the header.
+    #[test]
+    fn short_header_is_missing_header() {
+        assert_eq!(Model::decode(b"SBMS"), Err(SbmeshError::MissingHeader));
+        assert_eq!(Model::decode(&[]), Err(SbmeshError::MissingHeader));
+    }
+
+    /// A version number this reader does not know is refused, not guessed at.
+    #[test]
+    fn unknown_version_is_refused() {
+        let mut bytes = one_triangle_file();
+        bytes[4] = 2;
+        let e = Model::decode(&bytes).unwrap_err();
+        assert_eq!(e, SbmeshError::UnsupportedVersion(2));
+        assert!(e.message().contains("version 2"));
+    }
+
+    /// Cutting the file anywhere inside a part says which part ran out; the
+    /// decoder never reads past the end or panics. (The demo's damaged file
+    /// is the chair cut to 4000 bytes.)
+    #[test]
+    fn every_truncation_is_reported_not_panicked() {
+        let bytes = two_parts().encode();
+        for cut in HEADER_BYTES..bytes.len() {
+            let e = Model::decode(&bytes[..cut]).unwrap_err();
+            assert!(
+                matches!(e, SbmeshError::Truncated { .. }),
+                "cut at {cut}: {e:?}"
+            );
+        }
+        assert_eq!(
+            Model::decode(&bytes[..HEADER_BYTES + 4]),
+            Err(SbmeshError::Truncated { part: 0 })
+        );
+    }
+
+    /// A vertex count too large for the file is caught before any memory is
+    /// allocated for it, so a corrupt count cannot ask for gigabytes.
+    #[test]
+    fn huge_counts_are_truncated_not_allocated() {
+        let mut bytes = one_triangle_file();
+        bytes[16..20].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert_eq!(
+            Model::decode(&bytes),
+            Err(SbmeshError::Truncated { part: 0 })
+        );
+    }
+
+    /// Flag bits this version does not define (here bit 2) are an error, so
+    /// a file from a future version is not misread as this one.
+    #[test]
+    fn unknown_flags_are_refused() {
+        let mut bytes = one_triangle_file();
+        bytes[24] |= 4;
+        let e = Model::decode(&bytes).unwrap_err();
+        assert_eq!(e, SbmeshError::BadFlags { part: 0, flags: 6 });
+        assert_eq!(e.message(), "part 0 has unknown flags 0x6");
+    }
+
+    /// An index count that is not a multiple of three cannot be triangles.
+    #[test]
+    fn index_count_must_be_whole_triangles() {
+        let mut bytes = one_triangle_file();
+        bytes[20] = 4;
+        assert_eq!(
+            Model::decode(&bytes),
+            Err(SbmeshError::NotTriangles {
+                part: 0,
+                indices: 4
+            })
+        );
+    }
+
+    /// An index naming a vertex that does not exist (vertex 7 of 3) is
+    /// refused, so the renderer can never read past a vertex buffer.
+    #[test]
+    fn out_of_range_index_is_refused() {
+        let mut bytes = one_triangle_file();
+        // Indices start after header, counts, material and vertices: 16 + 12 + 28 + 72.
+        bytes[128] = 7;
+        let e = Model::decode(&bytes).unwrap_err();
+        assert_eq!(
+            e,
+            SbmeshError::IndexOutOfRange {
+                part: 0,
+                index: 7,
+                vertices: 3
+            }
+        );
+        assert_eq!(e.message(), "part 0 refers to vertex 7 but has only 3");
+    }
+
+    /// Extra bytes after the last part mean the file is not what its header
+    /// says, so they are an error rather than silently ignored.
+    #[test]
+    fn trailing_bytes_are_refused() {
+        let mut bytes = one_triangle_file();
+        bytes.extend_from_slice(&[0, 0, 0]);
+        let e = Model::decode(&bytes).unwrap_err();
+        assert_eq!(e, SbmeshError::TrailingBytes(3));
+        assert_eq!(e.message(), "3 unexpected bytes after the last part");
+    }
+
+    /// Counts and bounds add up over parts: a 1 × 2 × 0.5 box (24 vertices,
+    /// 12 triangles) plus one triangle gives 27 vertices and 13 triangles,
+    /// and the bounds reach from the box's corner to its opposite corner.
+    #[test]
+    fn counts_and_bounds_cover_every_part() {
+        let m = two_parts();
+        assert_eq!(m.vertex_count(), 27);
+        assert_eq!(m.triangle_count(), 13);
+        let b = m.bounds();
+        assert_eq!((b.min.x, b.min.y, b.min.z), (-0.5, -1.0, -0.25));
+        assert_eq!((b.max.x, b.max.y, b.max.z), (1.0, 1.0, 0.25));
+        let empty = Model::default().bounds();
+        assert_eq!((empty.min.x, empty.max.x), (0.0, 0.0));
+    }
+
+    /// glTF's default material is white, fully rough and (surprisingly)
+    /// fully metallic; it becomes a PBR renderer material.
+    #[test]
+    fn default_material_follows_gltf() {
+        let d = PartMaterial::default();
+        assert_eq!(d.color, [1.0, 1.0, 1.0]);
+        assert_eq!(
+            (d.alpha, d.roughness, d.metallic, d.emissive),
+            (1.0, 1.0, 1.0, 0.0)
+        );
+        let m = d.to_material();
+        assert!(matches!(m.shading, crate::Shading::Pbr));
+    }
+
+    /// The drawable model and the shared file-format model carry the same
+    /// information: `to_format` widens each part to a `TriMesh` and copies
+    /// its factors (`to_factors`), and `from_format` brings it back
+    /// unchanged. So the renderer and physics can hand one model between
+    /// them, and physics sees the brass part and the white part as two
+    /// material slots.
+    #[test]
+    fn format_model_round_trips_the_drawable_model() {
+        let model = two_parts();
+        let brass = model.parts[0].material;
+        let f = brass.to_factors();
+        assert_eq!(f.color, brass.color);
+        assert_eq!((f.roughness, f.metallic), (brass.roughness, brass.metallic));
+        assert_eq!(PartMaterial::from(f), brass);
+
+        let shared = model.to_format();
+        assert_eq!(shared.parts.len(), 2);
+        assert_eq!(shared.parts[0].factors, f);
+        assert_eq!(shared.parts[1].mesh.triangle_count(), 1);
+        assert_eq!(shared.merged().area_per_material().len(), 2);
+        assert_eq!(Model::from_format(&shared), model);
+    }
+}

@@ -1,0 +1,58 @@
+{
+  "provenAt": "2026-12-07T01:17:05Z",
+  "slug": "rust-api-ready-for-outside-programs-docs-shared-habits-examples-and-versioning",
+  "paths": [],
+  "runScope": [
+    "xtask/src/architecture_tests.rs"
+  ],
+  "neuters": [
+    {
+      "file": "xtask/src/architecture_tests.rs",
+      "find": "out.push_str(without_test_module(&text));",
+      "replace": "out.push_str(text.split(\"#[cfg(test)]\").next().unwrap_or_default());"
+    },
+    {
+      "file": "xtask/src/architecture_tests.rs",
+      "find": ".iter().filter(|d| *d != name)",
+      "replace": ".iter().filter(|_| true)"
+    }
+  ],
+  "withFixSource": "reused run 2026-12-07T01:16:51Z",
+  "tests": {
+    "every_engine_has_an_error_enum_and_implements_simulation": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "only_a_self_dependency_on_the_umbrella_is_allowed": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "the_real_crate_graph_obeys_the_architecture": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "without_test_module_cuts_only_the_test_module": {
+      "withoutFix": "pass",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "only_a_self_dependency_on_the_umbrella_is_allowed",
+      "the_real_crate_graph_obeys_the_architecture"
+    ]
+  }
+}

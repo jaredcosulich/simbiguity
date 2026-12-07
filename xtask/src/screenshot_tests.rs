@@ -72,7 +72,10 @@ mod tests {
         let _ = fs::remove_dir_all(&temp_dir);
     }
 
-    /// Verified test behavior
+    /// No two committed scenario screenshots are identical images. Two
+    /// scenarios that capture the same pixels usually mean one demo failed
+    /// to load and fell back to a default view, which a matching hash makes
+    /// easy to spot.
     #[test]
     fn test_screenshot_uniqueness() {
         let root = repo_root();

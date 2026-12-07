@@ -1,0 +1,222 @@
+//! The screen-space half of indirect light: ambient occlusion and
+//! reflections, worked out from the finished frame's depth.
+//!
+//! Probes ([`crate::probes`]) are a metre or so apart, so they cannot see
+//! the dark crease under a sofa or a vase standing on a polished floor.
+//! Both live in the picture itself:
+//!
+//! - **Ground-truth ambient occlusion (GTAO).** For each pixel, look
+//!   along a few lines across the screen and find how high the nearby
+//!   depth rises on each side: the *horizons*. Light from below a horizon
+//!   is blocked. For a matte surface the fraction of light that still
+//!   arrives between two horizons has an exact formula ([`gtao_slice`]);
+//!   average it over the lines. Unlike older screen-space AO, it is the
+//!   true cosine-weighted integral, so an open floor gets exactly 1 and a
+//!   90° corner exactly what the textbooks say.
+//! - **Screen-space reflections (SSR).** For each shiny pixel, march the
+//!   mirrored view ray through the depth image until it passes behind
+//!   something: that pixel is what it reflects. Rougher surfaces blur the
+//!   result; where the ray leaves the screen or finds nothing, the probes
+//!   stand in.
+//!
+//! Both run as full-screen passes after the scene is drawn
+//! (`site/js/shaders/gtao.frag`, `ssr.frag`). These functions are the
+//! formulas they use, in `f64`, so they can be tested.
+
+use simbiguity_math::float;
+
+/// Which screen-space passes a frame runs, and their reach.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScreenGi {
+    /// Ground-truth ambient occlusion.
+    pub ao: bool,
+    /// Screen-space reflections.
+    pub reflections: bool,
+    /// How far (metres) the occlusion search reaches around each pixel.
+    pub ao_radius: f64,
+    /// How far (metres) a reflected ray marches.
+    pub reflection_distance: f64,
+}
+
+impl Default for ScreenGi {
+    /// Both off: a frame with no screen-space passes pays nothing.
+    fn default() -> ScreenGi {
+        ScreenGi {
+            ao: false,
+            reflections: false,
+            ao_radius: 0.6,
+            reflection_distance: 8.0,
+        }
+    }
+}
+
+impl ScreenGi {
+    /// Both passes on, with the default reach.
+    pub fn on() -> ScreenGi {
+        ScreenGi {
+            ao: true,
+            reflections: true,
+            ..ScreenGi::default()
+        }
+    }
+
+    /// Whether either pass runs.
+    pub fn active(&self) -> bool {
+        self.ao || self.reflections
+    }
+}
+
+/// The open arc of one GTAO slice.
+///
+/// The slice is the plane through the view direction and one screen
+/// direction. Angles are measured in that plane from the view direction:
+/// `n` is the surface normal's angle (projected into the slice), `h1 ≤ 0`
+/// the horizon on one side and `h2 ≥ 0` on the other. Light arrives only
+/// between the horizons and above the surface, so each horizon is first
+/// clamped to the hemisphere around the normal (`n ± π/2`). Then the
+/// cosine-weighted integral over the open arc is exact:
+///
+/// `a = ¼ (−cos(2h₁ − n) + cos n + 2h₁ sin n) + ¼ (−cos(2h₂ − n) + cos n + 2h₂ sin n)`
+///
+/// (Jiménez et al. 2016, "Practical Realtime Strategies for Accurate
+/// Indirect Occlusion"). Weighted by the length of the projected normal
+/// and averaged over slices all around the view direction, it is the
+/// visible fraction of the surroundings: exactly 1 for an open surface.
+/// A surface facing the viewer (`n = 0`) gives 1 in every open slice.
+pub fn gtao_slice(h1: f64, h2: f64, n: f64) -> f64 {
+    let half_pi = core::f64::consts::FRAC_PI_2;
+    let h1 = n + (h1 - n).max(-half_pi);
+    let h2 = n + (h2 - n).min(half_pi);
+    let (sn, cn) = float::sin_cos(n);
+    let arc = |h: f64| 0.25 * (-float::cos(2.0 * h - n) + cn + 2.0 * h * sn);
+    arc(h1) + arc(h2)
+}
+
+/// The split-sum specular reflectance of a surface under even light from
+/// every direction: how much of the surroundings a surface of
+/// reflectance `f0`, `roughness`, seen at `n·v`, mirrors back.
+/// Karis's analytic fit (2014) to the GGX integral, so the shader needs
+/// no lookup texture. A mirror seen head-on returns `f0`; at grazing
+/// angles everything reflects more (Fresnel), roughness takes some away.
+pub fn env_brdf(f0: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3] {
+    let c0 = [-1.0, -0.0275, -0.572, 0.022];
+    let c1 = [1.0, 0.0425, 1.04, -0.04];
+    let r: [f64; 4] = core::array::from_fn(|k| roughness * c0[k] + c1[k]);
+    let grazing = float::exp(-9.28 * n_dot_v.clamp(0.0, 1.0) * core::f64::consts::LN_2);
+    let a004 = (r[0] * r[0]).min(grazing) * r[0] + r[1];
+    let scale = -1.04 * a004 + r[2];
+    let bias = 1.04 * a004 + r[3];
+    f0.map(|f| (f * scale + bias).clamp(0.0, 1.0))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
+
+    fn near(a: f64, b: f64, tol: f64) -> bool {
+        float::abs(a - b) <= tol
+    }
+
+    /// Nothing in the way: horizons at ±90° on a surface facing the viewer
+    /// (`n = 0`) give exactly 1 — an open floor is not darkened at all.
+    #[test]
+    fn open_slice_facing_the_viewer_is_one() {
+        assert!(near(gtao_slice(-FRAC_PI_2, FRAC_PI_2, 0.0), 1.0, 1e-12));
+    }
+
+    /// A tilted surface with nothing in the way. One slice alone is not 1
+    /// any more (it sees the surface edge-on in some slices), but the GTAO
+    /// recipe — each slice weighted by the length of the normal projected
+    /// into it, averaged over slices all round the view direction — must
+    /// give exactly 1 for every tilt α. Here the average is done with the
+    /// midpoint rule over 4000 slices: in slice φ the projected normal has
+    /// length √(sin²α cos²φ + cos²α) and angle atan(tan α cos φ).
+    #[test]
+    fn open_surface_averages_to_one_for_any_tilt() {
+        let slices = 4000;
+        for k in 0..=7 {
+            let alpha = k as f64 * 0.2;
+            let (sa, ca) = float::sin_cos(alpha);
+            let mut total = 0.0;
+            for s in 0..slices {
+                let phi = (s as f64 + 0.5) / slices as f64 * PI;
+                let x = sa * float::cos(phi);
+                let len = float::sqrt(x * x + ca * ca);
+                let n = float::atan2(x, ca);
+                total += len * gtao_slice(-PI, PI, n);
+            }
+            let visible = total / slices as f64;
+            assert!(near(visible, 1.0, 1e-4), "α = {alpha}: {visible}");
+        }
+    }
+
+    /// Walls rising to 45° on both sides (a pixel at the bottom of a
+    /// V-shaped trench, seen head-on) leave the arc between −45° and +45°
+    /// open. With `n = 0` each side contributes ¼(1 − cos 2h) =
+    /// ¼(1 − cos 90°) = ¼, so half the light gets in.
+    #[test]
+    fn trench_with_45_degree_walls_lets_half_in() {
+        assert!(near(gtao_slice(-FRAC_PI_4, FRAC_PI_4, 0.0), 0.5, 1e-12));
+    }
+
+    /// Fully closed (both horizons at the view direction): no light at all.
+    #[test]
+    fn closed_slice_is_zero() {
+        assert!(near(gtao_slice(0.0, 0.0, 0.0), 0.0, 1e-12));
+    }
+
+    /// Raising a horizon can only block more light: occlusion never goes
+    /// the wrong way.
+    #[test]
+    fn higher_horizons_never_let_more_in() {
+        let mut last = gtao_slice(-FRAC_PI_2, FRAC_PI_2, 0.2);
+        for k in 1..=10 {
+            let h = FRAC_PI_2 * (1.0 - k as f64 / 10.0);
+            let a = gtao_slice(-FRAC_PI_2, h, 0.2);
+            assert!(a <= last + 1e-12);
+            last = a;
+        }
+    }
+
+    /// A perfect mirror of the dielectric kind (f0 = 4 %, roughness 0)
+    /// seen head-on reflects about its f0; seen at a grazing angle it
+    /// reflects far more — the Fresnel effect that makes a floor shine at
+    /// a low angle.
+    #[test]
+    fn env_brdf_grows_toward_grazing() {
+        let head_on = env_brdf([0.04; 3], 0.0, 1.0)[0];
+        let grazing = env_brdf([0.04; 3], 0.0, 0.05)[0];
+        assert!(near(head_on, 0.04, 0.02), "{head_on}");
+        assert!(grazing > 0.4, "{grazing}");
+    }
+
+    /// A white metal (f0 = 1) head-on reflects (nearly) everything, and
+    /// roughness only takes light away, never adds it.
+    #[test]
+    fn env_brdf_white_metal_and_roughness() {
+        assert!(env_brdf([1.0; 3], 0.0, 1.0)[0] > 0.95);
+        let smooth = env_brdf([0.5; 3], 0.1, 0.5)[0];
+        let rough = env_brdf([0.5; 3], 0.9, 0.5)[0];
+        assert!(rough <= smooth);
+        for r in [0.0, 0.5, 1.0] {
+            for nv in [0.0, 0.3, 1.0] {
+                let e = env_brdf([0.3, 0.6, 0.9], r, nv);
+                assert!(e.iter().all(|x| (0.0..=1.0).contains(x)));
+            }
+        }
+    }
+
+    /// Both passes are off by default, so a scene that never asks for them
+    /// pays nothing; `on()` turns both on and `active` notices either.
+    #[test]
+    fn screen_gi_defaults_off() {
+        assert!(!ScreenGi::default().active());
+        assert!(ScreenGi::on().active());
+        let ao_only = ScreenGi {
+            ao: true,
+            ..ScreenGi::default()
+        };
+        assert!(ao_only.active());
+    }
+}

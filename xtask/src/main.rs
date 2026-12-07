@@ -10,17 +10,30 @@
 //! status page's data to `site/status/report.json`. Failing tests do not
 //! fail the command: showing them is the point of the page.
 
+mod acceptance_tests;
+mod architecture_tests;
 mod bench;
 mod bench_fixtures;
+mod bridge_api_tests;
 mod capabilities;
 mod check_budgets_tests;
 mod cpu_clock;
+mod glb_write;
+mod gltf;
+mod import_mesh;
+mod import_prim;
+mod json;
 mod libtest_output;
 mod pkg_budget_tests;
+mod public_api;
+mod public_api_tests;
+mod release;
+mod release_tests;
 mod repo_hygiene_tests;
 mod report;
 mod screenshot_tests;
 mod test_descriptions;
+mod walk_path;
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -53,13 +66,94 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some("import-mesh") => match import_mesh_cmd(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("import-mesh: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("sample-glb") => match sample_glb_cmd(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("sample-glb: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("public-api") => match public_api::write_all(&repo_root()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("public-api: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("release") => match release::run(&repo_root(), &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("release: {e}");
+                ExitCode::FAILURE
+            }
+        },
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- release <version> [--dry-run]"
             );
             ExitCode::FAILURE
         }
     }
+}
+
+/// `import-mesh <in.glb> <out.sbmesh>`: converts, prints what the model
+/// holds and every warning, and writes the `.sbmesh`.
+fn import_mesh_cmd(args: &[String]) -> Result<(), String> {
+    let [input, output] = args else {
+        return Err("usage: import-mesh <in.glb> <out.sbmesh>".into());
+    };
+    let bytes = fs::read(input).map_err(|e| format!("reading {input}: {e}"))?;
+    let imported = import_mesh::import_glb(&bytes).map_err(|e| format!("{input}: {e}"))?;
+    let out = imported.model.encode();
+    fs::write(output, &out).map_err(|e| format!("writing {output}: {e}"))?;
+    let m = &imported.model;
+    let mut log: Vec<String> = imported
+        .warnings
+        .iter()
+        .map(|w| format!("warning: {w}"))
+        .collect();
+    let source = Path::new(input)
+        .file_name()
+        .map_or(input.clone(), |n| n.to_string_lossy().into_owned());
+    log.push(format!(
+        "{} part(s), {} vertices, {} triangles, {} bytes from {source} ({} bytes)",
+        m.parts.len(),
+        m.vertex_count(),
+        m.triangle_count(),
+        out.len(),
+        bytes.len()
+    ));
+    for line in &log {
+        eprintln!("import-mesh: {line}");
+    }
+    // The log travels with the model, so a page can show what was dropped.
+    let log_path = format!("{}.import.txt", output.trim_end_matches(".sbmesh"));
+    fs::write(&log_path, log.join("\n") + "\n").map_err(|e| format!("writing {log_path}: {e}"))?;
+    Ok(())
+}
+
+/// `sample-glb <cube|chair|skinned> <out.glb>`: writes a sample model.
+fn sample_glb_cmd(args: &[String]) -> Result<(), String> {
+    let [which, output] = args else {
+        return Err("usage: sample-glb <cube|chair|skinned> <out.glb>".into());
+    };
+    let doc = match which.as_str() {
+        "cube" => glb_write::cube(),
+        "chair" => glb_write::chair(),
+        "skinned" => glb_write::skinned_cube(),
+        other => return Err(format!("unknown sample `{other}`")),
+    };
+    let bytes = doc.to_glb();
+    fs::write(output, &bytes).map_err(|e| format!("writing {output}: {e}"))?;
+    eprintln!("sample-glb: {which} ({} bytes) → {output}", bytes.len());
+    Ok(())
 }
 
 fn repo_root() -> PathBuf {
@@ -84,6 +178,20 @@ fn site_report(args: &[String]) -> Result<(), String> {
             other => return Err(format!("unknown argument `{other}`")),
         }
         i += 1;
+    }
+
+    // Check every `proves` entry against the tests in source first: it takes
+    // milliseconds, where running every crate's tests takes minutes.
+    let dangling = capabilities::dangling_proves(&root.join("crates"))?;
+    if !dangling.is_empty() {
+        for line in &dangling {
+            eprintln!("site-report: error: proves entry matches no test: {line}");
+        }
+        return Err(format!(
+            "{} capability `proves` entr{} match no test (listed above); point each at a real Rust test path",
+            dangling.len(),
+            if dangling.len() == 1 { "y" } else { "ies" }
+        ));
     }
 
     let log_dir = root.join("target/xtask");
@@ -125,6 +233,11 @@ fn site_report(args: &[String]) -> Result<(), String> {
                 .map_err(|e| format!("{}:{}: {}", cap_path.display(), e.line, e.message))?,
             Err(_) => Vec::new(),
         };
+        // `cargo test` refuses a missing model card; warn here as well so a
+        // report built from a stale tree says what it is publishing without.
+        for gap in capabilities::model_card_gaps(&name, &capabilities) {
+            eprintln!("site-report: warning: no complete model card for {gap}");
+        }
 
         inputs.push(CrateInput {
             name,
@@ -165,16 +278,25 @@ fn site_report(args: &[String]) -> Result<(), String> {
         report.capabilities.len(),
         out.display()
     );
-    for cap in &report.capabilities {
-        for pattern in &cap.unmatched {
-            eprintln!("site-report: warning: {} capability `{}` proves `{pattern}`, which matched no test", cap.krate, cap.name);
-        }
+    // A `proves` entry that matches no test publishes its capability as
+    // "untested" even when it is tested, so list every one and then fail:
+    // the Pages deploy stops instead of quietly publishing a wrong status.
+    let unmatched = report::unmatched_proves(&report);
+    for line in &unmatched {
+        eprintln!("site-report: error: {line}");
+    }
+    if !unmatched.is_empty() {
+        return Err(format!(
+            "{} capability `proves` entr{} matched no test (listed above); point each at a real Rust test path",
+            unmatched.len(),
+            if unmatched.len() == 1 { "y" } else { "ies" }
+        ));
     }
     Ok(())
 }
 
 /// Every `crates/<name>/Cargo.toml`, sorted by name.
-fn crate_dirs(root: &Path) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn crate_dirs(root: &Path) -> Result<Vec<PathBuf>, String> {
     let mut dirs: Vec<PathBuf> = fs::read_dir(root.join("crates"))
         .map_err(|e| e.to_string())?
         .filter_map(|e| e.ok().map(|e| e.path()))

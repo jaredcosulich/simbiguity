@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Walk through a house: culling and level of detail — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #050506; cursor: grab; touch-action: none; outline: none; }
+    canvas:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, CanvasText 40%, Canvas); }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    kbd { font: inherit; font-size: 0.8rem; border: 1px solid var(--line); border-radius: 0.25rem; padding: 0 0.3rem; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 1rem; margin: 0; font-variant-numeric: tabular-nums; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; white-space: nowrap; }
+    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+    .row { display: flex; gap: 0.5rem; }
+    .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .controls .wide { width: 100%; margin-top: 0.5rem; }
+    .explain { margin-top: 1.25rem; max-width: 52rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Walk through a house</h1>
+  <p class="lede">
+    Ten rooms joined by doorways, each lit by its own 800&nbsp;lumen lamp. Each frame, the renderer
+    works out which rooms you could see through the open doorways. It draws only those rooms and only
+    the lamps that light them. Objects far away are drawn with simpler shapes. The panel shows how much
+    work that saves. Switch to the map to see the decision from above.
+  </p>
+
+  <div class="stage">
+    <div>
+      <canvas id="view" aria-label="A first-person view inside a house of ten rooms joined by doorways."></canvas>
+      <p class="hint">Click the picture, then walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys. Drag to look around.</p>
+    </div>
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Rooms drawn</dt><dd id="r-rooms">–</dd>
+        <dt>Objects drawn</dt><dd id="r-objects">–</dd>
+        <dt>Doorways looked through</dt><dd id="r-portals">–</dd>
+        <dt>Lamps in this frame</dt><dd id="r-lights">–</dd>
+        <dt>You are in</dt><dd id="r-room">–</dd>
+        <dt>Lamps lighting it</dt><dd id="r-here">–</dd>
+        <dt>Simplified shapes</dt><dd id="r-lod">–</dd>
+        <dt>Culling + commands</dt><dd id="r-ms">–</dd>
+      </dl>
+      <div class="controls">
+        <h2>View</h2>
+        <div class="row">
+          <button type="button" data-view="walk" aria-pressed="true">Walk</button>
+          <button type="button" data-view="map" aria-pressed="false">Map (debug)</button>
+        </div>
+        <h2>Doors</h2>
+        <button type="button" id="door" class="wide" aria-pressed="false">Close the door to room 3</button>
+        <h2>Comfort</h2>
+        <button type="button" id="bob" class="wide" aria-pressed="false">Head-bob</button>
+        <button type="button" id="reset" class="wide">Back to the start</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Don't draw what you can't see</h2>
+    <p>
+      A camera sees a pyramid of space called the <strong>view frustum</strong>. It has six flat sides:
+      left, right, top, bottom, near and far. Anything wholly outside one side cannot be on screen. Testing an
+      object's bounding box against six planes is much cheaper than drawing it, so anything behind
+      you or off to the side is skipped. That is <strong>frustum culling</strong>.
+    </p>
+    <h2>Rooms and doorways</h2>
+    <p>
+      Indoors, walls hide almost everything. The house is split into <strong>cells</strong> (rooms) joined
+      by <strong>portals</strong> (doorways). Start in your own room with the whole frustum. For each doorway,
+      cut it down to the part you can actually see. If any of it is left, you can see into the next room,
+      but only through that opening. So look into that room with a narrower frustum, through the opening's
+      edges, and carry on from there. A closed door is not a way through, so the rooms behind it are not
+      drawn. The map view shows the doorways you looked through in yellow. Grey floors are rooms that
+      were skipped.
+    </p>
+    <h2>Lamps per room</h2>
+    <p>
+      The lighting shader handles at most eight lamps per draw, and this house has ten. Each lamp lights only
+      the rooms its light can reach through open doorways. Each frame sends only the lamps that light the rooms
+      you can see, nearest first.
+    </p>
+    <h2>Level of detail</h2>
+    <p>
+      The brass balls on each table have three versions: smooth, medium and coarse. Each frame picks one by
+      how many pixels tall the ball will be on screen. A ball a few pixels tall cannot show its curves, so the
+      coarse one looks the same and costs far less to draw.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-render/src/cull.rs</code>,
+    <code>crates/simbiguity-render/src/portals.rs</code>, <code>crates/simbiguity-render/src/camera.rs</code>,
+    <code>crates/simbiguity-house-wasm/src/house.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

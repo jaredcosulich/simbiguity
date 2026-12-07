@@ -1,0 +1,1034 @@
+//! The catalog itself: about 25 materials that cover an old house and its
+//! garden, the sources they cite, and lookup by id.
+//!
+//! Adding a material is one entry in [`MATERIALS`]: give it a new id and
+//! cite a [`Source`] (adding one to [`SOURCES`] if needed) for every number.
+
+use crate::{
+    cite, Cited, Elastic, Heat, Look, Material, MaterialError, Mechanics, Phase, Sound, Source,
+};
+
+/// The source key for numbers that are judged rather than measured. They
+/// are honest placeholders: replace one with a measured value and a real
+/// source when you find it.
+pub const ESTIMATE: &str = "estimate";
+
+/// Every source the catalog cites. Keep them in one place so a reviewer can
+/// check them.
+pub const SOURCES: &[Source] = &[
+    Source {
+        key: "incropera",
+        title: "Bergman, Lavine, Incropera & DeWitt, Fundamentals of Heat and Mass Transfer, 7th ed., Appendix A, Tables A.1 and A.3 (properties at 300 K)",
+        locator: "ISBN 978-0-470-50197-9",
+    },
+    Source {
+        key: "et-density",
+        title: "The Engineering ToolBox, Densities of Solids",
+        locator: "https://www.engineeringtoolbox.com/density-solids-d_1265.html",
+    },
+    Source {
+        key: "et-conductivity",
+        title: "The Engineering ToolBox, Thermal Conductivity of Selected Materials and Gases",
+        locator: "https://www.engineeringtoolbox.com/thermal-conductivity-d_429.html",
+    },
+    Source {
+        key: "et-specific-heat",
+        title: "The Engineering ToolBox, Specific Heat of Solids",
+        locator: "https://www.engineeringtoolbox.com/specific-heat-solids-d_154.html",
+    },
+    Source {
+        key: "et-emissivity",
+        title: "The Engineering ToolBox, Emissivity Coefficients of Common Materials",
+        locator: "https://www.engineeringtoolbox.com/emissivity-coefficients-d_447.html",
+    },
+    Source {
+        key: "et-friction",
+        title: "The Engineering ToolBox, Friction and Friction Coefficients for Various Materials",
+        locator: "https://www.engineeringtoolbox.com/friction-coefficients-d_778.html",
+    },
+    Source {
+        key: "serway",
+        title: "Serway & Jewett, Physics for Scientists and Engineers, 9th ed., Table 5.1 (coefficients of friction)",
+        locator: "ISBN 978-1-133-94727-1",
+    },
+    Source {
+        key: "serway-density",
+        title: "Serway & Jewett, Physics for Scientists and Engineers, 9th ed., Table 14.1 (densities of common substances)",
+        locator: "ISBN 978-1-133-94727-1",
+    },
+    Source {
+        key: "et-absorption",
+        title: "The Engineering ToolBox, Sound Absorption Coefficients of Common Materials (octave bands 125 Hz to 4 kHz)",
+        locator: "https://www.engineeringtoolbox.com/accoustic-sound-absorption-d_68.html",
+    },
+    Source {
+        key: "et-air",
+        title: "The Engineering ToolBox, Air: Thermophysical Properties (20 °C, 1 atm)",
+        locator: "https://www.engineeringtoolbox.com/air-properties-d_156.html",
+    },
+    Source {
+        key: "et-water",
+        title: "The Engineering ToolBox, Water: Thermophysical Properties (20 °C)",
+        locator: "https://www.engineeringtoolbox.com/water-thermal-properties-d_162.html",
+    },
+    Source {
+        key: "physicallybased",
+        title: "Physically Based: a database of physically based values for CG artists (metal base colours)",
+        locator: "https://physicallybased.info/",
+    },
+    Source {
+        key: "refractiveindex",
+        title: "Polyanskiy, RefractiveIndex.INFO database (values at 589 nm)",
+        locator: "https://refractiveindex.info/",
+    },
+    Source {
+        key: "et-youngs-modulus",
+        title: "The Engineering ToolBox, Young's Modulus, Tensile Strength and Yield Strength Values for some Materials",
+        locator: "https://www.engineeringtoolbox.com/young-modulus-d_417.html",
+    },
+    Source {
+        key: "et-poisson",
+        title: "The Engineering ToolBox, Poisson's Ratio for common materials",
+        locator: "https://www.engineeringtoolbox.com/poissons-ratio-d_1224.html",
+    },
+    Source {
+        key: "wood-handbook",
+        title: "Forest Products Laboratory, Wood Handbook: Wood as an Engineering Material, FPL-GTR-190 (2010), Tables 5-2 and 5-3a (elastic ratios and moduli at 12% moisture)",
+        locator: "https://www.fpl.fs.usda.gov/documnts/fplgtr/fpl_gtr190.pdf",
+    },
+    Source {
+        key: "cremer-heckl",
+        title: "Cremer, Heckl & Petersson, Structure-Borne Sound, 3rd ed. (Springer 2005), table of material constants and loss factors",
+        locator: "ISBN 978-3-540-22696-3",
+    },
+    Source {
+        key: ESTIMATE,
+        title: "Estimate: judged against reference photographs and the ranges in the handbooks above, not measured",
+        locator: "https://github.com/jaredcosulich/simbiguity/tree/main/crates/simbiguity-materials",
+    },
+];
+
+/// The source with this key, if the catalog has one.
+pub fn source(key: &str) -> Option<&'static Source> {
+    SOURCES.iter().find(|s| s.key == key)
+}
+
+/// Every material, in a stable order.
+pub fn all() -> &'static [Material] {
+    MATERIALS
+}
+
+/// The material with this stable id, e.g. `find("oak")`.
+pub fn find(id: &str) -> Result<&'static Material, MaterialError> {
+    MATERIALS
+        .iter()
+        .find(|m| m.id == id)
+        .ok_or(MaterialError::UnknownMaterial)
+}
+
+// Octave-band absorption rows (125, 250, 500, 1k, 2k, 4k Hz) as the
+// handbook tables give them, shared by every material they describe.
+const ABS_WOOD_FLOOR: Cited<[f64; 6]> = cite([0.15, 0.11, 0.10, 0.07, 0.06, 0.07], "et-absorption");
+const ABS_BRICK: Cited<[f64; 6]> = cite([0.03, 0.03, 0.03, 0.04, 0.05, 0.07], "et-absorption");
+const ABS_PLASTER: Cited<[f64; 6]> = cite([0.013, 0.015, 0.02, 0.03, 0.04, 0.05], "et-absorption");
+const ABS_CONCRETE: Cited<[f64; 6]> = cite([0.01, 0.01, 0.02, 0.02, 0.02, 0.03], "et-absorption");
+const ABS_HARD_SMOOTH: Cited<[f64; 6]> =
+    cite([0.01, 0.01, 0.01, 0.01, 0.02, 0.02], "et-absorption");
+const ABS_GLASS: Cited<[f64; 6]> = cite([0.35, 0.25, 0.18, 0.12, 0.07, 0.04], "et-absorption");
+const ABS_CARPET: Cited<[f64; 6]> = cite([0.02, 0.06, 0.14, 0.37, 0.60, 0.65], "et-absorption");
+const ABS_LIGHT_FABRIC: Cited<[f64; 6]> =
+    cite([0.03, 0.04, 0.11, 0.17, 0.24, 0.35], "et-absorption");
+const ABS_RUBBER_TILE: Cited<[f64; 6]> =
+    cite([0.02, 0.03, 0.03, 0.03, 0.03, 0.02], "et-absorption");
+const ABS_WATER: Cited<[f64; 6]> =
+    cite([0.008, 0.008, 0.013, 0.015, 0.020, 0.025], "et-absorption");
+const ABS_SOIL: Cited<[f64; 6]> = cite([0.15, 0.25, 0.40, 0.55, 0.60, 0.60], "et-absorption");
+
+/// A solid's look with no measured index of refraction.
+const fn look(
+    albedo: [f64; 3],
+    albedo_src: &'static str,
+    roughness: f64,
+    texture: Option<&'static str>,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, albedo_src),
+        roughness: cite(roughness, ESTIMATE),
+        ior: None,
+        texture,
+    })
+}
+
+/// A solid's look with a measured index of refraction.
+const fn look_ior(albedo: [f64; 3], roughness: f64, ior: f64) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, ESTIMATE),
+        roughness: cite(roughness, ESTIMATE),
+        ior: Some(cite(ior, "refractiveindex")),
+        texture: None,
+    })
+}
+
+/// Elastic constants, each with its own source: Young's modulus `e` (Pa),
+/// Poisson's ratio `nu` and loss factor `eta`.
+const fn elastic(
+    e: f64,
+    e_src: &'static str,
+    nu: f64,
+    nu_src: &'static str,
+    eta: f64,
+    eta_src: &'static str,
+) -> Option<Elastic> {
+    Some(Elastic {
+        youngs_modulus: cite(e, e_src),
+        poisson_ratio: cite(nu, nu_src),
+        loss_factor: cite(eta, eta_src),
+    })
+}
+
+/// The catalog. Ids are stable: programs and imported models name them.
+pub const MATERIALS: &[Material] = &[
+    // ── Woods ────────────────────────────────────────────────────────────
+    Material {
+        id: "oak",
+        name: "Oak",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.42, 0.26, 0.13], ESTIMATE, 0.55, Some("oak")),
+        mechanics: Mechanics {
+            density: cite(700.0, "et-density"),
+            friction: Some(cite(0.62, "et-friction")),
+            elastic: elastic(
+                12.3e9,
+                "wood-handbook",
+                0.37,
+                "wood-handbook",
+                0.01,
+                "cremer-heckl",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(0.17, "incropera"),
+            specific_heat: cite(2385.0, "incropera"),
+            emissivity: Some(cite(0.90, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_WOOD_FLOOR),
+            barrier_thickness: Some(cite(0.044, ESTIMATE)),
+        },
+    },
+    Material {
+        id: "pine",
+        name: "Pine",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.60, 0.42, 0.22], ESTIMATE, 0.6, None),
+        mechanics: Mechanics {
+            density: cite(500.0, "et-density"),
+            friction: Some(cite(0.40, "et-friction")),
+            elastic: elastic(8.5e9, "wood-handbook", 0.33, ESTIMATE, 0.01, "cremer-heckl"),
+        },
+        heat: Heat {
+            conductivity: cite(0.15, "incropera"),
+            specific_heat: cite(2805.0, "incropera"),
+            emissivity: Some(cite(0.90, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_WOOD_FLOOR),
+            barrier_thickness: Some(cite(0.018, ESTIMATE)),
+        },
+    },
+    Material {
+        id: "walnut",
+        name: "Walnut",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.16, 0.09, 0.05], ESTIMATE, 0.5, Some("walnut")),
+        mechanics: Mechanics {
+            density: cite(640.0, "et-density"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                11.6e9,
+                "wood-handbook",
+                0.35,
+                ESTIMATE,
+                0.01,
+                "cremer-heckl",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(0.15, ESTIMATE),
+            specific_heat: cite(2385.0, ESTIMATE),
+            emissivity: Some(cite(0.90, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_WOOD_FLOOR),
+            barrier_thickness: Some(cite(0.044, ESTIMATE)),
+        },
+    },
+    // ── Masonry and stone ────────────────────────────────────────────────
+    Material {
+        id: "brick",
+        name: "Common brick",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.33, 0.12, 0.07], ESTIMATE, 0.85, None),
+        mechanics: Mechanics {
+            density: cite(1920.0, "incropera"),
+            friction: Some(cite(0.60, "et-friction")),
+            elastic: elastic(16.0e9, "cremer-heckl", 0.2, ESTIMATE, 0.015, "cremer-heckl"),
+        },
+        heat: Heat {
+            conductivity: cite(0.72, "incropera"),
+            specific_heat: cite(835.0, "incropera"),
+            emissivity: Some(cite(0.93, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_BRICK),
+            barrier_thickness: Some(cite(0.115, ESTIMATE)),
+        },
+    },
+    Material {
+        id: "lime-plaster",
+        name: "Lime plaster",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.75, 0.72, 0.65], ESTIMATE, 0.9, Some("plaster")),
+        mechanics: Mechanics {
+            density: cite(1600.0, "et-density"),
+            friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(7.0e9, ESTIMATE, 0.2, ESTIMATE, 0.01, ESTIMATE),
+        },
+        heat: Heat {
+            conductivity: cite(0.70, "et-conductivity"),
+            specific_heat: cite(840.0, "incropera"),
+            emissivity: Some(cite(0.91, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_PLASTER),
+            barrier_thickness: Some(cite(0.02, ESTIMATE)),
+        },
+    },
+    Material {
+        id: "concrete",
+        name: "Concrete",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.40, 0.40, 0.38], ESTIMATE, 0.9, None),
+        mechanics: Mechanics {
+            density: cite(2300.0, "incropera"),
+            friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(
+                30.0e9,
+                "et-youngs-modulus",
+                0.2,
+                "et-poisson",
+                0.006,
+                "cremer-heckl",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(1.4, "incropera"),
+            specific_heat: cite(880.0, "incropera"),
+            emissivity: Some(cite(0.94, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_CONCRETE),
+            barrier_thickness: Some(cite(0.15, ESTIMATE)),
+        },
+    },
+    Material {
+        id: "marble",
+        name: "Marble",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_ior([0.80, 0.78, 0.74], 0.3, 1.572),
+        mechanics: Mechanics {
+            density: cite(2680.0, "incropera"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                50.0e9,
+                "et-youngs-modulus",
+                0.27,
+                "et-poisson",
+                0.003,
+                ESTIMATE,
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(2.8, "incropera"),
+            specific_heat: cite(830.0, "incropera"),
+            emissivity: Some(cite(0.89, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "granite",
+        name: "Granite",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_ior([0.35, 0.33, 0.31], 0.5, 1.544),
+        mechanics: Mechanics {
+            density: cite(2630.0, "incropera"),
+            friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(52.0e9, "et-youngs-modulus", 0.25, ESTIMATE, 0.003, ESTIMATE),
+        },
+        heat: Heat {
+            conductivity: cite(2.79, "incropera"),
+            specific_heat: cite(775.0, "incropera"),
+            emissivity: Some(cite(0.45, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "slate",
+        name: "Slate",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.10, 0.11, 0.12], ESTIMATE, 0.6, None),
+        mechanics: Mechanics {
+            density: cite(2800.0, "et-density"),
+            friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(60.0e9, ESTIMATE, 0.25, ESTIMATE, 0.004, ESTIMATE),
+        },
+        heat: Heat {
+            conductivity: cite(2.01, "et-conductivity"),
+            specific_heat: cite(760.0, "et-specific-heat"),
+            emissivity: Some(cite(0.70, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    // ── Glass and ceramics ───────────────────────────────────────────────
+    Material {
+        id: "glass",
+        name: "Window glass",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_ior([0.90, 0.93, 0.91], 0.02, 1.52),
+        mechanics: Mechanics {
+            density: cite(2500.0, "incropera"),
+            friction: Some(cite(0.94, "serway")),
+            elastic: elastic(
+                70.0e9,
+                "et-youngs-modulus",
+                0.22,
+                "et-poisson",
+                0.001,
+                "cremer-heckl",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(1.4, "incropera"),
+            specific_heat: cite(750.0, "incropera"),
+            emissivity: Some(cite(0.92, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_GLASS),
+            barrier_thickness: Some(cite(0.004, ESTIMATE)),
+        },
+    },
+    Material {
+        id: "porcelain",
+        name: "Glazed porcelain",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.85, 0.85, 0.83], ESTIMATE, 0.1, None),
+        mechanics: Mechanics {
+            density: cite(2400.0, "et-density"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(70.0e9, ESTIMATE, 0.22, ESTIMATE, 0.001, ESTIMATE),
+        },
+        heat: Heat {
+            conductivity: cite(1.5, "et-conductivity"),
+            specific_heat: cite(1085.0, "et-specific-heat"),
+            emissivity: Some(cite(0.92, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    // ── Metals ───────────────────────────────────────────────────────────
+    Material {
+        id: "brass",
+        name: "Brass",
+        phase: Phase::Solid,
+        metal: true,
+        look: look(
+            [0.910, 0.778, 0.423],
+            "physicallybased",
+            0.25,
+            Some("brass"),
+        ),
+        mechanics: Mechanics {
+            density: cite(8500.0, "et-density"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                110.0e9,
+                "et-youngs-modulus",
+                0.34,
+                "et-poisson",
+                0.001,
+                "cremer-heckl",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(109.0, "et-conductivity"),
+            specific_heat: cite(380.0, "et-specific-heat"),
+            emissivity: Some(cite(0.03, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "copper",
+        name: "Copper",
+        phase: Phase::Solid,
+        metal: true,
+        look: look([0.926, 0.721, 0.504], "physicallybased", 0.3, None),
+        mechanics: Mechanics {
+            density: cite(8933.0, "incropera"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                117.0e9,
+                "et-youngs-modulus",
+                0.34,
+                "et-poisson",
+                0.002,
+                "cremer-heckl",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(401.0, "incropera"),
+            specific_heat: cite(385.0, "incropera"),
+            emissivity: Some(cite(0.03, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "cast-iron",
+        name: "Cast iron",
+        phase: Phase::Solid,
+        metal: true,
+        look: look([0.531, 0.512, 0.496], "physicallybased", 0.6, None),
+        mechanics: Mechanics {
+            density: cite(7200.0, "et-density"),
+            friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(
+                100.0e9,
+                "et-youngs-modulus",
+                0.26,
+                "et-poisson",
+                0.005,
+                ESTIMATE,
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(52.0, "et-conductivity"),
+            specific_heat: cite(460.0, "et-specific-heat"),
+            emissivity: Some(cite(0.64, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "steel",
+        name: "Carbon steel",
+        phase: Phase::Solid,
+        metal: true,
+        look: look([0.56, 0.57, 0.58], ESTIMATE, 0.35, None),
+        mechanics: Mechanics {
+            density: cite(7854.0, "incropera"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                200.0e9,
+                "et-youngs-modulus",
+                0.30,
+                "et-poisson",
+                0.0002,
+                "cremer-heckl",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(60.5, "incropera"),
+            specific_heat: cite(434.0, "incropera"),
+            emissivity: Some(cite(0.07, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: Some(cite(0.0015, ESTIMATE)),
+        },
+    },
+    Material {
+        id: "silver",
+        name: "Silver",
+        phase: Phase::Solid,
+        metal: true,
+        look: look([0.962, 0.949, 0.922], "physicallybased", 0.15, None),
+        mechanics: Mechanics {
+            density: cite(10500.0, "incropera"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                83.0e9,
+                "et-youngs-modulus",
+                0.37,
+                "et-poisson",
+                0.001,
+                ESTIMATE,
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(429.0, "incropera"),
+            specific_heat: cite(235.0, "incropera"),
+            emissivity: Some(cite(0.02, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    // ── Fibres, leather, paper and rubber ────────────────────────────────
+    Material {
+        id: "wool-carpet",
+        name: "Wool carpet",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.30, 0.10, 0.08], ESTIMATE, 1.0, None),
+        mechanics: Mechanics {
+            density: cite(1310.0, "et-density"),
+            friction: Some(cite(0.60, ESTIMATE)),
+            // The pile as a whole, not the fibre: it gives like a mattress.
+            elastic: elastic(2.0e5, ESTIMATE, 0.2, ESTIMATE, 0.3, ESTIMATE),
+        },
+        heat: Heat {
+            conductivity: cite(0.06, "et-conductivity"),
+            specific_heat: cite(1360.0, "et-specific-heat"),
+            emissivity: Some(cite(0.95, ESTIMATE)),
+        },
+        sound: Sound {
+            absorption: Some(ABS_CARPET),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "cotton",
+        name: "Cotton",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.80, 0.80, 0.78], ESTIMATE, 0.95, None),
+        mechanics: Mechanics {
+            density: cite(1540.0, "et-density"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            elastic: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.04, "et-conductivity"),
+            specific_heat: cite(1340.0, "et-specific-heat"),
+            emissivity: Some(cite(0.77, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_LIGHT_FABRIC),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "linen",
+        name: "Linen",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.72, 0.68, 0.58], ESTIMATE, 0.9, None),
+        mechanics: Mechanics {
+            density: cite(1500.0, "et-density"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            elastic: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.09, ESTIMATE),
+            specific_heat: cite(1300.0, ESTIMATE),
+            emissivity: Some(cite(0.88, ESTIMATE)),
+        },
+        sound: Sound {
+            absorption: Some(ABS_LIGHT_FABRIC),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "leather",
+        name: "Leather",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.20, 0.09, 0.04], ESTIMATE, 0.6, None),
+        mechanics: Mechanics {
+            density: cite(860.0, "et-density"),
+            friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(1.0e8, ESTIMATE, 0.4, ESTIMATE, 0.1, ESTIMATE),
+        },
+        heat: Heat {
+            conductivity: cite(0.14, "et-conductivity"),
+            specific_heat: cite(1500.0, "et-specific-heat"),
+            emissivity: Some(cite(0.95, ESTIMATE)),
+        },
+        sound: Sound {
+            absorption: None,
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "paper",
+        name: "Paper",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.85, 0.85, 0.82], ESTIMATE, 0.85, None),
+        mechanics: Mechanics {
+            density: cite(930.0, "incropera"),
+            friction: Some(cite(0.40, ESTIMATE)),
+            elastic: elastic(4.0e9, ESTIMATE, 0.3, ESTIMATE, 0.03, ESTIMATE),
+        },
+        heat: Heat {
+            conductivity: cite(0.18, "incropera"),
+            specific_heat: cite(1340.0, "incropera"),
+            emissivity: Some(cite(0.93, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: None,
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "rubber",
+        name: "Soft rubber",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.05, 0.05, 0.05], ESTIMATE, 0.9, None),
+        mechanics: Mechanics {
+            density: cite(1100.0, "incropera"),
+            friction: Some(cite(0.90, ESTIMATE)),
+            elastic: elastic(
+                0.05e9,
+                "et-youngs-modulus",
+                0.49,
+                "et-poisson",
+                0.1,
+                "cremer-heckl",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(0.13, "incropera"),
+            specific_heat: cite(2010.0, "incropera"),
+            emissivity: Some(cite(0.94, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_RUBBER_TILE),
+            barrier_thickness: None,
+        },
+    },
+    // ── Ground, water and air ────────────────────────────────────────────
+    Material {
+        id: "soil",
+        name: "Garden soil",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.13, 0.09, 0.06], ESTIMATE, 1.0, None),
+        mechanics: Mechanics {
+            density: cite(2050.0, "incropera"),
+            friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(50.0e6, ESTIMATE, 0.3, ESTIMATE, 0.1, ESTIMATE),
+        },
+        heat: Heat {
+            conductivity: cite(0.52, "incropera"),
+            specific_heat: cite(1840.0, "incropera"),
+            emissivity: Some(cite(0.94, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_SOIL),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "water",
+        name: "Water",
+        phase: Phase::Liquid,
+        metal: false,
+        look: Some(Look {
+            albedo: cite([0.02, 0.03, 0.03], ESTIMATE),
+            roughness: cite(0.05, ESTIMATE),
+            ior: Some(cite(1.333, "refractiveindex")),
+            texture: None,
+        }),
+        mechanics: Mechanics {
+            // The textbook round value: a litre of water is a kilogram.
+            // Measured, it is 999.97 at 4 °C and 998.2 at 20 °C.
+            density: cite(1000.0, "serway-density"),
+            friction: None,
+            elastic: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.598, "et-water"),
+            specific_heat: cite(4182.0, "et-water"),
+            emissivity: Some(cite(0.96, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_WATER),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "air",
+        name: "Air",
+        phase: Phase::Gas,
+        metal: false,
+        look: None,
+        mechanics: Mechanics {
+            density: cite(1.204, "et-air"),
+            friction: None,
+            elastic: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.0257, "et-air"),
+            specific_heat: cite(1005.0, "et-air"),
+            emissivity: None,
+        },
+        sound: Sound {
+            absorption: None,
+            barrier_thickness: None,
+        },
+    },
+];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::vec::Vec;
+
+    /// The point of the catalog: no property without a citation. Every
+    /// number on every material names a source that exists, with a title
+    /// and a link or ISBN a reader can follow.
+    #[test]
+    fn every_number_has_a_source() {
+        let mut missing = Vec::new();
+        let mut cited = 0;
+        for m in all() {
+            m.for_each_citation(|prop, key| {
+                cited += 1;
+                match source(key) {
+                    Some(s) if !s.title.is_empty() && !s.locator.is_empty() => {}
+                    _ => missing.push((m.id, prop, key)),
+                }
+            });
+        }
+        assert_eq!(missing, Vec::new());
+        assert!(cited > 150, "{cited}");
+    }
+
+    /// Ids are what programs and imported Blender models refer to, so they
+    /// must be unique, lowercase words joined by `-`, and pinned: renaming
+    /// one would silently break every scene that names it.
+    #[test]
+    fn ids_are_unique_and_stable() {
+        let ids: Vec<&str> = all().iter().map(|m| m.id).collect();
+        let mut sorted = ids.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        let duplicates = ids.len() - sorted.len();
+        assert_eq!(duplicates, 0, "duplicate ids");
+        for id in &ids {
+            assert!(
+                id.chars().all(|c| c.is_ascii_lowercase() || c == '-'),
+                "{id}"
+            );
+        }
+        assert_eq!(
+            ids,
+            [
+                "oak",
+                "pine",
+                "walnut",
+                "brick",
+                "lime-plaster",
+                "concrete",
+                "marble",
+                "granite",
+                "slate",
+                "glass",
+                "porcelain",
+                "brass",
+                "copper",
+                "cast-iron",
+                "steel",
+                "silver",
+                "wool-carpet",
+                "cotton",
+                "linen",
+                "leather",
+                "paper",
+                "rubber",
+                "soil",
+                "water",
+                "air",
+            ]
+        );
+    }
+
+    /// No real surface reflects more than about 95% or less than about 2%
+    /// of the light that falls on it diffusely, so every non-metal base
+    /// colour must sit in that range. (A metal's colour is its mirror
+    /// reflection, so silver may go higher.)
+    #[test]
+    fn albedos_are_physically_plausible() {
+        for m in all().iter().filter(|m| !m.metal) {
+            if let Some(look) = m.look {
+                for c in look.albedo.value {
+                    assert!((0.02..=0.95).contains(&c), "{} albedo {c}", m.id);
+                }
+            }
+        }
+    }
+
+    /// Every bounded property is inside its physical range: roughness,
+    /// emissivity and absorption are fractions 0..=1, and density,
+    /// conductivity and specific heat are positive.
+    #[test]
+    fn every_value_is_in_its_physical_range() {
+        let fraction = |x: f64| (0.0..=1.0).contains(&x);
+        for m in all() {
+            if let Some(look) = m.look {
+                assert!(fraction(look.roughness.value), "{}", m.id);
+                if let Some(n) = look.ior {
+                    assert!(n.value >= 1.0, "{}", m.id);
+                }
+            }
+            assert!(m.mechanics.density.value > 0.0, "{}", m.id);
+            assert!(m.heat.conductivity.value > 0.0, "{}", m.id);
+            assert!(m.heat.specific_heat.value > 0.0, "{}", m.id);
+            if let Some(e) = m.heat.emissivity {
+                assert!(fraction(e.value), "{}", m.id);
+            }
+            if let Some(a) = m.sound.absorption {
+                assert!(a.value.iter().all(|&x| fraction(x)), "{}", m.id);
+            }
+        }
+    }
+
+    /// Every solid's elastic constants are physical: a positive stiffness,
+    /// a Poisson's ratio from 0 up to (not including) rubber's 0.5, and a
+    /// loss factor that is a small positive fraction. Fluids and cloth carry
+    /// none, because they do not ring when struck.
+    #[test]
+    fn elastic_constants_are_in_their_physical_range() {
+        for m in all() {
+            let floppy = matches!(m.id, "water" | "air" | "cotton" | "linen");
+            match m.mechanics.elastic {
+                Some(el) => {
+                    assert!(!floppy, "{} should have no elastic data", m.id);
+                    assert!(el.youngs_modulus.value > 0.0, "{}", m.id);
+                    assert!((0.0..0.5).contains(&el.poisson_ratio.value), "{}", m.id);
+                    assert!(
+                        el.loss_factor.value > 0.0 && el.loss_factor.value < 1.0,
+                        "{}",
+                        m.id
+                    );
+                }
+                None => assert!(floppy, "{} is missing elastic data", m.id),
+            }
+        }
+    }
+
+    /// Textbook anchors: steel's Young's modulus is about 200 GPa, oak's
+    /// along the grain about 12 GPa, and steel rings far longer than oak
+    /// because its loss factor is many times smaller.
+    #[test]
+    fn steel_is_stiffer_and_rings_longer_than_oak() {
+        let el = |id| find(id).unwrap().mechanics.elastic.unwrap();
+        let (steel, oak) = (el("steel"), el("oak"));
+        assert!((190.0e9..=215.0e9).contains(&steel.youngs_modulus.value));
+        assert!((9.0e9..=15.0e9).contains(&oak.youngs_modulus.value));
+        assert!(oak.loss_factor.value > 10.0 * steel.loss_factor.value);
+    }
+
+    /// The three elastic numbers are cited like every other property, so
+    /// the status page can show where each came from.
+    #[test]
+    fn elastic_constants_are_cited() {
+        let mut props = Vec::new();
+        find("oak")
+            .unwrap()
+            .for_each_citation(|prop, _| props.push(prop));
+        for p in ["youngs_modulus", "poisson_ratio", "loss_factor"] {
+            assert!(props.contains(&p), "{p}");
+        }
+    }
+
+    /// Lookup by id finds the entry; a misspelt id is an error, not a
+    /// panic or a default material.
+    #[test]
+    fn find_by_id() {
+        assert_eq!(find("oak").unwrap().name, "Oak");
+        assert_eq!(find("Oak"), Err(MaterialError::UnknownMaterial));
+        assert_eq!(find(""), Err(MaterialError::UnknownMaterial));
+    }
+
+    /// Every source key is unique and every source is actually cited, so
+    /// the list a reviewer checks has no duplicates and no dead entries.
+    #[test]
+    fn sources_are_unique_and_used() {
+        let mut used = Vec::new();
+        for m in all() {
+            m.for_each_citation(|_, key| used.push(key));
+        }
+        for p in crate::MEASURED_PAIRS {
+            used.push(p.mu.source);
+        }
+        for (i, s) in SOURCES.iter().enumerate() {
+            assert!(
+                SOURCES[..i].iter().all(|t| t.key != s.key),
+                "duplicate {}",
+                s.key
+            );
+            assert!(used.contains(&s.key), "unused source {}", s.key);
+        }
+    }
+
+    /// Texture recipes name presets that `simbiguity-texture` really has,
+    /// so a renderer can paint oak with the oak generator.
+    #[test]
+    fn texture_recipes_name_real_presets() {
+        let presets = ["oak", "walnut", "floorboards", "plaster", "brass"];
+        for m in all() {
+            if let Some(t) = m.look.and_then(|l| l.texture) {
+                assert!(presets.contains(&t), "{} → {t}", m.id);
+            }
+        }
+    }
+
+    /// `look_ior` builds the look of a clear solid whose index of
+    /// refraction was measured. Window glass bends light with n = 1.52, so
+    /// its look must carry exactly that number, cited to the
+    /// refractive-index database, while its colour and roughness are
+    /// marked as estimates and it has no texture recipe. Building it by
+    /// hand must give the very look the catalog stores for `"glass"`.
+    #[test]
+    fn look_ior_cites_the_measured_index_of_refraction() {
+        let look = look_ior([0.90, 0.93, 0.91], 0.02, 1.52).unwrap();
+        assert_eq!(look.ior, Some(cite(1.52, "refractiveindex")));
+        assert_eq!(look.albedo, cite([0.90, 0.93, 0.91], ESTIMATE));
+        assert_eq!(look.roughness, cite(0.02, ESTIMATE));
+        assert_eq!(look.texture, None);
+        assert_eq!(find("glass").unwrap().look, Some(look));
+    }
+}

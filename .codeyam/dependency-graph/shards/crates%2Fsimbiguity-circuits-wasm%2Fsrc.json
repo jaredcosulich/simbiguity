@@ -1,25 +1,25 @@
 {
   "entities": {
-    "crates/simbiguity-circuits-wasm/src/alloc.rs::sb_alloc": {
+    "crates/simbiguity-circuits-wasm/src/alloc.rs::circuits_mem_alloc": {
       "filePath": "crates/simbiguity-circuits-wasm/src/alloc.rs",
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/tests.rs::sb_alloc_round_trip"
       ],
       "imports": [],
-      "name": "sb_alloc",
+      "name": "circuits_mem_alloc",
       "namedMethods": [
         "as_mut_ptr",
         "forget",
         "with_capacity"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/alloc.rs::sb_free": {
+    "crates/simbiguity-circuits-wasm/src/alloc.rs::circuits_mem_free": {
       "filePath": "crates/simbiguity-circuits-wasm/src/alloc.rs",
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/tests.rs::sb_alloc_round_trip"
       ],
       "imports": [],
-      "name": "sb_free",
+      "name": "circuits_mem_free",
       "namedMethods": [
         "from_raw_parts",
         "is_null"
@@ -28,7 +28,7 @@
     "crates/simbiguity-circuits-wasm/src/issues.rs::issue_kind_code": {
       "filePath": "crates/simbiguity-circuits-wasm/src/issues.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_issue_kind"
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_issue_kind"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue"
@@ -38,7 +38,7 @@
     "crates/simbiguity-circuits-wasm/src/issues.rs::issue_part_index": {
       "filePath": "crates/simbiguity-circuits-wasm/src/issues.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_issue_part"
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_issue_part"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue"
@@ -51,8 +51,8 @@
     "crates/simbiguity-circuits-wasm/src/lib.rs::LAST_PROBE_SAMPLES": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::sim_probe_samples_len",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::sim_probe_samples_ptr"
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_probe_samples_len",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_probe_samples_ptr"
       ],
       "imports": [],
       "name": "LAST_PROBE_SAMPLES",
@@ -81,19 +81,34 @@
       ],
       "name": "__file_root__"
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_battery": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::chemistry_from_code": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/chemistry.rs::ALL",
+        "crates/simbiguity-circuits/src/chemistry.rs::Chemistry"
+      ],
+      "name": "chemistry_from_code",
+      "namedMethods": [
+        "copied",
+        "get"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_battery": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_battery",
+      "name": "circuits_add_battery",
       "namedMethods": [
         "battery",
         "place"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_bjt": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_bjt": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
@@ -102,136 +117,152 @@
         "crates/simbiguity-circuits/src/component.rs::Polarity::Npn",
         "crates/simbiguity-circuits/src/component.rs::Polarity::Pnp"
       ],
-      "name": "circuit_add_bjt",
+      "name": "circuits_add_bjt",
       "namedMethods": [
         "place_3"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_bulb": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_bulb": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_bulb",
+      "name": "circuits_add_bulb",
       "namedMethods": [
         "bulb",
         "place"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_capacitor": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_capacitor": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_capacitor",
+      "name": "circuits_add_capacitor",
       "namedMethods": [
         "capacitor",
         "place"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_diode": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs::chemistry_from_code",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
+        "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
+        "crates/simbiguity-circuits-wasm/src/status.rs::fail"
+      ],
+      "name": "circuits_add_cell",
+      "namedMethods": [
+        "cell",
+        "format",
+        "place"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_diode": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_diode",
+      "name": "circuits_add_diode",
       "namedMethods": [
         "place"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_inductor": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_inductor": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_inductor",
+      "name": "circuits_add_inductor",
       "namedMethods": [
         "inductor",
         "place"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_led": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_led": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_led",
+      "name": "circuits_add_led",
       "namedMethods": [
         "place"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_opamp": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_opamp": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_opamp",
+      "name": "circuits_add_opamp",
       "namedMethods": [
         "place_3"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_resistor": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_resistor": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_resistor",
+      "name": "circuits_add_resistor",
       "namedMethods": [
         "place"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_signal": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_signal": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_signal",
+      "name": "circuits_add_signal",
       "namedMethods": [
         "place"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_switch": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_switch": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_switch",
+      "name": "circuits_add_switch",
       "namedMethods": [
         "place"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_vcvs": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_vcvs": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_vcvs",
+      "name": "circuits_add_vcvs",
       "namedMethods": [
         "place_4"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_wire": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_wire": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_add_wire",
+      "name": "circuits_add_wire",
       "namedMethods": [
         "place"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_bulb_brightness": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_bulb_brightness": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
@@ -240,7 +271,7 @@
         "crates/simbiguity-circuits-wasm/src/status.rs::OK",
         "crates/simbiguity-circuits-wasm/src/status.rs::fail"
       ],
-      "name": "circuit_bulb_brightness",
+      "name": "circuits_bulb_brightness",
       "namedMethods": [
         "brightness",
         "format",
@@ -251,24 +282,24 @@
         "state"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_free": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_free": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::remove"
       ],
-      "name": "circuit_free",
+      "name": "circuits_free",
       "namedMethods": [
         "remove"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_has_solution": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_has_solution": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_has_solution",
+      "name": "circuits_has_solution",
       "namedMethods": [
         "from",
         "is_some",
@@ -276,91 +307,91 @@
         "state"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_issue_kind": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_issue_kind": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/issues.rs::issue_kind_code",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_issue_kind",
+      "name": "circuits_issue_kind",
       "namedMethods": [
         "issue"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_issue_message": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_issue_message": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::output"
       ],
-      "name": "circuit_issue_message",
+      "name": "circuits_issue_message",
       "namedMethods": [
         "issue",
         "to_string"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_issue_part": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_issue_part": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/issues.rs::issue_part_index",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_issue_part",
+      "name": "circuits_issue_part",
       "namedMethods": [
         "issue"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_new": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_new": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::insert_empty"
       ],
-      "name": "circuit_new",
+      "name": "circuits_new",
       "namedMethods": [
         "insert_empty"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_node": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_node": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_node",
+      "name": "circuits_node",
       "namedMethods": [
         "add_node"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_commands_len": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_commands_len": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_plot_commands_len",
+      "name": "circuits_plot_commands_len",
       "namedMethods": [
         "len"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_commands_ptr": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_commands_ptr": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK"
       ],
-      "name": "circuit_plot_commands_ptr",
+      "name": "circuits_plot_commands_ptr",
       "namedMethods": [
         "as_ptr",
         "null"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_draw": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_draw": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
@@ -369,7 +400,7 @@
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::new"
       ],
-      "name": "circuit_plot_draw",
+      "name": "circuits_plot_draw",
       "namedMethods": [
         "chart_series",
         "chart_series2",
@@ -388,118 +419,118 @@
         "words"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_labels_len": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_labels_len": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_plot_labels_len",
+      "name": "circuits_plot_labels_len",
       "namedMethods": [
         "len"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_labels_ptr": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_labels_ptr": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK"
       ],
-      "name": "circuit_plot_labels_ptr",
+      "name": "circuits_plot_labels_ptr",
       "namedMethods": [
         "as_ptr",
         "null"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_count": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_count": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_plot_mesh_count",
+      "name": "circuits_plot_mesh_count",
       "namedMethods": [
         "len"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_indices_len": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_indices_len": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_plot_mesh_indices_len",
+      "name": "circuits_plot_mesh_indices_len",
       "namedMethods": [
         "get",
         "len"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_indices_ptr": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_indices_ptr": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK"
       ],
-      "name": "circuit_plot_mesh_indices_ptr",
-      "namedMethods": [
-        "as_ptr",
-        "get",
-        "null"
-      ]
-    },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_vertices_len": {
-      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
-      ],
-      "name": "circuit_plot_mesh_vertices_len",
-      "namedMethods": [
-        "get",
-        "len"
-      ]
-    },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_vertices_ptr": {
-      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
-        "crates/simbiguity-circuits-wasm/src/status.rs::OK"
-      ],
-      "name": "circuit_plot_mesh_vertices_ptr",
+      "name": "circuits_plot_mesh_indices_ptr",
       "namedMethods": [
         "as_ptr",
         "get",
         "null"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_push": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_vertices_len": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
+      ],
+      "name": "circuits_plot_mesh_vertices_len",
+      "namedMethods": [
+        "get",
+        "len"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_vertices_ptr": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK"
       ],
-      "name": "circuit_plot_push",
+      "name": "circuits_plot_mesh_vertices_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "get",
+        "null"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_push": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
+        "crates/simbiguity-circuits-wasm/src/status.rs::OK"
+      ],
+      "name": "circuits_plot_push",
       "namedMethods": [
         "push"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_push2": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_push2": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK"
       ],
-      "name": "circuit_plot_push2",
+      "name": "circuits_plot_push2",
       "namedMethods": [
         "push"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_replace_bulb": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_replace_bulb": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
@@ -508,7 +539,7 @@
         "crates/simbiguity-circuits-wasm/src/status.rs::OK",
         "crates/simbiguity-circuits-wasm/src/status.rs::fail"
       ],
-      "name": "circuit_replace_bulb",
+      "name": "circuits_replace_bulb",
       "namedMethods": [
         "apply",
         "circuit",
@@ -518,31 +549,31 @@
         "part"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_results_len": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_results_len": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_results_len",
+      "name": "circuits_results_len",
       "namedMethods": [
         "len"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_results_ptr": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_results_ptr": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK"
       ],
-      "name": "circuit_results_ptr",
+      "name": "circuits_results_ptr",
       "namedMethods": [
         "as_ptr",
         "null"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_set_integrator": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_integrator": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
@@ -552,49 +583,126 @@
         "crates/simbiguity-circuits/src/component.rs::Integrator::BackwardEuler",
         "crates/simbiguity-circuits/src/component.rs::Integrator::Trapezoidal"
       ],
-      "name": "circuit_set_integrator",
+      "name": "circuits_set_integrator",
       "namedMethods": [
         "clone",
         "with_integrator"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_set_value": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_value": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK"
       ],
-      "name": "circuit_set_value",
+      "name": "circuits_set_value",
       "namedMethods": [
         "apply",
         "part"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_solve": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_add_probe": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs::part_probe",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
+        "crates/simbiguity-circuits/src/sim.rs::Probe",
+        "crates/simbiguity-circuits/src/sim.rs::Probe::NodeVoltage"
+      ],
+      "name": "circuits_sim_add_probe",
+      "namedMethods": [
+        "add_probe",
+        "node",
+        "part"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_probe_samples_len": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs::LAST_PROBE_SAMPLES"
+      ],
+      "name": "circuits_sim_probe_samples_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_probe_samples_ptr": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs::LAST_PROBE_SAMPLES",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
+        "crates/simbiguity-circuits-wasm/src/status.rs::OK",
+        "crates/simbiguity-circuits/src/sim.rs::ProbeId"
+      ],
+      "name": "circuits_sim_probe_samples_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "len",
+        "null",
+        "probe_samples",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_time": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
+        "crates/simbiguity-circuits-wasm/src/status.rs::OK"
+      ],
+      "name": "circuits_sim_time",
+      "namedMethods": [
+        "time"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_solve": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_solve",
+      "name": "circuits_solve",
       "namedMethods": [
         "solve"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_step": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
+        "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
+        "crates/simbiguity-circuits-wasm/src/status.rs::OK",
+        "crates/simbiguity-circuits-wasm/src/status.rs::fail"
+      ],
+      "name": "circuits_state_of_charge",
+      "namedMethods": [
+        "charge",
+        "circuit",
+        "component",
+        "format",
+        "index",
+        "part"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_step": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
-      "name": "circuit_step",
+      "name": "circuits_step",
       "namedMethods": [
         "step"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_toggle": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_toggle": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
@@ -602,7 +710,7 @@
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
         "crates/simbiguity-circuits-wasm/src/status.rs::fail"
       ],
-      "name": "circuit_toggle",
+      "name": "circuits_toggle",
       "namedMethods": [
         "apply",
         "circuit",
@@ -613,70 +721,25 @@
         "part"
       ]
     },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::sim_add_probe": {
+    "crates/simbiguity-circuits-wasm/src/lib.rs::part_probe": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_add_probe"
+      ],
       "imports": [
-        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits/src/sim.rs::Probe",
-        "crates/simbiguity-circuits/src/sim.rs::Probe::Charge",
-        "crates/simbiguity-circuits/src/sim.rs::Probe::Current",
-        "crates/simbiguity-circuits/src/sim.rs::Probe::NodeVoltage"
+        "crates/simbiguity-circuits/src/sim.rs::__file_root__"
       ],
-      "name": "sim_add_probe",
+      "name": "part_probe",
       "namedMethods": [
-        "add_probe",
-        "node",
-        "part"
-      ]
-    },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::sim_probe_samples_len": {
-      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::LAST_PROBE_SAMPLES"
-      ],
-      "name": "sim_probe_samples_len",
-      "namedMethods": [
-        "len"
-      ]
-    },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::sim_probe_samples_ptr": {
-      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::LAST_PROBE_SAMPLES",
-        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
-        "crates/simbiguity-circuits-wasm/src/status.rs::OK",
-        "crates/simbiguity-circuits/src/sim.rs::ProbeId"
-      ],
-      "name": "sim_probe_samples_ptr",
-      "namedMethods": [
-        "as_ptr",
-        "len",
-        "null",
-        "probe_samples",
-        "push",
-        "with_capacity"
-      ]
-    },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::sim_time": {
-      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
-        "crates/simbiguity-circuits-wasm/src/status.rs::OK"
-      ],
-      "name": "sim_time",
-      "namedMethods": [
-        "time"
+        "sim"
       ]
     },
     "crates/simbiguity-circuits-wasm/src/slot.rs::Slot": {
       "filePath": "crates/simbiguity-circuits-wasm/src/slot.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_node",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_solve",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_node",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_solve",
         "crates/simbiguity-circuits-wasm/src/slot.rs::insert_empty",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
       ],
@@ -1073,7 +1136,7 @@
     "crates/simbiguity-circuits-wasm/src/slot.rs::insert_empty": {
       "filePath": "crates/simbiguity-circuits-wasm/src/slot.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_new",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_new",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot"
       ],
       "imports": [
@@ -1105,7 +1168,7 @@
     "crates/simbiguity-circuits-wasm/src/slot.rs::remove": {
       "filePath": "crates/simbiguity-circuits-wasm/src/slot.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_free",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_free",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot"
       ],
       "imports": [
@@ -1126,48 +1189,50 @@
     "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot": {
       "filePath": "crates/simbiguity-circuits-wasm/src/slot.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_battery",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_bjt",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_bulb",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_capacitor",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_diode",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_inductor",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_led",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_opamp",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_resistor",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_signal",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_switch",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_vcvs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_add_wire",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_bulb_brightness",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_has_solution",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_issue_kind",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_issue_message",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_issue_part",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_node",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_commands_len",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_commands_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_draw",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_labels_len",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_labels_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_count",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_indices_len",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_indices_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_vertices_len",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_vertices_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_push",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_push2",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_replace_bulb",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_results_len",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_results_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_set_integrator",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_set_value",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_solve",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_step",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_toggle",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::sim_add_probe",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::sim_probe_samples_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::sim_time",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_battery",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_bjt",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_bulb",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_capacitor",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_diode",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_inductor",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_led",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_opamp",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_resistor",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_signal",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_switch",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_vcvs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_wire",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_bulb_brightness",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_has_solution",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_issue_kind",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_issue_message",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_issue_part",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_node",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_commands_len",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_commands_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_draw",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_labels_len",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_labels_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_count",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_indices_len",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_indices_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_vertices_len",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_vertices_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_push",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_push2",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_replace_bulb",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_results_len",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_results_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_integrator",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_value",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_add_probe",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_probe_samples_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_time",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_solve",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_step",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_toggle",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot"
       ],
       "imports": [
@@ -1185,6 +1250,14 @@
         "get_mut",
         "with"
       ]
+    },
+    "crates/simbiguity-circuits-wasm/src/status.rs::ABI_VERSION": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/status.rs::circuits_abi_version"
+      ],
+      "imports": [],
+      "name": "ABI_VERSION"
     },
     "crates/simbiguity-circuits-wasm/src/status.rs::ERR_COMPONENT": {
       "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
@@ -1222,9 +1295,12 @@
     "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND": {
       "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_bulb_brightness",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_replace_bulb",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_toggle"
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_bulb_brightness",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_replace_bulb",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_toggle",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_refuses_an_unknown_chemistry"
       ],
       "imports": [],
       "name": "ERR_KIND"
@@ -1242,32 +1318,82 @@
     "crates/simbiguity-circuits-wasm/src/status.rs::OK": {
       "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_bulb_brightness",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_commands_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_draw",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_labels_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_indices_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_mesh_vertices_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_push",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_plot_push2",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_replace_bulb",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_results_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_set_integrator",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_set_value",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::sim_probe_samples_ptr",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::sim_time",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_bulb_brightness",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_commands_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_draw",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_labels_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_indices_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_mesh_vertices_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_push",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_push2",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_replace_bulb",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_results_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_integrator",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_value",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_probe_samples_ptr",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_sim_time",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot",
         "crates/simbiguity-circuits-wasm/src/slot.rs::remove"
       ],
       "imports": [],
       "name": "OK"
     },
+    "crates/simbiguity-circuits-wasm/src/status.rs::circuits_abi_version": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/status.rs::ABI_VERSION"
+      ],
+      "name": "circuits_abi_version"
+    },
+    "crates/simbiguity-circuits-wasm/src/status.rs::circuits_last_error_len": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::circuit_free_rejects_dead_and_zero_handles"
+      ],
+      "imports": [],
+      "name": "circuits_last_error_len",
+      "namedMethods": [
+        "borrow",
+        "len",
+        "with"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/status.rs::circuits_out_len": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::out_string"
+      ],
+      "imports": [],
+      "name": "circuits_out_len",
+      "namedMethods": [
+        "borrow",
+        "len",
+        "with"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/status.rs::circuits_out_ptr": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::out_string"
+      ],
+      "imports": [],
+      "name": "circuits_out_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "borrow",
+        "with"
+      ]
+    },
     "crates/simbiguity-circuits-wasm/src/status.rs::fail": {
       "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_bulb_brightness",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_replace_bulb",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_toggle",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_bulb_brightness",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_replace_bulb",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_toggle",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::issue",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::node",
@@ -1286,6 +1412,8 @@
     "crates/simbiguity-circuits-wasm/src/status.rs::last_error": {
       "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
       "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_cell_runs_down_and_reports_state_of_charge",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_refuses_an_unknown_chemistry",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bypass_short_has_no_solution",
         "crates/simbiguity-circuits-wasm/src/tests.rs::circuit_free_rejects_dead_and_zero_handles",
         "crates/simbiguity-circuits-wasm/src/tests.rs::component_calls_check_id_and_kind",
@@ -1302,52 +1430,13 @@
     "crates/simbiguity-circuits-wasm/src/status.rs::output": {
       "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuit_issue_message"
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_issue_message"
       ],
       "imports": [],
       "name": "output",
       "namedMethods": [
         "borrow_mut",
         "len",
-        "with"
-      ]
-    },
-    "crates/simbiguity-circuits-wasm/src/status.rs::sb_last_error_len": {
-      "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
-      "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/tests.rs::circuit_free_rejects_dead_and_zero_handles"
-      ],
-      "imports": [],
-      "name": "sb_last_error_len",
-      "namedMethods": [
-        "borrow",
-        "len",
-        "with"
-      ]
-    },
-    "crates/simbiguity-circuits-wasm/src/status.rs::sb_out_len": {
-      "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
-      "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/tests.rs::out_string"
-      ],
-      "imports": [],
-      "name": "sb_out_len",
-      "namedMethods": [
-        "borrow",
-        "len",
-        "with"
-      ]
-    },
-    "crates/simbiguity-circuits-wasm/src/status.rs::sb_out_ptr": {
-      "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
-      "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/tests.rs::out_string"
-      ],
-      "imports": [],
-      "name": "sb_out_ptr",
-      "namedMethods": [
-        "as_ptr",
-        "borrow",
         "with"
       ]
     },
@@ -1369,6 +1458,7 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/tests.rs::Hello",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_cell_runs_down_and_reports_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/tests.rs::circuit_set_value_changes_next_solve",
         "crates/simbiguity-circuits-wasm/src/tests.rs::closed_loop_lights_bulb_at_rating",
         "crates/simbiguity-circuits-wasm/src/tests.rs::component_calls_check_id_and_kind",
@@ -1384,6 +1474,7 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/tests.rs::Hello",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_cell_runs_down_and_reports_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bypass_short_has_no_solution",
         "crates/simbiguity-circuits-wasm/src/tests.rs::circuit_set_value_changes_next_solve",
         "crates/simbiguity-circuits-wasm/src/tests.rs::closed_loop_lights_bulb_at_rating",
@@ -1411,6 +1502,9 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/tests.rs::Hello",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_cell_runs_down_and_reports_state_of_charge",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_refuses_an_unknown_chemistry",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_reports_a_flat_cell_as_issue_ten",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_stress_test",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_test_bjt_forward_active",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bypass_short_has_no_solution",
@@ -1464,6 +1558,49 @@
       "namedMethods": [
         "is_nan",
         "is_null"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_cell_runs_down_and_reports_state_of_charge": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/status.rs::last_error",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::battery",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::bulb",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::h"
+      ],
+      "name": "bridge_cell_runs_down_and_reports_state_of_charge",
+      "namedMethods": [
+        "contains",
+        "is_nan"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_refuses_an_unknown_chemistry": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
+        "crates/simbiguity-circuits-wasm/src/status.rs::last_error",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::h"
+      ],
+      "name": "bridge_refuses_an_unknown_chemistry",
+      "namedMethods": [
+        "contains"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_reports_a_flat_cell_as_issue_ten": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::h"
+      ],
+      "name": "bridge_reports_a_flat_cell_as_issue_ten",
+      "namedMethods": [
+        "any",
+        "find",
+        "is_some",
+        "max",
+        "unwrap"
       ]
     },
     "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_stress_test": {
@@ -1520,13 +1657,21 @@
         "iter"
       ]
     },
+    "crates/simbiguity-circuits-wasm/src/tests.rs::chemistry_codes_follow_the_all_order": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits/src/chemistry.rs::Chemistry"
+      ],
+      "name": "chemistry_codes_follow_the_all_order"
+    },
     "crates/simbiguity-circuits-wasm/src/tests.rs::circuit_free_rejects_dead_and_zero_handles": {
       "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_HANDLE",
+        "crates/simbiguity-circuits-wasm/src/status.rs::circuits_last_error_len",
         "crates/simbiguity-circuits-wasm/src/status.rs::last_error",
-        "crates/simbiguity-circuits-wasm/src/status.rs::sb_last_error_len",
         "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::h"
       ],
       "name": "circuit_free_rejects_dead_and_zero_handles",
@@ -1765,8 +1910,8 @@
         "crates/simbiguity-circuits-wasm/src/tests.rs::issue_messages_and_index_bounds"
       ],
       "imports": [
-        "crates/simbiguity-circuits-wasm/src/status.rs::sb_out_len",
-        "crates/simbiguity-circuits-wasm/src/status.rs::sb_out_ptr"
+        "crates/simbiguity-circuits-wasm/src/status.rs::circuits_out_len",
+        "crates/simbiguity-circuits-wasm/src/status.rs::circuits_out_ptr"
       ],
       "name": "out_string",
       "namedMethods": [
@@ -1795,6 +1940,19 @@
         "find",
         "h",
         "unwrap"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/tests.rs::part_probe_maps_type_numbers_to_probes": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits/src/netlist.rs::ComponentId",
+        "crates/simbiguity-circuits/src/netlist.rs::ComponentId::from_index",
+        "crates/simbiguity-circuits/src/sim.rs::Probe"
+      ],
+      "name": "part_probe_maps_type_numbers_to_probes",
+      "namedMethods": [
+        "from_index"
       ]
     },
     "crates/simbiguity-circuits-wasm/src/tests.rs::place_rejects_unknown_node": {
@@ -1844,8 +2002,8 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-circuits-wasm/src/alloc.rs::sb_alloc",
-        "crates/simbiguity-circuits-wasm/src/alloc.rs::sb_free"
+        "crates/simbiguity-circuits-wasm/src/alloc.rs::circuits_mem_alloc",
+        "crates/simbiguity-circuits-wasm/src/alloc.rs::circuits_mem_free"
       ],
       "name": "sb_alloc_round_trip",
       "namedMethods": [
@@ -1934,6 +2092,7 @@
         "crates/simbiguity-circuits-wasm/src/status.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits/src/chemistry.rs",
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/sim.rs",
@@ -2008,6 +2167,7 @@
         "crates/simbiguity-circuits-wasm/src/tests.rs",
         "crates/simbiguity-circuits-wasm/src/tests.rs",
         "crates/simbiguity-circuits-wasm/src/tests.rs",
+        "crates/simbiguity-circuits-wasm/src/tests.rs",
         "crates/simbiguity-circuits-wasm/src/tests.rs"
       ],
       "imports": [],
@@ -2040,7 +2200,11 @@
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
-        "crates/simbiguity-circuits/src/netlist.rs"
+        "crates/simbiguity-circuits/src/netlist.rs",
+        "crates/simbiguity-circuits/src/chemistry.rs",
+        "crates/simbiguity-circuits/src/sim.rs",
+        "crates/simbiguity-circuits/src/netlist.rs",
+        "crates/simbiguity-circuits-wasm/src/status.rs"
       ]
     }
   }

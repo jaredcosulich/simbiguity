@@ -2210,6 +2210,16 @@
     }
   },
   {
+    "description": "Forwards the Hands canvas pointer, wheel and keys to the room and the panel's preset and pause buttons to callbacks.",
+    "filePath": "site/demos/hands/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "site/demos/hands/controls.test.js"
+  },
+  {
     "description": "Binds the Mechanisms panel: action buttons report their name, the pause switch reports itself.",
     "filePath": "site/demos/mechanisms/controls.js",
     "name": "bindControls",
@@ -2528,6 +2538,16 @@
     "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
   },
   {
+    "description": "Every rigid body a look ray passes through within range, as body picks in body order.",
+    "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+    "name": "body_hits",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/pick.rs"
+  },
+  {
     "description": "The unit cube's transform to draw `b` at `pos`, turned `rot`.",
     "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
     "name": "body_transform",
@@ -2589,6 +2609,16 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids-wasm/src/room.rs"
+  },
+  {
+    "description": "Centres and half sizes of the puzzle box's four walls, standing on its floor a millimetre apart at the corners so they never rub.",
+    "filePath": "crates/simbiguity-physics-view/src/hands/room.rs",
+    "name": "box_walls",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands/room.rs"
   },
   {
     "description": "Net brace count of a line, ignoring strings, char literals and comments.",
@@ -2746,6 +2776,16 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Builds the Hands demo's still scenery: floor, doorway wall, table, keyhole blocks and lights; returns the scene, its meshes and the still-node count.",
+    "filePath": "crates/simbiguity-physics-view/src/hands/room.rs",
+    "name": "build_scene",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands/room.rs"
+  },
+  {
     "description": "Builds the Mechanisms still scene with meshes, room, sunlight and exposure, and counts its still nodes.",
     "filePath": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
     "name": "build_scene",
@@ -2777,6 +2817,16 @@
       "smoothness"
     ],
     "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
+  },
+  {
+    "description": "Builds the Hands demo's physics at rest in documented body order, with the box welds, door hinge, drawer slider and one two-handed hand.",
+    "filePath": "crates/simbiguity-physics-view/src/hands/room.rs",
+    "name": "build_world",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands/room.rs"
   },
   {
     "description": "Builds the Mechanisms physics: door on a hinge with stops and closer, drawer on a slider, lever on a motorised hinge, lamp on a ball joint.",
@@ -4781,6 +4831,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/obscura_scene.rs"
   },
   {
+    "description": "Pulls a goal point back to within reach of the eye along the same line, so a hand never reaches further than an arm.",
+    "filePath": "crates/simbiguity-physics/src/hands.rs",
+    "name": "clamp_reach",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands.rs"
+  },
+  {
     "description": "Keeps a state of charge inside 0..=1, treating NaN as empty.",
     "filePath": "crates/simbiguity-circuits/src/chemistry.rs",
     "name": "clamp_soc",
@@ -6113,6 +6173,16 @@
     "testFile": "site/demos/acoustics/layout.test.js"
   },
   {
+    "description": "World position of the Hands demo door's handle wherever the door has swung, for presets that grab it.",
+    "filePath": "crates/simbiguity-physics-view/src/hands/controls.rs",
+    "name": "door_handle",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands/controls.rs"
+  },
+  {
     "description": "The Mechanisms door's moment of inertia about its hinge by the parallel-axis theorem: m(w^2+t^2)/12 + m(w/2)^2.",
     "filePath": "crates/simbiguity-physics-view/src/mechanisms.rs",
     "name": "door_inertia",
@@ -7203,15 +7273,6 @@
     "testFile": "crates/simbiguity-fluids/src/error.rs"
   },
   {
-    "description": "Whether every component of a vector is a finite number, so a joint is never built from NaN or infinity.",
-    "filePath": "crates/simbiguity-physics/src/joints.rs",
-    "name": "finite",
-    "tags": [
-      "joints"
-    ],
-    "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
-  },
-  {
     "description": "A number from a hash value, or the fallback when it is not finite.",
     "filePath": "site/demos/house/state.js",
     "name": "finite",
@@ -8207,6 +8268,26 @@
     "testFile": "crates/simbiguity-geometry/src/room.rs"
   },
   {
+    "description": "Turns one hand's grip on a body into a soft-constraint row for a sub-step: spring and damper as Catto's beta and gamma, plus a twist row for a firm grip.",
+    "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+    "name": "grip_row",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
+  },
+  {
+    "description": "The grip rows to solve this step: one per hand holding an existing, movable body, waking it; grips on vanished bodies are dropped.",
+    "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+    "name": "grip_rows",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
+  },
+  {
     "description": "When a sweeping body first reaches the infinite ground, by conservative advancement on its lowest point's height.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "ground_impact",
@@ -8280,6 +8361,16 @@
     "testFile": "crates/simbiguity-render/src/taa.rs"
   },
   {
+    "description": "Material of the glowing marker at the hand: gold when the grip is easy, shading to red as strain reaches the hand's strength.",
+    "filePath": "crates/simbiguity-physics-view/src/hands/room.rs",
+    "name": "hand_marker",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands/room.rs"
+  },
+  {
     "description": "Browser history helper",
     "filePath": "site/demos/circuit-puzzles/components/url-state.js",
     "name": "handleHash",
@@ -8287,6 +8378,16 @@
       "justification": "Browser history/hash helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Wraps the physics_hands_* exports in a Hands class: plain calls over shared memory, throwing Rust's error message on a failed status.",
+    "filePath": "site/demos/hands/hands.js",
+    "name": "handsApi",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "site/demos/hands/hands.test.js"
   },
   {
     "description": "Adds a glowing bulb and its point light; the glass is emissive so it never shadows its own light.",
@@ -8617,6 +8718,16 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Which body a hand holds and how far in millimetres the held point hangs from the hand: the grip spring's stretch, read for the panel.",
+    "filePath": "crates/simbiguity-physics-view/src/hands/readouts.rs",
+    "name": "held_sag",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands/readouts.rs"
   },
   {
     "description": "The Henyey-Greenstein phase function: how scattered light is shared out by angle, from back-scattering through even fog to forward-scattering dust, normalised to one over the sphere.",
@@ -9691,6 +9802,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
   },
   {
+    "description": "Maps a key event to its Hands effect: Q and E tilt, Shift switches precision, anything else nothing.",
+    "filePath": "site/demos/hands/controls.js",
+    "name": "keyAction",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "site/demos/hands/controls.test.js"
+  },
+  {
     "description": "A brass door key: a 6 x 0.3 x 2 cm box.",
     "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
     "name": "key_shape",
@@ -9698,6 +9819,16 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Centres of the keyhole's two blocks either side of the 1 cm slot, shared by the physics and the picture.",
+    "filePath": "crates/simbiguity-physics-view/src/hands/room.rs",
+    "name": "keyhole_block_centres",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands/room.rs"
   },
   {
     "description": "The knob transform at the tip of the lever lifted by an angle.",
@@ -10605,6 +10736,16 @@
     "testFile": "crates/simbiguity-materials/src/catalog.rs"
   },
   {
+    "description": "The hand's turn for a roll about the camera's line of sight: rolling about the way you look tilts a held box like turning a wrist.",
+    "filePath": "crates/simbiguity-physics-view/src/hands.rs",
+    "name": "look_turn",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands.rs"
+  },
+  {
     "description": "One-call dense solve of A x = b by LU with partial pivoting.",
     "filePath": "crates/simbiguity-math/src/linsolve.rs",
     "name": "lu_solve",
@@ -10871,6 +11012,19 @@
     "tags": [
       "fluids"
     ]
+  },
+  {
+    "description": "Boots the Hands demo page: loads the wasm, uploads meshes, applies the URL hash, binds controls and runs the frame loop.",
+    "filePath": "site/demos/hands/demo.js",
+    "name": "main",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "untestabilityReason": {
+      "justification": "browser boot: WebGL2 context, wasm fetch and requestAnimationFrame; its pieces are unit-tested in hands, controls, readouts and state tests",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Loads the engine, builds the hello circuit from the URL-hash state and wires the page controls.",
@@ -11816,6 +11970,16 @@
     "testFile": "crates/simbiguity-core/src/clock.rs"
   },
   {
+    "description": "The closest pick within range; on a tie the first listed wins, so bodies beat walls they touch.",
+    "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+    "name": "nearest",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/pick.rs"
+  },
+  {
     "description": "The EPA polytope face nearest the origin: the current best guess of the shallowest way out of an overlap.",
     "filePath": "crates/simbiguity-physics/src/gjk.rs",
     "name": "nearest_face",
@@ -12279,6 +12443,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/orbit-input.test.js"
+  },
+  {
+    "description": "The rotation still to make from a body's orientation to its goal as a vector along the axis, taking the short way round.",
+    "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+    "name": "orientation_error",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
   },
   {
     "description": "An orthographic projection squeezing a box into the clip cube with no perspective; the sun's shadow camera uses it.",
@@ -12947,6 +13121,206 @@
     }
   },
   {
+    "description": "Browser ABI: pointer to the Hands room's last encoded draw-command frame.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_commands_ptr",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: encodes a Hands frame at width by height and returns its length in words.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_encode",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: banks real seconds on the Hands room's fixed clock and returns the steps run.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_frame",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: frees a Hands room handle; a freed or unknown handle is refused.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_free",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: 1 when the next Hands frame at this size would repeat the last, so the page skips drawing.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_idle",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: how many meshes the Hands scene uploads.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_mesh_count",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: length of a Hands mesh's triangle indices, 0 for no such mesh.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_mesh_indices_len",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: pointer to a Hands mesh's triangle indices, null for no such mesh.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_mesh_indices_ptr",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: length of a Hands mesh's interleaved vertex floats, 0 for no such mesh.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_mesh_vertices_len",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: pointer to a Hands mesh's interleaved vertex floats, null for no such mesh.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_mesh_vertices_ptr",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: builds a new Hands room and returns its handle, 0 on failure.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_new",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: pauses or resumes the Hands room's simulation.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_pause",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: pointer down at a canvas pixel; returns 1 plus the body taken hold of, 0 for nothing movable.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_pointer_down",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: the pointer moved; the held point follows at the depth it was taken.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_pointer_move",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: the pointer came up and the hand lets go.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_pointer_up",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: switches the hand's precision mode on or off.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_precision",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: jumps the Hands room to a numbered preset moment; unknown numbers are refused.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_preset",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: moves the held point further from or nearer to the eye.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_push",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: reads one Hands panel value by slot, NaN past the end.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_readout",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "Browser ABI: turns the hand about the line of sight, tilting a firmly held body.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "physics_hands_tilt",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
     "description": "Returns the byte length of the thread-local last error string.",
     "filePath": "crates/simbiguity-physics-wasm/src/status.rs",
     "name": "physics_last_error_len",
@@ -13535,6 +13909,16 @@
     }
   },
   {
+    "description": "The first body or wall a look ray touches within range, asked of physics not the picture, so a wall in front of a book hides it.",
+    "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+    "name": "pick",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/pick.rs"
+  },
+  {
     "description": "Returns a hash value if it is one of the dial values the page offers, else the fallback.",
     "filePath": "site/demos/camera/state.js",
     "name": "pick",
@@ -13609,6 +13993,16 @@
     "testFile": "crates/simbiguity-colour/src/pigments.rs"
   },
   {
+    "description": "How far the Hands demo pin's tip has gone past the keyhole's mouth, in millimetres; negative while still short.",
+    "filePath": "crates/simbiguity-physics-view/src/hands/readouts.rs",
+    "name": "pin_depth_mm",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands/readouts.rs"
+  },
+  {
     "description": "The 3x3 effective-mass matrix at a joint's pin: how an impulse there changes the bodies' relative velocity.",
     "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
     "name": "pin_matrix",
@@ -13625,6 +14019,16 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "The pin's resting orientation: a capsule's own Y axis laid along the world's Z axis.",
+    "filePath": "crates/simbiguity-physics-view/src/hands/room.rs",
+    "name": "pin_turn",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands/room.rs"
   },
   {
     "description": "Pixels per degree of visual angle for a view's height and vertical field of view.",
@@ -14691,6 +15095,16 @@
     "testFile": "site/demos/fluids/format.test.js"
   },
   {
+    "description": "Formats the Hands readouts for a visitor, with units, the held body's name and 'not in' for a pin short of the keyhole.",
+    "filePath": "site/demos/hands/readouts.js",
+    "name": "readoutText",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "site/demos/hands/readouts.test.js"
+  },
+  {
     "description": "Model readouts as display strings: counts with thousands separators, size as w x h x d metres to the centimetre.",
     "filePath": "site/demos/imported-model/state.js",
     "name": "readoutText",
@@ -14865,6 +15279,16 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/format.test.js"
+  },
+  {
+    "description": "Records how hard each grip pulled in the last sub-step as a fraction of its hand's strength.",
+    "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+    "name": "record_strain",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
   },
   {
     "description": "Catalogue entry: carmine red lake fading in light, Blue Wool 2.",
@@ -18062,6 +18486,16 @@
     ]
   },
   {
+    "description": "Writes the Hands readouts into the panel's data-readout elements, a dash for any it does not know.",
+    "filePath": "site/demos/hands/controls.js",
+    "name": "showReadouts",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "site/demos/hands/controls.test.js"
+  },
+  {
     "description": "Writes Mechanisms readouts into the panel and relabels the lock button.",
     "filePath": "site/demos/mechanisms/controls.js",
     "name": "showReadouts",
@@ -18392,6 +18826,46 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
+  },
+  {
+    "description": "Solves one grip once: the pull toward the hand and, for a firm grip, the twist toward the hand's turn; a body the solver treats as fixed is left alone.",
+    "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+    "name": "solve_grip",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
+  },
+  {
+    "description": "The twist half of a grip: the angular impulse toward the goal turn, its running total capped by the wrist's torque times the sub-step.",
+    "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+    "name": "solve_grip_angular",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
+  },
+  {
+    "description": "The pull half of a grip: the impulse moving the held point toward the hand as the spring asks, its running total capped by the hand's strength times the sub-step.",
+    "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+    "name": "solve_grip_linear",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
+  },
+  {
+    "description": "One solver sweep over every grip, accumulating each grip's impulse so the strength cap applies to its total over the sub-step.",
+    "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+    "name": "solve_grips",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
   },
   {
     "description": "One sequential-impulse sweep over a joint's rules: axial extras, then orientation, then position.",
@@ -18823,6 +19297,16 @@
     "testFile": "site/demos/fluids/state.test.js"
   },
   {
+    "description": "Reads the Hands page's URL hash: which preset to open on and whether time is paused, falling back to start.",
+    "filePath": "site/demos/hands/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "site/demos/hands/state.test.js"
+  },
+  {
     "description": "Reads the demo switch, bypass and voltage state from a URL hash, clamping volts to the slider.",
     "filePath": "site/demos/hello-circuit/state.js",
     "name": "stateFromHash",
@@ -18980,6 +19464,16 @@
     }
   },
   {
+    "description": "Every piece of room geometry a look ray hits, as static picks in collider order.",
+    "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+    "name": "static_hits",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/pick.rs"
+  },
+  {
     "description": "Steady-state filament current and its analytic slope dI/dV, the tangent Newton-Raphson needs in a DC solve.",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "steady_current_and_slope",
@@ -19023,6 +19517,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Steps rigid bodies with hands holding some of them: each grip is solved first in every biased sweep, then joints, then contacts, so stops and walls win over the hand.",
+    "filePath": "crates/simbiguity-physics/src/solver.rs",
+    "name": "step_held_bodies",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands_tests.rs"
   },
   {
     "description": "Filament temperature after a time step, from the implicit backward-Euler heat balance; stable for any step size.",
@@ -19589,6 +20093,16 @@
       "textures"
     ],
     "testFile": "site/demos/material-library/panel.test.js"
+  },
+  {
+    "description": "Shows whether time is paused on the Hands pause switch via aria-pressed.",
+    "filePath": "site/demos/hands/controls.js",
+    "name": "syncPause",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "site/demos/hands/controls.test.js"
   },
   {
     "description": "Shows whether Mechanisms time is paused on the pause switch via aria-pressed.",
@@ -20231,6 +20745,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
+    "description": "The moment of inertia the twist damper is tuned for: the body's heaviest axis, so lighter axes are over-damped and a held body never wobbles.",
+    "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+    "name": "twist_moment",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
   },
   {
     "description": "Reads a little-endian u32 at an offset of a .glb, or Truncated past the end.",
@@ -21255,6 +21779,16 @@
     "testFile": "crates/simbiguity-render/src/rain.rs"
   },
   {
+    "description": "How far one wheel event pushes the held point: one fixed step per notch whatever the device reports.",
+    "filePath": "site/demos/hands/controls.js",
+    "name": "wheelPush",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "site/demos/hands/controls.test.js"
+  },
+  {
     "description": "The white of a light: the colour of a perfect white surface under it, with `Y = 1`. This is the reference CIELAB measures against.",
     "filePath": "crates/simbiguity-colour/src/cie.rs",
     "name": "white_point",
@@ -21350,6 +21884,16 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Looks up a Hands room by its browser handle and runs a closure on it, recording ERR_HANDLE for an unknown handle.",
+    "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
+    "name": "with",
+    "tags": [
+      "physics",
+      "hands"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
   },
   {
     "description": "Runs a closure on the Mechanisms room behind a handle, recording an error and returning a default for an invalid handle.",

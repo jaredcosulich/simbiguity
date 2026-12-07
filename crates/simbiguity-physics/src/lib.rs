@@ -35,6 +35,7 @@ pub mod energy;
 pub mod error;
 pub mod forces;
 pub mod gjk;
+pub mod hands;
 mod impulse;
 pub mod integrate;
 mod joint_rows;
@@ -47,6 +48,7 @@ mod sleep;
 pub mod solver;
 pub mod surface;
 pub mod world;
+mod world_hands;
 mod world_joints;
 pub mod xpbd;
 
@@ -56,6 +58,7 @@ pub use constraints::{Ground, Rod};
 pub use energy::Energy;
 pub use error::PhysicsError;
 pub use forces::{Gravity, Spring};
+pub use hands::{Hand, HandSettings, Pick};
 pub use integrate::Integrator;
 pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring};
 pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit};
@@ -81,6 +84,8 @@ mod contacts_tests;
 mod gjk_tests;
 #[cfg(test)]
 mod gravity_tests;
+#[cfg(test)]
+mod hands_tests;
 #[cfg(test)]
 mod joints_tests;
 #[cfg(test)]

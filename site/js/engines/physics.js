@@ -21,7 +21,14 @@ export const ABI_VERSION = 1;
 /** Every export of simbiguity_physics_wasm.wasm; checked when it loads. */
 export const EXPORTS = Object.freeze([
   "physics_abi_version", "physics_advance", "physics_commands_ptr", "physics_encode",
-  "physics_free", "physics_last_error_len", "physics_last_error_ptr",
+  "physics_free", "physics_hands_commands_ptr", "physics_hands_encode", "physics_hands_frame",
+  "physics_hands_free", "physics_hands_idle", "physics_hands_mesh_count",
+  "physics_hands_mesh_indices_len", "physics_hands_mesh_indices_ptr",
+  "physics_hands_mesh_vertices_len", "physics_hands_mesh_vertices_ptr", "physics_hands_new",
+  "physics_hands_pause", "physics_hands_pointer_down", "physics_hands_pointer_move",
+  "physics_hands_pointer_up", "physics_hands_precision", "physics_hands_preset",
+  "physics_hands_push", "physics_hands_readout", "physics_hands_tilt",
+  "physics_last_error_len", "physics_last_error_ptr",
   "physics_mech_act", "physics_mech_commands_ptr", "physics_mech_encode", "physics_mech_frame",
   "physics_mech_free", "physics_mech_idle", "physics_mech_mesh_count",
   "physics_mech_mesh_indices_len", "physics_mech_mesh_indices_ptr",

@@ -181,10 +181,6 @@ pub(crate) fn pose(bodies: &[RigidBody], i: Option<usize>) -> (Vec3, Quat) {
     }
 }
 
-fn finite(v: Vec3) -> bool {
-    v.x.is_finite() && v.y.is_finite() && v.z.is_finite()
-}
-
 impl Joint {
     fn new(
         kind: JointKind,
@@ -198,7 +194,7 @@ impl Joint {
         if b >= bodies.len() || !a_ok {
             return Err(PhysicsError::IndexOutOfBounds);
         }
-        if !finite(anchor) || !finite(axis) {
+        if !anchor.is_finite() || !axis.is_finite() {
             return Err(PhysicsError::InvalidParameter);
         }
         let axis = axis.normalize().ok_or(PhysicsError::InvalidParameter)?;

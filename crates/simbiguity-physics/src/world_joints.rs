@@ -1,6 +1,6 @@
-//! The [`World`]'s side of joints and hands on rigid bodies: adding a
-//! [`Joint`], and turning queued [`PhysicsInput::PushBody`] inputs into a
-//! force and a torque on the body pushed.
+//! The [`World`]'s side of joints on rigid bodies: adding a [`Joint`],
+//! and turning queued [`PhysicsInput::PushBody`] inputs into a force and
+//! a torque on the body pushed.
 
 use alloc::vec::Vec;
 

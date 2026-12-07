@@ -71,6 +71,43 @@ pub enum PhysicsInput {
         /// Wind velocity, in m/s.
         velocity: Vec3,
     },
+    /// Hand `hand` ([`World::hands`]) takes hold of body `body` at world
+    /// point `at` (usually where a [`World::pick`] ray hit it).
+    Grab {
+        /// Index of the hand.
+        hand: usize,
+        /// Index of the body in [`World::bodies`].
+        body: usize,
+        /// The point taken hold of, world metres.
+        at: Vec3,
+    },
+    /// Moves hand `hand` toward `wanted`, as seen from `eye`, and turns it
+    /// to `turn` (see [`crate::hands::Hand::move_to`]).
+    MoveHand {
+        /// Index of the hand.
+        hand: usize,
+        /// The player's eye, world metres: the hand stays within reach.
+        eye: Vec3,
+        /// Where the player wants the hand, world metres.
+        wanted: Vec3,
+        /// How the hand is turned; a firm grip tilts the body with it.
+        turn: simbiguity_math::Quat,
+    },
+    /// Switches precision mode for fine work on or off, with the player
+    /// pointing at `wanted`.
+    SetPrecision {
+        /// Index of the hand.
+        hand: usize,
+        /// On or off.
+        on: bool,
+        /// Where the player is pointing now, world metres.
+        wanted: Vec3,
+    },
+    /// Hand `hand` lets go of whatever it holds.
+    Release {
+        /// Index of the hand.
+        hand: usize,
+    },
 }
 
 /// One complete simulation: all particles, bodies, springs, rods, cloth and
@@ -118,6 +155,9 @@ pub struct World {
     /// Hinges, sliders, ball joints and welds between rigid bodies
     /// ([`crate::joints`]).
     pub joints: alloc::vec::Vec<crate::joints::Joint>,
+    /// The player's hands, holding bodies with human strength
+    /// ([`crate::hands`]).
+    pub hands: alloc::vec::Vec<crate::hands::Hand>,
 }
 
 impl World {
@@ -218,6 +258,7 @@ impl World {
             rigid: crate::solver::RigidSettings::default(),
             contacts: crate::solver::ContactCache::default(),
             joints: alloc::vec::Vec::new(),
+            hands: alloc::vec::Vec::new(),
         }
     }
 
@@ -762,7 +803,7 @@ impl World {
     /// step's force tally.
     pub fn process_inputs(&mut self) -> alloc::vec::Vec<(usize, Vec3)> {
         let mut active_pushes = alloc::vec::Vec::new();
-        for input in self.input_queue.drain(..) {
+        for input in core::mem::take(&mut self.input_queue) {
             match input {
                 PhysicsInput::Push { index, force } => {
                     active_pushes.push((index, force));
@@ -783,6 +824,10 @@ impl World {
                         c.wind = velocity;
                     }
                 }
+                hand @ (PhysicsInput::Grab { .. }
+                | PhysicsInput::MoveHand { .. }
+                | PhysicsInput::SetPrecision { .. }
+                | PhysicsInput::Release { .. }) => self.apply_hand_input(hand),
             }
         }
         active_pushes
@@ -858,7 +903,7 @@ impl World {
         // `apply_forces` twice, and each pass resets the bodies' loads).
         self.apply_body_pushes(&body_pushes);
 
-        crate::solver::step_bodies(
+        crate::solver::step_held_bodies(
             &mut self.bodies,
             &self.statics,
             self.ground.as_ref(),
@@ -866,6 +911,7 @@ impl World {
             &self.rigid,
             &mut self.contacts,
             &mut self.joints,
+            &mut self.hands,
         );
 
         self.time += dt;

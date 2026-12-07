@@ -18,6 +18,7 @@
 extern crate alloc;
 
 mod cloth;
+pub mod hands;
 pub mod mechanisms;
 pub mod smooth;
 

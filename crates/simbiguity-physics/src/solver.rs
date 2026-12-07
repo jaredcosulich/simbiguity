@@ -45,6 +45,8 @@ use simbiguity_math::Vec3;
 
 use crate::ccd::{catch_tunnelling, StepStart};
 use crate::constraints::Ground;
+use crate::hands::grip::{grip_rows, record_strain, solve_grips, GripImpulse};
+use crate::hands::Hand;
 use crate::impulse::{apply_restitution, prepare, solve, warm_start, Softness, SolverBody};
 use crate::joints::{
     solve_joint, spring_pulling, warm_start_joint, Joint, JOINT_DAMPING_RATIO, JOINT_HERTZ,
@@ -218,8 +220,38 @@ pub fn step_bodies(
     cache: &mut ContactCache,
     joints: &mut [Joint],
 ) {
+    step_held_bodies(
+        bodies,
+        statics,
+        ground,
+        dt,
+        settings,
+        cache,
+        joints,
+        &mut [],
+    );
+}
+
+/// [`step_bodies`] with `hands` holding some of the bodies: each grip is
+/// solved first in every sweep, then the joints, then the contacts, so a
+/// hand can never push a held pin through a wall or a door past its
+/// stop.
+#[allow(clippy::too_many_arguments)]
+pub fn step_held_bodies(
+    bodies: &mut [RigidBody],
+    statics: &[StaticBody],
+    ground: Option<&Ground>,
+    dt: f64,
+    settings: &RigidSettings,
+    cache: &mut ContactCache,
+    joints: &mut [Joint],
+    hands: &mut [Hand],
+) {
     let n = bodies.len();
     let valid = |j: &Joint| joint_valid(j, n);
+    let substeps = settings.substeps.max(1);
+    let h = dt / substeps as f64;
+    let grips = grip_rows(hands, bodies, h);
     wake_joined(bodies, joints);
     if !bodies.iter().any(is_awake) {
         // Everything is asleep (or a still kinematic body): nothing moves
@@ -275,8 +307,7 @@ pub fn step_bodies(
         prepare(c, bodies, &solver, cache);
     }
 
-    let substeps = settings.substeps.max(1);
-    let h = dt / substeps as f64;
+    let mut grip_impulses = alloc::vec![GripImpulse::default(); grips.len()];
     let soft = Softness::new(CONTACT_HERTZ.min(0.25 / h), CONTACT_DAMPING_RATIO, h);
     let joint_soft = Softness::new(JOINT_HERTZ.min(0.25 / h), JOINT_DAMPING_RATIO, h);
     for _ in 0..substeps {
@@ -295,9 +326,12 @@ pub fn step_bodies(
         for c in &constraints {
             warm_start(c, &mut solver);
         }
+        grip_impulses.fill(GripImpulse::default());
         for _ in 0..settings.iterations.max(1) {
-            // Joints first, contacts second: a door pushed into a crate
-            // is held by its hinges before the crate pushes back.
+            // Hands first, joints second, contacts last: a door pushed
+            // into a crate is held by its hinges before the crate pushes
+            // back, and both win over the hand.
+            solve_grips(&grips, bodies, &mut solver, &mut grip_impulses, h);
             for j in joints.iter_mut().filter(|j| valid(j)) {
                 solve_joint(j, bodies, &mut solver, h, Some(&joint_soft));
             }
@@ -322,6 +356,7 @@ pub fn step_bodies(
             }
         }
     }
+    record_strain(hands, &grips, &grip_impulses, h);
     for c in &mut constraints {
         apply_restitution(c, &mut solver);
     }

@@ -1,0 +1,656 @@
+{
+  "entities": {
+    "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::record_strain",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grips",
+        "crates/simbiguity-physics/src/solver.rs::step_held_bodies"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse::angular",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse::linear"
+      ],
+      "name": "GripImpulse"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse::angular": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "GripImpulse::angular"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse::linear": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse",
+        "crates/simbiguity-physics/src/hands/grip.rs::record_strain",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "GripImpulse::linear"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::GripRow": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_rows",
+        "crates/simbiguity-physics/src/hands/grip.rs::record_strain",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_linear",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grips"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::ang",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::body",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::hand",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::lin",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::local_point",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::max_force",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::max_torque",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::target",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft"
+      ],
+      "name": "GripRow"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::GripRow::ang": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft"
+      ],
+      "name": "GripRow::ang"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::GripRow::body": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_rows",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_linear"
+      ],
+      "imports": [],
+      "name": "GripRow::body"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::GripRow::hand": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_rows",
+        "crates/simbiguity-physics/src/hands/grip.rs::record_strain"
+      ],
+      "imports": [],
+      "name": "GripRow::hand"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::GripRow::lin": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_linear"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft"
+      ],
+      "name": "GripRow::lin"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::GripRow::local_point": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_linear"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "GripRow::local_point"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::GripRow::max_force": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/hands/grip.rs::record_strain",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_linear"
+      ],
+      "imports": [],
+      "name": "GripRow::max_force"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::GripRow::max_torque": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip"
+      ],
+      "imports": [],
+      "name": "GripRow::max_torque"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::GripRow::target": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_linear"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "GripRow::target"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::Soft": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::ang",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::lin",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::new",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_angular"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::beta_over_h",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::gamma",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::new"
+      ],
+      "name": "Soft"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::Soft::beta_over_h": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::new",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_angular",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_linear"
+      ],
+      "imports": [],
+      "name": "Soft::beta_over_h"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::Soft::gamma": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::new",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_angular",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_linear"
+      ],
+      "imports": [],
+      "name": "Soft::gamma"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::Soft::new": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_rows",
+        "crates/simbiguity-physics/src/hands/grip.rs::orientation_error"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::beta_over_h",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::gamma"
+      ],
+      "inherentMethod": true,
+      "name": "Soft::new"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::grip_row": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_rows"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::ang",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::body",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::hand",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::lin",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::local_point",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::max_force",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::max_torque",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::target",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::new",
+        "crates/simbiguity-physics/src/hands/grip.rs::twist_moment",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "grip_row",
+      "namedMethods": [
+        "new",
+        "then"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::grip_rows": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/solver.rs::step_held_bodies"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::body",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::hand",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::new",
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "grip_rows",
+      "namedMethods": [
+        "enumerate",
+        "get_mut",
+        "iter_mut",
+        "new",
+        "push",
+        "wake"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::orientation_error": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::new"
+      ],
+      "name": "orientation_error",
+      "namedMethods": [
+        "conjugate",
+        "new",
+        "xyz"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::record_strain": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/solver.rs::step_held_bodies"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse::linear",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::hand",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::max_force"
+      ],
+      "name": "record_strain",
+      "namedMethods": [
+        "get_mut",
+        "iter",
+        "length",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::solve_grip": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grips"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse::angular",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse::linear",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::ang",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::body",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::max_torque",
+        "crates/simbiguity-physics/src/hands/grip.rs::orientation_error",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_angular",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_linear",
+        "crates/simbiguity-physics/src/impulse.rs::SolverBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "solve_grip"
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_angular": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::beta_over_h",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::gamma",
+        "crates/simbiguity-physics/src/impulse.rs::SolverBody",
+        "crates/simbiguity-physics/src/joint_rows.rs::solve3"
+      ],
+      "name": "solve_grip_angular",
+      "namedMethods": [
+        "clamp_length",
+        "inv_inertia"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::solve_grip_linear": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::body",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::lin",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::local_point",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::max_force",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow::target",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::beta_over_h",
+        "crates/simbiguity-physics/src/hands/grip.rs::Soft::gamma",
+        "crates/simbiguity-physics/src/impulse.rs::SolverBody",
+        "crates/simbiguity-physics/src/joint_rows.rs::solve3",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "solve_grip_linear",
+      "namedMethods": [
+        "clamp_length",
+        "cross",
+        "inv_inertia",
+        "rotate"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::solve_grips": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/solver.rs::step_held_bodies"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse",
+        "crates/simbiguity-physics/src/hands/grip.rs::GripRow",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grip",
+        "crates/simbiguity-physics/src/impulse.rs::SolverBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "solve_grips",
+      "namedMethods": [
+        "iter",
+        "iter_mut",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/grip.rs::twist_moment": {
+      "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/grip.rs::grip_row"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "twist_moment",
+      "namedMethods": [
+        "min"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/pick.rs::Pick": {
+      "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::distance",
+        "crates/simbiguity-physics/src/hands/pick.rs::body_hits",
+        "crates/simbiguity-physics/src/hands/pick.rs::nearest",
+        "crates/simbiguity-physics/src/hands/pick.rs::pick",
+        "crates/simbiguity-physics/src/hands/pick.rs::static_hits",
+        "crates/simbiguity-physics/src/hands.rs::__file_root__",
+        "crates/simbiguity-physics/src/world_hands.rs::World",
+        "crates/simbiguity-physics/src/world_hands.rs::World::pick",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_movable",
+        "crates/simbiguity-physics/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::Body",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::Static",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::distance"
+      ],
+      "name": "Pick"
+    },
+    "crates/simbiguity-physics/src/hands/pick.rs::Pick::Body": {
+      "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::distance",
+        "crates/simbiguity-physics/src/hands/pick.rs::body_hits"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::distance"
+      ],
+      "name": "Pick::Body"
+    },
+    "crates/simbiguity-physics/src/hands/pick.rs::Pick::Static": {
+      "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::distance",
+        "crates/simbiguity-physics/src/hands/pick.rs::static_hits"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::distance"
+      ],
+      "name": "Pick::Static"
+    },
+    "crates/simbiguity-physics/src/hands/pick.rs::Pick::distance": {
+      "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::Body",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::Static",
+        "crates/simbiguity-physics/src/hands/pick.rs::body_hits",
+        "crates/simbiguity-physics/src/hands/pick.rs::nearest",
+        "crates/simbiguity-physics/src/hands/pick.rs::static_hits"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::Body",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::Static"
+      ],
+      "inherentMethod": true,
+      "name": "Pick::distance"
+    },
+    "crates/simbiguity-physics/src/hands/pick.rs::body_hits": {
+      "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/pick.rs::pick"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::Body",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::distance",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+      ],
+      "name": "body_hits",
+      "namedMethods": [
+        "at",
+        "enumerate",
+        "filter_map",
+        "iter",
+        "ray_cast"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/pick.rs::nearest": {
+      "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/pick.rs::pick"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::distance"
+      ],
+      "name": "nearest",
+      "namedMethods": [
+        "distance",
+        "filter",
+        "fold"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/pick.rs::pick": {
+      "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands.rs::__file_root__",
+        "crates/simbiguity-physics/src/world_hands.rs::World",
+        "crates/simbiguity-physics/src/world_hands.rs::World::pick"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick",
+        "crates/simbiguity-physics/src/hands/pick.rs::body_hits",
+        "crates/simbiguity-physics/src/hands/pick.rs::nearest",
+        "crates/simbiguity-physics/src/hands/pick.rs::static_hits",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/surface.rs::StaticBody"
+      ],
+      "name": "pick",
+      "namedMethods": [
+        "chain",
+        "is_finite",
+        "is_nan",
+        "new",
+        "normalize"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/pick.rs::static_hits": {
+      "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands/pick.rs::pick"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::Static",
+        "crates/simbiguity-physics/src/hands/pick.rs::Pick::distance",
+        "crates/simbiguity-physics/src/surface.rs::StaticBody"
+      ],
+      "name": "static_hits",
+      "namedMethods": [
+        "enumerate",
+        "filter_map",
+        "iter",
+        "ray_cast"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-physics/src/hands/grip.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/hands.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands.rs",
+        "crates/simbiguity-physics/src/solver.rs",
+        "crates/simbiguity-physics/src/solver.rs",
+        "crates/simbiguity-physics/src/solver.rs",
+        "crates/simbiguity-physics/src/solver.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/impulse.rs",
+        "crates/simbiguity-physics/src/joint_rows.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-physics/src/hands.rs",
+        "crates/simbiguity-physics/src/rigid.rs"
+      ]
+    },
+    "crates/simbiguity-physics/src/hands/pick.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/hands.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/hands.rs",
+        "crates/simbiguity-physics/src/hands.rs",
+        "crates/simbiguity-physics/src/hands.rs",
+        "crates/simbiguity-physics/src/world_hands.rs",
+        "crates/simbiguity-physics/src/world_hands.rs",
+        "crates/simbiguity-physics-view/src/hands.rs",
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-physics/src/surface.rs",
+        "crates/simbiguity-physics/src/mesh_collider.rs",
+        "crates/simbiguity-geometry/src/transform.rs",
+        "crates/simbiguity-geometry/src/trimesh.rs",
+        "crates/simbiguity-math/src/quat.rs"
+      ]
+    }
+  }
+}

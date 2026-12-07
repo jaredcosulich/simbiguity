@@ -51,6 +51,12 @@ impl Quat {
         }
     }
 
+    /// Whether all four components are real numbers (no NaN, no
+    /// infinity): a turn worth trusting.
+    pub fn is_finite(self) -> bool {
+        self.w.is_finite() && self.xyz().is_finite()
+    }
+
     /// The vector (imaginary) part.
     pub fn xyz(self) -> Vec3 {
         Vec3::new(self.x, self.y, self.z)
@@ -239,5 +245,15 @@ mod tests {
         assert!((wa - h).abs() < 1e-15 && (wb - h).abs() < 1e-15);
         let (wa, wb) = slerp_weights((PI / 3.0).cos(), 0.0);
         assert!((wa - 1.0).abs() < 1e-15 && wb.abs() < 1e-15);
+    }
+
+    /// A quaternion is finite only when its scalar part and all three
+    /// vector parts are; a NaN in `w` alone must be caught too.
+    #[test]
+    fn quat_is_finite_checks_all_four_parts() {
+        assert!(Quat::IDENTITY.is_finite());
+        assert!(!Quat::new(f64::NAN, 0.0, 0.0, 0.0).is_finite());
+        assert!(!Quat::new(1.0, 0.0, f64::INFINITY, 0.0).is_finite());
+        assert!(!Quat::new(1.0, 0.0, 0.0, f64::NAN).is_finite());
     }
 }

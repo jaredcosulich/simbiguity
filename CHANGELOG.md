@@ -69,6 +69,21 @@ update.
 - **The Mechanisms demo** (`simbiguity_physics_view::mechanisms`, browser
   exports `physics_mech_*`): a door with a closer and a puzzle lock, a
   drawer, a motorised lever and a hanging lamp.
+- **Hands** (`simbiguity_physics::hands`): pick up, carry, tilt and push
+  rigid bodies with human strength. A `Hand` holds a body through a
+  force-limited soft spring (`HandSettings::ONE_HAND` 100 N,
+  `HandSettings::TWO_HANDS` 250 N), so heavy things sag, stay put or can
+  only be dragged; bodies on hinges and sliders are held by the point only.
+  Precision mode for fine work (`Hand::goal`, `Hand::pointer_for`). Look-ray
+  picking that asks physics, not the picture (`pick`, `Pick`,
+  `World::pick`). `World::add_hand`, `World::grab`, `World::is_jointed`;
+  new inputs `PhysicsInput::{Grab, MoveHand, SetPrecision, Release}`;
+  `solver::step_held_bodies` steps bodies with hands holding some of them.
+- `simbiguity-math`: `is_finite` and `clamp_length` on `Vec2` and `Vec3`,
+  and `Quat::is_finite`.
+- **The Hands demo** (`simbiguity_physics_view::hands`, browser exports
+  `physics_hands_*`): a book, a puzzle box with a marble, a wardrobe too
+  heavy to lift, a door, a drawer and a pin to put in a keyhole.
 - `simbiguity-fluids`: liquid water with a free surface. `Liquid` (FLIP/PIC
   particles on the MAC grid, implementing `Simulation` and `Snapshot`),
   `LiquidParams`, `LiquidInput`, `LiquidState`, `Particle`,
@@ -105,6 +120,9 @@ update.
   Pass `&mut []` if you step bodies yourself without joints.
 - `PhysicsInput` has a new variant, `PushBody`. A `match` on it without a
   `_` arm needs one more arm.
+- `PhysicsInput` has four more variants for hands: `Grab`, `MoveHand`,
+  `SetPrecision` and `Release`; and `World` has a new public field,
+  `hands`, so a `World { .. }` literal needs it.
 - `simbiguity-thermal-wasm::readouts` no longer exports `quote`, `hex`,
   `labels_json` or `push_item`, and `simbiguity-thermal-wasm::view` no
   longer exports `flip_winding`; use the same functions from

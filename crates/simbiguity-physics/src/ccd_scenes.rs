@@ -165,7 +165,7 @@ pub const EDGE_INSET: f64 = 0.04;
 /// edges (the floor catches it there), or it blew up to NaN, which must
 /// not hide behind comparisons that are always false.
 pub fn under_sheet(p: Vec3, thickness: f64) -> bool {
-    if !(p.x.is_finite() && p.y.is_finite() && p.z.is_finite()) {
+    if !p.is_finite() {
         return true;
     }
     let edge = SHEET_HALF - EDGE_INSET;

@@ -218,6 +218,51 @@ gjk.rs: pub fn support(points: &[Vec3], d: Vec3) -> Vec3
 gjk.rs: pub fn proximity(a: &[Vec3], b: &[Vec3]) -> Proximity
 gjk.rs: pub fn closest_on_triangle(a: Vec3, b: Vec3, c: Vec3) -> (Vec3, [f64; 3])
 gjk.rs: pub fn closest_point_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> (Vec3, [f64; 3])
+hands/pick.rs: pub enum Pick
+hands/pick.rs: Pick :: Body
+hands/pick.rs: Pick :: Static
+hands/pick.rs: impl Pick :: pub fn distance(&self) -> f64
+hands/pick.rs: pub fn pick(bodies: &[RigidBody], statics: &[StaticBody], origin: Vec3, dir: Vec3, max_distance: f64) -> Option<Pick>
+hands.rs: pub use pick::{pick, Pick}
+hands.rs: pub const ONE_HAND_FORCE: f64 = 100.0
+hands.rs: pub const TWO_HAND_LIFT: f64 = 250.0
+hands.rs: pub const WRIST_TORQUE: f64 = 10.0
+hands.rs: pub const GRIP_STIFFNESS: f64 = 2000.0
+hands.rs: pub const TWIST_STIFFNESS: f64 = 100.0
+hands.rs: pub const REACH: f64 = 0.7
+hands.rs: pub const PRECISION_REACH: f64 = 0.45
+hands.rs: pub const PRECISION_SPEED: f64 = 0.2
+hands.rs: pub struct HandSettings
+hands.rs: struct HandSettings :: pub stiffness: f64
+hands.rs: struct HandSettings :: pub damping_ratio: f64
+hands.rs: struct HandSettings :: pub max_force: f64
+hands.rs: struct HandSettings :: pub twist_stiffness: f64
+hands.rs: struct HandSettings :: pub max_torque: f64
+hands.rs: struct HandSettings :: pub reach: f64
+hands.rs: struct HandSettings :: pub precision_reach: f64
+hands.rs: struct HandSettings :: pub precision_speed: f64
+hands.rs: impl HandSettings :: pub const ONE_HAND: HandSettings = HandSettings
+hands.rs: impl HandSettings :: pub const TWO_HANDS: HandSettings = HandSettings
+hands.rs: impl HandSettings :: pub fn is_valid(&self) -> bool
+hands.rs: pub struct Grip
+hands.rs: struct Grip :: pub body: usize
+hands.rs: struct Grip :: pub local_point: Vec3
+hands.rs: struct Grip :: pub relative: Quat
+hands.rs: struct Grip :: pub holds_turn: bool
+hands.rs: pub struct Hand
+hands.rs: struct Hand :: pub settings: HandSettings
+hands.rs: struct Hand :: pub target: Vec3
+hands.rs: struct Hand :: pub turn: Quat
+hands.rs: struct Hand :: pub grip: Option<Grip>
+hands.rs: struct Hand :: pub precision: Option<(Vec3, Vec3)>
+hands.rs: struct Hand :: pub strain: f64
+hands.rs: impl Hand :: pub fn new(settings: HandSettings, target: Vec3) -> Result<Hand, PhysicsError>
+hands.rs: impl Hand :: pub fn move_to(&mut self, eye: Vec3, wanted: Vec3, turn: Quat)
+hands.rs: impl Hand :: pub fn goal(&self, wanted: Vec3) -> (Vec3, f64)
+hands.rs: impl Hand :: pub fn pointer_for(&self, target: Vec3) -> Vec3
+hands.rs: impl Hand :: pub fn set_precision(&mut self, on: bool, wanted: Vec3)
+hands.rs: impl Hand :: pub fn grab(&mut self, bodies: &mut [RigidBody], body: usize, at: Vec3, jointed: bool) -> Result<(), PhysicsError>
+hands.rs: impl Hand :: pub fn release(&mut self) -> Option<Grip>
 integrate.rs: pub enum Integrator
 integrate.rs: Integrator :: ExplicitEuler
 integrate.rs: Integrator :: SymplecticEuler
@@ -284,6 +329,7 @@ lib.rs: pub mod energy
 lib.rs: pub mod error
 lib.rs: pub mod forces
 lib.rs: pub mod gjk
+lib.rs: pub mod hands
 lib.rs: pub mod integrate
 lib.rs: pub mod joints
 lib.rs: pub mod mesh_collider
@@ -298,6 +344,7 @@ lib.rs: pub use constraints::{Ground, Rod}
 lib.rs: pub use energy::Energy
 lib.rs: pub use error::PhysicsError
 lib.rs: pub use forces::{Gravity, Spring}
+lib.rs: pub use hands::{Hand, HandSettings, Pick}
 lib.rs: pub use integrate::Integrator
 lib.rs: pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring}
 lib.rs: pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit}
@@ -416,6 +463,7 @@ solver.rs: struct RigidStats :: pub caught: usize
 solver.rs: pub struct ContactCache
 solver.rs: struct ContactCache :: pub stats: RigidStats
 solver.rs: pub fn step_bodies(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache, joints: &mut [Joint])
+solver.rs: pub fn step_held_bodies(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache, joints: &mut [Joint], hands: &mut [Hand])
 surface.rs: pub struct StaticBody
 surface.rs: struct StaticBody :: pub collider: MeshCollider
 surface.rs: struct StaticBody :: pub friction: f64
@@ -441,6 +489,10 @@ world.rs: PhysicsInput :: PushBody
 world.rs: PhysicsInput :: SetPinned
 world.rs: PhysicsInput :: SetGravity
 world.rs: PhysicsInput :: SetWind
+world.rs: PhysicsInput :: Grab
+world.rs: PhysicsInput :: MoveHand
+world.rs: PhysicsInput :: SetPrecision
+world.rs: PhysicsInput :: Release
 world.rs: pub struct World
 world.rs: struct World :: pub particles: alloc::vec::Vec<Particle>
 world.rs: struct World :: pub bodies: alloc::vec::Vec<crate::rigid::RigidBody>
@@ -460,6 +512,7 @@ world.rs: struct World :: pub statics: alloc::vec::Vec<crate::solver::StaticBody
 world.rs: struct World :: pub rigid: crate::solver::RigidSettings
 world.rs: struct World :: pub contacts: crate::solver::ContactCache
 world.rs: struct World :: pub joints: alloc::vec::Vec<crate::joints::Joint>
+world.rs: struct World :: pub hands: alloc::vec::Vec<crate::hands::Hand>
 world.rs: impl World :: pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize
 world.rs: impl World :: pub fn time(&self) -> f64
 world.rs: impl World :: pub fn add_drive(&mut self, particle: usize, drive: crate::forces::Drive) -> Result<(), PhysicsError>
@@ -492,6 +545,10 @@ world.rs: impl World :: pub fn step(&mut self, dt: f64) -> Result<(), PhysicsErr
 world.rs: impl World :: pub fn apply(&mut self, input: PhysicsInput)
 world.rs: impl World :: pub fn snapshot(&self) -> Self
 world.rs: impl World :: pub fn restore(&mut self, snapshot: &Self)
+world_hands.rs: impl World :: pub fn add_hand(&mut self, settings: HandSettings, at: Vec3) -> Result<usize, PhysicsError>
+world_hands.rs: impl World :: pub fn pick(&self, origin: Vec3, dir: Vec3, max_distance: f64) -> Option<Pick>
+world_hands.rs: impl World :: pub fn grab(&mut self, hand: usize, body: usize, at: Vec3) -> Result<(), PhysicsError>
+world_hands.rs: impl World :: pub fn is_jointed(&self, body: usize) -> bool
 world_joints.rs: impl World :: pub fn add_joint(&mut self, joint: Joint) -> Result<usize, PhysicsError>
 xpbd.rs: pub enum ConstraintKind
 xpbd.rs: ConstraintKind :: Stretch

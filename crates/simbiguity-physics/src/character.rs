@@ -227,7 +227,7 @@ impl CharacterController {
         settings: CharacterSettings,
     ) -> Result<CharacterController, PhysicsError> {
         settings.validate()?;
-        if !(foot.x.is_finite() && foot.y.is_finite() && foot.z.is_finite()) {
+        if !foot.is_finite() {
             return Err(PhysicsError::InvalidParameter);
         }
         Ok(CharacterController {

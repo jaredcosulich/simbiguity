@@ -13,6 +13,7 @@ use simbiguity_plot::json::labels_json;
 use simbiguity_plot::{flip_winding, Axes, Chart, Series};
 use simbiguity_render::{Command, CommandBuffer, Mesh, Program};
 
+use crate::clock::{SampleClock, StepClock};
 use crate::kind::{Kind, Which, CONDITION_COLOR};
 use crate::readouts;
 
@@ -28,9 +29,35 @@ pub const MAX_STEPS_PER_CALL: usize = 6000;
 /// the curves reach the right-hand edge.
 pub fn chart_axes(kind: Kind, which: Which, time: f64, width: f64, height: f64) -> Axes {
     let (unit, _) = kind.time_unit();
-    let span = kind.window() / unit;
-    let x_min = (time / unit - span).max(0.0);
-    let (y_min, y_max) = kind.range(which);
+    let window = TimeWindow {
+        seconds: kind.window(),
+        unit,
+    };
+    scrolling_axes(window, kind.range(which), time, width, height)
+}
+
+/// How much time a chart shows and in what unit its axis counts.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TimeWindow {
+    /// Simulated seconds across the whole chart.
+    pub seconds: f64,
+    /// Seconds per axis unit (60 for minutes, 3600 for hours).
+    pub unit: f64,
+}
+
+/// Axes one `window` wide on a `width` × `height` canvas with the vertical
+/// `range`: fixed at zero until simulated `time` fills the window, then
+/// scrolling so `time` sits at the right-hand edge. Every scene's charts
+/// use it.
+pub fn scrolling_axes(
+    window: TimeWindow,
+    (y_min, y_max): (f64, f64),
+    time: f64,
+    width: f64,
+    height: f64,
+) -> Axes {
+    let span = window.seconds / window.unit;
+    let x_min = (time / window.unit - span).max(0.0);
     Axes {
         x_min,
         x_max: x_min + span,
@@ -69,9 +96,8 @@ pub fn validate_seconds(seconds: f64) -> Result<f64, ChemistryError> {
 pub struct View {
     kind: Kind,
     scene: Scene,
-    /// Simulated time asked for but not yet stepped (less than one step), s.
-    carry: f64,
-    next_sample: f64,
+    clock: StepClock,
+    samples: SampleClock,
     series: Vec<Series>,
     condition: Series,
     pub(crate) commands: Vec<u32>,
@@ -88,8 +114,8 @@ impl View {
         let mut view = View {
             kind,
             scene,
-            carry: 0.0,
-            next_sample: 0.0,
+            clock: StepClock::default(),
+            samples: SampleClock::new(kind.window() / SAMPLES as f64),
             series,
             condition: Series::new(SAMPLES),
             commands: Vec::new(),
@@ -128,7 +154,7 @@ impl View {
 
     fn sample(&mut self) {
         let t = self.time();
-        if t + 1e-9 < self.next_sample {
+        if !self.samples.due(t) {
             return;
         }
         let (unit, _) = self.kind.time_unit();
@@ -137,26 +163,20 @@ impl View {
             self.series[i].push(t / unit, pct);
         }
         self.condition.push(t / unit, self.scene.condition());
-        self.next_sample = t + self.kind.window() / SAMPLES as f64;
     }
 
     /// Runs whole engine steps covering `seconds` of simulated time (the
     /// remainder carries to the next call). Returns the steps taken.
     pub fn advance(&mut self, seconds: f64) -> Result<usize, ChemistryError> {
-        let seconds = validate_seconds(seconds)?;
+        let mut clock = self.clock;
         let dt = self.scene.step;
-        self.carry += seconds;
-        let mut steps = 0;
-        while self.carry >= dt && steps < MAX_STEPS_PER_CALL {
+        let steps = clock.run(seconds, dt, || {
             self.scene.try_step()?;
-            self.carry -= dt;
-            steps += 1;
             self.sample();
-        }
-        if steps == MAX_STEPS_PER_CALL {
-            self.carry = 0.0;
-        }
-        Ok(steps)
+            Ok(())
+        });
+        self.clock = clock;
+        steps
     }
 
     /// Holds the letter to the lamp or pulls it away (no effect on a scene
@@ -224,6 +244,29 @@ mod tests {
         let late = chart_axes(Kind::Letter, Which::Condition, 300.0 * 60.0, 800.0, 400.0);
         assert_eq!((late.x_min, late.x_max), (100.0, 300.0));
         assert_eq!((late.y_min, late.y_max), (0.0, 160.0));
+    }
+
+    /// A ten-second window counted in seconds stays at 0–10 until 10 s
+    /// have passed, then follows the newest moment: at 25 s it shows 15–25.
+    /// The vertical range and canvas size pass straight through.
+    #[test]
+    fn scrolling_axes_follow_the_newest_moment() {
+        let window = TimeWindow {
+            seconds: 10.0,
+            unit: 1.0,
+        };
+        let early = scrolling_axes(window, (-10.0, 60.0), 4.0, 300.0, 200.0);
+        assert_eq!((early.x_min, early.x_max), (0.0, 10.0));
+        assert_eq!((early.y_min, early.y_max), (-10.0, 60.0));
+        assert_eq!((early.px_w, early.px_h), (300.0, 200.0));
+        let late = scrolling_axes(window, (0.0, 1.0), 25.0, 300.0, 200.0);
+        assert_eq!((late.x_min, late.x_max), (15.0, 25.0));
+        let hours = TimeWindow {
+            seconds: 6.0 * 3600.0,
+            unit: 3600.0,
+        };
+        let evening = scrolling_axes(hours, (0.0, 40.0), 8.0 * 3600.0, 1.0, 1.0);
+        assert_eq!((evening.x_min, evening.x_max), (2.0, 8.0));
     }
 
     /// Time can only be advanced by a finite, non-negative amount; zero is

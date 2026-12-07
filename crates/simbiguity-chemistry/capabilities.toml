@@ -62,3 +62,64 @@ references = [
     { title = "Extent of reaction (IUPAC Gold Book)", url = "https://goldbook.iupac.org/terms/view/E02283" },
 ]
 proves = ["reactions::tests", "catalog::tests"]
+
+[[capability]]
+name = "Flames as sources of heat, light and smoke"
+description = "A paraffin candle gives 80 W of heat and 12.6 lumens (one candela) at a colour temperature of 1900 K, burning 6.86 g of wax an hour; an oil lamp turned up is brighter, hotter and burns faster in proportion. Seven fuels: paraffin wax, beeswax, tallow, lamp oil, coal gas, oak and coal."
+demo = "demos/flames/#scene=lamp"
+model = "Heat Q = ṁ·ΔH from the fuel's burning rate and heat of combustion; light = Q × a measured luminous efficacy; colour from the measured flame colour temperature (pass it to simbiguity-colour's blackbody_rgb); soot = ṁ × a smoke yield; plume speed by Heskestad's w = 3.4·B^⅓·z^−⅓."
+assumptions = [
+    "Laminar diffusion flames described by measured averages, not a combustion simulation.",
+    "Luminous efficacies are measured or estimated per fuel and held constant with wick setting.",
+    "No detail of soot radiation: 70 % of the heat is convected, 30 % radiated.",
+    "Burning rate proportional to the oxygen around the flame; it goes out below the fuel's limiting oxygen (about 16 % for a candle).",
+]
+valid_range = "Fresh air down to the limiting oxygen fraction; wick settings 10–100 %; still air up to the blow-out speed (2 m/s for a bare candle)."
+references = [
+    { title = "Hamins, Bundy & Dillon, Characterization of candle flames, Journal of Fire Protection Engineering 15 (2005)", url = "https://doi.org/10.1177/1042391505053163" },
+    { title = "Heskestad, Fire plumes, flame height and air entrainment, SFPE Handbook of Fire Protection Engineering", url = "https://link.springer.com/referencework/10.1007/978-1-4939-2565-0" },
+    { title = "Faraday, The Chemical History of a Candle (1861)", url = "https://www.gutenberg.org/ebooks/14474" },
+]
+proves = ["flames::tests"]
+
+[[capability]]
+name = "Burning down: a candle as a clock"
+description = "Fuel runs out as it burns: a 10 cm, 22 mm paraffin candle shortens about 2 cm an hour and lasts about five hours; a lamp's reservoir empties; a tallow candle's wick grows until it is snuffed."
+demo = "demos/flames/"
+model = "Fuel left falls by ṁ·dt each step; a candle's length is fuel left ÷ (density × cross-section)."
+assumptions = ["The whole cross-section burns evenly (no tunnelling or dripping)."]
+valid_range = "Any fuel mass; the flame goes out when it reaches zero."
+references = [
+    { title = "Faraday, The Chemical History of a Candle (1861)", url = "https://www.gutenberg.org/ebooks/14474" },
+]
+proves = ["flames::tests", "flame_scenes::tests"]
+
+[[capability]]
+name = "Flicker from buoyancy"
+description = "A flame puffs at a frequency set by its size alone, f ≈ 1.5/√D: about 10 Hz for a candle, under 3 Hz for a log fire. Gusts are drawn from a seeded generator, so the same seed gives the same flicker bit for bit."
+demo = "demos/flames/#scene=door"
+model = "An oscillator at the puffing frequency; brightness 1 + depth·sin(phase); when the step is longer than half a period the average is shown instead (the Nyquist limit)."
+assumptions = [
+    "Still-air flicker depth of 2 %, deepening with the draught (chosen, not measured).",
+    "Gusts are an Ornstein–Uhlenbeck process at 15 % turbulence intensity with a 0.3 s correlation time.",
+]
+valid_range = "Flame base diameters from millimetres to metres; steps under half a period to see the flicker."
+references = [
+    { title = "Cetegen & Ahmed, Experiments on the periodic instability of buoyant plumes and pool fires, Combustion and Flame 93 (1993)", url = "https://doi.org/10.1016/0010-2180(93)90084-E" },
+]
+proves = ["flicker::tests", "flames::tests"]
+
+[[capability]]
+name = "Flames bend and gutter in a draught"
+description = "A draught pushes the rising flame gas sideways: a candle leans atan(u/w) ≈ 40° downwind in a 0.5 m/s draught from an opened door, flickers more deeply in the gusts, and blows out above about 2 m/s. A lamp's chimney shields its flame."
+demo = "demos/flames/#scene=door&door=open"
+model = "Lean toward atan(u/w), w = √(g·H·ΔT/T) the buoyant rise speed, followed with a lag of H/w; the air speed is passed in by the caller (the fluids engine), here a door's draught building over 2 s."
+assumptions = [
+    "The flame as a single leaning column; no detailed shape.",
+    "The door's draught is a stand-in for the fluids engine.",
+]
+valid_range = "Air speeds below the blow-out speed."
+references = [
+    { title = "Cetegen & Ahmed, Combustion and Flame 93 (1993)", url = "https://doi.org/10.1016/0010-2180(93)90084-E" },
+]
+proves = ["flicker::tests", "flame_scenes::tests"]

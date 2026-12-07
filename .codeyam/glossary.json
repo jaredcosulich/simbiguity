@@ -368,6 +368,16 @@
     }
   },
   {
+    "description": "JS wrapper for a flame scene in the chemistry WASM bridge: built with chemistry_flame_new, with door and wick controls.",
+    "filePath": "site/js/chemistry-bridge.js",
+    "name": "FlameScene",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/js/chemistry-bridge.test.js"
+  },
+  {
     "description": "The loaded fluids bridge: a factory for rooms and tanks that turns failure codes into FluidsError.",
     "filePath": "site/js/simbiguity-fluids.js",
     "name": "Fluids",
@@ -2886,6 +2896,26 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
   },
   {
+    "description": "How fast a flame hot gas rises, the square root of g H delta T over T; about 0.58 m/s for a candle.",
+    "filePath": "crates/simbiguity-chemistry/src/flicker.rs",
+    "name": "buoyant_speed",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flicker.rs"
+  },
+  {
+    "description": "How long the fuel left lasts at the current burning rate as a spoken span, or a dash when nothing burns.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+    "name": "burns_out_text",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
+  },
+  {
     "description": "Calculate brightness from power",
     "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
     "name": "calculate_brightness",
@@ -2917,6 +2947,36 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/camera_scene.rs"
+  },
+  {
+    "description": "Ready-made scene: a candle near a shut door stepped 200 times a second so its 10 Hz flicker and the draught it feels are seen.",
+    "filePath": "crates/simbiguity-chemistry/src/flame_scenes.rs",
+    "name": "candle_by_door",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flame_scenes.rs"
+  },
+  {
+    "description": "Ready-made scene: a 10 cm paraffin candle stepped once a second through an evening, lasting about five hours.",
+    "filePath": "crates/simbiguity-chemistry/src/flame_scenes.rs",
+    "name": "candle_evening",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flame_scenes.rs"
+  },
+  {
+    "description": "Light in lumens with how many candles it equals, 4π lm being one candle.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+    "name": "candles",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
   },
   {
     "description": "Maps a pointer client position to canvas backing-store pixels.",
@@ -3416,6 +3476,16 @@
     "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
   },
   {
+    "description": "WASM export building a flame scene by code into the shared handle table: 0 evening candle, 1 candle by a door, 2 oil lamp.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+    "name": "chemistry_flame_new",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
+  },
+  {
     "description": "Frees a chemistry scene's handle so its table place can be reused.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
     "name": "chemistry_free",
@@ -3533,11 +3603,31 @@
     "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
   },
   {
+    "description": "WASM export opening or shutting the door in a flame scene; refused for a reactions scene.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+    "name": "chemistry_set_door",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
+  },
+  {
     "description": "Holds the letter to the lamp or pulls it away in a chemistry scene.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
     "name": "chemistry_set_lamp",
     "tags": [
       "chemistry"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export turning a flame scene wick from 0.1 to 1; refused for a reactions scene or a setting that would not burn.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+    "name": "chemistry_set_wick",
+    "tags": [
+      "chemistry",
+      "flames"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
   },
@@ -3558,6 +3648,16 @@
       "chemistry"
     ],
     "testFile": "site/demos/chemistry/state.test.js"
+  },
+  {
+    "description": "Starts a chosen flame scene fresh: its own speed, door shut, default wick, live.",
+    "filePath": "site/demos/flames/state.js",
+    "name": "chooseScene",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/state.test.js"
   },
   {
     "description": "Starts a chosen heat scene fresh: its default speed, heater on, running live.",
@@ -5813,6 +5913,16 @@
     "testFile": "xtask/src/capabilities_tests.rs"
   },
   {
+    "description": "Zeroes everything an unlit flame would give, heat, light, smoke and lean, keeping fuel left and time.",
+    "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+    "name": "darken",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flames.rs"
+  },
+  {
     "description": "Sunrise, solar noon and sunset for a date and place against a chosen horizon, or polar day / polar night.",
     "filePath": "crates/simbiguity-sky/src/sun.rs",
     "name": "day_times",
@@ -6164,6 +6274,16 @@
     "testFile": "site/demos/house/state.test.js"
   },
   {
+    "description": "The flames page door button label, or null to hide it in scenes without a door.",
+    "filePath": "site/demos/flames/readouts.js",
+    "name": "doorLabel",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/readouts.test.js"
+  },
+  {
     "description": "How far up the shared wall the door sits: half the narrower room's width.",
     "filePath": "site/demos/acoustics/layout.js",
     "name": "doorY",
@@ -6190,6 +6310,16 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics-view/src/mechanisms.rs"
+  },
+  {
+    "description": "The door state as page JSON: null without a door, else open or shut.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+    "name": "door_json",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
   },
   {
     "description": "The light dose constant that reaches a progress after a given dose.",
@@ -6311,6 +6441,36 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
+    "description": "Draws the door beside the candle: dark frame, a panel that swings open as the draught builds, and an arrow for moving air only when air is moving.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+    "name": "draw_door",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
+  },
+  {
+    "description": "Draws a flame as three layers on its wick: an outer glow in the flame colour reaching to its leaning tip, a pale core, and a small blue base.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+    "name": "draw_flame",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
+  },
+  {
+    "description": "Draws the candle at its burnt-down length or the oil lamp with its glass chimney, and returns where the wick sits.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+    "name": "draw_holder",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
   },
   {
     "description": "Paints a string's displacement or a pipe's pressure as a trace, with end posts or pipe walls and cap.",
@@ -7061,6 +7221,16 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Adds a filled polygon to a mesh as a triangle fan, written in both windings so it shows whichever way the picture is flipped.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+    "name": "fan",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
+  },
+  {
     "description": "How far a positional light's shadow camera must see to reach every caster.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "far_from",
@@ -7140,6 +7310,16 @@
       "walkable-worlds"
     ],
     "testFile": "site/demos/walk/controls.test.js"
+  },
+  {
+    "description": "Fills a select element on the flames page with the given options and picks the current one.",
+    "filePath": "site/demos/flames/page.js",
+    "name": "fillSelect",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/page.test.js"
   },
   {
     "description": "Fills the reaction-rates speed picker with its choices.",
@@ -7355,6 +7535,36 @@
     "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
   },
   {
+    "description": "The flames page table rows, passed through from the bridge already formatted.",
+    "filePath": "site/demos/flames/readouts.js",
+    "name": "flameRows",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/readouts.test.js"
+  },
+  {
+    "description": "Screen colour of a flame at a colour temperature: the black-body colour, sRGB-encoded so a 1900 K candle looks orange rather than dull red.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+    "name": "flame_colour",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
+  },
+  {
+    "description": "Teardrop outline of a flame from its base to its tip, widest a third of the way up, so a leaning tip bends the whole shape.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+    "name": "flame_outline",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
+  },
+  {
     "description": "Projects a 3D contact feature onto the 2D plane at right angles to the contact normal, so its outline can be clipped.",
     "filePath": "crates/simbiguity-physics/src/contacts.rs",
     "name": "flat",
@@ -7381,6 +7591,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/probes.rs"
+  },
+  {
+    "description": "How deep a flame flicker is: zero when steps are too long to see it, otherwise 2 percent in still air growing toward the blow-out speed.",
+    "filePath": "crates/simbiguity-chemistry/src/flicker.rs",
+    "name": "flicker_depth",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flicker.rs"
   },
   {
     "description": "Swaps two corners of every chart triangle, undoing the mirror of the y-down projection so back-face culling keeps the lines.",
@@ -7981,15 +8201,6 @@
     "testFile": "crates/simbiguity-render/src/projector.rs"
   },
   {
-    "description": "Simulated seconds to run for a frame, capped, or null while a linked moment is held.",
-    "filePath": "site/demos/chemistry/state.js",
-    "name": "frameAdvance",
-    "tags": [
-      "chemistry"
-    ],
-    "testFile": "site/demos/chemistry/state.test.js"
-  },
-  {
     "description": "Simulated seconds to run for one animation frame, capped for long pauses, or null while a linked moment is held.",
     "filePath": "site/demos/thermal/state.js",
     "name": "frameAdvance",
@@ -7997,6 +8208,16 @@
       "heat"
     ],
     "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
+    "description": "Simulated seconds a demo frame runs: real time capped at MAX_FRAME times the speed, or null while a linked moment is held.",
+    "filePath": "site/js/demo-clock.js",
+    "name": "frameAdvance",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/js/demo-clock.test.js"
   },
   {
     "description": "This frame's walk input: the keys held, unless a place's walk is playing; any key cancels the walk.",
@@ -8060,6 +8281,26 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/materials.rs"
+  },
+  {
+    "description": "The fuel source row for the flames page: name, measured or fitted, and source.",
+    "filePath": "site/demos/flames/readouts.js",
+    "name": "fuelRows",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/readouts.test.js"
+  },
+  {
+    "description": "Fuel left in grams, and for a candle how many centimetres of candle remain.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+    "name": "fuel_left_text",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
   },
   {
     "description": "Linear playback gain for a level in dB relative to full scale, capped at 2.",
@@ -8230,6 +8471,16 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "How brightly a flame lights the drawn room: in proportion to its lumens, full at 150 lm.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+    "name": "glow",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
+  },
+  {
     "description": "Luminance of an evenly glowing sky from the illuminance it puts on level ground: lux divided by pi.",
     "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
     "name": "glow_nits",
@@ -8238,6 +8489,16 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
+    "description": "Whether a burning flame goes out this step: no fuel left, or the air it felt either way exceeds its blow-out speed.",
+    "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+    "name": "goes_out",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flames.rs"
   },
   {
     "description": "One texel of wood grain: warped growth rings, fibre streaks and pores for a species and board figure.",
@@ -8295,6 +8556,16 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Typical gust size in a draught: 15 percent of its speed plus a room slow convection.",
+    "filePath": "crates/simbiguity-chemistry/src/flicker.rs",
+    "name": "gust_spread",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flicker.rs"
   },
   {
     "description": "How gusty the wind is in rain at `rain_mm_per_h` (as the weather engine reckons it): 0.3 in dry air, up to 0.6 in a downpour.",
@@ -8481,6 +8752,16 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/state.test.js"
+  },
+  {
+    "description": "Writes the flames page settings to a URL hash, leaving defaults out.",
+    "filePath": "site/demos/flames/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/state.test.js"
   },
   {
     "description": "The URL hash for a fluids demo state; empty for the default view.",
@@ -9089,6 +9370,16 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "The 10 cm, 22 mm paraffin candle both candle scenes use, about 34 g of wax, seeded for repeatable gusts.",
+    "filePath": "crates/simbiguity-chemistry/src/flame_scenes.rs",
+    "name": "household_candle",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flame_scenes.rs"
+  },
+  {
     "description": "The hue angle of `(a, b)` in degrees, `0..360` (0 for grey).",
     "filePath": "crates/simbiguity-colour/src/difference.rs",
     "name": "hue_degrees",
@@ -9684,6 +9975,16 @@
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
   },
   {
+    "description": "The flame scene readouts JSON the page shows: time, chart captions, door, wick, lit, colour, table rows and the fuel source.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+    "name": "json",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
+  },
+  {
     "description": "Builds the chemistry readouts JSON for a running scene: time, captions, lamp, condition and one row per reaction.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/readouts.rs",
     "name": "json",
@@ -10049,6 +10350,16 @@
     "testFile": "crates/simbiguity-chemistry/src/catalog.rs"
   },
   {
+    "description": "Angle a flame leans in a steady draught, atan of air speed over rise speed.",
+    "filePath": "crates/simbiguity-chemistry/src/flicker.rs",
+    "name": "lean_angle",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flicker.rs"
+  },
+  {
     "description": "Catalogue entry: lemon-juice invisible ink browning, Ea 100 kJ/mol fitted to readable after 30 s at 180 C.",
     "filePath": "crates/simbiguity-chemistry/src/catalog.rs",
     "name": "lemon_juice_ink",
@@ -10339,6 +10650,16 @@
       "public-api"
     ],
     "testFile": "xtask/src/public_api_tests.rs"
+  },
+  {
+    "description": "Says whether the flame is burning or out.",
+    "filePath": "site/demos/flames/readouts.js",
+    "name": "litLabel",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/readouts.test.js"
   },
   {
     "description": "The linear sRGB of a surface with reflectance `surface` lit by `light`, relative to the light's own luminance: the full band-by-band product. A perfect white surface gives [`light_tint`].",
@@ -11002,6 +11323,19 @@
     }
   },
   {
+    "description": "Starts the flames demo page: loads the chemistry WASM, builds the scene from the URL hash and runs the frame loop.",
+    "filePath": "site/demos/flames/demo.js",
+    "name": "main",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "untestabilityReason": {
+      "justification": "browser entry point: wasm fetch, canvas charts, DOM events and requestAnimationFrame; its decisions live in the tested state.js, readouts.js and page.js helpers and the bridge",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "The fluids demo entry: loads the engine and WebGL executor, builds the chosen view, and runs the frame loop with chunked warm-up.",
     "filePath": "site/demos/fluids/demo.js",
     "name": "main",
@@ -11411,6 +11745,16 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Kilograms of fuel per metre of a round candle from its density and diameter, rho times pi r squared.",
+    "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+    "name": "mass_per_length",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flames.rs"
   },
   {
     "description": "Narrows a column-major f64 Mat4 to the f32 array the command buffer carries.",
@@ -12363,6 +12707,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Ready-made scene: a paraffin oil lamp holding 250 g with its wick at 60 percent, stepped 200 times a second.",
+    "filePath": "crates/simbiguity-chemistry/src/flame_scenes.rs",
+    "name": "oil_lamp",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flame_scenes.rs"
+  },
+  {
     "description": "Calls `onPick(scene)` when a tab is clicked. */",
     "filePath": "site/demos/colour/components/scene-tabs.js",
     "name": "onSceneTab",
@@ -12379,6 +12733,16 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
+    "description": "Runs a scene control on the one kind of scene it belongs to, refusing the other kind with a reason and passing the control refusal on.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+    "name": "only",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
   },
   {
     "description": "Whether two demo states differ only in the breeze, so the running cloth scene can take the new wind as an input instead of restarting.",
@@ -12523,6 +12887,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Pushes a mesh with its colour, bind and draw commands; an empty mesh is skipped so it costs nothing.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+    "name": "paint",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
   },
   {
     "description": "Writes a computed surface look into a scene material.",
@@ -13937,6 +14311,16 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Builds the whole flame-scene drawing for a canvas: glowing room, table, door, candle or lamp, wick and the flame if lit.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+    "name": "picture",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
+  },
+  {
     "description": "The upside-down garden picture a pinhole throws, as an sRGB texture, dimmed by one cos θ toward the corners for the hole's foreshortening.",
     "filePath": "crates/simbiguity-render-wasm/src/obscura_garden.rs",
     "name": "picture",
@@ -14379,13 +14763,14 @@
     "testFile": "site/demos/chemistry/state.test.js"
   },
   {
-    "description": "Splits a linked moment's pre-run into slices the bridge can step in one call.",
-    "filePath": "site/demos/chemistry/state.js",
-    "name": "preRunSlices",
+    "description": "Pre-run slice for a flame scene within the bridge step cap: an hour for the evening, ten seconds for the flicker scenes.",
+    "filePath": "site/demos/flames/state.js",
+    "name": "preRunSlice",
     "tags": [
-      "chemistry"
+      "chemistry",
+      "flames"
     ],
-    "testFile": "site/demos/chemistry/state.test.js"
+    "testFile": "site/demos/flames/state.test.js"
   },
   {
     "description": "Splits a linked moment's pre-run into slices the bridge can step in one call.",
@@ -14395,6 +14780,16 @@
       "heat"
     ],
     "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
+    "description": "Cuts a pre-run of t seconds into slices the WASM bridge can step in one call, remainder last.",
+    "filePath": "site/js/demo-clock.js",
+    "name": "preRunSlices",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/js/demo-clock.test.js"
   },
   {
     "description": "Moves J2000 equatorial coordinates to the equator and equinox of a date by Meeus's rigorous precession, 21.2 and 21.4.",
@@ -14663,6 +15058,16 @@
       "public-api"
     ],
     "testFile": "xtask/src/public_api_tests.rs"
+  },
+  {
+    "description": "Flame puffing frequency from its base diameter, 1.5 over root D after Cetegen and Ahmed; 10 Hz for a candle.",
+    "filePath": "crates/simbiguity-chemistry/src/flicker.rs",
+    "name": "puffing_frequency",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flicker.rs"
   },
   {
     "description": "The steady pull that accelerates the sheet at a with the key on it: (M + m) a while the key rides, M a + mu m g once it slips.",
@@ -15289,6 +15694,16 @@
       "hands"
     ],
     "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
+  },
+  {
+    "description": "Adds an axis-aligned rectangle in pixels to a mesh.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+    "name": "rect",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
   },
   {
     "description": "Catalogue entry: carmine red lake fading in light, Blue Wool 2.",
@@ -17625,6 +18040,16 @@
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
+    "description": "Background colour of the drawn room: near black, tinted by the flame colour as much as its glow.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+    "name": "room_clear",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
+  },
+  {
     "description": "Example: wall-clock cost of one step of the 200-body room with continuous collision on and off.",
     "filePath": "crates/simbiguity/examples/drop_table.rs",
     "name": "room_cost",
@@ -17751,6 +18176,16 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "The flame readouts table rows: light, heat, colour temperature, burning rate, fuel left, burn-out time, smoke, flicker, lean, air speed and plume.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+    "name": "rows",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
   },
   {
     "description": "Example: runs every drop-table row with and without continuous collision plus the sheet, impact and coin measurements.",
@@ -17966,6 +18401,16 @@
     "testFile": "site/demos/chemistry/state.test.js"
   },
   {
+    "description": "The bridge scene number for a flames page scene name.",
+    "filePath": "site/demos/flames/state.js",
+    "name": "sceneCode",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/state.test.js"
+  },
+  {
     "description": "The scene number the thermal WASM bridge expects for a scene name.",
     "filePath": "site/demos/thermal/state.js",
     "name": "sceneCode",
@@ -18079,6 +18524,16 @@
     "testFile": "crates/simbiguity-weather/src/evolve.rs"
   },
   {
+    "description": "Chart axes one time window wide that stay at zero until the window fills, then scroll so the newest moment is at the right edge; shared by reactions and flame charts.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/view.rs",
+    "name": "scrolling_axes",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/view.rs"
+  },
+  {
     "description": "The width of the chair seat's shadow edge on the floor for a bulb of the given radius, by similar triangles.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
     "name": "seat_penumbra",
@@ -18087,6 +18542,16 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
+  },
+  {
+    "description": "The number a flame scene plots on its second chart: wax left in grams for the evening candle, lean in degrees by the door, heat in watts for the lamp.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_kind.rs",
+    "name": "second_value",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_kind.rs"
   },
   {
     "description": "A time written to two decimal places in seconds.",
@@ -18486,6 +18951,16 @@
     ]
   },
   {
+    "description": "Copies the flame bridge readouts into the flames page text, tables, door button and lit status.",
+    "filePath": "site/demos/flames/page.js",
+    "name": "showReadouts",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/page.test.js"
+  },
+  {
     "description": "Writes the Hands readouts into the panel's data-readout elements, a dash for any it does not know.",
     "filePath": "site/demos/hands/controls.js",
     "name": "showReadouts",
@@ -18538,6 +19013,16 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
+    "description": "Shows or hides the flames page controls that belong to the chosen scene.",
+    "filePath": "site/demos/flames/page.js",
+    "name": "showScene",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/page.test.js"
   },
   {
     "description": "Marks the chosen heat scene's tab and shows only its description.",
@@ -18913,6 +19398,16 @@
     "testFile": "crates/simbiguity-physics/src/joint_rows.rs"
   },
   {
+    "description": "How much smokier and dimmer an untrimmed wick makes a flame: 1 plus the excess over half a centimetre.",
+    "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+    "name": "soot_factor",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flames.rs"
+  },
+  {
     "description": "Sorts floats and merges values within 1e-12 of each other.",
     "filePath": "crates/simbiguity-geometry/src/room.rs",
     "name": "sort_dedup",
@@ -19286,6 +19781,16 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/state.test.js"
+  },
+  {
+    "description": "Reads the flames page settings from a URL hash, falling back to defaults for anything unknown.",
+    "filePath": "site/demos/flames/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/state.test.js"
   },
   {
     "description": "Reads view, warm-up and swirl from the URL hash, falling back to the candle.",
@@ -21796,6 +22301,36 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/cie.rs"
+  },
+  {
+    "description": "The flames page wick picker choices, each setting labelled as a percentage.",
+    "filePath": "site/demos/flames/state.js",
+    "name": "wickOptions",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "site/demos/flames/state.test.js"
+  },
+  {
+    "description": "How much faster an untrimmed wick burns: 1 plus the excess over one centimetre.",
+    "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+    "name": "wick_factor",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flames.rs"
+  },
+  {
+    "description": "The wick setting as page JSON for the lamp, or null where the wick cannot be turned.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+    "name": "wick_json",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
   },
   {
     "description": "Whether a state names its own breeze; null or undefined mean keep the preset's own wind.",

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flames: candles and lamps as heat, light and smoke · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #5b6170; }
+    html { background: #f6f5f2; }
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.45; color: #1b1f27; }
+    h1 { margin-bottom: 0.2rem; }
+    .lede { color: var(--muted); margin-top: 0; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1rem 0; }
+    button, select { font: inherit; padding: 0.35rem 0.9rem; border-radius: 6px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; cursor: pointer; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] { background: #1b1f27; color: #fff; border-color: #1b1f27; }
+    button[aria-pressed="true"] { background: #ffc457; color: #1a1408; border-color: #d9a030; font-weight: 600; }
+    section { background: #fff; border: 1px solid color-mix(in srgb, CanvasText 15%, Canvas); border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.1rem; }
+    [data-about] { margin: 0 0 0.6rem; color: var(--muted); }
+    .scene { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 1rem; }
+    #picture { height: 360px; position: relative; border-radius: 8px; overflow: hidden; }
+    .plot { position: relative; margin-left: 2.2rem; margin-bottom: 1.4rem; }
+    #plot { height: 160px; }
+    #second-plot { height: 130px; margin-top: 1.4rem; }
+    .plot canvas, #picture canvas { display: block; width: 100%; height: 100%; background: #fff; }
+    .plot-labels-overlay span { font-size: 0.75rem; color: var(--muted); transform: translate(-50%, -50%); white-space: nowrap; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; margin-top: 0.6rem; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    td { padding: 0.2rem 0.4rem; border-bottom: 1px solid #eee; vertical-align: top; }
+    #flame td:nth-child(2) { text-align: right; }
+    #sources td:last-child { font-size: 0.85rem; color: var(--muted); }
+    #colour { display: inline-block; width: 1.4rem; height: 0.9rem; border-radius: 3px; vertical-align: middle; border: 1px solid #0002; }
+    .caption { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    @media (max-width: 700px) { .scene { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Flames</h1>
+  <p class="lede">Before electricity every room was lit and warmed by flame. A candle is a small heater (about 80 W) that
+    happens to give a little light (about 12.6 lumens, one candela), burns its wax at a rate set by that heat, glows the
+    colour of soot at 1900 K, flickers ten times a second, and leans when a draught reaches it.</p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-scene="evening">A candle through an evening</button>
+    <button role="tab" data-scene="door">A candle by a door</button>
+    <button role="tab" data-scene="lamp">An oil lamp</button>
+  </nav>
+
+  <section>
+    <p data-about="evening">A 10 cm paraffin candle, 22 mm across, burning down. It burns about 6.9 g of wax an hour, so it
+      shortens by about 2 cm an hour and lasts about five hours: a candle is a clock.</p>
+    <p data-about="door" hidden>A candle on a table near a door. Open the door and a gentle draught (0.5 m/s) builds over a
+      couple of seconds; the flame leans about 40° downwind and gutters, its flicker deepening with the gusts.</p>
+    <p data-about="lamp" hidden>A paraffin oil lamp with a glass chimney. Turn the wick up and the flame grows: brighter,
+      hotter and burning faster, all in proportion. The chimney shields it from draughts.</p>
+    <div class="scene">
+      <div id="picture"><canvas></canvas></div>
+      <div>
+        <div id="plot" class="plot"><canvas></canvas></div>
+        <p id="axes" class="caption"></p>
+        <div id="second-plot" class="plot"><canvas></canvas></div>
+        <p id="second-axes" class="caption"></p>
+      </div>
+    </div>
+    <div class="controls">
+      <span>Simulated time: <b id="time">–</b></span>
+      <span>Flame: <b id="lit">–</b> <span id="colour" title="The flame's colour"></span></span>
+      <label>Speed <select id="speed"></select></label>
+      <button id="door" aria-pressed="false" hidden>Door shut</button>
+      <label id="wick-label" hidden>Wick <select id="wick"></select></label>
+      <button id="restart">Start again</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the flame gives</h2>
+    <table><tbody id="flame"></tbody></table>
+    <p class="caption">Heat is the fuel's burning rate times its heat of combustion. Light is that heat times the flame's
+      luminous efficacy (a candle's is about 0.16 lumens per watt; an LED's is about a thousand times more). The flicker is
+      the puffing of a buoyant flame, 1.5 / √(base width in metres) times a second.</p>
+  </section>
+
+  <section>
+    <h2>Where the numbers come from</h2>
+    <table><tbody id="sources"></tbody></table>
+    <p class="caption">"Fitted" means estimated from published figures for the fuel and a typical lamp or fire, stated in
+      the source.</p>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

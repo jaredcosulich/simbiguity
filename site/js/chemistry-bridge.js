@@ -12,10 +12,15 @@ const utf8 = new TextDecoder();
 // Which chart `chart()` builds, as the bridge numbers them.
 export const CHARTS = Object.freeze({ progress: 0, condition: 1 });
 
+// Which chart a flame scene's `chart()` builds.
+export const FLAME_CHARTS = Object.freeze({ light: 0, second: 1, picture: 2 });
+
 export class ChemistryScene {
-  constructor(w, code) {
+  // `make` names the export that builds the scene: chemistry_new for
+  // reactions, chemistry_flame_new for flames (see FlameScene).
+  constructor(w, code, make = "chemistry_new") {
     this.w = w;
-    this.handle = w.chemistry_new(code);
+    this.handle = w[make](code);
     if (this.handle === 0) throw new Error(this.lastError());
   }
 
@@ -54,4 +59,15 @@ export class ChemistryScene {
     const labels = JSON.parse(utf8.decode(new Uint8Array(w.memory.buffer, w.chemistry_labels_ptr(h), w.chemistry_labels_len(h))));
     return { meshes, commands, labels };
   }
+}
+
+// A candle or lamp (`chemistry_flame_new`): the same charts and readouts as
+// a reactions scene, plus a door and a wick.
+export class FlameScene extends ChemistryScene {
+  constructor(w, code) {
+    super(w, code, "chemistry_flame_new");
+  }
+
+  setDoor(open) { this.check(this.w.chemistry_set_door(this.handle, open ? 1 : 0)); }
+  setWick(setting) { this.check(this.w.chemistry_set_wick(this.handle, setting)); }
 }

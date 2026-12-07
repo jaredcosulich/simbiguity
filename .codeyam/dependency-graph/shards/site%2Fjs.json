@@ -75,6 +75,7 @@
         "site/demos/circuit-lab/lab.js::__file_root__",
         "site/demos/circuit-puzzles/game.js::__file_root__",
         "site/demos/colour/demo.js::__file_root__",
+        "site/demos/flames/demo.js::__file_root__",
         "site/demos/fluids/demo.js::__file_root__",
         "site/demos/hands/demo.js::__file_root__",
         "site/demos/hello-circuit/demo.js::__file_root__",
@@ -141,6 +142,7 @@
       "filePath": "site/js/chart-canvas.js",
       "importedBy": [
         "site/demos/chemistry/demo.js::main",
+        "site/demos/flames/demo.js::main",
         "site/demos/thermal/demo.js::main",
         "site/js/chart-canvas.test.js::__file_root__"
       ],
@@ -163,6 +165,7 @@
       "filePath": "site/js/chart-canvas.js",
       "importedBy": [
         "site/demos/chemistry/demo.js::main",
+        "site/demos/flames/demo.js::main",
         "site/demos/thermal/demo.js::main",
         "site/js/chart-canvas.test.js::__file_root__"
       ],
@@ -195,19 +198,45 @@
       "filePath": "site/js/chemistry-bridge.js",
       "importedBy": [
         "site/demos/chemistry/demo.js::main",
+        "site/js/chemistry-bridge.js::FlameScene",
         "site/js/chemistry-bridge.test.js::__file_root__",
         "site/js/engines/chemistry.js::__file_root__",
         "site/js/engines/chemistry.js::chemistryApi"
       ],
       "imports": [
-        "site/js/chemistry-bridge.js::CHARTS"
+        "site/js/chemistry-bridge.js::CHARTS",
+        "site/js/chemistry-bridge.js::FlameScene"
       ],
       "name": "ChemistryScene"
+    },
+    "site/js/chemistry-bridge.js::FLAME_CHARTS": {
+      "filePath": "site/js/chemistry-bridge.js",
+      "importedBy": [
+        "site/demos/flames/demo.js::main",
+        "site/js/chemistry-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "FLAME_CHARTS"
+    },
+    "site/js/chemistry-bridge.js::FlameScene": {
+      "filePath": "site/js/chemistry-bridge.js",
+      "importedBy": [
+        "site/demos/flames/demo.js::main",
+        "site/js/chemistry-bridge.js::ChemistryScene",
+        "site/js/chemistry-bridge.test.js::__file_root__",
+        "site/js/engines/chemistry.js::__file_root__",
+        "site/js/engines/chemistry.js::chemistryApi"
+      ],
+      "imports": [
+        "site/js/chemistry-bridge.js::ChemistryScene"
+      ],
+      "name": "FlameScene"
     },
     "site/js/chemistry-bridge.js::loadChemistry": {
       "filePath": "site/js/chemistry-bridge.js",
       "importedBy": [
         "site/demos/chemistry/demo.js::main",
+        "site/demos/flames/demo.js::main",
         "site/js/chemistry-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -219,6 +248,8 @@
       "imports": [
         "site/js/chemistry-bridge.js::CHARTS",
         "site/js/chemistry-bridge.js::ChemistryScene",
+        "site/js/chemistry-bridge.js::FLAME_CHARTS",
+        "site/js/chemistry-bridge.js::FlameScene",
         "site/js/chemistry-bridge.js::loadChemistry"
       ],
       "name": "__file_root__"
@@ -320,6 +351,46 @@
         "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::__file_root__",
         "site/js/command-decode.js::decodeCommands"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/demo-clock.js::__file_root__": {
+      "filePath": "site/js/demo-clock.js",
+      "importedBy": [
+        "site/demos/chemistry/state.js::__file_root__",
+        "site/demos/flames/state.js::__file_root__",
+        "site/js/demo-clock.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/demo-clock.js::frameAdvance": {
+      "filePath": "site/js/demo-clock.js",
+      "importedBy": [
+        "site/demos/flames/demo.js::main",
+        "site/demos/flames/state.test.js::__file_root__",
+        "site/js/demo-clock.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "frameAdvance"
+    },
+    "site/js/demo-clock.js::preRunSlices": {
+      "filePath": "site/js/demo-clock.js",
+      "importedBy": [
+        "site/demos/flames/demo.js::main",
+        "site/demos/flames/state.test.js::__file_root__",
+        "site/js/demo-clock.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "preRunSlices"
+    },
+    "site/js/demo-clock.test.js::__file_root__": {
+      "filePath": "site/js/demo-clock.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/demo-clock.js::__file_root__",
+        "site/js/demo-clock.js::frameAdvance",
+        "site/js/demo-clock.js::preRunSlices"
       ],
       "name": "__file_root__"
     },
@@ -1104,16 +1175,6 @@
       ],
       "name": "Session"
     },
-    "site/js/simbiguity-fluids.js::Tank": {
-      "filePath": "site/js/simbiguity-fluids.js",
-      "importedBy": [
-        "site/js/simbiguity-fluids.js::Fluids"
-      ],
-      "imports": [
-        "site/js/simbiguity-fluids.js::Session"
-      ],
-      "name": "Tank"
-    },
     "site/js/simbiguity-fluids.js::__file_root__": {
       "filePath": "site/js/simbiguity-fluids.js",
       "importedBy": [
@@ -1429,8 +1490,6 @@
       "filePath": "site/js/sun-bridge.js",
       "importedBy": [
         "site/js/sun-bridge.js::sunReadoutsFromArray",
-        "site/js/sun-bridge.test.js::__file_root__",
-        "site/js/sun-bridge.js::sunReadoutsFromArray",
         "site/js/sun-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -1514,6 +1573,7 @@
       "filePath": "site/js/table.js",
       "importedBy": [
         "site/demos/chemistry/demo.js::showReadouts",
+        "site/demos/flames/page.js::showReadouts",
         "site/demos/thermal/demo.js::showReadouts",
         "site/js/table.test.js::__file_root__"
       ],
@@ -1866,6 +1926,7 @@
         "site/demos/circuit-lab/lab.js",
         "site/demos/circuit-puzzles/game.js",
         "site/demos/colour/demo.js",
+        "site/demos/flames/demo.js",
         "site/demos/fluids/demo.js",
         "site/demos/hands/demo.js",
         "site/demos/hello-circuit/demo.js",
@@ -1905,6 +1966,7 @@
     "site/js/chart-canvas.js": {
       "importedBy": [
         "site/demos/chemistry/demo.js",
+        "site/demos/flames/demo.js",
         "site/demos/thermal/demo.js",
         "site/js/chart-canvas.test.js"
       ],
@@ -1922,6 +1984,7 @@
     "site/js/chemistry-bridge.js": {
       "importedBy": [
         "site/demos/chemistry/demo.js",
+        "site/demos/flames/demo.js",
         "site/js/chemistry-bridge.test.js",
         "site/js/engines/chemistry.js"
       ],
@@ -1962,6 +2025,22 @@
       "importedBy": [],
       "imports": [
         "site/js/command-decode.js"
+      ]
+    },
+    "site/js/demo-clock.js": {
+      "importedBy": [
+        "site/demos/chemistry/state.js",
+        "site/demos/flames/demo.js",
+        "site/demos/flames/state.js",
+        "site/demos/flames/state.test.js",
+        "site/js/demo-clock.test.js"
+      ],
+      "imports": []
+    },
+    "site/js/demo-clock.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/demo-clock.js"
       ]
     },
     "site/js/determinism.test.js": {
@@ -2300,6 +2379,7 @@
     "site/js/table.js": {
       "importedBy": [
         "site/demos/chemistry/demo.js",
+        "site/demos/flames/page.js",
         "site/demos/thermal/demo.js",
         "site/js/table.test.js"
       ],

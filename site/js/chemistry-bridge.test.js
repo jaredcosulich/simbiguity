@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { CHARTS, ChemistryScene, loadChemistry } from "./chemistry-bridge.js";
+import { CHARTS, ChemistryScene, FLAME_CHARTS, FlameScene, loadChemistry } from "./chemistry-bridge.js";
 
 const encoder = new TextEncoder();
 
@@ -125,5 +125,59 @@ describe("ChemistryScene", () => {
     assert.deepEqual(labels, [["0", 1, 2]]);
     new Uint32Array(w.memory.buffer, 3072, 2).set([0, 0]);
     assert.deepEqual([...commands], [7, 8]);
+  });
+});
+
+/** The fake bridge plus the flame exports, recording each call. */
+function fakeFlameExports() {
+  const fake = fakeExports();
+  Object.assign(fake.w, {
+    chemistry_flame_new: (code) => (code === 3 ? 0 : 5),
+    chemistry_set_door: (h, open) => fake.calls.push(["door", h, open]) && 0,
+    chemistry_set_wick: (h, setting) => {
+      fake.calls.push(["wick", h, setting]);
+      if (setting < 0.1) {
+        fake.setErrorLen(fake.put(0, "invalid parameter: wick setting"));
+        return -2;
+      }
+      return 0;
+    },
+  });
+  return fake;
+}
+
+describe("FlameScene", () => {
+  // The flame charts match the bridge's: 0 light, 1 second number, 2 picture.
+  it("numbers the flame charts as the bridge does", () => {
+    assert.deepEqual(FLAME_CHARTS, { light: 0, second: 1, picture: 2 });
+  });
+
+  // A flame scene is built with chemistry_flame_new, then driven through
+  // its handle like any scene; the door goes over as 1 or 0 and the wick
+  // as the setting.
+  it("builds with chemistry_flame_new and drives the door and wick", () => {
+    const { w, calls } = fakeFlameExports();
+    const scene = new FlameScene(w, 1);
+    assert.equal(scene.handle, 5);
+    scene.setDoor(true);
+    scene.setDoor(false);
+    scene.setWick(0.6);
+    scene.chart(FLAME_CHARTS.picture, 400, 300);
+    assert.deepEqual(calls, [
+      ["door", 5, 1],
+      ["door", 5, 0],
+      ["wick", 5, 0.6],
+      ["draw", 5, 2, 400, 300],
+    ]);
+  });
+
+  // An unknown flame scene and a refused wick both throw the bridge's
+  // own words.
+  it("throws the bridge's message for a bad scene or wick", () => {
+    const { w, put, setErrorLen } = fakeFlameExports();
+    setErrorLen(put(0, "flame scene must be 0, 1 or 2"));
+    assert.throws(() => new FlameScene(w, 3), /flame scene must be 0, 1 or 2/);
+    const scene = new FlameScene(w, 2);
+    assert.throws(() => scene.setWick(0), /wick setting/);
   });
 });

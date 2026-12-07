@@ -32,13 +32,145 @@ catalog.rs: pub fn radium_226_decay() -> Reaction
 error.rs: pub enum ChemistryError
 error.rs: ChemistryError :: InvalidParameter(&'static str)
 error.rs: ChemistryError :: UnknownReaction
+flame_scenes.rs: pub const DOOR_DRAUGHT: f64 = 0.5
+flame_scenes.rs: pub const DRAUGHT_TIME: f64 = 2.0
+flame_scenes.rs: pub const CANDLE_DIAMETER: f64 = 0.022
+flame_scenes.rs: pub const SCENE_SEED: u64 = 1861
+flame_scenes.rs: pub struct Door
+flame_scenes.rs: struct Door :: pub open: bool
+flame_scenes.rs: struct Door :: pub air_speed: f64
+flame_scenes.rs: impl Door :: pub fn advance(&mut self, dt: f64)
+flame_scenes.rs: pub struct FlameScene
+flame_scenes.rs: struct FlameScene :: pub flame: Flame
+flame_scenes.rs: struct FlameScene :: pub step: f64
+flame_scenes.rs: struct FlameScene :: pub door: Option<Door>
+flame_scenes.rs: impl FlameScene :: pub fn time(&self) -> f64
+flame_scenes.rs: impl FlameScene :: pub fn set_door(&mut self, open: bool)
+flame_scenes.rs: impl FlameScene :: pub fn door_open(&self) -> Option<bool>
+flame_scenes.rs: impl FlameScene :: pub fn set_setting(&mut self, setting: f64) -> Result<(), ChemistryError>
+flame_scenes.rs: impl FlameScene :: pub fn try_step(&mut self) -> Result<(), ChemistryError>
+flame_scenes.rs: pub fn household_candle() -> Result<Flame, ChemistryError>
+flame_scenes.rs: pub fn candle_evening() -> Result<FlameScene, ChemistryError>
+flame_scenes.rs: pub fn candle_by_door() -> Result<FlameScene, ChemistryError>
+flame_scenes.rs: pub fn oil_lamp() -> Result<FlameScene, ChemistryError>
+flames.rs: pub use crate::fuels::{Fuel, BEESWAX, COAL, COAL_GAS, FUELS, LAMP_OIL, OAK, PARAFFIN_DENSITY, PARAFFIN_WAX, TALLOW}
+flames.rs: pub const AIR_OXYGEN: f64 = 0.2095
+flames.rs: pub const CONVECTIVE_FRACTION: f64 = 0.7
+flames.rs: pub const AIR_DENSITY: f64 = 1.204
+flames.rs: pub const AIR_SPECIFIC_HEAT: f64 = 1005.0
+flames.rs: pub const PLUME_COEFFICIENT: f64 = 3.4
+flames.rs: pub const WICK_SCALE: f64 = 0.01
+flames.rs: pub const SOOT_SCALE: f64 = 0.005
+flames.rs: pub struct FlameState
+flames.rs: struct FlameState :: pub time: f64
+flames.rs: struct FlameState :: pub lit: bool
+flames.rs: struct FlameState :: pub fuel_left: f64
+flames.rs: struct FlameState :: pub wick_excess: f64
+flames.rs: struct FlameState :: pub burn_rate: f64
+flames.rs: struct FlameState :: pub heat_output: f64
+flames.rs: struct FlameState :: pub luminous_flux: f64
+flames.rs: struct FlameState :: pub colour_temperature: f64
+flames.rs: struct FlameState :: pub smoke_rate: f64
+flames.rs: struct FlameState :: pub lean: f64
+flames.rs: struct FlameState :: pub tip: [f64; 2]
+flames.rs: struct FlameState :: pub last_error: Option<ChemistryError>
+flames.rs: pub enum FlameInput
+flames.rs: FlameInput :: AirSpeed(f64)
+flames.rs: FlameInput :: Oxygen(f64)
+flames.rs: FlameInput :: Setting(f64)
+flames.rs: FlameInput :: Snuff
+flames.rs: FlameInput :: Light
+flames.rs: FlameInput :: PutOut
+flames.rs: pub struct Flame
+flames.rs: pub const MIN_SETTING: f64 = 0.1
+flames.rs: impl Flame :: pub fn new(fuel: Fuel, fuel_kg: f64, seed: u64) -> Result<Flame, ChemistryError>
+flames.rs: impl Flame :: pub fn candle(fuel: Fuel, length: f64, diameter: f64, density: f64, seed: u64) -> Result<Flame, ChemistryError>
+flames.rs: impl Flame :: pub fn fuel(&self) -> &Fuel
+flames.rs: impl Flame :: pub fn setting(&self) -> f64
+flames.rs: impl Flame :: pub fn air_speed(&self) -> f64
+flames.rs: impl Flame :: pub fn oxygen(&self) -> f64
+flames.rs: impl Flame :: pub fn candle_length(&self) -> Option<f64>
+flames.rs: impl Flame :: pub fn set_air_speed(&mut self, speed: f64) -> Result<(), ChemistryError>
+flames.rs: impl Flame :: pub fn set_oxygen(&mut self, fraction: f64) -> Result<(), ChemistryError>
+flames.rs: impl Flame :: pub fn set_setting(&mut self, setting: f64) -> Result<(), ChemistryError>
+flames.rs: impl Flame :: pub fn light(&mut self)
+flames.rs: impl Flame :: pub fn put_out(&mut self)
+flames.rs: impl Flame :: pub fn snuff(&mut self)
+flames.rs: impl Flame :: pub fn plume_speed(&self, height: f64) -> f64
+flames.rs: impl Flame :: pub fn buoyancy_flux(&self) -> f64
+flames.rs: impl Flame :: pub fn try_step(&mut self, dt: Seconds) -> Result<(), ChemistryError>
+flames.rs: pub fn mass_per_length(density: f64, diameter: f64) -> f64
+flames.rs: pub fn wick_factor(excess: f64) -> f64
+flames.rs: pub fn soot_factor(excess: f64) -> f64
+flames.rs: pub fn goes_out(fuel_left: f64, felt_air: f64, blow_out_speed: f64) -> bool
+flames.rs: pub fn darken(state: &mut FlameState)
+flicker.rs: pub const GRAVITY: f64 = 9.806_65
+flicker.rs: pub const ROOM_KELVIN: f64 = 293.15
+flicker.rs: pub const PUFFING_COEFFICIENT: f64 = 1.5
+flicker.rs: pub const STILL_AIR_DEPTH: f64 = 0.02
+flicker.rs: pub const DRAUGHT_DEPTH: f64 = 0.5
+flicker.rs: pub const TURBULENCE_INTENSITY: f64 = 0.15
+flicker.rs: pub const STILL_AIR_GUST: f64 = 0.005
+flicker.rs: pub const GUST_TIME: f64 = 0.3
+flicker.rs: pub fn puffing_frequency(diameter: f64) -> f64
+flicker.rs: pub fn buoyant_speed(height: f64, kelvin: f64) -> f64
+flicker.rs: pub fn lean_angle(air_speed: f64, rise_speed: f64) -> f64
+flicker.rs: pub struct Look
+flicker.rs: struct Look :: pub brightness: f64
+flicker.rs: struct Look :: pub lean: f64
+flicker.rs: struct Look :: pub tip: [f64; 2]
+flicker.rs: struct Look :: pub felt_air: f64
+flicker.rs: pub struct Flicker
+flicker.rs: impl Flicker :: pub fn new(seed: u64) -> Flicker
+flicker.rs: impl Flicker :: pub fn lean(&self) -> f64
+flicker.rs: impl Flicker :: pub fn step(&mut self, dt: f64, air_speed: f64, shape: Shape) -> Look
+flicker.rs: pub fn gust_spread(air_speed: f64) -> f64
+flicker.rs: pub fn flicker_depth(frequency: f64, dt: f64, felt: f64, blow_out_speed: f64) -> f64
+flicker.rs: pub struct Shape
+flicker.rs: struct Shape :: pub frequency: f64
+flicker.rs: struct Shape :: pub height: f64
+flicker.rs: struct Shape :: pub kelvin: f64
+flicker.rs: struct Shape :: pub blow_out_speed: f64
+fuels.rs: pub const PARAFFIN_DENSITY: f64 = 900.0
+fuels.rs: pub struct Fuel
+fuels.rs: struct Fuel :: pub name: &'static str
+fuels.rs: struct Fuel :: pub heat_of_combustion: f64
+fuels.rs: struct Fuel :: pub power: f64
+fuels.rs: struct Fuel :: pub colour_temperature: f64
+fuels.rs: struct Fuel :: pub luminous_efficacy: f64
+fuels.rs: struct Fuel :: pub smoke_yield: f64
+fuels.rs: struct Fuel :: pub flame_diameter: f64
+fuels.rs: struct Fuel :: pub flame_height: f64
+fuels.rs: struct Fuel :: pub blow_out_speed: f64
+fuels.rs: struct Fuel :: pub limiting_oxygen: f64
+fuels.rs: struct Fuel :: pub wick_growth: f64
+fuels.rs: struct Fuel :: pub exposure: f64
+fuels.rs: struct Fuel :: pub basis: Basis
+fuels.rs: struct Fuel :: pub source: &'static str
+fuels.rs: impl Fuel :: pub fn burn_rate(&self) -> f64
+fuels.rs: impl Fuel :: pub fn luminous_flux(&self) -> f64
+fuels.rs: impl Fuel :: pub fn flicker_frequency(&self) -> f64
+fuels.rs: pub const PARAFFIN_WAX: Fuel = Fuel
+fuels.rs: pub const BEESWAX: Fuel = Fuel
+fuels.rs: pub const TALLOW: Fuel = Fuel
+fuels.rs: pub const LAMP_OIL: Fuel = Fuel
+fuels.rs: pub const COAL_GAS: Fuel = Fuel
+fuels.rs: pub const OAK: Fuel = Fuel
+fuels.rs: pub const COAL: Fuel = Fuel
+fuels.rs: pub const FUELS: [Fuel; 7] = [PARAFFIN_WAX, BEESWAX, TALLOW, LAMP_OIL, COAL_GAS, OAK, COAL]
 lib.rs: pub mod catalog
 lib.rs: pub mod error
+lib.rs: pub mod flame_scenes
+lib.rs: pub mod flames
+lib.rs: pub mod flicker
+lib.rs: pub mod fuels
 lib.rs: pub mod rates
 lib.rs: pub mod reactions
 lib.rs: pub mod scenes
 lib.rs: pub use catalog::{Basis, Reaction, Threshold}
 lib.rs: pub use error::ChemistryError
+lib.rs: pub use flames::{Flame, FlameInput, FlameState, Fuel, FUELS}
+lib.rs: pub use flicker::Flicker
 lib.rs: pub use rates::{celsius_to_kelvin, kelvin_to_celsius, Conditions, RateLaw}
 lib.rs: pub use reactions::{ReactionId, ReactionInput, Reactions, ReactionsState}
 rates.rs: pub const GAS_CONSTANT: f64 = 8.314_462_618

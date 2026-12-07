@@ -106,6 +106,20 @@ update.
   `painting_by_window`, `radium_dial`).
 - `simbiguity-chemistry-wasm` and `engines/chemistry.js`: the reaction-rates
   demo's bridge, exports `chemistry_*`.
+- **`simbiguity-chemistry`**, flames as sources of heat, light and smoke: a
+  sourced fuel table (`fuels`, `Fuel`, `FUELS`: paraffin wax, beeswax and
+  tallow candles, lamp oil, coal gas, oak, coal); `Flame`, implementing
+  `Simulation` and `Snapshot`, which burns down and reports heat, light,
+  colour temperature, smoke, lean and plume speed (`flames`, `FlameInput`,
+  `FlameState`); flicker and lean in a draught (`flicker`, `Flicker`,
+  `puffing_frequency`, `lean_angle`); and ready-made scenes
+  (`flame_scenes::candle_evening`, `candle_by_door`, `oil_lamp`).
+- `simbiguity-chemistry-wasm`: flame scenes share the chemistry handle table
+  (`Running`, `FlameView`, `FlameKind`, `FlameChart`), with new exports
+  `chemistry_flame_new`, `chemistry_set_door` and `chemistry_set_wick`; the
+  fixed-step carry and chart sampling now live in `clock` (`StepClock`,
+  `SampleClock`) and chart axes in `view::scrolling_axes`. `FlameScene` in
+  `site/js/chemistry-bridge.js` and the new Flames demo use them.
 - `simbiguity-plot`: `json` (`quote`, `hex`, `labels_json`, `push_item`) and
   `flip_winding`, the text and winding helpers chart bridges share.
 
@@ -113,6 +127,8 @@ update.
 
 - `conjugate_gradient` and `SolveStats` live in `poisson::cg`; they are
   still exported from `poisson` and the crate root under the same names.
+- `chemistry_advance` no longer drops the last fixed step of a run to float
+  round-off: one second of 5 ms steps now runs 200 steps, not 199.
 
 ### Breaking
 

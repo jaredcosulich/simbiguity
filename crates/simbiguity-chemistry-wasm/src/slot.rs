@@ -6,11 +6,11 @@ use std::cell::RefCell;
 use std::string::ToString;
 use std::vec::Vec;
 
+use crate::running::Running;
 use crate::status::{fail, ERR_HANDLE, OK};
-use crate::view::View;
 
 thread_local! {
-    static SLOTS: RefCell<Vec<Option<View>>> = const { RefCell::new(Vec::new()) };
+    static SLOTS: RefCell<Vec<Option<Running>>> = const { RefCell::new(Vec::new()) };
 }
 
 fn no_scene() -> i32 {
@@ -23,7 +23,7 @@ fn index(h: u32) -> Option<usize> {
 }
 
 /// Stores `view` in the first free place; returns its handle (never `0`).
-pub(crate) fn insert(view: View) -> u32 {
+pub(crate) fn insert(view: Running) -> u32 {
     SLOTS.with(|slots| {
         let mut slots = slots.borrow_mut();
         if let Some(i) = slots.iter().position(Option::is_none) {
@@ -50,7 +50,7 @@ pub(crate) fn remove(h: u32) -> i32 {
 }
 
 /// Runs `f` on the scene behind `h`; [`ERR_HANDLE`] if there is none.
-pub(crate) fn with_view(h: u32, f: impl FnOnce(&mut View) -> i32) -> i32 {
+pub(crate) fn with_view(h: u32, f: impl FnOnce(&mut Running) -> i32) -> i32 {
     SLOTS.with(|slots| {
         let mut slots = slots.borrow_mut();
         match index(h)
@@ -66,7 +66,7 @@ pub(crate) fn with_view(h: u32, f: impl FnOnce(&mut View) -> i32) -> i32 {
 /// The address `f` reads from the scene behind `h`, for a `*_ptr` export:
 /// null when there is no such scene (the error is recorded) or `f` finds
 /// nothing to point at.
-pub(crate) fn view_ptr<T>(h: u32, f: impl FnOnce(&View) -> Option<*const T>) -> *const T {
+pub(crate) fn view_ptr<T>(h: u32, f: impl FnOnce(&Running) -> Option<*const T>) -> *const T {
     let mut ptr = core::ptr::null();
     with_view(h, |v| {
         ptr = f(v).unwrap_or(core::ptr::null());
@@ -81,8 +81,8 @@ mod tests {
     use crate::kind::Kind;
     use crate::status::last_error;
 
-    fn letter() -> View {
-        View::new(Kind::Letter).unwrap()
+    fn letter() -> Running {
+        Running::Reactions(crate::view::View::new(Kind::Letter).unwrap())
     }
 
     /// Handles start at 1 (0 means "failed"), and a freed handle's place is
@@ -124,11 +124,11 @@ mod tests {
     #[test]
     fn view_ptr_is_null_unless_there_is_something_to_point_at() {
         let h = insert(letter());
-        let text: *const u8 = view_ptr(h, |v| Some(v.text.as_ptr()));
+        let text: *const u8 = view_ptr(h, |v| Some(v.text().as_ptr()));
         assert!(!text.is_null());
         let none: *const u8 = view_ptr(h, |_| None);
         assert!(none.is_null());
-        let dead: *const u8 = view_ptr(0, |v| Some(v.text.as_ptr()));
+        let dead: *const u8 = view_ptr(0, |v| Some(v.text().as_ptr()));
         assert!(dead.is_null());
     }
 }

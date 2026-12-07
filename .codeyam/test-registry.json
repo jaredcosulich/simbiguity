@@ -3314,12 +3314,66 @@
       "runner": "cargo"
     },
     {
+      "description": "Round-off a hair short of the booked time still counts as due.",
+      "file": "crates/simbiguity-chemistry-wasm/src/clock.rs",
+      "format": "cargo",
+      "key": "clock::tests::sample_clock_forgives_round_off",
+      "line": 169,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Points come every `every` seconds of simulated time: with every = 20 s, steps of 5 s take a point at 0, 20 and 40 s and skip the rest.",
+      "file": "crates/simbiguity-chemistry-wasm/src/clock.rs",
+      "format": "cargo",
+      "key": "clock::tests::sample_clock_spaces_points_evenly",
+      "line": 158,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Sixty frames of 1/60 s must make exactly sixty steps with no drift, which f64 banking would not guarantee.",
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
       "key": "clock::tests::sixty_frames_make_exactly_sixty_steps",
       "line": 149,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A huge request stops at the cap and forgets the rest, so the next call starts from nothing owed.",
+      "file": "crates/simbiguity-chemistry-wasm/src/clock.rs",
+      "format": "cargo",
+      "key": "clock::tests::step_clock_caps_and_drops_the_excess",
+      "line": 130,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "2.5 s of 1 s steps runs two now and carries the half second, so the next 0.5 s runs one more: no simulated time lost or doubled.",
+      "file": "crates/simbiguity-chemistry-wasm/src/clock.rs",
+      "format": "cargo",
+      "key": "clock::tests::step_clock_carries_the_remainder",
+      "line": 91,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "One second of 5 ms steps is exactly 200 steps, and ten seconds of them in 60 frames of 1/6 s is 2000: float round-off in the carry must not lose the last step of a run.",
+      "file": "crates/simbiguity-chemistry-wasm/src/clock.rs",
+      "format": "cargo",
+      "key": "clock::tests::step_clock_does_not_lose_steps_to_round_off",
+      "line": 117,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Time running backwards is refused before any step runs; a step that fails stops the run and passes its error on.",
+      "file": "crates/simbiguity-chemistry-wasm/src/clock.rs",
+      "format": "cargo",
+      "key": "clock::tests::step_clock_refuses_bad_time_and_passes_step_errors_on",
+      "line": 140,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
       "runner": "cargo"
     },
     {
@@ -5795,6 +5849,474 @@
       "runner": "cargo"
     },
     {
+      "description": "The light chart is taller for the lamp, ten candles' worth, and the door's lean chart dips below zero for gusts the other way.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_kind.rs",
+      "format": "cargo",
+      "key": "flame_kind::tests::flame_chart_ranges_fit_their_numbers",
+      "line": 189,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The page's codes map one-to-one onto scenes and charts; anything else is refused with `None` rather than guessed.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_kind.rs",
+      "format": "cargo",
+      "key": "flame_kind::tests::flame_codes_round_trip",
+      "line": 143,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each scene's second chart plots the number that matters for it, with a caption that says which.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_kind.rs",
+      "format": "cargo",
+      "key": "flame_kind::tests::flame_second_chart_matches_the_scene",
+      "line": 171,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The evening is charted in hours over six hours; the flicker scenes in seconds over ten seconds, enough to see a hundred flickers.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_kind.rs",
+      "format": "cargo",
+      "key": "flame_kind::tests::flame_time_windows_suit_each_scene",
+      "line": 156,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A shut door shows its frame and panel but no moving-air arrow; an open door with a draught shows the arrow too.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+      "format": "cargo",
+      "key": "flame_picture::tests::draw_door_shows_the_draught_only_when_air_moves",
+      "line": 380,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A lit flame is three shapes: glow, core and blue base.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+      "format": "cargo",
+      "key": "flame_picture::tests::draw_flame_draws_three_layers",
+      "line": 400,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 10 cm candle stands 10 cm tall in the picture; the lamp's body and chimney take two meshes and the wick sits 7 cm up.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+      "format": "cargo",
+      "key": "flame_picture::tests::draw_holder_draws_a_candle_or_a_lamp",
+      "line": 365,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A fan of n points makes n − 2 triangles, each written in both windings (so 6 indices each); fewer than three points make none.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+      "format": "cargo",
+      "key": "flame_picture::tests::fan_makes_two_sided_triangles",
+      "line": 297,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 1900 K candle flame on screen is orange: red brightest, then green, with little blue, and every channel a valid 0–1 colour.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+      "format": "cargo",
+      "key": "flame_picture::tests::flame_colour_of_a_candle_is_orange",
+      "line": 287,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The outline is closed around the flame's axis: it starts a third of the way up, passes through the tip, and is widest near a third up.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+      "format": "cargo",
+      "key": "flame_picture::tests::flame_outline_reaches_the_tip",
+      "line": 330,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The picture is 25 cm tall, so a 400 px canvas has 1600 px a metre and the table top 2 cm (32 px) above the bottom.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+      "format": "cargo",
+      "key": "flame_picture::tests::layout_scales_the_scene_to_the_canvas",
+      "line": 355,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Painting a mesh adds one colour, bind and draw to the buffer; an empty mesh adds nothing at all.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+      "format": "cargo",
+      "key": "flame_picture::tests::paint_skips_empty_meshes",
+      "line": 313,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The whole picture: table, candle, wick and three flame layers for the lit evening candle; the door adds its frame and panel; a candle put out loses its flame and the room goes dark.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+      "format": "cargo",
+      "key": "flame_picture::tests::picture_of_each_scene",
+      "line": 420,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A dark room stays nearly black; a bright flame tints it in its own colour. Glow is in proportion to the light and stops at 1.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+      "format": "cargo",
+      "key": "flame_picture::tests::the_room_glows_with_the_flame",
+      "line": 344,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "34.2 g at 6.86 g an hour lasts just under five hours; a flame that is not burning never burns out.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+      "format": "cargo",
+      "key": "flame_readouts::tests::burns_out_text_divides_fuel_by_rate",
+      "line": 173,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "12.6 lm is one candle's light (4π lumens); 126 lm is ten.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+      "format": "cargo",
+      "key": "flame_readouts::tests::candles_counts_candles_of_light",
+      "line": 150,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Door and wick become JSON the page can test for null.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+      "format": "cargo",
+      "key": "flame_readouts::tests::door_and_wick_json",
+      "line": 180,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A candle's fuel is told in grams and centimetres of candle; a lamp's in grams alone.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+      "format": "cargo",
+      "key": "flame_readouts::tests::fuel_left_text_names_the_candle_length",
+      "line": 162,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A fresh household candle reads one candle's light, 80 W, 1900 K and 6.86 g an hour, in eleven rows.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+      "format": "cargo",
+      "key": "flame_readouts::tests::rows_describe_a_fresh_candle",
+      "line": 191,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The door's air approaches its target exactly for any step: one big step of τ gives the same 63 % as many small ones.",
+      "file": "crates/simbiguity-chemistry/src/flame_scenes.rs",
+      "format": "cargo",
+      "key": "flame_scenes::tests::door_advance_is_exact_for_any_step",
+      "line": 206,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The household candle is 10 cm of 22 mm paraffin: 900 × π × 0.011² × 0.1 ≈ 34.2 g of wax, and 10 cm of candle left.",
+      "file": "crates/simbiguity-chemistry/src/flame_scenes.rs",
+      "format": "cargo",
+      "key": "flame_scenes::tests::household_candle_holds_34_grams",
+      "line": 157,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Opening the door brings the draught up over a few seconds (1 − e^(−t/2 s)): after 2 s it is 63 % of 0.5 m/s, and shutting it lets the air settle again. A scene without a door ignores the call.",
+      "file": "crates/simbiguity-chemistry/src/flame_scenes.rs",
+      "format": "cargo",
+      "key": "flame_scenes::tests::the_door_draught_builds_and_dies_away",
+      "line": 180,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A candle is a clock: 34.2 g at 6.86 g an hour lasts very nearly five hours, then goes out.",
+      "file": "crates/simbiguity-chemistry/src/flame_scenes.rs",
+      "format": "cargo",
+      "key": "flame_scenes::tests::the_evening_candle_lasts_about_five_hours",
+      "line": 166,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The lamp starts at 60 % wick; turning it to full raises its heat, and a wick below the lowest that burns is refused.",
+      "file": "crates/simbiguity-chemistry/src/flame_scenes.rs",
+      "format": "cargo",
+      "key": "flame_scenes::tests::the_lamp_wick_turns_up_and_down",
+      "line": 222,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The door scene steps every 5 ms: a second of frame time runs 200 steps. A point is due every 10 s / 600 ≈ 16.7 ms, which with 5 ms steps means every fourth step (20 ms), so 1 + 50 = 51 points.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
+      "format": "cargo",
+      "key": "flame_view::tests::flame_view_advances_in_fixed_steps",
+      "line": 168,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Opening the door reaches the scene and bends the flame within a couple of seconds; the wick refuses a setting below the lowest.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
+      "format": "cargo",
+      "key": "flame_view::tests::flame_view_controls_reach_the_scene",
+      "line": 180,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each chart fills the buffers: the light and second charts carry tick labels, the picture none; a mesh past the end is `None`.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
+      "format": "cargo",
+      "key": "flame_view::tests::flame_view_draws_every_chart",
+      "line": 193,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The readouts land in the text buffer the page reads.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
+      "format": "cargo",
+      "key": "flame_view::tests::flame_view_readouts_fill_the_text_buffer",
+      "line": 209,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Building each scene takes a first point at time zero on both curves.",
+      "file": "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
+      "format": "cargo",
+      "key": "flame_view::tests::flame_view_starts_with_one_point",
+      "line": 155,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The textbook candle burning for an hour of one-second steps uses 80 W / 42 MJ/kg × 3600 s = 6.86 g of wax.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::a_burning_candle_uses_its_wax_at_the_textbook_rate",
+      "line": 512,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A gale far past the blow-out speed puts a candle out at once.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::a_strong_draught_blows_a_candle_out",
+      "line": 557,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bad numbers are refused and kept as the last error, leaving the flame as it was: a negative step, a 200 m/s wind, a negative mass.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::bad_inputs_are_refused",
+      "line": 655,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A candle's 80 W, 70 % of it carried up by the gas, gives a buoyancy flux g·Q_c/(ρ·c_p·T) = 9.81 × 56 / (1.204 × 1005 × 293.15) ≈ 1.55 × 10⁻³ m⁴/s³; an unlit flame gives none.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::buoyancy_flux_of_a_candle",
+      "line": 643,
+      "registeredAt": "2026-12-07T06:21:33.911261892+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Darkening clears what the flame gives but not what it has: the fuel left and the time stay.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::darken_keeps_fuel_and_time",
+      "line": 492,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The direct setters a program uses between steps: the air speed and oxygen are stored for the next step and out-of-range values refused; putting a candle out stops it on the next step; snuffing trims the wick back to zero excess.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::direct_controls_set_the_flame",
+      "line": 618,
+      "registeredAt": "2026-12-07T06:21:33.911261892+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A half-metre-a-second draught (an open door) bends a candle flame well over 10° downwind, toward +x for a positive speed.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::flame_bends_downwind",
+      "line": 526,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Run twice from the same seed through the same inputs, two flames agree to the last bit; a snapshot restored mid-run replays the rest identically. Replay and undo depend on it.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::flames_replay_bit_identical",
+      "line": 669,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A flame goes out when the fuel is gone or a draught (from either side) passes its blow-out speed; at exactly the blow-out speed it survives.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::goes_out_when_fuel_or_air_says_so",
+      "line": 481,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A trimmed wick burns at the usual rate; a centimetre too long doubles it, and half a centimetre doubles the soot.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::long_wicks_burn_faster_and_smokier",
+      "line": 470,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "ρ·π·r² for a 22 mm paraffin candle: 900 × π × 0.011² ≈ 0.342 kg/m, so a 10 cm candle holds about 34 g of wax.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::mass_per_length_of_a_household_candle",
+      "line": 460,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Half a metre above a candle the hot air rises at about half a metre a second (Heskestad's plume law); an unlit flame makes no plume.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::plume_speed_above_a_candle",
+      "line": 602,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A tallow wick grows as it burns, so the candle smokes more and gives less light until it is snuffed back to length.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::snuffing_a_tallow_candle_clears_its_smoke",
+      "line": 581,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Turning a lamp's wick down to half halves its heat, its light and how fast it burns its oil.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::the_wick_setting_scales_heat_and_light",
+      "line": 567,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Below about 16 % oxygen (a candle under a jar) the flame goes out and gives nothing; fresh air alone does not relight it.",
+      "file": "crates/simbiguity-chemistry/src/flames.rs",
+      "format": "cargo",
+      "key": "flames::tests::too_little_oxygen_puts_a_candle_out",
+      "line": 541,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 4 cm flame at 1900 K rises at √(9.81 × 0.04 × 1606.85/1900) ≈ 0.58 m/s; gas no hotter than the room does not rise at all.",
+      "file": "crates/simbiguity-chemistry/src/flicker.rs",
+      "format": "cargo",
+      "key": "flicker::tests::buoyant_speed_of_a_candle_flame",
+      "line": 245,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At 200 steps a second a 10 Hz flicker is visible: 2 % deep in still air, deeper in a draught, capped once the draught reaches the blow-out speed. At one step a second it is invisible, so 0.",
+      "file": "crates/simbiguity-chemistry/src/flicker.rs",
+      "format": "cargo",
+      "key": "flicker::tests::flicker_depth_grows_with_draught_and_respects_nyquist",
+      "line": 274,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The same seed and the same air give exactly the same flicker; a different seed gives different gusts.",
+      "file": "crates/simbiguity-chemistry/src/flicker.rs",
+      "format": "cargo",
+      "key": "flicker::tests::flicker_is_seeded",
+      "line": 322,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Gusts are 15 % of the draught plus a room's 5 mm/s: 0.08 m/s at a 0.5 m/s doorway, whichever way the air blows.",
+      "file": "crates/simbiguity-chemistry/src/flicker.rs",
+      "format": "cargo",
+      "key": "flicker::tests::gust_spread_scales_with_the_draught",
+      "line": 264,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "atan(u/w): wind as fast as the rising gas leans the flame 45°, the other way for a negative wind; with no rise it stays upright.",
+      "file": "crates/simbiguity-chemistry/src/flicker.rs",
+      "format": "cargo",
+      "key": "flicker::tests::lean_angle_is_atan_of_wind_over_rise",
+      "line": 254,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Cetegen and Ahmed's law f = 1.5/√D: a 2.25 cm candle flame puffs at 10 Hz, a 1 m pool fire at 1.5 Hz.",
+      "file": "crates/simbiguity-chemistry/src/flicker.rs",
+      "format": "cargo",
+      "key": "flicker::tests::puffing_frequency_follows_one_over_root_diameter",
+      "line": 236,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stepped finely in still air the brightness crosses its average about 20 times a second: twice per cycle of a 10 Hz flicker.",
+      "file": "crates/simbiguity-chemistry/src/flicker.rs",
+      "format": "cargo",
+      "key": "flicker::tests::still_air_flicker_runs_at_the_puffing_frequency",
+      "line": 285,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "In a steady 0.5 m/s draught the flame settles to lean downwind by roughly atan(0.5/0.58) ≈ 41°, gusts aside, its tip moving downwind.",
+      "file": "crates/simbiguity-chemistry/src/flicker.rs",
+      "format": "cargo",
+      "key": "flicker::tests::the_lean_settles_toward_the_steady_angle",
+      "line": 304,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A face between two known faces, 2 m/s and 6 m/s, takes their average, 4 m/s; the known faces themselves are never changed.",
       "file": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
       "format": "cargo",
@@ -6638,6 +7160,69 @@
       "key": "frame::tests::zero_viewport_is_clamped",
       "line": 682,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Why oil lamps replaced candles: a paraffin lamp gives far more light per watt of heat than a wax candle, and a log fire far less.",
+      "file": "crates/simbiguity-chemistry/src/fuels.rs",
+      "format": "cargo",
+      "key": "fuels::tests::a_lamp_is_a_better_light_than_a_candle_or_a_fire",
+      "line": 267,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A bigger flame puffs more slowly: a 30 cm log fire flickers under 3 Hz, a candle near 10.",
+      "file": "crates/simbiguity-chemistry/src/fuels.rs",
+      "format": "cargo",
+      "key": "fuels::tests::bigger_flames_flicker_more_slowly",
+      "line": 277,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A candle flame's light matches a black body near 1900 K, much redder than a 2700 K tungsten bulb.",
+      "file": "crates/simbiguity-chemistry/src/fuels.rs",
+      "format": "cargo",
+      "key": "fuels::tests::candle_flame_colour_temperature",
+      "line": 245,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The puffing law f = 1.5/√D gives a 2.25 cm candle flame 10 Hz, the flicker high-speed cameras record.",
+      "file": "crates/simbiguity-chemistry/src/fuels.rs",
+      "format": "cargo",
+      "key": "fuels::tests::candle_flicker_frequency",
+      "line": 238,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A candle gives about one candela in every direction, 4π ≈ 12.6 lumens: the old unit of light was literally \"one candle\".",
+      "file": "crates/simbiguity-chemistry/src/fuels.rs",
+      "format": "cargo",
+      "key": "fuels::tests::candle_luminous_flux",
+      "line": 226,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The textbook candle: 80 W from wax that releases 42 MJ per kilogram burns 80 / 42 000 000 kg every second, which is 6.86 g an hour.",
+      "file": "crates/simbiguity-chemistry/src/fuels.rs",
+      "format": "cargo",
+      "key": "fuels::tests::eighty_watt_candle_burns_its_wax",
+      "line": 215,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every row is physically sensible: positive heat and power, light under 1 lm/W (flames are poor lamps), an oxygen limit below fresh air, and a source cited.",
+      "file": "crates/simbiguity-chemistry/src/fuels.rs",
+      "format": "cargo",
+      "key": "fuels::tests::every_fuel_row_is_sensible",
+      "line": 253,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
       "runner": "cargo"
     },
     {
@@ -15804,6 +16389,33 @@
       "runner": "cargo"
     },
     {
+      "description": "Whichever kind it holds, the shared buffers fill the same way: steps run, a chart leaves commands, meshes and labels, and the readouts length is the text's.",
+      "file": "crates/simbiguity-chemistry-wasm/src/running.rs",
+      "format": "cargo",
+      "key": "running::tests::running_buffers_are_shared_by_both_kinds",
+      "line": 162,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A flame scene has three charts and a reactions scene two; asking for one past the end says which numbers are allowed.",
+      "file": "crates/simbiguity-chemistry-wasm/src/running.rs",
+      "format": "cargo",
+      "key": "running::tests::running_draw_checks_the_chart_number",
+      "line": 143,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each kind of scene hands out only itself: a flame is not a reactions scene, and a reactions scene is not a flame.",
+      "file": "crates/simbiguity-chemistry-wasm/src/running.rs",
+      "format": "cargo",
+      "key": "running::tests::running_hands_out_only_its_own_kind",
+      "line": 133,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Ensure sandbox module initializes properly and handles basic lifecycle",
       "file": "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
       "format": "cargo",
@@ -19394,6 +20006,15 @@
       "runner": "node"
     },
     {
+      "description": "A flame scene is built with chemistry_flame_new, then driven through its handle like any scene; the door goes over as 1 or 0 and the wick as the setting.",
+      "file": "site/js/chemistry-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › builds with chemistry_flame_new and drives the door and wick",
+      "line": 158,
+      "registeredAt": "2026-12-07T06:17:17.765501595+00:00",
+      "runner": "node"
+    },
+    {
       "description": "No rain, or a trace below 0.05 mm/h, reads as dry.",
       "file": "site/demos/weather/readouts.test.js",
       "format": "junit-xml",
@@ -19436,6 +20057,15 @@
       "key": "test › caps a long frame",
       "line": 102,
       "registeredAt": "2026-12-07T02:56:26.774001511+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A long pause (a hidden tab) counts as at most MAX_FRAME, so the scene does not leap ahead on return.",
+      "file": "site/js/demo-clock.test.js",
+      "format": "junit-xml",
+      "key": "test › caps a long frame at MAX_FRAME",
+      "line": 15,
+      "registeredAt": "2026-12-07T06:17:17.765170028+00:00",
       "runner": "node"
     },
     {
@@ -19617,6 +20247,15 @@
       "runner": "node"
     },
     {
+      "description": "The bridge numbers scenes in SCENES order: evening 0, door 1, lamp 2.",
+      "file": "site/demos/flames/state.test.js",
+      "format": "junit-xml",
+      "key": "test › codes scenes in the bridge's order",
+      "line": 70,
+      "registeredAt": "2026-12-07T06:17:17.765358811+00:00",
+      "runner": "node"
+    },
+    {
       "description": "W and D together walk forward and to the right at once.",
       "file": "site/demos/walk/controls.test.js",
       "format": "junit-xml",
@@ -19734,6 +20373,15 @@
       "runner": "node"
     },
     {
+      "description": "Every readout lands in its element: the time, burning or out, the chart captions, the colour swatch and both tables.",
+      "file": "site/demos/flames/page.test.js",
+      "format": "junit-xml",
+      "key": "test › copies the readouts into the page",
+      "line": 58,
+      "registeredAt": "2026-12-07T06:20:37.519377673+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Meshes and frames are copied out of linear memory, so later wasm calls that move or reuse that memory cannot change them.",
       "file": "site/js/walk-bridge.test.js",
       "format": "junit-xml",
@@ -19791,6 +20439,15 @@
       "format": "junit-xml",
       "key": "test › counts totals, crates and capability statuses",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "9000 s in hour slices is two whole hours and the half hour left.",
+      "file": "site/js/demo-clock.test.js",
+      "format": "junit-xml",
+      "key": "test › cuts a pre-run into slices with the remainder last",
+      "line": 27,
+      "registeredAt": "2026-12-07T06:17:17.765202336+00:00",
       "runner": "node"
     },
     {
@@ -19970,6 +20627,15 @@
       "key": "test › defaults to the chair",
       "line": 8,
       "registeredAt": "2026-12-06T15:49:52.137962909+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "An empty link opens the candle evening at half an hour a second, door shut, wick at its default, live.",
+      "file": "site/demos/flames/state.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults to the evening candle, live",
+      "line": 21,
+      "registeredAt": "2026-12-07T06:17:17.765250719+00:00",
       "runner": "node"
     },
     {
@@ -20443,6 +21109,15 @@
       "runner": "node"
     },
     {
+      "description": "Unknown scenes, speeds and wicks fall back to defaults; a negative or non-numeric moment is ignored; a huge one is capped at eight hours.",
+      "file": "site/demos/flames/state.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back on anything it does not recognise",
+      "line": 45,
+      "registeredAt": "2026-12-07T06:17:17.765295295+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/demos/materials/state.test.js",
       "format": "junit-xml",
@@ -20599,6 +21274,15 @@
       "key": "test › fills a partial state from the defaults",
       "line": 47,
       "registeredAt": "2026-12-06T17:21:02.755587356+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Each choice becomes an option whose value is the setting as text and whose text is its label, replacing whatever was there.",
+      "file": "site/demos/flames/page.test.js",
+      "format": "junit-xml",
+      "key": "test › fills a picker with one option per choice",
+      "line": 112,
+      "registeredAt": "2026-12-07T06:20:37.519436432+00:00",
       "runner": "node"
     },
     {
@@ -21413,6 +22097,15 @@
       "runner": "node"
     },
     {
+      "description": "A pre-run shorter than one slice is a single slice of itself.",
+      "file": "site/js/demo-clock.test.js",
+      "format": "junit-xml",
+      "key": "test › keeps a short pre-run whole",
+      "line": 38,
+      "registeredAt": "2026-12-07T06:17:17.765232832+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Below 10 the requested number of decimals is kept.",
       "file": "site/demos/camera/readouts.test.js",
       "format": "junit-xml",
@@ -21544,6 +22237,15 @@
       "runner": "node"
     },
     {
+      "description": "The wick picker reads in percentages, one choice per allowed setting, and its values are the settings the bridge takes.",
+      "file": "site/demos/flames/state.test.js",
+      "format": "junit-xml",
+      "key": "test › labels each wick setting as a percentage",
+      "line": 22,
+      "registeredAt": "2026-12-07T06:20:37.519454248+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Every choice the page offers has a label, so no button or readout ever shows a raw key.",
       "file": "site/demos/sun/state.test.js",
       "format": "junit-xml",
@@ -21567,6 +22269,15 @@
       "format": "junit-xml",
       "key": "test › labels the battery from the state voltage",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The door button says what the door is doing, and is hidden (null) in scenes with no door.",
+      "file": "site/demos/flames/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › labels the door, or hides it",
+      "line": 29,
+      "registeredAt": "2026-12-07T06:17:17.765453613+00:00",
       "runner": "node"
     },
     {
@@ -21845,6 +22556,15 @@
       "runner": "node"
     },
     {
+      "description": "The fuel's source is one row: what it is, how sure, and where from.",
+      "file": "site/demos/flames/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › makes one source row for the fuel",
+      "line": 23,
+      "registeredAt": "2026-12-07T06:17:17.765438520+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › makes the demo relative to the status page",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -21966,6 +22686,15 @@
       "key": "test › marks only the shown tab selected",
       "line": 63,
       "registeredAt": "2026-12-07T02:15:48.924434762+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Only the chosen scene's tab is selected and only its description shows.",
+      "file": "site/demos/flames/page.test.js",
+      "format": "junit-xml",
+      "key": "test › marks the chosen tab and shows its description",
+      "line": 92,
+      "registeredAt": "2026-12-07T06:20:37.519419747+00:00",
       "runner": "node"
     },
     {
@@ -22263,6 +22992,15 @@
       "runner": "node"
     },
     {
+      "description": "The flame charts match the bridge's: 0 light, 1 second number, 2 picture.",
+      "file": "site/js/chemistry-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › numbers the flame charts as the bridge does",
+      "line": 151,
+      "registeredAt": "2026-12-07T06:17:17.765486082+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The liquid scene numbers match PoolKind in the Rust bridge: fill 0, drain 1, ripple 2.",
       "file": "site/js/simbiguity-fluids.test.js",
       "format": "junit-xml",
@@ -22549,6 +23287,15 @@
       "runner": "node"
     },
     {
+      "description": "The bridge has already formatted the table; the page shows it as is.",
+      "file": "site/demos/flames/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › passes the bridge's rows straight through",
+      "line": 18,
+      "registeredAt": "2026-12-07T06:17:17.765423207+00:00",
+      "runner": "node"
+    },
+    {
       "description": "With no options the camera starts at the page's \"room\" exposure (f/2, 1/30 s, ISO 800) at night with bloom on; booleans cross the bridge as 0 and 1.",
       "file": "site/js/camera-bridge.test.js",
       "format": "junit-xml",
@@ -22662,6 +23409,15 @@
       "format": "junit-xml",
       "key": "test › points where a click acts and grabs elsewhere",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The evening pre-runs an hour of one-second steps at a time, the flicker scenes ten seconds of 5 ms steps; both within the bridge's cap.",
+      "file": "site/demos/flames/state.test.js",
+      "format": "junit-xml",
+      "key": "test › pre-runs in slices the bridge can step",
+      "line": 89,
+      "registeredAt": "2026-12-07T06:17:17.765389797+00:00",
       "runner": "node"
     },
     {
@@ -22840,6 +23596,15 @@
       "key": "test › re-exports the frame pacer",
       "line": 469,
       "registeredAt": "2026-12-06T17:42:12.027339080+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The shared frame clock is re-exported for the page: a live frame runs real time × speed, capped at MAX_FRAME; a held moment runs nothing.",
+      "file": "site/demos/flames/state.test.js",
+      "format": "junit-xml",
+      "key": "test › re-exports the shared frame clock",
+      "line": 97,
+      "registeredAt": "2026-12-07T06:17:17.765406052+00:00",
       "runner": "node"
     },
     {
@@ -23040,6 +23805,15 @@
       "key": "test › reads every field",
       "line": 16,
       "registeredAt": "2026-12-06T14:32:41.446963208+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A link can name the scene, a speed from the picker, the door, a wick from the picker and a moment to hold.",
+      "file": "site/demos/flames/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads every flames setting",
+      "line": 33,
+      "registeredAt": "2026-12-07T06:17:17.765279732+00:00",
       "runner": "node"
     },
     {
@@ -23999,6 +24773,15 @@
       "runner": "node"
     },
     {
+      "description": "No moment, or a zero one, needs no pre-run.",
+      "file": "site/js/demo-clock.test.js",
+      "format": "junit-xml",
+      "key": "test › returns nothing for a null or zero time",
+      "line": 32,
+      "registeredAt": "2026-12-07T06:17:17.765217679+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › returns nothing for an untested capability",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -24139,6 +24922,15 @@
       "key": "test › round-trips a library state through the hash",
       "line": 48,
       "registeredAt": "2026-12-06T14:32:50.618391881+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Every non-default setting round-trips through the hash.",
+      "file": "site/demos/flames/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips a linked moment",
+      "line": 62,
+      "registeredAt": "2026-12-07T06:17:17.765342286+00:00",
       "runner": "node"
     },
     {
@@ -24344,11 +25136,29 @@
       "runner": "node"
     },
     {
+      "description": "A linked moment is held still: nothing to run.",
+      "file": "site/js/demo-clock.test.js",
+      "format": "junit-xml",
+      "key": "test › runs nothing while a linked moment is held",
+      "line": 20,
+      "registeredAt": "2026-12-07T06:17:17.765186943+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › says All when every test is shown",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › says All when every test is shown",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The status line says whether the flame is burning.",
+      "file": "site/demos/flames/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › says burning or out",
+      "line": 36,
+      "registeredAt": "2026-12-07T06:17:17.765468676+00:00",
       "runner": "node"
     },
     {
@@ -24383,6 +25193,15 @@
       "format": "junit-xml",
       "key": "test › scales by the device pixel ratio",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "A live page runs the frame's real time times its speed: a 50 ms frame at a minute a second is 3 simulated seconds.",
+      "file": "site/js/demo-clock.test.js",
+      "format": "junit-xml",
+      "key": "test › scales real time by the speed",
+      "line": 9,
+      "registeredAt": "2026-12-07T06:17:17.765147514+00:00",
       "runner": "node"
     },
     {
@@ -24701,6 +25520,15 @@
       "runner": "node"
     },
     {
+      "description": "A scene without a door hides the door button; a scene with one shows it labelled and pressed when open. The wick picker hides with no wick.",
+      "file": "site/demos/flames/page.test.js",
+      "format": "junit-xml",
+      "key": "test › shows the door button only when there is a door",
+      "line": 75,
+      "registeredAt": "2026-12-07T06:20:37.519401219+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Showing the box writes the engine's explanation and makes it visible; hiding it removes the visible class again.",
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
@@ -24941,6 +25769,15 @@
       "runner": "node"
     },
     {
+      "description": "Choosing a scene starts it fresh at its own pace with the door shut and the wick at its default, and lets go of any held moment.",
+      "file": "site/demos/flames/state.test.js",
+      "format": "junit-xml",
+      "key": "test › starts a chosen scene fresh",
+      "line": 76,
+      "registeredAt": "2026-12-07T06:17:17.765373833+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A new session (another preset) has its own meshes, so start again.",
       "file": "site/demos/physics/mesh-upload.test.js",
       "format": "junit-xml",
@@ -25141,6 +25978,15 @@
       "key": "test › throws the bad-model status for a refused file",
       "line": 80,
       "registeredAt": "2026-12-06T15:49:52.137906164+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "An unknown flame scene and a refused wick both throw the bridge's own words.",
+      "file": "site/js/chemistry-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › throws the bridge's message for a bad scene or wick",
+      "line": 176,
+      "registeredAt": "2026-12-07T06:17:17.765516067+00:00",
       "runner": "node"
     },
     {
@@ -25633,6 +26479,15 @@
       "format": "junit-xml",
       "key": "test › writes all active filters",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "The defaults write an empty hash, so the plain page URL stays clean.",
+      "file": "site/demos/flames/state.test.js",
+      "format": "junit-xml",
+      "key": "test › writes an empty flames hash for the defaults",
+      "line": 57,
+      "registeredAt": "2026-12-07T06:17:22.393391419+00:00",
       "runner": "node"
     },
     {
@@ -26285,7 +27140,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::chemistry_bad_parameters_are_refused",
-      "line": 242,
+      "line": 315,
       "registeredAt": "2026-12-07T03:05:59.627282342+00:00",
       "runner": "cargo"
     },
@@ -26299,12 +27154,39 @@
       "runner": "cargo"
     },
     {
+      "description": "Each control belongs to one kind of scene: a letter has no door or wick and a candle no lamp switch, and each says so.",
+      "file": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::chemistry_controls_refuse_the_wrong_scene",
+      "line": 385,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The page's whole loop: build the letter, advance a minute, draw both charts and read the meshes, commands, labels and readouts back out of memory, then free the scene.",
       "file": "crates/simbiguity-chemistry-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::chemistry_exports_run_the_page_loop",
-      "line": 196,
+      "line": 269,
       "registeredAt": "2026-12-07T03:05:59.627282342+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The flames page's loop: build the door scene, run a second (200 steps of 5 ms), draw all three charts, open the door, read the readouts and free it.",
+      "file": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::chemistry_flame_exports_run_the_page_loop",
+      "line": 350,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An unknown flame scene gives handle 0 and a reason.",
+      "file": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::chemistry_flame_new_refuses_an_unknown_scene",
+      "line": 366,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
       "runner": "cargo"
     },
     {
@@ -26312,7 +27194,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::chemistry_mesh_past_the_end_is_empty",
-      "line": 229,
+      "line": 302,
       "registeredAt": "2026-12-07T03:05:59.627282342+00:00",
       "runner": "cargo"
     },
@@ -26321,7 +27203,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::chemistry_new_refuses_an_unknown_scene",
-      "line": 187,
+      "line": 260,
       "registeredAt": "2026-12-07T03:05:59.627282342+00:00",
       "runner": "cargo"
     },
@@ -26330,7 +27212,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::chemistry_pointers_are_null_for_a_dead_handle",
-      "line": 262,
+      "line": 335,
       "registeredAt": "2026-12-07T03:05:59.627282342+00:00",
       "runner": "cargo"
     },
@@ -26339,8 +27221,17 @@
       "file": "crates/simbiguity-chemistry-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::chemistry_set_lamp_switches_the_lamp",
-      "line": 252,
+      "line": 325,
       "registeredAt": "2026-12-07T03:05:59.627282342+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The lamp's wick turns to 1 and back, and a setting below the lowest that burns is refused with the engine's reason.",
+      "file": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::chemistry_set_wick_turns_the_lamp",
+      "line": 374,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
       "runner": "cargo"
     },
     {
@@ -26836,6 +27727,15 @@
       "key": "tests::now_iso8601_has_the_utc_shape",
       "line": 67,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`only` runs the control on the right scene and passes on its result; with no scene it refuses with the given reason and never runs it.",
+      "file": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::only_runs_the_control_on_the_right_scene",
+      "line": 400,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
       "runner": "cargo"
     },
     {
@@ -28022,7 +28922,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/view.rs",
       "format": "cargo",
       "key": "view::tests::advance_caps_steps_per_call",
-      "line": 255,
+      "line": 298,
       "registeredAt": "2026-12-07T02:55:18.054933132+00:00",
       "runner": "cargo"
     },
@@ -28040,7 +28940,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/view.rs",
       "format": "cargo",
       "key": "view::tests::advance_carries_the_remainder_to_the_next_call",
-      "line": 244,
+      "line": 287,
       "registeredAt": "2026-12-07T02:55:18.054933132+00:00",
       "runner": "cargo"
     },
@@ -28076,7 +28976,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/view.rs",
       "format": "cargo",
       "key": "view::tests::chart_commands_start_with_a_white_page",
-      "line": 302,
+      "line": 345,
       "registeredAt": "2026-12-07T02:55:18.054933132+00:00",
       "runner": "cargo"
     },
@@ -28085,7 +28985,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/view.rs",
       "format": "cargo",
       "key": "view::tests::chart_series_matches_the_chart",
-      "line": 264,
+      "line": 307,
       "registeredAt": "2026-12-07T02:55:18.054933132+00:00",
       "runner": "cargo"
     },
@@ -28094,7 +28994,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/view.rs",
       "format": "cargo",
       "key": "view::tests::chemistry_chart_axes_scroll_once_a_window_has_passed",
-      "line": 219,
+      "line": 239,
       "registeredAt": "2026-12-07T03:05:59.627282342+00:00",
       "runner": "cargo"
     },
@@ -28103,7 +29003,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/view.rs",
       "format": "cargo",
       "key": "view::tests::chemistry_validate_seconds_accepts_only_forward_time",
-      "line": 232,
+      "line": 275,
       "registeredAt": "2026-12-07T03:05:59.627282342+00:00",
       "runner": "cargo"
     },
@@ -28121,7 +29021,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/view.rs",
       "format": "cargo",
       "key": "view::tests::draw_fills_the_buffers",
-      "line": 288,
+      "line": 331,
       "registeredAt": "2026-12-07T02:55:18.054933132+00:00",
       "runner": "cargo"
     },
@@ -28148,7 +29048,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/view.rs",
       "format": "cargo",
       "key": "view::tests::percent_is_zero_for_missing_or_fresh_probes",
-      "line": 323,
+      "line": 366,
       "registeredAt": "2026-12-07T02:55:18.054933132+00:00",
       "runner": "cargo"
     },
@@ -28157,8 +29057,17 @@
       "file": "crates/simbiguity-chemistry-wasm/src/view.rs",
       "format": "cargo",
       "key": "view::tests::samples_are_spaced_across_the_window",
-      "line": 277,
+      "line": 320,
       "registeredAt": "2026-12-07T02:55:18.054933132+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A ten-second window counted in seconds stays at 0–10 until 10 s have passed, then follows the newest moment: at 25 s it shows 15–25. The vertical range and canvas size pass straight through.",
+      "file": "crates/simbiguity-chemistry-wasm/src/view.rs",
+      "format": "cargo",
+      "key": "view::tests::scrolling_axes_follow_the_newest_moment",
+      "line": 253,
+      "registeredAt": "2026-12-07T06:16:50.109380327+00:00",
       "runner": "cargo"
     },
     {
@@ -28175,7 +29084,7 @@
       "file": "crates/simbiguity-chemistry-wasm/src/view.rs",
       "format": "cargo",
       "key": "view::tests::set_lamp_reaches_the_readouts",
-      "line": 332,
+      "line": 375,
       "registeredAt": "2026-12-07T02:55:18.054933132+00:00",
       "runner": "cargo"
     },

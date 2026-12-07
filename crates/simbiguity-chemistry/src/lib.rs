@@ -31,15 +31,26 @@
 //!   the fixed clock (implements `Simulation` and `Snapshot`).
 //! - [`scenes`]: a letter by a lamp, a painting by a window and a radium
 //!   dial, ready to run.
+//! - [`flames`]: candles, oil lamps, gas jets and fires as sources of heat,
+//!   light and smoke: a fuel table and [`Flame`], which burns down
+//!   (implements `Simulation` and `Snapshot`).
+//! - [`fuels`]: the fuel table, from a wax candle to a coal fire.
+//! - [`flicker`]: why a flame flickers near 10 Hz and how it bends in a
+//!   draught.
+//! - [`flame_scenes`]: a candle through an evening, a candle by a door and
+//!   an oil lamp, ready to run.
 //!
 //! ## Coupling with other engines
 //!
 //! This crate knows nothing of heat, sunlight or rendering. A program reads
 //! a temperature from the heat engine, or a light level from the sky or the
 //! renderer, and passes the number in with [`Reactions::set_conditions`];
-//! it reads back how far each reaction has gone. No combustion here:
-//! burning is heat release plus moving gas plus these rates, and belongs
-//! where those meet.
+//! it reads back how far each reaction has gone. A flame works the same way
+//! in the other direction: a program passes in the air speed and oxygen at
+//! the flame and reads back watts for the heat engine, lumens and a colour
+//! temperature for the renderer, and soot and a plume for the fluids
+//! engine. Flames are a source description plus a little state, not a
+//! combustion simulation.
 //!
 //! ## Assumptions
 //!
@@ -71,11 +82,17 @@ extern crate std;
 
 pub mod catalog;
 pub mod error;
+pub mod flame_scenes;
+pub mod flames;
+pub mod flicker;
+pub mod fuels;
 pub mod rates;
 pub mod reactions;
 pub mod scenes;
 
 pub use catalog::{Basis, Reaction, Threshold};
 pub use error::ChemistryError;
+pub use flames::{Flame, FlameInput, FlameState, Fuel, FUELS};
+pub use flicker::Flicker;
 pub use rates::{celsius_to_kelvin, kelvin_to_celsius, Conditions, RateLaw};
 pub use reactions::{ReactionId, ReactionInput, Reactions, ReactionsState};

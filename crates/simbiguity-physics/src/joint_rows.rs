@@ -169,6 +169,63 @@ fn axial_row(kind: JointKind, f: &Frame) -> Row {
     }
 }
 
+/// A handle on one joint's free coordinate, for rules that tie several
+/// joints together ([`crate::mechanisms`]): how to push along the
+/// coordinate, how hard that is, and how fast it is changing.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Handle {
+    a: usize,
+    b: usize,
+    row: Row,
+    ra: Vec3,
+    rb: Vec3,
+    /// The pin impulse paired with each unit of push (hinges), so the
+    /// push turns the body about its pin, not its middle.
+    couple: Option<Vec3>,
+    /// 1 / effective mass: how much the coordinate's speed changes per
+    /// unit of impulse along it.
+    pub(crate) compliance: f64,
+}
+
+impl Handle {
+    /// The coordinate's speed (rad/s or m/s) right now.
+    pub(crate) fn speed(&self, solver: &[SolverBody]) -> f64 {
+        self.row.speed(&solver[self.a], &solver[self.b])
+    }
+
+    /// Pushes along the coordinate with impulse `lambda` (N·m·s or N·s).
+    pub(crate) fn push(&self, solver: &mut [SolverBody], lambda: f64) {
+        self.row.apply(solver, self.a, self.b, lambda);
+        if let Some(x) = self.couple {
+            apply(solver, self.a, self.b, self.ra, self.rb, x * -lambda);
+        }
+    }
+}
+
+/// The handle on joint `j`'s free coordinate (hinge angle or slider
+/// travel). Ball and fixed joints have none.
+pub(crate) fn handle(j: &Joint, bodies: &[RigidBody], solver: &[SolverBody]) -> Option<Handle> {
+    if !matches!(j.kind, JointKind::Hinge | JointKind::Slider) || j.b >= bodies.len() {
+        return None;
+    }
+    let (a, b) = solver_indices(j, bodies.len());
+    let f = frame(j, bodies);
+    let row = axial_row(j.kind, &f);
+    let (m, couple) = match j.kind {
+        JointKind::Hinge => hinge_axial_mass(&f, &solver[a], &solver[b]),
+        _ => (row.mass(&solver[a], &solver[b]), None),
+    };
+    Some(Handle {
+        a,
+        b,
+        row,
+        ra: f.ra,
+        rb: f.rb,
+        couple,
+        compliance: if m > 0.0 { 1.0 / m } else { 0.0 },
+    })
+}
+
 /// Indices of the joint's bodies in the solver array (`fixed` for the
 /// world).
 pub(crate) fn solver_indices(j: &Joint, fixed: usize) -> (usize, usize) {
@@ -181,6 +238,11 @@ pub(crate) fn solver_indices(j: &Joint, fixed: usize) -> (usize, usize) {
 pub(crate) fn warm_start_joint(j: &mut Joint, bodies: &[RigidBody], solver: &mut [SolverBody]) {
     let (a, b) = solver_indices(j, bodies.len());
     j.impulses.spring = 0.0;
+    // A motor taken off (`motor = None`) must stop pushing at once, not
+    // keep replaying its last impulse.
+    if j.motor.is_none() {
+        j.impulses.motor = 0.0;
+    }
     let f = frame(j, bodies);
     let imp = j.impulses;
     apply(solver, a, b, f.ra, f.rb, imp.point);

@@ -45,6 +45,17 @@ update.
 
 ### Added
 
+- **Mechanisms: gears, ratchets, cams, locks and clock escapements**
+  (`simbiguity_physics::{mechanisms, locks, escapement, mechanism_scenes}`):
+  `Coupling` rules between joints (`gear_pair` with optional backlash,
+  `rack_and_pinion`, `ratchet`, `cam`), added with `World::add_coupling`
+  and switched with `World::set_engaged`; lever-tumbler locks opened by a
+  key's bit profile (`LeverLock`, `Key`, `Stump`), `WardedLock`,
+  `SpringLatch` and `counterweighted_lever`; an anchor escapement driving
+  a pendulum clock (`Escapement`, `ClockMovement`, `ClockDesign`). New
+  field `World::couplings` and function `solver::step_mechanisms`. The
+  `clockwork` example prints each one against its textbook answer.
+
 - **The Moon, moonlight and the bright stars** (`simbiguity_sky::{coords,
   moon, night, stars}`): the Moon's position, distance, phase, lit fraction,
   bright-limb angle, moonrise and moonset (`moon_position`, `moon_phase_jd`,
@@ -122,6 +133,12 @@ update.
   `site/js/chemistry-bridge.js` and the new Flames demo use them.
 - `simbiguity-plot`: `json` (`quote`, `hex`, `labels_json`, `push_item`) and
   `flip_winding`, the text and winding helpers chart bridges share.
+
+### Fixed
+
+- **A joint motor taken off stops at once.** Setting `Joint::motor` to
+  `None` used to leave the motor's last impulse in the warm-start cache,
+  so it kept pushing.
 
 ### Changed
 

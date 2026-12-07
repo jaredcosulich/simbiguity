@@ -335,3 +335,33 @@ proves = [
     "joints_tests::door_closer_settles_without_overshoot",
     "joints_tests::drawer_slides_only_along_its_axis"
 ]
+
+[[capability]]
+name = "mechanisms"
+description = "Gear pairs (with optional backlash), rack and pinion, ratchet and pawl, cam and follower, spring latches, lever-tumbler and warded locks opened by a key's real bit profile, counterweighted levers, and an anchor escapement that ticks at its pendulum's period. Each is built from rigid bodies and joints, so a wrong key fails for a physical reason: its bit leaves a lever out of its gate and the stump stops the bolt."
+model = "A coupling is one more velocity row in the joint solver, tying the free coordinates (hinge angles, slider travels) of one or two joints: a gear is θ_f = −(N_d/N_f)·θ_d, a rack x = r·θ, a ratchet θ ≥ its last tooth, a cam x ≥ lift(θ) with the profile's slope as the Jacobian. Each push is made along each joint's coordinate with the hinge's effective mass about its pin. Hinge angles are unwrapped, so turns are counted past ±π. A lever lock's bit is a set of cams (one per lever, plus one throwing the bolt); its stump is a one-sided rule 'bolt travel ≤ 0' while any lever is more than the tolerance from its gate. The escapement holds the escape wheel at its lock angle while the pendulum is outside ±lift, and during the impulse ties the wheel to the pendulum along the pallet's slope, half a tooth across the zone; the drop moves the lock on half a tooth and counts a tick. A counterweighted lever is one compound body (centre of mass Σmᵢxᵢ/M, inertia by the parallel-axis theorem)."
+assumptions = [
+    "Rigid teeth with no wear and no tooth friction: a gear ratio is exact, and a gear train carries torque without loss.",
+    "Coupled parts act on each other through couplings, not contacts: their bodies are proxies placed apart so they never collide.",
+    "Couplings are soft like joints, by about τ/(I·ω²): a 2 kg, 10 cm drum held by its pawl against 5 N·m sits 0.3 mrad back from its tooth. Very light parts under large torques sag more, so give a key its bow.",
+    "Joints a coupling ties must belong to different bodies and should be mounted on the world (or on the same frame).",
+    "A ratchet has one pawl: the wheel falls back up to one tooth before it catches.",
+    "A lock's levers are held by the bit while the stump passes; once the bolt is part-way out the stump is taken to be inside the gates (no deadlocking of a half-thrown bolt).",
+    "Deadbeat escapement with no drop or recoil: the pallet's impulse face is a straight ramp, and pivot friction is a viscous damper.",
+]
+valid_range = "Fixed steps around 1/60 s with the default 12 sub-steps × 2 iterations; gear ratios up to about 10:1 per mesh; pendulums of small swing (a few degrees), where the period is 2π√(L/g)."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 10.6 Torque, and 12.1 Conditions for Static Equilibrium (the balance)", url = "https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium" },
+    { title = "OpenStax University Physics Vol. 1, 15.4 Pendulums", url = "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums" },
+    { title = "Catto, Soft Constraints (GDC 2011)", url = "https://box2d.org/files/ErinCatto_SoftConstraints_GDC2011.pdf" },
+    { title = "Encyclopaedia Britannica, Escapement", url = "https://www.britannica.com/technology/escapement" },
+    { title = "Encyclopaedia Britannica, Lock (security device): lever tumbler and warded locks", url = "https://www.britannica.com/technology/lock-security-device" },
+]
+proves = [
+    "mechanism_tests::gear_pair_turns_seven_thirds",
+    "mechanism_tests::ratchet_holds_against_back_torque",
+    "mechanism_tests::right_key_lifts_every_lever_into_its_gate",
+    "mechanism_tests::wrong_key_by_one_step_does_not_open",
+    "mechanism_tests::counterweighted_lever_balances",
+    "mechanism_tests::escapement_ticks_with_a_seconds_pendulum"
+]

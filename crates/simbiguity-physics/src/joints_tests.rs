@@ -344,3 +344,32 @@ fn joints_are_deterministic() {
     };
     assert_eq!(run(), run());
 }
+
+/// A wheel on a damped hinge spun up by a motor, then the motor taken
+/// off: the damper should stop it within a second (decay rate c/I = 7.5
+/// /s). Before the fix, the removed motor's last impulse kept being
+/// replayed every sub-step and the wheel spun on as if still driven.
+#[test]
+fn a_removed_motor_stops_pushing() {
+    let mut w = World::new();
+    w.bodies
+        .push(RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::ZERO).unwrap());
+    w.rigid.sleep = false;
+    let hinge = Joint::hinge(&w.bodies, None, 0, Vec3::ZERO, Vec3::Z)
+        .unwrap()
+        .with_spring(0.0, 0.05, 0.0)
+        .unwrap()
+        .with_motor(5.0, 10.0)
+        .unwrap();
+    let j = w.add_joint(hinge).unwrap();
+    for _ in 0..SECOND {
+        w.step(DT).unwrap();
+    }
+    assert!((w.joints[j].coordinate_speed(&w.bodies) - 5.0).abs() < 0.1);
+    w.joints[j].motor = None;
+    for _ in 0..SECOND {
+        w.step(DT).unwrap();
+    }
+    let speed = w.joints[j].coordinate_speed(&w.bodies);
+    assert!(speed.abs() < 0.05, "still turning at {speed} rad/s");
+}

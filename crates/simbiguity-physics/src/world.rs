@@ -158,6 +158,9 @@ pub struct World {
     /// The player's hands, holding bodies with human strength
     /// ([`crate::hands`]).
     pub hands: alloc::vec::Vec<crate::hands::Hand>,
+    /// Gears, racks, ratchets, cams, lock stumps and escapements: rules
+    /// that tie joints together into mechanisms ([`crate::mechanisms`]).
+    pub couplings: alloc::vec::Vec<crate::mechanisms::Coupling>,
 }
 
 impl World {
@@ -259,6 +262,7 @@ impl World {
             contacts: crate::solver::ContactCache::default(),
             joints: alloc::vec::Vec::new(),
             hands: alloc::vec::Vec::new(),
+            couplings: alloc::vec::Vec::new(),
         }
     }
 
@@ -903,7 +907,7 @@ impl World {
         // `apply_forces` twice, and each pass resets the bodies' loads).
         self.apply_body_pushes(&body_pushes);
 
-        crate::solver::step_held_bodies(
+        crate::solver::step_mechanisms(
             &mut self.bodies,
             &self.statics,
             self.ground.as_ref(),
@@ -912,6 +916,7 @@ impl World {
             &mut self.contacts,
             &mut self.joints,
             &mut self.hands,
+            &mut self.couplings,
         );
 
         self.time += dt;

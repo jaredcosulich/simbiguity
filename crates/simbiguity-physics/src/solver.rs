@@ -51,6 +51,8 @@ use crate::impulse::{apply_restitution, prepare, solve, warm_start, Softness, So
 use crate::joints::{
     solve_joint, spring_pulling, warm_start_joint, Joint, JOINT_DAMPING_RATIO, JOINT_HERTZ,
 };
+use crate::mechanism_rows::{coupling_links, solve_couplings, warm_start_couplings};
+use crate::mechanisms::Coupling;
 use crate::pairs::find_contacts;
 use crate::rigid::RigidBody;
 use crate::sleep::{is_awake, update_sleep};
@@ -157,18 +159,23 @@ pub(crate) const GROUND_KEY: u32 = u32::MAX;
 /// Flag marking a static collider index in a contact key.
 pub(crate) const STATIC_FLAG: u32 = 1 << 31;
 
-/// Wakes every sleeping body joined (through any chain of joints) to an
-/// awake one: a door cannot sleep while the hand on its handle moves.
-fn wake_joined(bodies: &mut [RigidBody], joints: &[Joint]) {
+/// Wakes every sleeping body joined (through any chain of joints or
+/// couplings) to an awake one: a door cannot sleep while the hand on its
+/// handle moves, nor a gear while its driver turns.
+fn wake_joined(bodies: &mut [RigidBody], joints: &[Joint], coupled: &[(usize, usize)]) {
     let awake = |b: &RigidBody| !b.kinematic && !b.sleeping;
+    let pairs: Vec<(usize, usize)> = joints
+        .iter()
+        .filter_map(|j| j.a.map(|a| (a, j.b)))
+        .chain(coupled.iter().copied())
+        .collect();
     loop {
         let mut changed = false;
-        for j in joints {
-            let Some(a) = j.a else { continue };
-            if a >= bodies.len() || j.b >= bodies.len() {
+        for &(a, b) in &pairs {
+            if a >= bodies.len() || b >= bodies.len() {
                 continue;
             }
-            for (x, y) in [(a, j.b), (j.b, a)] {
+            for (x, y) in [(a, b), (b, a)] {
                 if awake(&bodies[x]) && bodies[y].sleeping && !bodies[y].kinematic {
                     bodies[y].wake();
                     changed = true;
@@ -220,7 +227,7 @@ pub fn step_bodies(
     cache: &mut ContactCache,
     joints: &mut [Joint],
 ) {
-    step_held_bodies(
+    step_mechanisms(
         bodies,
         statics,
         ground,
@@ -228,6 +235,7 @@ pub fn step_bodies(
         settings,
         cache,
         joints,
+        &mut [],
         &mut [],
     );
 }
@@ -247,12 +255,72 @@ pub fn step_held_bodies(
     joints: &mut [Joint],
     hands: &mut [Hand],
 ) {
+    step_mechanisms(
+        bodies,
+        statics,
+        ground,
+        dt,
+        settings,
+        cache,
+        joints,
+        hands,
+        &mut [],
+    );
+}
+
+/// The solver's view of every body, plus the fixed world at index `n`.
+/// A sleeping body is frozen (no speed, infinite mass) so pushes from its
+/// awake neighbours cannot move it; a kinematic one keeps its speed but,
+/// like the world, cannot be pushed.
+fn solver_bodies(bodies: &[RigidBody]) -> Vec<SolverBody> {
+    let mut solver: Vec<SolverBody> = Vec::with_capacity(bodies.len() + 1);
+    for b in bodies {
+        let moving = b.kinematic || !b.sleeping;
+        let speed = |v: Vec3| if moving { v } else { Vec3::ZERO };
+        solver.push(SolverBody {
+            v: speed(b.linear_velocity),
+            w: speed(b.angular_velocity),
+            inv_mass: if b.sleeping { 0.0 } else { b.inv_mass },
+            axes: [
+                b.orientation.rotate(Vec3::X),
+                b.orientation.rotate(Vec3::Y),
+                b.orientation.rotate(Vec3::Z),
+            ],
+            inv_i: if b.sleeping {
+                Vec3::ZERO
+            } else {
+                b.inv_inertia_body
+            },
+        });
+    }
+    solver.push(SolverBody::FIXED);
+    solver
+}
+
+/// The whole rigid step: [`step_held_bodies`] (hands holding bodies),
+/// with `couplings` (gears, ratchets, cams, locks and escapements; see
+/// [`crate::mechanisms`]) tying the joints together. In every sweep the
+/// grips go first, then the joints, then the couplings, then contacts.
+/// [`crate::World::step`] calls this.
+#[allow(clippy::too_many_arguments)]
+pub fn step_mechanisms(
+    bodies: &mut [RigidBody],
+    statics: &[StaticBody],
+    ground: Option<&Ground>,
+    dt: f64,
+    settings: &RigidSettings,
+    cache: &mut ContactCache,
+    joints: &mut [Joint],
+    hands: &mut [Hand],
+    couplings: &mut [Coupling],
+) {
     let n = bodies.len();
     let valid = |j: &Joint| joint_valid(j, n);
     let substeps = settings.substeps.max(1);
     let h = dt / substeps as f64;
     let grips = grip_rows(hands, bodies, h);
-    wake_joined(bodies, joints);
+    let coupled = coupling_links(couplings, joints);
+    wake_joined(bodies, joints, &coupled);
     if !bodies.iter().any(is_awake) {
         // Everything is asleep (or a still kinematic body): nothing moves
         // and nothing touches, so the step costs one pass over the bodies.
@@ -273,36 +341,7 @@ pub fn step_held_bodies(
         &cache.entries,
     );
 
-    // Solver view of every body, plus the fixed world at index n.
-    let mut solver: Vec<SolverBody> = Vec::with_capacity(n + 1);
-    for b in bodies.iter() {
-        let moving = b.kinematic || !b.sleeping;
-        solver.push(SolverBody {
-            v: if moving {
-                b.linear_velocity
-            } else {
-                Vec3::ZERO
-            },
-            w: if moving {
-                b.angular_velocity
-            } else {
-                Vec3::ZERO
-            },
-            inv_mass: if b.sleeping { 0.0 } else { b.inv_mass },
-            axes: [
-                b.orientation.rotate(Vec3::X),
-                b.orientation.rotate(Vec3::Y),
-                b.orientation.rotate(Vec3::Z),
-            ],
-            inv_i: if b.sleeping {
-                Vec3::ZERO
-            } else {
-                b.inv_inertia_body
-            },
-        });
-    }
-    solver.push(SolverBody::FIXED);
-
+    let mut solver = solver_bodies(bodies);
     for c in &mut constraints {
         prepare(c, bodies, &solver, cache);
     }
@@ -323,6 +362,7 @@ pub fn step_held_bodies(
         for j in joints.iter_mut().filter(|j| valid(j)) {
             warm_start_joint(j, bodies, &mut solver);
         }
+        warm_start_couplings(couplings, joints, bodies, &mut solver);
         for c in &constraints {
             warm_start(c, &mut solver);
         }
@@ -335,6 +375,7 @@ pub fn step_held_bodies(
             for j in joints.iter_mut().filter(|j| valid(j)) {
                 solve_joint(j, bodies, &mut solver, h, Some(&joint_soft));
             }
+            solve_couplings(couplings, joints, bodies, &mut solver, h, Some(&joint_soft));
             for c in &mut constraints {
                 solve(c, bodies, &mut solver, h, Some(&soft));
             }
@@ -351,6 +392,7 @@ pub fn step_held_bodies(
             for j in joints.iter_mut().filter(|j| valid(j)) {
                 solve_joint(j, bodies, &mut solver, h, None);
             }
+            solve_couplings(couplings, joints, bodies, &mut solver, h, None);
             for c in &mut constraints {
                 solve(c, bodies, &mut solver, h, None);
             }
@@ -374,7 +416,8 @@ pub fn step_held_bodies(
         .map_or(0, |s| catch_tunnelling(bodies, statics, ground, s));
 
     if settings.sleep {
-        let links = joint_sleep_links(bodies, joints);
+        let mut links = joint_sleep_links(bodies, joints);
+        links.extend(coupled.iter().filter(|&&(a, b)| a < n && b < n));
         update_sleep(bodies, &constraints, &links, dt);
     }
 
@@ -402,4 +445,84 @@ pub fn step_held_bodies(
         swept: start.as_ref().map_or(0, StepStart::count),
         caught,
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A 2 kg ball moving at 3 m/s: awake, so the solver sees its speed
+    /// and its inverse mass ½, and the fixed world is appended last.
+    fn ball() -> RigidBody {
+        let mut b = RigidBody::new_sphere(2.0, 0.1, Vec3::ZERO).unwrap();
+        b.linear_velocity = Vec3::new(3.0, 0.0, 0.0);
+        b
+    }
+
+    /// An awake body keeps its speed and mass in the solver, and the world
+    /// sits after it at index n with no mass to push.
+    #[test]
+    fn an_awake_body_keeps_its_speed_and_mass() {
+        let s = solver_bodies(&[ball()]);
+        assert_eq!(s.len(), 2);
+        assert_eq!(s[0].v, Vec3::new(3.0, 0.0, 0.0));
+        assert!((s[0].inv_mass - 0.5).abs() < 1e-15);
+        assert_eq!(s[1].inv_mass, 0.0);
+    }
+
+    /// A sleeping body is frozen in the solver: no speed and no inverse
+    /// mass, so an awake neighbour's push cannot move it.
+    #[test]
+    fn a_sleeping_body_is_frozen() {
+        let mut b = ball();
+        b.sleeping = true;
+        let s = solver_bodies(&[b]);
+        assert_eq!(s[0].v, Vec3::ZERO);
+        assert_eq!(s[0].inv_mass, 0.0);
+        assert_eq!(s[0].inv_i, Vec3::ZERO);
+    }
+
+    /// A kinematic body (moved by script, like a lift) keeps its speed so
+    /// what it carries moves with it.
+    #[test]
+    fn a_kinematic_body_keeps_its_speed() {
+        let mut b = ball();
+        b.kinematic = true;
+        b.sleeping = true;
+        assert_eq!(solver_bodies(&[b])[0].v, Vec3::new(3.0, 0.0, 0.0));
+    }
+
+    /// `step_mechanisms` solves couplings with the joints: a 2:1 gear pair
+    /// with its driver spun at 1 rad/s leaves the follower turning 2 rad/s
+    /// the other way after one step, with no world around them.
+    #[test]
+    fn step_mechanisms_turns_a_follower_with_its_driver() {
+        let half = Vec3::new(0.02, 0.02, 0.005);
+        let mut bodies = alloc::vec![
+            RigidBody::new_box(0.05, half, Vec3::ZERO).unwrap(),
+            RigidBody::new_box(0.05, half, Vec3::new(0.2, 0.0, 0.0)).unwrap(),
+        ];
+        bodies[0].angular_velocity = Vec3::new(0.0, 0.0, 1.0);
+        let mut joints = alloc::vec![
+            Joint::hinge(&bodies, None, 0, Vec3::ZERO, Vec3::Z).unwrap(),
+            Joint::hinge(&bodies, None, 1, Vec3::new(0.2, 0.0, 0.0), Vec3::Z).unwrap(),
+        ];
+        let mut couplings = alloc::vec![Coupling::gear_pair(0, 1, 2, 1).unwrap()];
+        let settings = RigidSettings::default();
+        let mut cache = ContactCache::default();
+        step_mechanisms(
+            &mut bodies,
+            &[],
+            None,
+            1.0 / 60.0,
+            &settings,
+            &mut cache,
+            &mut joints,
+            &mut [],
+            &mut couplings,
+        );
+        let (wd, wf) = (bodies[0].angular_velocity.z, bodies[1].angular_velocity.z);
+        assert!((wf + 2.0 * wd).abs() < 1e-3, "driver {wd}, follower {wf}");
+        assert!(wd > 0.1, "driver {wd}");
+    }
 }

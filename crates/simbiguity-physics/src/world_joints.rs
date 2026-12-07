@@ -8,6 +8,7 @@ use simbiguity_math::Vec3;
 
 use crate::error::PhysicsError;
 use crate::joints::Joint;
+use crate::mechanisms::Coupling;
 use crate::world::{PhysicsInput, World};
 
 /// One queued push on a rigid body: `(body index, force N, world point)`.
@@ -23,6 +24,57 @@ impl World {
         }
         self.joints.push(joint);
         Ok(self.joints.len() - 1)
+    }
+
+    /// Adds a coupling (a gear pair, ratchet, cam, lock stump or
+    /// escapement) and returns its index in [`World::couplings`]. Fails
+    /// if it names a joint that does not exist or has no free coordinate
+    /// (a ball or fixed joint).
+    pub fn add_coupling(&mut self, coupling: Coupling) -> Result<usize, PhysicsError> {
+        if !coupling.valid(&self.joints, self.bodies.len()) {
+            return Err(PhysicsError::IndexOutOfBounds);
+        }
+        self.couplings.push(coupling);
+        Ok(self.couplings.len() - 1)
+    }
+
+    /// Puts coupling `index` in or out of action (lifts a ratchet's pawl,
+    /// takes a gear out of mesh) and wakes the bodies it ties, so a wheel
+    /// held asleep by its pawl starts to run back at once.
+    pub fn set_engaged(&mut self, index: usize, on: bool) -> Result<(), PhysicsError> {
+        let c = self
+            .couplings
+            .get_mut(index)
+            .ok_or(PhysicsError::IndexOutOfBounds)?;
+        c.engaged = on;
+        let joints = c.joints();
+        self.wake_joint_bodies(&joints);
+        Ok(())
+    }
+
+    /// Wakes both bodies of each joint in `joints` (skipping any that do
+    /// not exist).
+    fn wake_joint_bodies(&mut self, joints: &[usize]) {
+        for &j in joints {
+            let Some(j) = self.joints.get(j) else {
+                continue;
+            };
+            for b in core::iter::once(j.b).chain(j.a) {
+                if let Some(body) = self.bodies.get_mut(b) {
+                    body.wake();
+                }
+            }
+        }
+    }
+
+    /// Joint `joint`'s free coordinate now: a hinge's angle (rad, within
+    /// one turn) or a slider's travel (m); 0 for a joint that does not
+    /// exist. For turns counted past ±π, read a coupling's
+    /// [`Coupling::coordinate`].
+    pub fn joint_coordinate(&self, joint: usize) -> f64 {
+        self.joints
+            .get(joint)
+            .map_or(0.0, |j| j.coordinate(&self.bodies))
     }
 
     /// The [`PhysicsInput::PushBody`] inputs waiting in the queue, in
@@ -132,5 +184,42 @@ mod tests {
         w.apply_body_pushes(&[(0, Vec3::X, Vec3::Y), (9, Vec3::X, Vec3::Y)]);
         assert_eq!(w.bodies[0].force, Vec3::ZERO);
         assert_eq!(w.bodies[0].torque, Vec3::ZERO);
+    }
+
+    /// A box on a slider along x, moved 0.25 m along it, reads 0.25 m of
+    /// travel; a joint number that does not exist reads 0.
+    #[test]
+    fn joint_coordinate_reads_a_sliders_travel() {
+        let mut w = world_with_box();
+        let j = w
+            .add_joint(Joint::slider(&w.bodies, None, 0, Vec3::ZERO, Vec3::X).unwrap())
+            .unwrap();
+        w.bodies[0].position = Vec3::new(0.25, 0.0, 0.0);
+        assert!((w.joint_coordinate(j) - 0.25).abs() < 1e-12);
+        assert_eq!(w.joint_coordinate(5), 0.0);
+    }
+
+    /// Lifting a ratchet's pawl wakes the wheel it held asleep, so it runs
+    /// back at once instead of waiting for something else to bump it.
+    #[test]
+    fn disengaging_a_coupling_wakes_its_bodies() {
+        let mut w = world_with_box();
+        let j = w
+            .add_joint(Joint::hinge(&w.bodies, None, 0, Vec3::ZERO, Vec3::Z).unwrap())
+            .unwrap();
+        let c = w.add_coupling(Coupling::ratchet(j, 20).unwrap()).unwrap();
+        w.bodies[0].sleeping = true;
+        w.set_engaged(c, false).unwrap();
+        assert!(!w.couplings[c].engaged);
+        assert!(!w.bodies[0].sleeping);
+    }
+
+    /// A coupling naming a joint that does not exist is refused.
+    #[test]
+    fn a_coupling_on_a_missing_joint_is_refused() {
+        let mut w = world_with_box();
+        let c = Coupling::ratchet(3, 20).unwrap();
+        assert_eq!(w.add_coupling(c), Err(PhysicsError::IndexOutOfBounds));
+        assert_eq!(w.set_engaged(0, true), Err(PhysicsError::IndexOutOfBounds));
     }
 }

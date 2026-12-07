@@ -22,6 +22,8 @@
 
 extern crate alloc;
 
+pub mod balance;
+mod cam;
 pub mod ccd;
 pub mod ccd_scenes;
 pub mod character;
@@ -33,6 +35,7 @@ pub mod constraints;
 pub mod contacts;
 pub mod energy;
 pub mod error;
+pub mod escapement;
 pub mod forces;
 pub mod gjk;
 pub mod hands;
@@ -40,6 +43,10 @@ mod impulse;
 pub mod integrate;
 mod joint_rows;
 pub mod joints;
+pub mod locks;
+mod mechanism_rows;
+pub mod mechanism_scenes;
+pub mod mechanisms;
 pub mod mesh_collider;
 mod pairs;
 pub mod rigid;
@@ -57,10 +64,13 @@ pub use cloth::{Cloth, ClothMaterial, Collider};
 pub use constraints::{Ground, Rod};
 pub use energy::Energy;
 pub use error::PhysicsError;
+pub use escapement::{ClockDesign, ClockMovement, Escapement, Pallet};
 pub use forces::{Gravity, Spring};
 pub use hands::{Hand, HandSettings, Pick};
 pub use integrate::Integrator;
 pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring};
+pub use locks::{Key, LeverLock, LeverLockDesign, SpringLatch, WardedKey, WardedLock};
+pub use mechanisms::{CamProfile, Coupling, CouplingKind};
 pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit};
 pub use rigid::{RigidBody, Shape};
 pub use solver::{RigidSettings, RigidStats, StaticBody};
@@ -88,6 +98,8 @@ mod gravity_tests;
 mod hands_tests;
 #[cfg(test)]
 mod joints_tests;
+#[cfg(test)]
+mod mechanism_tests;
 #[cfg(test)]
 mod mesh_collider_tests;
 #[cfg(test)]

@@ -1138,6 +1138,15 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Adds a lock's bolt body and slider beside the key and couples it to the key's bit with the bolt cam; shared by lever and warded locks.",
+    "filePath": "crates/simbiguity-physics/src/locks.rs",
+    "name": "add_bolt",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
     "description": "Adds the bulb socket, glass, intact and broken filaments and halo; returns the nodes the view restyles.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_bulb",
@@ -1186,6 +1195,15 @@
     "testFile": "crates/simbiguity-thermal/src/network.rs"
   },
   {
+    "description": "Adds a key's body on a hinge limited to the given turn; shared by lever and warded locks.",
+    "filePath": "crates/simbiguity-physics/src/locks.rs",
+    "name": "add_key",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
     "description": "Mixes the ball's knocks on the walnut box's end wall into a roll sound: one Hertz steel-on-walnut strike of the wall's modes per recorded knock.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "add_knocks",
@@ -1202,6 +1220,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Adds one sprung, damped lever on a slider and couples it to the key's bit by a cam lifting it by the bit's step.",
+    "filePath": "crates/simbiguity-physics/src/locks.rs",
+    "name": "add_lever",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/locks.rs"
   },
   {
     "description": "Helper for add_opamp",
@@ -2567,6 +2594,15 @@
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
+    "description": "The cam the key's bit makes on the bolt: thrown out over a range of key angles, then held.",
+    "filePath": "crates/simbiguity-physics/src/locks.rs",
+    "name": "bolt_profile",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
     "description": "A book shoved across the oak table, slowing to a stop under friction: its paper scraping the oak's surface profile drives the table's modes.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "book_slide_sound",
@@ -2922,6 +2958,15 @@
     "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
   },
   {
+    "description": "A cam coupling's one-sided rule: the follower stays at or above the lift at the cam's angle, with the profile's slope as the cam's coefficient.",
+    "filePath": "crates/simbiguity-physics/src/mechanisms.rs",
+    "name": "cam_rule",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanisms.rs"
+  },
+  {
     "description": "Builds the Camera class over the render bridge exports: dials in, meshes, frames and readouts copied out of linear memory.",
     "filePath": "site/js/camera-bridge.js",
     "name": "cameraClass",
@@ -3275,6 +3320,15 @@
     "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
   },
   {
+    "description": "Refuses a lever lock design or key that cannot go together: step count must match lever count, with a sane tolerance, throw and spring.",
+    "filePath": "crates/simbiguity-physics/src/locks.rs",
+    "name": "check_design",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
     "description": "Helper for check_diode_convergence",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "check_diode_convergence",
@@ -3393,6 +3447,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Refuses a counterweighted lever's weight unless it is a positive, finite mass at a finite arm.",
+    "filePath": "crates/simbiguity-physics/src/balance.rs",
+    "name": "check_weights",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/balance.rs"
   },
   {
     "description": "Refuses a release unless the workspace Cargo.toml carries that version.",
@@ -5033,6 +5096,15 @@
     "testFile": "site/demos/acoustics/layout.test.js"
   },
   {
+    "description": "Scene: a seconds-pendulum clock run for a time, recording tick intervals and the final swing amplitude.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "clock_ticks",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
     "description": "Critical damping 2*sqrt(k*I) for the door closer: the fastest close that never overshoots.",
     "filePath": "crates/simbiguity-physics-view/src/mechanisms.rs",
     "name": "closer_damping",
@@ -5562,6 +5634,33 @@
     "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
     "name": "count_parts_by_kind",
     "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
+  },
+  {
+    "description": "Builds a beam with point weights as one rigid body: centre of mass at the moment-weighted mean, inertia by the parallel-axis theorem, ready to hang on a hinge as a balance.",
+    "filePath": "crates/simbiguity-physics/src/balance.rs",
+    "name": "counterweighted_lever",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/balance.rs"
+  },
+  {
+    "description": "Scene: a weighted beam let go level on a hinge; returns its mean angular acceleration over one second.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "counterweighted_lever_acceleration",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
+    "description": "Pairs of bodies a coupling ties together, so they wake and sleep together.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
+    "name": "coupling_links",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_rows.rs"
   },
   {
     "description": "Writes a Courant number to two decimal places, or a dash.",
@@ -8388,6 +8487,33 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
+    "description": "Scene helper: a gear wheel body on a hinge about z.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "gear",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_scenes.rs"
+  },
+  {
+    "description": "Scene: a 21-tooth driver turning a 9-tooth follower, braked before reading; returns both turn counts.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "gear_pair_turns",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
+    "description": "A gear pair's rules: one rigid ratio rule, or with backlash two one-sided rules at either end of the gap.",
+    "filePath": "crates/simbiguity-physics/src/mechanisms.rs",
+    "name": "gear_rules",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanisms.rs"
+  },
+  {
     "description": "Generates ground contacts",
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "generate_rigid_ground_contacts",
@@ -8642,6 +8768,15 @@
     "testFile": "crates/simbiguity-physics-view/src/hands/room.rs"
   },
   {
+    "description": "A handle on a hinge's angle or a slider's travel for coupling rules: the row to push along, its compliance (with the hinge's pin-centred effective mass) and its speed. Ball and fixed joints have none.",
+    "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
+    "name": "handle",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_rows.rs"
+  },
+  {
     "description": "Browser history helper",
     "filePath": "site/demos/circuit-puzzles/components/url-state.js",
     "name": "handleHash",
@@ -8649,6 +8784,15 @@
       "justification": "Browser history/hash helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Looks up the joint handle for each term of a coupling rule, or none if a joint is missing.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
+    "name": "handles",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_rows.rs"
   },
   {
     "description": "Wraps the physics_hands_* exports in a Hands class: plain calls over shared memory, throwing Rust's error message on a failed status.",
@@ -10113,6 +10257,15 @@
     "testFile": "site/demos/hands/controls.test.js"
   },
   {
+    "description": "A 50 g key body with a 2 cm bow, heavy enough that a hand's torque does not overpower the soft rules that stop it.",
+    "filePath": "crates/simbiguity-physics/src/locks.rs",
+    "name": "key_body_at",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
     "description": "A brass door key: a 6 x 0.3 x 2 cm box.",
     "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
     "name": "key_shape",
@@ -10130,6 +10283,15 @@
       "hands"
     ],
     "testFile": "crates/simbiguity-physics-view/src/hands/room.rs"
+  },
+  {
+    "description": "The right key for the demo lock's gates, and one cut a millimetre high at one step.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "keys",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
     "description": "The knob transform at the tip of the lever lifted by an angle.",
@@ -10313,6 +10475,24 @@
     "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
   },
   {
+    "description": "Scene: a door latch drawn by its handle, held, then released; returns how far it was drawn and how far after.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "latch_drawn",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
+    "description": "A door handle's cam: draws the latch in proportion to the turn up to the handle's stop and closes round the full turn.",
+    "filePath": "crates/simbiguity-physics/src/locks.rs",
+    "name": "latch_profile",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
     "description": "A door latch clicking shut: a clamped brass tongue struck by the steel strike plate, then the oak door knocking its frame 12 ms later.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "latch_sound",
@@ -10432,6 +10612,33 @@
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
+    "description": "A touch over critical damping, 2.2·√(k·m), so a lock lever follows the key without bouncing.",
+    "filePath": "crates/simbiguity-physics/src/locks.rs",
+    "name": "lever_damping",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
+    "description": "The cam a key step makes for its lever: lifted by the step height early in the turn, held, then let down.",
+    "filePath": "crates/simbiguity-physics/src/locks.rs",
+    "name": "lever_profile",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
+    "description": "Inertia of a weighted beam about its centre of mass by the parallel-axis theorem: the beam's M·L²/3 plus M·xc², plus m·(x−xc)² per weight.",
+    "filePath": "crates/simbiguity-physics/src/balance.rs",
+    "name": "lever_side_inertia",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/balance.rs"
+  },
+  {
     "description": "The switch lever transform when lifted by an angle about its pivot.",
     "filePath": "crates/simbiguity-circuits-view/src/layout.rs",
     "name": "lever_transform",
@@ -10439,6 +10646,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
+  },
+  {
+    "description": "A lock run's highest lever lifts converted to millimetres.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "lifts_mm",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_scenes.rs"
   },
   {
     "description": "The light dose in lux-hours received under an illuminance for a time.",
@@ -11159,6 +11375,18 @@
     "untestabilityReason": {
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "Clockwork example: prints each mechanism scene's result beside its textbook answer.",
+    "filePath": "crates/simbiguity/examples/clockwork.rs",
+    "name": "main",
+    "tags": [
+      "mechanisms"
+    ],
+    "untestabilityReason": {
+      "justification": "prints to stdout; every number it prints comes from mechanism_scenes, which mechanism_tests checks",
+      "kind": "platform-glue"
     }
   },
   {
@@ -12131,6 +12359,15 @@
       "engine-status"
     ],
     "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Net torque about a pivot from signed point weights under gravity, Σ mᵢ·g·xᵢ; zero means the lever balances.",
+    "filePath": "crates/simbiguity-physics/src/balance.rs",
+    "name": "moment_about_pivot",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/balance.rs"
   },
   {
     "description": "The sun demo's moon readout lines: altitude, bearing, phase and lit share, moonlight or down, moonrise, moonset and night glow; empty when the readouts carry no moon.",
@@ -13317,6 +13554,24 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/components/components.test.js"
+  },
+  {
+    "description": "Makes a clock pendulum's damped hinge, turning its reference back by the start angle so the swing reads from straight down.",
+    "filePath": "crates/simbiguity-physics/src/escapement.rs",
+    "name": "pendulum_hinge",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/escapement.rs"
+  },
+  {
+    "description": "Small-swing period of a simple pendulum, T = 2π·√(L/g).",
+    "filePath": "crates/simbiguity-physics/src/escapement.rs",
+    "name": "pendulum_period",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/escapement.rs"
   },
   {
     "description": "The width of a shadow's soft edge by similar triangles, for a bulb or for the sun.",
@@ -14952,6 +15207,15 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
+    "description": "Samples a cam profile from a function of angle at equal steps round a turn.",
+    "filePath": "crates/simbiguity-physics/src/locks.rs",
+    "name": "profile",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
     "description": "Height of a surface profile at a distance, interpolated linearly between cells and zero past its end.",
     "filePath": "crates/simbiguity-audio/src/contact.rs",
     "name": "profile_height",
@@ -15088,6 +15352,15 @@
     "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
   },
   {
+    "description": "Applies an impulse along a coupling rule: coefficient times impulse on each joint's coordinate.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
+    "name": "push",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_rows.rs"
+  },
+  {
     "description": "Appends a frame time, keeping only the latest samples.",
     "filePath": "site/demos/house/state.js",
     "name": "pushSample",
@@ -15196,6 +15469,15 @@
     "testFile": "crates/simbiguity-colour/src/paint.rs"
   },
   {
+    "description": "Scene: a pinion turning a rack; returns the pinion angle and rack travel.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "rack_travel",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
     "description": "Power the filament radiates at a temperature: k(T^4 - T0^4).",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "radiated_power",
@@ -15277,6 +15559,15 @@
     "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
+    "description": "Straight-line ramp from 0 at a to 1 at b, clamped.",
+    "filePath": "crates/simbiguity-physics/src/locks.rs",
+    "name": "ramp",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
     "description": "A seeded random surface profile with the requested RMS roughness, gently smoothed so neighbouring bumps correlate.",
     "filePath": "crates/simbiguity-audio/src/contact.rs",
     "name": "random_profile",
@@ -15294,6 +15585,15 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Scene: a windlass ratchet wound one turn, held against a back torque, then released.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "ratchet_holds",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
     "description": "The first-order rate constant from a half-life, ln 2 / t_half.",
@@ -18188,6 +18488,24 @@
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
   },
   {
+    "description": "Bias, mass scale and impulse scale for one coupling rule: speculative and rigid for a one-sided rule short of its edge, the soft spring otherwise.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
+    "name": "rule_bias",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_rows.rs"
+  },
+  {
+    "description": "A coupling rule's compliance Σ cᵢ²·complianceᵢ and its speed Σ cᵢ·q̇ᵢ.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
+    "name": "rule_compliance_and_speed",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_rows.rs"
+  },
+  {
     "description": "Example: runs every drop-table row with and without continuous collision plus the sheet, impact and coin measurements.",
     "filePath": "crates/simbiguity/examples/drop_table.rs",
     "name": "run",
@@ -18563,6 +18881,15 @@
     "testFile": "site/demos/acoustics/format.test.js"
   },
   {
+    "description": "Length of a pendulum that ticks once a second, L = g/π² (0.994 m at g = 9.81).",
+    "filePath": "crates/simbiguity-physics/src/escapement.rs",
+    "name": "seconds_pendulum_length",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/escapement.rs"
+  },
+  {
     "description": "The seed typed into the box, or `null` if it is not a valid seed. Pure.",
     "filePath": "site/demos/weather/seed.js",
     "name": "seedFromInput",
@@ -18645,6 +18972,15 @@
       "cloth-and-rope"
     ],
     "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
+  },
+  {
+    "description": "Scene helper: replaces a joint's motor, refusing a joint that does not exist.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "set_motor",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_scenes.rs"
   },
   {
     "description": "Helper for set_out",
@@ -19249,6 +19585,15 @@
     "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
   },
   {
+    "description": "The soft-step terms for a solver pass: the spring's when pulling drift back, none for the relax pass.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
+    "name": "soft_terms",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_rows.rs"
+  },
+  {
     "description": "Sun elevation, azimuth, declination, hour angle and equation of time for a UTC moment and place.",
     "filePath": "crates/simbiguity-sky/src/sun.rs",
     "name": "solar_position",
@@ -19311,6 +19656,24 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
+  },
+  {
+    "description": "One sequential-impulse sweep over a coupling's rules, clamping one-sided rules to push only one way.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
+    "name": "solve_coupling",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_rows.rs"
+  },
+  {
+    "description": "One solver sweep over every valid coupling in the world.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
+    "name": "solve_couplings",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
     "description": "Solves one grip once: the pull toward the hand and, for a firm grip, the twist toward the hand's turn; a body the solver treats as fixed is left alone.",
@@ -19387,6 +19750,15 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
+  },
+  {
+    "description": "The solver's view of every body plus the fixed world: sleeping bodies frozen, kinematic bodies keep their speed.",
+    "filePath": "crates/simbiguity-physics/src/solver.rs",
+    "name": "solver_bodies",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/solver.rs"
   },
   {
     "description": "Indices of a joint's two bodies in the solver array, with the fixed world in the extra last slot.",
@@ -20041,6 +20413,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "Steps rigid bodies, joints and contacts with mechanism couplings solved right after the joints in every sweep.",
+    "filePath": "crates/simbiguity-physics/src/solver.rs",
+    "name": "step_mechanisms",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
     "description": "Integrates rigid bodies forward by dt, updating positions, velocities, and applying impulses.",
@@ -21225,6 +21606,15 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Scene: turns a key in the five-lever demo lock and reports bolt, key angle and highest lever lifts.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "try_key",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
     "description": "Drops an item many times onto a sheet from seeded poses and counts how many ended up under it.",
     "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
     "name": "tunnelled",
@@ -21939,6 +22329,24 @@
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
+    "description": "Re-applies a coupling's last impulses where each rule still pushes the same way and forgets them where it changed.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
+    "name": "warm_start_coupling",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
+    "description": "Once per sub-step lets every valid coupling update its state, then warm-starts it.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
+    "name": "warm_start_couplings",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
     "description": "Re-applies a joint's impulses from the last sub-step so the solver starts near the answer; the spring impulse is worked out afresh.",
     "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
     "name": "warm_start_joint",
@@ -21946,6 +22354,15 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
+  },
+  {
+    "description": "Reads what a coupling needs at the start of a sub-step: a gear or rack offset, a ratchet's last tooth, an escapement's pendulum angle.",
+    "filePath": "crates/simbiguity-physics/src/mechanisms.rs",
+    "name": "watch",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanisms.rs"
   },
   {
     "description": "Colour of the water at a given height: light at crests, dark in troughs, saturating at plus or minus 0.4.",
@@ -22873,6 +23290,15 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Scene helper: an empty world with standard gravity.",
+    "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+    "name": "world",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanism_scenes.rs"
+  },
+  {
     "description": "The house's real objects: every scene node except the map-only tiles and markers.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "world_object_count",
@@ -22899,6 +23325,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
+  },
+  {
+    "description": "Brings an angle difference into (−π, π] so hinge turns are counted past half a turn.",
+    "filePath": "crates/simbiguity-physics/src/mechanisms.rs",
+    "name": "wrap",
+    "tags": [
+      "mechanisms"
+    ],
+    "testFile": "crates/simbiguity-physics/src/mechanisms.rs"
   },
   {
     "description": "Wraps a dust mote's coordinate back into its box so drifting motes reappear on the other side.",

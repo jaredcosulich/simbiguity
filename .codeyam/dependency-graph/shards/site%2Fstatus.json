@@ -19,13 +19,72 @@
       ],
       "name": "renderAssumptionList"
     },
+    "site/status/bench-section.js::__file_root__": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/status/bench-section.js::isBenchEntry": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::loadBench"
+      ],
+      "imports": [],
+      "name": "isBenchEntry"
+    },
+    "site/status/bench-section.js::loadBench": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [
+        "site/status/bench-section.js::isBenchEntry"
+      ],
+      "name": "loadBench"
+    },
     "site/status/bench-section.js::renderBench": {
       "filePath": "site/status/bench-section.js",
       "importedBy": [
         "site/status/status.js::main"
       ],
-      "imports": [],
+      "imports": [
+        "site/status/bench-section.js::renderBenchTable",
+        "site/status/dom.js::el",
+        "site/status/section-intro.js::renderSectionIntro"
+      ],
       "name": "renderBench"
+    },
+    "site/status/bench-section.js::renderBenchRow": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderBenchTable"
+      ],
+      "imports": [
+        "site/status/dom.js::el"
+      ],
+      "name": "renderBenchRow"
+    },
+    "site/status/bench-section.js::renderBenchTable": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderBench"
+      ],
+      "imports": [
+        "site/status/bench-section.js::renderBenchRow",
+        "site/status/dom.js::el"
+      ],
+      "name": "renderBenchTable"
+    },
+    "site/status/bench-section.test.js::__file_root__": {
+      "filePath": "site/status/bench-section.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/bench-section.js::__file_root__"
+      ],
+      "name": "__file_root__"
     },
     "site/status/build-line.js::renderBuildLine": {
       "filePath": "site/status/build-line.js",
@@ -159,6 +218,9 @@
       "filePath": "site/status/dom.js",
       "importedBy": [
         "site/status/assumption-list.js::renderAssumptionList",
+        "site/status/bench-section.js::renderBench",
+        "site/status/bench-section.js::renderBenchRow",
+        "site/status/bench-section.js::renderBenchTable",
         "site/status/build-line.js::renderBuildLine",
         "site/status/capability-card.js::renderCard",
         "site/status/capability-group.js::renderCapabilityGroup",
@@ -584,6 +646,7 @@
     "site/status/section-intro.js::renderSectionIntro": {
       "filePath": "site/status/section-intro.js",
       "importedBy": [
+        "site/status/bench-section.js::renderBench",
         "site/status/capabilities-section.js::renderCapabilities",
         "site/status/crates-section.js::renderCrates",
         "site/status/tests-section.js::renderTests"
@@ -626,6 +689,7 @@
       "filePath": "site/status/status.js",
       "importedBy": [],
       "imports": [
+        "site/status/bench-section.js::loadBench",
         "site/status/bench-section.js::renderBench",
         "site/status/capabilities-section.js::renderCapabilities",
         "site/status/crates-section.js::renderCrates",
@@ -755,9 +819,19 @@
     },
     "site/status/bench-section.js": {
       "importedBy": [
+        "site/status/bench-section.test.js",
         "site/status/status.js"
       ],
-      "imports": []
+      "imports": [
+        "site/status/dom.js",
+        "site/status/section-intro.js"
+      ]
+    },
+    "site/status/bench-section.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/status/bench-section.js"
+      ]
     },
     "site/status/build-line.js": {
       "importedBy": [
@@ -854,6 +928,7 @@
     "site/status/dom.js": {
       "importedBy": [
         "site/status/assumption-list.js",
+        "site/status/bench-section.js",
         "site/status/build-line.js",
         "site/status/capability-card.js",
         "site/status/capability-group.js",
@@ -1026,6 +1101,7 @@
     },
     "site/status/section-intro.js": {
       "importedBy": [
+        "site/status/bench-section.js",
         "site/status/capabilities-section.js",
         "site/status/crates-section.js",
         "site/status/tests-section.js"

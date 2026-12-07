@@ -123,3 +123,35 @@ references = [
     { title = "Cetegen & Ahmed, Combustion and Flame 93 (1993)", url = "https://doi.org/10.1016/0010-2180(93)90084-E" },
 ]
 proves = ["flicker::tests", "flame_scenes::tests"]
+
+[[capability]]
+name = "Flame plume temperature and radiant heat"
+description = "Centreline air temperature rising above a flame by height and radiant heat flux to a nearby surface: for an 80 W paraffin candle in a 20 °C room, the plume is about 192 K above room temperature at 10 cm and 57 K at 20 cm, with about 191 W/m² of radiant heat at 10 cm."
+demo = "demos/flames/"
+model = "Heskestad's far-field centreline excess temperature ΔT₀ = 9.1·(T∞/(g·c_p²·ρ∞²))^⅓·Q_c^⅔·(z − z₀)^−⁵⁄₃ with virtual origin z₀ = 0.083·Q^⅖ − 1.02·D and ideal-gas air density, capped inside the continuous flame at McCaffrey's 800 K excess; point-source radiant flux q″ = (1 − χ_c)·Q / (4π r²)."
+assumptions = [
+    "Correlations come from fires tens of centimetres to metres across; at candle scale the shape is right and absolute numbers are approximate (expect tens of percent).",
+    "The plume is steady and axisymmetric in still air; draughts are not coupled into the plume temperature.",
+    "Centreline temperature only; off-axis temperatures fall off roughly like a Gaussian.",
+    "Point-source radiation holds beyond about one flame length (about 4 cm for a candle); nearer surfaces get an overestimate.",
+]
+valid_range = "Heights ≥ 0 m above the fuel surface, positive ambient temperatures, and distances beyond about one flame length for point-source radiation."
+references = [
+    { title = "McCaffrey, Purely Buoyant Diffusion Flames: Some Experimental Results, NBSIR 79-1910, NIST (1979)", url = "https://doi.org/10.6028/NBS.IR.79-1910" },
+    { title = "Heskestad, Engineering relations for fire plumes, Fire Safety Journal 7 (1984)", url = "https://doi.org/10.1016/0379-7112(84)90005-5" },
+    { title = "U.S. NRC, Fire Dynamics Tools (NUREG-1805), Chapter 9: Estimating Centerline Temperature of a Buoyant Fire Plume", url = "https://www.nrc.gov/reading-rm/doc-collections/nuregs/staff/sr1805/" },
+]
+proves = [
+    "flames::tests::plume_excess_matches_the_textbook_case",
+    "flames::tests::doubling_height_divides_excess_by_2_to_the_5_3",
+    "flames::tests::doubling_convected_heat_multiplies_excess_by_2_to_the_2_3",
+    "flames::tests::unlit_flame_has_no_plume_excess",
+    "flames::tests::inside_the_flame_excess_is_capped",
+    "flames::tests::candle_virtual_origin",
+    "flames::tests::candle_plume_excess_at_10_cm",
+    "flames::tests::candle_plume_excess_at_20_cm",
+    "flames::tests::candle_plume_excess_falls_with_height",
+    "flames::tests::warmer_room_gives_a_hotter_plume",
+    "flames::tests::candle_radiant_flux_at_10_cm",
+    "flames::tests::negative_height_is_refused",
+]

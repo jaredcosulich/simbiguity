@@ -65,6 +65,17 @@ update.
 
 ### Added
 
+- **Flame plume temperature and radiant heat.**
+  - `simbiguity-chemistry::flames` adds `Flame::plume_excess_temperature`,
+    `Flame::plume_temperature`, `Flame::radiant_flux`, `virtual_origin`,
+    `PLUME_TEMPERATURE_COEFFICIENT` (Heskestad 1984 / NUREG-1805) and
+    `FLAME_EXCESS_CAP` (McCaffrey NBSIR 79-1910): centreline plume
+    temperature by height above the wick with ideal-gas ambient density and
+    McCaffrey's 800 K continuous-flame cap, plus point-source radiant flux
+    `(1 − χ_c)·Q / (4π r²)`.
+  - `simbiguity-chemistry-wasm::flame_readouts` adds `plume_temp_text` and
+    plume temperature (10 cm, 20 cm) and radiant heat (10 cm) rows to the
+    flames demo readouts.
 - **Photometry and hot-filament light.**
   - `simbiguity-colour::photometry` (`luminous_efficacy`, `luminous_flux`,
     `blackbody_efficacy`, `bands_of`, `photopic_sensitivity`,

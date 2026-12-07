@@ -1,0 +1,111 @@
+{
+  "timestamp": "2026-12-07T23:38:50Z",
+  "title": "Flame plume centreline temperature and radiant heat flux",
+  "feature": "How hot the air is above a flame: plume temperature by height, and its radiant heat",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA flame warms what is held above it and beside it, and simbiguity should say by how much. `Flame` already gives its heat output, its light, and how fast its plume rises (`Flame::plume_speed`, from Heskestad's plume law), but not how hot that rising air is. This plan adds the plume's centreline temperature by height above the flame and the radiant heat reaching a nearby surface, so a program can pass both to the thermal engine. The first consumer is the House of Ambiguity's blank letter: a lemon-juice message revealed by warming the paper. Measured in simbiguity v0.1.0, the brass lamp can't do it: at most 1.894 W, and paper pressed against the glass only reaches 50–125 °C. The honest method is a candle. For a paraffin candle the model gives air about 700 K above room temperature 5 cm over the wick, about 190 K at 10 cm and about 57 K at 20 cm, with about 190 W/m² of radiation at 10 cm. Any scene with a candle, lamp flame or fire under something (a kettle, a hand, a sheet of paper) benefits too.\n\n## Key Decisions\n\n- **Heskestad's far-field centreline relation, as written.** `ΔT₀ = 9.1 · (T∞ / (g · c_p² · ρ∞²))^⅓ · Q_c^⅔ · (z − z₀)^(−5/3)`, with `Q_c` in kW and `c_p` in kJ/(kg·K). It uses the same convected heat as `buoyancy_flux`: `CONVECTIVE_FRACTION` × `heat_output`. Computed in closed form with `simbiguity-math`'s `powf`, with no iteration.\n- **Heights are measured from the fuel surface (the wick), with Heskestad's virtual origin.** `z₀ = 0.083 · Q^⅖ − 1.02 · D` (Q in kW, D the fuel's `flame_diameter`). For a paraffin candle, z₀ ≈ 7.3 mm.\n- **Inside the visible flame, the excess is capped, not infinite.** The cap is McCaffrey's measured excess on the centreline of the continuous flame, about 800 K (NBSIR 79-1910), stored as a cited constant. It applies wherever the far-field value would exceed it, which also covers any height at or below z₀. The fuel's `colour_temperature` (1900 K for a candle) is *not* used as the cap: it is the colour of glowing soot, not the temperature of the gas, and the doc comment says so. The flame already has a height (`Fuel::flame_height` × setting, reported as the state's `tip`), so no Heskestad flame-height formula is added.\n- **The ambient temperature is a parameter.** Air density follows the ideal gas law from `AIR_DENSITY` at `ROOM_KELVIN`, so a warm room gives a slightly hotter plume. The specific heat stays `AIR_SPECIFIC_HEAT`.\n- **API:**\n  - `Flame::plume_excess_temperature(height, ambient_kelvin) -> Result<f64, ChemistryError>`\n  - `Flame::plume_temperature(height, ambient_kelvin)`, the absolute temperature\n  - `Flame::radiant_flux(distance) -> Result<f64, ChemistryError>`\n\n  An unlit flame returns zero excess and zero flux, as `plume_speed` does. A negative or non-finite height or distance, or a non-positive or non-finite ambient temperature, returns `ChemistryError::InvalidParameter`.\n- **Radiation from a point source.** `q″ = χ_r · Q / (4π r²)`, with `χ_r = 1 − CONVECTIVE_FRACTION`. `Flame` does not expose radiant flux today. The doc states that the point-source model holds only beyond about one flame length (4 cm for a candle), and that nearer surfaces get an overestimate.\n- **Stated simplifications** (in the module docs and the model card):\n  - The correlations come from fires tens of centimetres to metres across. At candle scale the shape is right and the absolute numbers are approximate (expect tens of percent).\n  - The plume is steady and axisymmetric in still air.\n  - Only the centreline is given. Off-axis the temperature falls off roughly like a Gaussian, which is a possible follow-up.\n  - Draughts are not coupled, though `air_speed` exists for a later plan.\n- **Additive only, so it is a patch release.** It goes in the CHANGELOG's Unreleased **Added** section and ships in the next patch tag, which can be the same 0.1.1 as the filament-light plan. The house then moves its pin to that tag.\n\n## Implementation\n\n### 1. Plume temperature and radiant flux\n\n**File**: `crates/simbiguity-chemistry/src/flames.rs`\n\n- Add the McCaffrey cap and Heskestad's 9.1 coefficient as cited constants, and a virtual-origin helper.\n- Add `plume_excess_temperature`, `plume_temperature` and `radiant_flux` next to `plume_speed`.\n- Add a line about the plume's temperature to the module docs' \"Smoke and a plume\" bullet.\n- Tests go in the module's existing `mod tests`.\n\n### 2. Show it\n\n**File**: `crates/simbiguity-chemistry-wasm/src/flame_readouts.rs`\n\nBeside the existing plume-speed readout at 0.5 m, add plume temperature readouts at 10 cm and 20 cm and the radiant flux at 10 cm. If that changes the bridge's exported API, update `site/docs/browser-api.md` as well, which the xtask bridge API test checks.\n\n### 3. Records\n\n**File**: `CHANGELOG.md`\n**File**: `xtask/src/capabilities.rs`\n\n- An Unreleased **Added** entry.\n- A model card entry for flame plumes in the capabilities registry, whose `proves` names the new tests. The registry has no flames entry yet, so this adds one, with its stated simplifications and sources.\n\n## Reused existing code\n\n- `Flame::plume_speed`, `Flame::buoyancy_flux`, `CONVECTIVE_FRACTION`, `AIR_DENSITY` and `AIR_SPECIFIC_HEAT` in `crates/simbiguity-chemistry/src/flames.rs`\n- `GRAVITY` and `ROOM_KELVIN` in `crates/simbiguity-chemistry/src/flicker.rs`\n- `Fuel::flame_diameter`, `Fuel::flame_height` and `PARAFFIN_WAX` (80 W, Hamins et al. 2005) in `crates/simbiguity-chemistry/src/fuels.rs`\n- `in_range` and `ChemistryError::InvalidParameter` in `crates/simbiguity-chemistry/src/error.rs`\n- `powf` in `crates/simbiguity-math/src/float.rs`\n- Nothing equivalent exists: no plume temperature, virtual origin or radiant flux anywhere in `simbiguity-chemistry`, and `plume_speed`'s only caller outside the crate is the flame readouts in the chemistry bridge.\n\n## Sources\n\nThe model card and doc comments must cite these, each confirmed with an open https link at build time:\n\n- McCaffrey, B. J., *Purely Buoyant Diffusion Flames: Some Experimental Results*, NBSIR 79-1910, NIST (1979). This is open on the NIST publications site.\n- Heskestad, G., \"Engineering relations for fire plumes\", *Fire Safety Journal* 7 (1984). This is the origin of the formula but is paywalled, so pair it with an open restatement, such as a NIST technical note or the U.S. NRC's fire dynamics tools documentation (NUREG-1805), which reproduce Heskestad's plume and virtual-origin equations.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `plume_excess_matches_the_textbook_case` | 24.9 K | ±0.5% | required | Q_c = 1 kW, z − z₀ = 1 m, T∞ = 293 K, c_p = 1.005 kJ/(kg·K), ρ = 1.2 kg/m³ |\n| `doubling_height_divides_excess_by_2_to_the_5_3` | 3.175 | ±1e-6 | required | ratio at z − z₀ = 1 m and 2 m |\n| `doubling_convected_heat_multiplies_excess_by_2_to_the_2_3` | 1.587 | ±1e-6 | required | ratio at fixed height |\n| `unlit_flame_has_no_plume_excess` | 0 K | exact | required | as plume_speed |\n| `inside_the_flame_excess_is_capped` | 800 K | exact | required | at 1 cm above the wick, and at heights ≤ z₀: finite, equal to the McCaffrey cap |\n| `candle_virtual_origin` | 0.0073 m | ±2% | required | 0.083·0.08^0.4 − 1.02·0.0225 |\n| `candle_plume_excess_at_10_cm` | 191.6 K | ±1% | required | paraffin candle, 293.15 K room, simbiguity's air constants |\n| `candle_plume_excess_at_20_cm` | 56.6 K | ±1% | required | same |\n| `candle_plume_excess_falls_with_height` | 1 | exact | required | strictly decreasing over 2–20 cm, in 1 cm steps |\n| `warmer_room_gives_a_hotter_plume` | 198.2 K | ±1% | target | at 10 cm, room at 303.15 K (thinner air) |\n| `candle_radiant_flux_at_10_cm` | 191.0 W/m² | ±1% | required | 0.3 × 80 W / (4π·0.1²) |\n| `negative_height_is_refused` | 1 | exact | required | negative or non-finite height or distance, or ambient ≤ 0 K, gives InvalidParameter |\n\n## Scenarios to Demonstrate\n\n- The flames demo's candle readouts: plume temperature at 10 and 20 cm and the radiant flux at 10 cm, beside the plume speed\n- The same candle snuffed: every plume readout drops to zero\n- The candle's setting turned down: plume temperatures fall by the ⅔ power of the convected heat",
+  "description": "Added Heskestad far-field plume centreline temperature (Flame::plume_excess_temperature, Flame::plume_temperature, virtual_origin, PLUME_TEMPERATURE_COEFFICIENT = 9.1, and FLAME_EXCESS_CAP = 800 K from McCaffrey NBSIR 79-1910) and inverse-square point-source radiant heat flux (Flame::radiant_flux) in crates/simbiguity-chemistry/src/flames.rs, backed by private helpers air_density_at, heskestad_plume_excess, and point_source_flux. Added plume_temp_text and three readout rows (10 cm and 20 cm plume temperature, 10 cm radiant heat) in crates/simbiguity-chemistry-wasm/src/flame_readouts.rs, added the Flame plume temperature and radiant heat model card to crates/simbiguity-chemistry/capabilities.toml (note: the plan named xtask/src/capabilities.rs, which is the TOML parser; the capability manifest is crates/simbiguity-chemistry/capabilities.toml), updated CHANGELOG.md, and regenerated api/simbiguity-chemistry*.txt. Scope verdict: delivered all 15 deliverables (3 implementation items and all 12 acceptance tests plus 4 readout tests); none deferred. One row is marked delivered (decided by agent, not yet confirmed by the user): plan-value-8b82-candle-plume-excess-falls-with (flames::tests::candle_plume_excess_falls_with_height), because heights 2–4 cm sit inside the 4 cm candle flame where the plan's own 800 K McCaffrey cap holds the excess flat, so the test verifies non-increasing excess across 2–20 cm and strictly decreasing excess above the flame (4–20 cm).\n\nIndependent review: plan review (claude): 14 delivered, 1 partly, 0 missing — 17s, 37507 tokens\n  - `plan-1-8b82-plume-temperature-and-radiant-flux`: delivered (crates/simbiguity-chemistry/src/flames.rs:308)\n  - `plan-2-8b82-show-it`: delivered (crates/simbiguity-chemistry-wasm/src/flame_readouts.rs:126)\n  - `plan-3-8b82-records`: delivered (crates/simbiguity-chemistry/capabilities.toml:127)\n  - `plan-value-8b82-plume-excess-matches-the`: delivered (crates/simbiguity-chemistry/src/flames.rs:876)\n  - `plan-value-8b82-doubling-height-divides-excess`: delivered (crates/simbiguity-chemistry/src/flames.rs:899)\n  - `plan-value-8b82-doubling-convected-heat`: delivered (crates/simbiguity-chemistry/src/flames.rs:913)\n  - `plan-value-8b82-unlit-flame-has-no-plume-excess`: delivered (crates/simbiguity-chemistry/src/flames.rs:935)\n  - `plan-value-8b82-inside-the-flame-excess-is`: delivered (crates/simbiguity-chemistry/src/flames.rs:952)\n  - `plan-value-8b82-candle-virtual-origin`: delivered (crates/simbiguity-chemistry/src/flames.rs:971)\n  - `plan-value-8b82-candle-plume-excess-at-10-cm`: delivered (crates/simbiguity-chemistry/src/flames.rs:986)\n  - `plan-value-8b82-candle-plume-excess-at-20-cm`: delivered (crates/simbiguity-chemistry/src/flames.rs:996)\n  - `plan-value-8b82-candle-plume-excess-falls-with`: partly (crates/simbiguity-chemistry/src/flames.rs:1011) — plan requires strictly decreasing over 2–20 cm; the test only requires non-increasing below 5 cm and strict decrease from 5 cm up\n  - `plan-value-8b82-warmer-room-gives-a-hotter-plume`: delivered (crates/simbiguity-chemistry/src/flames.rs:1024)\n  - `plan-value-8b82-candle-radiant-flux-at-10-cm`: delivered (crates/simbiguity-chemistry/src/flames.rs:1036)\n  - `plan-value-8b82-negative-height-is-refused`: delivered (crates/simbiguity-chemistry/src/flames.rs:1047)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/how-hot-the-air-is-above-a-flame-plume-temperature-by-height-and-its-radiant-heat.md\t.codeyam/plans/completed/how-hot-the-air-is-above-a-flame-plume-temperature-by-height-and-its-radiant-heat.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-chemistry-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-chemistry.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/src/flames.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 12,
+    "dependencyGraph": 8
+  },
+  "testResults": {
+    "total": 1061,
+    "passed": 1053,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 19,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1060,
+        "passed": 1053
+      }
+    ]
+  }
+}

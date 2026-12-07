@@ -317,6 +317,15 @@
     "testFile": "site/js/command-decode.test.js"
   },
   {
+    "description": "The tap-the-table panel: reads the object, surface and tilt controls, asks the bridge for each contact sound and plays it panned.",
+    "filePath": "site/demos/acoustics/components/contact-panel.js",
+    "name": "ContactPanel",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "site/demos/acoustics/components/components.test.js"
+  },
+  {
     "description": "The Pause/Play, Restart and Swirl buttons under the fluids picture.",
     "filePath": "site/demos/fluids/components/controls.js",
     "name": "Controls",
@@ -1167,6 +1176,15 @@
     "testFile": "crates/simbiguity-thermal/src/network.rs"
   },
   {
+    "description": "Mixes the ball's knocks on the walnut box's end wall into a roll sound: one Hertz steel-on-walnut strike of the wall's modes per recorded knock.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "add_knocks",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
     "description": "Helper for add_led",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_led",
@@ -1322,6 +1340,15 @@
       "air"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
+  },
+  {
+    "description": "Whether a mode is too high to sample (at or above 45% of the sample rate) and would alias to a false pitch.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "aliases",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
   },
   {
     "description": "Every material in the shared catalog, in a stable order.",
@@ -1657,6 +1684,15 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
+    "description": "How many samples a mode is synthesized for: two T60s, 120 dB down, never fewer than two; lossless modes run the whole buffer.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "audible_samples",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
     "description": "Builds the audio module's public object from checked Bridge helpers: the bridge itself plus the acoustics wrapper.",
     "filePath": "site/js/engines/audio.js",
     "name": "audioApi",
@@ -1682,6 +1718,51 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-audio-wasm/src/status.rs"
+  },
+  {
+    "description": "Bridge export: drops an object onto a surface and writes the sound to the shared samples, returning their count.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_contact_drop",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: writes the door latch's click to the shared samples, returning their count.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_contact_latch",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: rolls the ball in the tilted box, writes its sound and remembers where it stopped.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_contact_roll",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: where the last rolled ball came to rest along its box, 0 left to 1 right.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_contact_roll_end",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: slides a book across the oak table and writes the sound to the shared samples.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_contact_slide",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
     "description": "Bridge export: works out what the listener hears of the clock and fills the shared heard array.",
@@ -2000,6 +2081,33 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour-wasm/src/scenes.rs"
+  },
+  {
+    "description": "Euler-Bernoulli mode shape of a free or clamped bar at a fraction of its length, from cosh, sinh, cos and sin.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "bar_mode_shape",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
+    "description": "The first eight bending modes of a thin bar from its length, thickness, ends and material, with gains at the strike point.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "bar_modes",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
+    "description": "The beta*L root table for a bar free at both ends or clamped at one.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "bar_roots",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
   },
   {
     "description": "The battery, lying along Z with + toward −Z.",
@@ -2427,6 +2535,15 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
+  },
+  {
+    "description": "A book shoved across the oak table, slowing to a stop under friction: its paper scraping the oak's surface profile drives the table's modes.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "book_slide_sound",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
     "description": "Helper for boot",
@@ -3175,6 +3292,15 @@
       "public-api"
     ],
     "testFile": "xtask/src/release_tests.rs"
+  },
+  {
+    "description": "Accepts a scene input only as a finite number inside its range, otherwise refuses it as the named bad parameter.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "checked_in",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
     "description": "Wraps a checked chemistry bridge as the engine API, with scene(code) building a ChemistryScene.",
@@ -5173,6 +5299,15 @@
     "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
   },
   {
+    "description": "Running mean of surface heights over a contact patch's width: a point feels every bump, a wide ball rides over them.",
+    "filePath": "crates/simbiguity-audio/src/contact.rs",
+    "name": "contact_average",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/contact.rs"
+  },
+  {
     "description": "Each body's contact margin this step: CONTACT_MARGIN plus its sweep margin when continuous collision is on.",
     "filePath": "crates/simbiguity-physics/src/pairs.rs",
     "name": "contact_margins",
@@ -5180,6 +5315,15 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "How strongly a half-sine contact force of duration tau pushes at a frequency, relative to 0 Hz: short contacts pass high modes.",
+    "filePath": "crates/simbiguity-audio/src/contact.rs",
+    "name": "contact_spectrum",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/contact.rs"
   },
   {
     "description": "Half the period of a mass on a spring: how long a dropped object stays in contact with a surface.",
@@ -5223,6 +5367,15 @@
     "name": "cos",
     "tags": [
       "simbiguity-foundations"
+    ],
+    "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Hyperbolic cosine (e^x + e^-x)/2 from the crate's own exp.",
+    "filePath": "crates/simbiguity-math/src/float.rs",
+    "name": "cosh",
+    "tags": [
+      "contact-sounds"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
@@ -5643,6 +5796,15 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/spatial.rs"
+  },
+  {
+    "description": "One speed per sample for something slowing steadily to a stop, then standing still for a tail so the body can ring out.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "decelerating_speeds",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
     "description": "A level written to one decimal place in dB.",
@@ -6144,6 +6306,24 @@
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
   },
   {
+    "description": "Modes driven by an arbitrary input signal, padded to the requested length, each normalised so a steady push at resonance peaks near its gain.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "drive",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
+    "description": "Modes driven by an input while the contact moves, so each mode's gain changes sample by sample.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "drive_moving",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
     "description": "Scene: a floor, a fixed thin sheet and an item released above it with a seeded random tilt, spin and offset.",
     "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
     "name": "drop_scene",
@@ -6151,6 +6331,15 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
+    "description": "The sound of a key, coin, book or ball dropped onto oak, slate or a rug: one Hertz contact strikes both the object's and the surface's modes.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "drop_sound",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
     "description": "The numbers the page shows about the rain: the median drop size (mm) and how fast such a drop falls (m/s).",
@@ -6227,6 +6416,15 @@
     "testFile": "crates/simbiguity-render/src/spectral.rs"
   },
   {
+    "description": "Hertz's combined contact stiffness E* of two solids, 1/E* = (1-nu1^2)/E1 + (1-nu2^2)/E2; the softer one dominates.",
+    "filePath": "crates/simbiguity-audio/src/contact.rs",
+    "name": "effective_modulus",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/contact.rs"
+  },
+  {
     "description": "An HTML element with attributes and children. `style` takes an object of CSS properties; every other attribute is set as a string.",
     "filePath": "site/demos/colour/components/dom.js",
     "name": "el",
@@ -6243,6 +6441,15 @@
       "engine-status"
     ],
     "testFile": "site/status/dom.test.js"
+  },
+  {
+    "description": "Const builder for a catalog material's cited elastic constants: Young's modulus, Poisson's ratio and loss factor.",
+    "filePath": "crates/simbiguity-materials/src/catalog.rs",
+    "name": "elastic",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-materials/src/catalog.rs"
   },
   {
     "description": "Elastic ease-in: growing wobbles that wind up toward the end, exact at both endpoints.",
@@ -6757,6 +6964,15 @@
     "testFile": "site/demos/imported-model/state.test.js"
   },
   {
+    "description": "Landing speed of something dropped from a height, v = sqrt(2gh); refuses zero, negative and non-finite heights.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "fall_speed",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
     "description": "An empty world under the scenes' gravity.",
     "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
     "name": "falling_world",
@@ -7167,6 +7383,15 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/evolve.rs"
+  },
+  {
+    "description": "The box floor's modes with their gains at the rolling ball, recomputed once per block of samples so the rumble's colour follows the ball.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "floor_gains",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
     "description": "How stiffly a floor covering pushes back on a dropped object, N/m: soft for carpet, hard for wood and stone.",
@@ -8449,6 +8674,15 @@
     "testFile": "crates/simbiguity-physics/src/joint_rows.rs"
   },
   {
+    "description": "Builds a Hit from a Collision and its restitution: impulse m*v*(1+e) over the Hertz contact time.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "hit",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
     "description": "The hole diameter in mm for a logarithmic slider position, clamped to 0.2–50 mm and rounded to two significant figures.",
     "filePath": "site/demos/obscura/state.js",
     "name": "holeFromSlider",
@@ -9647,6 +9881,15 @@
     "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
   },
   {
+    "description": "A door latch clicking shut: a clamped brass tongue struck by the steel strike plate, then the oak door knocking its frame 12 ms later.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "latch_sound",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
     "description": "Adds an open cube of bars around a bulb so it casts patterns in every direction.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
     "name": "lattice",
@@ -9846,6 +10089,15 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/cie.rs"
+  },
+  {
+    "description": "Scales a mixed sound down so its loudest sample is at most the page ceiling; quieter sounds are left alone.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "limit",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
     "description": "Helper for limit_bjt_voltages",
@@ -11290,6 +11542,15 @@
     "testFile": "crates/simbiguity-texture/src/lib.rs"
   },
   {
+    "description": "Adds one sound into another from a sample offset, growing the buffer if the added sound runs past its end.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "mix_into",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
     "description": "Ultramarine and lead-tin yellow mixed in `steps + 1` proportions from all blue to all yellow: the paint (Kubelka–Munk) beside what the same proportions of *light* would give (an average of the two colours).",
     "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
     "name": "mixing",
@@ -11354,6 +11615,15 @@
       "model-cards"
     ],
     "testFile": "xtask/src/capabilities_tests.rs"
+  },
+  {
+    "description": "The modes of a bar, plate or ring of a given solid struck at a point, lowest first, capped by count and hearing.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "modes",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
   },
   {
     "description": "Splits a libtest path into module and name, putting integration tests under tests/<file>.",
@@ -11861,6 +12131,15 @@
     "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
+    "description": "The tap-the-table object at an index: its catalog material, simplified shape, strike point, mass and contact radius.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "object",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
     "description": "Builds the JS Obscura class over the render bridge's exports: constructs a view, copies meshes, the garden texture and frames out of linear memory, reads named readouts, orbits, zooms and frees.",
     "filePath": "site/js/obscura-bridge.js",
     "name": "obscuraClass",
@@ -12124,6 +12403,15 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
+    "description": "Stereo pan for a ball resting at a position along its box, so you hear which end it is at.",
+    "filePath": "site/demos/acoustics/components/contact-panel.js",
+    "name": "panFor",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "site/demos/acoustics/components/components.test.js"
   },
   {
     "description": "Adds two side-by-side comparison panels on a dark backing.",
@@ -13395,6 +13683,15 @@
     "testFile": "crates/simbiguity-texture/src/plaster.rs"
   },
   {
+    "description": "The 12 by 12 modes of a simply supported Kirchhoff plate, sorted lowest first, with gains at the strike point.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "plate_modes",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
     "description": "Queues recorded f32 samples on a WebAudio context at the recording's sample rate.",
     "filePath": "site/js/simbiguity-waves.js",
     "name": "play",
@@ -13660,22 +13957,13 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
-    "description": "x raised to a power via exp and ln from simbiguity-math, for positive x.",
-    "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
+    "description": "x raised to a real power as exp(p ln x); zero or negative bases give 0. Shared by audio, sky and weather.",
+    "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "powf",
     "tags": [
-      "sun-and-sky"
+      "contact-sounds"
     ],
-    "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
-  },
-  {
-    "description": "`x` raised to `p`, for `x > 0` (`0` for `x <= 0`).",
-    "filePath": "crates/simbiguity-weather/src/derived.rs",
-    "name": "powf",
-    "tags": [
-      "weather"
-    ],
-    "testFile": "crates/simbiguity-weather/src/derived.rs"
+    "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
     "description": "The pre-run slice for a scene: an hour for the letter, ten years for the slow scenes.",
@@ -13863,6 +14151,15 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Height of a surface profile at a distance, interpolated linearly between cells and zero past its end.",
+    "filePath": "crates/simbiguity-audio/src/contact.rs",
+    "name": "profile_height",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/contact.rs"
   },
   {
     "description": "Maps a program id word to its built-in shader Program, or None.",
@@ -14169,6 +14466,15 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
+    "description": "A seeded random surface profile with the requested RMS roughness, gently smoothed so neighbouring bumps correlate.",
+    "filePath": "crates/simbiguity-audio/src/contact.rs",
+    "name": "random_profile",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/contact.rs"
   },
   {
     "description": "Smooth Karis window that fades a light to zero at its range without changing inverse-square inside it.",
@@ -16747,6 +17053,15 @@
     "testFile": "crates/simbiguity-physics/src/collide.rs"
   },
   {
+    "description": "Words for where the rolled ball came to rest: the left end, the middle or the right end.",
+    "filePath": "site/demos/acoustics/components/contact-panel.js",
+    "name": "restingPlace",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "site/demos/acoustics/components/components.test.js"
+  },
+  {
     "description": "Turns an engine result into the bridge's status code.",
     "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
     "name": "result",
@@ -16784,6 +17099,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "Samples of modes ringing after an ideal tap with given starting amplitudes, using a two-pole resonator per mode.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "ring",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
     "description": "Colour of bulb i in the eight-light ring, a rainbow that wraps after eight.",
     "filePath": "crates/simbiguity-render-wasm/src/materials_scene.rs",
     "name": "ring_colour",
@@ -16794,6 +17118,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
   },
   {
+    "description": "The in-plane bending modes n = 2..16 of a thin circular ring, the stand-in for a cup rim or bell lip.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "ring_modes",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
     "description": "How far the Moon's upper edge is above the almanac horizon, after 34 arcminutes of refraction; zero at moonrise and moonset.",
     "filePath": "crates/simbiguity-sky/src/moon.rs",
     "name": "rise_height",
@@ -16802,6 +17135,24 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "A steel ball rolling in a tilted walnut box for 2 s: rolling rumble driven at the ball's position plus knocks on the end walls, and where it stopped.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "roll_sound",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
+    "description": "Width of the Hertz contact patch of a ball resting on a flat surface under its own weight.",
+    "filePath": "crates/simbiguity-audio/src/contact.rs",
+    "name": "rolling_contact_width",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/contact.rs"
   },
   {
     "description": "The cell id of the room in column c, row r: front row first.",
@@ -17803,6 +18154,15 @@
     "testFile": "xtask/src/public_api_tests.rs"
   },
   {
+    "description": "Steps the ball in the tilted box once per sample: (5/7) g sin(theta) downhill, rolling resistance, and 40% rebounds that record knocks.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "simulate_roll",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
     "description": "Deterministic sine via sin_cos.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "sin",
@@ -17839,6 +18199,15 @@
     "testFile": "xtask/src/cpu_clock.rs"
   },
   {
+    "description": "Hyperbolic sine (e^x - e^-x)/2 from the crate's own exp.",
+    "filePath": "crates/simbiguity-math/src/float.rs",
+    "name": "sinh",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
     "description": "Runs every crate's tests, reads sources and manifests, and writes site/status/report.json.",
     "filePath": "xtask/src/main.rs",
     "name": "site_report",
@@ -17865,6 +18234,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/quat.rs"
+  },
+  {
+    "description": "The sound of something scraping or rolling across a body: surface drive noise passed through the body's modes.",
+    "filePath": "crates/simbiguity-audio/src/contact.rs",
+    "name": "slide",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/contact.rs"
   },
   {
     "description": "The logarithmic hole slider position, log₁₀ of the hole in mm.",
@@ -18707,6 +19085,15 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "Keeps a generated sound as the bridge's shared samples and returns its length, or refuses the error with a negative code.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "store",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
     "description": "Each part's stored filament temperature, Some for tungsten bulbs and None otherwise, seeding a solution.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "stored_kelvins",
@@ -18732,6 +19119,15 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-render/src/spectral.rs"
+  },
+  {
+    "description": "The sound of a hit exciting a body's modes: each mode starts at gain times contact spectrum times impulse over the reference impulse.",
+    "filePath": "crates/simbiguity-audio/src/contact.rs",
+    "name": "strike",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/contact.rs"
   },
   {
     "description": "Reads a whole quoted manifest string value, refusing trailing text.",
@@ -18965,6 +19361,15 @@
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
   },
   {
+    "description": "The tap-the-table surface at an index: the material touched, the body that rings, its plate shape, strike point and any fitted loss factor.",
+    "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
+    "name": "surface",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
     "description": "A rigid body surface for friction: its catalog material, dry friction and finish or wetness factor.",
     "filePath": "crates/simbiguity-physics/src/pairs.rs",
     "name": "surface",
@@ -18972,6 +19377,24 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Up-and-down drive a contact sliding at constant speed feels from a rough surface, one value per sample.",
+    "filePath": "crates/simbiguity-audio/src/contact.rs",
+    "name": "surface_drive",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/contact.rs"
+  },
+  {
+    "description": "Surface drive for a contact whose speed changes every sample: profile, patch average and its rate of change.",
+    "filePath": "crates/simbiguity-audio/src/contact.rs",
+    "name": "surface_drive_along",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/contact.rs"
   },
   {
     "description": "A catalog material's id, its dry friction, and the factor its `finish` and `wetness` put on that friction.",
@@ -19175,6 +19598,15 @@
       "joints"
     ],
     "testFile": "site/demos/mechanisms/controls.test.js"
+  },
+  {
+    "description": "Time for a mode to fade 60 dB from its frequency and loss factor, T60 = 6.908/(pi f eta).",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "t60",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
   },
   {
     "description": "Builds the demo tablecloth: a 1.8 m square sheet dropped onto a box table top with four capsule legs and a floor.",
@@ -19572,6 +20004,15 @@
     }
   },
   {
+    "description": "Converts the f64 mixing accumulator into the f32 samples the page plays.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "to_f32",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
     "description": "Serializes the status report and build identity as pretty-printed JSON.",
     "filePath": "xtask/src/report.rs",
     "name": "to_json",
@@ -19662,6 +20103,15 @@
       "batteries"
     ],
     "testFile": "site/demos/rc-charging/torch.test.js"
+  },
+  {
+    "description": "Total distance a contact covers from per-sample speeds, refusing speeds outside 0..100 m/s.",
+    "filePath": "crates/simbiguity-audio/src/contact.rs",
+    "name": "total_travel",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/contact.rs"
   },
   {
     "description": "Where two convex shapes are nearest: surface gap (negative when overlapping), unit normal from b toward a, and the nearest point on b.",
@@ -21528,6 +21978,15 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/preetham.rs"
+  },
+  {
+    "description": "Copies an input into a buffer of exactly n samples, zero-padded or cut.",
+    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "name": "zero_padded",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal.rs"
   },
   {
     "description": "The camera distance factor for a wheel turn: out on positive deltaY, in otherwise.",

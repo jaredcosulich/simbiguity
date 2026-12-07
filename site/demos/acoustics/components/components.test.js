@@ -11,6 +11,7 @@ import { WalkPanel } from "./walk-panel.js";
 import { Rt60Summary } from "./rt60-summary.js";
 import { BandTable } from "./band-table.js";
 import { SoundPlayer, REVERB_SEEDS } from "./sound-player.js";
+import { ContactPanel, DROP_HEIGHT, GRAIN_SEED, SLIDE_SPEED, panFor, restingPlace } from "./contact-panel.js";
 
 /** One fake element: just the properties and methods the components touch. */
 function fakeElement(tag = "div") {
@@ -244,5 +245,79 @@ describe("SoundPlayer", () => {
     const { audio, sound } = player();
     sound.drop(HEARD);
     assert.deepEqual(audio.log.find((l) => l[0] === "impact"), ["impact", 1, 1, 1]);
+  });
+
+  // A contact sound is played close up: full gain, all direct sound, no
+  // room reverb and no muffling, panned where it is asked to be.
+  it("plays contact sounds dry and panned", () => {
+    const { sound, played } = player();
+    const seen = [];
+    sound.ensure().play = (samples, opts) => seen.push([samples.length, opts]);
+    sound.dry(new Float32Array(4), -0.5);
+    assert.deepEqual(seen, [[4, { gain: 1, direct: 1, pan: -0.5, cutoffHz: 20000, room: 0 }]]);
+    assert.equal(played.length, 0);
+  });
+});
+
+describe("contact panel helpers", () => {
+  // The ball's resting place reads as a word: the outer fifth of the box at
+  // either side is that end, everything between is the middle.
+  it("names where the ball came to rest", () => {
+    assert.equal(restingPlace(0.03), "the left end");
+    assert.equal(restingPlace(0.5), "the middle");
+    assert.equal(restingPlace(0.97), "the right end");
+  });
+
+  // A ball at the left end pans to the left (−0.9), at the right end to the
+  // right (+0.9) and in the middle to the centre; the pan never leaves −1…1.
+  it("pans to the end the ball rests at", () => {
+    assert.equal(panFor(0), -0.9);
+    assert.equal(panFor(0.5), 0);
+    assert.equal(panFor(1), 0.9);
+    assert.equal(panFor(5), 1);
+  });
+});
+
+describe("ContactPanel", () => {
+  /** A fake bridge whose contact calls are logged and return two samples. */
+  function contactAudio() {
+    const log = [];
+    const two = () => new Float32Array(2);
+    return {
+      log,
+      contactDrop: (o, s, h) => { log.push(["drop", o, s, h]); return two(); },
+      contactLatch: () => { log.push(["latch"]); return two(); },
+      contactSlide: (v, seed) => { log.push(["slide", v, seed]); return two(); },
+      contactRoll: (tilt, seed) => { log.push(["roll", tilt, seed]); return { samples: two(), end: 0.95 }; },
+    };
+  }
+
+  // Each button asks the engine for its sound with the picked object,
+  // surface and tilt (and the fixed drop height, shove and grain seed),
+  // then plays it; the rolled ball's sound is panned to where it stopped.
+  it("routes each button to its engine call", () => {
+    const audio = contactAudio();
+    const played = [];
+    new ContactPanel(audio, (s, pan) => played.push([s.length, pan]), doc);
+    doc.ids["contact-object"].value = "1";
+    doc.ids["contact-surface"].value = "2";
+    doc.ids["contact-drop"].onclick();
+    doc.ids["contact-latch"].onclick();
+    doc.ids["contact-slide"].onclick();
+    doc.ids["contact-tilt"].value = "-8";
+    doc.ids["contact-roll"].onclick();
+    assert.deepEqual(audio.log, [["drop", 1, 2, DROP_HEIGHT], ["latch"], ["slide", SLIDE_SPEED, GRAIN_SEED], ["roll", -8, GRAIN_SEED]]);
+    assert.deepEqual(played, [[2, 0], [2, 0], [2, 0], [2, panFor(0.95)]]);
+    assert.equal(doc.ids["contact-where"].textContent, "the right end");
+  });
+
+  // The tilt readout shows whole degrees and follows the slider.
+  it("shows the tilt in degrees", () => {
+    doc.getElementById("contact-tilt").value = "8";
+    new ContactPanel(contactAudio(), () => {}, doc);
+    assert.equal(doc.ids["contact-tilt-out"].textContent, "8°");
+    doc.ids["contact-tilt"].value = "-3";
+    doc.ids["contact-tilt"].oninput();
+    assert.equal(doc.ids["contact-tilt-out"].textContent, "-3°");
   });
 });

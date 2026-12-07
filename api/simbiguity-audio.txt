@@ -24,6 +24,35 @@ acoustics.rs: impl Room :: pub fn rt60_eyring(&self) -> Result<[f64; 6], AudioEr
 acoustics.rs: impl Room :: pub fn room_constant(&self) -> [f64; 6]
 acoustics.rs: pub fn sabine_rt60(volume: f64, absorption: f64) -> Result<f64, AudioError>
 acoustics.rs: pub fn eyring_rt60(volume: f64, surface: f64, mean_alpha: f64) -> Result<f64, AudioError>
+contact.rs: pub const GRAVITY: f64 = 9.81
+contact.rs: pub const REFERENCE_IMPULSE: f64 = 0.3
+contact.rs: pub const REFERENCE_SPEED: f64 = 1.0
+contact.rs: pub const REFERENCE_ROUGHNESS: f64 = 10.0e-6
+contact.rs: pub const PROFILE_SPACING: f64 = 20.0e-6
+contact.rs: pub fn effective_modulus(a: &Solid, b: &Solid) -> Result<f64, AudioError>
+contact.rs: pub struct Collision
+contact.rs: struct Collision :: pub mass: f64
+contact.rs: struct Collision :: pub radius: f64
+contact.rs: struct Collision :: pub speed: f64
+contact.rs: struct Collision :: pub striker: Solid
+contact.rs: struct Collision :: pub struck: Solid
+contact.rs: impl Collision :: pub fn max_indentation(&self) -> Result<f64, AudioError>
+contact.rs: impl Collision :: pub fn contact_time(&self) -> Result<f64, AudioError>
+contact.rs: impl Collision :: pub fn peak_force(&self) -> Result<f64, AudioError>
+contact.rs: pub fn contact_spectrum(frequency: f64, contact_time: f64) -> f64
+contact.rs: pub struct Hit
+contact.rs: struct Hit :: pub impulse: f64
+contact.rs: struct Hit :: pub contact_time: f64
+contact.rs: pub fn strike(modes: &[Mode], hit: &Hit, seconds: f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
+contact.rs: pub fn rolling_contact_width(mass: f64, radius: f64, ball: &Solid, surface: &Solid) -> Result<f64, AudioError>
+contact.rs: pub struct Slide
+contact.rs: struct Slide :: pub speed: f64
+contact.rs: struct Slide :: pub roughness: f64
+contact.rs: struct Slide :: pub contact_width: f64
+contact.rs: struct Slide :: pub seed: u64
+contact.rs: pub fn surface_drive(slide: &Slide, seconds: f64, sample_rate: f64) -> Result<Vec<f64>, AudioError>
+contact.rs: pub fn surface_drive_along(speeds: &[f64], slide: &Slide, sample_rate: f64) -> Result<Vec<f64>, AudioError>
+contact.rs: pub fn slide(modes: &[Mode], slide: &Slide, seconds: f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
 error.rs: pub enum AudioError
 error.rs: AudioError :: InvalidParameter(&'static str)
 error.rs: AudioError :: Material(&'static str)
@@ -44,16 +73,20 @@ impulse.rs: pub fn impulse_response(rt60: &[f64; 6], sample_rate: f64, max_secon
 impulse.rs: pub fn schroeder_decay_db(response: &[f32]) -> Vec<f64>
 impulse.rs: pub fn measure_rt60(response: &[f32], sample_rate: f64) -> Result<f64, AudioError>
 lib.rs: pub mod acoustics
+lib.rs: pub mod contact
 lib.rs: pub mod error
 lib.rs: pub mod impact
 lib.rs: pub mod impulse
 lib.rs: pub mod materials
+lib.rs: pub mod modal
 lib.rs: pub mod scene
 lib.rs: pub mod spatial
 lib.rs: pub use acoustics::{eyring_rt60, sabine_rt60, Room, Surface}
+lib.rs: pub use contact::{contact_spectrum, effective_modulus, rolling_contact_width, slide, strike, Collision, Hit, Slide}
 lib.rs: pub use error::AudioError
 lib.rs: pub use impact::{contact_time, impact_sound, Impact}
 lib.rs: pub use impulse::{impulse_response, measure_rt60, schroeder_decay_db}
+lib.rs: pub use modal::{modes, t60, Ends, Mode, Shape, Solid}
 lib.rs: pub use scene::Scene
 lib.rs: pub use spatial::{inverse_square_drop_db, Heard, Listener, Portal, Source}
 lib.rs: pub const BANDS_HZ: [f64; 6] = simbiguity_materials::OCTAVE_BANDS_HZ
@@ -61,6 +94,32 @@ lib.rs: pub const SPEED_OF_SOUND: f64 = 343.0
 lib.rs: pub const SAMPLE_RATE: f64 = 44_100.0
 materials.rs: pub fn absorption(id: &str) -> Result<[f64; 6], AudioError>
 materials.rs: pub fn transmission_loss(id: &str) -> Result<[f64; 6], AudioError>
+modal.rs: pub const MAX_AUDIBLE_HZ: f64 = 20_000.0
+modal.rs: pub struct Solid
+modal.rs: struct Solid :: pub density: f64
+modal.rs: struct Solid :: pub youngs_modulus: f64
+modal.rs: struct Solid :: pub poisson_ratio: f64
+modal.rs: struct Solid :: pub loss_factor: f64
+modal.rs: impl Solid :: pub fn from_catalog(id: &str) -> Result<Solid, AudioError>
+modal.rs: impl Solid :: pub fn checked(&self) -> Result<Solid, AudioError>
+modal.rs: impl Solid :: pub fn bar_wave_speed(&self) -> f64
+modal.rs: pub fn t60(frequency: f64, loss_factor: f64) -> Result<f64, AudioError>
+modal.rs: pub struct Mode
+modal.rs: struct Mode :: pub frequency: f64
+modal.rs: struct Mode :: pub loss_factor: f64
+modal.rs: struct Mode :: pub gain: f64
+modal.rs: impl Mode :: pub fn t60(&self) -> Result<f64, AudioError>
+modal.rs: pub enum Ends
+modal.rs: Ends :: Free
+modal.rs: Ends :: Clamped
+modal.rs: pub enum Shape
+modal.rs: Shape :: Bar
+modal.rs: Shape :: Plate
+modal.rs: Shape :: Ring
+modal.rs: pub fn modes(shape: &Shape, solid: &Solid, strike: [f64; 2], max_modes: usize) -> Result<Vec<Mode>, AudioError>
+modal.rs: pub fn ring(modes: &[Mode], amplitudes: &[f64], seconds: f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
+modal.rs: pub fn drive(modes: &[Mode], input: &[f64], seconds: f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
+modal.rs: pub fn drive_moving(modes: &[Mode], input: &[f64], gain_at: impl Fn(usize, usize) -> f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
 scene.rs: pub struct Scene
 scene.rs: impl Scene :: pub fn new() -> Scene
 scene.rs: impl Scene :: pub fn add_room(&mut self, room: Room, min: [f64; 2], max: [f64; 2]) -> usize

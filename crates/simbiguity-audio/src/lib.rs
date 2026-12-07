@@ -37,6 +37,15 @@
 //! - [`impact`]: the click of something hitting the floor, from its mass,
 //!   speed and how long the contact lasts. A book on oak is a sharp crack; on
 //!   carpet the pile stretches the contact out and the sound is a soft thud.
+//! - [`modal`]: what a struck object itself sounds like. It rings at its
+//!   natural *modes*, whose pitches follow from its shape (a bar, a plate,
+//!   a ring) and its material's stiffness and density, and which die away
+//!   at a rate set by the material's internal damping: steel rings, oak
+//!   knocks.
+//! - [`contact`]: how a contact drives those modes. Hertz contact theory
+//!   turns the two materials into a contact time, which sets how bright a
+//!   hit is; rolling and scraping turn a surface's tiny bumps and the
+//!   contact speed into noise that the modes colour.
 //! - [`materials`]: lookups into the shared catalog (absorption per octave
 //!   band, transmission loss through a wall or door), so a room sounds like
 //!   what it looks like.
@@ -60,17 +69,24 @@ extern crate alloc;
 extern crate std;
 
 pub mod acoustics;
+pub mod contact;
 pub mod error;
 pub mod impact;
 pub mod impulse;
 pub mod materials;
+pub mod modal;
 pub mod scene;
 pub mod spatial;
 
 pub use acoustics::{eyring_rt60, sabine_rt60, Room, Surface};
+pub use contact::{
+    contact_spectrum, effective_modulus, rolling_contact_width, slide, strike, Collision, Hit,
+    Slide,
+};
 pub use error::AudioError;
 pub use impact::{contact_time, impact_sound, Impact};
 pub use impulse::{impulse_response, measure_rt60, schroeder_decay_db};
+pub use modal::{modes, t60, Ends, Mode, Shape, Solid};
 pub use scene::Scene;
 pub use spatial::{inverse_square_drop_db, Heard, Listener, Portal, Source};
 

@@ -93,6 +93,21 @@ export class AcousticsBridge {
   /** The dry click of `mass` kg dropped from `height` m onto room `room`'s floor. */
   impact(room, mass, height) { return this.samples(this.status(this.w.audio_impact(room, mass, height))); }
 
+  /** Object `object` (0 key, 1 coin, 2 book, 3 ball) dropped from `height` m onto surface `surface` (0 oak, 1 slate, 2 rug). */
+  contactDrop(object, surface, height) { return this.samples(this.status(this.w.audio_contact_drop(object, surface, height))); }
+
+  /** A door latch clicking shut. */
+  contactLatch() { return this.samples(this.status(this.w.audio_contact_latch())); }
+
+  /** A book pushed across an oak table at `speed` m/s. */
+  contactSlide(speed, seed) { return this.samples(this.status(this.w.audio_contact_slide(speed, seed))); }
+
+  /** A steel ball let go in a walnut box tilted `tiltDeg`; returns its sound and where it ended (0 left … 1 right). */
+  contactRoll(tiltDeg, seed) {
+    const samples = this.samples(this.status(this.w.audio_contact_roll(tiltDeg, seed)));
+    return { samples, end: this.w.audio_contact_roll_end() };
+  }
+
   blit(canvas) {
     const { w } = this;
     const width = w.audio_image_width();

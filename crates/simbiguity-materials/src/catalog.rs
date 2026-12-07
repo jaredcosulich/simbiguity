@@ -4,7 +4,9 @@
 //! Adding a material is one entry in [`MATERIALS`]: give it a new id and
 //! cite a [`Source`] (adding one to [`SOURCES`] if needed) for every number.
 
-use crate::{cite, Cited, Heat, Look, Material, MaterialError, Mechanics, Phase, Sound, Source};
+use crate::{
+    cite, Cited, Elastic, Heat, Look, Material, MaterialError, Mechanics, Phase, Sound, Source,
+};
 
 /// The source key for numbers that are judged rather than measured. They
 /// are honest placeholders: replace one with a measured value and a real
@@ -80,6 +82,26 @@ pub const SOURCES: &[Source] = &[
         locator: "https://refractiveindex.info/",
     },
     Source {
+        key: "et-youngs-modulus",
+        title: "The Engineering ToolBox, Young's Modulus, Tensile Strength and Yield Strength Values for some Materials",
+        locator: "https://www.engineeringtoolbox.com/young-modulus-d_417.html",
+    },
+    Source {
+        key: "et-poisson",
+        title: "The Engineering ToolBox, Poisson's Ratio for common materials",
+        locator: "https://www.engineeringtoolbox.com/poissons-ratio-d_1224.html",
+    },
+    Source {
+        key: "wood-handbook",
+        title: "Forest Products Laboratory, Wood Handbook: Wood as an Engineering Material, FPL-GTR-190 (2010), Tables 5-2 and 5-3a (elastic ratios and moduli at 12% moisture)",
+        locator: "https://www.fpl.fs.usda.gov/documnts/fplgtr/fpl_gtr190.pdf",
+    },
+    Source {
+        key: "cremer-heckl",
+        title: "Cremer, Heckl & Petersson, Structure-Borne Sound, 3rd ed. (Springer 2005), table of material constants and loss factors",
+        locator: "ISBN 978-3-540-22696-3",
+    },
+    Source {
         key: ESTIMATE,
         title: "Estimate: judged against reference photographs and the ranges in the handbooks above, not measured",
         locator: "https://github.com/jaredcosulich/simbiguity/tree/main/crates/simbiguity-materials",
@@ -147,6 +169,23 @@ const fn look_ior(albedo: [f64; 3], roughness: f64, ior: f64) -> Option<Look> {
     })
 }
 
+/// Elastic constants, each with its own source: Young's modulus `e` (Pa),
+/// Poisson's ratio `nu` and loss factor `eta`.
+const fn elastic(
+    e: f64,
+    e_src: &'static str,
+    nu: f64,
+    nu_src: &'static str,
+    eta: f64,
+    eta_src: &'static str,
+) -> Option<Elastic> {
+    Some(Elastic {
+        youngs_modulus: cite(e, e_src),
+        poisson_ratio: cite(nu, nu_src),
+        loss_factor: cite(eta, eta_src),
+    })
+}
+
 /// The catalog. Ids are stable: programs and imported models name them.
 pub const MATERIALS: &[Material] = &[
     // ── Woods ────────────────────────────────────────────────────────────
@@ -159,6 +198,14 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(700.0, "et-density"),
             friction: Some(cite(0.62, "et-friction")),
+            elastic: elastic(
+                12.3e9,
+                "wood-handbook",
+                0.37,
+                "wood-handbook",
+                0.01,
+                "cremer-heckl",
+            ),
         },
         heat: Heat {
             conductivity: cite(0.17, "incropera"),
@@ -179,6 +226,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(500.0, "et-density"),
             friction: Some(cite(0.40, "et-friction")),
+            elastic: elastic(8.5e9, "wood-handbook", 0.33, ESTIMATE, 0.01, "cremer-heckl"),
         },
         heat: Heat {
             conductivity: cite(0.15, "incropera"),
@@ -199,6 +247,14 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(640.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                11.6e9,
+                "wood-handbook",
+                0.35,
+                ESTIMATE,
+                0.01,
+                "cremer-heckl",
+            ),
         },
         heat: Heat {
             conductivity: cite(0.15, ESTIMATE),
@@ -220,6 +276,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1920.0, "incropera"),
             friction: Some(cite(0.60, "et-friction")),
+            elastic: elastic(16.0e9, "cremer-heckl", 0.2, ESTIMATE, 0.015, "cremer-heckl"),
         },
         heat: Heat {
             conductivity: cite(0.72, "incropera"),
@@ -240,6 +297,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1600.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(7.0e9, ESTIMATE, 0.2, ESTIMATE, 0.01, ESTIMATE),
         },
         heat: Heat {
             conductivity: cite(0.70, "et-conductivity"),
@@ -260,6 +318,14 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2300.0, "incropera"),
             friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(
+                30.0e9,
+                "et-youngs-modulus",
+                0.2,
+                "et-poisson",
+                0.006,
+                "cremer-heckl",
+            ),
         },
         heat: Heat {
             conductivity: cite(1.4, "incropera"),
@@ -280,6 +346,14 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2680.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                50.0e9,
+                "et-youngs-modulus",
+                0.27,
+                "et-poisson",
+                0.003,
+                ESTIMATE,
+            ),
         },
         heat: Heat {
             conductivity: cite(2.8, "incropera"),
@@ -300,6 +374,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2630.0, "incropera"),
             friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(52.0e9, "et-youngs-modulus", 0.25, ESTIMATE, 0.003, ESTIMATE),
         },
         heat: Heat {
             conductivity: cite(2.79, "incropera"),
@@ -320,6 +395,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2800.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(60.0e9, ESTIMATE, 0.25, ESTIMATE, 0.004, ESTIMATE),
         },
         heat: Heat {
             conductivity: cite(2.01, "et-conductivity"),
@@ -341,6 +417,14 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2500.0, "incropera"),
             friction: Some(cite(0.94, "serway")),
+            elastic: elastic(
+                70.0e9,
+                "et-youngs-modulus",
+                0.22,
+                "et-poisson",
+                0.001,
+                "cremer-heckl",
+            ),
         },
         heat: Heat {
             conductivity: cite(1.4, "incropera"),
@@ -361,6 +445,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2400.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(70.0e9, ESTIMATE, 0.22, ESTIMATE, 0.001, ESTIMATE),
         },
         heat: Heat {
             conductivity: cite(1.5, "et-conductivity"),
@@ -387,6 +472,14 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(8500.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                110.0e9,
+                "et-youngs-modulus",
+                0.34,
+                "et-poisson",
+                0.001,
+                "cremer-heckl",
+            ),
         },
         heat: Heat {
             conductivity: cite(109.0, "et-conductivity"),
@@ -407,6 +500,14 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(8933.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                117.0e9,
+                "et-youngs-modulus",
+                0.34,
+                "et-poisson",
+                0.002,
+                "cremer-heckl",
+            ),
         },
         heat: Heat {
             conductivity: cite(401.0, "incropera"),
@@ -427,6 +528,14 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(7200.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(
+                100.0e9,
+                "et-youngs-modulus",
+                0.26,
+                "et-poisson",
+                0.005,
+                ESTIMATE,
+            ),
         },
         heat: Heat {
             conductivity: cite(52.0, "et-conductivity"),
@@ -447,6 +556,14 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(7854.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                200.0e9,
+                "et-youngs-modulus",
+                0.30,
+                "et-poisson",
+                0.0002,
+                "cremer-heckl",
+            ),
         },
         heat: Heat {
             conductivity: cite(60.5, "incropera"),
@@ -467,6 +584,14 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(10500.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(
+                83.0e9,
+                "et-youngs-modulus",
+                0.37,
+                "et-poisson",
+                0.001,
+                ESTIMATE,
+            ),
         },
         heat: Heat {
             conductivity: cite(429.0, "incropera"),
@@ -488,6 +613,8 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1310.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            // The pile as a whole, not the fibre: it gives like a mattress.
+            elastic: elastic(2.0e5, ESTIMATE, 0.2, ESTIMATE, 0.3, ESTIMATE),
         },
         heat: Heat {
             conductivity: cite(0.06, "et-conductivity"),
@@ -508,6 +635,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1540.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            elastic: None,
         },
         heat: Heat {
             conductivity: cite(0.04, "et-conductivity"),
@@ -528,6 +656,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1500.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            elastic: None,
         },
         heat: Heat {
             conductivity: cite(0.09, ESTIMATE),
@@ -548,6 +677,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(860.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(1.0e8, ESTIMATE, 0.4, ESTIMATE, 0.1, ESTIMATE),
         },
         heat: Heat {
             conductivity: cite(0.14, "et-conductivity"),
@@ -568,6 +698,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(930.0, "incropera"),
             friction: Some(cite(0.40, ESTIMATE)),
+            elastic: elastic(4.0e9, ESTIMATE, 0.3, ESTIMATE, 0.03, ESTIMATE),
         },
         heat: Heat {
             conductivity: cite(0.18, "incropera"),
@@ -588,6 +719,14 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1100.0, "incropera"),
             friction: Some(cite(0.90, ESTIMATE)),
+            elastic: elastic(
+                0.05e9,
+                "et-youngs-modulus",
+                0.49,
+                "et-poisson",
+                0.1,
+                "cremer-heckl",
+            ),
         },
         heat: Heat {
             conductivity: cite(0.13, "incropera"),
@@ -609,6 +748,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2050.0, "incropera"),
             friction: Some(cite(0.60, ESTIMATE)),
+            elastic: elastic(50.0e6, ESTIMATE, 0.3, ESTIMATE, 0.1, ESTIMATE),
         },
         heat: Heat {
             conductivity: cite(0.52, "incropera"),
@@ -636,6 +776,7 @@ pub const MATERIALS: &[Material] = &[
             // Measured, it is 999.97 at 4 °C and 998.2 at 20 °C.
             density: cite(1000.0, "serway-density"),
             friction: None,
+            elastic: None,
         },
         heat: Heat {
             conductivity: cite(0.598, "et-water"),
@@ -656,6 +797,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1.204, "et-air"),
             friction: None,
+            elastic: None,
         },
         heat: Heat {
             conductivity: cite(0.0257, "et-air"),
@@ -780,6 +922,55 @@ mod tests {
             if let Some(a) = m.sound.absorption {
                 assert!(a.value.iter().all(|&x| fraction(x)), "{}", m.id);
             }
+        }
+    }
+
+    /// Every solid's elastic constants are physical: a positive stiffness,
+    /// a Poisson's ratio from 0 up to (not including) rubber's 0.5, and a
+    /// loss factor that is a small positive fraction. Fluids and cloth carry
+    /// none, because they do not ring when struck.
+    #[test]
+    fn elastic_constants_are_in_their_physical_range() {
+        for m in all() {
+            let floppy = matches!(m.id, "water" | "air" | "cotton" | "linen");
+            match m.mechanics.elastic {
+                Some(el) => {
+                    assert!(!floppy, "{} should have no elastic data", m.id);
+                    assert!(el.youngs_modulus.value > 0.0, "{}", m.id);
+                    assert!((0.0..0.5).contains(&el.poisson_ratio.value), "{}", m.id);
+                    assert!(
+                        el.loss_factor.value > 0.0 && el.loss_factor.value < 1.0,
+                        "{}",
+                        m.id
+                    );
+                }
+                None => assert!(floppy, "{} is missing elastic data", m.id),
+            }
+        }
+    }
+
+    /// Textbook anchors: steel's Young's modulus is about 200 GPa, oak's
+    /// along the grain about 12 GPa, and steel rings far longer than oak
+    /// because its loss factor is many times smaller.
+    #[test]
+    fn steel_is_stiffer_and_rings_longer_than_oak() {
+        let el = |id| find(id).unwrap().mechanics.elastic.unwrap();
+        let (steel, oak) = (el("steel"), el("oak"));
+        assert!((190.0e9..=215.0e9).contains(&steel.youngs_modulus.value));
+        assert!((9.0e9..=15.0e9).contains(&oak.youngs_modulus.value));
+        assert!(oak.loss_factor.value > 10.0 * steel.loss_factor.value);
+    }
+
+    /// The three elastic numbers are cited like every other property, so
+    /// the status page can show where each came from.
+    #[test]
+    fn elastic_constants_are_cited() {
+        let mut props = Vec::new();
+        find("oak")
+            .unwrap()
+            .for_each_citation(|prop, _| props.push(prop));
+        for p in ["youngs_modulus", "poisson_ratio", "loss_factor"] {
+            assert!(props.contains(&p), "{p}");
         }
     }
 

@@ -299,6 +299,7 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `audio_abi_version`, `audio_last_error_len`, `audio_last_error_ptr` |
 | room | `audio_material_count`, `audio_material_id_len`, `audio_material_id_ptr`, `audio_reset`, `audio_set_door`, `audio_set_listener`, `audio_set_room`, `audio_set_source` |
 | sound | `audio_hear`, `audio_heard_ptr`, `audio_impact`, `audio_impulse`, `audio_rt60`, `audio_sample_rate`, `audio_samples_ptr` |
+| contact sounds | `audio_contact_drop`, `audio_contact_latch`, `audio_contact_roll`, `audio_contact_roll_end`, `audio_contact_slide` |
 | pictures | `audio_image_height`, `audio_image_ptr`, `audio_image_width`, `audio_render_plan`, `audio_render_rt60` |
 
 ### house: `simbiguity_house_wasm.wasm`, `engines/house.js`

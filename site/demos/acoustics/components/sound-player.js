@@ -48,6 +48,11 @@ export class SoundPlayer {
     this.ensure().play(this.audio.impact(heard.room, 1.0, 1.0), { gain: 1, direct: 0.6, pan: 0, cutoffHz: 20000, room: heard.room });
   }
 
+  /** A contact sound played close up and dry, panned to `pan` (−1 left … 1 right). */
+  dry(samples, pan) {
+    this.ensure().play(samples, { gain: 1, direct: 1, pan, cutoffHz: 20000, room: 0 });
+  }
+
   /** Starts the clock (ticking now and every second) or stops it; returns whether it is now ticking. */
   toggleClock(heardNow) {
     if (this.ticking) {

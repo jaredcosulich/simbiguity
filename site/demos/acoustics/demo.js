@@ -13,6 +13,7 @@ import { Rt60Summary } from "./components/rt60-summary.js";
 import { BandTable } from "./components/band-table.js";
 import { RoomFieldset } from "./components/room-fieldset.js";
 import { SoundPlayer } from "./components/sound-player.js";
+import { ContactPanel } from "./components/contact-panel.js";
 
 async function main() {
   const audio = await loadAudio(new URL("../../pkg/simbiguity_audio_wasm.wasm", import.meta.url));
@@ -50,6 +51,7 @@ async function main() {
   const summary = new Rt60Summary(audio);
   const table = new BandTable(audio);
   for (const p of PREFIX) new RoomFieldset(p, audio.materials(), state, roomsChanged);
+  new ContactPanel(audio, (samples, pan) => sound.dry(samples, pan));
 
   roomsChanged();
 }

@@ -17,7 +17,7 @@
 //! path is. A low sun's path is long, so most of the blue is gone: sunsets
 //! are red.
 
-use simbiguity_math::float::{exp, ln, sin_cos};
+use simbiguity_math::float::{exp, powf, sin_cos};
 
 use crate::error::{in_range, SkyError};
 
@@ -34,11 +34,6 @@ pub const WAVELENGTHS: [f64; 3] = [0.680, 0.550, 0.440];
 /// less than no haze; above 10 the clear-sky formulas (and the Preetham
 /// sky fit) no longer describe the sky.
 pub const TURBIDITY_RANGE: (f64, f64) = (1.7, 10.0);
-
-/// `x` raised to `p`, for `x > 0`.
-pub(crate) fn powf(x: f64, p: f64) -> f64 {
-    exp(p * ln(x))
-}
 
 /// How many atmospheres of air the sun's light crosses at `elevation`
 /// degrees, relative to straight up (Kasten and Young, 1989).

@@ -72,6 +72,8 @@ pub struct State {
     pub heard: [f64; HEARD_LEN],
     /// The last generated samples.
     pub samples: Vec<f32>,
+    /// Where the last rolled ball came to rest, `0..=1` along its box.
+    pub roll_end: f64,
     /// The last rendered image.
     pub canvas: Canvas,
 }
@@ -104,6 +106,7 @@ impl Default for State {
             source_power: 60.0,
             heard: [0.0; HEARD_LEN],
             samples: Vec::new(),
+            roll_end: 0.5,
             canvas: Canvas::default(),
         }
     }

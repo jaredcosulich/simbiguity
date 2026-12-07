@@ -44,6 +44,11 @@ function fakeBridge(overrides = {}) {
     audio_sample_rate: () => 44100,
     audio_impulse: log("audio_impulse", 3),
     audio_impact: log("audio_impact", 3),
+    audio_contact_drop: log("audio_contact_drop", 3),
+    audio_contact_latch: log("audio_contact_latch", 3),
+    audio_contact_slide: log("audio_contact_slide", 3),
+    audio_contact_roll: log("audio_contact_roll", 3),
+    audio_contact_roll_end: () => 0.25,
     audio_samples_ptr: () => 2048,
     ...overrides,
   };
@@ -98,6 +103,27 @@ describe("AcousticsBridge", () => {
     new Float32Array(w.memory.buffer, 2048, 3).fill(0);
     assert.deepEqual(Array.from(s), [0.5, -0.25, 0.125]);
     assert.equal(bridge.impact(1, 1, 1).length, 3);
+  });
+
+  // The contact sounds pass their numbers straight to Rust and come back as
+  // copied samples; rolling also reports where the ball stopped, read from
+  // its own export after the sound is made.
+  it("forwards the contact sounds and the ball's resting place", () => {
+    const { w, calls } = fakeBridge();
+    const bridge = new AcousticsBridge(w);
+    assert.deepEqual(Array.from(bridge.contactDrop(0, 2, 0.5)), [0.5, -0.25, 0.125]);
+    assert.equal(bridge.contactLatch().length, 3);
+    assert.equal(bridge.contactSlide(1, 11).length, 3);
+    const roll = bridge.contactRoll(-8, 11);
+    assert.equal(roll.samples.length, 3);
+    assert.equal(roll.end, 0.25);
+    assert.deepEqual(calls, [["audio_contact_drop", 0, 2, 0.5], ["audio_contact_latch"], ["audio_contact_slide", 1, 11], ["audio_contact_roll", -8, 11]]);
+  });
+
+  // A refused contact sound (a negative count) throws Rust's reason.
+  it("throws when a contact sound is refused", () => {
+    const { w } = fakeBridge({ audio_contact_drop: () => -2 });
+    assert.throws(() => new AcousticsBridge(w).contactDrop(9, 0, 0.5), AudioBridgeError);
   });
 
   // rt60 asks for Sabine by default and Eyring when told; 1 and 0 cross the

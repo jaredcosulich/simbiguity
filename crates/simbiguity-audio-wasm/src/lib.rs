@@ -37,6 +37,7 @@
 //! natively.
 
 pub mod catalog;
+pub mod contact;
 pub mod raster;
 pub mod render;
 pub mod state;
@@ -53,8 +54,9 @@ pub use state::{heard, RoomSpec, State, DOOR_HEIGHT, DOOR_WIDTH, HEARD_LEN};
 
 /// Longest impulse response handed to the page, seconds.
 pub const MAX_IMPULSE_SECONDS: f64 = 5.0;
-/// Gravity, m/s², for turning a drop height into an impact speed.
-pub const G: f64 = 9.81;
+/// Gravity, m/s², for turning a drop height into an impact speed: the
+/// engine's own [`simbiguity_audio::contact::GRAVITY`], so there is one 9.81.
+pub const G: f64 = simbiguity_audio::contact::GRAVITY;
 
 thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
@@ -216,13 +218,7 @@ pub extern "C" fn audio_impulse(room: u32, seed: u32) -> i32 {
             }
             impulse_response(&t, SAMPLE_RATE, MAX_IMPULSE_SECONDS, u64::from(seed))
         })();
-        match built {
-            Ok(samples) => {
-                s.samples = samples;
-                s.samples.len() as i32
-            }
-            Err(e) => refuse(e),
-        }
+        store(s, built)
     })
 }
 
@@ -234,21 +230,15 @@ pub extern "C" fn audio_impact(room: u32, mass: f64, height: f64) -> i32 {
         let Some(spec) = s.rooms.get(room as usize).copied() else {
             return refuse(AudioError::NoSuchRoom);
         };
-        if !(height > 0.0 && height.is_finite()) {
-            return refuse(AudioError::InvalidParameter("drop height"));
-        }
-        let impact = Impact {
-            mass,
-            speed: (2.0 * G * height).sqrt(),
-            stiffness: floor_stiffness(s.material(spec.floor)),
-        };
-        match impact_sound(&impact, SAMPLE_RATE) {
-            Ok(samples) => {
-                s.samples = samples;
-                s.samples.len() as i32
-            }
-            Err(e) => refuse(e),
-        }
+        let sound = contact::fall_speed(height).and_then(|speed| {
+            let impact = Impact {
+                mass,
+                speed,
+                stiffness: floor_stiffness(s.material(spec.floor)),
+            };
+            impact_sound(&impact, SAMPLE_RATE)
+        });
+        store(s, sound)
     })
 }
 
@@ -295,6 +285,59 @@ pub extern "C" fn audio_render_rt60(width: u32, height: u32) -> i32 {
         Ok(top) => top,
         Err(e) => refuse(e),
     })
+}
+
+/// Keeps a generated sound as the shared samples and returns its length, or
+/// refuses the error: the one place every sample-producing export ends.
+fn store(s: &mut State, r: Result<Vec<f32>, AudioError>) -> i32 {
+    match r {
+        Ok(samples) => {
+            s.samples = samples;
+            s.samples.len() as i32
+        }
+        Err(e) => refuse(e),
+    }
+}
+
+/// Object `object` (see [`contact::OBJECTS`]) dropped from `height` m onto
+/// surface `surface` (see [`contact::SURFACES`]). Returns the number of
+/// samples at `audio_samples_ptr`.
+#[no_mangle]
+pub extern "C" fn audio_contact_drop(object: u32, surface: u32, height: f64) -> i32 {
+    with(|s| store(s, contact::drop_sound(object, surface, height)))
+}
+
+/// A door latch clicking shut. Returns the number of samples.
+#[no_mangle]
+pub extern "C" fn audio_contact_latch() -> i32 {
+    with(|s| store(s, contact::latch_sound()))
+}
+
+/// A book pushed across the oak table at `speed` m/s until friction stops
+/// it; the table's grain is seeded by `seed`. Returns the number of samples.
+#[no_mangle]
+pub extern "C" fn audio_contact_slide(speed: f64, seed: u32) -> i32 {
+    with(|s| store(s, contact::book_slide_sound(speed, seed)))
+}
+
+/// A steel ball let go in the middle of a walnut box tilted `tilt_deg`
+/// degrees, for 2 s. Returns the number of samples; where the ball ended is
+/// at [`audio_contact_roll_end`].
+#[no_mangle]
+pub extern "C" fn audio_contact_roll(tilt_deg: f64, seed: u32) -> i32 {
+    with(|s| match contact::roll_sound(tilt_deg, seed) {
+        Ok(roll) => {
+            s.roll_end = roll.end;
+            store(s, Ok(roll.samples))
+        }
+        Err(e) => refuse(e),
+    })
+}
+
+/// Where the last rolled ball came to rest, `0..=1` from the box's left end.
+#[no_mangle]
+pub extern "C" fn audio_contact_roll_end() -> f64 {
+    with(|s| s.roll_end)
 }
 
 #[cfg(test)]
@@ -406,5 +449,60 @@ mod tests {
         assert!(!audio_image_ptr().is_null());
         assert!(audio_render_rt60(200, 80) >= 1);
         assert_eq!(audio_sample_rate(), 44_100.0);
+    }
+
+    /// `store` keeps a good sound and returns its length; an error leaves
+    /// the previous samples alone and returns a negative code, so the page
+    /// never plays half a failed buffer.
+    #[test]
+    fn store_keeps_good_sounds_and_refuses_errors() {
+        let mut s = State::default();
+        assert_eq!(store(&mut s, Ok(vec![0.5, -0.5])), 2);
+        assert!(store(&mut s, Err(AudioError::InvalidParameter("x"))) < 0);
+        assert_eq!(s.samples, [0.5, -0.5]);
+    }
+
+    /// Dropping the key on oak (1.5 s of sound) through the export fills
+    /// the shared samples; an object, surface or height that does not exist
+    /// is refused.
+    #[test]
+    fn contact_drop_through_the_export() {
+        let n = audio_contact_drop(0, 0, 0.5);
+        assert_eq!(n as usize, (1.5 * SAMPLE_RATE) as usize);
+        assert_eq!(with(|s| s.samples.len()), n as usize);
+        assert!(audio_contact_drop(9, 0, 0.5) < 0);
+        assert!(audio_contact_drop(0, 9, 0.5) < 0);
+        assert!(audio_contact_drop(0, 0, 0.0) < 0);
+    }
+
+    /// The latch click is 0.8 s long, the length of its tongue's ring.
+    #[test]
+    fn contact_latch_through_the_export() {
+        assert_eq!(audio_contact_latch() as usize, (0.8 * SAMPLE_RATE) as usize);
+    }
+
+    /// A book slid at 1 m/s stops after `v/(μg)` = 1/(0.4 × 9.81) = 0.255 s,
+    /// plus 0.3 s of the table ringing out; a 50 m/s shove is refused.
+    #[test]
+    fn contact_slide_through_the_export() {
+        let n = audio_contact_slide(1.0, 11);
+        let want = (1.0 / (0.4 * G) + 0.3) * SAMPLE_RATE;
+        assert!((f64::from(n) - want).abs() <= 1.0, "{n}");
+        assert!(audio_contact_slide(50.0, 11) < 0);
+    }
+
+    /// Rolling the ball gives 2 s of sound and records where it stopped:
+    /// tilted down to the right it ends at the right end. A 90° tilt is
+    /// refused.
+    #[test]
+    fn contact_roll_through_the_export() {
+        assert_eq!(
+            audio_contact_roll(10.0, 11) as usize,
+            (2.0 * SAMPLE_RATE) as usize
+        );
+        assert!(audio_contact_roll_end() > 0.9);
+        assert!(audio_contact_roll(-10.0, 11) > 0);
+        assert!(audio_contact_roll_end() < 0.1);
+        assert!(audio_contact_roll(90.0, 11) < 0);
     }
 }

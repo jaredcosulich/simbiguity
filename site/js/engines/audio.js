@@ -17,7 +17,9 @@ export const ABI_VERSION = 1;
 
 /** Every export of simbiguity_audio_wasm.wasm; checked when it loads. */
 export const EXPORTS = Object.freeze([
-  "audio_abi_version", "audio_hear", "audio_heard_ptr", "audio_image_height", "audio_image_ptr",
+  "audio_abi_version", "audio_contact_drop", "audio_contact_latch", "audio_contact_roll",
+  "audio_contact_roll_end", "audio_contact_slide",
+  "audio_hear", "audio_heard_ptr", "audio_image_height", "audio_image_ptr",
   "audio_image_width", "audio_impact", "audio_impulse", "audio_last_error_len",
   "audio_last_error_ptr", "audio_material_count", "audio_material_id_len", "audio_material_id_ptr",
   "audio_render_plan", "audio_render_rt60", "audio_reset", "audio_rt60", "audio_sample_rate",

@@ -5,16 +5,7 @@
 //! Each one is a published empirical formula or a table of measurements,
 //! cited where it is defined, so a learner can check the numbers by hand.
 
-use simbiguity_math::float::{exp, ln};
-
-/// `x` raised to `p`, for `x > 0` (`0` for `x <= 0`).
-pub(crate) fn powf(x: f64, p: f64) -> f64 {
-    if x <= 0.0 {
-        0.0
-    } else {
-        exp(p * ln(x))
-    }
-}
+use simbiguity_math::float::{exp, ln, powf};
 
 /// The fraction of clear-sky daylight (sun plus sky, on flat ground) that
 /// still arrives under cloud cover `n`, where `n` is the fraction of the

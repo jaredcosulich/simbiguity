@@ -36,6 +36,9 @@
 //! - **Density** ρ in kg/m³: the mass of one cubic metre.
 //! - **Friction coefficient** μ: the sideways force needed to start a block
 //!   sliding, divided by the weight pressing it down. See [`friction_between`].
+//! - **Elastic** constants ([`Elastic`]): Young's modulus `E`, Poisson's
+//!   ratio `ν` and the loss factor `η`, which together set the pitch and
+//!   ring of a struck object and how long a contact lasts.
 //!
 //! **Heat** ([`Heat`]):
 //! - **Thermal conductivity** k in W/(m·K): how fast heat flows through it.
@@ -204,6 +207,33 @@ pub struct Mechanics {
     /// A representative dry static friction coefficient μ, used when no
     /// measured pair exists (see [`friction_between`]). `None` for fluids.
     pub friction: Option<Cited<f64>>,
+    /// How stiffly it springs back and how quickly it stops ringing. `None`
+    /// for fluids and for cloth, which drapes instead of ringing.
+    pub elastic: Option<Elastic>,
+}
+
+/// How a solid springs back when pushed, and how much of each vibration it
+/// turns into heat. These numbers decide what it sounds like when struck.
+///
+/// - **Young's modulus** `E` in pascals: stress divided by strain, the
+///   stiffness of the material itself. Steel (≈200 GPa) is about twenty
+///   times stiffer than oak (≈12 GPa); rubber is thousands of times softer.
+///   A bar's ringing pitch rises with `√(E/ρ)`, the speed of sound in it.
+/// - **Poisson's ratio** `ν`: how much it bulges sideways when squeezed,
+///   between 0 (cork) and 0.5 (rubber, which keeps its volume). Plates and
+///   contacts need it.
+/// - **Loss factor** `η`: the fraction of a vibration's energy lost each
+///   cycle, divided by 2π. A mode at frequency `f` dies away 60 dB in
+///   `T60 = 6.908/(π·f·η)`: steel (η ≈ 0.0002) rings for seconds, oak
+///   (η ≈ 0.01) knocks, rubber (η ≈ 0.1) thuds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Elastic {
+    /// Young's modulus `E`, Pa. For wood, along the grain.
+    pub youngs_modulus: Cited<f64>,
+    /// Poisson's ratio `ν`, `0..0.5`.
+    pub poisson_ratio: Cited<f64>,
+    /// Loss factor `η`, a small positive fraction.
+    pub loss_factor: Cited<f64>,
 }
 
 /// How a material holds and passes on heat, at room temperature.
@@ -267,6 +297,11 @@ impl Material {
         f("density", self.mechanics.density.source);
         if let Some(mu) = &self.mechanics.friction {
             f("friction", mu.source);
+        }
+        if let Some(el) = &self.mechanics.elastic {
+            f("youngs_modulus", el.youngs_modulus.source);
+            f("poisson_ratio", el.poisson_ratio.source);
+            f("loss_factor", el.loss_factor.source);
         }
         f("conductivity", self.heat.conductivity.source);
         f("specific_heat", self.heat.specific_heat.source);

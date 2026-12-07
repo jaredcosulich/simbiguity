@@ -1,4 +1,5 @@
 #!/bin/sh
+# Full human/CI check; the editor runs scripts/check-extra.sh plus its own checks and test partitions instead.
 set -e
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings

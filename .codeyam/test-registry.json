@@ -17415,6 +17415,33 @@
       "runner": "cargo"
     },
     {
+      "description": "`scripts/check-all.sh` stays intact as the human and CI full-check entry point while noting that the editor runs `scripts/check-extra.sh` instead.",
+      "file": "xtask/src/repo_hygiene_tests.rs",
+      "format": "cargo",
+      "key": "repo_hygiene_tests::tests::test_check_all_script_stays_full_entry_point",
+      "line": 144,
+      "registeredAt": "2026-12-07T21:02:46.122035939+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`scripts/check-extra.sh` is valid POSIX sh and runs only the checks no other editor static check or test partition covers (umbrella `--all-features` clippy/tests, workspace rustdoc, and the worked example), never re-running the full workspace or node test suites.",
+      "file": "xtask/src/repo_hygiene_tests.rs",
+      "format": "cargo",
+      "key": "repo_hygiene_tests::tests::test_check_extra_script_is_valid_and_slim",
+      "line": 47,
+      "registeredAt": "2026-12-07T21:02:46.122035939+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`.codeyam/editor.json` points the editor's static check at `scripts/check-extra.sh` under the name `check-extra` rather than `check-all`, while keeping `cargo-fmt`, `cargo-clippy`, and `build-site`.",
+      "file": "xtask/src/repo_hygiene_tests.rs",
+      "format": "cargo",
+      "key": "repo_hygiene_tests::tests::test_editor_static_checks_uses_check_extra",
+      "line": 103,
+      "registeredAt": "2026-12-07T21:02:46.122035939+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Ensures no junk files in tree",
       "file": "xtask/src/repo_hygiene_tests.rs",
       "format": "cargo",

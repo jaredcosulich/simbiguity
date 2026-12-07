@@ -34,6 +34,8 @@
 //! | 18 | `FullscreenPass` | program (`u32`, see [`Program`])          |
 //! | 19 | `BindCubeFace`   | target id, face `0..6` (`u32`)            |
 //! | 20 | `BindShadow`     | slot `0..4`, target id (`u32`)            |
+//! | 21 | `UpdateMesh`     | mesh id (`u32`), then 6 × `f32` per vertex |
+//! | 22 | `BindVolume`     | volume id (`u32`)                         |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -88,6 +90,13 @@ pub enum Program {
     /// Instanced dust motes ([`crate::motes`]) lit by the scene's lights
     /// through the shadow maps, so they shine only inside a beam.
     Motes = 12,
+    /// Ray-marches a 3D density texture (smoke, steam, fog) bound with
+    /// [`Command::BindVolume`]. It is drawn on a unit cube mesh whose
+    /// `u_model` scales and moves it onto the volume's world box; each
+    /// fragment walks the ray through the box and lets light fade by
+    /// Beer–Lambert absorption (`u_color` tints it, `u_scale` turns density
+    /// into extinction per metre).
+    Volume = 13,
 }
 
 impl Program {
@@ -382,6 +391,11 @@ pub enum Command {
         /// Its new vertices.
         vertices: Vec<f32>,
     },
+    /// Binds the 3D texture uploaded under volume id `id` for
+    /// [`Program::Volume`] to sample as `u_volume`. Like meshes and
+    /// textures, the backend uploads volumes outside the command stream (a
+    /// simulation can refresh one every frame); the command only names it.
+    BindVolume(u32),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -516,6 +530,10 @@ impl CommandBuffer {
                 w.push(*mesh);
                 w.extend(vertices.iter().map(|f| f.to_bits()));
                 21
+            }
+            Command::BindVolume(id) => {
+                w.push(*id);
+                22
             }
         };
         let payload = (w.len() - header - 1) as u32;

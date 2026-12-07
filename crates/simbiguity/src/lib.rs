@@ -96,6 +96,11 @@ pub use simbiguity_thermal as thermal;
 #[cfg(feature = "geometry")]
 pub use simbiguity_geometry as geometry;
 
+/// The fluid engine: smoke, steam and air currents by Stam's stable
+/// fluids, with buoyancy so hot air rises (`simbiguity-fluids`).
+#[cfg(feature = "fluids")]
+pub use simbiguity_fluids as fluids;
+
 /// The simbiguity version this build was compiled from (the crate's
 /// `Cargo.toml` version), for embedding projects and the status page to report.
 pub fn version() -> &'static str {

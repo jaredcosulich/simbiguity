@@ -1,0 +1,55 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { readoutText, scientific } from "./format.js";
+
+describe("scientific", () => {
+  // A divergence of 3.2e-9 shows as a power of ten a learner can read, with superscripts.
+  it("writes tiny numbers as powers of ten", () => {
+    assert.equal(scientific(3.2e-9), "3.2 × 10⁻⁹");
+    assert.equal(scientific(-4.5e-11), "-4.5 × 10⁻¹¹");
+  });
+
+  // Everyday sizes stay plain decimals with about three significant figures.
+  it("keeps everyday numbers plain", () => {
+    assert.equal(scientific(0.5), "0.500");
+    assert.equal(scientific(12.34), "12.3");
+    assert.equal(scientific(250), "250");
+  });
+
+  // Large numbers switch to powers of ten too.
+  it("writes large numbers as powers of ten", () => {
+    assert.equal(scientific(52000), "5.2 × 10⁴");
+  });
+
+  // Zero is just 0, and a missing value is a dash.
+  it("handles zero and non-numbers", () => {
+    assert.equal(scientific(0), "0");
+    assert.equal(scientific(NaN), "–");
+    assert.equal(scientific(Infinity), "–");
+  });
+});
+
+describe("readoutText", () => {
+  const r = { time: 2.345, iterations: 17, divergence: 4e-9, smoke: 0.9, fastest: 0.1234 };
+
+  // Each readout carries its unit: seconds, per second, metres per second.
+  it("labels each number with its unit", () => {
+    assert.deepEqual(readoutText(r), {
+      time: "2.3 s",
+      iterations: "17",
+      divergence: "4.0 × 10⁻⁹ /s",
+      fastest: "0.12 m/s",
+    });
+  });
+
+  // In the tank the dye kept is shown as a percentage of the starting dye: 0.9 of 1.0 is 90 %.
+  it("adds the dye kept when a starting total is given", () => {
+    assert.equal(readoutText(r, 1.0).kept, "90.0 %");
+  });
+
+  // Rooms have no starting dye total, so no percentage is shown.
+  it("omits the dye kept without a starting total", () => {
+    assert.equal("kept" in readoutText(r, null), false);
+  });
+});

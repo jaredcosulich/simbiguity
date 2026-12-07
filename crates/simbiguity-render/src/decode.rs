@@ -250,6 +250,10 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 vertices: p[1..].iter().map(|w| f32::from_bits(*w)).collect(),
             }
         }
+        22 => {
+            need(1)?;
+            Command::BindVolume(p[0])
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -269,6 +273,7 @@ fn program(v: u32) -> Option<Program> {
         10 => Program::Air,
         11 => Program::AirApply,
         12 => Program::Motes,
+        13 => Program::Volume,
         _ => return None,
     })
 }
@@ -409,6 +414,8 @@ mod tests {
             Command::SetUniformMat4(Uniform::shadow_mat(2), m),
             Command::SetUniformVec4(Uniform::shadow_params(1), [0.01, 0.03, 2.0, 512.0]),
             Command::SetUniformVec4(Uniform::ShadowLight, [0.0, 1.6, 0.1, 1.0]),
+            Command::SetProgram(Program::Volume),
+            Command::BindVolume(3),
         ]
     }
 
@@ -524,16 +531,16 @@ mod tests {
     }
 
     /// Out-of-range program, uniform and blend values are rejected.
-    /// Program 12 is the dust motes, the last one; 13 does not exist.
+    /// Program 13 is the smoke volume, the last one; 14 does not exist.
     #[test]
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 12]),
-            Ok(alloc::vec![Command::SetProgram(Program::Motes)])
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 13]),
+            Ok(alloc::vec![Command::SetProgram(Program::Volume)])
         );
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 13]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 14]),
             bad
         );
         assert_eq!(

@@ -94,6 +94,36 @@ export function createTexture(gl, width, height, pixels, srgb) {
 }
 
 /**
+ * Uploads a single-channel 3D texture (a density grid) as R8: `data` holds
+ * `width × height × depth` bytes, x fastest, then y, then z. Sampling is
+ * trilinear (LINEAR, no mipmaps) and clamps at the edges on all three axes,
+ * so a ray marcher reads a smooth field and never wraps round to the far
+ * side. Pass `tex` (made by an earlier call at the same size) to overwrite
+ * its texels in place with texSubImage3D instead of allocating new storage:
+ * a simulation refreshes its volume every frame.
+ * @returns {WebGLTexture}
+ */
+export function uploadVolumeTexture(gl, width, height, depth, data, tex = null) {
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  if (tex) {
+    gl.bindTexture(gl.TEXTURE_3D, tex);
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, width, height, depth, gl.RED, gl.UNSIGNED_BYTE, data);
+    gl.bindTexture(gl.TEXTURE_3D, null);
+    return tex;
+  }
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_3D, t);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, width, height, depth, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+  gl.bindTexture(gl.TEXTURE_3D, null);
+  return t;
+}
+
+/**
  * Draws the bound mesh once per xyz offset in `c.offsets` (attribute 2,
  * advanced once per instance).
  */

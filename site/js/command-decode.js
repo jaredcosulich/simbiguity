@@ -46,7 +46,7 @@ export const VERTEX_STRIDE = 6;
 
 /** Payload sizes in words for fixed-size opcodes (9, 13 and 21 are variable). */
 const FIXED = Object.freeze({
-  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2,
+  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1,
 });
 
 /** `true` when `len` is a valid payload length for a variable-size opcode. */
@@ -122,6 +122,7 @@ export function decodeCommands(words) {
         out.push({ op: "shadow", slot: words[p], target: words[p + 1] });
         break;
       case 21: out.push({ op: "updateMesh", id: words[p], vertices: f32.slice(p + 1, p + len) }); break;
+      case 22: out.push({ op: "volume", id: words[p] }); break;
     }
     i = p + len;
   }

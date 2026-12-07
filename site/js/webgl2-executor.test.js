@@ -554,13 +554,15 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   // the tenth, id 9, is the TAA resolve, a full-screen pass, after the
   // shadow depth program at 8.
   // After it, 10 and 11 are the air march and the pass that lays the air
-  // over the picture, and 12 the instanced dust motes.
+  // over the picture, 12 the instanced dust motes, and 13 the smoke volume
+  // ray-marcher.
   it("puts the TAA resolve at program 9 and the air after it", () => {
-    assert.equal(PROGRAMS.length, 13);
+    assert.equal(PROGRAMS.length, 14);
     assert.deepEqual(PROGRAMS[9], ["fullscreen.vert", "taa.frag"]);
     assert.deepEqual(PROGRAMS[10], ["fullscreen.vert", "air.frag"]);
     assert.deepEqual(PROGRAMS[11], ["fullscreen.vert", "air_apply.frag"]);
     assert.deepEqual(PROGRAMS[12], ["instanced.vert", "motes.frag"]);
+    assert.deepEqual(PROGRAMS[13], ["mesh.vert", "volume.frag"]);
   });
 
   // Full-screen passes are the programs drawn with fullscreen.vert: bloom
@@ -634,4 +636,43 @@ describe("WebGL2Executor updateMesh", () => {
       /mesh 3 has 12 vertex floats, update has 6/,
     );
   }));
+});
+
+describe("WebGL2Executor.uploadVolume", () => {
+  /** Just the GL calls uploadVolume makes, recorded, on an executor-shaped object. */
+  function volumeHost() {
+    const calls = [];
+    let next = 0;
+    const gl = new Proxy({}, {
+      get(_, name) {
+        if (typeof name !== "string" || /^[A-Z_0-9]+$/.test(name)) return name;
+        return (...args) => {
+          calls.push(name);
+          return name === "createTexture" ? { tex: next++ } : undefined;
+        };
+      },
+    });
+    return { host: { gl, volumes: new Map() }, calls };
+  }
+  const upload = (host, ...args) => WebGL2Executor.prototype.uploadVolume.call(host, ...args);
+
+  // Smoke changes every frame but the box does not: a same-sized upload reuses the texture instead of making a new one.
+  it("reuses a same-sized volume texture", () => {
+    const { host, calls } = volumeHost();
+    upload(host, 0, 2, 2, 2, new Uint8Array(8));
+    const first = host.volumes.get(0).tex;
+    upload(host, 0, 2, 2, 2, new Uint8Array(8));
+    assert.equal(host.volumes.get(0).tex, first);
+    assert.equal(calls.filter((c) => c === "createTexture").length, 1);
+    assert.equal(calls.filter((c) => c === "texSubImage3D").length, 1);
+  });
+
+  // A volume of a new size replaces the old texture, deleting it so GPU memory is not leaked.
+  it("replaces a resized volume and frees the old one", () => {
+    const { host, calls } = volumeHost();
+    upload(host, 0, 2, 2, 2, new Uint8Array(8));
+    upload(host, 0, 3, 3, 3, new Uint8Array(27));
+    assert.equal(calls.filter((c) => c === "deleteTexture").length, 1);
+    assert.deepEqual([host.volumes.get(0).width, host.volumes.get(0).depth], [3, 3]);
+  });
 });

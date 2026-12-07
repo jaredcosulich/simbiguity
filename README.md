@@ -21,6 +21,7 @@ lockstep on one clock.
 | `simbiguity-physics` | Particles, springs, pendulums, orbits, collisions, triangle-mesh colliders, a first-person character controller |
 | `simbiguity-waves` | Vibrating strings, organ pipes and a 2D ripple tank, with audio out |
 | `simbiguity-audio` | Room acoustics: Sabine/Eyring reverberation, sound through walls and doors, impulse responses |
+| `simbiguity-fluids` | Smoke, steam and air currents: Stam's stable fluids with buoyancy |
 | `simbiguity-markets` | Order books, agent-based traders, price models |
 | `simbiguity-anim` | Easing, tweens, timelines, keyframes, spring motion |
 | `simbiguity-render` | Renderer-agnostic scene and draw-command data |
@@ -82,6 +83,13 @@ double as the reference for how your own project can embed the engines.
   where you stand, and how muffled it sounds through the shut door all come from the rooms'
   sizes and the shared material catalog; the reverb you hear is the room's own computed
   impulse response (bridge: [`crates/simbiguity-audio-wasm`](crates/simbiguity-audio-wasm)).
+- [Fluids](site/demos/fluids/) — candle smoke rising and curling in still air, the same
+  candle bent by a draught, steam billowing from a kettle, and a 2D tank of water to stir.
+  `simbiguity-fluids` solves incompressible flow on a staggered grid with Stam's stable
+  fluids, and hot air rises by the Boussinesq approximation (bridge:
+  [`crates/simbiguity-fluids-wasm`](crates/simbiguity-fluids-wasm)); the smoke is
+  ray-marched from a 3D density texture by
+  [`site/js/shaders/volume.frag`](site/js/shaders/volume.frag).
 - [A camera in a dark room](site/demos/camera/) — one bulb and a sunlit window, seen
   through a camera's aperture, shutter and ISO. The scene is drawn in high dynamic range,
   then a filmic tone curve

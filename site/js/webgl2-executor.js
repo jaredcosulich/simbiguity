@@ -8,6 +8,7 @@
 //
 //   const exec = await WebGL2Executor.create(canvas.getContext("webgl2"));
 //   exec.uploadMesh(0, vertices /* Float32Array */, indices /* Uint32Array */);
+//   exec.uploadVolume(0, w, h, d, densities /* Uint8Array, x fastest */);
 //   exec.execute(words /* Uint32Array from any bridge's …_encode */);
 //
 // The byte layout is documented in crates/simbiguity-render/src/commands.rs;
@@ -18,6 +19,7 @@ import {
 } from "./command-decode.js";
 import {
   createMesh, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults, updateMeshVertices,
+  uploadVolumeTexture,
 } from "./gl-ops.js";
 import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
 
@@ -53,6 +55,12 @@ export const SHADOW_UNIT = 3;
 export const SHADOW_CUBE_UNIT = 7;
 
 /**
+ * The texture unit the volume program samples its 3D density grid
+ * (`u_volume`) through. BindVolume binds a volume's 3D texture here.
+ */
+export const VOLUME_UNIT = 11;
+
+/**
  * What an empty slot samples: white for colour and metal/rough (so the
  * material's own values pass through unchanged) and a flat normal
  * (128, 128, 255) = (0, 0, 1) for the normal map.
@@ -74,6 +82,7 @@ export const PROGRAMS = Object.freeze([
   ["fullscreen.vert", "air.frag"],
   ["fullscreen.vert", "air_apply.frag"],
   ["instanced.vert", "motes.frag"],
+  ["mesh.vert", "volume.frag"],
 ]);
 
 /**
@@ -112,6 +121,7 @@ export class WebGL2Executor {
     this.programs = PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`));
     this.meshes = new Map();
     this.textures = new Map();
+    this.volumes = new Map();
     this.targets = new Map();
     this.instanceBuffer = gl.createBuffer();
     this.current = null;
@@ -137,6 +147,8 @@ export class WebGL2Executor {
           if (loc) gl.uniform1i(loc, first + s);
         });
       }
+      const volume = gl.getUniformLocation(prog, "u_volume");
+      if (volume) gl.uniform1i(volume, VOLUME_UNIT);
     }
     gl.useProgram(null);
   }
@@ -164,6 +176,24 @@ export class WebGL2Executor {
     this.textures.set(id, createTexture(this.gl, width, height, pixels, srgb));
   }
 
+  /**
+   * Uploads (or refreshes) volume `id`: a `width × height × depth` grid of
+   * densities, one byte each, x fastest, then y, then z. Called every
+   * animation frame, so a volume of the same size is updated in place
+   * rather than reallocated.
+   */
+  uploadVolume(id, width, height, depth, data) {
+    const gl = this.gl;
+    const old = this.volumes.get(id);
+    if (old && old.width === width && old.height === height && old.depth === depth) {
+      uploadVolumeTexture(gl, width, height, depth, data, old.tex);
+      return;
+    }
+    if (old) gl.deleteTexture(old.tex);
+    const tex = uploadVolumeTexture(gl, width, height, depth, data);
+    this.volumes.set(id, { tex, width, height, depth });
+  }
+
   /** Replays one frame. */
   execute(words) {
     const gl = this.gl;
@@ -182,6 +212,8 @@ export class WebGL2Executor {
       gl.activeTexture(gl.TEXTURE0 + SHADOW_CUBE_UNIT + s);
       gl.bindTexture(gl.TEXTURE_CUBE_MAP, null);
     }
+    gl.activeTexture(gl.TEXTURE0 + VOLUME_UNIT);
+    gl.bindTexture(gl.TEXTURE_3D, null);
     gl.activeTexture(gl.TEXTURE0);
     gl.depthMask(true);
 
@@ -264,6 +296,14 @@ export class WebGL2Executor {
           }
           gl.activeTexture(gl.TEXTURE0 + (t.cube ? SHADOW_CUBE_UNIT : SHADOW_UNIT) + c.slot);
           gl.bindTexture(t.cube ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D, t.textures[0]);
+          gl.activeTexture(gl.TEXTURE0);
+          break;
+        }
+        case "volume": {
+          const v = this.volumes.get(c.id);
+          if (!v) throw new CommandBufferError(`volume ${c.id} was never uploaded`);
+          gl.activeTexture(gl.TEXTURE0 + VOLUME_UNIT);
+          gl.bindTexture(gl.TEXTURE_3D, v.tex);
           gl.activeTexture(gl.TEXTURE0);
           break;
         }

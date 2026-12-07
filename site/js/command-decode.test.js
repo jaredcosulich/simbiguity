@@ -69,3 +69,15 @@ describe("decodeCommands updateMesh", () => {
     assert.throws(() => decodeCommands(words([head(21, 0)])), /bad length 0 for opcode 21/);
   });
 });
+
+describe("decodeCommands volume", () => {
+  // BindVolume (opcode 22) carries one word, the id of the smoke volume the ray-marching shader samples.
+  it("decodes a volume bind", () => {
+    assert.deepEqual(decodeCommands(words([head(22, 1), 3])), [{ op: "volume", id: 3 }]);
+  });
+
+  // A volume bind without its id is refused, as the Rust decoder refuses it.
+  it("rejects a volume bind with no id", () => {
+    assert.throws(() => decodeCommands(words([head(22, 0)])), /bad length 0 for opcode 22/);
+  });
+});

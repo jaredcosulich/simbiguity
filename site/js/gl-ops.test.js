@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   createMesh, createMeshVao, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults, updateMeshVertices,
+  uploadVolumeTexture,
 } from "./gl-ops.js";
 
 /** A fake WebGL2 context that records every call as [name, ...args]. */
@@ -16,6 +17,7 @@ function recordingGl() {
     UNPACK_ALIGNMENT: "UNPACK_ALIGNMENT", TEXTURE_MIN_FILTER: "MIN", TEXTURE_MAG_FILTER: "MAG",
     LINEAR_MIPMAP_LINEAR: "LINEAR_MIPMAP_LINEAR", LINEAR: "LINEAR",
     TEXTURE_WRAP_S: "WRAP_S", TEXTURE_WRAP_T: "WRAP_T", REPEAT: "REPEAT",
+    TEXTURE_3D: "TEXTURE_3D", R8: "R8", RED: "RED", TEXTURE_WRAP_R: "WRAP_R", CLAMP_TO_EDGE: "CLAMP",
   };
   const gl = new Proxy(consts, {
     get(target, name) {
@@ -184,5 +186,33 @@ describe("createMesh and updateMeshVertices", () => {
     calls.length = 0;
     assert.equal(updateMeshVertices(gl, m, new Float32Array(6)), false);
     assert.deepEqual(calls, []);
+  });
+});
+
+describe("uploadVolumeTexture", () => {
+  // A new smoke volume is one byte per cell (R8), smoothly interpolated and clamped at the box edges.
+  it("creates a single-channel 3D texture", () => {
+    const { gl, calls } = recordingGl();
+    uploadVolumeTexture(gl, 4, 5, 6, new Uint8Array(120));
+    const upload = calls.find((c) => c[0] === "texImage3D");
+    assert.deepEqual(upload.slice(1, 8), ["TEXTURE_3D", 0, "R8", 4, 5, 6, 0]);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "CLAMP").length, 3);
+    assert.deepEqual(calls.at(-1), ["bindTexture", "TEXTURE_3D", null]);
+  });
+
+  // Byte rows are not padded to four, so unpack alignment is set to 1 before uploading 24-wide rows.
+  it("sets byte alignment first", () => {
+    const { gl, calls } = recordingGl();
+    uploadVolumeTexture(gl, 3, 3, 3, new Uint8Array(27));
+    assert.deepEqual(calls[0], ["pixelStorei", "UNPACK_ALIGNMENT", 1]);
+  });
+
+  // An existing texture of the same size is refilled in place with texSubImage3D, not reallocated every frame.
+  it("refills an existing texture in place", () => {
+    const { gl, calls } = recordingGl();
+    const tex = { existing: true };
+    assert.equal(uploadVolumeTexture(gl, 2, 2, 2, new Uint8Array(8), tex), tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage3D"));
+    assert.ok(!calls.some((c) => c[0] === "texImage3D" || c[0] === "createTexture"));
   });
 });

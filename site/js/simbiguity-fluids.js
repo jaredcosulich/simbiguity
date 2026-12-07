@@ -1,0 +1,153 @@
+// simbiguity-fluids.js — the JavaScript side of the fluids WASM bridge.
+//
+// No bundler, no npm, no generated glue. The Rust side
+// (crates/simbiguity-fluids-wasm) does all the physics, builds every frame's
+// draw commands and draws the tank's pixels; this file only wraps handles in
+// small classes and copies finished bytes out of linear memory.
+
+/** Thrown when the bridge refuses a call; `message` is the engine's reason. */
+export class FluidsError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "FluidsError";
+  }
+}
+
+/** The 3D scenes, by the number the bridge expects. */
+export const ROOMS = Object.freeze({ candle: 0, draught: 1, kettle: 2 });
+
+/** `f64`s in the readouts buffer (READOUT_COUNT in the bridge). */
+export const READOUT_COUNT = 6;
+
+/**
+ * Names the readouts buffer's slots. Pure.
+ * @param {ArrayLike<number>} r at least `READOUT_COUNT` numbers
+ */
+export function readoutsFromArray(r) {
+  if (r.length < READOUT_COUNT) {
+    throw new RangeError(`fluid readouts need ${READOUT_COUNT} numbers, got ${r.length}`);
+  }
+  return { time: r[0], steps: r[1], iterations: r[2], divergence: r[3], smoke: r[4], fastest: r[5] };
+}
+
+/**
+ * Fetches and instantiates the fluids bridge.
+ * @param {string | URL} url where simbiguity_fluids_wasm.wasm is served
+ */
+export async function loadFluids(url) {
+  const bytes = await (await fetch(url)).arrayBuffer();
+  const { instance } = await WebAssembly.instantiate(bytes, {});
+  return new Fluids(instance.exports);
+}
+
+/** The loaded bridge: a factory for rooms and tanks. */
+export class Fluids {
+  constructor(w) {
+    this.w = w;
+    this.utf8 = new TextDecoder();
+  }
+
+  lastError() {
+    const { w } = this;
+    return this.utf8.decode(new Uint8Array(w.memory.buffer, w.fluids_last_error_ptr(), w.fluids_last_error_len()));
+  }
+
+  check(code) {
+    if (code < 0) throw new FluidsError(this.lastError());
+    return code;
+  }
+
+  handle(h) {
+    if (!h) throw new FluidsError(this.lastError());
+    return h;
+  }
+
+  /** A 3D scene: "candle", "draught" or "kettle". */
+  room(name) {
+    if (!(name in ROOMS)) throw new FluidsError(`no scene "${name}"`);
+    return new Room(this, this.handle(this.w.fluids_room_new(ROOMS[name])));
+  }
+
+  /** The 2D tank to stir. */
+  tank() {
+    return new Tank(this, this.handle(this.w.fluids_tank_new()));
+  }
+}
+
+/** What rooms and tanks share. */
+class Session {
+  constructor(fluids, handle) {
+    this.fluids = fluids;
+    this.w = fluids.w;
+    this.handle = handle;
+  }
+  advance(steps) { this.fluids.check(this.w.fluids_advance(this.handle, steps)); }
+  dt() { return this.w.fluids_dt(this.handle); }
+  readouts() {
+    const n = this.fluids.check(this.w.fluids_readouts(this.handle));
+    return readoutsFromArray(new Float64Array(this.w.memory.buffer, this.w.fluids_readouts_ptr(this.handle), n));
+  }
+  free() { this.fluids.check(this.w.fluids_free(this.handle)); }
+}
+
+/** Smoke or steam in a 3D box, drawn by the shared WebGL2 executor. */
+class Room extends Session {
+  /** Every mesh's vertex floats and indices, copied out for upload. */
+  meshes() {
+    const { w, handle: h } = this;
+    const check = (c) => this.fluids.check(c);
+    const out = [];
+    const count = check(w.fluids_mesh_count(h));
+    for (let i = 0; i < count; i++) {
+      out.push({
+        id: i,
+        vertices: new Float32Array(w.memory.buffer, w.fluids_mesh_vertices_ptr(h, i), check(w.fluids_mesh_vertices_len(h, i))).slice(),
+        indices: new Uint32Array(w.memory.buffer, w.fluids_mesh_indices_ptr(h, i), check(w.fluids_mesh_indices_len(h, i))).slice(),
+      });
+    }
+    return out;
+  }
+
+  /** The smoke volume's cell counts, `[x, y, z]`. */
+  volumeDims() {
+    return [0, 1, 2].map((a) => this.fluids.check(this.w.fluids_room_volume_dim(this.handle, a)));
+  }
+
+  /** The smoke as one byte per cell (a view into WASM memory: upload it at once). */
+  volume() {
+    const n = this.fluids.check(this.w.fluids_room_volume(this.handle));
+    return new Uint8Array(this.w.memory.buffer, this.w.fluids_room_volume_ptr(this.handle), n);
+  }
+
+  /** One frame's command words, copied out of linear memory. */
+  frame(width, height) {
+    const n = this.fluids.check(this.w.fluids_room_encode(this.handle, width, height));
+    return new Uint32Array(this.w.memory.buffer, this.w.fluids_room_commands_ptr(this.handle), n).slice();
+  }
+
+  orbit(dYawDeg, dPitchDeg) { this.fluids.check(this.w.fluids_room_orbit(this.handle, dYawDeg, dPitchDeg)); }
+  zoom(factor) { this.fluids.check(this.w.fluids_room_zoom(this.handle, factor)); }
+}
+
+/** The 2D tank: stirred by dragging, drawn as pixels by Rust. */
+class Tank extends Session {
+  /** Stir at picture fractions (fx, fy) with a drag velocity in picture-widths per second. */
+  stir(fx, fy, vx, vy, dye = 0) {
+    this.fluids.check(this.w.fluids_tank_stir(this.handle, fx, fy, vx, vy, dye));
+  }
+
+  /** Sets the tank turning like a whirlpool at `speed` m/s. */
+  swirl(speed = 0.3) { this.fluids.check(this.w.fluids_tank_swirl(this.handle, speed)); }
+
+  /** Draws the dye and copies the picture onto `canvas`. */
+  draw(canvas) {
+    const { w, handle: h } = this;
+    this.fluids.check(w.fluids_tank_render(h));
+    const width = this.fluids.check(w.fluids_image_width(h));
+    const height = this.fluids.check(w.fluids_image_height(h));
+    const bytes = new Uint8ClampedArray(w.memory.buffer, w.fluids_image_ptr(h), width * height * 4).slice();
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    canvas.getContext("2d").putImageData(new ImageData(bytes, width, height), 0, 0);
+  }
+}

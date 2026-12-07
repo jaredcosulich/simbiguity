@@ -69,6 +69,17 @@ update.
   through `fluids_pool_new`, `fluids_pool_drop` and `fluids_pool_render`.
   `fluids_image_width`, `fluids_image_height` and `fluids_image_ptr` now
   serve a pool's picture as well as the stir tank's.
+- **`simbiguity-chemistry`**, reaction rates (umbrella feature `chemistry`):
+  first-order progress with rates set by a half-life, the Arrhenius equation
+  or the light dose (`rates`, `RateLaw`, `Conditions`); a sourced catalogue
+  of house-scale reactions with named visible changes (`catalog`, `Reaction`,
+  `Threshold`, `Basis`); `Reactions`, implementing `Simulation` and
+  `Snapshot`; and ready-made scenes (`scenes::letter_by_lamp`,
+  `painting_by_window`, `radium_dial`).
+- `simbiguity-chemistry-wasm` and `engines/chemistry.js`: the reaction-rates
+  demo's bridge, exports `chemistry_*`.
+- `simbiguity-plot`: `json` (`quote`, `hex`, `labels_json`, `push_item`) and
+  `flip_winding`, the text and winding helpers chart bridges share.
 
 ### Changed
 
@@ -81,6 +92,10 @@ update.
   Pass `&mut []` if you step bodies yourself without joints.
 - `PhysicsInput` has a new variant, `PushBody`. A `match` on it without a
   `_` arm needs one more arm.
+- `simbiguity-thermal-wasm::readouts` no longer exports `quote`, `hex`,
+  `labels_json` or `push_item`, and `simbiguity-thermal-wasm::view` no
+  longer exports `flip_winding`; use the same functions from
+  `simbiguity_plot::json` and `simbiguity_plot::flip_winding`.
 
 ## [0.1.0]
 

@@ -1,0 +1,64 @@
+# What simbiguity-chemistry can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Half-lives and first-order change"
+description = "A change where a fixed share of what is left goes each moment: radium-226, half-life 1600 years, is exactly half gone after 1600 years and 95.8 % is still there after a century."
+demo = "demos/chemistry/#scene=radium"
+model = "First-order kinetics: progress p moves on as 1 − (1 − p)·e^(−k·dt), the exact answer for a rate constant held over the step, with k = ln 2 / t½."
+assumptions = [
+    "Well mixed: every part of the material reacts at the same rate (no diffusion).",
+    "Composition fixed apart from the reaction's own progress.",
+]
+valid_range = "Any step; the update is exact for constant conditions, so only the sampling of changing conditions depends on the step."
+references = [
+    { title = "NNDC, National Nuclear Data Center: radium-226 half-life 1600 ± 7 years (ENSDF)", url = "https://www.nndc.bnl.gov/nudat3/" },
+    { title = "Atkins & de Paula, Physical Chemistry, 11th ed. (2018), §17B integrated rate laws", url = "https://global.oup.com/academic/product/atkins-physical-chemistry-9780198769866" },
+]
+proves = ["rates::tests", "reactions::tests"]
+
+[[capability]]
+name = "Temperature speeds reactions (Arrhenius)"
+description = "k = A·e^(−Eₐ/RT): with Eₐ = 50 kJ/mol, warming from 20 to 30 °C multiplies the rate by 1.97 (the old 'ten degrees doubles it' rule). Lemon-juice ink (100 kJ/mol) is readable in about four minutes by a hot bulb, long before the paper (110 kJ/mol) scorches."
+demo = "demos/chemistry/#scene=letter"
+model = "The Arrhenius equation for each reaction's rate constant, evaluated at the temperature the caller passes in at the start of each step."
+assumptions = [
+    "One activation energy over the whole temperature range.",
+    "Ink and paper parameters are fitted: a literature activation energy scaled to one stated everyday observation.",
+    "The demo's letter warms toward 150 °C by Newton's law, standing in for the heat engine.",
+]
+valid_range = "Temperatures above 0 K; the fitted ink and paper entries are meant for roughly 100–250 °C."
+references = [
+    { title = "Labuza & Baisier, The kinetics of nonenzymatic browning, in Physical Chemistry of Foods (1992)", url = "https://www.routledge.com/Physical-Chemistry-of-Foods/Schwartzberg-Hartel/p/book/9780824786937" },
+    { title = "Zou, Uesaka & Gurnagul, Prediction of paper permanence by accelerated aging, Cellulose 3 (1996)", url = "https://doi.org/10.1007/BF02228805" },
+]
+proves = ["rates::tests", "catalog::tests", "scenes::tests"]
+
+[[capability]]
+name = "Light fades colours (dose and reciprocity)"
+description = "Fading set by the light dose in lux·hours: 100 lux for 10 hours fades a colour exactly as much as 1000 lux for 1 hour. Colours are graded on the Blue Wool scale; by a sunny window a carmine red lake is noticeably faded in its first year while vermilion takes decades."
+demo = "demos/chemistry/#scene=painting"
+model = "A light-dose law k = E / (H_e · 3600), with H_e fitted so a colour reaches a just noticeable fade (10 %) at its Blue Wool grade's dose."
+assumptions = [
+    "Reciprocity (Bunsen–Roscoe): only the dose matters, not how bright or how long.",
+    "The same spectrum throughout (no separate ultraviolet).",
+    "A just noticeable fade is taken as a 10 % change in colour.",
+]
+valid_range = "Illuminance 0 lux and up; Blue Wool grades 1–8."
+references = [
+    { title = "Michalski, Agent of Deterioration: Light, Ultraviolet and Infrared (Canadian Conservation Institute)", url = "https://www.canada.ca/en/conservation-institute/services/agents-deterioration/light.html" },
+    { title = "CIE 157:2004, Control of damage to museum objects by optical radiation", url = "https://cie.co.at/publications/control-damage-museum-objects-optical-radiation" },
+]
+proves = ["rates::tests", "catalog::tests", "reactions::tests"]
+
+[[capability]]
+name = "Visible changes and replayable progress"
+description = "Each reaction names the progress at which a person would notice it ('readable', 'scorched', 'just noticeably faded'), and many reactions stepped together replay bit-identically from a snapshot."
+demo = "demos/chemistry/"
+model = "Named thresholds on progress, each with a source or a stated assumption; Reactions implements Simulation and Snapshot."
+assumptions = ["A threshold is a single progress level, the same for every viewer and light."]
+valid_range = "Progress 0–1, never exceeded."
+references = [
+    { title = "Extent of reaction (IUPAC Gold Book)", url = "https://goldbook.iupac.org/terms/view/E02283" },
+]
+proves = ["reactions::tests", "catalog::tests"]

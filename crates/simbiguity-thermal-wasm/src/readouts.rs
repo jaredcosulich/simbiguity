@@ -18,24 +18,9 @@
 use std::format;
 use std::string::String;
 
-use crate::{View, COLORS};
+use simbiguity_plot::json::{hex, push_item, quote};
 
-/// Writes `s` as a JSON string literal (quotes, backslashes and control
-/// characters escaped).
-pub fn quote(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
-}
+use crate::{View, COLORS};
 
 /// A duration as a learner would say it: `"45 s"`, `"12 min 30 s"`,
 /// `"3 h 05 min"`.
@@ -48,12 +33,6 @@ pub fn duration(seconds: f64) -> String {
     } else {
         format!("{} h {:02} min", s / 3600, (s % 3600) / 60)
     }
-}
-
-/// An RGBA colour (linear 0..1) as `#rrggbb`.
-pub fn hex(c: [f32; 4]) -> String {
-    let b = |x: f32| (x.clamp(0.0, 1.0) * 255.0).round() as u8;
-    format!("#{:02x}{:02x}{:02x}", b(c[0]), b(c[1]), b(c[2]))
 }
 
 /// A thermal resistance in K/W with sensible precision.
@@ -69,23 +48,6 @@ pub fn resistance(conductance: f64) -> String {
     } else {
         format!("{r:.4} K/W")
     }
-}
-
-/// The chart's tick labels as `[[text, x, y], …]` for `plot-labels.js`,
-/// skipping any that fell off the chart.
-pub fn labels_json(labels: &[(String, f64, f64)]) -> String {
-    let mut out = String::from("[");
-    for (text, x, y) in labels
-        .iter()
-        .filter(|(_, x, y)| x.is_finite() && y.is_finite())
-    {
-        if out.len() > 1 {
-            out.push(',');
-        }
-        out.push_str(&format!("[{},{x},{y}]", quote(text)));
-    }
-    out.push(']');
-    out
 }
 
 /// The readouts for `view`, in the shape the module docs describe.
@@ -110,15 +72,6 @@ pub fn json(view: &View) -> String {
         heater_json(scene.heater.is_some(), view.heater_on()),
         scene.heater_watts
     )
-}
-
-/// Appends `item` to a JSON list body, with a comma before every item but
-/// the first.
-pub fn push_item(list: &mut String, item: String) {
-    if !list.is_empty() {
-        list.push(',');
-    }
-    list.push_str(&item);
 }
 
 /// One row of the circuit table: `part` acts `as` a circuit element of
@@ -194,17 +147,6 @@ mod tests {
     use super::*;
     use crate::view::Kind;
 
-    /// Quotes, backslashes and control characters are escaped so any name
-    /// is a valid JSON string; ordinary text and symbols like ° and ²
-    /// pass through untouched.
-    #[test]
-    fn quote_escapes_json_specials() {
-        assert_eq!(quote("tea"), "\"tea\"");
-        assert_eq!(quote("18 m² at 5 °C"), "\"18 m² at 5 °C\"");
-        assert_eq!(quote("a\"b\\c"), "\"a\\\"b\\\\c\"");
-        assert_eq!(quote("x\ny"), "\"x\\u000ay\"");
-    }
-
     /// Durations read the way a person says them: seconds under a minute,
     /// minutes and seconds under an hour, then hours and minutes.
     #[test]
@@ -213,14 +155,6 @@ mod tests {
         assert_eq!(duration(750.0), "12 min 30 s");
         assert_eq!(duration(3.0 * 3600.0 + 300.0), "3 h 05 min");
         assert_eq!(duration(-5.0), "0 s");
-    }
-
-    /// Colours become CSS hex: full red is `#ff0000`, and out-of-range
-    /// channels are clamped rather than wrapping.
-    #[test]
-    fn hex_turns_rgba_into_css() {
-        assert_eq!(hex([1.0, 0.0, 0.0, 1.0]), "#ff0000");
-        assert_eq!(hex([0.5, 2.0, -1.0, 1.0]), "#80ff00");
     }
 
     /// Resistance is shown as 1/G with sensible digits: a 0.5 W/K link is
@@ -232,28 +166,6 @@ mod tests {
         assert_eq!(resistance(36.0), "0.0278 K/W");
         assert_eq!(resistance(0.02), "50 K/W");
         assert_eq!(resistance(0.0), "open (no heat flows)");
-    }
-
-    /// Tick labels become `[[text, x, y], …]`, dropping any whose position
-    /// is not a finite number.
-    #[test]
-    fn labels_json_skips_unplaceable_labels() {
-        let labels = vec![
-            (String::from("0"), 10.0, 20.0),
-            (String::from("bad"), f64::NAN, 0.0),
-            (String::from("30"), 50.5, 20.0),
-        ];
-        assert_eq!(labels_json(&labels), "[[\"0\",10,20],[\"30\",50.5,20]]");
-        assert_eq!(labels_json(&[]), "[]");
-    }
-
-    /// List bodies get commas between items, never before the first.
-    #[test]
-    fn push_item_separates_with_commas() {
-        let mut list = String::new();
-        push_item(&mut list, String::from("1"));
-        push_item(&mut list, String::from("2"));
-        assert_eq!(list, "1,2");
     }
 
     /// The circuit reading of the network: a mass is a capacitor of its

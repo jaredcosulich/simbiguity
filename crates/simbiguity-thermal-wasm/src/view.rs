@@ -7,7 +7,8 @@ use std::string::String;
 use std::vec::Vec;
 
 use simbiguity_core::Seconds;
-use simbiguity_plot::{Axes, Chart, Series};
+use simbiguity_plot::json::labels_json;
+use simbiguity_plot::{flip_winding, Axes, Chart, Series};
 use simbiguity_render::{Command, CommandBuffer, Mesh, Program};
 use simbiguity_thermal::scenes::{self, Scene};
 use simbiguity_thermal::{kelvin_to_celsius, NodeId, ThermalError};
@@ -104,17 +105,6 @@ pub fn chart_axes(kind: Kind, time: f64, width: f64, height: f64) -> Axes {
         px_y: 0.0,
         px_w: width,
         px_h: height,
-    }
-}
-
-/// Reverses every triangle's winding. The chart's projection puts y
-/// downwards (pixel rows), which mirrors each triangle; the executor culls
-/// back faces, so flipping keeps the lines facing the viewer.
-pub fn flip_winding(meshes: &mut [Mesh]) {
-    for m in meshes {
-        for tri in m.indices.chunks_exact_mut(3) {
-            tri.swap(1, 2);
-        }
     }
 }
 
@@ -257,7 +247,7 @@ impl View {
         flip_winding(&mut meshes);
         self.meshes = meshes;
         self.commands = cmd.words().to_vec();
-        self.labels = readouts::labels_json(&labels);
+        self.labels = labels_json(&labels);
     }
 
     /// Writes the readouts JSON into the text buffer and returns it.
@@ -303,19 +293,6 @@ mod tests {
         assert_eq!((early.px_w, early.px_h), (800.0, 400.0));
         let late = chart_axes(Kind::Tea, 3.0 * 3600.0, 800.0, 400.0);
         assert_eq!((late.x_min, late.x_max), (60.0, 180.0));
-    }
-
-    /// Flipping swaps the last two corners of every triangle, turning
-    /// clockwise into counter-clockwise, and leaves a stray partial
-    /// triangle's indices alone.
-    #[test]
-    fn flip_winding_swaps_two_corners_of_each_triangle() {
-        let mut meshes = [Mesh {
-            indices: vec![0, 1, 2, 3, 4, 5, 9],
-            ..Mesh::default()
-        }];
-        flip_winding(&mut meshes);
-        assert_eq!(meshes[0].indices, vec![0, 2, 1, 3, 5, 4, 9]);
     }
 
     /// Time can only be advanced by a finite, non-negative amount; zero is

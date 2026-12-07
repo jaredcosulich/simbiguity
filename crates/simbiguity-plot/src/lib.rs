@@ -21,6 +21,8 @@ extern crate alloc;
 pub mod axes;
 /// Chart: ties axes, series and tick labels together into draw commands.
 pub mod chart;
+/// JSON text a page reads beside a chart: quoted strings, colours, lists, tick labels.
+pub mod json;
 /// Line meshes: turns a list of points into a thick triangle strip the GPU can draw.
 pub mod line;
 /// Series: a fixed-size ring buffer of `(time, value)` samples to plot.
@@ -29,6 +31,6 @@ pub mod series;
 pub mod ticks;
 
 pub use axes::Axes;
-pub use chart::Chart;
+pub use chart::{flip_winding, Chart};
 pub use series::Series;
 pub use ticks::NiceTicks;

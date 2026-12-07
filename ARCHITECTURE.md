@@ -23,9 +23,9 @@ explains why the rules exist.
                          │ (may use 1–4)
        ┌─────────────────┴─────────────────┐
   3  Engines                           4  Presentation
-     audio, circuits, fluids,             render, anim, plot, texture
-     physics, puzzle, sky, thermal,       (may use 1, 2 and each other)
-     waves, weather                       never an engine
+     audio, chemistry, circuits,          render, anim, plot, texture
+     fluids, physics, puzzle, sky,        (may use 1, 2 and each other)
+     thermal, waves, weather              never an engine
      (may use 1 and 2 only;
       never each other)
        └─────────────────┬─────────────────┘
@@ -40,10 +40,10 @@ Every crate under `crates/`, by layer:
 | --- | --- | --- |
 | 1 Foundation | `simbiguity-math`, `simbiguity-geometry`, `simbiguity-materials` | foundation |
 | 2 Runtime | `simbiguity-core` | foundation |
-| 3 Engines | `simbiguity-audio`, `simbiguity-circuits`, `simbiguity-fluids`, `simbiguity-physics`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-thermal`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
+| 3 Engines | `simbiguity-audio`, `simbiguity-chemistry`, `simbiguity-circuits`, `simbiguity-fluids`, `simbiguity-physics`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-thermal`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
 | 4 Presentation | `simbiguity-render`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-texture` | foundation, runtime, presentation |
 | 5 Views & games | `simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle` | layers 1–4 |
-| 6 Bridges | `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm` | layers 1–5 |
+| 6 Bridges | `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm` | layers 1–5 |
 | 7 Umbrella | `simbiguity` | layers 1–4 |
 
 A crate's layer comes from its name when the name says it (`-wasm` is

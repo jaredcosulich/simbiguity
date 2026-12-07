@@ -50,6 +50,7 @@ mod tests {
         ("simbiguity-weather", Layer::Engine),
         ("simbiguity-thermal", Layer::Engine),
         ("simbiguity-fluids", Layer::Engine),
+        ("simbiguity-chemistry", Layer::Engine),
         ("simbiguity-anim", Layer::Presentation),
         ("simbiguity-plot", Layer::Presentation),
         ("simbiguity-render", Layer::Presentation),

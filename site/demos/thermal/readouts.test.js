@@ -1,50 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { circuitRows, fillTable, gaugeRows, heaterLabel, probeRows } from "./readouts.js";
-
-describe("fillTable", () => {
-  /** Runs `fn` with a `document` whose elements are plain objects. */
-  function withFakeDocument(fn) {
-    const real = globalThis.document;
-    globalThis.document = {
-      createElement: (tag) => ({
-        tag,
-        style: {},
-        children: [],
-        appendChild(child) {
-          this.children.push(child);
-        },
-      }),
-    };
-    try {
-      return fn();
-    } finally {
-      globalThis.document = real;
-    }
-  }
-
-  // Each row becomes a tr of tds holding the text; with a swatch, the first
-  // cell is painted in the probe's curve colour instead of showing its hex.
-  it("writes heat rows with an optional colour swatch", () => {
-    withFakeDocument(() => {
-      const tbody = {
-        replaceChildren(...rows) {
-          this.rows = rows;
-        },
-      };
-      fillTable(tbody, [["#d9401a", "tea", "80.0 °C"]], true);
-      const [tr] = tbody.rows;
-      assert.equal(tr.tag, "tr");
-      assert.equal(tr.children[0].className, "swatch");
-      assert.equal(tr.children[0].style.background, "#d9401a");
-      assert.equal(tr.children[0].textContent, undefined);
-      assert.deepEqual(tr.children.slice(1).map((td) => td.textContent), ["tea", "80.0 °C"]);
-      fillTable(tbody, [["out in draughts", "4.0 W"]]);
-      assert.equal(tbody.rows[0].children[0].textContent, "out in draughts");
-    });
-  });
-});
+import { circuitRows, gaugeRows, heaterLabel, probeRows } from "./readouts.js";
 
 // A trimmed copy of what the bridge's `thermal_readouts` writes for the room.
 const ROOM = {

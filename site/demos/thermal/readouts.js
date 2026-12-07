@@ -21,22 +21,3 @@ export function heaterLabel(readouts) {
   if (readouts.heater === null) return null;
   return readouts.heater === "on" ? `Heat on (${readouts.heaterWatts})` : "Heat off";
 }
-
-export function fillTable(tbody, rows, swatch = false) {
-  tbody.replaceChildren(
-    ...rows.map((cells) => {
-      const tr = document.createElement("tr");
-      cells.forEach((text, i) => {
-        const td = document.createElement("td");
-        if (swatch && i === 0) {
-          td.className = "swatch";
-          td.style.background = text;
-        } else {
-          td.textContent = text;
-        }
-        tr.appendChild(td);
-      });
-      return tr;
-    }),
-  );
-}

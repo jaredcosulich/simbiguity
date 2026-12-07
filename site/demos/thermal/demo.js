@@ -2,10 +2,10 @@
 // and copies the chart and readouts the bridge builds onto the page.
 
 import { boot } from "../../js/boot.js";
-import { renderLabels } from "../../js/plot-labels.js";
+import { drawChart, makeChart } from "../../js/chart-canvas.js";
+import { fillTable } from "../../js/table.js";
 import { loadThermal, ThermalScene } from "../../js/thermal-bridge.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
-import { circuitRows, fillTable, gaugeRows, heaterLabel, probeRows } from "./readouts.js";
+import { circuitRows, gaugeRows, heaterLabel, probeRows } from "./readouts.js";
 import {
   chooseScene,
   frameAdvance,
@@ -15,21 +15,6 @@ import {
   speedOptions,
   stateFromHash,
 } from "./state.js";
-
-// Copies the chart the bridge builds for the plot's current size onto the canvas.
-function drawChart(plot, canvas, exec, scene) {
-  const width = plot.clientWidth;
-  const height = plot.clientHeight;
-  if (width <= 0 || height <= 0) return;
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width;
-    canvas.height = height;
-  }
-  const { meshes, commands, labels } = scene.chart(width, height);
-  meshes.forEach((m, i) => exec.uploadMesh(i, m.vertices, m.indices));
-  exec.execute(commands);
-  renderLabels(plot, labels);
-}
 
 // Copies the bridge's readouts into the page's text, tables and heater button.
 function showReadouts(r, heater) {
@@ -68,10 +53,7 @@ function fillSpeeds(select) {
 
 async function main() {
   const w = await loadThermal(new URL("../../pkg/simbiguity_thermal_wasm.wasm", import.meta.url));
-  const plot = document.getElementById("plot");
-  const canvas = plot.querySelector("canvas");
-  // A held moment is drawn once, so keep the picture after it is shown.
-  const exec = await WebGL2Executor.create(canvas.getContext("webgl2", { preserveDrawingBuffer: true }));
+  const chart = await makeChart("plot");
   const heater = document.getElementById("heater");
   const speedSelect = document.getElementById("speed");
   let state = stateFromHash(location.hash);
@@ -80,7 +62,7 @@ async function main() {
   const save = () => history.replaceState(null, "", hashFromState(state) || location.pathname + location.search);
 
   function draw() {
-    drawChart(plot, canvas, exec, scene);
+    drawChart(chart, (width, height) => scene.chart(width, height));
     showReadouts(scene.readouts(), heater);
   }
 
@@ -121,7 +103,7 @@ async function main() {
     state = stateFromHash(location.hash);
     build();
   });
-  new ResizeObserver(draw).observe(plot);
+  new ResizeObserver(draw).observe(chart.plot);
 
   build();
   let last = performance.now();

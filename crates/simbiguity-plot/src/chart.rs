@@ -15,6 +15,18 @@ pub struct Chart<'a> {
     pub series: Vec<(&'a Series, [f32; 4])>,
 }
 
+/// Reverses every triangle's winding. A chart's projection puts y downwards
+/// (pixel rows), which mirrors each triangle; the executor culls back faces,
+/// so flipping keeps the lines facing the viewer. A trailing partial
+/// triangle is left alone.
+pub fn flip_winding(meshes: &mut [Mesh]) {
+    for m in meshes {
+        for tri in m.indices.chunks_exact_mut(3) {
+            tri.swap(1, 2);
+        }
+    }
+}
+
 impl<'a> Chart<'a> {
     /// Maps each series through Axes, downsamples, builds line meshes, and appends draw commands.
     pub fn draw(
@@ -234,5 +246,18 @@ mod tests {
             .map(|v| v[1])
             .fold(f32::INFINITY, f32::min);
         assert!(max_y < 50.0); // spike reaches 0 in pixel space (top)
+    }
+
+    /// Flipping swaps the last two corners of every triangle, turning
+    /// clockwise into counter-clockwise, and leaves a stray partial
+    /// triangle's indices alone.
+    #[test]
+    fn flip_winding_swaps_two_corners_of_each_triangle() {
+        let mut meshes = [Mesh {
+            indices: alloc::vec![0, 1, 2, 3, 4, 5, 9],
+            ..Mesh::default()
+        }];
+        flip_winding(&mut meshes);
+        assert_eq!(meshes[0].indices, alloc::vec![0, 2, 1, 3, 5, 4, 9]);
     }
 }

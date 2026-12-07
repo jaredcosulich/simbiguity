@@ -117,6 +117,12 @@ pub use simbiguity_geometry as geometry;
 #[cfg(feature = "fluids")]
 pub use simbiguity_fluids as fluids;
 
+/// The chemistry engine: reaction rates by half-life, Arrhenius and light
+/// dose, for ink that browns, paper that scorches and paint that fades
+/// (`simbiguity-chemistry`).
+#[cfg(feature = "chemistry")]
+pub use simbiguity_chemistry as chemistry;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```

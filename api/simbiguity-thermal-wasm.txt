@@ -22,13 +22,9 @@ lib.rs: pub extern "C" fn thermal_mesh_indices_ptr(h: u32, i: u32) -> *const u32
 lib.rs: pub extern "C" fn thermal_mesh_indices_len(h: u32, i: u32) -> i32
 lib.rs: pub extern "C" fn thermal_labels_ptr(h: u32) -> *const u8
 lib.rs: pub extern "C" fn thermal_labels_len(h: u32) -> i32
-readouts.rs: pub fn quote(s: &str) -> String
 readouts.rs: pub fn duration(seconds: f64) -> String
-readouts.rs: pub fn hex(c: [f32; 4]) -> String
 readouts.rs: pub fn resistance(conductance: f64) -> String
-readouts.rs: pub fn labels_json(labels: &[(String, f64, f64)]) -> String
 readouts.rs: pub fn json(view: &View) -> String
-readouts.rs: pub fn push_item(list: &mut String, item: String)
 readouts.rs: pub fn circuit_entry(part: &str, role: &str, value: &str) -> String
 readouts.rs: pub fn node_as_circuit(capacity: Option<f64>, celsius: f64) -> (&'static str, String)
 readouts.rs: pub fn heater_json(has_heater: bool, on: bool) -> &'static str
@@ -52,7 +48,6 @@ view.rs: impl Kind :: pub fn window(self) -> f64
 view.rs: impl Kind :: pub fn time_unit(self) -> (f64, &'static str)
 view.rs: impl Kind :: pub fn celsius_range(self) -> (f64, f64)
 view.rs: pub fn chart_axes(kind: Kind, time: f64, width: f64, height: f64) -> Axes
-view.rs: pub fn flip_winding(meshes: &mut [Mesh])
 view.rs: pub fn validate_seconds(seconds: f64) -> Result<f64, ThermalError>
 view.rs: pub struct View
 view.rs: impl View :: pub fn new(kind: Kind) -> Result<View, ThermalError>

@@ -90,6 +90,7 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 | house | `simbiguity_house_wasm.wasm` | `engines/house.js` |
 | walk (walkable room, character controller) | `simbiguity_walk_wasm.wasm` | `engines/walk.js` |
 | fluids (smoke rooms, stir tank, liquid pools) | `simbiguity_fluids_wasm.wasm` | `engines/fluids.js` |
+| chemistry (reaction rates: letter, painting, radium dial) | `simbiguity_chemistry_wasm.wasm` | `engines/chemistry.js` |
 
 ## Versions
 
@@ -260,6 +261,14 @@ each other by `xtask/src/bridge_api_tests.rs`, so it is always complete.
 | status | `thermal_abi_version`, `thermal_last_error_len`, `thermal_last_error_ptr` |
 | scene | `thermal_advance`, `thermal_draw`, `thermal_free`, `thermal_new`, `thermal_readouts`, `thermal_set_heater`, `thermal_text_ptr` |
 | drawing | `thermal_commands_len`, `thermal_commands_ptr`, `thermal_labels_len`, `thermal_labels_ptr`, `thermal_mesh_count`, `thermal_mesh_indices_len`, `thermal_mesh_indices_ptr`, `thermal_mesh_vertices_len`, `thermal_mesh_vertices_ptr` |
+
+### chemistry: `simbiguity_chemistry_wasm.wasm`, `engines/chemistry.js`
+
+| Group | Exports |
+|---|---|
+| status | `chemistry_abi_version`, `chemistry_last_error_len`, `chemistry_last_error_ptr` |
+| scene | `chemistry_advance`, `chemistry_draw`, `chemistry_free`, `chemistry_new`, `chemistry_readouts`, `chemistry_set_lamp`, `chemistry_text_ptr` |
+| drawing | `chemistry_commands_len`, `chemistry_commands_ptr`, `chemistry_labels_len`, `chemistry_labels_ptr`, `chemistry_mesh_count`, `chemistry_mesh_indices_len`, `chemistry_mesh_indices_ptr`, `chemistry_mesh_vertices_len`, `chemistry_mesh_vertices_ptr` |
 
 ### waves: `simbiguity_waves_wasm.wasm`, `engines/waves.js`
 

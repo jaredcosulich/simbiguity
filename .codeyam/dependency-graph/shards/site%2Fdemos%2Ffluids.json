@@ -25,12 +25,15 @@
       "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/fluids/components/controls.js::Controls",
+        "site/demos/fluids/components/pebble-input.js::bindPebbles",
         "site/demos/fluids/components/readouts-panel.js::ReadoutsPanel",
         "site/demos/fluids/components/scene-copy.js::SceneCopy",
         "site/demos/fluids/components/stir-input.js::bindStir",
         "site/demos/fluids/components/tabs.js::Tabs",
-        "site/demos/fluids/format.js::readoutText",
+        "site/demos/fluids/format.js::readoutTextFor",
+        "site/demos/fluids/state.js::POOL_VIEWS",
         "site/demos/fluids/state.js::hashFromState",
+        "site/demos/fluids/state.js::isPixelView",
         "site/demos/fluids/state.js::stateFromHash",
         "site/demos/fluids/stepping.js::__file_root__",
         "site/demos/fluids/stepping.js::stepsFor",
@@ -41,16 +44,37 @@
       ],
       "name": "main"
     },
+    "site/demos/fluids/format.js::poolReadoutText": {
+      "filePath": "site/demos/fluids/format.js",
+      "importedBy": [
+        "site/demos/fluids/format.js::readoutTextFor",
+        "site/demos/fluids/format.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "poolReadoutText"
+    },
     "site/demos/fluids/format.js::readoutText": {
       "filePath": "site/demos/fluids/format.js",
       "importedBy": [
-        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/format.js::readoutTextFor",
         "site/demos/fluids/format.test.js::__file_root__"
       ],
       "imports": [
         "site/demos/fluids/format.js::scientific"
       ],
       "name": "readoutText"
+    },
+    "site/demos/fluids/format.js::readoutTextFor": {
+      "filePath": "site/demos/fluids/format.js",
+      "importedBy": [
+        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/format.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/fluids/format.js::poolReadoutText",
+        "site/demos/fluids/format.js::readoutText"
+      ],
+      "name": "readoutTextFor"
     },
     "site/demos/fluids/format.js::scientific": {
       "filePath": "site/demos/fluids/format.js",
@@ -65,7 +89,9 @@
       "filePath": "site/demos/fluids/format.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/fluids/format.js::poolReadoutText",
         "site/demos/fluids/format.js::readoutText",
+        "site/demos/fluids/format.js::readoutTextFor",
         "site/demos/fluids/format.js::scientific"
       ],
       "name": "__file_root__"
@@ -77,6 +103,16 @@
         "site/demos/fluids/demo.js::__file_root__"
       ],
       "name": "__file_root__"
+    },
+    "site/demos/fluids/state.js::POOL_VIEWS": {
+      "filePath": "site/demos/fluids/state.js",
+      "importedBy": [
+        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/state.js::isPixelView",
+        "site/demos/fluids/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "POOL_VIEWS"
     },
     "site/demos/fluids/state.js::VIEWS": {
       "filePath": "site/demos/fluids/state.js",
@@ -96,6 +132,26 @@
       "imports": [],
       "name": "hashFromState"
     },
+    "site/demos/fluids/state.js::isPixelView": {
+      "filePath": "site/demos/fluids/state.js",
+      "importedBy": [
+        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/fluids/state.js::POOL_VIEWS"
+      ],
+      "name": "isPixelView"
+    },
+    "site/demos/fluids/state.js::isShownFor": {
+      "filePath": "site/demos/fluids/state.js",
+      "importedBy": [
+        "site/demos/fluids/components/scene-copy.js::SceneCopy",
+        "site/demos/fluids/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "isShownFor"
+    },
     "site/demos/fluids/state.js::stateFromHash": {
       "filePath": "site/demos/fluids/state.js",
       "importedBy": [
@@ -111,8 +167,11 @@
       "filePath": "site/demos/fluids/state.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/fluids/state.js::POOL_VIEWS",
         "site/demos/fluids/state.js::VIEWS",
         "site/demos/fluids/state.js::hashFromState",
+        "site/demos/fluids/state.js::isPixelView",
+        "site/demos/fluids/state.js::isShownFor",
         "site/demos/fluids/state.js::stateFromHash"
       ],
       "name": "__file_root__"
@@ -180,7 +239,8 @@
         "site/demos/fluids/components/scene-copy.js",
         "site/demos/fluids/components/controls.js",
         "site/demos/fluids/components/readouts-panel.js",
-        "site/demos/fluids/components/stir-input.js"
+        "site/demos/fluids/components/stir-input.js",
+        "site/demos/fluids/components/pebble-input.js"
       ]
     },
     "site/demos/fluids/format.js": {
@@ -204,6 +264,7 @@
     },
     "site/demos/fluids/state.js": {
       "importedBy": [
+        "site/demos/fluids/components/scene-copy.js",
         "site/demos/fluids/demo.js",
         "site/demos/fluids/state.test.js"
       ],

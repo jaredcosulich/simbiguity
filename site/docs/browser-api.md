@@ -89,7 +89,7 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 | audio | `simbiguity_audio_wasm.wasm` | `engines/audio.js` |
 | house | `simbiguity_house_wasm.wasm` | `engines/house.js` |
 | walk (walkable room, character controller) | `simbiguity_walk_wasm.wasm` | `engines/walk.js` |
-| fluids (smoke rooms, stir tank) | `simbiguity_fluids_wasm.wasm` | `engines/fluids.js` |
+| fluids (smoke rooms, stir tank, liquid pools) | `simbiguity_fluids_wasm.wasm` | `engines/fluids.js` |
 
 ## Versions
 
@@ -304,3 +304,4 @@ each other by `xtask/src/bridge_api_tests.rs`, so it is always complete.
 | smoke rooms | `fluids_room_commands_ptr`, `fluids_room_encode`, `fluids_room_new`, `fluids_room_orbit`, `fluids_room_volume`, `fluids_room_volume_dim`, `fluids_room_volume_ptr`, `fluids_room_zoom` |
 | drawing | `fluids_mesh_count`, `fluids_mesh_indices_len`, `fluids_mesh_indices_ptr`, `fluids_mesh_vertices_len`, `fluids_mesh_vertices_ptr` |
 | stir tank | `fluids_image_height`, `fluids_image_ptr`, `fluids_image_width`, `fluids_tank_new`, `fluids_tank_render`, `fluids_tank_stir`, `fluids_tank_swirl` |
+| liquid pools | `fluids_pool_drop`, `fluids_pool_new`, `fluids_pool_render` (the picture is read with the stir tank's `fluids_image_*`) |

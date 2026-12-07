@@ -2,6 +2,7 @@
 // the parts of the page that belong to one view only (`data-only="tank"`).
 
 import { COPY } from "../copy.js";
+import { isShownFor } from "../state.js";
 
 export class SceneCopy {
   constructor() {
@@ -16,6 +17,8 @@ export class SceneCopy {
     this.title.textContent = copy.title;
     this.blurb.textContent = copy.blurb;
     this.caption.textContent = copy.caption;
-    for (const el of document.querySelectorAll("[data-only]")) el.hidden = el.dataset.only !== view;
+    const level = document.getElementById("level-label");
+    if (level && copy.level) level.textContent = copy.level;
+    for (const el of document.querySelectorAll("[data-only]")) el.hidden = !isShownFor(el.dataset.only, view);
   }
 }

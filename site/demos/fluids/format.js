@@ -26,3 +26,32 @@ export function readoutText(r, smoke0 = null) {
   if (smoke0) out.kept = `${((100 * r.smoke) / smoke0).toFixed(1)} %`;
   return out;
 }
+
+/**
+ * A liquid view's readouts as labelled strings.
+ * @param {{ time: number, litres: number, level: number, jet: number, torricelli: number, fastest: number }} r
+ * @param {string} view "fill", "drain" or "ripple": the level means a depth, a head above the hole, or a rise above the still pond
+ */
+export function poolReadoutText(r, view) {
+  const cm = (m) => `${(100 * m).toFixed(1)} cm`;
+  return {
+    time: `${r.time.toFixed(1)} s`,
+    fastest: `${r.fastest.toFixed(2)} m/s`,
+    litres: `${r.litres.toFixed(2)} L`,
+    level: view === "ripple" ? `${r.level >= 0 ? "+" : "−"}${cm(Math.abs(r.level))}` : cm(r.level),
+    jet: r.jet > 0 ? `${r.jet.toFixed(2)} m/s` : "–",
+    torricelli: `${r.torricelli.toFixed(2)} m/s`,
+  };
+}
+
+/**
+ * The readouts for whichever view is showing: the liquid views have their
+ * own numbers (see `poolReadoutText`), the air views share `readoutText`.
+ * @param {string} view
+ * @param {object} r the session's readouts
+ * @param {boolean} pool whether `view` is a liquid view
+ * @param {number | null} smoke0 the tank's starting dye, for "kept"
+ */
+export function readoutTextFor(view, r, pool, smoke0 = null) {
+  return pool ? poolReadoutText(r, view) : readoutText(r, smoke0);
+}

@@ -30,6 +30,23 @@ export function readoutsFromArray(r) {
   return { time: r[0], steps: r[1], iterations: r[2], divergence: r[3], smoke: r[4], fastest: r[5] };
 }
 
+/** The liquid scenes, by the number the bridge expects. */
+export const POOLS = Object.freeze({ fill: 0, drain: 1, ripple: 2 });
+
+/**
+ * Names a pool's readouts buffer slots (POOL_READOUT_COUNT in the bridge). Pure.
+ * `litres` is per centimetre of tank depth (the 2D tank is one 1 cm cell deep);
+ * `level` is the water's height above the basin floor, the hole, or the still pond;
+ * `jet` and `torricelli` are only set for the tank with a hole.
+ * @param {ArrayLike<number>} r at least `READOUT_COUNT` numbers
+ */
+export function poolReadoutsFromArray(r) {
+  if (r.length < READOUT_COUNT) {
+    throw new RangeError(`pool readouts need ${READOUT_COUNT} numbers, got ${r.length}`);
+  }
+  return { time: r[0], litres: r[1], level: r[2], jet: r[3], torricelli: r[4], fastest: r[5] };
+}
+
 /**
  * Fetches and instantiates the fluids bridge.
  * @param {string | URL} url where simbiguity_fluids_wasm.wasm is served
@@ -72,6 +89,22 @@ export class Fluids {
   tank() {
     return new Tank(this, this.handle(this.w.fluids_tank_new()));
   }
+
+  /** A 2D liquid scene seen from the side: "fill", "drain" or "ripple". */
+  pool(name) {
+    if (!(name in POOLS)) throw new FluidsError(`no pool scene "${name}"`);
+    return new Pool(this, this.handle(this.w.fluids_pool_new(POOLS[name])));
+  }
+}
+
+/** Copies a session's finished RGBA picture onto `canvas`. */
+function blit(w, fluids, h, canvas) {
+  const width = fluids.check(w.fluids_image_width(h));
+  const height = fluids.check(w.fluids_image_height(h));
+  const bytes = new Uint8ClampedArray(w.memory.buffer, w.fluids_image_ptr(h), width * height * 4).slice();
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  canvas.getContext("2d").putImageData(new ImageData(bytes, width, height), 0, 0);
 }
 
 /** What rooms and tanks share. */
@@ -141,13 +174,25 @@ class Tank extends Session {
 
   /** Draws the dye and copies the picture onto `canvas`. */
   draw(canvas) {
-    const { w, handle: h } = this;
-    this.fluids.check(w.fluids_tank_render(h));
-    const width = this.fluids.check(w.fluids_image_width(h));
-    const height = this.fluids.check(w.fluids_image_height(h));
-    const bytes = new Uint8ClampedArray(w.memory.buffer, w.fluids_image_ptr(h), width * height * 4).slice();
-    if (canvas.width !== width) canvas.width = width;
-    if (canvas.height !== height) canvas.height = height;
-    canvas.getContext("2d").putImageData(new ImageData(bytes, width, height), 0, 0);
+    this.fluids.check(this.w.fluids_tank_render(this.handle));
+    blit(this.w, this.fluids, this.handle, canvas);
+  }
+}
+
+/** Liquid water seen from the side, drawn as pixels by Rust. */
+class Pool extends Session {
+  /** The pool's own readouts (see `poolReadoutsFromArray`). */
+  readouts() {
+    const n = this.fluids.check(this.w.fluids_readouts(this.handle));
+    return poolReadoutsFromArray(new Float64Array(this.w.memory.buffer, this.w.fluids_readouts_ptr(this.handle), n));
+  }
+
+  /** Drops a pebble at `fx`, a fraction of the picture's width. */
+  drop(fx) { this.fluids.check(this.w.fluids_pool_drop(this.handle, fx)); }
+
+  /** Draws the water and copies the picture onto `canvas`. */
+  draw(canvas) {
+    this.fluids.check(this.w.fluids_pool_render(this.handle));
+    blit(this.w, this.fluids, this.handle, canvas);
   }
 }

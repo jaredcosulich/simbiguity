@@ -1,7 +1,44 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { VIEWS, hashFromState, stateFromHash } from "./state.js";
+import { POOL_VIEWS, VIEWS, hashFromState, isPixelView, isShownFor, stateFromHash } from "./state.js";
+
+describe("POOL_VIEWS", () => {
+  // The three liquid views are tabs too, after the air views, in the order the page shows them.
+  it("lists the liquid views, all of them tabs", () => {
+    assert.deepEqual([...POOL_VIEWS], ["fill", "drain", "ripple"]);
+    for (const v of POOL_VIEWS) assert.ok(VIEWS.includes(v));
+  });
+});
+
+describe("isPixelView", () => {
+  // The stir tank and the liquid views are pictures drawn by Rust; the smoke rooms are drawn in 3D.
+  it("picks the views drawn as pixels", () => {
+    for (const v of ["tank", "fill", "drain", "ripple"]) assert.equal(isPixelView(v), true);
+    for (const v of ["candle", "draught", "kettle", "nope"]) assert.equal(isPixelView(v), false);
+  });
+});
+
+describe("isShownFor", () => {
+  // A part marked for one view shows only on that view.
+  it("matches a single view", () => {
+    assert.equal(isShownFor("tank", "tank"), true);
+    assert.equal(isShownFor("tank", "candle"), false);
+  });
+
+  // A part can belong to several views, listed with spaces, and a view name inside another does not count.
+  it("matches any view in a list, whole words only", () => {
+    assert.equal(isShownFor("fill drain", "drain"), true);
+    assert.equal(isShownFor("fill drain", "ripple"), false);
+    assert.equal(isShownFor("candle draught", "and"), false);
+  });
+
+  // A missing mark shows on no view at all.
+  it("shows nothing for an empty mark", () => {
+    assert.equal(isShownFor("", "candle"), false);
+    assert.equal(isShownFor(undefined, "candle"), false);
+  });
+});
 
 describe("stateFromHash", () => {
   // An empty link opens the first tab, the candle, with no warm-up.

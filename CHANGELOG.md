@@ -56,6 +56,24 @@ update.
 - **The Mechanisms demo** (`simbiguity_physics_view::mechanisms`, browser
   exports `physics_mech_*`): a door with a closer and a puzzle lock, a
   drawer, a motorised lever and a hanging lamp.
+- `simbiguity-fluids`: liquid water with a free surface. `Liquid` (FLIP/PIC
+  particles on the MAC grid, implementing `Simulation` and `Snapshot`),
+  `LiquidParams`, `LiquidInput`, `LiquidState`, `Particle`,
+  `WATER_DENSITY`; taps, drains and splashes (`Tap`, `Drain`, `Splash`);
+  the surface for drawing (`particle_density`, `ScalarField`,
+  `marching_tetrahedra`, `SurfaceMesh`); and the free-surface pressure
+  systems `PressureSystem::with_liquid` and
+  `PressureSystem::with_free_surface`.
+- `simbiguity-fluids-wasm`: three liquid scenes seen from the side (a tap
+  filling a basin, a tank emptying through a hole, a pebble in a pond)
+  through `fluids_pool_new`, `fluids_pool_drop` and `fluids_pool_render`.
+  `fluids_image_width`, `fluids_image_height` and `fluids_image_ptr` now
+  serve a pool's picture as well as the stir tank's.
+
+### Changed
+
+- `conjugate_gradient` and `SolveStats` live in `poisson::cg`; they are
+  still exported from `poisson` and the crate root under the same names.
 
 ### Breaking
 

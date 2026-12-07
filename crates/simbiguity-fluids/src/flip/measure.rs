@@ -1,0 +1,222 @@
+//! What can be measured about the water: its volume (three ways), its
+//! depth, its pressure, its speed and energy, and where its surface is.
+//! These read the simulation and never change it.
+
+use alloc::vec::Vec;
+use simbiguity_math::float;
+
+use super::motion::dot3;
+use super::{transfer, Liquid};
+use crate::poisson::cell_divergence;
+
+impl Liquid {
+    /// The water's volume, m³: particles × volume per particle.
+    pub fn volume(&self) -> f64 {
+        self.state.particles.len() as f64 * self.particle_volume()
+    }
+
+    /// The volume of the cells the water occupies, m³. Unlike
+    /// [`Liquid::volume`], this would grow if the particles spread apart
+    /// and shrink if they bunched up, so it is the honest measure of
+    /// whether the water keeps its volume as it moves.
+    pub fn occupied_volume(&self) -> f64 {
+        let h = self.grid.spacing();
+        self.state.liquid.iter().filter(|&&l| l).count() as f64 * h * h * h
+    }
+
+    /// The volume inside the water's drawn surface, m³: the region where
+    /// the smoothed particle density ([`crate::surface::particle_density`],
+    /// four samples per cell, bumps one cell wide) is at least ½. This is
+    /// the volume a learner *sees*, and it is what shrinks if the particles
+    /// bunch up and grows if they spread out.
+    pub fn surface_volume(&self) -> f64 {
+        let field = crate::surface::particle_density(
+            &self.grid,
+            &self.state.particles,
+            self.particles_per_cell(),
+            4,
+            self.grid.spacing(),
+        );
+        let inside = field.values.iter().filter(|&&v| v >= 0.5).count() as f64;
+        let mut sample = 1.0;
+        for a in 0..3 {
+            sample *= if field.dims[a] > 1 {
+                field.spacing
+            } else {
+                self.grid.spacing()
+            };
+        }
+        inside * sample
+    }
+
+    /// The depth of water above the floor in column `(i, k)`, metres: the
+    /// water's volume in that column spread evenly over its footprint.
+    /// Measured this way, the height varies smoothly as particles come and
+    /// go, rather than jumping a whole cell at a time.
+    pub fn column_depth(&self, i: usize, k: usize) -> f64 {
+        let h = self.grid.spacing();
+        let count = self
+            .state
+            .particles
+            .iter()
+            .filter(|p| {
+                let gi = p.position[0] / h;
+                let gk = p.position[2] / h;
+                gi >= i as f64 && gi < (i + 1) as f64 && gk >= k as f64 && gk < (k + 1) as f64
+            })
+            .count();
+        count as f64 * self.particle_volume() / (h * h)
+    }
+
+    /// The pressure in cell `ijk`, pascals above atmospheric: `ρ·φ/dt`.
+    pub fn pressure_pa(&self, ijk: [usize; 3]) -> f64 {
+        let c = self.grid.cell(ijk[0], ijk[1], ijk[2]);
+        self.state.pressure[c] * self.params.density / self.params.dt
+    }
+
+    /// The grid's velocity at `p`, m/s.
+    pub fn velocity_at(&self, p: [f64; 3]) -> [f64; 3] {
+        self.grid.velocity_at(&self.state.u, p)
+    }
+
+    /// The fastest particle's speed, m/s.
+    pub fn max_speed(&self) -> f64 {
+        self.state
+            .particles
+            .iter()
+            .map(|p| float::sqrt(dot3(p.velocity, p.velocity)))
+            .fold(0.0, f64::max)
+    }
+
+    /// The largest divergence in any water cell, 1/s.
+    pub fn max_divergence(&self) -> f64 {
+        (0..self.grid.cell_count())
+            .filter(|&c| self.state.liquid[c])
+            .map(|c| float::abs(cell_divergence(&self.grid, &self.state.u, c)))
+            .fold(0.0, f64::max)
+    }
+
+    /// Kinetic energy of the water, joules (per metre of depth in 2D times
+    /// the cell depth): `½·m·v²` summed over particles.
+    pub fn kinetic_energy(&self) -> f64 {
+        let m = self.particle_volume() * self.params.density;
+        self.state
+            .particles
+            .iter()
+            .map(|p| 0.5 * m * dot3(p.velocity, p.velocity))
+            .sum()
+    }
+
+    /// Where the surface is, one number per cell: `½ − f`, where `f` is how
+    /// full the cell is: the particles counted in it over the number a full
+    /// cell holds, at most 1. Negative in the
+    /// water, positive in the air. Between a full cell (−½) and an empty one
+    /// above it (+½) the level crosses zero exactly on the face between
+    /// them, which is where the surface of a full cell is.
+    ///
+    /// Counting particles per cell, rather than spreading each one as a
+    /// smooth bump, is what keeps still water still: every full cell holds
+    /// the same number of particles wherever inside it they happen to sit,
+    /// so the surface reads perfectly flat. A smooth bump sum depends on
+    /// those random positions, reads a surface a fraction of a millimetre
+    /// higher in one column than the next, and that difference alone keeps
+    /// the water sloshing.
+    pub fn level(&self) -> Vec<f64> {
+        transfer::fill_fractions(&self.grid, &self.state.particles, self.particles_per_cell())
+            .iter()
+            .map(|f| 0.5 - f)
+            .collect()
+    }
+
+    /// How crowded each cell is, 1 meaning the fill density: the
+    /// particles' tent weights summed at the cell centre, divided by the
+    /// particles a full cell holds.
+    pub fn crowding(&self) -> Vec<f64> {
+        transfer::crowding(&self.grid, &self.state.particles, self.particles_per_cell())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::flip::{Liquid, LiquidParams};
+
+    /// A 2D box of 10 × 10 cells of 10 cm, with the bottom 3 rows filled.
+    fn pool() -> Liquid {
+        let mut l = Liquid::new(LiquidParams::water(10, 10, 1, 0.1, 0.01)).expect("valid");
+        l.fill_box([0.0; 3], [1.0, 0.3, 1.0]);
+        l
+    }
+
+    /// The level is −½ in a full cell and +½ in an empty one, so between
+    /// the top full row and the empty row above it, it crosses zero exactly
+    /// on the face between them: the water's surface, at 30 cm.
+    #[test]
+    fn level_is_minus_a_half_in_water_and_plus_a_half_in_air() {
+        let l = pool();
+        let level = l.level();
+        let g = l.grid();
+        assert_eq!(level[g.cell(4, 2, 0)], -0.5);
+        assert_eq!(level[g.cell(4, 3, 0)], 0.5);
+    }
+
+    /// Each column of 3 full cells of 10 cm holds 30 cm of water, measured
+    /// by counting its particles; an empty box has none.
+    #[test]
+    fn column_depth_is_the_water_above_the_floor() {
+        let l = pool();
+        assert!((l.column_depth(4, 0) - 0.3).abs() < 1e-12);
+        let empty = Liquid::new(LiquidParams::water(4, 4, 1, 0.1, 0.01)).expect("valid");
+        assert_eq!(empty.column_depth(1, 0), 0.0);
+    }
+
+    /// Still water has no kinetic energy and no fastest speed. Set every
+    /// particle moving at 2 m/s and the energy is ½mv² summed: 30 cells ×
+    /// 1 kg-per-litre × 1 litre of cell (10 cm × 10 cm × 10 cm) × ½ × 4 =
+    /// 60 J, and the fastest speed is 2 m/s.
+    #[test]
+    fn kinetic_energy_is_half_m_v_squared() {
+        let mut l = pool();
+        assert_eq!(l.kinetic_energy(), 0.0);
+        assert_eq!(l.max_speed(), 0.0);
+        for p in &mut l.state.particles {
+            p.velocity = [2.0, 0.0, 0.0];
+        }
+        assert!((l.kinetic_energy() - 60.0).abs() < 1e-9);
+        assert_eq!(l.max_speed(), 2.0);
+    }
+
+    /// Three ways to measure the water agree on a fresh fill: counting
+    /// particles, counting wet cells, and the volume inside the drawn
+    /// surface are all 30 cells × 1 litre = 0.03 m³ (the last to within a
+    /// sample row, since the surface is found on a lattice).
+    #[test]
+    fn the_three_volumes_agree_on_a_fresh_fill() {
+        let l = pool();
+        assert!((l.volume() - 0.03).abs() < 1e-12);
+        assert!((l.occupied_volume() - 0.03).abs() < 1e-12);
+        assert!(
+            (l.surface_volume() - 0.03).abs() <= 0.0026,
+            "{}",
+            l.surface_volume()
+        );
+    }
+
+    /// Before any step the water has no velocity and no pressure, so its
+    /// largest divergence is zero and the pressure anywhere reads 0 Pa.
+    #[test]
+    fn a_fresh_fill_has_no_divergence_or_pressure() {
+        let l = pool();
+        assert_eq!(l.max_divergence(), 0.0);
+        assert_eq!(l.pressure_pa([3, 0, 0]), 0.0);
+        assert_eq!(l.velocity_at([0.5, 0.1, 0.05]), [0.0; 3]);
+    }
+
+    /// An evenly filled pool is exactly as crowded as it should be inside;
+    /// the crowding measure reads about 1 well below the surface.
+    #[test]
+    fn crowding_of_a_fresh_fill_is_about_one() {
+        let l = pool();
+        let c = l.crowding()[l.grid().cell(5, 1, 0)];
+        assert!((c - 1.0).abs() < 0.3, "crowding {c}");
+    }
+}

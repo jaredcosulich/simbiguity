@@ -6,14 +6,15 @@ import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadFluids } from "../../js/engines/fluids.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
-import { readoutText } from "./format.js";
-import { hashFromState, stateFromHash } from "./state.js";
+import { readoutTextFor } from "./format.js";
+import { POOL_VIEWS, hashFromState, isPixelView, stateFromHash } from "./state.js";
 import { stepsFor, warmSteps, WARM_BUDGET_MS } from "./stepping.js";
 import { Tabs } from "./components/tabs.js";
 import { SceneCopy } from "./components/scene-copy.js";
 import { Controls } from "./components/controls.js";
 import { ReadoutsPanel } from "./components/readouts-panel.js";
 import { bindStir } from "./components/stir-input.js";
+import { bindPebbles } from "./components/pebble-input.js";
 
 async function main() {
   const viewCanvas = document.getElementById("view");
@@ -37,10 +38,12 @@ async function main() {
   function build() {
     sim?.free();
     const tank = state.view === "tank";
-    sim = tank ? fluids.tank() : fluids.room(state.view);
-    viewCanvas.hidden = tank;
-    tankCanvas.hidden = !tank;
-    if (!tank) for (const m of sim.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
+    const pool = POOL_VIEWS.includes(state.view);
+    const pixels = isPixelView(state.view);
+    sim = tank ? fluids.tank() : pool ? fluids.pool(state.view) : fluids.room(state.view);
+    viewCanvas.hidden = pixels;
+    tankCanvas.hidden = !pixels;
+    if (!pixels) for (const m of sim.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
     dye0 = tank ? sim.readouts().smoke : null;
     if (state.swirl) sim.swirl();
     // The warm-up runs a slice per animation frame (see tick), never all at
@@ -54,7 +57,7 @@ async function main() {
   }
 
   function draw() {
-    if (state.view === "tank") {
+    if (isPixelView(state.view)) {
       sim.draw(tankCanvas);
     } else {
       const [w, h] = canvasSize(viewCanvas.clientWidth, viewCanvas.clientHeight, window.devicePixelRatio);
@@ -66,7 +69,7 @@ async function main() {
       exec.uploadVolume(0, nx, ny, nz, sim.volume());
       exec.execute(sim.frame(w, h));
     }
-    readouts.show(readoutText(sim.readouts(), dye0));
+    readouts.show(readoutTextFor(state.view, sim.readouts(), POOL_VIEWS.includes(state.view), dye0));
   }
 
   function tick(now) {
@@ -97,8 +100,11 @@ async function main() {
   }
 
   bindOrbitZoom(viewCanvas, () => sim, draw);
-  bindStir(tankCanvas, () => sim);
-  new ResizeObserver(() => { if (state.view !== "tank") draw(); }).observe(viewCanvas);
+  // Dragging stirs only the stir tank; on the liquid views it does nothing.
+  const noStir = { stir() {} };
+  bindStir(tankCanvas, () => (state.view === "tank" ? sim : noStir));
+  bindPebbles(tankCanvas, document.getElementById("drop"), () => state.view === "ripple", () => sim);
+  new ResizeObserver(() => { if (!isPixelView(state.view)) draw(); }).observe(viewCanvas);
   window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); build(); });
 
   build();

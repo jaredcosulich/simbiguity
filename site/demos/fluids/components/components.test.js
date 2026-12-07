@@ -6,6 +6,7 @@ import { SceneCopy } from "./scene-copy.js";
 import { Controls } from "./controls.js";
 import { ReadoutsPanel } from "./readouts-panel.js";
 import { MAX_STIR, bindStir, clamp, stirFromDrag } from "./stir-input.js";
+import { PEBBLE_SPOTS, bindPebbles, fractionAcross, pebbleSpot } from "./pebble-input.js";
 import { COPY } from "../copy.js";
 
 /** One fake element: just the properties and methods the components touch. */
@@ -29,7 +30,7 @@ function fakeElement(extra = {}) {
 function fakeDocument() {
   const ids = {};
   const tabs = ["candle", "draught", "kettle", "tank"].map((view) => fakeElement({ dataset: { view } }));
-  const only = [fakeElement({ dataset: { only: "tank" } })];
+  const only = [fakeElement({ dataset: { only: "tank" } }), fakeElement({ dataset: { only: "fill drain" } })];
   return {
     ids,
     tabs,
@@ -81,6 +82,34 @@ describe("SceneCopy", () => {
     assert.equal(doc.only[0].hidden, true);
     copy.show("tank");
     assert.equal(doc.only[0].hidden, false);
+  });
+
+  // A readout shared by the basin and the leaking tank shows on both, and on neither of the others.
+  it("shows extras that belong to several views", () => {
+    const copy = new SceneCopy();
+    copy.show("drain");
+    assert.equal(doc.only[1].hidden, false);
+    assert.equal(doc.only[0].hidden, true);
+    copy.show("ripple");
+    assert.equal(doc.only[1].hidden, true);
+  });
+
+  // The liquid views rename the level readout: a depth in the basin, a height above the hole in the tank.
+  it("names the level readout for the liquid view", () => {
+    const copy = new SceneCopy();
+    copy.show("drain");
+    assert.equal(doc.ids["level-label"].textContent, COPY.drain.level);
+    copy.show("fill");
+    assert.equal(doc.ids["level-label"].textContent, COPY.fill.level);
+  });
+});
+
+describe("COPY", () => {
+  // Every liquid view has a title, an explanation, a caption and a name for its level readout.
+  it("has words for every liquid view", () => {
+    for (const view of ["fill", "drain", "ripple"]) {
+      for (const key of ["title", "blurb", "caption", "level"]) assert.ok(COPY[view][key], `${view}.${key}`);
+    }
   });
 });
 
@@ -172,5 +201,63 @@ describe("bindStir", () => {
     assert.ok(Math.abs(vx - 1) < 1e-12);
     assert.equal(vy, 0);
     assert.ok(dye > 0);
+  });
+});
+
+describe("pebbleSpot", () => {
+  // The button's pebbles land at the four fixed spots in turn, then start again: the same presses give the same ripples.
+  it("cycles through the fixed spots", () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 5].map(pebbleSpot), [0.3, 0.7, 0.45, 0.6, 0.3, 0.7]);
+    assert.equal(PEBBLE_SPOTS.length, 4);
+  });
+
+  // Every spot is inside the pond, away from its walls.
+  it("keeps every spot inside the pond", () => {
+    for (const s of PEBBLE_SPOTS) assert.ok(s > 0 && s < 1);
+  });
+});
+
+describe("fractionAcross", () => {
+  // A click a quarter of the way across a 400-pixel picture that starts 100 pixels in is at 0.25.
+  it("measures from the picture's left edge", () => {
+    assert.equal(fractionAcross(200, { left: 100, width: 400 }), 0.25);
+    assert.equal(fractionAcross(100, { left: 100, width: 400 }), 0);
+  });
+
+  // A picture with no width (hidden, mid-layout) gives the middle rather than dividing by zero.
+  it("falls back to the middle for an empty box", () => {
+    assert.equal(fractionAcross(50, { left: 0, width: 0 }), 0.5);
+  });
+});
+
+describe("bindPebbles", () => {
+  function setup(pond) {
+    const canvas = fakeElement({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 200 }) });
+    const button = fakeElement();
+    const drops = [];
+    bindPebbles(canvas, button, () => pond.on, () => ({ drop: (fx) => drops.push(fx) }));
+    return { canvas, button, drops };
+  }
+
+  // On the pond, pressing the water drops a pebble where the pointer is.
+  it("drops a pebble where the pond is pressed", () => {
+    const { canvas, drops } = setup({ on: true });
+    canvas.fire("pointerdown", { clientX: 300 });
+    assert.deepEqual(drops, [0.75]);
+  });
+
+  // On every other view a press on the picture drops nothing (it stirs the tank instead).
+  it("ignores presses away from the pond", () => {
+    const { canvas, drops } = setup({ on: false });
+    canvas.fire("pointerdown", { clientX: 300 });
+    assert.deepEqual(drops, []);
+  });
+
+  // The button drops at the next fixed spot each time it is clicked.
+  it("drops the button's pebbles at the fixed spots in turn", () => {
+    const { button, drops } = setup({ on: true });
+    button.fire("click");
+    button.fire("click");
+    assert.deepEqual(drops, [0.3, 0.7]);
   });
 });

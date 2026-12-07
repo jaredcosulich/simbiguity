@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { Fluids, FluidsError, READOUT_COUNT, ROOMS, loadFluids, readoutsFromArray } from "./simbiguity-fluids.js";
+import {
+  Fluids, FluidsError, POOLS, READOUT_COUNT, ROOMS, loadFluids, poolReadoutsFromArray, readoutsFromArray,
+} from "./simbiguity-fluids.js";
 
 describe("loadFluids", () => {
   // Loading fetches the .wasm file, instantiates it with no imports (the bridge needs none) and wraps its exports.
@@ -44,6 +46,8 @@ function fakeBridge() {
     fluids_tank_stir: (...a) => { calls.push(["stir", ...a]); return 0; },
     fluids_tank_swirl: (h, s) => { calls.push(["swirl", h, s]); return 0; },
     fluids_room_volume_dim: (h, a) => [24, 40, 24][a],
+    fluids_pool_new: (kind) => { calls.push(["pool", kind]); return 3; },
+    fluids_pool_drop: (h, fx) => { calls.push(["drop", h, fx]); return 0; },
     fluids_free: () => 0,
   };
   return { w, calls };
@@ -110,5 +114,51 @@ describe("Fluids", () => {
   it("reports volume dimensions", () => {
     const { w } = fakeBridge();
     assert.deepEqual(new Fluids(w).room("candle").volumeDims(), [24, 40, 24]);
+  });
+
+  // A liquid scene is built by its number, and an unknown name is refused before reaching WASM.
+  it("builds pools by name", () => {
+    const { w, calls } = fakeBridge();
+    const fluids = new Fluids(w);
+    fluids.pool("drain");
+    assert.deepEqual(calls, [["pool", 1]]);
+    assert.throws(() => fluids.pool("ocean"), FluidsError);
+  });
+
+  // A pool reads the same six-slot buffer but names it with the pool's own meanings.
+  it("reads a pool's own readouts", () => {
+    const { w } = fakeBridge();
+    const r = new Fluids(w).pool("fill").readouts();
+    assert.equal(r.time, 1.5);
+    assert.equal(r.litres, 45);
+    assert.equal(r.fastest, 0.25);
+  });
+
+  // Dropping a pebble passes the spot, a fraction of the width, through unchanged.
+  it("passes pebble drops through", () => {
+    const { w, calls } = fakeBridge();
+    new Fluids(w).pool("ripple").drop(0.3);
+    assert.deepEqual(calls, [["pool", 2], ["drop", 3, 0.3]]);
+  });
+});
+
+describe("POOLS", () => {
+  // The liquid scene numbers match PoolKind in the Rust bridge: fill 0, drain 1, ripple 2.
+  it("numbers the liquid scenes like the bridge", () => {
+    assert.deepEqual({ ...POOLS }, { fill: 0, drain: 1, ripple: 2 });
+  });
+});
+
+describe("poolReadoutsFromArray", () => {
+  // The six numbers a pool writes are named in Rust's order: time, litres, level, jet, Torricelli, fastest.
+  it("names the six pool slots in order", () => {
+    assert.deepEqual(poolReadoutsFromArray([1, 2, 3, 4, 5, 6]), {
+      time: 1, litres: 2, level: 3, jet: 4, torricelli: 5, fastest: 6,
+    });
+  });
+
+  // A short buffer means the two sides disagree, so it is an error.
+  it("refuses a short pool buffer", () => {
+    assert.throws(() => poolReadoutsFromArray([1, 2]), RangeError);
   });
 });

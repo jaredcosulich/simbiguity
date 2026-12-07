@@ -38,107 +38,12 @@ use simbiguity_math::float;
 
 use crate::grid::{Boundary, Face, Grid};
 
+mod cg;
+
+pub use cg::{conjugate_gradient, SolveStats};
+
 /// "No neighbour" in the precomputed index tables.
 const NONE: u32 = u32::MAX;
-
-/// How a solve went: shown to learners and checked by tests.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct SolveStats {
-    /// Iterations used.
-    pub iterations: u32,
-    /// The largest remaining residual (for the pressure solve, the largest
-    /// leftover divergence in any cell, in 1/s).
-    pub residual: f64,
-    /// Whether the residual reached the tolerance.
-    pub converged: bool,
-}
-
-/// Solves `A x = b` for a symmetric positive (semi-)definite `A` given only
-/// as a product `apply(x, out)` (out = A·x), with preconditioner
-/// `precondition(r, out)` (out ≈ A⁻¹·r). `x` holds the starting guess and
-/// receives the answer. Stops when every component of the residual
-/// `b − A·x` is within `tolerance`, or after `max_iterations`.
-///
-/// This is the textbook preconditioned conjugate gradient (Shewchuk, *An
-/// Introduction to the Conjugate Gradient Method Without the Agonizing
-/// Pain*, 1994, §B3). Each iteration walks along a search direction that is
-/// "conjugate" (A-orthogonal) to all previous ones, so in exact arithmetic
-/// it never undoes earlier progress.
-pub fn conjugate_gradient(
-    apply: impl Fn(&[f64], &mut [f64]),
-    precondition: impl Fn(&[f64], &mut [f64]),
-    b: &[f64],
-    x: &mut [f64],
-    tolerance: f64,
-    max_iterations: u32,
-) -> SolveStats {
-    let n = b.len();
-    let mut r = vec![0.0; n];
-    apply(x, &mut r);
-    for (ri, bi) in r.iter_mut().zip(b) {
-        *ri = bi - *ri;
-    }
-    let mut residual = max_abs(&r);
-    if residual <= tolerance {
-        return SolveStats {
-            iterations: 0,
-            residual,
-            converged: true,
-        };
-    }
-    let mut z = vec![0.0; n];
-    precondition(&r, &mut z);
-    let mut s = z.clone();
-    let mut sigma = dot(&z, &r);
-    let mut q = vec![0.0; n];
-    for it in 1..=max_iterations {
-        apply(&s, &mut q);
-        let sq = dot(&s, &q);
-        if sq.is_nan() || sq <= 0.0 {
-            // The direction carries no energy: nothing more to gain.
-            return SolveStats {
-                iterations: it,
-                residual,
-                converged: residual <= tolerance,
-            };
-        }
-        let alpha = sigma / sq;
-        for i in 0..n {
-            x[i] += alpha * s[i];
-            r[i] -= alpha * q[i];
-        }
-        residual = max_abs(&r);
-        if residual <= tolerance {
-            return SolveStats {
-                iterations: it,
-                residual,
-                converged: true,
-            };
-        }
-        precondition(&r, &mut z);
-        let sigma_new = dot(&z, &r);
-        let beta = sigma_new / sigma;
-        sigma = sigma_new;
-        for i in 0..n {
-            s[i] = z[i] + beta * s[i];
-        }
-    }
-    SolveStats {
-        iterations: max_iterations,
-        residual,
-        converged: false,
-    }
-}
-
-/// The dot product `a·b`, summed in a fixed order (so it is deterministic).
-pub(crate) fn dot(a: &[f64], b: &[f64]) -> f64 {
-    a.iter().zip(b).map(|(x, y)| x * y).sum()
-}
-
-/// The largest absolute entry.
-pub(crate) fn max_abs(a: &[f64]) -> f64 {
-    a.iter().fold(0.0, |m, v| m.max(float::abs(*v)))
-}
 
 /// The pressure (Poisson) system for one grid, assembled once per change of
 /// solids and reused every step.
@@ -165,19 +70,82 @@ pub struct PressureSystem {
     /// `true` when no side is open, so pressure is only defined up to a
     /// constant and the right-hand side must sum to zero.
     singular: bool,
+    /// Per velocity component, per face: how much steeper the pressure
+    /// gradient is across that face than `Δφ/h`. It is 1 everywhere except
+    /// across a free surface placed by the ghost-fluid method, where it is
+    /// `1/θ`. Empty when every face is 1.
+    scale: [Vec<f64>; 3],
 }
+
+/// The smallest fraction of a cell the ghost-fluid method lets the water's
+/// surface sit from a liquid cell's centre. Closer than this, `1/θ` would
+/// grow without bound and the solve would stiffen.
+const THETA_MIN: f64 = 0.1;
 
 impl PressureSystem {
     /// Assembles the system from the grid's faces.
     pub fn new(grid: &Grid) -> PressureSystem {
+        PressureSystem::assemble(grid, None, &[])
+    }
+
+    /// Assembles the system for a **liquid with a free surface**: only the
+    /// cells marked `true` in `liquid` (one flag per cell) are solved for.
+    /// Every other non-solid cell is air at atmospheric pressure, `φ = 0`,
+    /// so a liquid cell beside one sees it exactly as it would see an open
+    /// side of the box. That single change of boundary condition is what
+    /// turns the smoke solver into a water solver: pressure now falls to
+    /// zero at the water's surface, and a column of still water carries
+    /// `p = ρ·g·depth` below it.
+    pub fn with_liquid(grid: &Grid, liquid: &[bool]) -> PressureSystem {
+        PressureSystem::assemble(grid, Some(liquid), &[])
+    }
+
+    /// Like [`PressureSystem::with_liquid`], but places the surface
+    /// *between* cells instead of at the centre of the first air cell: the
+    /// **ghost-fluid method** (Gibou et al. 2002; Enright, Nguyen, Gibou &
+    /// Fedkiw 2003).
+    ///
+    /// `level` holds one number per cell that is negative in the water,
+    /// positive in the air and passes through zero at the surface (for
+    /// example ½ minus the smoothed particle density). Across a face from
+    /// water cell `w` to air cell `a`, the surface sits a fraction
+    /// `θ = level_w / (level_w − level_a)` of the way along, so `φ` must
+    /// fall from `φ_w` to 0 over `θ·h`, not `h`: that face counts `1/θ`.
+    ///
+    /// Why it matters: with the plain rule, the solver only notices the
+    /// surface move when it crosses into a new cell, so a ripple smaller
+    /// than a cell is pushed back as if it were a whole cell high. Small
+    /// waves then run far too fast. With θ, the restoring force grows
+    /// smoothly with the surface's real height, and waves travel at the
+    /// textbook speed.
+    pub fn with_free_surface(grid: &Grid, liquid: &[bool], level: &[f64]) -> PressureSystem {
+        PressureSystem::assemble(grid, Some(liquid), level)
+    }
+
+    fn assemble(grid: &Grid, liquid: Option<&[bool]>, level: &[f64]) -> PressureSystem {
         let cells = grid.cell_count();
         let n = grid.dims();
         let mut diag = vec![0.0; cells];
         let mut plus = [vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]];
+        let mut scale: [Vec<f64>; 3] = if level.len() == cells {
+            [
+                vec![1.0; grid.face_kinds(0).len()],
+                vec![1.0; grid.face_kinds(1).len()],
+                vec![1.0; grid.face_kinds(2).len()],
+            ]
+        } else {
+            [Vec::new(), Vec::new(), Vec::new()]
+        };
         let mut open = false;
+        // Is this cell part of the solve? (Solid cells never are; with a
+        // liquid mask, air cells are not either.)
+        let solved = |c: usize| match liquid {
+            None => true,
+            Some(l) => l.get(c).copied().unwrap_or(false),
+        };
         for c in 0..cells {
             let ijk = grid.cell_ijk(c);
-            if grid.is_solid(ijk) {
+            if grid.is_solid(ijk) || !solved(c) {
                 continue;
             }
             for a in 0..3 {
@@ -188,7 +156,8 @@ impl PressureSystem {
                 for side in 0..2 {
                     let mut f = ijk;
                     f[a] += side;
-                    if kinds[grid.face(a, f[0], f[1], f[2])] != Face::Free {
+                    let face = grid.face(a, f[0], f[1], f[2]);
+                    if kinds[face] != Face::Free {
                         continue;
                     }
                     diag[c] += 1.0;
@@ -197,6 +166,28 @@ impl PressureSystem {
                         // A free face on the box's edge is an open side:
                         // the neighbour is still air at φ = 0.
                         open = true;
+                        continue;
+                    }
+                    let mut nb = ijk;
+                    nb[a] = if side == 1 {
+                        (ijk[a] + 1) % n[a]
+                    } else {
+                        (ijk[a] + n[a] - 1) % n[a]
+                    };
+                    let m = grid.cell(nb[0], nb[1], nb[2]);
+                    if !solved(m) {
+                        // Air across a free surface: φ = 0 there too.
+                        open = true;
+                        if !scale[a].is_empty() {
+                            let (lw, la) = (level[c], level[m]);
+                            let theta = if lw < 0.0 && la > lw {
+                                (lw / (lw - la)).clamp(THETA_MIN, 1.0)
+                            } else {
+                                THETA_MIN
+                            };
+                            diag[c] += 1.0 / theta - 1.0;
+                            scale[a][face] = 1.0 / theta;
+                        }
                     } else if side == 1 {
                         plus[a][c] = -1.0;
                     }
@@ -237,6 +228,7 @@ impl PressureSystem {
             above,
             precon: vec![0.0; cells],
             singular: !open,
+            scale,
         };
         system.build_preconditioner();
         system
@@ -369,10 +361,36 @@ pub fn project(
     tolerance: f64,
     max_iterations: u32,
 ) -> SolveStats {
+    project_with_sources(grid, system, u, phi, &[], tolerance, max_iterations)
+}
+
+/// Like [`project`], but asks for divergence `sources[c]` (1/s) in cell
+/// `c` instead of zero: a cell with a positive source is made to push
+/// fluid out. The liquid solver uses this to spread apart particles that
+/// have bunched up, so the water keeps its volume. An empty slice means
+/// no sources.
+pub fn project_with_sources(
+    grid: &Grid,
+    system: &PressureSystem,
+    u: &mut [Vec<f64>; 3],
+    phi: &mut [f64],
+    sources: &[f64],
+    tolerance: f64,
+    max_iterations: u32,
+) -> SolveStats {
     let h = grid.spacing();
     let cells = grid.cell_count();
+    // Cells outside the solve (solid, or air above a liquid) get no
+    // equation: their φ stays 0.
     let mut b: Vec<f64> = (0..cells)
-        .map(|c| -h * h * cell_divergence(grid, u, c))
+        .map(|c| {
+            if system.diag[c] == 0.0 {
+                0.0
+            } else {
+                let wanted = sources.get(c).copied().unwrap_or(0.0);
+                -h * h * (cell_divergence(grid, u, c) - wanted)
+            }
+        })
         .collect();
     if system.singular {
         // A closed box: pressure is defined up to a constant, and only
@@ -420,7 +438,8 @@ pub fn project(
                         cell.map_or(0.0, |q| phi[grid.cell(q[0], q[1], q[2])])
                     };
                     let (lo, hi) = face_cells(grid, a, ijk, n);
-                    field[f] -= (side(hi) - side(lo)) / h;
+                    let steeper = system.scale[a].get(f).copied().unwrap_or(1.0);
+                    field[f] -= steeper * (side(hi) - side(lo)) / h;
                 }
             }
         }
@@ -469,59 +488,9 @@ fn face_cells(
 
 #[cfg(test)]
 mod tests {
+    use super::cg::dot;
     use super::*;
     use crate::grid::{Boundaries, Boundary};
-
-    /// The textbook 3 × 3 system with tridiagonal (−1, 2, −1) matrix and
-    /// right-hand side (1, 0, 1): every x = 1 satisfies it (2 − 1 = 1,
-    /// −1 + 2 − 1 = 0). Conjugate gradient on n unknowns finishes in at
-    /// most n steps, here within 3.
-    #[test]
-    fn conjugate_gradient_solves_a_small_system_in_n_steps() {
-        let apply = |x: &[f64], out: &mut [f64]| {
-            out[0] = 2.0 * x[0] - x[1];
-            out[1] = -x[0] + 2.0 * x[1] - x[2];
-            out[2] = -x[1] + 2.0 * x[2];
-        };
-        let identity = |r: &[f64], out: &mut [f64]| out.copy_from_slice(r);
-        let mut x = [0.0; 3];
-        let stats = conjugate_gradient(apply, identity, &[1.0, 0.0, 1.0], &mut x, 1e-12, 50);
-        assert!(stats.converged);
-        assert!(stats.iterations <= 3);
-        for v in x {
-            assert!((v - 1.0).abs() < 1e-12);
-        }
-    }
-
-    /// Starting from the exact answer, there is nothing to do: zero
-    /// iterations, which is why warm-starting from last step's pressure pays.
-    #[test]
-    fn conjugate_gradient_stops_at_once_on_the_answer() {
-        let apply = |x: &[f64], out: &mut [f64]| out.copy_from_slice(x);
-        let identity = |r: &[f64], out: &mut [f64]| out.copy_from_slice(r);
-        let mut x = [4.0, 5.0];
-        let stats = conjugate_gradient(apply, identity, &[4.0, 5.0], &mut x, 1e-12, 50);
-        assert_eq!(stats.iterations, 0);
-        assert!(stats.converged);
-    }
-
-    /// Given too few iterations, the solver says it did not converge
-    /// rather than pretending.
-    #[test]
-    fn conjugate_gradient_reports_running_out_of_iterations() {
-        let apply = |x: &[f64], out: &mut [f64]| {
-            for i in 0..x.len() {
-                let l = if i > 0 { x[i - 1] } else { 0.0 };
-                let r = if i + 1 < x.len() { x[i + 1] } else { 0.0 };
-                out[i] = 2.0 * x[i] - l - r;
-            }
-        };
-        let identity = |r: &[f64], out: &mut [f64]| out.copy_from_slice(r);
-        let mut x = [0.0; 10];
-        let stats = conjugate_gradient(apply, identity, &[1.0; 10], &mut x, 1e-14, 2);
-        assert!(!stats.converged);
-        assert_eq!(stats.iterations, 2);
-    }
 
     /// In a sealed box, pressure only matters up to a constant (adding
     /// 1 Pa everywhere pushes nothing), so the system is singular. Open one
@@ -584,5 +553,96 @@ mod tests {
         for c in 0..g.cell_count() {
             assert!(cell_divergence(&g, &u, c).abs() <= 1e-10);
         }
+    }
+
+    /// A tiny sealed tank, 2 cells wide and 2 high, with water in the
+    /// bottom row and air in the top row, whose water surface moves up at
+    /// `v`. Returns the grid, the water mask and the velocities.
+    fn shallow_tray(v: f64) -> (Grid, Vec<bool>, [Vec<f64>; 3]) {
+        let g = Grid::new(2, 2, 1, 0.1, Boundaries::closed()).expect("valid grid");
+        let liquid: Vec<bool> = (0..g.cell_count()).map(|c| g.cell_ijk(c)[1] == 0).collect();
+        let mut u = [
+            vec![0.0; g.face_dims(0).iter().product()],
+            vec![0.0; g.face_dims(1).iter().product()],
+            vec![0.0; g.face_dims(2).iter().product()],
+        ];
+        u[1][g.face(1, 0, 1, 0)] = v;
+        u[1][g.face(1, 1, 1, 0)] = v;
+        (g, liquid, u)
+    }
+
+    /// Water on the floor of a sealed tank cannot rise as a block: there
+    /// is nothing below to fill the gap. A plain sealed box would be
+    /// singular, but with a liquid mask the air above counts as "open at
+    /// 0 Pa", so the pressure is pinned down. Worked by hand for h = 0.1 m,
+    /// v = 0.3 m/s: each water cell has two free faces (its neighbour and
+    /// the air), so 2φ₀ − φ₁ = −h·v and the symmetric answer is
+    /// φ = −h·v = −0.03. Subtracting the gradient (0 − φ)/h = v stops the
+    /// surface dead, and the air cells are never solved (φ stays 0).
+    #[test]
+    fn with_liquid_treats_air_as_open_and_stops_a_rising_floor_of_water() {
+        let (g, liquid, mut u) = shallow_tray(0.3);
+        assert!(PressureSystem::new(&g).is_singular());
+        let s = PressureSystem::with_liquid(&g, &liquid);
+        assert!(!s.is_singular());
+        let mut phi = vec![0.0; g.cell_count()];
+        let stats = project(&g, &s, &mut u, &mut phi, 1e-12, 50);
+        assert!(stats.converged);
+        assert!((phi[g.cell(0, 0, 0)] + 0.03).abs() < 1e-12);
+        assert!((phi[g.cell(1, 0, 0)] + 0.03).abs() < 1e-12);
+        assert_eq!(phi[g.cell(0, 1, 0)], 0.0);
+        assert_eq!(phi[g.cell(1, 1, 0)], 0.0);
+        assert!(u[1][g.face(1, 0, 1, 0)].abs() < 1e-12);
+        assert!(u[1][g.face(1, 1, 1, 0)].abs() < 1e-12);
+    }
+
+    /// The ghost-fluid method places the surface between cell centres.
+    /// With level −0.25 in the water and +0.25 in the air, the surface is
+    /// θ = 0.25/(0.25 + 0.25) = ½ of the way across, so pressure must fall
+    /// to 0 over half a cell: that face counts 1/θ = 2. The same rising
+    /// tray then needs only half the pressure (φ = −h·v/2 = −0.015) to stop
+    /// it, because the same φ makes a gradient twice as steep. A surface
+    /// almost touching the cell centre is clamped at θ = 0.1, so a face
+    /// never counts more than 10.
+    #[test]
+    fn with_free_surface_steepens_the_face_by_one_over_theta() {
+        let (g, liquid, mut u) = shallow_tray(0.3);
+        let level: Vec<f64> = liquid
+            .iter()
+            .map(|&w| if w { -0.25 } else { 0.25 })
+            .collect();
+        let s = PressureSystem::with_free_surface(&g, &liquid, &level);
+        assert_eq!(s.scale[1][g.face(1, 0, 1, 0)], 2.0);
+        let mut phi = vec![0.0; g.cell_count()];
+        assert!(project(&g, &s, &mut u, &mut phi, 1e-12, 50).converged);
+        assert!((phi[g.cell(0, 0, 0)] + 0.015).abs() < 1e-12);
+        assert!(u[1][g.face(1, 0, 1, 0)].abs() < 1e-12);
+
+        let near: Vec<f64> = liquid
+            .iter()
+            .map(|&w| if w { -0.01 } else { 0.99 })
+            .collect();
+        let clamped = PressureSystem::with_free_surface(&g, &liquid, &near);
+        assert!((clamped.scale[1][g.face(1, 0, 1, 0)] - 1.0 / THETA_MIN).abs() < 1e-12);
+    }
+
+    /// A source asks a cell to push water out instead of keeping
+    /// divergence at zero. Starting from still water in the tray, a source
+    /// of 2 /s in both water cells (h = 0.1 m) must make the surface rise
+    /// at 2 × 0.1 = 0.2 m/s, since outflow over cell size is the
+    /// divergence. This is how the liquid spreads out particles that have
+    /// bunched together.
+    #[test]
+    fn project_with_sources_makes_a_cell_push_out_what_it_was_asked() {
+        let (g, liquid, mut u) = shallow_tray(0.0);
+        let s = PressureSystem::with_liquid(&g, &liquid);
+        let sources: Vec<f64> = liquid.iter().map(|&w| if w { 2.0 } else { 0.0 }).collect();
+        let mut phi = vec![0.0; g.cell_count()];
+        let stats = project_with_sources(&g, &s, &mut u, &mut phi, &sources, 1e-12, 50);
+        assert!(stats.converged);
+        for c in [g.cell(0, 0, 0), g.cell(1, 0, 0)] {
+            assert!((cell_divergence(&g, &u, c) - 2.0).abs() < 1e-10);
+        }
+        assert!((u[1][g.face(1, 0, 1, 0)] - 0.2).abs() < 1e-12);
     }
 }

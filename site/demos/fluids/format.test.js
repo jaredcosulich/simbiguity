@@ -1,7 +1,50 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { readoutText, scientific } from "./format.js";
+import { poolReadoutText, readoutText, readoutTextFor, scientific } from "./format.js";
+
+describe("poolReadoutText", () => {
+  const r = { time: 2.34, litres: 0.1234, level: 0.405, jet: 2.7, torricelli: 2.819, fastest: 3.1 };
+
+  // The basin and the tank show the level as a depth in centimetres, and volume in litres.
+  it("writes depths in centimetres and water in litres", () => {
+    const t = poolReadoutText(r, "drain");
+    assert.equal(t.time, "2.3 s");
+    assert.equal(t.litres, "0.12 L");
+    assert.equal(t.level, "40.5 cm");
+    assert.equal(t.jet, "2.70 m/s");
+    assert.equal(t.torricelli, "2.82 m/s");
+    assert.equal(t.fastest, "3.10 m/s");
+  });
+
+  // On the pond the level is a rise or dip from still water, so it carries a sign.
+  it("signs the pond's level", () => {
+    assert.equal(poolReadoutText({ ...r, level: 0.004 }, "ripple").level, "+0.4 cm");
+    assert.equal(poolReadoutText({ ...r, level: -0.012 }, "ripple").level, "−1.2 cm");
+  });
+
+  // Before any water has left the hole there is no jet to measure, so it shows a dash, not 0.00.
+  it("shows a dash before the jet starts", () => {
+    assert.equal(poolReadoutText({ ...r, jet: 0 }, "drain").jet, "–");
+  });
+});
+
+describe("readoutTextFor", () => {
+  const air = { time: 1, iterations: 12, divergence: 3e-9, smoke: 0.9, fastest: 0.2 };
+  const water = { time: 1, litres: 0.5, level: 0.1, jet: 0, torricelli: 0, fastest: 0.4 };
+
+  // A liquid view gets the pool's own readouts.
+  it("uses the pool readouts on a liquid view", () => {
+    assert.equal(readoutTextFor("fill", water, true).litres, "0.50 L");
+  });
+
+  // An air view gets the solver readouts, with the tank's dye kept when a starting total is given.
+  it("uses the solver readouts elsewhere", () => {
+    const t = readoutTextFor("tank", air, false, 1.0);
+    assert.equal(t.iterations, "12");
+    assert.equal(t.kept, "90.0 %");
+  });
+});
 
 describe("scientific", () => {
   // A divergence of 3.2e-9 shows as a power of ten a learner can read, with superscripts.

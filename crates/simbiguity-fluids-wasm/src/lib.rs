@@ -30,6 +30,7 @@
 //! Every export is an ordinary Rust function, so the bridge is unit-tested
 //! natively.
 
+pub mod pool;
 pub mod room;
 pub mod status;
 pub mod tank;
@@ -38,6 +39,7 @@ use std::cell::RefCell;
 use std::string::ToString;
 use std::vec::Vec;
 
+use pool::{PoolKind, PoolView, POOL_READOUT_COUNT};
 use room::{RoomKind, RoomView};
 use simbiguity_fluids::Fluid;
 use status::{fail, ERR_HANDLE, ERR_PARAM, OK};
@@ -54,7 +56,10 @@ pub const READOUT_COUNT: usize = 6;
 enum Session {
     Room(Box<RoomView>),
     Tank(Box<TankView>),
+    Pool(Box<PoolView>),
 }
+
+const _: () = assert!(POOL_READOUT_COUNT == READOUT_COUNT);
 
 struct Slot {
     session: Session,
@@ -94,14 +99,31 @@ fn with_slot(h: u32, f: impl FnOnce(&mut Slot) -> i32) -> i32 {
 fn with_room(h: u32, f: impl FnOnce(&mut RoomView) -> i32) -> i32 {
     with_slot(h, |s| match &mut s.session {
         Session::Room(r) => f(r),
-        Session::Tank(_) => fail(ERR_HANDLE, "that handle is a tank, not a room".to_string()),
+        _ => fail(ERR_HANDLE, "that handle is not a room".to_string()),
     })
 }
 
 fn with_tank(h: u32, f: impl FnOnce(&mut TankView) -> i32) -> i32 {
     with_slot(h, |s| match &mut s.session {
         Session::Tank(t) => f(t),
-        Session::Room(_) => fail(ERR_HANDLE, "that handle is a room, not a tank".to_string()),
+        _ => fail(ERR_HANDLE, "that handle is not a tank".to_string()),
+    })
+}
+
+fn with_pool(h: u32, f: impl FnOnce(&mut PoolView) -> i32) -> i32 {
+    with_slot(h, |s| match &mut s.session {
+        Session::Pool(p) => f(p),
+        _ => fail(ERR_HANDLE, "that handle is not a pool".to_string()),
+    })
+}
+
+/// A session drawn as RGBA pixels (a tank or a pool): its image, width and
+/// height.
+fn with_picture(h: u32, f: impl FnOnce(&[u8], usize, usize) -> i32) -> i32 {
+    with_slot(h, |s| match &s.session {
+        Session::Tank(t) => f(&t.image, t.width, t.height),
+        Session::Pool(p) => f(&p.image, p.width, p.height),
+        Session::Room(_) => fail(ERR_HANDLE, "a room has no picture".to_string()),
     })
 }
 
@@ -172,27 +194,32 @@ pub extern "C" fn fluids_advance(h: u32, steps: u32) -> i32 {
         match &mut s.session {
             Session::Room(r) => r.advance(steps),
             Session::Tank(t) => t.advance(steps),
+            Session::Pool(p) => p.advance(steps),
         }
         OK
     })
 }
 
-/// The fixed time step of a room or tank, seconds (negative status on a
-/// bad handle).
+/// The fixed time step of a room, tank or pool, seconds (negative status
+/// on a bad handle).
 #[no_mangle]
 pub extern "C" fn fluids_dt(h: u32) -> f64 {
     let mut dt = f64::from(ERR_HANDLE);
     with_slot(h, |s| {
-        dt = fluid_of(s).params().dt;
+        dt = match &s.session {
+            Session::Pool(p) => p.liquid.params().dt,
+            _ => fluid_of(s).map_or(dt, |f| f.params().dt),
+        };
         OK
     });
     dt
 }
 
-fn fluid_of(s: &Slot) -> &Fluid {
+fn fluid_of(s: &Slot) -> Option<&Fluid> {
     match &s.session {
-        Session::Room(r) => &r.fluid,
-        Session::Tank(t) => &t.fluid,
+        Session::Room(r) => Some(&r.fluid),
+        Session::Tank(t) => Some(&t.fluid),
+        Session::Pool(_) => None,
     }
 }
 
@@ -213,11 +240,16 @@ pub fn readouts(fluid: &Fluid) -> [f64; READOUT_COUNT] {
     ]
 }
 
-/// Fills the readouts buffer (see [`READOUT_COUNT`]); returns its length.
+/// Fills the readouts buffer (see [`READOUT_COUNT`]; a pool fills it with
+/// its own numbers, see [`pool::POOL_READOUT_COUNT`]); returns its length.
 #[no_mangle]
 pub extern "C" fn fluids_readouts(h: u32) -> i32 {
     with_slot(h, |s| {
-        s.readouts = readouts(fluid_of(s));
+        s.readouts = match (&s.session, fluid_of(s)) {
+            (Session::Pool(p), _) => p.readouts,
+            (_, Some(f)) => readouts(f),
+            (_, None) => [0.0; READOUT_COUNT],
+        };
         READOUT_COUNT as i32
     })
 }
@@ -375,27 +407,71 @@ pub extern "C" fn fluids_tank_render(h: u32) -> i32 {
     })
 }
 
-/// The tank picture's width in pixels.
+/// The tank or pool picture's width in pixels.
 #[no_mangle]
 pub extern "C" fn fluids_image_width(h: u32) -> i32 {
-    with_tank(h, |t| t.width as i32)
+    with_picture(h, |_, w, _| w as i32)
 }
 
-/// The tank picture's height in pixels.
+/// The tank or pool picture's height in pixels.
 #[no_mangle]
 pub extern "C" fn fluids_image_height(h: u32) -> i32 {
-    with_tank(h, |t| t.height as i32)
+    with_picture(h, |_, _, ht| ht as i32)
 }
 
-/// Where the tank picture's RGBA bytes are.
+/// Where the tank or pool picture's RGBA bytes are.
 #[no_mangle]
 pub extern "C" fn fluids_image_ptr(h: u32) -> *const u8 {
     let mut ptr = core::ptr::null();
-    with_tank(h, |t| {
-        ptr = t.image.as_ptr();
+    with_picture(h, |image, _, _| {
+        ptr = image.as_ptr();
         OK
     });
     ptr
+}
+
+// ── Pools (liquid water seen from the side) ─────────────────────────────
+
+/// Builds liquid scene `kind`: 0 a tap filling a basin, 1 a tank emptying
+/// through a hole, 2 a pebble dropped into a still pond. Returns a handle,
+/// or 0.
+#[no_mangle]
+pub extern "C" fn fluids_pool_new(kind: u32) -> u32 {
+    let Some(kind) = PoolKind::from_u32(kind) else {
+        fail(
+            ERR_PARAM,
+            std::format!("no pool scene {kind}; scenes are 0, 1 and 2"),
+        );
+        return 0;
+    };
+    match PoolView::new(kind) {
+        Ok(p) => insert(Session::Pool(Box::new(p))),
+        Err(e) => {
+            fail(ERR_PARAM, e.to_string());
+            0
+        }
+    }
+}
+
+/// Drops a pebble into the pool at `fx` (a fraction of the picture's width).
+#[no_mangle]
+pub extern "C" fn fluids_pool_drop(h: u32, fx: f64) -> i32 {
+    if !fx.is_finite() {
+        return fail(ERR_PARAM, "drop position must be a number".to_string());
+    }
+    with_pool(h, |p| {
+        p.drop_pebble(fx);
+        OK
+    })
+}
+
+/// Draws the pool's water into its RGBA image.
+#[no_mangle]
+pub extern "C" fn fluids_pool_render(h: u32) -> i32 {
+    with_pool(h, |p| {
+        p.render();
+        OK
+    })
 }
 
 #[cfg(test)]
@@ -523,5 +599,52 @@ mod tests {
         assert!(!fluids_image_ptr(h).is_null());
         fluids_free(h);
         assert!(fluids_image_ptr(h).is_null());
+    }
+
+    /// Liquid scenes are numbered 0, 1 and 2 too; scene 9 returns the
+    /// failure handle 0 with a reason that names the valid scenes.
+    #[test]
+    fn an_unknown_pool_scene_fails_with_a_reason() {
+        assert_eq!(fluids_pool_new(9), 0);
+        assert!(status::last_error().contains("no pool scene 9"));
+    }
+
+    /// The page's whole round trip with a pond: step it, read its own six
+    /// readouts, drop a pebble, draw it and find the 576 × 384 picture by
+    /// pointer (96 × 64 cells of 6 pixels). The step is the pool's 1/240 s.
+    #[test]
+    fn a_pool_round_trip_through_the_bridge() {
+        let h = fluids_pool_new(2);
+        assert!(h > 0);
+        assert!((fluids_dt(h) - pool::POOL_DT).abs() < 1e-15);
+        assert_eq!(fluids_advance(h, 2), OK);
+        assert_eq!(fluids_readouts(h), READOUT_COUNT as i32);
+        let r = SLOTS.with(|s| s.borrow()[h as usize - 1].as_ref().map(|s| s.readouts));
+        let r = r.expect("live slot");
+        assert!((r[0] - 2.0 * pool::POOL_DT).abs() < 1e-12, "time {}", r[0]);
+        assert!(r[1] > 0.0, "the pond holds water");
+        assert_eq!(fluids_pool_drop(h, 0.25), OK);
+        assert_eq!(fluids_pool_render(h), OK);
+        assert_eq!((fluids_image_width(h), fluids_image_height(h)), (576, 384));
+        assert!(!fluids_image_ptr(h).is_null());
+        fluids_free(h);
+    }
+
+    /// A pebble needs a real place to land: NaN is refused with
+    /// `ERR_PARAM`, and pool calls refuse a tank's handle, as tank calls
+    /// refuse a pool's.
+    #[test]
+    fn pools_validate_drops_and_refuse_other_handles() {
+        let pond = fluids_pool_new(2);
+        assert_eq!(fluids_pool_drop(pond, f64::NAN), ERR_PARAM);
+        assert_eq!(fluids_tank_swirl(pond, 0.1), ERR_HANDLE);
+        let tank = fluids_tank_new();
+        assert_eq!(fluids_pool_render(tank), ERR_HANDLE);
+        assert_eq!(fluids_pool_drop(tank, 0.5), ERR_HANDLE);
+        let room = fluids_room_new(0);
+        assert_eq!(fluids_image_ptr(room), core::ptr::null());
+        fluids_free(pond);
+        fluids_free(tank);
+        fluids_free(room);
     }
 }

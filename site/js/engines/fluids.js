@@ -22,7 +22,7 @@ export const EXPORTS = Object.freeze([
   "fluids_abi_version", "fluids_advance", "fluids_dt", "fluids_free", "fluids_image_height",
   "fluids_image_ptr", "fluids_image_width", "fluids_last_error_len", "fluids_last_error_ptr",
   "fluids_mesh_count", "fluids_mesh_indices_len", "fluids_mesh_indices_ptr", "fluids_mesh_vertices_len",
-  "fluids_mesh_vertices_ptr", "fluids_readouts", "fluids_readouts_ptr", "fluids_room_commands_ptr",
+  "fluids_mesh_vertices_ptr", "fluids_pool_drop", "fluids_pool_new", "fluids_pool_render", "fluids_readouts", "fluids_readouts_ptr", "fluids_room_commands_ptr",
   "fluids_room_encode", "fluids_room_new", "fluids_room_orbit", "fluids_room_volume",
   "fluids_room_volume_dim", "fluids_room_volume_ptr", "fluids_room_zoom", "fluids_tank_new",
   "fluids_tank_render", "fluids_tank_stir", "fluids_tank_swirl",

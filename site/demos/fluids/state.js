@@ -2,7 +2,25 @@
 // view can be linked to (and captured as a scenario). Pure.
 
 /** The views, in tab order. */
-export const VIEWS = Object.freeze(["candle", "draught", "kettle", "tank"]);
+export const VIEWS = Object.freeze(["candle", "draught", "kettle", "tank", "fill", "drain", "ripple"]);
+
+/** The liquid views: water with a free surface, seen from the side and drawn as pixels. */
+export const POOL_VIEWS = Object.freeze(["fill", "drain", "ripple"]);
+
+/** Whether `view` is drawn as a picture of pixels (the stir tank and the liquid views) rather than in 3D. */
+export function isPixelView(view) {
+  return view === "tank" || POOL_VIEWS.includes(view);
+}
+
+/**
+ * Whether a page part marked `data-only="…"` shows on `view`. The mark is a
+ * space-separated list of the views it belongs to, e.g. "fill drain".
+ * @param {string} only the `data-only` value
+ * @param {string} view
+ */
+export function isShownFor(only, view) {
+  return String(only).split(" ").includes(view);
+}
 
 /**
  * Reads `#view=…&warm=…` into a state. Unknown or missing values fall back

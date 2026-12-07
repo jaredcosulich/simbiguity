@@ -529,6 +529,15 @@
     "testFile": "site/demos/waves/components/components.test.js"
   },
   {
+    "description": "A liquid scene session in the browser: reads its own readouts, drops pebbles and draws its Rust-made picture onto a canvas.",
+    "filePath": "site/js/simbiguity-fluids.js",
+    "name": "Pool",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "site/js/simbiguity-fluids.test.js"
+  },
+  {
     "description": "Acoustics demo slider with its value written beside it.",
     "filePath": "site/demos/acoustics/components/range-control.js",
     "name": "RangeControl",
@@ -996,6 +1005,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Adds two three-vectors.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "add3",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
     "description": "Adds the battery body, band and terminal nub, with the body pickable as the battery.",
@@ -1950,6 +1968,15 @@
     }
   },
   {
+    "description": "Wires the pond's pebbles: a press on the picture while the pond shows, and the Drop a pebble button, both call the session's drop.",
+    "filePath": "site/demos/fluids/components/pebble-input.js",
+    "name": "bindPebbles",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "site/demos/fluids/components/components.test.js"
+  },
+  {
     "description": "Calls back with the model name when one of the Chair, Rigged cube or Damaged file buttons is clicked.",
     "filePath": "site/demos/imported-model/model-picker.js",
     "name": "bindPicker",
@@ -1985,6 +2012,18 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-render/src/blackbody.rs"
+  },
+  {
+    "description": "Copies a session's finished RGBA picture out of WASM memory onto a 2D canvas, resizing the canvas to match.",
+    "filePath": "site/js/simbiguity-fluids.js",
+    "name": "blit",
+    "tags": [
+      "fluids"
+    ],
+    "untestabilityReason": {
+      "justification": "needs a real canvas 2D context and ImageData; the bytes it copies are produced and tested on the Rust side",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Adds a scaled box node to an air room: the walls, floor and furniture are all boxes.",
@@ -2490,6 +2529,15 @@
       "batteries"
     ],
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
+    "description": "The flat index of the grid cell holding a point, or None outside the box.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "cell_of",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
     "description": "Splits one Markdown table row into trimmed cell strings, dropping the outer pipes.",
@@ -4322,12 +4370,12 @@
   },
   {
     "description": "Textbook preconditioned conjugate gradient for symmetric positive (semi-)definite systems given as matrix-free products.",
-    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
     "name": "conjugate_gradient",
     "tags": [
       "fluids"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
   },
   {
     "description": "Half the period of a mass on a spring: how long a dropped object stays in contact with a surface.",
@@ -4617,6 +4665,24 @@
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "create_tennis_racket",
     "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
+    "description": "How crowded each cell is relative to a fresh fill, 1 meaning normal: particle tent weights summed at the cell centre over the particles a full cell holds.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "crowding",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "The divergence each water cell asks the pressure solve for, to undo part of its crowding beyond a 5 percent slack after averaging with its water neighbours; empty when the correction is off.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "crowding_sources",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
   },
   {
     "description": "Sample .glb document: a 1 m flat-shaded cube, 24 vertices and 12 triangles, the importer's worked example.",
@@ -4991,12 +5057,21 @@
   },
   {
     "description": "The dot product of two vectors, summed in a fixed order so it is deterministic.",
-    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
     "name": "dot",
     "tags": [
       "fluids"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+  },
+  {
+    "description": "The dot product of two three-vectors.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "dot3",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
     "description": "Target id of bloom downsample level n in the HDR frame graph.",
@@ -5404,6 +5479,15 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Extends one velocity component from its known faces into the air, a layer at a time, up to three cells; faces it never reaches are set to zero.",
+    "filePath": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
+    "name": "extrapolate",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
+  },
+  {
     "description": "Eyring's reverberation time from volume, surface and mean absorption; 0 s for total absorption.",
     "filePath": "crates/simbiguity-audio/src/acoustics.rs",
     "name": "eyring_rt60",
@@ -5466,6 +5550,15 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
+    "description": "The faces of one velocity component with water on at least one side: the faces the pressure solve set.",
+    "filePath": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
+    "name": "faces_touching_liquid",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
   },
   {
     "description": "Perlin's quintic fade curve, flat at both ends so noise and its slope are continuous across grid lines.",
@@ -5704,6 +5797,15 @@
     "testFile": "site/demos/thermal/readouts.test.js"
   },
   {
+    "description": "How full each cell is, 0 to 1, by counting the particles inside it; the count does not depend on where in the cell they sit, which keeps still water still.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "fill_fractions",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
     "description": "The film-like S-curve x^c / (x^c + k^c): strictly increasing, 0 stays 0, approaches 1 without reaching it.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "filmic_curve",
@@ -5846,231 +5948,6 @@
     "testFile": "site/demos/imported-model/fit-canvas.test.js"
   },
   {
-    "description": "Bridge export: steps a room or tank N fixed steps (at most 600 per call, so one bad call cannot freeze the tab).",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_advance",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: the fixed time step of a room or tank in seconds, or a negative status for a bad handle.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_dt",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: frees a room or tank; its handle is refused afterwards.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_free",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: the tank picture's height in pixels.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_image_height",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: where the tank picture's RGBA bytes sit in linear memory.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_image_ptr",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: the tank picture's width in pixels.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_image_width",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: how many meshes a room scene has (table, candle or kettle, smoke cube).",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_mesh_count",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: how many indices mesh i of a room has.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_mesh_indices_len",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: where mesh i's indices start in linear memory.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_mesh_indices_ptr",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: how many vertex floats mesh i of a room has.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_mesh_vertices_len",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: where mesh i's vertex floats start in linear memory.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_mesh_vertices_ptr",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: fills a session's six-number readouts buffer and returns its length.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_readouts",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: where a session's readouts buffer sits, or null for a bad handle.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_readouts_ptr",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: where the last encoded room frame's command words sit.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_room_commands_ptr",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: encodes one room frame (scene, then the smoke volume) and returns its word count.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_room_encode",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: builds 3D scene 0 candle, 1 candle in a draught, or 2 kettle steam; returns a handle or 0 with a reason.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_room_new",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: turns a room's camera by degrees of yaw and pitch.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_room_orbit",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: writes a room's smoke as one byte per cell for a 3D texture; returns the byte count.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_room_volume",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: the room's smoke volume cell count along one axis.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_room_volume_dim",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: where the smoke bytes from the last fl_room_volume sit.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_room_volume_ptr",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: moves a room's camera in or out by a factor.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_room_zoom",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: builds the 2D stir tank with three drops of dye; returns a handle or 0.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_tank_new",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: draws the tank's dye into its RGBA picture.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_tank_render",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: stirs the tank at a picture position with a drag velocity, dropping dye; refuses non-finite numbers.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_tank_stir",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
-    "description": "Bridge export: sets the tank turning like a whirlpool, refusing speeds beyond 2 m/s.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-    "name": "fl_tank_swirl",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
-  },
-  {
     "description": "Builds the demo flag: a 1.5 by 1 m sheet pinned to a pole in a steady 6 m/s wind.",
     "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
     "name": "flag",
@@ -6124,6 +6001,15 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Whole fixed pool steps in a number of seconds, rounded: 3 s is 720 steps of 1/240 s.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
+    "name": "float_steps",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/pool.rs"
   },
   {
     "description": "Reports one FloatingNode per connected island that has components but no battery or ground, naming its lowest node.",
@@ -6183,6 +6069,303 @@
     "description": "The Fluid inside a bridge slot, whether it holds a room or a tank.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "fluid_of",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Wraps a checked fluids bridge as the module's public API object.",
+    "filePath": "site/js/engines/fluids.js",
+    "name": "fluidsApi",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Builds the fluids API from an already-instantiated bridge's exports, for pages that instantiate the .wasm themselves.",
+    "filePath": "site/js/engines/fluids.js",
+    "name": "fluidsFromExports",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Bridge export: the fluids bridge's ABI version, so a page can refuse a .wasm it does not understand.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
+    "name": "fluids_abi_version",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/status.rs"
+  },
+  {
+    "description": "Bridge export: steps a room, tank or pool N fixed steps (at most 600 per call, so one bad call cannot freeze the tab).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_advance",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: the fixed time step of a room, tank or pool in seconds, or a negative status for a bad handle.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_dt",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: frees a room or tank; its handle is refused afterwards.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_free",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: the tank or pool picture height in pixels.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_image_height",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: where the tank or pool picture RGBA bytes sit in linear memory.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_image_ptr",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: the tank or pool picture width in pixels.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_image_width",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: the last error message's length in bytes.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
+    "name": "fluids_last_error_len",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/status.rs"
+  },
+  {
+    "description": "Bridge export: the last error message's address in linear memory.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
+    "name": "fluids_last_error_ptr",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/status.rs"
+  },
+  {
+    "description": "Bridge export: how many meshes a room scene has (table, candle or kettle, smoke cube).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_mesh_count",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: how many indices mesh i of a room has.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_mesh_indices_len",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: where mesh i's indices start in linear memory.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_mesh_indices_ptr",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: how many vertex floats mesh i of a room has.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_mesh_vertices_len",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: where mesh i's vertex floats start in linear memory.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_mesh_vertices_ptr",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: drops a pebble into a pool at a fraction of the picture's width; NaN is refused.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_pool_drop",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: builds liquid scene 0 (tap filling a basin), 1 (tank emptying through a hole) or 2 (pebble in a pond); returns a handle, or 0 with a reason.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_pool_new",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: draws a pool's water into its RGBA picture, read with the fluids_image_* exports.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_pool_render",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: fills a session readouts buffer with six numbers; a pool writes its own meanings: time, litres, level, jet, Torricelli speed, fastest.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_readouts",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: where a session's readouts buffer sits, or null for a bad handle.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_readouts_ptr",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: where the last encoded room frame's command words sit.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_room_commands_ptr",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: encodes one room frame (scene, then the smoke volume) and returns its word count.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_room_encode",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: builds 3D scene 0 candle, 1 candle in a draught, or 2 kettle steam; returns a handle or 0 with a reason.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_room_new",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: turns a room's camera by degrees of yaw and pitch.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_room_orbit",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: writes a room's smoke as one byte per cell for a 3D texture; returns the byte count.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_room_volume",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: the room's smoke volume cell count along one axis.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_room_volume_dim",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: where the smoke bytes from the last fl_room_volume sit.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_room_volume_ptr",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: moves a room's camera in or out by a factor.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_room_zoom",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: builds the 2D stir tank with three drops of dye; returns a handle or 0.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_tank_new",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: draws the tank's dye into its RGBA picture.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_tank_render",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: stirs the tank at a picture position with a drag velocity, dropping dye; refuses non-finite numbers.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_tank_stir",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bridge export: sets the tank turning like a whirlpool, refusing speeds beyond 2 m/s.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_tank_swirl",
     "tags": [
       "fluids"
     ],
@@ -6333,6 +6516,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "How far across a box a pointer is, 0 at the left edge to 1 at the right, or the middle for an empty box.",
+    "filePath": "site/demos/fluids/components/pebble-input.js",
+    "name": "fractionAcross",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
     "description": "A joint's geometry right now: lever arms to the pin, the gap between the two pins, the world axis and both orientations.",
@@ -7372,6 +7564,15 @@
     "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
+    "description": "Whether a point is inside a solid cell or outside the box altogether.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "in_solid",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
     "description": "The handle table index behind a JS handle, none for handle 0.",
     "filePath": "crates/simbiguity-thermal-wasm/src/slot.rs",
     "name": "index",
@@ -7554,6 +7755,24 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/spatial.rs"
+  },
+  {
+    "description": "Whether a fluids view is drawn as a Rust-made picture of pixels (the stir tank and the liquid views) rather than in 3D.",
+    "filePath": "site/demos/fluids/state.js",
+    "name": "isPixelView",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "site/demos/fluids/state.test.js"
+  },
+  {
+    "description": "Whether a page part marked data-only with a space-separated list of views shows on a given view.",
+    "filePath": "site/demos/fluids/state.js",
+    "name": "isShownFor",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "site/demos/fluids/state.test.js"
   },
   {
     "description": "Whether the walk demo handles a key code, so the page should not scroll on it.",
@@ -7918,6 +8137,15 @@
     "testFile": "crates/simbiguity-circuits-view/src/look.rs"
   },
   {
+    "description": "Blends two RGB colours a clamped fraction of the way from one to the other.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
+    "name": "lerp3",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/pool.rs"
+  },
+  {
     "description": "Every piece of the walk demo's room in a fixed order: floor, walls, ten 0.2 m stairs and a 2 m landing, a 20 degree ramp, a 50 degree slope, a 45 degree wall, a crate and a low platform.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk_level.rs",
     "name": "level",
@@ -8151,6 +8379,15 @@
     "name": "loadCircuitsView",
     "tags": [
       "browser-api"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Loads the fluids bridge through the shared engine loader, checking its ABI version and export list, and returns the fluids API.",
+    "filePath": "site/js/engines/fluids.js",
+    "name": "loadFluids",
+    "tags": [
+      "fluids"
     ],
     "testFile": "site/js/engines/engines.test.js"
   },
@@ -8873,6 +9110,15 @@
     "testFile": "crates/simbiguity-render/src/media.rs"
   },
   {
+    "description": "The watertight triangle mesh where a 3D field equals an iso value, cutting each cube into six tetrahedra with only three crossing cases.",
+    "filePath": "crates/simbiguity-fluids/src/surface.rs",
+    "name": "marching_tetrahedra",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/surface.rs"
+  },
+  {
     "description": "Marks the model button for the shown model pressed and the others not.",
     "filePath": "site/demos/imported-model/model-picker.js",
     "name": "markPressed",
@@ -8966,12 +9212,12 @@
   },
   {
     "description": "The largest absolute value in a vector: the solver's residual measure.",
-    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
     "name": "max_abs",
     "tags": [
       "fluids"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
   },
   {
     "description": "Largest absolute matrix entry; scales the singular-pivot tolerance.",
@@ -9219,6 +9465,15 @@
       "house-culling"
     ],
     "testFile": "site/demos/house/state.test.js"
+  },
+  {
+    "description": "Moves every water particle through the grid velocity with a midpoint RK2 step, keeps it out of walls and solids, and removes those in a drain or past an open side; returns how many left.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "move_particles",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
     "description": "Says clear when nothing was filtered, else where the muffling starts.",
@@ -9867,6 +10122,15 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "The smooth how-much-water-is-here field from particles, each spreading a (1 - s squared) cubed bump, mirrored at walls, about 1 in water and 0 in air.",
+    "filePath": "crates/simbiguity-fluids/src/surface.rs",
+    "name": "particle_density",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/surface.rs"
+  },
+  {
     "description": "Evenly spaced charge positions along the loop from a phase, keeping only those on visible wires.",
     "filePath": "crates/simbiguity-circuits-view/src/layout.rs",
     "name": "particle_offsets",
@@ -9883,6 +10147,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/view_tests.rs"
+  },
+  {
+    "description": "Splats particle velocities onto the MAC grid's faces with tent weights; returns the weighted-average velocity and total weight per face.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "particles_to_grid",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
   },
   {
     "description": "Reads the file named by a #[path] attribute.",
@@ -9919,6 +10192,15 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves/src/audio.rs"
+  },
+  {
+    "description": "The spot for the nth Drop a pebble press, cycling through four fixed fractions of the pond's width.",
+    "filePath": "site/demos/fluids/components/pebble-input.js",
+    "name": "pebbleSpot",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
     "description": "The width of a shadow's soft edge by similar triangles, for a bulb or for the sun.",
@@ -10782,6 +11064,24 @@
     "testFile": "crates/simbiguity-render/src/cull.rs"
   },
   {
+    "description": "A liquid view's readouts as labelled strings: time, litres, the level in centimetres (signed on the pond), the jet speed or a dash, Torricelli's speed and the fastest water.",
+    "filePath": "site/demos/fluids/format.js",
+    "name": "poolReadoutText",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "site/demos/fluids/format.test.js"
+  },
+  {
+    "description": "Names a pool's six-slot readouts buffer: time, litres, level, jet, Torricelli speed and fastest water; a short buffer is a RangeError.",
+    "filePath": "site/js/simbiguity-fluids.js",
+    "name": "poolReadoutsFromArray",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "site/js/simbiguity-fluids.test.js"
+  },
+  {
     "description": "How porous a surface with this `roughness` is, `0..=1`: rough surfaces (stone, wood, soil) soak water in, smooth ones (glazed, polished, metal) shed it. Lagarde treats perceptual roughness above about 0.5 as porous; metals are never porous.",
     "filePath": "crates/simbiguity-render/src/rain.rs",
     "name": "porosity",
@@ -11084,6 +11384,15 @@
     "testFile": "crates/simbiguity-physics/src/xpbd.rs"
   },
   {
+    "description": "Pressure projection that drives each cell's divergence to a requested source value instead of zero, used to push bunched-up liquid particles apart.",
+    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "name": "project_with_sources",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
     "description": "The line above a capability card's proving tests: how many prove it, or how many are failing.",
     "filePath": "site/status/report-view.js",
     "name": "proofSummary",
@@ -11154,6 +11463,15 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Adds a triangle wound anticlockwise seen from outside, flipping it to agree with its vertex normals; zero-area triangles are skipped.",
+    "filePath": "crates/simbiguity-fluids/src/surface.rs",
+    "name": "push_oriented",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/surface.rs"
   },
   {
     "description": "Appends a little-endian f32.",
@@ -11506,6 +11824,15 @@
       "browser-api"
     ],
     "testFile": "site/examples/box-drop/readouts.test.js"
+  },
+  {
+    "description": "Picks the readout text for the view showing: the pool's own readouts on a liquid view, the solver readouts elsewhere.",
+    "filePath": "site/demos/fluids/format.js",
+    "name": "readoutTextFor",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "site/demos/fluids/format.test.js"
   },
   {
     "description": "The readouts panel's text for each element id, from the named house readouts.",
@@ -13623,22 +13950,13 @@
     }
   },
   {
-    "description": "Bridge export: the last error message's length in bytes.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
-    "name": "sb_last_error_len",
+    "description": "Scales every component of a three-vector by one number.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "scale3",
     "tags": [
       "fluids"
     ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/status.rs"
-  },
-  {
-    "description": "Bridge export: the last error message's address in linear memory.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
-    "name": "sb_last_error_ptr",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/status.rs"
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
     "description": "Scales each channel of an RGB colour.",
@@ -14469,6 +14787,15 @@
     "testFile": "site/demos/thermal/state.test.js"
   },
   {
+    "description": "Spreads every particle's bump onto a lattice of samples, mirroring particles near a wall so the water does not look thinner there.",
+    "filePath": "crates/simbiguity-fluids/src/surface.rs",
+    "name": "splat",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/surface.rs"
+  },
+  {
     "description": "Clear-sky daylight split under cloud cover `n`: the direct beam and the diffuse (sky) light, in the same units as the inputs (lux or W/m²).  The total follows [`cloud_transmission`]. The beam gets through only where the sky is clear, so on average it scales with `1 − n`. Whatever of the total is not beam arrives as diffuse light scattered by the cloud. That is why a broken-cloud sky is *brighter* all round than a clear blue one, and why an overcast day casts no shadows.",
     "filePath": "crates/simbiguity-weather/src/derived.rs",
     "name": "split_daylight",
@@ -15005,6 +15332,24 @@
     "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
   },
   {
+    "description": "Subtracts one three-vector from another.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "sub3",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
+    "description": "A unique number for the sub-cell holding a point, used to skip sub-cells that already hold water when filling.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "subcell_key",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
     "description": "Headline numbers for the status page: test totals, crates, and proven/failing/untested capabilities.",
     "filePath": "site/status/report-view.js",
     "name": "summarize",
@@ -15312,6 +15657,24 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/bloom.rs"
+  },
+  {
+    "description": "The lower corner and fractional offset of the 2x2x2 block of samples around a point, for tent weighting.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "tent_base",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Visits the up to eight samples around a point with their tent (trilinear) weights, skipping steps along a flat axis.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "tent_corners",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
   },
   {
     "description": "Reads one libtest result line into a test path and status, stripping the should-panic suffix.",
@@ -15982,6 +16345,15 @@
     "filePath": "crates/simbiguity/src/lib.rs",
     "name": "version",
     "testFile": "crates/simbiguity/src/lib.rs"
+  },
+  {
+    "description": "The shared mesh vertex where the surface crosses an edge between two samples, with its normal from the interpolated gradient.",
+    "filePath": "crates/simbiguity-fluids/src/surface.rs",
+    "name": "vertex_on_edge",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/surface.rs"
   },
   {
     "description": "Returns the 3D view classes (Circuit3D and friends) bound to already-instantiated render or circuits-view exports, reading last-error messages from whichever bridge it was given.",
@@ -16984,6 +17356,24 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Runs a closure on the RGBA picture of a tank or pool session with its width and height; a room has no picture.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "with_picture",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs a closure on the pool behind a handle, refusing a room or tank handle with ERR_HANDLE.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "with_pool",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
     "description": "Runs a closure on a room session, refusing a tank handle.",

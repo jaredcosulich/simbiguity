@@ -17,7 +17,7 @@ references = [
     { title = "Harlow & Welch, Numerical Calculation of Time-Dependent Viscous Incompressible Flow of Fluid with Free Surface, Phys. Fluids 8, 2182 (1965)", url = "https://doi.org/10.1063/1.1761178" },
     { title = "Bridson, Fluid Simulation for Computer Graphics, 2nd ed. (CRC Press, 2015), ch. 5", url = "https://doi.org/10.1201/9781315266008" },
 ]
-proves = ["poisson::tests", "grid::tests"]
+proves = ["poisson::tests", "poisson::cg::tests", "grid::tests"]
 
 [[capability]]
 name = "Hot air rises: smoke and steam by buoyancy"
@@ -49,3 +49,30 @@ references = [
     { title = "White, Viscous Fluid Flow, 3rd ed. (McGraw-Hill, 2006), §3-3", url = "https://www.mheducation.com/highered/product/viscous-fluid-flow-white/M9780072402315.html" },
 ]
 proves = ["diffuse::tests", "stable::tests::channel_flow_settles_to_a_parabola"]
+
+[[capability]]
+name = "Liquid water with a free surface"
+description = "Water poured from a tap splashes, spreads and settles level; a tank empties through a hole in a jet at Torricelli's √(2gh); a pebble's dent springs back into ripples. Still water carries ρ·g·depth of pressure (9810 Pa a metre down), keeps its volume to 2 %, stays still to 10⁻⁴ m/s, and long waves in 10 cm of water run at √(gh) = 0.99 m/s."
+demo = "demos/fluids/#view=fill&warm=6"
+model = "FLIP/PIC (95 % FLIP): particles carry the water and its velocity, the grid solves for pressure. Only water cells are solved; air is at 0 Pa, and the ghost-fluid method places the surface between cell centres from a per-cell particle count. Cells whose particles have bunched together get a small divergence source that spreads them apart again, so the volume does not drift."
+assumptions = [
+    "Air has no weight and no pressure of its own: it cannot be trapped, compressed or blown.",
+    "No surface tension: drops and thin sheets are only as fine as the grid, so a falling stream breaks into cell-sized blobs.",
+    "Splashes lose energy fast at centimetre cells: ripple energy falls about ten times in a second, much faster than in real water.",
+    "Walls and solid blocks are staircased to the grid.",
+]
+valid_range = "2D slices and small 3D boxes at 1–2 cm cells with four particles per cell (eight in 3D), depths up to about a metre, flows up to a few metres per second."
+references = [
+    { title = "Brackbill & Ruppel, FLIP: a method for adaptively zoned, particle-in-cell calculations of fluid flows in two dimensions, J. Comput. Phys. 65, 314 (1986)", url = "https://doi.org/10.1016/0021-9991(86)90211-1" },
+    { title = "Zhu & Bridson, Animating Sand as a Fluid, SIGGRAPH 2005", url = "https://doi.org/10.1145/1073204.1073298" },
+    { title = "Bridson, Fluid Simulation for Computer Graphics, 2nd ed. (CRC Press, 2015), ch. 5 and 7", url = "https://doi.org/10.1201/9781315266008" },
+]
+proves = [
+    "flip::tests",
+    "flip::transfer::tests",
+    "flip::extrapolate::tests",
+    "flip::motion::tests",
+    "flip::measure::tests",
+    "surface::tests",
+    "emitters::tests",
+]

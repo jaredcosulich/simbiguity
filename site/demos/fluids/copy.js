@@ -26,4 +26,26 @@ export const COPY = Object.freeze({
       + "The water can't pile up, so every push spreads into swirls and back-flows around it.",
     caption: "Drag to stir; each stroke adds a little ink. The tray is 60 cm × 40 cm.",
   },
+  fill: {
+    title: "A tap filling a basin",
+    blurb: "Water from the tap falls, splashes on the floor of the basin and spreads out. The surface rises and wobbles, then settles flat, "
+      + "because still water can only be at rest when its surface is level. Once the basin is full, it overflows on both sides.",
+    caption: "Seen from the side, through glass: a slice of water 96 cm wide and 1 cm deep. The tap pours 0.12 litres per second into that slice.",
+    level: "Depth in the basin",
+  },
+  drain: {
+    title: "A tank emptying through a hole",
+    blurb: "Water pressure grows with depth, so the water at the hole is pushed out by the weight of everything above it. "
+      + "Torricelli worked out in 1643 that it leaves at the speed a stone would reach falling from the surface: √(2gh). "
+      + "As the level drops, the jet slows and curves down more steeply.",
+    caption: "The jet speed is measured on the fastest tenth of the water just outside the hole, the core of the jet.",
+    level: "Height above the hole, h",
+  },
+  ripple: {
+    title: "A pebble in still water",
+    blurb: "The pebble pushes the water under it down. Gravity pulls the dent back up, it overshoots into a bump, and the up-and-down spreads outward as ripples. "
+      + "In water this shallow, long waves travel at √(gh), about 1.5 m/s for this 22 cm pond.",
+    caption: "Click the water to drop another pebble.",
+    level: "Surface at the middle",
+  },
 });

@@ -41,6 +41,9 @@
     <button role="tab" data-view="draught">Candle in a draught</button>
     <button role="tab" data-view="kettle">Kettle steam</button>
     <button role="tab" data-view="tank">Stir the tank (2D)</button>
+    <button role="tab" data-view="fill">Tap fills a basin</button>
+    <button role="tab" data-view="drain">Tank with a hole</button>
+    <button role="tab" data-view="ripple">Pebble in a pond</button>
   </nav>
 
   <section>
@@ -55,15 +58,23 @@
           <button id="pause">Pause</button>
           <button id="restart">Restart</button>
           <button id="swirl" data-only="tank" hidden>Swirl it</button>
+          <button id="drop" data-only="ripple" hidden>Drop a pebble</button>
         </div>
       </div>
       <div class="readouts">
         <span>Simulated time: <b id="r-time">–</b></span>
         <span>Fastest flow: <b id="r-fastest">–</b></span>
-        <span>Pressure-solve iterations: <b id="r-iterations">–</b></span>
-        <span class="why">Conjugate gradient, started from last step's pressure.</span>
-        <span>Largest divergence: <b id="r-divergence">–</b></span>
-        <span class="why">How much any cell is gaining or losing air. Incompressible flow keeps this near zero.</span>
+        <span data-only="candle draught kettle tank">Pressure-solve iterations: <b id="r-iterations">–</b></span>
+        <span class="why" data-only="candle draught kettle tank">Conjugate gradient, started from last step's pressure.</span>
+        <span data-only="candle draught kettle tank">Largest divergence: <b id="r-divergence">–</b></span>
+        <span class="why" data-only="candle draught kettle tank">How much any cell is gaining or losing air. Incompressible flow keeps this near zero.</span>
+        <span data-only="fill drain" hidden>Water: <b id="r-litres">–</b></span>
+        <span class="why" data-only="fill drain" hidden>In a slice of tank 1 cm deep.</span>
+        <span data-only="fill drain ripple" hidden><span id="level-label">Level</span>: <b id="r-level">–</b></span>
+        <span class="why" data-only="ripple" hidden>Above or below the still level, as the ripples pass.</span>
+        <span data-only="drain" hidden>Jet speed: <b id="r-jet">–</b></span>
+        <span data-only="drain" hidden>Torricelli's √(2gh): <b id="r-torricelli">–</b></span>
+        <span class="why" data-only="drain" hidden>The speed of a stone dropped from the water's surface to the hole. The jet should match it.</span>
         <span data-only="tank" hidden>Dye kept: <b id="r-kept">–</b></span>
         <span class="why" data-only="tank" hidden>Real dye is only carried, never lost. The simulation blurs a little each step as it looks back along the flow, and that blur leaks a little dye against the walls, so this creeps down: an honest weakness of the method.</span>
       </div>

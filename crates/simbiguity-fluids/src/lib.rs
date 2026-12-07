@@ -34,8 +34,14 @@
 //! [`simbiguity_math::float`], so the same inputs give bit-identical states
 //! natively and in the browser.
 //!
-//! Liquids with a free surface (pouring, splashing) are out of scope: they
-//! need a surface tracker (level sets or particles) on top of this.
+//! **Liquids with a free surface** (a tap filling a basin, a leaking tank,
+//! ripples from a pebble) use the same grid and the same pressure solve,
+//! with the water carried by particles:
+//!
+//! * [`flip`]: the FLIP/PIC liquid solver. Air cells are held at zero
+//!   pressure, which is the whole free-surface condition.
+//! * [`emitters`]: taps, drains and splashes.
+//! * [`surface`]: a smooth surface from the particles, for drawing.
 #![cfg_attr(
     not(test),
     deny(
@@ -55,13 +61,19 @@ extern crate std;
 
 pub mod advect;
 pub mod diffuse;
+pub mod emitters;
 pub mod error;
+pub mod flip;
 pub mod grid;
 pub mod params;
 pub mod poisson;
 pub mod stable;
+pub mod surface;
 
+pub use emitters::{Drain, Splash, Tap};
 pub use error::FluidError;
+pub use flip::{Liquid, LiquidInput, LiquidParams, LiquidState, Particle, WATER_DENSITY};
 pub use grid::{Boundaries, Boundary, Face, Grid};
 pub use poisson::{conjugate_gradient, PressureSystem, SolveStats};
 pub use stable::{Emitter, Fluid, FluidInput, FluidParams, FluidState, AIR_VISCOSITY, GRAVITY};
+pub use surface::{marching_tetrahedra, particle_density, ScalarField, SurfaceMesh};

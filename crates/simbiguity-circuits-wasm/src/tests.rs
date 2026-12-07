@@ -447,3 +447,76 @@ fn bridge_reports_a_flat_cell_as_issue_ten() {
     assert!(flat_at.is_some(), "the cell never went flat");
     circuits_free(h);
 }
+
+/// A tungsten bulb placed through the bridge reaches 2800 K at rated voltage,
+/// reports positive lumens that collapse sharply when dimmed to half voltage,
+/// returns 0 lm when blown, and can be replaced with `circuits_replace_bulb`.
+#[test]
+fn bridge_tungsten_bulb_kelvin_lumens_and_replace() {
+    let h = circuits_new();
+    let plus = circuits_node(h) as u32;
+    let minus = circuits_node(h) as u32;
+    let bat = circuits_add_battery(h, plus, minus, 120.0) as u32;
+    let bulb = circuits_add_tungsten_bulb(h, plus, minus, 120.0, 60.0) as u32;
+    assert_eq!(circuits_solve(h), 0);
+
+    let full_k = circuits_bulb_kelvin(h, bulb);
+    let full_lm = circuits_bulb_lumens(h, bulb);
+    assert!((full_k - 2800.0).abs() < 1.0, "full_k = {full_k}");
+    assert!(full_lm > 900.0 && full_lm < 1400.0, "full_lm = {full_lm}");
+
+    // Half voltage: cooler filament and far lower efficacy.
+    assert_eq!(circuits_set_value(h, bat, 60.0), OK);
+    assert_eq!(circuits_solve(h), 0);
+    let dim_k = circuits_bulb_kelvin(h, bulb);
+    let dim_lm = circuits_bulb_lumens(h, bulb);
+    assert!(dim_k < full_k && dim_k > 1500.0, "dim_k = {dim_k}");
+    assert!(dim_lm > 0.0 && dim_lm < 0.25 * full_lm, "dim_lm = {dim_lm}");
+
+    // Overvoltage blows the tungsten bulb; lumens drop to exact 0 until replaced.
+    assert_eq!(circuits_set_value(h, bat, 220.0), OK);
+    let issues = circuits_solve(h);
+    assert!(issue_kinds(h, issues).contains(&6), "expected blown bulb");
+    assert_eq!(circuits_bulb_lumens(h, bulb), 0.0);
+
+    assert_eq!(circuits_set_value(h, bat, 120.0), OK);
+    assert_eq!(circuits_replace_bulb(h, bulb), OK);
+    assert_eq!(circuits_solve(h), 0);
+    assert!((circuits_bulb_kelvin(h, bulb) - 2800.0).abs() < 1.0);
+    circuits_free(h);
+}
+
+/// Ideal bulbs (`circuits_add_bulb`) also report filament temperature and
+/// lumens from radiated power, while non-bulbs, bad handles, and unsolved
+/// shorted circuits return `NaN` with a diagnostic error message.
+#[test]
+fn bridge_bulb_kelvin_and_lumens_for_ideal_bulb_and_errors() {
+    let c = hello(12.0, true, false);
+    assert_eq!(circuits_solve(c.h), 0);
+    assert!((circuits_bulb_kelvin(c.h, c.bulb) - 2800.0).abs() < 1.0);
+    assert!(circuits_bulb_lumens(c.h, c.bulb) > 90.0);
+
+    // Non-bulb component returns NaN and sets last_error.
+    assert!(circuits_bulb_kelvin(c.h, c.battery).is_nan());
+    assert!(last_error().contains("not a bulb"));
+    assert!(circuits_bulb_lumens(c.h, c.battery).is_nan());
+    assert!(last_error().contains("not a bulb"));
+
+    // Bad handle returns NaN.
+    assert!(circuits_bulb_kelvin(0, 0).is_nan());
+    assert!(circuits_bulb_lumens(0, 0).is_nan());
+
+    // Open switch -> ambient temperature and exact 0 lumens.
+    circuits_toggle(c.h, c.main);
+    circuits_solve(c.h);
+    assert_eq!(circuits_bulb_lumens(c.h, c.bulb), 0.0);
+    circuits_free(c.h);
+
+    // Shorted circuit has no solution -> NaN.
+    let shorted = hello(12.0, true, true);
+    circuits_solve(shorted.h);
+    assert!(circuits_bulb_kelvin(shorted.h, shorted.bulb).is_nan());
+    assert!(last_error().contains("no solution"));
+    assert!(circuits_bulb_lumens(shorted.h, shorted.bulb).is_nan());
+    circuits_free(shorted.h);
+}

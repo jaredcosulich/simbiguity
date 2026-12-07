@@ -23,6 +23,8 @@
 //!   renderer to shade with, and checked against the full calculation.
 //! - **Black bodies** ([`blackbody`]): the colour of a filament, a candle
 //!   or a star from its temperature, as screen RGB.
+//! - **Photometry** ([`photometry`]): luminous efficacy (lm/W), luminous
+//!   flux (lm) and 8-band spectral power for any spectral distribution.
 //!
 //! ## Assumptions
 //!
@@ -58,6 +60,7 @@ pub mod difference;
 pub mod error;
 pub mod metamerism;
 pub mod paint;
+pub mod photometry;
 mod pigment_data;
 pub mod pigments;
 pub mod spectrum;
@@ -70,5 +73,9 @@ pub use difference::{adapt, delta_e_2000, difference_under, lab_under, Lab};
 pub use error::ColourError;
 pub use metamerism::{lamplight_greens, MetamericPair};
 pub use paint::{k_over_s, match_mix, r_infinity, Paint};
+pub use photometry::{
+    bands_of, blackbody_efficacy, luminous_efficacy, luminous_flux, photopic_sensitivity,
+    LUMINOUS_EFFICACY_PEAK,
+};
 pub use pigments::{pigment_by_id, Pigment, PIGMENTS};
 pub use spectrum::Spectrum;

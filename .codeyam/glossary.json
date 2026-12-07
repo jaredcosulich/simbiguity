@@ -1092,6 +1092,12 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Radiated power in watts when a filament is warm enough to emit visible light (`kelvin > ROOM_KELVIN` and `rated_power > 0`), or `None` when cold or invalid.",
+    "filePath": "crates/simbiguity-circuits/src/filament_light.rs",
+    "name": "active_radiated_watts",
+    "testFile": "crates/simbiguity-circuits/src/filament_light.rs"
+  },
+  {
     "description": "The finest pattern the eye resolves at a luminance, cycles per degree, by Ferwerda et al.'s fit to Shaler's data.",
     "filePath": "crates/simbiguity-render/src/vision.rs",
     "name": "acuity_cycles_per_degree",
@@ -2129,6 +2135,12 @@
     "testFile": "crates/simbiguity-colour-wasm/src/scenes.rs"
   },
   {
+    "description": "Relative spectral power of `spectral(nm)` across the 8 render bands ([`Bands`]), scaled so the brightest band is `1.0` (`[0.0; 8]` when no visible light is emitted).",
+    "filePath": "crates/simbiguity-colour/src/photometry.rs",
+    "name": "bands_of",
+    "testFile": "crates/simbiguity-colour/src/photometry.rs"
+  },
+  {
     "description": "Euler-Bernoulli mode shape of a free or clamped bar at a fraction of its length, from cosh, sinh, cos and sin.",
     "filePath": "crates/simbiguity-audio/src/modal.rs",
     "name": "bar_mode_shape",
@@ -2466,6 +2478,12 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
+    "description": "Luminous efficacy of an ideal black body at `kelvin`, in lumens per watt of total radiated power. Peaks near 6600 K at about 93–95 lm/W and falls sharply at cooler temperatures as most emission shifts into the infrared (~15 lm/W at 2800 K, ~1.6 lm/W at 2000 K). Non-positive or non-finite temperatures give `0.0`.",
+    "filePath": "crates/simbiguity-colour/src/photometry.rs",
+    "name": "blackbody_efficacy",
+    "testFile": "crates/simbiguity-colour/src/photometry.rs"
   },
   {
     "description": "Colour of a black body at a temperature as linear sRGB normalised so the brightest channel is 1; black for non-physical input.",
@@ -2995,6 +3013,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
   },
   {
+    "description": "Resolves rated power and filament temperature in kelvin for an incandescent bulb from the last circuit solve",
+    "filePath": "crates/simbiguity-circuits-wasm/src/bulb.rs",
+    "name": "bulb_power_and_kelvin",
+    "tags": [
+      "tungsten-filament-bulbs",
+      "photometry"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
     "description": "How fast a flame hot gas rises, the square root of g H delta T over T; about 0.58 m/s for a candle.",
     "filePath": "crates/simbiguity-chemistry/src/flicker.rs",
     "name": "buoyant_speed",
@@ -3357,6 +3385,15 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/bridge.test.js"
+  },
+  {
+    "description": "Decodes WASM bridge error bytes and throws SimbiguityError when a bridge status code is negative",
+    "filePath": "site/js/simbiguity.js",
+    "name": "checkStatus",
+    "tags": [
+      "browser-api"
+    ],
+    "testFile": "site/js/determinism.test.js"
   },
   {
     "description": "Helper for check_bjt_convergence",
@@ -3987,6 +4024,17 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "WASM export placing a tungsten-filament bulb whose resistance and light output follow filament temperature",
+    "filePath": "crates/simbiguity-circuits-wasm/src/bulb.rs",
+    "name": "circuits_add_tungsten_bulb",
+    "tags": [
+      "tungsten-filament-bulbs",
+      "photometry",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
     "description": "Helper for circuit_add_vcvs",
     "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
     "name": "circuits_add_vcvs",
@@ -4010,6 +4058,28 @@
     "name": "circuits_bulb_brightness",
     "tags": [
       "hello-circuit"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning a bulb's filament temperature in kelvin from the last solve, or NaN on error",
+    "filePath": "crates/simbiguity-circuits-wasm/src/bulb.rs",
+    "name": "circuits_bulb_kelvin",
+    "tags": [
+      "tungsten-filament-bulbs",
+      "photometry",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning a bulb's luminous flux in lumens from filament temperature and tungsten emissivity",
+    "filePath": "crates/simbiguity-circuits-wasm/src/bulb.rs",
+    "name": "circuits_bulb_lumens",
+    "tags": [
+      "tungsten-filament-bulbs",
+      "photometry",
+      "browser-api"
     ],
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
@@ -5807,6 +5877,15 @@
       "pbr-lighting"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Creates a probe reader wrapper reading recorded Float64Array samples from WASM linear memory",
+    "filePath": "site/js/simbiguity.js",
+    "name": "createProbeReader",
+    "tags": [
+      "browser-api"
+    ],
+    "testFile": "site/test/ac.test.js"
   },
   {
     "description": "Allocates a shadow-map render target, or a point light's cube of them, with a float distance image and a depth buffer.",
@@ -10087,10 +10166,22 @@
     "testFile": "crates/simbiguity-physics/src/rigid_tests.rs"
   },
   {
+    "description": "Integrates a non-negative function `f(nm)` over `[lo, hi]` with `steps` logarithmically spaced trapezoid intervals (dense at short wavelengths, wide in the far infrared).",
+    "filePath": "crates/simbiguity-colour/src/photometry.rs",
+    "name": "integrate_log",
+    "testFile": "crates/simbiguity-colour/src/photometry.rs"
+  },
+  {
     "description": "Integrates orientation",
     "filePath": "crates/simbiguity-physics/src/rigid.rs",
     "name": "integrate_orientation",
     "testFile": "crates/simbiguity-physics/src/rigid_tests.rs"
+  },
+  {
+    "description": "Integrates both the photopically weighted visible luminous power and the unweighted visible-band radiant power over 360–830 nm on a 5 nm trapezoid grid, returning `(visible_luminous, total_visible_band)`.",
+    "filePath": "crates/simbiguity-colour/src/photometry.rs",
+    "name": "integrate_visible",
+    "testFile": "crates/simbiguity-colour/src/photometry.rs"
   },
   {
     "description": "Integrates Planck's spectrum against the CIE colour-matching functions over 380-780 nm to give XYZ.",
@@ -10403,6 +10494,12 @@
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
+    "description": "The filament temperature in kelvin that radiates `power` watts for a filament rated `rated_power` at [`HOT_KELVIN`]: the inverse of [`radiated_power`]. Non-positive power gives [`AMBIENT_KELVIN`].",
+    "filePath": "crates/simbiguity-circuits/src/filament.rs",
+    "name": "kelvin_for_power",
+    "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
     "description": "Converts kelvin to degrees Celsius.",
     "filePath": "crates/simbiguity-chemistry/src/rates.rs",
     "name": "kelvin_to_celsius",
@@ -10493,6 +10590,12 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
+    "description": "The kinetic (sliding) friction coefficient between two dry materials: the measured value if [`MEASURED_PAIRS`] has one, else the geometric mean of their representative kinetic values (falling back to [`DEFAULT_KINETIC_RATIO`] times static if a material omits kinetic). `None` if either is a fluid.",
+    "filePath": "crates/simbiguity-materials/src/modifiers.rs",
+    "name": "kinetic_friction_between",
+    "testFile": "crates/simbiguity-materials/src/modifiers.rs"
   },
   {
     "description": "The knob transform at the tip of the lever lifted by an angle.",
@@ -10865,6 +10968,12 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanism_scenes.rs"
+  },
+  {
+    "description": "Luminous flux, efficacy, 8-band spectrum and glow colour of a tungsten filament rated `rated_power` watts at `rated_voltage` volts, currently at `kelvin`. Multiplies [`crate::filament::radiated_power`] at `kelvin` by [`tungsten_efficacy`], so light output stays consistent with the thermal model and follows [`crate::filament::step_kelvin`] with no extra state. A filament at or below room temperature ([`ROOM_KELVIN`], 293.15 K) gives [`FilamentLight::DARK`] (exact `0.0` lumens).",
+    "filePath": "crates/simbiguity-circuits/src/filament_light.rs",
+    "name": "light",
+    "testFile": "crates/simbiguity-circuits/src/filament_light.rs"
   },
   {
     "description": "The light dose in lux-hours received under an illuminance for a time.",
@@ -11511,6 +11620,12 @@
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
   },
   {
+    "description": "Luminous flux in lumens of a tungsten filament rated `rated_power` watts at [`crate::filament::HOT_KELVIN`], currently at `kelvin`. Multiplies [`crate::filament::radiated_power`] by [`tungsten_efficacy`], giving exact `0.0` lumens at or below room temperature ([`ROOM_KELVIN`]).",
+    "filePath": "crates/simbiguity-circuits/src/filament_light.rs",
+    "name": "lumens",
+    "testFile": "crates/simbiguity-circuits/src/filament_light.rs"
+  },
+  {
     "description": "Rec. 709 luminance of a linear RGB colour.",
     "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
     "name": "luminance",
@@ -11518,6 +11633,24 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
+    "description": "Computes luminous efficacy in lm/W, or null when power is non-positive or either input is missing or non-finite. @param {number | null} lumens @param {number | null} power @returns {number | null}",
+    "filePath": "site/demos/hello-circuit/readouts.js",
+    "name": "luminousEfficacy",
+    "testFile": "site/demos/hello-circuit/readouts.test.js"
+  },
+  {
+    "description": "Luminous efficacy of radiation for a spectral power distribution `spectral(nm)`, in lumens per watt of total radiant power. Integrates visible luminous power over 360–830 nm weighted by CIE 1931 `ȳ(λ)` (5 nm steps) and total radiant power over 100 nm – 50 µm, scaling the ratio by [`LUMINOUS_EFFICACY_PEAK`] (683 lm/W). Only the *shape* of `spectral` matters; any positive constant factor cancels. Returns `0.0` if the spectrum carries no radiant power.",
+    "filePath": "crates/simbiguity-colour/src/photometry.rs",
+    "name": "luminous_efficacy",
+    "testFile": "crates/simbiguity-colour/src/photometry.rs"
+  },
+  {
+    "description": "Luminous flux in lumens from `radiant_watts` of total radiated power distributed according to `spectral(nm)`. Returns `0.0` for non-positive or non-finite power.",
+    "filePath": "crates/simbiguity-colour/src/photometry.rs",
+    "name": "luminous_flux",
+    "testFile": "crates/simbiguity-colour/src/photometry.rs"
   },
   {
     "description": "The five steadily growing angles of the lunar theory, L-prime, D, M, M-prime and F, Meeus 47.1 to 47.5.",
@@ -12282,6 +12415,12 @@
     "testFile": "crates/simbiguity-audio-wasm/src/catalog.rs"
   },
   {
+    "description": "Internal lookup shared by [`surface_of`] and [`crate::rigid::RigidBody::made_of`]: returns the catalog material, its dry static and kinetic friction, and the finish/wetness scaling factor.",
+    "filePath": "crates/simbiguity-physics/src/surface.rs",
+    "name": "material_surface",
+    "testFile": "crates/simbiguity-physics/src/surface.rs"
+  },
+  {
     "description": "Every catalog material with sound absorption data, in the order the page's pickers list them.",
     "filePath": "crates/simbiguity-audio-wasm/src/catalog.rs",
     "name": "materials",
@@ -12353,6 +12492,12 @@
     "tags": [
       "materials"
     ],
+    "testFile": "crates/simbiguity-materials/src/modifiers.rs"
+  },
+  {
+    "description": "The measured kinetic friction coefficient for materials `a` and `b`, in either order, if [`MEASURED_PAIRS`] has an entry for the pair.",
+    "filePath": "crates/simbiguity-materials/src/modifiers.rs",
+    "name": "measured_pair_kinetic",
     "testFile": "crates/simbiguity-materials/src/modifiers.rs"
   },
   {
@@ -12785,6 +12930,15 @@
     "testFile": "xtask/src/public_api_tests.rs"
   },
   {
+    "description": "Converts NaN bridge values to null while preserving finite numbers including zero",
+    "filePath": "site/js/simbiguity.js",
+    "name": "nanToNull",
+    "tags": [
+      "browser-api"
+    ],
+    "testFile": "site/js/determinism.test.js"
+  },
+  {
     "description": "Converts a nanosecond count held as f64 into Seconds; shared by FixedClock step and elapsed.",
     "filePath": "crates/simbiguity-core/src/clock.rs",
     "name": "nanos_to_seconds",
@@ -13025,6 +13179,12 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-optics/src/error.rs"
+  },
+  {
+    "description": "Scales an 8-band spectrum so its brightest band is `1.0`, returning all zeros when no positive finite band exists.",
+    "filePath": "crates/simbiguity-colour/src/photometry.rs",
+    "name": "normalise_bands_to_peak",
+    "testFile": "crates/simbiguity-colour/src/photometry.rs"
   },
   {
     "description": "Scales a colour so its brightest channel is 1, giving black for zero or non-finite input.",
@@ -13937,6 +14097,12 @@
       "night-vision"
     ],
     "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
+    "description": "CIE 1931 2° photopic luminosity function `V(λ) = ȳ(λ)` at `nm`, read from the crate's 5 nm CIE table by linear interpolation (`0.0` outside 380–780 nm).",
+    "filePath": "crates/simbiguity-colour/src/photometry.rs",
+    "name": "photopic_sensitivity",
+    "testFile": "crates/simbiguity-colour/src/photometry.rs"
   },
   {
     "description": "Builds the physics module's public object from checked Bridge helpers: the bridge itself plus the World class.",
@@ -15966,6 +16132,24 @@
       "justification": "a one-line filesystem read",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Reads solve diagnostic issues from WASM linear memory into JS kind, part, and message objects",
+    "filePath": "site/js/simbiguity.js",
+    "name": "readIssues",
+    "tags": [
+      "browser-api"
+    ],
+    "testFile": "site/js/determinism.test.js"
+  },
+  {
+    "description": "Copies the per-component solve results buffer out of WASM memory into JS part reading objects",
+    "filePath": "site/js/simbiguity.js",
+    "name": "readSolvedParts",
+    "tags": [
+      "browser-api"
+    ],
+    "testFile": "site/js/determinism.test.js"
   },
   {
     "description": "Helper for readState",
@@ -19060,6 +19244,12 @@
     "testFile": "crates/simbiguity-circuits/src/sim.rs"
   },
   {
+    "description": "Clamps negative or non-finite spectral samples to zero.",
+    "filePath": "crates/simbiguity-colour/src/photometry.rs",
+    "name": "sanitize",
+    "testFile": "crates/simbiguity-colour/src/photometry.rs"
+  },
+  {
     "description": "How much colour survives at a colour's luminance: the mesopic cone weight, 1 in daylight and 0 by starlight.",
     "filePath": "crates/simbiguity-render/src/vision.rs",
     "name": "saturation",
@@ -22101,6 +22291,24 @@
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
+    "description": "Luminous efficacy of a bare tungsten filament at `kelvin`, in lumens per watt of total radiated power. Higher than a black body at the same temperature because tungsten emits more strongly in the visible than in the infrared. Returns `0.0` at or below room temperature ([`ROOM_KELVIN`]) or for non-finite temperatures.",
+    "filePath": "crates/simbiguity-circuits/src/filament_light.rs",
+    "name": "tungsten_efficacy",
+    "testFile": "crates/simbiguity-circuits/src/filament_light.rs"
+  },
+  {
+    "description": "Spectral normal emissivity of tungsten at wavelength `nm` (nanometres), linearly interpolated from [`TUNGSTEN_EMISSIVITY`]. Values outside the table clamp to the end entries; `NaN` returns `0.0`.",
+    "filePath": "crates/simbiguity-circuits/src/filament_light.rs",
+    "name": "tungsten_emissivity",
+    "testFile": "crates/simbiguity-circuits/src/filament_light.rs"
+  },
+  {
+    "description": "Relative spectral radiance of a bare tungsten filament at wavelength `nm` and temperature `kelvin`: tungsten's spectral emissivity times Planck's law.",
+    "filePath": "crates/simbiguity-circuits/src/filament_light.rs",
+    "name": "tungsten_radiance",
+    "testFile": "crates/simbiguity-circuits/src/filament_light.rs"
+  },
+  {
     "description": "Drops an item many times onto a sheet from seeded poses and counts how many ended up under it.",
     "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
     "name": "tunnelled",
@@ -22337,6 +22545,15 @@
     "description": "Groups touching moving bodies into islands (union–find) and puts an island to sleep once every body in it has been still long enough.",
     "filePath": "crates/simbiguity-physics/src/sleep.rs",
     "name": "update_sleep",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Updates static vs kinetic friction stick-slip regime for a contact constraint",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "update_stick_slip",
     "tags": [
       "rigid-body-contacts"
     ],

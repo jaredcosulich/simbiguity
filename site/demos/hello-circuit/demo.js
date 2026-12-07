@@ -30,6 +30,10 @@ async function main() {
 
   function update() {
     const { solved, parts, issues } = c.solve();
+    if (solved && parts[bulb]) {
+      parts[bulb].kelvin = c.bulbKelvin(bulb);
+      parts[bulb].lumens = c.bulbLumens(bulb);
+    }
     draw(state, solved ? parts : null, issues, { battery, bulb });
     history.replaceState(null, "", location.pathname + location.search + hashFromState(state));
   }
@@ -90,6 +94,9 @@ function draw(state, parts, issues, ids) {
   $("r-amps").textContent = view.current;
   $("r-watts").textContent = view.power;
   $("r-bright").textContent = view.bright;
+  $("r-kelvin").textContent = view.kelvin;
+  $("r-lumens").textContent = view.lumens;
+  $("r-efficacy").textContent = view.efficacy;
   $("toggle").textContent = view.toggleLabel;
   $("replace").hidden = !blown;
 

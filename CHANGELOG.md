@@ -65,6 +65,21 @@ update.
 
 ### Added
 
+- **Photometry and hot-filament light.**
+  - `simbiguity-colour::photometry` (`luminous_efficacy`, `luminous_flux`,
+    `blackbody_efficacy`, `bands_of`, `photopic_sensitivity`,
+    `LUMINOUS_EFFICACY_PEAK`): luminous efficacy (lm/W), luminous flux (lm)
+    and 8-band spectral power for any spectral distribution using CIE 1931
+    `ȳ(λ)` and 683 lm/W at 555 nm.
+  - `simbiguity-circuits::filament_light` (`FilamentLight`, `light`, `lumens`,
+    `tungsten_efficacy`, `tungsten_emissivity`, `TUNGSTEN_EMISSIVITY`,
+    `ROOM_KELVIN`) and `filament::kelvin_for_power`, using cited tungsten
+    spectral emissivity data (de Vos 1954; Larrabee 1959). `simbiguity-circuits`
+    now depends on `simbiguity-colour` (`no_std + alloc`).
+  - `simbiguity-circuits-wasm` exports `circuits_add_tungsten_bulb`,
+    `circuits_bulb_kelvin` and `circuits_bulb_lumens` (with matching helpers in
+    `site/js/simbiguity.js` and filament/lumens/efficacy readouts in
+    `site/demos/hello-circuit/`).
 - `simbiguity_materials::{measured_pair_kinetic, kinetic_friction_between, DEFAULT_KINETIC_RATIO}`
   with cited kinetic friction values for every solid catalog material and
   measured pair (including `cast-iron` on `paper`).

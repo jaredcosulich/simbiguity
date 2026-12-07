@@ -36,6 +36,10 @@
 use simbiguity_math::float;
 
 use crate::component::BLOW_RATIO;
+pub use crate::filament_light::{
+    light, lumens, tungsten_efficacy, tungsten_emissivity, FilamentLight, ROOM_KELVIN,
+    TUNGSTEN_EMISSIVITY,
+};
 
 /// Room temperature, in kelvin (20 °C). A switched-off filament sits here.
 pub const AMBIENT_KELVIN: f64 = 293.0;
@@ -85,6 +89,18 @@ pub fn radiated_power(rated_power: f64, kelvin: f64) -> f64 {
     radiation_constant(rated_power) * fourth_power_excess(kelvin)
 }
 
+/// The filament temperature in kelvin that radiates `power` watts for a
+/// filament rated `rated_power` at [`HOT_KELVIN`]: the inverse of
+/// [`radiated_power`]. Non-positive power gives [`AMBIENT_KELVIN`].
+pub fn kelvin_for_power(rated_power: f64, power: f64) -> f64 {
+    if !(rated_power.is_finite() && rated_power > 0.0 && power.is_finite() && power > 0.0) {
+        return AMBIENT_KELVIN;
+    }
+    let a2 = AMBIENT_KELVIN * AMBIENT_KELVIN;
+    let t4 = power / radiation_constant(rated_power) + a2 * a2;
+    float::sqrt(float::sqrt(t4))
+}
+
 /// The filament's heat capacity, in joules per kelvin, set so that near
 /// [`HOT_KELVIN`] it warms and cools with time constant
 /// [`THERMAL_TIME_CONSTANT`]: `C = τ · dP_rad/dT = τ · 4 k T_hot³`.
@@ -97,9 +113,7 @@ pub fn heat_capacity(rated_power: f64) -> f64 {
 /// radiate [`BLOW_RATIO`] times its rated power (about 3330 K, still below
 /// tungsten's 3695 K melting point, as evaporation thins a filament first).
 pub fn blow_kelvin(rated_power: f64) -> f64 {
-    let a2 = AMBIENT_KELVIN * AMBIENT_KELVIN;
-    let t4 = BLOW_RATIO * rated_power / radiation_constant(rated_power) + a2 * a2;
-    float::sqrt(float::sqrt(t4))
+    kelvin_for_power(rated_power, BLOW_RATIO * rated_power)
 }
 
 /// The single root of an increasing function `f` between `lo` (where
@@ -327,5 +341,19 @@ mod tests {
         );
         let t = kelvin_after(12.0, 6.0, 0.0, 2800.0, false, Some(0.001));
         assert!(t < 2800.0 && t > 2000.0, "t = {t}");
+    }
+
+    /// `kelvin_for_power` is the exact inverse of `radiated_power`: rated
+    /// power maps back to `HOT_KELVIN`, fractional power round-trips, and
+    /// non-positive or non-finite inputs fall back to `AMBIENT_KELVIN`.
+    #[test]
+    fn kelvin_for_power_inverts_radiated_power() {
+        assert!((kelvin_for_power(60.0, 60.0) - HOT_KELVIN).abs() < 1e-9);
+        let mid_p = radiated_power(6.0, 2000.0);
+        assert!((kelvin_for_power(6.0, mid_p) - 2000.0).abs() < 1e-9);
+        assert_eq!(kelvin_for_power(6.0, 0.0), AMBIENT_KELVIN);
+        assert_eq!(kelvin_for_power(6.0, -1.0), AMBIENT_KELVIN);
+        assert_eq!(kelvin_for_power(0.0, 6.0), AMBIENT_KELVIN);
+        assert_eq!(kelvin_for_power(6.0, f64::NAN), AMBIENT_KELVIN);
     }
 }

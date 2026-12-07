@@ -10,7 +10,10 @@
         "crates/simbiguity-colour/src/bands.rs::band_of_sample",
         "crates/simbiguity-colour/src/bands.rs::band_xyz_weights",
         "crates/simbiguity-colour/src/bands.rs::summed_band_weights",
-        "crates/simbiguity-colour/src/lib.rs::__file_root__"
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/photometry.rs::normalise_bands_to_peak",
+        "crates/simbiguity-circuits/src/filament_light.rs::DARK",
+        "crates/simbiguity-circuits/src/filament_light.rs::FilamentLight"
       ],
       "imports": [],
       "name": "BANDS"
@@ -43,6 +46,8 @@
         "crates/simbiguity-colour/src/bands.rs::Bands::product",
         "crates/simbiguity-colour/src/bands.rs::Bands::surface_xyz",
         "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/photometry.rs::bands_of",
+        "crates/simbiguity-colour/src/photometry.rs::normalise_bands_to_peak",
         "crates/simbiguity-colour-wasm/src/scenes.rs::banded_difference",
         "crates/simbiguity-render/src/spectral.rs::Scene",
         "crates/simbiguity-render/src/spectral.rs::Scene::set_light_spectrum",
@@ -53,7 +58,10 @@
         "crates/simbiguity-render/src/spectral.rs::daylight_rgb",
         "crates/simbiguity-render/src/spectral.rs::effective_albedo",
         "crates/simbiguity-render/src/spectral.rs::light_tint",
-        "crates/simbiguity-render/src/spectral.rs::lit_surface_rgb"
+        "crates/simbiguity-render/src/spectral.rs::lit_surface_rgb",
+        "crates/simbiguity-circuits/src/filament_light.rs::DARK",
+        "crates/simbiguity-circuits/src/filament_light.rs::FilamentLight",
+        "crates/simbiguity-circuits/src/filament_light.rs::FilamentLight::bands"
       ],
       "imports": [
         "crates/simbiguity-colour/src/bands.rs::BANDS",
@@ -231,7 +239,8 @@
       "importedBy": [
         "crates/simbiguity-chemistry-wasm/src/flame_picture.rs::flame_colour",
         "crates/simbiguity-colour/src/lib.rs::__file_root__",
-        "crates/simbiguity-colour-wasm/src/scenes.rs::blackbody"
+        "crates/simbiguity-colour-wasm/src/scenes.rs::blackbody",
+        "crates/simbiguity-circuits/src/filament_light.rs::light"
       ],
       "imports": [
         "crates/simbiguity-colour/src/blackbody.rs::integrate_xyz",
@@ -305,7 +314,9 @@
       "filePath": "crates/simbiguity-colour/src/blackbody.rs",
       "importedBy": [
         "crates/simbiguity-colour/src/blackbody.rs::integrate_xyz",
-        "crates/simbiguity-render/src/vision.rs::s_over_p_blackbody"
+        "crates/simbiguity-colour/src/photometry.rs::blackbody_efficacy",
+        "crates/simbiguity-render/src/vision.rs::s_over_p_blackbody",
+        "crates/simbiguity-circuits/src/filament_light.rs::tungsten_radiance"
       ],
       "imports": [
         "crates/simbiguity-colour/src/blackbody.rs::C2",
@@ -1065,6 +1076,12 @@
         "crates/simbiguity-colour/src/paint.rs::k_over_s",
         "crates/simbiguity-colour/src/paint.rs::match_mix",
         "crates/simbiguity-colour/src/paint.rs::r_infinity",
+        "crates/simbiguity-colour/src/photometry.rs::LUMINOUS_EFFICACY_PEAK",
+        "crates/simbiguity-colour/src/photometry.rs::bands_of",
+        "crates/simbiguity-colour/src/photometry.rs::blackbody_efficacy",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_flux",
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity",
         "crates/simbiguity-colour/src/pigments.rs::PIGMENTS",
         "crates/simbiguity-colour/src/pigments.rs::Pigment",
         "crates/simbiguity-colour/src/pigments.rs::pigment_by_id",
@@ -1489,6 +1506,232 @@
         "zip"
       ]
     },
+    "crates/simbiguity-colour/src/photometry.rs::IR_STEPS": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "IR_STEPS"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::LUMINOUS_EFFICACY_PEAK": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "LUMINOUS_EFFICACY_PEAK"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::RADIANT_MAX_NM": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "RADIANT_MAX_NM"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::RADIANT_MIN_NM": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "RADIANT_MIN_NM"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::UV_STEPS": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "UV_STEPS"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::VISIBLE_MAX_NM": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "VISIBLE_MAX_NM"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::VISIBLE_MIN_NM": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "VISIBLE_MIN_NM"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::VISIBLE_STEPS": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible"
+      ],
+      "imports": [],
+      "name": "VISIBLE_STEPS"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::VISIBLE_STEP_NM": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible"
+      ],
+      "imports": [],
+      "name": "VISIBLE_STEP_NM"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::bands_of": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-circuits/src/filament_light.rs::light"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/bands.rs::Bands",
+        "crates/simbiguity-colour/src/photometry.rs::normalise_bands_to_peak",
+        "crates/simbiguity-colour/src/photometry.rs::sanitize",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "name": "bands_of",
+      "namedMethods": [
+        "from_fn",
+        "from_spectrum"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::blackbody_efficacy": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/blackbody.rs::planck_relative",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "name": "blackbody_efficacy",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::integrate_log": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/photometry.rs::sanitize",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::ln"
+      ],
+      "name": "integrate_log",
+      "namedMethods": [
+        "exp",
+        "ln"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::integrate_visible": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/photometry.rs::VISIBLE_MIN_NM",
+        "crates/simbiguity-colour/src/photometry.rs::VISIBLE_STEPS",
+        "crates/simbiguity-colour/src/photometry.rs::VISIBLE_STEP_NM",
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity",
+        "crates/simbiguity-colour/src/photometry.rs::sanitize"
+      ],
+      "name": "integrate_visible"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/photometry.rs::blackbody_efficacy",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_flux",
+        "crates/simbiguity-circuits/src/filament_light.rs::light",
+        "crates/simbiguity-circuits/src/filament_light.rs::tungsten_efficacy"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/photometry.rs::IR_STEPS",
+        "crates/simbiguity-colour/src/photometry.rs::LUMINOUS_EFFICACY_PEAK",
+        "crates/simbiguity-colour/src/photometry.rs::RADIANT_MAX_NM",
+        "crates/simbiguity-colour/src/photometry.rs::RADIANT_MIN_NM",
+        "crates/simbiguity-colour/src/photometry.rs::UV_STEPS",
+        "crates/simbiguity-colour/src/photometry.rs::VISIBLE_MAX_NM",
+        "crates/simbiguity-colour/src/photometry.rs::VISIBLE_MIN_NM",
+        "crates/simbiguity-colour/src/photometry.rs::integrate_log",
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible"
+      ],
+      "name": "luminous_efficacy",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::luminous_flux": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "name": "luminous_flux",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::normalise_bands_to_peak": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::bands_of"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/bands.rs::BANDS",
+        "crates/simbiguity-colour/src/bands.rs::Bands"
+      ],
+      "name": "normalise_bands_to_peak",
+      "namedMethods": [
+        "copied",
+        "fold",
+        "is_finite",
+        "iter",
+        "iter_mut",
+        "max",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES",
+        "crates/simbiguity-colour/src/spectrum.rs::START_NM",
+        "crates/simbiguity-colour/src/spectrum.rs::STEP_NM",
+        "crates/simbiguity-colour/src/tables.rs::CMF_1931",
+        "crates/simbiguity-math/src/float.rs::floor"
+      ],
+      "name": "photopic_sensitivity",
+      "namedMethods": [
+        "floor",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::sanitize": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::bands_of",
+        "crates/simbiguity-colour/src/photometry.rs::integrate_log",
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible"
+      ],
+      "imports": [],
+      "name": "sanitize",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
     "crates/simbiguity-colour/src/pigment_data.rs::REFLECTANCE": {
       "filePath": "crates/simbiguity-colour/src/pigment_data.rs",
       "importedBy": [
@@ -1672,6 +1915,7 @@
         "crates/simbiguity-colour/src/paint.rs::Paint::layer_over",
         "crates/simbiguity-colour/src/paint.rs::Paint::mix",
         "crates/simbiguity-colour/src/paint.rs::Paint::reflectance",
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity",
         "crates/simbiguity-colour/src/pigment_data.rs::REFLECTANCE",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::at",
@@ -1688,6 +1932,7 @@
     "crates/simbiguity-colour/src/spectrum.rs::START_NM": {
       "filePath": "crates/simbiguity-colour/src/spectrum.rs",
       "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::at",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::wavelength"
@@ -1698,6 +1943,7 @@
     "crates/simbiguity-colour/src/spectrum.rs::STEP_NM": {
       "filePath": "crates/simbiguity-colour/src/spectrum.rs",
       "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::at",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::wavelength"
@@ -1731,6 +1977,7 @@
         "crates/simbiguity-colour/src/paint.rs::Paint::reflectance",
         "crates/simbiguity-colour/src/paint.rs::Paint::scattering",
         "crates/simbiguity-colour/src/paint.rs::match_mix",
+        "crates/simbiguity-colour/src/photometry.rs::bands_of",
         "crates/simbiguity-colour/src/pigments.rs::Pigment",
         "crates/simbiguity-colour/src/pigments.rs::Pigment::reflectance",
         "crates/simbiguity-colour/src/pigments.rs::pigment",
@@ -1972,7 +2219,8 @@
       "filePath": "crates/simbiguity-colour/src/tables.rs",
       "importedBy": [
         "crates/simbiguity-colour/src/cie.rs::colour_matching",
-        "crates/simbiguity-colour/src/cie.rs::light_xyz"
+        "crates/simbiguity-colour/src/cie.rs::light_xyz",
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity"
       ],
       "imports": [
         "crates/simbiguity-colour/src/spectrum.rs::SAMPLES"
@@ -2001,8 +2249,12 @@
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
-        "crates/simbiguity-render/src/spectral.rs"
+        "crates/simbiguity-render/src/spectral.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs"
       ],
       "imports": [
         "crates/simbiguity-colour/src/cie.rs",
@@ -2025,10 +2277,13 @@
         "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/vision.rs",
-        "crates/simbiguity-render/src/vision.rs"
+        "crates/simbiguity-render/src/vision.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs"
@@ -2139,6 +2394,7 @@
         "crates/simbiguity-colour/src/error.rs",
         "crates/simbiguity-colour/src/metamerism.rs",
         "crates/simbiguity-colour/src/paint.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour/src/pigment_data.rs",
         "crates/simbiguity-colour/src/pigments.rs",
         "crates/simbiguity-colour/src/spectrum.rs",
@@ -2155,6 +2411,7 @@
         "crates/simbiguity-colour/src/error.rs",
         "crates/simbiguity-colour/src/metamerism.rs",
         "crates/simbiguity-colour/src/paint.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour/src/pigment_data.rs",
         "crates/simbiguity-colour/src/pigments.rs",
         "crates/simbiguity-colour/src/spectrum.rs",
@@ -2180,6 +2437,12 @@
         "crates/simbiguity-colour/src/paint.rs",
         "crates/simbiguity-colour/src/paint.rs",
         "crates/simbiguity-colour/src/paint.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour/src/pigments.rs",
         "crates/simbiguity-colour/src/pigments.rs",
         "crates/simbiguity-colour/src/pigments.rs",
@@ -2242,6 +2505,37 @@
         "crates/simbiguity-colour/src/pigments.rs"
       ]
     },
+    "crates/simbiguity-colour/src/photometry.rs": {
+      "declaredBy": [
+        "crates/simbiguity-colour/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-colour/src/bands.rs",
+        "crates/simbiguity-colour/src/bands.rs",
+        "crates/simbiguity-colour/src/blackbody.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/tables.rs",
+        "crates/simbiguity-colour/src/tables.rs",
+        "crates/simbiguity-colour/src/tables.rs",
+        "crates/simbiguity-colour/src/tables.rs"
+      ]
+    },
     "crates/simbiguity-colour/src/pigment_data.rs": {
       "declaredBy": [
         "crates/simbiguity-colour/src/lib.rs"
@@ -2302,6 +2596,10 @@
         "crates/simbiguity-colour/src/metamerism.rs",
         "crates/simbiguity-colour/src/paint.rs",
         "crates/simbiguity-colour/src/paint.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour/src/pigment_data.rs",
         "crates/simbiguity-colour/src/pigments.rs",
         "crates/simbiguity-colour/src/tables.rs",
@@ -2327,6 +2625,10 @@
         "crates/simbiguity-colour/src/cie.rs",
         "crates/simbiguity-colour/src/cie.rs",
         "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour/src/spectrum.rs",
         "crates/simbiguity-colour/src/spectrum.rs"
       ],

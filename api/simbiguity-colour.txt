@@ -59,6 +59,7 @@ lib.rs: pub mod difference
 lib.rs: pub mod error
 lib.rs: pub mod metamerism
 lib.rs: pub mod paint
+lib.rs: pub mod photometry
 lib.rs: pub mod pigments
 lib.rs: pub mod spectrum
 lib.rs: pub use bands::{Bands, BANDS, BAND_EDGES_NM}
@@ -68,6 +69,7 @@ lib.rs: pub use difference::{adapt, delta_e_2000, difference_under, lab_under, L
 lib.rs: pub use error::ColourError
 lib.rs: pub use metamerism::{lamplight_greens, MetamericPair}
 lib.rs: pub use paint::{k_over_s, match_mix, r_infinity, Paint}
+lib.rs: pub use photometry::{bands_of, blackbody_efficacy, luminous_efficacy, luminous_flux, photopic_sensitivity, LUMINOUS_EFFICACY_PEAK}
 lib.rs: pub use pigments::{pigment_by_id, Pigment, PIGMENTS}
 lib.rs: pub use spectrum::Spectrum
 metamerism.rs: pub const LAMP_KELVIN: f64 = 2200.0
@@ -90,6 +92,12 @@ paint.rs: impl Paint :: pub fn layer_over(&self, thickness: f64, ground: &Spectr
 paint.rs: impl Paint :: pub fn faded(&self, amount: f64) -> Result<Paint, ColourError>
 paint.rs: impl Paint :: pub fn aged_toward(&self, amount: f64, product: &Paint) -> Result<Paint, ColourError>
 paint.rs: pub fn match_mix(target: &Spectrum, light: &Spectrum, pigments: &[&Pigment]) -> Result<Vec<f64>, ColourError>
+photometry.rs: pub const LUMINOUS_EFFICACY_PEAK: f64 = 683.0
+photometry.rs: pub fn photopic_sensitivity(nm: f64) -> f64
+photometry.rs: pub fn luminous_efficacy(spectral: impl Fn(f64) -> f64) -> f64
+photometry.rs: pub fn luminous_flux(radiant_watts: f64, spectral: impl Fn(f64) -> f64) -> f64
+photometry.rs: pub fn blackbody_efficacy(kelvin: f64) -> f64
+photometry.rs: pub fn bands_of(spectral: impl Fn(f64) -> f64) -> Bands
 pigments.rs: pub const BINDER: &str = "acrylic, brushed on cardboard"
 pigments.rs: pub struct Pigment
 pigments.rs: struct Pigment :: pub id: &'static str

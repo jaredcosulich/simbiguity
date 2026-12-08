@@ -68,6 +68,14 @@ export const PROJECTOR_UNIT = 12;
 export const LUT_UNIT = 13;
 
 /**
+ * The texture unit the PBR shader reads a spectral conductor or thin-film
+ * Fresnel lookup texture (`u_fresnelLut`) from during the mesh pass.
+ * BindFresnelLut binds an uploaded texture here; with none bound it samples
+ * neutral white.
+ */
+export const FRESNEL_LUT_UNIT = 14;
+
+/**
  * What an empty slot samples: white for colour and metal/rough (so the
  * material's own values pass through unchanged) and a flat normal
  * (128, 128, 255) = (0, 0, 1) for the normal map.
@@ -100,6 +108,8 @@ export function bindProgramSamplers(gl, programs) {
     if (projector) gl.uniform1i(projector, PROJECTOR_UNIT);
     const essLut = gl.getUniformLocation(prog, "u_essLut");
     if (essLut) gl.uniform1i(essLut, LUT_UNIT);
+    const fresnelLut = gl.getUniformLocation(prog, "u_fresnelLut");
+    if (fresnelLut) gl.uniform1i(fresnelLut, FRESNEL_LUT_UNIT);
   }
   gl.useProgram(null);
 }
@@ -125,6 +135,8 @@ export function resetFrameTextures(gl, neutralWhite) {
   gl.activeTexture(gl.TEXTURE0 + PROJECTOR_UNIT);
   gl.bindTexture(gl.TEXTURE_2D, neutralWhite);
   gl.activeTexture(gl.TEXTURE0 + LUT_UNIT);
+  gl.bindTexture(gl.TEXTURE_2D, neutralWhite);
+  gl.activeTexture(gl.TEXTURE0 + FRESNEL_LUT_UNIT);
   gl.bindTexture(gl.TEXTURE_2D, neutralWhite);
   gl.activeTexture(gl.TEXTURE0);
 }

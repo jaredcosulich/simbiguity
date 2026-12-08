@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, FramePacer, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
+  CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
   PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
@@ -88,14 +88,16 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the thirty-nine slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 39);
+  it("lists the forty slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 40);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
     assert.equal(UNIFORMS[36], "u_attenuation");
     assert.equal(UNIFORMS[37], "u_coat");
     assert.equal(UNIFORMS[38], "u_sheen");
+    assert.equal(UNIFORMS[39], "u_film");
+    assert.equal(FRESNEL_LUT_UNIT, 14);
     assert.equal(UNIFORMS[24], "u_invViewProj");
     assert.equal(UNIFORMS[30], "u_airVolume1Max");
     assert.equal(UNIFORMS[14], "u_shadowMat[0]");
@@ -480,11 +482,12 @@ describe("WebGL2Executor textures", () => {
     exec.uploadTexture(5, 1, 1, new Uint8Array(4), true);
     log.binds.length = 0;
     exec.execute(words([head(14, 3), 5, NO_TEXTURE, NO_TEXTURE]));
-    // Every frame first resets the projector and energy-LUT units to plain white,
+    // Every frame first resets the projector, energy-LUT and Fresnel-LUT units to plain white,
     // so a frame without one never samples the last frame's texture.
     assert.deepEqual(log.binds, [
       [PROJECTOR_UNIT, exec.neutral[0].tex],
       [LUT_UNIT, exec.neutral[0].tex],
+      [FRESNEL_LUT_UNIT, exec.neutral[0].tex],
       [0, exec.textures.get(5).tex], [1, exec.neutral[1].tex], [2, exec.neutral[2].tex],
     ]);
     assert.notEqual(exec.neutral[1].tex, exec.neutral[2].tex);
@@ -502,7 +505,24 @@ describe("WebGL2Executor textures", () => {
     assert.deepEqual(log.binds, [
       [PROJECTOR_UNIT, exec.neutral[0].tex],
       [LUT_UNIT, exec.neutral[0].tex],
+      [FRESNEL_LUT_UNIT, exec.neutral[0].tex],
       [PROJECTOR_UNIT, exec.textures.get(0).tex],
+    ]);
+  }));
+
+  // A Fresnel LUT bind (opcode 27) puts the uploaded LUT texture on unit 14.
+  it("binds a Fresnel LUT to unit 14", () => withShaders(async () => {
+    const { gl, log } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    exec.uploadTexture(2, 64, 1, new Uint8Array(64 * 4), false);
+    log.binds.length = 0;
+    exec.execute(words([head(27, 1), 2]));
+    assert.equal(FRESNEL_LUT_UNIT, 14);
+    assert.deepEqual(log.binds, [
+      [PROJECTOR_UNIT, exec.neutral[0].tex],
+      [LUT_UNIT, exec.neutral[0].tex],
+      [FRESNEL_LUT_UNIT, exec.neutral[0].tex],
+      [FRESNEL_LUT_UNIT, exec.textures.get(2).tex],
     ]);
   }));
 

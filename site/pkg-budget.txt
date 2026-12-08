@@ -52,9 +52,10 @@ simbiguity_circuits_view_wasm.simd.wasm 330500
 # reason: deterministic SIMD noise/wood texture kernels and graph-coloured XPBD cloth batches linked via simbiguity-texture and simbiguity-physics (+18.8 KB over pre-photo baseline)
 # reason: optical transmission, rough microfacet refraction, Beer-Lambert absorption, Cauchy dispersion, Bsdf::Dielectric path tracing, and 5 glass/water/bottle/frosted/prism/underwater presets (measured 437287 bytes), +32.8 KB
 # reason: layered surfaces (clearcoat, Charlie/Neubelt sheen, Burley anisotropic GGX + VNDF, Kulla–Conty multiscatter LUT + BindLut, tangent interpolation in TraceScene, four layered demo scenes, and materials mesh surface/texture exports), +28.1 KB (+6.4%)
-simbiguity_render_wasm.wasm 472000
-# reason: WebAssembly SIMD (simd128) build of the render bridge
-simbiguity_render_wasm.simd.wasm 468000
+# reason: measured metal optical constants (7 metals), exact Born & Wolf conductor Fresnel, Airy thin-film interference LUTs + BindFresnelLut/Uniform::Film, Bsdf::Spectral, four metal/thin-film demo scenes, and render_materials_set_metal_film (measured 484302 bytes), +12.3 KB (+2.6%)
+simbiguity_render_wasm.wasm 490000
+# reason: WebAssembly SIMD (simd128) build of the render bridge with metal Fresnel & thin-film interference (measured 479418 bytes)
+simbiguity_render_wasm.simd.wasm 485000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -92,9 +93,10 @@ simbiguity_waves_wasm.simd.wasm 83500
 # reason: the material catalog it links now carries cited Layers (clearcoat, sheen, anisotropy), three new sources, and four new entries (brushed-steel, velvet, satin, lacquer), +5.7 KB (+4.8%)
 # reason: the material catalog it links now carries cited yield_strength plus aluminium and lead entries (measured 126728 bytes)
 # reason: Porous fields and 3 moisture handbook citations in simbiguity-materials catalog (+2.9 KB), plus cited fracture-mechanics Strength blocks and shared Hertz contact math (+3.5 KB)
-simbiguity_audio_wasm.wasm 136000
-# reason: WebAssembly SIMD (simd128) build of the audio bridge with updated material catalog (Porous + Strength)
-simbiguity_audio_wasm.simd.wasm 134500
+# reason: optical_constants keys plus gold and chromium entries in simbiguity-materials catalog (+0.8 KB)
+simbiguity_audio_wasm.wasm 137500
+# reason: WebAssembly SIMD (simd128) build of the audio bridge with updated material catalog (Porous + Strength + optical_constants)
+simbiguity_audio_wasm.simd.wasm 136000
 
 # reason: new heat bridge: thermal networks, three scenes, the plot chart and readout text (measured 100.9 KB)
 # reason: the browser API's thermal_* error/memory export names and thermal_abi_version (measured 102740 bytes), +0.4 KB
@@ -102,10 +104,12 @@ simbiguity_audio_wasm.simd.wasm 134500
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 105187 bytes), +0.4 KB (+0.4%)
 # reason: 5 new transmissive dielectric materials in simbiguity-materials catalog (measured 109307 bytes), +4.1 KB
 # reason: the material catalog it links now carries cited Layers (clearcoat, sheen, anisotropy) and four new entries (brushed-steel, velvet, satin, lacquer), +2.9 KB (+2.7%)
+# reason: the material catalog it links now carries cited yield_strength plus aluminium and lead entries (measured 113750 bytes)
 # reason: the material catalog it links now carries cited fracture-mechanics Strength blocks and Porous fields (measured 117486 bytes), +3.7 KB
-simbiguity_thermal_wasm.wasm 120000
-# reason: WebAssembly SIMD (simd128) build of the thermal bridge with updated material catalog (measured 116450 bytes)
-simbiguity_thermal_wasm.simd.wasm 119000
+# reason: optical_constants keys plus gold and chromium entries in simbiguity-materials catalog (+1.0 KB)
+simbiguity_thermal_wasm.wasm 121000
+# reason: WebAssembly SIMD (simd128) build of the thermal bridge with updated material catalog (Porous + Strength + optical_constants)
+simbiguity_thermal_wasm.simd.wasm 120000
 
 # The walkable house gets its own bridge so it never weighs down the other 3D demos.
 # First-person camera, frustum and portal culling, per-room lights, LOD (measured 121.9 KB);

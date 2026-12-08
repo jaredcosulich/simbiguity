@@ -17,6 +17,11 @@ pub use crate::glass_scenes::{
     DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_BOTTLE, PRESET_FROSTED,
     PRESET_GLASS, PRESET_PRISM, PRESET_UNDERWATER,
 };
+pub use crate::metal_scenes::{
+    brass_tarnish_scene, metal_temper_scene, metals_scene, thin_film_scene,
+    DEFAULT_FILM_THICKNESS_NM, DEFAULT_METAL_INDEX, PRESET_METALS, PRESET_TARNISH, PRESET_TEMPER,
+    PRESET_THINFILM, TEMPER_MAX_THICKNESS_NM,
+};
 
 /// Preset `0`: the standard materials scene (oak, brass, plaster, bulbs).
 pub const PRESET_MATERIALS: u32 = 0;
@@ -227,6 +232,10 @@ pub fn photo_preset_scene_with_glass(
         PRESET_SHEEN => sheen_scene(),
         PRESET_ANISO => aniso_scene(),
         PRESET_MULTISCATTER => multiscatter_scene(),
+        PRESET_METALS => metals_scene(),
+        PRESET_TEMPER => metal_temper_scene(DEFAULT_METAL_INDEX, DEFAULT_FILM_THICKNESS_NM),
+        PRESET_THINFILM => thin_film_scene(),
+        PRESET_TARNISH => brass_tarnish_scene(),
         _ => materials_scene(distance, lights),
     }
 }

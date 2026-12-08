@@ -58,6 +58,8 @@ pub mod blackbody;
 pub mod cie;
 pub mod difference;
 pub mod error;
+pub mod fresnel;
+pub mod metals;
 pub mod metamerism;
 pub mod paint;
 pub mod photometry;
@@ -71,6 +73,9 @@ pub use blackbody::blackbody_rgb;
 pub use cie::{light_xyz, surface_xyz, to_srgb8, white_point, Xyz};
 pub use difference::{adapt, delta_e_2000, difference_under, lab_under, Lab};
 pub use error::ColourError;
+pub use metals::{
+    metal_by_id, MetalOptical, BRASS_OXIDE_IOR, IRON_OXIDE_IOR, METALS, OIL_FILM_IOR, SOAP_FILM_IOR,
+};
 pub use metamerism::{lamplight_greens, MetamericPair};
 pub use paint::{k_over_s, match_mix, r_infinity, Paint};
 pub use photometry::{
@@ -78,4 +83,8 @@ pub use photometry::{
     LUMINOUS_EFFICACY_PEAK,
 };
 pub use pigments::{pigment_by_id, Pigment, PIGMENTS};
-pub use spectrum::Spectrum;
+pub use spectrum::{
+    conductor_fresnel, conductor_fresnel_sp, dielectric_fresnel, dielectric_fresnel_sp,
+    spectrum_to_linear_srgb, thin_film_reflectance, thin_film_reflectance_nm, ComplexIndex,
+    Spectrum,
+};

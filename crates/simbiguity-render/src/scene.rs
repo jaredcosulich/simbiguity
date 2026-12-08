@@ -101,6 +101,26 @@ pub struct Material {
     /// on the GGX specular lobe so rough metals keep their brightness
     /// (default `false` so existing scenes stay bit-identical).
     pub multiscatter: bool,
+    /// Optional baked spectral conductor or thin-film Fresnel lookup texture
+    /// ([`crate::brdf::metal_fresnel_lut`] or [`crate::brdf::thin_film_lut`]).
+    /// When `Some`, replaces Schlick Fresnel in [`Shading::Pbr`].
+    pub fresnel_lut: Option<TextureId>,
+    /// Thin-film thickness in nanometres (`0` = no film / bare substrate).
+    pub film_thickness_nm: f32,
+    /// Maximum film thickness (nm) represented by the top row of a 2D
+    /// [`crate::brdf::thin_film_lut`] (default `640.0`).
+    pub film_max_thickness_nm: f32,
+    /// Optional spatial thickness variation amplitude in nanometres (`0` =
+    /// uniform thickness; positive values add smooth variation across UV for
+    /// soap bubbles and oil films).
+    pub film_variation_nm: f32,
+    /// Thin-film refractive index (`n_film ≥ 1`, e.g. `1.33` soap, `1.47` oil,
+    /// `2.40` iron oxide) for direct spectral evaluation in the path tracer.
+    pub film_ior: f32,
+    /// Optional key into `simbiguity_colour::metals::METALS` (e.g. `"gold"`,
+    /// `"copper"`, `"iron"`, `"brass"`) for direct spectral Fresnel evaluation
+    /// in the CPU BRDF and reference path tracer.
+    pub optical_metal: Option<&'static str>,
 }
 
 /// A texture registered with a [`Scene`]. Backends upload textures once, by id.
@@ -193,6 +213,12 @@ impl Material {
             anisotropy: 0.0,
             anisotropy_rotation: 0.0,
             multiscatter: false,
+            fresnel_lut: None,
+            film_thickness_nm: 0.0,
+            film_max_thickness_nm: 640.0,
+            film_variation_nm: 0.0,
+            film_ior: 1.5,
+            optical_metal: None,
         }
     }
 
@@ -218,6 +244,12 @@ impl Material {
             anisotropy: 0.0,
             anisotropy_rotation: 0.0,
             multiscatter: false,
+            fresnel_lut: None,
+            film_thickness_nm: 0.0,
+            film_max_thickness_nm: 640.0,
+            film_variation_nm: 0.0,
+            film_ior: 1.5,
+            optical_metal: None,
         }
     }
 
@@ -243,6 +275,12 @@ impl Material {
             anisotropy: 0.0,
             anisotropy_rotation: 0.0,
             multiscatter: false,
+            fresnel_lut: None,
+            film_thickness_nm: 0.0,
+            film_max_thickness_nm: 640.0,
+            film_variation_nm: 0.0,
+            film_ior: 1.5,
+            optical_metal: None,
         }
     }
 
@@ -272,6 +310,12 @@ impl Material {
             anisotropy: 0.0,
             anisotropy_rotation: 0.0,
             multiscatter: false,
+            fresnel_lut: None,
+            film_thickness_nm: 0.0,
+            film_max_thickness_nm: 640.0,
+            film_variation_nm: 0.0,
+            film_ior: 1.5,
+            optical_metal: None,
         }
     }
 
@@ -303,6 +347,60 @@ impl Material {
     /// toggled (`true` = Kulla–Conty energy conservation on rough metals).
     pub const fn with_multiscatter(mut self, enabled: bool) -> Material {
         self.multiscatter = enabled;
+        self
+    }
+
+    /// The same material with a baked spectral Fresnel or thin-film LUT.
+    pub const fn with_fresnel_lut(mut self, lut: TextureId) -> Material {
+        self.fresnel_lut = Some(lut);
+        self
+    }
+
+    /// The same material backed by measured optical constants `metal_id`
+    /// (for direct spectral path tracing) and its baked `lut` (for WebGL2).
+    pub const fn with_optical_metal(mut self, metal_id: &'static str, lut: TextureId) -> Material {
+        self.optical_metal = Some(metal_id);
+        self.fresnel_lut = Some(lut);
+        self
+    }
+
+    /// The same material coated with an Airy thin film of `thickness_nm` (nm)
+    /// and refractive index `film_ior`, using baked `lut` (`max_thickness_nm`
+    /// at the top row).
+    pub fn with_thin_film(
+        mut self,
+        lut: TextureId,
+        thickness_nm: f32,
+        film_ior: f32,
+        max_thickness_nm: f32,
+    ) -> Material {
+        self.fresnel_lut = Some(lut);
+        self.film_thickness_nm = if thickness_nm.is_finite() {
+            thickness_nm.max(0.0)
+        } else {
+            0.0
+        };
+        self.film_ior = if film_ior.is_finite() {
+            film_ior.max(1.0)
+        } else {
+            1.5
+        };
+        self.film_max_thickness_nm = if max_thickness_nm.is_finite() {
+            max_thickness_nm.max(1.0)
+        } else {
+            640.0
+        };
+        self
+    }
+
+    /// Adds smooth spatial film-thickness variation of `variation_nm` (nm)
+    /// across the surface (used for soap bubbles and oil-on-water puddles).
+    pub fn with_film_variation(mut self, variation_nm: f32) -> Material {
+        self.film_variation_nm = if variation_nm.is_finite() {
+            variation_nm.max(0.0)
+        } else {
+            0.0
+        };
         self
     }
 

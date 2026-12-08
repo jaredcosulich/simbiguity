@@ -153,6 +153,11 @@ pub const SOURCES: &[Source] = &[
         locator: "ISBN 978-1-4987-2813-3",
     },
     Source {
+        key: "johnson-christy",
+        title: "Johnson & Christy, Optical Constants of the Noble Metals, Physical Review B 6(12), pp. 4370–4379 (1972)",
+        locator: "https://doi.org/10.1103/PhysRevB.6.4370",
+    },
+    Source {
         key: ESTIMATE,
         title: "Estimate: judged against reference photographs and the ranges in the handbooks above, not measured",
         locator: "https://github.com/jaredcosulich/simbiguity/tree/main/crates/simbiguity-materials",
@@ -209,6 +214,27 @@ const fn look(
         texture,
         transmission: None,
         layers: None,
+        optical_constants: None,
+    })
+}
+
+/// A metal's look backed by measured complex refractive indices (`n + i·k`)
+/// in `simbiguity-colour::metals`.
+const fn look_metal(
+    albedo: [f64; 3],
+    albedo_src: &'static str,
+    roughness: f64,
+    texture: Option<&'static str>,
+    optical_constants: &'static str,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, albedo_src),
+        roughness: cite(roughness, ESTIMATE),
+        ior: None,
+        texture,
+        transmission: None,
+        layers: None,
+        optical_constants: Some(optical_constants),
     })
 }
 
@@ -227,6 +253,27 @@ const fn look_layered(
         texture,
         transmission: None,
         layers: Some(layers),
+        optical_constants: None,
+    })
+}
+
+/// A metal's look with both layered-surface parameters and measured optical constants.
+const fn look_metal_layered(
+    albedo: [f64; 3],
+    albedo_src: &'static str,
+    roughness: f64,
+    texture: Option<&'static str>,
+    layers: &'static Layers,
+    optical_constants: &'static str,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, albedo_src),
+        roughness: cite(roughness, ESTIMATE),
+        ior: None,
+        texture,
+        transmission: None,
+        layers: Some(layers),
+        optical_constants: Some(optical_constants),
     })
 }
 
@@ -239,6 +286,7 @@ const fn look_ior(albedo: [f64; 3], roughness: f64, ior: f64) -> Option<Look> {
         texture: None,
         transmission: None,
         layers: None,
+        optical_constants: None,
     })
 }
 
@@ -269,6 +317,7 @@ const fn look_transmissive(
             },
         }),
         layers: None,
+        optical_constants: None,
     })
 }
 
@@ -853,11 +902,12 @@ pub const MATERIALS: &[Material] = &[
         name: "Brass",
         phase: Phase::Solid,
         metal: true,
-        look: look(
+        look: look_metal(
             [0.910, 0.778, 0.423],
             "physicallybased",
             0.25,
             Some("brass"),
+            "brass",
         ),
         mechanics: Mechanics {
             density: cite(8500.0, "et-density"),
@@ -891,7 +941,13 @@ pub const MATERIALS: &[Material] = &[
         name: "Copper",
         phase: Phase::Solid,
         metal: true,
-        look: look([0.926, 0.721, 0.504], "physicallybased", 0.3, None),
+        look: look_metal(
+            [0.926, 0.721, 0.504],
+            "physicallybased",
+            0.3,
+            None,
+            "copper",
+        ),
         mechanics: Mechanics {
             density: cite(8933.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
@@ -924,7 +980,7 @@ pub const MATERIALS: &[Material] = &[
         name: "Cast iron",
         phase: Phase::Solid,
         metal: true,
-        look: look([0.531, 0.512, 0.496], "physicallybased", 0.6, None),
+        look: look_metal([0.531, 0.512, 0.496], "physicallybased", 0.6, None, "iron"),
         mechanics: Mechanics {
             density: cite(7200.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
@@ -955,7 +1011,14 @@ pub const MATERIALS: &[Material] = &[
         name: "Carbon steel",
         phase: Phase::Solid,
         metal: true,
-        look: look_layered([0.56, 0.57, 0.58], ESTIMATE, 0.35, None, &layers::STEEL),
+        look: look_metal_layered(
+            [0.56, 0.57, 0.58],
+            ESTIMATE,
+            0.35,
+            None,
+            &layers::STEEL,
+            "iron",
+        ),
         mechanics: Mechanics {
             density: cite(7854.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
@@ -988,12 +1051,13 @@ pub const MATERIALS: &[Material] = &[
         name: "Brushed steel",
         phase: Phase::Solid,
         metal: true,
-        look: look_layered(
+        look: look_metal_layered(
             [0.64, 0.65, 0.67],
             "physicallybased",
             0.36,
             None,
             &layers::BRUSHED_STEEL,
+            "iron",
         ),
         mechanics: Mechanics {
             density: cite(7854.0, "incropera"),
@@ -1025,7 +1089,13 @@ pub const MATERIALS: &[Material] = &[
         name: "Silver",
         phase: Phase::Solid,
         metal: true,
-        look: look([0.962, 0.949, 0.922], "physicallybased", 0.15, None),
+        look: look_metal(
+            [0.962, 0.949, 0.922],
+            "physicallybased",
+            0.15,
+            None,
+            "silver",
+        ),
         mechanics: Mechanics {
             density: cite(10500.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
@@ -1058,7 +1128,13 @@ pub const MATERIALS: &[Material] = &[
         name: "Aluminium",
         phase: Phase::Solid,
         metal: true,
-        look: look([0.912, 0.914, 0.920], "physicallybased", 0.25, None),
+        look: look_metal(
+            [0.912, 0.914, 0.920],
+            "physicallybased",
+            0.25,
+            None,
+            "aluminium",
+        ),
         mechanics: Mechanics {
             density: cite(2702.0, "incropera"),
             friction: Some(cite(0.61, "et-friction")),
@@ -1112,6 +1188,76 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(35.3, "incropera"),
             specific_heat: cite(129.0, "incropera"),
             emissivity: Some(cite(0.28, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+    },
+    Material {
+        id: "gold",
+        name: "Gold",
+        phase: Phase::Solid,
+        metal: true,
+        look: look_metal([1.000, 0.734, 0.353], "johnson-christy", 0.15, None, "gold"),
+        mechanics: Mechanics {
+            density: cite(19300.0, "incropera"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
+            elastic: elastic_plastic(
+                79.0e9,
+                "et-youngs-modulus",
+                0.42,
+                "et-poisson",
+                0.001,
+                ESTIMATE,
+                205.0e6,
+                "et-youngs-modulus",
+            ),
+            strength: None,
+        },
+        heat: Heat {
+            conductivity: cite(317.0, "incropera"),
+            specific_heat: cite(129.0, "incropera"),
+            emissivity: Some(cite(0.02, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+    },
+    Material {
+        id: "chromium",
+        name: "Chromium",
+        phase: Phase::Solid,
+        metal: true,
+        look: look_metal(
+            [0.550, 0.556, 0.554],
+            "physicallybased",
+            0.10,
+            None,
+            "chromium",
+        ),
+        mechanics: Mechanics {
+            density: cite(7160.0, "incropera"),
+            friction: Some(cite(0.41, "et-friction")),
+            friction_kinetic: Some(cite(0.31, ESTIMATE)),
+            elastic: elastic(
+                279.0e9,
+                "et-youngs-modulus",
+                0.21,
+                "et-poisson",
+                0.0005,
+                ESTIMATE,
+            ),
+            strength: None,
+        },
+        heat: Heat {
+            conductivity: cite(93.7, "incropera"),
+            specific_heat: cite(449.0, "incropera"),
+            emissivity: Some(cite(0.08, "et-emissivity")),
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1427,6 +1573,7 @@ pub const MATERIALS: &[Material] = &[
                 dispersion: Some(cite(0.0031, "refractiveindex")),
             }),
             layers: None,
+            optical_constants: None,
         }),
         mechanics: Mechanics {
             // The textbook round value: a litre of water is a kilogram.
@@ -1543,6 +1690,8 @@ mod tests {
                 "silver",
                 "aluminium",
                 "lead",
+                "gold",
+                "chromium",
                 "wool-carpet",
                 "cotton",
                 "linen",

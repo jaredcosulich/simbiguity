@@ -1535,6 +1535,42 @@
       "runner": "cargo"
     },
     {
+      "description": "Baking a metal's conductor Fresnel LUT produces a 64x1 linear RGBA8 texture whose grazing end is white and whose normal end matches the exact spectral sRGB within one 8-bit quantization step.",
+      "file": "crates/simbiguity-render/src/brdf_fresnel.rs",
+      "format": "cargo",
+      "key": "brdf_fresnel::tests::metal_fresnel_lut_matches_exact_spectral_endpoints",
+      "line": 249,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Empty or truncated LUT textures fall back cleanly to white [1, 1, 1].",
+      "file": "crates/simbiguity-render/src/brdf_fresnel.rs",
+      "format": "cargo",
+      "key": "brdf_fresnel::tests::sample_fresnel_lut_handles_empty_texture_safely",
+      "line": 315,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`spectral_fresnel` dispatches bare metals, thin films over metals, dielectric thin films, and returns `None` for plain Schlick materials.",
+      "file": "crates/simbiguity-render/src/brdf_fresnel.rs",
+      "format": "cargo",
+      "key": "brdf_fresnel::tests::spectral_fresnel_dispatches_all_material_variants",
+      "line": 328,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Baking a 2D Airy thin-film LUT produces a 32x128 linear RGBA8 texture whose rows track exact spectral reflectance (straw vs blue on iron oxide).",
+      "file": "crates/simbiguity-render/src/brdf_fresnel.rs",
+      "format": "cargo",
+      "key": "brdf_fresnel::tests::thin_film_lut_samples_iron_oxide_and_soap_accurately",
+      "line": 277,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Plan acceptance test: Charlie microfacet sheen distribution integrates to `1.0 ± 1e-3` over the hemisphere (`∫ D(h) cos θ_h dω = 1`), and vanishes straight along the normal where fibres lie flat.",
       "file": "crates/simbiguity-render/src/brdf_layers.rs",
       "format": "cargo",
@@ -5325,6 +5361,15 @@
       "runner": "cargo"
     },
     {
+      "description": "BindFresnelLut (opcode 27) carries one texture id word and rejects empty or extra-word payloads.",
+      "file": "crates/simbiguity-render/src/decode.rs",
+      "format": "cargo",
+      "key": "decode::tests::bind_fresnel_lut_decodes_and_rejects_bad_length",
+      "line": 823,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "BindTextures (opcode 14) carries exactly three texture ids: albedo, metal/rough, normal. The words decode back in that order, with 0xFFFF_FFFF meaning \"no texture\"; a payload of two words is a length error, not a guess at the missing slot.",
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
@@ -5618,6 +5663,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Acceptance test: gold's linear sRGB albedo derived from Johnson & Christy optical constants matches the catalog entry within 0.03 per channel.",
+      "file": "crates/simbiguity-materials/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::gold_rgb_from_spectra_matches_catalog",
+      "line": 247,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance test: Griffith fracture strength of soda-lime glass (`E = 70 GPa`, `γ = 1 J/m²`, `a = 1 µm`) equals `√(2·E·γ / (π·a))` ≈ 211 MPa within ±1%.",
       "file": "crates/simbiguity-materials/src/derived.rs",
       "format": "cargo",
@@ -5669,6 +5723,15 @@
       "key": "derived::tests::mass_law_for_a_window_pane",
       "line": 324,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every catalog metal carrying optical constants returns a valid linear sRGB reflectance from `metal_albedo`, while dielectrics and air return `MaterialError::NoData`.",
+      "file": "crates/simbiguity-materials/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::metal_albedo_covers_catalog_metals_and_rejects_non_metals",
+      "line": 263,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
       "runner": "cargo"
     },
     {
@@ -8315,6 +8378,69 @@
       "key": "frame::tests::zero_viewport_is_clamped",
       "line": 820,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "ComplexIndex interpolates control points, clamps out-of-range wavelengths, and converts flat reflectance spectra cleanly to linear sRGB.",
+      "file": "crates/simbiguity-colour/src/fresnel.rs",
+      "format": "cargo",
+      "key": "fresnel::tests::complex_index_and_spectrum_to_linear_srgb_behave_cleanly",
+      "line": 445,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance test: gold at 550 nm (n = 0.43, k = 2.46) has exact normal reflectance ((n-1)^2 + k^2) / ((n+1)^2 + k^2) = 0.788 ± 0.002.",
+      "file": "crates/simbiguity-colour/src/fresnel.rs",
+      "format": "cargo",
+      "key": "fresnel::tests::conductor_fresnel_gold_550nm_normal",
+      "line": 343,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance test: at grazing incidence (cos θ = 0), every conductor reflects 1.0 ± 1e-6 regardless of its optical constants.",
+      "file": "crates/simbiguity-colour/src/fresnel.rs",
+      "format": "cargo",
+      "key": "fresnel::tests::conductor_fresnel_grazing_is_one",
+      "line": 394,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance test: at Brewster's angle arctan(1.5) ≈ 56.31°, p-polarised dielectric reflectance vanishes while s-polarised reflectance stays positive.",
+      "file": "crates/simbiguity-colour/src/fresnel.rs",
+      "format": "cargo",
+      "key": "fresnel::tests::dielectric_brewster_angle_p_is_zero",
+      "line": 366,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance test: lossless glass (n = 1.5) reflects exactly 4% head-on.",
+      "file": "crates/simbiguity-colour/src/fresnel.rs",
+      "format": "cargo",
+      "key": "fresnel::tests::dielectric_fresnel_glass_normal",
+      "line": 358,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance test: a free-standing soap film (n = 1.33, d = 100 nm) in air has its first constructive interference peak at λ = 4 n d = 532 nm ± 2 nm.",
+      "file": "crates/simbiguity-colour/src/fresnel.rs",
+      "format": "cargo",
+      "key": "fresnel::tests::soap_film_first_bright_reflection_wavelength",
+      "line": 407,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Zero thickness reduces Airy thin-film reflectance to bare substrate Fresnel, and dielectric Fresnel agrees with conductor Fresnel at k = 0.",
+      "file": "crates/simbiguity-colour/src/fresnel.rs",
+      "format": "cargo",
+      "key": "fresnel::tests::thin_film_zero_thickness_matches_bare_substrate",
+      "line": 427,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
       "runner": "cargo"
     },
     {
@@ -12193,6 +12319,15 @@
       "runner": "cargo"
     },
     {
+      "description": "All four spectral metal & thin-film presets encode valid command buffers containing `BindFresnelLut`, and `render_materials_set_metal_film` updates thickness and metal selection in place.",
+      "file": "crates/simbiguity-render-wasm/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::metal_and_thin_film_presets_encode_fresnel_lut_commands",
+      "line": 879,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A ninth light is refused with its own error code and a sentence a learner can read, not the decoder's internal debug text.",
       "format": "cargo",
       "key": "materials::tests::ninth_light_is_refused_in_plain_words",
@@ -13385,6 +13520,60 @@
       "key": "metal::tests::tarnish_dulls_and_greens_brass",
       "line": 71,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The temper scene clamps thickness into 0..=400 nm and binds a 2D thin-film LUT alongside a bare metal reference sphere.",
+      "file": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+      "format": "cargo",
+      "key": "metal_scenes::tests::metal_temper_scene_clamps_thickness_and_binds_film_lut",
+      "line": 303,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The metals quartet scene builds gold, copper, silver and aluminium spheres, each wired to its own 64x1 spectral conductor Fresnel LUT.",
+      "file": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+      "format": "cargo",
+      "key": "metal_scenes::tests::metals_scene_wires_four_spectral_metal_luts",
+      "line": 282,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Thin-film and brass tarnish showcase scenes both attach valid Airy LUTs.",
+      "file": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+      "format": "cargo",
+      "key": "metal_scenes::tests::thin_film_and_tarnish_scenes_attach_airy_luts",
+      "line": 325,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Heating iron/steel grows an iron-oxide film (n ≈ 2.40) whose Airy interference shifts from neutral bare steel -> warm straw (~20 nm, R > B) -> cool temper blue (~52 nm, B > R).",
+      "file": "crates/simbiguity-colour/src/metals.rs",
+      "format": "cargo",
+      "key": "metals::tests::iron_oxide_temper_progression_straw_to_blue",
+      "line": 350,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every catalog metal is reachable by id, carries a citation, and unknown ids return `ColourError::UnknownMetal`.",
+      "file": "crates/simbiguity-colour/src/metals.rs",
+      "format": "cargo",
+      "key": "metals::tests::lookup_and_metadata_cover_all_seven_metals",
+      "line": 290,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Gold is strongly yellow head-on (R > G > B), copper is reddish-pink (R > G, B), silver and aluminium are high-reflectance neutral white, and every metal converges to pure white [1, 1, 1] at grazing incidence.",
+      "file": "crates/simbiguity-colour/src/metals.rs",
+      "format": "cargo",
+      "key": "metals::tests::metal_colours_head_on_and_grazing_white",
+      "line": 312,
+      "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
       "runner": "cargo"
     },
     {
@@ -21445,7 +21634,7 @@
       "file": "crates/simbiguity-colour/src/spectrum.rs",
       "format": "cargo",
       "key": "spectrum::tests::at_interpolates_between_samples",
-      "line": 163,
+      "line": 168,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
       "runner": "cargo"
     },
@@ -21454,7 +21643,7 @@
       "file": "crates/simbiguity-colour/src/spectrum.rs",
       "format": "cargo",
       "key": "spectrum::tests::blackbody_refuses_nonsense_temperatures",
-      "line": 209,
+      "line": 214,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
       "runner": "cargo"
     },
@@ -21463,7 +21652,7 @@
       "file": "crates/simbiguity-colour/src/spectrum.rs",
       "format": "cargo",
       "key": "spectrum::tests::product_multiplies_wavelength_by_wavelength",
-      "line": 175,
+      "line": 180,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
       "runner": "cargo"
     },
@@ -21472,7 +21661,7 @@
       "file": "crates/simbiguity-colour/src/spectrum.rs",
       "format": "cargo",
       "key": "spectrum::tests::samples_cover_the_visible_range",
-      "line": 153,
+      "line": 158,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
       "runner": "cargo"
     },
@@ -21481,7 +21670,7 @@
       "file": "crates/simbiguity-colour/src/spectrum.rs",
       "format": "cargo",
       "key": "spectrum::tests::standard_lights_are_100_at_560_nm",
-      "line": 185,
+      "line": 190,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
       "runner": "cargo"
     },
@@ -21490,7 +21679,7 @@
       "file": "crates/simbiguity-colour/src/spectrum.rs",
       "format": "cargo",
       "key": "spectrum::tests::tungsten_is_redder_than_daylight",
-      "line": 197,
+      "line": 202,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
       "runner": "cargo"
     },
@@ -23285,6 +23474,15 @@
       "runner": "node"
     },
     {
+      "description": "A Fresnel LUT bind (opcode 27) puts the uploaded LUT texture on unit 14.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › binds a Fresnel LUT to unit 14",
+      "line": 514,
+      "registeredAt": "2026-12-08T21:25:11.384885442+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A projector bind (opcode 23) puts the uploaded picture on the projector's own unit, 12, where the PBR shader's u_projMap reads it.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
@@ -23699,11 +23897,29 @@
       "runner": "node"
     },
     {
+      "description": "Negative or non-finite values clamp safely to Bare.",
+      "file": "site/demos/materials/metal-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps negative and non-finite inputs to bare",
+      "line": 24,
+      "registeredAt": "2026-12-08T21:26:27.350162388+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › clamps or ignores bad volts",
       "file": "site/demos/circuit-3d/state.test.js",
       "format": "junit-xml",
       "key": "test › clamps or ignores bad volts",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Clamps out-of-range glass values to the physical slider bounds.",
+      "file": "site/demos/materials/glass-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps out of range values to slider bounds",
+      "line": 18,
+      "registeredAt": "2026-12-08T21:25:11.385038320+00:00",
       "runner": "node"
     },
     {
@@ -23758,6 +23974,15 @@
       "key": "test › clamps the lux and ignores unknown modes",
       "line": 25,
       "registeredAt": "2026-12-07T02:24:15.450440819+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Out-of-range thickness and unknown metal ids fall back safely to valid bounds.",
+      "file": "site/demos/materials/metal-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps thickness and falls back on unknown metal or non-finite film",
+      "line": 56,
+      "registeredAt": "2026-12-08T21:26:27.350354243+00:00",
       "runner": "node"
     },
     {
@@ -24161,6 +24386,15 @@
       "runner": "node"
     },
     {
+      "description": "BindFresnelLut (opcode 27) carries one word, the texture id of a spectral metal or thin-film LUT.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes a Fresnel LUT bind and rejects bad lengths",
+      "line": 196,
+      "registeredAt": "2026-12-08T21:25:11.385140933+00:00",
+      "runner": "node"
+    },
+    {
       "description": "BindLut (opcode 25) carries one word for the 32x32 multiscatter E_ss LUT texture id and rejects wrong payload lengths.",
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
@@ -24349,6 +24583,15 @@
       "key": "test › defaults to a June evening in London",
       "line": 11,
       "registeredAt": "2026-12-06T18:12:06.571391906+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Empty hash defaults to tempered steel iron with a 48 nm oxide film.",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults to iron with 48 nm oxide film",
+      "line": 204,
+      "registeredAt": "2026-12-08T21:25:11.385244372+00:00",
       "runner": "node"
     },
     {
@@ -24565,12 +24808,30 @@
       "runner": "node"
     },
     {
+      "description": "Dispatches distance, lights, scene preset, and ninth-light transitions through the go callback.",
+      "file": "site/demos/materials/panel-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › dispatches button clicks through go callback",
+      "line": 93,
+      "registeredAt": "2026-12-08T21:25:11.385342077+00:00",
+      "runner": "node"
+    },
+    {
       "description": "bindCanvasPointer routes short clicks to onDripAt, drags to onOrbit and wheel to onZoom.",
       "file": "site/demos/moisture/pointer.test.js",
       "format": "junit-xml",
       "key": "test › dispatches click to drip drag to orbit and wheel to zoom",
       "line": 50,
       "registeredAt": "2026-12-08T17:43:28.209915185+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Displays the ninth-light decoder refusal banner with error styling when ninth is active.",
+      "file": "site/demos/materials/panel-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › displays ninth light verdict when requested",
+      "line": 77,
+      "registeredAt": "2026-12-08T21:25:11.385439883+00:00",
       "runner": "node"
     },
     {
@@ -24826,6 +25087,24 @@
       "key": "test › drops the button's pebbles at the fixed spots in turn",
       "line": 257,
       "registeredAt": "2026-12-07T02:15:48.924746880+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Metal select change sets metalChanged true while film slider input sets metalChanged false.",
+      "file": "site/demos/materials/metal-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › emits metalChanged flag accurately on select and slider events",
+      "line": 113,
+      "registeredAt": "2026-12-08T21:26:27.350469941+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Slider input events emit updated numeric glass parameters and refresh labels.",
+      "file": "site/demos/materials/glass-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › emits updated glass parameters on slider input",
+      "line": 85,
+      "registeredAt": "2026-12-08T21:25:11.385601051+00:00",
       "runner": "node"
     },
     {
@@ -25167,6 +25446,15 @@
       "key": "test › falls back to defaults for unknown values",
       "line": 24,
       "registeredAt": "2026-12-06T22:08:20.176371043+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Falls back to default water parameters when given NaN or non-finite inputs.",
+      "file": "site/demos/materials/glass-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back to defaults on non-finite inputs",
+      "line": 28,
+      "registeredAt": "2026-12-08T21:25:11.385703958+00:00",
       "runner": "node"
     },
     {
@@ -25724,6 +26012,15 @@
       "key": "test › formats typical engineering measurements with units",
       "line": 15,
       "registeredAt": "2026-12-08T15:28:18.161813371+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Formats typical water parameters to two decimals and whole percent tint.",
+      "file": "site/demos/materials/glass-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › formats typical water parameters for display",
+      "line": 8,
+      "registeredAt": "2026-12-08T21:25:11.385788320+00:00",
       "runner": "node"
     },
     {
@@ -26365,6 +26662,15 @@
       "key": "test › includes grain aspect for paper and wall saturations for plaster",
       "line": 51,
       "registeredAt": "2026-12-08T17:43:28.209120226+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Iron displays both thickness in nm and the corresponding steel temper stage label.",
+      "file": "site/demos/materials/metal-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › includes temper stage suffix for iron",
+      "line": 33,
+      "registeredAt": "2026-12-08T21:26:27.350231338+00:00",
       "runner": "node"
     },
     {
@@ -27070,6 +27376,15 @@
       "runner": "node"
     },
     {
+      "description": "Uniform names are in the 40-slot order Rust writes including u_film at slot 39.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › lists the forty slots in Rust order",
+      "line": 91,
+      "registeredAt": "2026-12-08T21:25:11.385892547+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The skies are listed in the bridge's order and cannot be changed by a page script.",
       "file": "site/js/obscura-bridge.test.js",
       "format": "junit-xml",
@@ -27088,21 +27403,12 @@
       "runner": "node"
     },
     {
-      "description": "UNIFORMS lists probe, GI, and u_attenuation slots at indices 32 through 36.",
+      "description": "Uniforms list probe, GI, attenuation, coat, sheen, and film slots at 32 to 39.",
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
-      "key": "test › lists the probe GI and attenuation slots at 32 to 36",
+      "key": "test › lists the probe GI attenuation coat sheen and film slots at 32 to 39",
       "line": 108,
-      "registeredAt": "2026-12-08T16:12:24.974805616+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "Verifies UNIFORMS has 38 slots with probe, GI, coat and sheen slots at indices 32 through 37.",
-      "file": "site/js/command-decode.test.js",
-      "format": "junit-xml",
-      "key": "test › lists the probe GI coat and sheen slots at 32 to 37",
-      "line": 108,
-      "registeredAt": "2026-12-08T15:50:53.618380532+00:00",
+      "registeredAt": "2026-12-08T21:25:11.385985930+00:00",
       "runner": "node"
     },
     {
@@ -27112,24 +27418,6 @@
       "key": "test › lists the six octave bands",
       "line": 160,
       "registeredAt": "2026-12-07T12:25:06.727910336+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "Verifies UNIFORMS lists all thirty-eight uniform slots in Rust commands.rs order including u_coat and u_sheen.",
-      "file": "site/js/webgl2-executor.test.js",
-      "format": "junit-xml",
-      "key": "test › lists the thirty-eight slots in Rust order",
-      "line": 91,
-      "registeredAt": "2026-12-08T15:50:53.618473186+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "UNIFORMS lists all 37 uniform slots in Rust Uniform enum order ending with u_attenuation.",
-      "file": "site/js/webgl2-executor.test.js",
-      "format": "junit-xml",
-      "key": "test › lists the thirty-seven slots in Rust order",
-      "line": 91,
-      "registeredAt": "2026-12-08T16:12:24.974871289+00:00",
       "runner": "node"
     },
     {
@@ -27274,12 +27562,21 @@
       "runner": "node"
     },
     {
-      "description": "scenePresetId maps materials, mis, sky, glass, bottle, frosted, prism, and underwater to bridge ids 0 through 7.",
+      "description": "Preset names map to the bridge integer ids 0 through 15 and unknown names default to 0.",
       "file": "site/demos/materials/state.test.js",
       "format": "junit-xml",
-      "key": "test › maps all materials and glass presets to integer ids",
-      "line": 168,
-      "registeredAt": "2026-12-08T16:12:24.974928598+00:00",
+      "key": "test › maps all materials glass layered and metal presets to integer ids",
+      "line": 181,
+      "registeredAt": "2026-12-08T21:25:11.386071192+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Known catalog metal ids map to their Rust METALS index and unknown ids fall back to iron.",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › maps catalog metal ids to Rust indices",
+      "line": 239,
+      "registeredAt": "2026-12-08T21:25:11.386189549+00:00",
       "runner": "node"
     },
     {
@@ -27327,12 +27624,12 @@
       "runner": "node"
     },
     {
-      "description": "Verifies scenePresetId maps materials, mis, sky, clearcoat, sheen, aniso and multiscatter presets to integer ids 0 through 6.",
-      "file": "site/demos/materials/state.test.js",
+      "description": "Bare steel under 5 nm, then straw, bronze, purple, blue and second-order bands.",
+      "file": "site/demos/materials/metal-controls.test.js",
       "format": "junit-xml",
-      "key": "test › maps materials mis sky and layered-surface presets to integer ids",
-      "line": 126,
-      "registeredAt": "2026-12-08T15:50:53.618545926+00:00",
+      "key": "test › maps oxide thickness in nm to heat-tint temper stages",
+      "line": 12,
+      "registeredAt": "2026-12-08T21:26:27.350068287+00:00",
       "runner": "node"
     },
     {
@@ -28004,6 +28301,15 @@
       "runner": "node"
     },
     {
+      "description": "Non-iron metals omit the iron-oxide temper stage suffix.",
+      "file": "site/demos/materials/metal-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › omits temper stage suffix for other catalog metals",
+      "line": 47,
+      "registeredAt": "2026-12-08T21:26:27.350296762+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The default (chair) is left out, so the plain page URL has no hash at all.",
       "file": "site/demos/imported-model/state.test.js",
       "format": "junit-xml",
@@ -28161,12 +28467,30 @@
       "runner": "node"
     },
     {
+      "description": "Combined hash parses lighting, photo, glass and metal film slices together.",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parses all four materials demo state slices at once",
+      "line": 253,
+      "registeredAt": "2026-12-08T21:25:11.386272766+00:00",
+      "runner": "node"
+    },
+    {
       "description": "glassStateFromHash parses ior, rough, and tint hash fields and clamps out-of-range or non-finite values.",
       "file": "site/demos/materials/state.test.js",
       "format": "junit-xml",
       "key": "test › parses and clamps glass parameters",
       "line": 123,
       "registeredAt": "2026-12-08T16:12:24.974987236+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Explicit metal id and thickness nm parse cleanly and clamp to 0 through 400 nm.",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parses and clamps metal and film parameters",
+      "line": 218,
+      "registeredAt": "2026-12-08T21:25:11.386349633+00:00",
       "runner": "node"
     },
     {
@@ -30714,6 +31038,15 @@
       "runner": "node"
     },
     {
+      "description": "Temper metal and film parameters round-trip through hashWithPhoto only on the temper preset.",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips temper metal and film parameters through hashWithPhoto",
+      "line": 262,
+      "registeredAt": "2026-12-08T21:25:11.386426142+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Any other model round-trips through the hash.",
       "file": "site/demos/imported-model/state.test.js",
       "format": "junit-xml",
@@ -31083,6 +31416,15 @@
       "runner": "node"
     },
     {
+      "description": "Marks only the active glass scene button pressed and clears materials bulb buttons when viewing glass.",
+      "file": "site/demos/materials/panel-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › sets aria pressed on active scene and clears bulb buttons outside materials scene",
+      "line": 61,
+      "registeredAt": "2026-12-08T21:25:11.386525356+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Each button's aria-pressed shows whether it is current, so screen readers and the pressed styling agree.",
       "file": "site/demos/air/controls.test.js",
       "format": "junit-xml",
@@ -31443,6 +31785,24 @@
       "key": "test › shows only the active scene diagnostic rows",
       "line": 61,
       "registeredAt": "2026-12-08T17:43:28.209169586+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Shows the glass sliders only when the glass scene preset is active and populates labels.",
+      "file": "site/demos/materials/glass-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › shows panel only for glass scene and syncs labels",
+      "line": 63,
+      "registeredAt": "2026-12-08T21:25:11.386633399+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Shows the metal picker and thickness slider only when the temper preset is active.",
+      "file": "site/demos/materials/metal-controls.test.js",
+      "format": "junit-xml",
+      "key": "test › shows panel only for temper scene and syncs labels",
+      "line": 92,
+      "registeredAt": "2026-12-08T21:26:27.350411671+00:00",
       "runner": "node"
     },
     {

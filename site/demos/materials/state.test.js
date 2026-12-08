@@ -4,12 +4,17 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_GLASS,
   DEFAULT_MAX_SPP,
+  DEFAULT_METAL_FILM,
   DISTANCES,
+  METAL_CHOICES,
   PHOTO_SCENES,
   glassStateFromHash,
   hashFromState,
   hashWithPhoto,
   luxAt,
+  metalFilmStateFromHash,
+  metalIndex,
+  parseDemoHash,
   photoStateFromHash,
   scenePresetId,
   stateFromHash,
@@ -89,6 +94,10 @@ describe("photoStateFromHash", () => {
       "sheen",
       "aniso",
       "multiscatter",
+      "metals",
+      "temper",
+      "thinfilm",
+      "tarnish",
     ]);
     assert.equal(DEFAULT_MAX_SPP, 32);
   });
@@ -168,8 +177,8 @@ describe("hashWithPhoto", () => {
 });
 
 describe("scenePresetId", () => {
-  // Preset names map to the bridge integer ids 0 through 11 and unknown names default to 0.
-  it("maps all materials glass and layered-surface presets to integer ids", () => {
+  // Preset names map to the bridge integer ids 0 through 15 and unknown names default to 0.
+  it("maps all materials glass layered and metal presets to integer ids", () => {
     assert.equal(scenePresetId("materials"), 0);
     assert.equal(scenePresetId("mis"), 1);
     assert.equal(scenePresetId("sky"), 2);
@@ -182,6 +191,82 @@ describe("scenePresetId", () => {
     assert.equal(scenePresetId("sheen"), 9);
     assert.equal(scenePresetId("aniso"), 10);
     assert.equal(scenePresetId("multiscatter"), 11);
+    assert.equal(scenePresetId("metals"), 12);
+    assert.equal(scenePresetId("temper"), 13);
+    assert.equal(scenePresetId("thinfilm"), 14);
+    assert.equal(scenePresetId("tarnish"), 15);
     assert.equal(scenePresetId("unknown"), 0);
+  });
+});
+
+describe("metalFilmStateFromHash", () => {
+  // Empty hash defaults to tempered steel iron with a 48 nm oxide film.
+  it("defaults to iron with 48 nm oxide film", () => {
+    assert.deepEqual(metalFilmStateFromHash(""), { ...DEFAULT_METAL_FILM });
+    assert.deepEqual([...METAL_CHOICES], [
+      "gold",
+      "silver",
+      "copper",
+      "aluminium",
+      "iron",
+      "brass",
+      "chromium",
+    ]);
+  });
+
+  // Explicit metal id and thickness nm parse cleanly and clamp to 0 through 400 nm.
+  it("parses and clamps metal and film parameters", () => {
+    assert.deepEqual(metalFilmStateFromHash("#scene=temper&metal=gold&film=125"), {
+      metal: "gold",
+      film: 125,
+    });
+    assert.deepEqual(metalFilmStateFromHash("#metal=copper&film=999"), {
+      metal: "copper",
+      film: 400,
+    });
+    assert.deepEqual(metalFilmStateFromHash("#metal=silver&film=-20"), {
+      metal: "silver",
+      film: 0,
+    });
+    assert.deepEqual(metalFilmStateFromHash("#metal=unobtainium&film=abc"), {
+      ...DEFAULT_METAL_FILM,
+    });
+  });
+});
+
+describe("metalIndex", () => {
+  // Known catalog metal ids map to their Rust METALS index and unknown ids fall back to iron.
+  it("maps catalog metal ids to Rust indices", () => {
+    assert.equal(metalIndex("gold"), 0);
+    assert.equal(metalIndex("silver"), 1);
+    assert.equal(metalIndex("copper"), 2);
+    assert.equal(metalIndex("aluminium"), 3);
+    assert.equal(metalIndex("iron"), 4);
+    assert.equal(metalIndex("brass"), 5);
+    assert.equal(metalIndex("chromium"), 6);
+    assert.equal(metalIndex("unknown"), 4);
+  });
+});
+
+describe("parseDemoHash", () => {
+  // Combined hash parses lighting, photo, glass and metal film slices together.
+  it("parses all four materials demo state slices at once", () => {
+    const parsed = parseDemoHash("#d=2&scene=temper&metal=brass&film=34&photo&spp=8");
+    assert.deepEqual(parsed.state, { distance: 2, lights: 1, ninth: false });
+    assert.deepEqual(parsed.photoState, { photo: true, split: 0.5, spp: 8, scene: "temper" });
+    assert.deepEqual(parsed.glassState, { ...DEFAULT_GLASS });
+    assert.deepEqual(parsed.metalFilmState, { metal: "brass", film: 34 });
+  });
+
+  // Temper metal and film parameters round-trip through hashWithPhoto only on the temper preset.
+  it("round-trips temper metal and film parameters through hashWithPhoto", () => {
+    const base = { distance: 1, lights: 1, ninth: false };
+    const photo = { photo: false, split: 0.5, spp: null, scene: "temper" };
+    const metal = { metal: "copper", film: 22 };
+    const h = hashWithPhoto(base, photo, null, metal);
+    assert.equal(h, "#scene=temper&metal=copper&film=22");
+    assert.deepEqual(metalFilmStateFromHash(h), metal);
+    assert.equal(hashWithPhoto(base, { ...photo, scene: "metals" }, null, metal), "#scene=metals");
+    assert.equal(hashWithPhoto(base, photo, null, { ...DEFAULT_METAL_FILM }), "#scene=temper");
   });
 });

@@ -31,9 +31,10 @@
     .view-tag-left { left: 0.6rem; }
     .view-tag-right { right: 0.6rem; }
     .photo-controls { margin-top: 0.65rem; display: flex; flex-direction: column; gap: 0.35rem; }
-    .photo-controls[hidden], .glass-controls[hidden] { display: none; }
-    .glass-controls { margin-top: 0.65rem; display: flex; flex-direction: column; gap: 0.45rem; }
-    .glass-controls input[type="range"] { width: 100%; margin: 0; }
+    .photo-controls[hidden], .glass-controls[hidden], .metal-controls[hidden] { display: none; }
+    .glass-controls, .metal-controls { margin-top: 0.65rem; display: flex; flex-direction: column; gap: 0.45rem; }
+    .glass-controls input[type="range"], .metal-controls input[type="range"] { width: 100%; margin: 0; }
+    .metal-controls select { width: 100%; font: inherit; font-size: 0.88rem; padding: 0.28rem 0.4rem; border-radius: 0.45rem; border: 1px solid var(--line); background: Canvas; color: inherit; }
     .row + .row { margin-top: 0.4rem; }
     .split-label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); }
     .photo-controls input[type="range"] { width: 100%; margin: 0; }
@@ -161,6 +162,36 @@
           <button type="button" data-scene="aniso" aria-pressed="false">Brushed steel</button>
           <button type="button" data-scene="multiscatter" aria-pressed="false">Rough gold</button>
         </div>
+        <h2>Metals &amp; thin films</h2>
+        <div class="grid-2">
+          <button type="button" data-scene="metals" aria-pressed="false">True metals</button>
+          <button type="button" data-scene="temper" aria-pressed="false">Steel temper</button>
+          <button type="button" data-scene="thinfilm" aria-pressed="false">Soap &amp; oil film</button>
+          <button type="button" data-scene="tarnish" aria-pressed="false">Old vs new brass</button>
+        </div>
+        <div class="metal-controls" id="metal-controls" hidden>
+          <div>
+            <label class="split-label" for="metal-picker">
+              <span>Metal substrate</span>
+            </label>
+            <select id="metal-picker">
+              <option value="iron">Steel / Iron (Fe)</option>
+              <option value="gold">Gold (Au)</option>
+              <option value="copper">Copper (Cu)</option>
+              <option value="silver">Silver (Ag)</option>
+              <option value="aluminium">Aluminium (Al)</option>
+              <option value="brass">Brass (Cu₇₀Zn₃₀)</option>
+              <option value="chromium">Chromium (Cr)</option>
+            </select>
+          </div>
+          <div>
+            <label class="split-label" for="film-thickness">
+              <span>Film thickness / temper</span>
+              <span id="film-thickness-value">48 nm · Blue</span>
+            </label>
+            <input type="range" id="film-thickness" min="0" max="400" step="1" value="48">
+          </div>
+        </div>
         <button type="button" id="ninth">Try a ninth light</button>
         <p class="verdict" id="ninth-verdict" hidden></p>
       </div>
@@ -191,6 +222,15 @@
       reflection), blur through rough microfacets (frosted glass), and deepen in colour with path length by
       <strong>Beer–Lambert</strong> absorption. Live mode uses screen-space refraction with back-face thickness;
       Photo mode traces the full dielectric BSDF with caustics and Cauchy dispersion.
+    </p>
+    <h2>True metals &amp; thin-film interference</h2>
+    <p>
+      Coloured metals such as gold, copper and brass get their hue from measured complex refractive indices
+      (<em>n</em>&nbsp;+&nbsp;<em>ik</em>) across the visible spectrum (Johnson &amp; Christy; Rakić), evaluated by the
+      exact Born &amp; Wolf conductor Fresnel equations and integrated under D65 daylight. Adding a dielectric
+      oxide or soap layer introduces <strong>Airy thin-film interference</strong>: as an iron-oxide film on steel
+      grows from 0 to 400&nbsp;nm, constructive and destructive interference shifts reflections from bare steel
+      through straw, bronze, purple and blue.
     </p>
     <h2>Why only eight?</h2>
     <p>

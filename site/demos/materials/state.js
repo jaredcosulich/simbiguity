@@ -51,7 +51,25 @@ export const PHOTO_SCENES = Object.freeze([
   "sheen",
   "aniso",
   "multiscatter",
+  "metals",
+  "temper",
+  "thinfilm",
+  "tarnish",
 ]);
+
+/** Catalog metals with measured complex refractive indices, in Rust `METALS` order. */
+export const METAL_CHOICES = Object.freeze([
+  "gold",
+  "silver",
+  "copper",
+  "aluminium",
+  "iron",
+  "brass",
+  "chromium",
+]);
+
+/** Default interactive metal-picker and thin-film temper parameters (tempered steel). */
+export const DEFAULT_METAL_FILM = Object.freeze({ metal: "iron", film: 48 });
 
 /** Default interactive glass-of-water parameters (pure water). */
 export const DEFAULT_GLASS = Object.freeze({ ior: 1.333, roughness: 0.02, tint: 0.15 });
@@ -105,10 +123,33 @@ export function glassStateFromHash(hash) {
 }
 
 /**
- * Builds the full URL hash combining lighting state, photo-mode state, and
- * glass-of-water slider state (omitting defaults).
+ * Reads the interactive metal-picker and film-thickness/temper controls from
+ * the URL hash. Pure: no DOM.
+ *   #metal=<id>       catalog metal id (`gold|silver|copper|aluminium|iron|brass|chromium`)
+ *   #film=<nm>        oxide / thin-film thickness in nanometres (`0..=400`, default `48`)
+ * @param {string} hash
+ * @returns {{ metal: string, film: number }}
  */
-export function hashWithPhoto(state, photoState = {}, glassState = null) {
+export function metalFilmStateFromHash(hash) {
+  const p = new URLSearchParams(String(hash).replace(/^#/, ""));
+  const rawMetal = p.get("metal");
+  const metal = METAL_CHOICES.includes(rawMetal) ? rawMetal : DEFAULT_METAL_FILM.metal;
+  const rawFilm = p.has("film") ? Number(p.get("film")) : DEFAULT_METAL_FILM.film;
+  const film = Number.isFinite(rawFilm) ? Math.min(400, Math.max(0, Math.round(rawFilm))) : DEFAULT_METAL_FILM.film;
+  return { metal, film };
+}
+
+/** Maps a metal id to its `METALS` index (`0..=6`, default `4` = iron/steel). */
+export function metalIndex(metal) {
+  const idx = METAL_CHOICES.indexOf(metal);
+  return idx >= 0 ? idx : 4;
+}
+
+/**
+ * Builds the full URL hash combining lighting state, photo-mode state,
+ * glass-of-water slider state, and metal/thin-film slider state (omitting defaults).
+ */
+export function hashWithPhoto(state, photoState = {}, glassState = null, metalFilmState = null) {
   const base = hashFromState(state).replace(/^#/, "");
   const parts = base ? [base] : [];
   if (photoState.scene && photoState.scene !== "materials") parts.push(`scene=${photoState.scene}`);
@@ -121,6 +162,14 @@ export function hashWithPhoto(state, photoState = {}, glassState = null) {
     }
     if (Math.abs(glassState.tint - DEFAULT_GLASS.tint) > 1e-3) {
       parts.push(`tint=${glassState.tint.toFixed(2).replace(/\.?0+$/, "")}`);
+    }
+  }
+  if (photoState.scene === "temper" && metalFilmState) {
+    if (metalFilmState.metal && metalFilmState.metal !== DEFAULT_METAL_FILM.metal) {
+      parts.push(`metal=${metalFilmState.metal}`);
+    }
+    if (Math.abs(metalFilmState.film - DEFAULT_METAL_FILM.film) >= 1) {
+      parts.push(`film=${Math.round(metalFilmState.film)}`);
     }
   }
   if (photoState.photo) {
@@ -136,4 +185,18 @@ export function hashWithPhoto(state, photoState = {}, glassState = null) {
 export function scenePresetId(scene) {
   const idx = PHOTO_SCENES.indexOf(scene);
   return idx >= 0 ? idx : 0;
+}
+
+/**
+ * Parses all four URL-hash state slices for the materials demo at once.
+ * Pure: no DOM.
+ * @param {string} hash
+ */
+export function parseDemoHash(hash) {
+  return {
+    state: stateFromHash(hash),
+    photoState: photoStateFromHash(hash),
+    glassState: glassStateFromHash(hash),
+    metalFilmState: metalFilmStateFromHash(hash),
+  };
 }

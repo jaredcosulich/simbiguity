@@ -289,6 +289,10 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             need(1)?;
             Command::BindLut(p[0])
         }
+        27 => {
+            need(1)?;
+            Command::BindFresnelLut(p[0])
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -358,6 +362,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         Volume,
         Coat,
         Sheen,
+        Film,
     ]
     .get(v as usize)
     .copied()
@@ -795,8 +800,9 @@ mod tests {
     }
 
     /// The indirect light uniforms sit at 32..=35, volumetric attenuation sits
-    /// at 36, and layered surface uniforms `u_coat` (37) and `u_sheen` (38)
-    /// follow. Slot 39 does not exist, so the JS table must stop at 38 too.
+    /// at 36, layered surface uniforms `u_coat` (37) and `u_sheen` (38) follow,
+    /// and spectral Fresnel / thin-film control `u_film` sits at 39.
+    /// Slot 40 does not exist, so the JS table must stop at 39 too.
     #[test]
     fn gi_uniforms_are_thirty_two_to_thirty_five() {
         assert_eq!(uniform(32), Some(Uniform::ProbeOrigin));
@@ -806,8 +812,29 @@ mod tests {
         assert_eq!(uniform(36), Some(Uniform::Volume));
         assert_eq!(uniform(37), Some(Uniform::Coat));
         assert_eq!(uniform(38), Some(Uniform::Sheen));
-        assert_eq!(uniform(39), None);
-        assert_eq!(Uniform::COUNT, 39);
+        assert_eq!(uniform(39), Some(Uniform::Film));
+        assert_eq!(uniform(40), None);
+        assert_eq!(Uniform::COUNT, 40);
+    }
+
+    /// BindFresnelLut (opcode 27) carries one texture id word and rejects
+    /// empty or extra-word payloads.
+    #[test]
+    fn bind_fresnel_lut_decodes_and_rejects_bad_length() {
+        let mut buf = CommandBuffer::new();
+        buf.push(&Command::BindFresnelLut(7));
+        assert_eq!(
+            CommandBuffer::decode(buf.words()),
+            Ok(vec![Command::BindFresnelLut(7)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 27]),
+            Err(DecodeError::BadLength { op: 27, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 27 | (2 << 8), 1, 2]),
+            Err(DecodeError::BadLength { op: 27, at: 2 })
+        );
     }
 
     /// A cube map has six faces and a frame has four shadow slots: face 6

@@ -139,6 +139,29 @@ pub enum Bsdf {
         /// Enables Kulla–Conty multiple-scattering energy compensation.
         multiscatter: bool,
     },
+    /// Physically based surface whose Fresnel term is evaluated directly from
+    /// measured spectral optical constants (`n + i·k`) and/or an Airy thin film
+    /// across all 81 visible wavelengths (`380–780 nm`).
+    Spectral {
+        /// Base linear RGB colour (`0..=1`, used for importance-sampling weight
+        /// and dielectric diffuse fallback).
+        color: [f64; 3],
+        /// Perceptual roughness (`0..=1`).
+        roughness: f64,
+        /// Metalness (`0..=1`).
+        metallic: f64,
+        /// Optional key into `simbiguity_colour::metals::METALS` (`"gold"`,
+        /// `"copper"`, `"iron"`, `"brass"`, …).
+        optical_metal: Option<&'static str>,
+        /// Thin-film thickness in nanometres (`0` = bare substrate).
+        film_thickness_nm: f64,
+        /// Thin-film refractive index (`n_film ≥ 1`).
+        film_ior: f64,
+        /// Substrate dielectric refractive index when `optical_metal` is `None`.
+        substrate_ior: f64,
+        /// Enables Kulla–Conty multiple-scattering energy compensation.
+        multiscatter: bool,
+    },
 }
 
 /// Reflects unit direction `v` across unit normal `h` (`2 (v·h) h − v`).
@@ -272,6 +295,19 @@ impl Bsdf {
                 let anisotropy_rotation = f64::from(material.anisotropy_rotation);
                 let multiscatter = material.multiscatter;
 
+                if material.optical_metal.is_some() || material.film_thickness_nm > 0.0 {
+                    return Bsdf::Spectral {
+                        color,
+                        roughness,
+                        metallic,
+                        optical_metal: material.optical_metal,
+                        film_thickness_nm: f64::from(material.film_thickness_nm).max(0.0),
+                        film_ior: f64::from(material.film_ior).max(1.0),
+                        substrate_ior: f64::from(material.ior).max(1.0),
+                        multiscatter,
+                    };
+                }
+
                 let has_coat = clearcoat > 0.0;
                 let has_sheen =
                     sheen_color[0] > 0.0 || sheen_color[1] > 0.0 || sheen_color[2] > 0.0;
@@ -388,6 +424,25 @@ impl Bsdf {
                 .with_sheen(sheen_color.map(|c| c as f32), sheen_roughness as f32)
                 .with_anisotropy(anisotropy as f32, anisotropy_rotation as f32)
                 .with_multiscatter(multiscatter),
+            Bsdf::Spectral {
+                color,
+                roughness,
+                metallic,
+                optical_metal,
+                film_thickness_nm,
+                film_ior,
+                substrate_ior,
+                multiscatter,
+            } => {
+                let mut m =
+                    Material::pbr(color.map(|c| c as f32), roughness as f32, metallic as f32)
+                        .with_ior(substrate_ior as f32)
+                        .with_multiscatter(multiscatter);
+                m.optical_metal = optical_metal;
+                m.film_thickness_nm = film_thickness_nm as f32;
+                m.film_ior = film_ior as f32;
+                m
+            }
         }
     }
 
@@ -475,7 +530,8 @@ impl Bsdf {
             Bsdf::Clearcoat { .. }
             | Bsdf::Sheen { .. }
             | Bsdf::AnisoGgx { .. }
-            | Bsdf::Layered { .. } => {
+            | Bsdf::Layered { .. }
+            | Bsdf::Spectral { .. } => {
                 if n_dot_l <= 0.0 {
                     return [0.0; 3];
                 }

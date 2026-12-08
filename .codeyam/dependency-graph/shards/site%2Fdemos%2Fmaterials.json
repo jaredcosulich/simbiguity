@@ -10,25 +10,66 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/materials/demo.js::applySceneState": {
+      "filePath": "site/demos/materials/demo.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main"
+      ],
+      "imports": [
+        "site/demos/materials/state.js::metalIndex",
+        "site/demos/materials/state.js::scenePresetId"
+      ],
+      "name": "applySceneState"
+    },
+    "site/demos/materials/demo.js::collectPhotoElements": {
+      "filePath": "site/demos/materials/demo.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main"
+      ],
+      "imports": [],
+      "name": "collectPhotoElements"
+    },
     "site/demos/materials/demo.js::main": {
       "filePath": "site/demos/materials/demo.js",
       "importedBy": [],
       "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/materials/demo.js::applySceneState",
+        "site/demos/materials/demo.js::collectPhotoElements",
+        "site/demos/materials/demo.js::uploadViewAssets",
+        "site/demos/materials/demo.js::uploadViewTextures",
         "site/demos/materials/glass-controls.js::createGlassControls",
+        "site/demos/materials/metal-controls.js::createMetalControls",
         "site/demos/materials/panel-controls.js::bindPanelControls",
         "site/demos/materials/panel-controls.js::syncPanelControls",
         "site/demos/materials/photo-controller.js::createPhotoController",
-        "site/demos/materials/state.js::glassStateFromHash",
         "site/demos/materials/state.js::hashWithPhoto",
-        "site/demos/materials/state.js::photoStateFromHash",
-        "site/demos/materials/state.js::scenePresetId",
-        "site/demos/materials/state.js::stateFromHash",
+        "site/demos/materials/state.js::metalIndex",
+        "site/demos/materials/state.js::parseDemoHash",
         "site/js/orbit-input.js::bindOrbitZoom",
         "site/js/simbiguity-render.js::loadCircuit3D",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "main"
+    },
+    "site/demos/materials/demo.js::uploadViewAssets": {
+      "filePath": "site/demos/materials/demo.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main"
+      ],
+      "imports": [
+        "site/demos/materials/demo.js::uploadViewTextures"
+      ],
+      "name": "uploadViewAssets"
+    },
+    "site/demos/materials/demo.js::uploadViewTextures": {
+      "filePath": "site/demos/materials/demo.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main",
+        "site/demos/materials/demo.js::uploadViewAssets"
+      ],
+      "imports": [],
+      "name": "uploadViewTextures"
     },
     "site/demos/materials/glass-controls.js::createGlassControls": {
       "filePath": "site/demos/materials/glass-controls.js",
@@ -64,6 +105,49 @@
       "importedBy": [],
       "imports": [
         "site/demos/materials/demo.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/materials/metal-controls.js::createMetalControls": {
+      "filePath": "site/demos/materials/metal-controls.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main",
+        "site/demos/materials/metal-controls.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/metal-controls.js::formatMetalFilmReadouts"
+      ],
+      "name": "createMetalControls"
+    },
+    "site/demos/materials/metal-controls.js::formatMetalFilmReadouts": {
+      "filePath": "site/demos/materials/metal-controls.js",
+      "importedBy": [
+        "site/demos/materials/metal-controls.js::createMetalControls",
+        "site/demos/materials/metal-controls.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/metal-controls.js::temperStageLabel",
+        "site/demos/materials/state.js::DEFAULT_METAL_FILM",
+        "site/demos/materials/state.js::METAL_CHOICES"
+      ],
+      "name": "formatMetalFilmReadouts"
+    },
+    "site/demos/materials/metal-controls.js::temperStageLabel": {
+      "filePath": "site/demos/materials/metal-controls.js",
+      "importedBy": [
+        "site/demos/materials/metal-controls.js::formatMetalFilmReadouts",
+        "site/demos/materials/metal-controls.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "temperStageLabel"
+    },
+    "site/demos/materials/metal-controls.test.js::__file_root__": {
+      "filePath": "site/demos/materials/metal-controls.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/materials/metal-controls.js::createMetalControls",
+        "site/demos/materials/metal-controls.js::formatMetalFilmReadouts",
+        "site/demos/materials/metal-controls.js::temperStageLabel"
       ],
       "name": "__file_root__"
     },
@@ -193,11 +277,20 @@
       "filePath": "site/demos/materials/state.js",
       "importedBy": [
         "site/demos/materials/state.js::glassStateFromHash",
-        "site/demos/materials/state.js::hashWithPhoto",
         "site/demos/materials/state.test.js::__file_root__"
       ],
       "imports": [],
       "name": "DEFAULT_GLASS"
+    },
+    "site/demos/materials/state.js::DEFAULT_METAL_FILM": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/metal-controls.js::formatMetalFilmReadouts",
+        "site/demos/materials/state.js::metalFilmStateFromHash",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEFAULT_METAL_FILM"
     },
     "site/demos/materials/state.js::DISTANCES": {
       "filePath": "site/demos/materials/state.js",
@@ -207,11 +300,21 @@
       "imports": [],
       "name": "DISTANCES"
     },
+    "site/demos/materials/state.js::METAL_CHOICES": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/metal-controls.js::formatMetalFilmReadouts",
+        "site/demos/materials/state.js::metalFilmStateFromHash",
+        "site/demos/materials/state.js::metalIndex",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "METAL_CHOICES"
+    },
     "site/demos/materials/state.js::PHOTO_SCENES": {
       "filePath": "site/demos/materials/state.js",
       "importedBy": [
         "site/demos/materials/state.js::photoStateFromHash",
-        "site/demos/materials/state.js::scenePresetId",
         "site/demos/materials/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -229,7 +332,7 @@
     "site/demos/materials/state.js::glassStateFromHash": {
       "filePath": "site/demos/materials/state.js",
       "importedBy": [
-        "site/demos/materials/demo.js::main",
+        "site/demos/materials/state.js::parseDemoHash",
         "site/demos/materials/state.test.js::__file_root__"
       ],
       "imports": [
@@ -240,7 +343,6 @@
     "site/demos/materials/state.js::hashFromState": {
       "filePath": "site/demos/materials/state.js",
       "importedBy": [
-        "site/demos/materials/state.js::hashWithPhoto",
         "site/demos/materials/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -252,10 +354,7 @@
         "site/demos/materials/demo.js::main",
         "site/demos/materials/state.test.js::__file_root__"
       ],
-      "imports": [
-        "site/demos/materials/state.js::DEFAULT_GLASS",
-        "site/demos/materials/state.js::hashFromState"
-      ],
+      "imports": [],
       "name": "hashWithPhoto"
     },
     "site/demos/materials/state.js::luxAt": {
@@ -266,10 +365,48 @@
       "imports": [],
       "name": "luxAt"
     },
-    "site/demos/materials/state.js::photoStateFromHash": {
+    "site/demos/materials/state.js::metalFilmStateFromHash": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/state.js::parseDemoHash",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/state.js::DEFAULT_METAL_FILM",
+        "site/demos/materials/state.js::METAL_CHOICES"
+      ],
+      "name": "metalFilmStateFromHash"
+    },
+    "site/demos/materials/state.js::metalIndex": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::applySceneState",
+        "site/demos/materials/demo.js::main",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/state.js::METAL_CHOICES"
+      ],
+      "name": "metalIndex"
+    },
+    "site/demos/materials/state.js::parseDemoHash": {
       "filePath": "site/demos/materials/state.js",
       "importedBy": [
         "site/demos/materials/demo.js::main",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/state.js::glassStateFromHash",
+        "site/demos/materials/state.js::metalFilmStateFromHash",
+        "site/demos/materials/state.js::photoStateFromHash",
+        "site/demos/materials/state.js::stateFromHash"
+      ],
+      "name": "parseDemoHash"
+    },
+    "site/demos/materials/state.js::photoStateFromHash": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/state.js::parseDemoHash",
         "site/demos/materials/state.test.js::__file_root__"
       ],
       "imports": [
@@ -280,18 +417,16 @@
     "site/demos/materials/state.js::scenePresetId": {
       "filePath": "site/demos/materials/state.js",
       "importedBy": [
-        "site/demos/materials/demo.js::main",
+        "site/demos/materials/demo.js::applySceneState",
         "site/demos/materials/state.test.js::__file_root__"
       ],
-      "imports": [
-        "site/demos/materials/state.js::PHOTO_SCENES"
-      ],
+      "imports": [],
       "name": "scenePresetId"
     },
     "site/demos/materials/state.js::stateFromHash": {
       "filePath": "site/demos/materials/state.js",
       "importedBy": [
-        "site/demos/materials/demo.js::main",
+        "site/demos/materials/state.js::parseDemoHash",
         "site/demos/materials/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -302,13 +437,18 @@
       "importedBy": [],
       "imports": [
         "site/demos/materials/state.js::DEFAULT_GLASS",
+        "site/demos/materials/state.js::DEFAULT_METAL_FILM",
         "site/demos/materials/state.js::DISTANCES",
+        "site/demos/materials/state.js::METAL_CHOICES",
         "site/demos/materials/state.js::PHOTO_SCENES",
         "site/demos/materials/state.js::__file_root__",
         "site/demos/materials/state.js::glassStateFromHash",
         "site/demos/materials/state.js::hashFromState",
         "site/demos/materials/state.js::hashWithPhoto",
         "site/demos/materials/state.js::luxAt",
+        "site/demos/materials/state.js::metalFilmStateFromHash",
+        "site/demos/materials/state.js::metalIndex",
+        "site/demos/materials/state.js::parseDemoHash",
         "site/demos/materials/state.js::photoStateFromHash",
         "site/demos/materials/state.js::scenePresetId",
         "site/demos/materials/state.js::stateFromHash"
@@ -328,6 +468,7 @@
         "site/js/webgl2-executor.js",
         "site/demos/circuit-3d/pointer.js",
         "site/demos/materials/glass-controls.js",
+        "site/demos/materials/metal-controls.js",
         "site/demos/materials/panel-controls.js",
         "site/demos/materials/photo-controller.js",
         "site/demos/materials/state.js"
@@ -350,6 +491,21 @@
       "importedBy": [],
       "imports": [
         "site/demos/materials/demo.js"
+      ]
+    },
+    "site/demos/materials/metal-controls.js": {
+      "importedBy": [
+        "site/demos/materials/demo.js",
+        "site/demos/materials/metal-controls.test.js"
+      ],
+      "imports": [
+        "site/demos/materials/state.js"
+      ]
+    },
+    "site/demos/materials/metal-controls.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/materials/metal-controls.js"
       ]
     },
     "site/demos/materials/panel-controls.js": {
@@ -400,6 +556,7 @@
     "site/demos/materials/state.js": {
       "importedBy": [
         "site/demos/materials/demo.js",
+        "site/demos/materials/metal-controls.js",
         "site/demos/materials/photo-controller.js",
         "site/demos/materials/state.test.js"
       ],

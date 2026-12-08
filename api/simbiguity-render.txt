@@ -17,6 +17,7 @@ bloom.rs: pub fn downsample(src: &Image) -> Image
 bloom.rs: pub fn tent(low: &Image, u: f64, v: f64) -> f64
 bloom.rs: pub fn upsample_mix(low: &Image, high: &Image, spread: f64) -> Image
 bloom.rs: pub fn bloom(image: &Image, strength: f64, spread: f64) -> Image
+brdf.rs: pub use crate::brdf_fresnel::{metal_fresnel_lut, sample_fresnel_lut, spectral_fresnel, thin_film_lut, ThinFilm, ThinFilmBase, FRESNEL_LUT_WIDTH, THIN_FILM_LUT_HEIGHT, THIN_FILM_LUT_WIDTH, THIN_FILM_MAX_NM}
 brdf.rs: pub use crate::brdf_layers::{aniso_alphas, charlie_d, clearcoat_lobe, directional_albedo, ggx_d_aniso, multiscatter_lut, multiscatter_scale, neubelt_v, rotate_tangent, sample_multiscatter_lut, sheen_albedo_approx, smith_v_aniso, MULTISCATTER_LUT_SIZE}
 brdf.rs: pub const PI: f64 = core::f64::consts::PI
 brdf.rs: pub const DIELECTRIC_F0: f64 = 0.04
@@ -46,6 +47,28 @@ brdf.rs: pub fn beer_lambert(sigma_a: [f64; 3], distance: f64) -> [f64; 3]
 brdf.rs: pub fn attenuation_to_sigma_a(attenuation_color: [f64; 3], attenuation_distance: f64) -> [f64; 3]
 brdf.rs: pub fn cauchy_ior(a: f64, b_um2: f64, wavelength_nm: f64) -> f64
 brdf.rs: pub fn dispersed_ior(ior_d: f64, b_um2: f64, wavelength_nm: f64) -> f64
+brdf_fresnel.rs: pub const FRESNEL_LUT_WIDTH: u32 = 64
+brdf_fresnel.rs: pub const THIN_FILM_LUT_WIDTH: u32 = 32
+brdf_fresnel.rs: pub const THIN_FILM_LUT_HEIGHT: u32 = 128
+brdf_fresnel.rs: pub const THIN_FILM_MAX_NM: f64 = 640.0
+brdf_fresnel.rs: pub enum ThinFilmBase
+brdf_fresnel.rs: ThinFilmBase :: Dielectric(f64)
+brdf_fresnel.rs: ThinFilmBase :: Metal(&'static MetalOptical)
+brdf_fresnel.rs: pub struct ThinFilm
+brdf_fresnel.rs: struct ThinFilm :: pub n_film: f64
+brdf_fresnel.rs: struct ThinFilm :: pub base: ThinFilmBase
+brdf_fresnel.rs: struct ThinFilm :: pub max_thickness_nm: f64
+brdf_fresnel.rs: impl ThinFilm :: pub const fn over_metal(n_film: f64, metal: &'static MetalOptical, max_thickness_nm: f64) -> ThinFilm
+brdf_fresnel.rs: impl ThinFilm :: pub const fn over_dielectric(n_film: f64, n_base: f64, max_thickness_nm: f64) -> ThinFilm
+brdf_fresnel.rs: impl ThinFilm :: pub fn iron_oxide() -> ThinFilm
+brdf_fresnel.rs: impl ThinFilm :: pub fn brass_tarnish() -> ThinFilm
+brdf_fresnel.rs: impl ThinFilm :: pub const fn soap_bubble() -> ThinFilm
+brdf_fresnel.rs: impl ThinFilm :: pub const fn oil_on_water() -> ThinFilm
+brdf_fresnel.rs: impl ThinFilm :: pub fn linear_srgb(&self, thickness_nm: f64, cos_theta: f64) -> [f64; 3]
+brdf_fresnel.rs: pub fn metal_fresnel_lut(metal: &MetalOptical) -> Texture
+brdf_fresnel.rs: pub fn thin_film_lut(film: &ThinFilm) -> Texture
+brdf_fresnel.rs: pub fn sample_fresnel_lut(lut: &Texture, cos_theta: f64, film_v: f64) -> [f64; 3]
+brdf_fresnel.rs: pub fn spectral_fresnel(material: &Material, cos_theta: f64) -> Option<[f64; 3]>
 brdf_layers.rs: pub const MULTISCATTER_LUT_SIZE: u32 = 32
 brdf_layers.rs: pub fn clearcoat_lobe(n_dot_v: f64, n_dot_l: f64, n_dot_h: f64, v_dot_h: f64, clearcoat: f64, clearcoat_roughness: f64) -> (f64, f64)
 brdf_layers.rs: pub fn charlie_d(n_dot_h: f64, roughness: f64) -> f64
@@ -169,7 +192,8 @@ commands.rs: Uniform :: Gi = 35
 commands.rs: Uniform :: Volume = 36
 commands.rs: Uniform :: Coat = 37
 commands.rs: Uniform :: Sheen = 38
-commands.rs: impl Uniform :: pub const COUNT: u32 = 39
+commands.rs: Uniform :: Film = 39
+commands.rs: impl Uniform :: pub const COUNT: u32 = 40
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
 commands.rs: impl Uniform :: pub fn shadow_mat(s: usize) -> Uniform
 commands.rs: impl Uniform :: pub fn shadow_params(s: usize) -> Uniform
@@ -215,6 +239,7 @@ commands.rs: Command :: BindProjector(u32)
 commands.rs: Command :: UploadProbes
 commands.rs: Command :: SetCull(Cull)
 commands.rs: Command :: BindLut(u32)
+commands.rs: Command :: BindFresnelLut(u32)
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -666,6 +691,12 @@ scene.rs: struct Material :: pub sheen_roughness: f32
 scene.rs: struct Material :: pub anisotropy: f32
 scene.rs: struct Material :: pub anisotropy_rotation: f32
 scene.rs: struct Material :: pub multiscatter: bool
+scene.rs: struct Material :: pub fresnel_lut: Option<TextureId>
+scene.rs: struct Material :: pub film_thickness_nm: f32
+scene.rs: struct Material :: pub film_max_thickness_nm: f32
+scene.rs: struct Material :: pub film_variation_nm: f32
+scene.rs: struct Material :: pub film_ior: f32
+scene.rs: struct Material :: pub optical_metal: Option<&'static str>
 scene.rs: pub struct TextureId(pub u32)
 scene.rs: pub struct Texture
 scene.rs: struct Texture :: pub width: u32
@@ -689,6 +720,10 @@ scene.rs: impl Material :: pub fn with_clearcoat(mut self, strength: f32, roughn
 scene.rs: impl Material :: pub fn with_sheen(mut self, color: [f32; 3], roughness: f32) -> Material
 scene.rs: impl Material :: pub fn with_anisotropy(mut self, anisotropy: f32, rotation: f32) -> Material
 scene.rs: impl Material :: pub const fn with_multiscatter(mut self, enabled: bool) -> Material
+scene.rs: impl Material :: pub const fn with_fresnel_lut(mut self, lut: TextureId) -> Material
+scene.rs: impl Material :: pub const fn with_optical_metal(mut self, metal_id: &'static str, lut: TextureId) -> Material
+scene.rs: impl Material :: pub fn with_thin_film(mut self, lut: TextureId, thickness_nm: f32, film_ior: f32, max_thickness_nm: f32) -> Material
+scene.rs: impl Material :: pub fn with_film_variation(mut self, variation_nm: f32) -> Material
 scene.rs: impl Material :: pub const fn with_maps(mut self, maps: Maps) -> Material
 scene.rs: impl Material :: pub const fn with_alpha(mut self, alpha: f32) -> Material
 scene.rs: impl Material :: pub const fn with_emissive(mut self, emissive: f32) -> Material
@@ -879,6 +914,7 @@ trace/bsdf.rs: Bsdf :: Clearcoat
 trace/bsdf.rs: Bsdf :: Sheen
 trace/bsdf.rs: Bsdf :: AnisoGgx
 trace/bsdf.rs: Bsdf :: Layered
+trace/bsdf.rs: Bsdf :: Spectral
 trace/bsdf.rs: pub fn sample_dielectric(n: Vec3, v: Vec3, eta_i: f64, eta_t: f64, roughness: f64, rng: &mut Rng) -> Option<(Vec3, bool)>
 trace/bsdf.rs: impl Bsdf :: pub fn from_material(material: &Material) -> Bsdf
 trace/bsdf.rs: impl Bsdf :: pub fn eval(&self, n: Vec3, v: Vec3, l: Vec3) -> [f64; 3]

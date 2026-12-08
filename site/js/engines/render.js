@@ -59,6 +59,7 @@ export const EXPORTS = Object.freeze([
   "render_materials_mesh_surface_ptr", "render_materials_mesh_vertices_len",
   "render_materials_mesh_vertices_ptr", "render_materials_new", "render_materials_orbit",
   "render_materials_readouts", "render_materials_readouts_ptr", "render_materials_set_glass",
+  "render_materials_set_metal_film",
   "render_materials_texture_count", "render_materials_texture_height",
   "render_materials_texture_pixels_len", "render_materials_texture_pixels_ptr",
   "render_materials_texture_srgb", "render_materials_texture_width", "render_materials_zoom",

@@ -1773,6 +1773,20 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "Applies the active preset, glass sliders, and metal/thin-film parameters to the live WASM Materials view.",
+    "filePath": "site/demos/materials/demo.js",
+    "name": "applySceneState",
+    "scenarios": [
+      "materials-one-bulb-at-one-metre",
+      "materials-glass-of-water-bending-stripes"
+    ],
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "metals"
+    ]
+  },
+  {
     "description": "An angular impulse `t` (N·m·s): turns B by it and A the opposite way.",
     "filePath": "crates/simbiguity-physics/src/impulse.rs",
     "name": "apply_angular",
@@ -3366,6 +3380,17 @@
     "testFile": "crates/simbiguity-texture/src/metal.rs"
   },
   {
+    "description": "Builds preset 15 comparing polished bare brass beside old brass carrying a 34 nm copper(I) oxide tarnish film.",
+    "filePath": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+    "name": "brass_tarnish_scene",
+    "tags": [
+      "3d-rendering",
+      "metals",
+      "thin-film"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/metal_scenes.rs"
+  },
+  {
     "description": "Cook-Torrance BRDF for a material: GGX specular plus Lambert diffuse, metal-weighted, per RGB channel.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "brdf",
@@ -3801,12 +3826,13 @@
     "testFile": "site/js/camera-bridge.test.js"
   },
   {
-    "description": "Returns the initial OrbitCamera framing tailored to each materials and glass-and-water scene preset.",
-    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "description": "Returns the default orbit camera framing for each materials-demo scene preset (materials, glass, layered, metals, temper, thinfilm, tarnish).",
+    "filePath": "crates/simbiguity-render-wasm/src/materials_camera.rs",
     "name": "camera_for_preset",
     "tags": [
       "3d-rendering",
-      "transmission"
+      "transmission",
+      "metals"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
@@ -6216,6 +6242,19 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Gathers the reference-photo DOM element handles from document for createPhotoController.",
+    "filePath": "site/demos/materials/demo.js",
+    "name": "collectPhotoElements",
+    "scenarios": [
+      "materials-one-bulb-at-one-metre",
+      "materials-reference-photo-side-by-side"
+    ],
+    "tags": [
+      "3d-rendering",
+      "reference-renderer"
+    ]
+  },
+  {
     "description": "Counts dynamic glass, porcelain and brass pieces in the Breakage world and assembles BreakageReadouts.",
     "filePath": "crates/simbiguity-physics-view/src/breakage/readouts.rs",
     "name": "collect_readouts",
@@ -6535,6 +6574,28 @@
     "testFile": "crates/simbiguity-thermal/src/network.rs"
   },
   {
+    "description": "Exact unpolarised Born & Wolf conductor Fresnel reflectance 0.5*(R_s + R_p) for air onto a medium with complex index n + i*k.",
+    "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+    "name": "conductor_fresnel",
+    "tags": [
+      "colour-science",
+      "metals",
+      "fresnel"
+    ],
+    "testFile": "crates/simbiguity-colour/src/fresnel.rs"
+  },
+  {
+    "description": "Exact Born & Wolf s- and p-polarised conductor Fresnel reflectances (R_s, R_p) for air onto n + i*k.",
+    "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+    "name": "conductor_fresnel_sp",
+    "tags": [
+      "colour-science",
+      "metals",
+      "fresnel"
+    ],
+    "testFile": "crates/simbiguity-colour/src/fresnel.rs"
+  },
+  {
     "description": "Textbook preconditioned conjugate gradient for symmetric positive (semi-)definite systems given as matrix-free products.",
     "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
     "name": "conjugate_gradient",
@@ -6777,6 +6838,17 @@
       "pbr-lighting"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Binds the interactive metal substrate picker and 0-400 nm film thickness slider DOM controls for the temper scene preset.",
+    "filePath": "site/demos/materials/metal-controls.js",
+    "name": "createMetalControls",
+    "tags": [
+      "3d-rendering",
+      "metals",
+      "thin-film"
+    ],
+    "testFile": "site/demos/materials/metal-controls.test.js"
   },
   {
     "description": "Creates the progressive path-traced photo loop, 2D canvas blitter, and split-divider chrome controller for the materials demo.",
@@ -7106,6 +7178,17 @@
     "testFile": "xtask/src/capabilities_tests.rs"
   },
   {
+    "description": "Constructs a dark matte studio room backdrop so metallic reflections and thin-film iridescence stand out clearly.",
+    "filePath": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+    "name": "dark_studio_room",
+    "tags": [
+      "3d-rendering",
+      "metals",
+      "thin-film"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/metal_scenes.rs"
+  },
+  {
     "description": "Zeroes everything an unlit flame would give, heat, light, smoke and lean, keeping fuel left and time.",
     "filePath": "crates/simbiguity-chemistry/src/flames.rs",
     "name": "darken",
@@ -7414,6 +7497,26 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/controls.test.js"
+  },
+  {
+    "description": "Exact unpolarised Fresnel reflectance 0.5*(R_s + R_p) for air onto a lossless dielectric of index n.",
+    "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+    "name": "dielectric_fresnel",
+    "tags": [
+      "colour-science",
+      "fresnel"
+    ],
+    "testFile": "crates/simbiguity-colour/src/fresnel.rs"
+  },
+  {
+    "description": "Exact s- and p-polarised Fresnel reflectances (R_s, R_p) for air onto a lossless dielectric, with R_p = 0 at Brewster's angle.",
+    "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+    "name": "dielectric_fresnel_sp",
+    "tags": [
+      "colour-science",
+      "fresnel"
+    ],
+    "testFile": "crates/simbiguity-colour/src/fresnel.rs"
   },
   {
     "description": "How different two surfaces look side by side under `light`: ΔE₀₀ between their [`lab_under`] colours.",
@@ -10017,6 +10120,17 @@
     "testFile": "site/demos/materials/glass-controls.test.js"
   },
   {
+    "description": "Produces clamped, formatted input values and display labels for the metal substrate picker and thin-film thickness slider.",
+    "filePath": "site/demos/materials/metal-controls.js",
+    "name": "formatMetalFilmReadouts",
+    "tags": [
+      "3d-rendering",
+      "metals",
+      "thin-film"
+    ],
+    "testFile": "site/demos/materials/metal-controls.test.js"
+  },
+  {
     "description": "Formats a 0..1 fraction as a whole percentage, or a dash when missing.",
     "filePath": "site/demos/rc-charging/torch.js",
     "name": "formatPercent",
@@ -12081,6 +12195,16 @@
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
+    "description": "Linearly interpolates complex refractive index control points (wavelength_nm, n, k) with endpoint clamping.",
+    "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+    "name": "interp_nk",
+    "tags": [
+      "colour-science",
+      "metals"
+    ],
+    "testFile": "crates/simbiguity-colour/src/fresnel.rs"
+  },
+  {
     "description": "Straight-line interpolation in an 11-point state-of-charge table; exact at table points.",
     "filePath": "crates/simbiguity-circuits/src/chemistry.rs",
     "name": "interpolate",
@@ -13605,6 +13729,27 @@
     "testFile": "crates/simbiguity-materials/src/catalog.rs"
   },
   {
+    "description": "Constructs a cited metal Look referencing its measured optical-constants key in simbiguity-colour.",
+    "filePath": "crates/simbiguity-materials/src/catalog.rs",
+    "name": "look_metal",
+    "tags": [
+      "materials",
+      "metals"
+    ],
+    "testFile": "crates/simbiguity-materials/src/catalog.rs"
+  },
+  {
+    "description": "Constructs a cited metal Look combining layered-surface parameters with a measured optical-constants key.",
+    "filePath": "crates/simbiguity-materials/src/catalog.rs",
+    "name": "look_metal_layered",
+    "tags": [
+      "materials",
+      "metals",
+      "layered-surfaces"
+    ],
+    "testFile": "crates/simbiguity-materials/src/catalog.rs"
+  },
+  {
     "description": "Builds a cited Look for a transmissive dielectric material with refractive index, Beer-Lambert attenuation color and reference distance, and optional Cauchy dispersion.",
     "filePath": "crates/simbiguity-materials/src/catalog.rs",
     "name": "look_transmissive",
@@ -14784,6 +14929,79 @@
       "night-vision"
     ],
     "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
+    "description": "Parses and clamps the metal substrate id and oxide thin-film thickness (0-400 nm) from the materials demo URL hash.",
+    "filePath": "site/demos/materials/state.js",
+    "name": "metalFilmStateFromHash",
+    "tags": [
+      "3d-rendering",
+      "metals",
+      "thin-film"
+    ],
+    "testFile": "site/demos/materials/state.test.js"
+  },
+  {
+    "description": "Maps a catalog metal id string to its Rust METALS array index (0..=6, defaulting to iron at index 4).",
+    "filePath": "site/demos/materials/state.js",
+    "name": "metalIndex",
+    "tags": [
+      "3d-rendering",
+      "metals"
+    ],
+    "testFile": "site/demos/materials/state.test.js"
+  },
+  {
+    "description": "Derives a metal material's normal-incidence linear sRGB albedo from its measured complex refractive index table under CIE D65.",
+    "filePath": "crates/simbiguity-materials/src/derived.rs",
+    "name": "metal_albedo",
+    "tags": [
+      "materials",
+      "metals"
+    ],
+    "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Looks up a catalog metal's measured complex refractive index table (Johnson & Christy, Rakic, Querry/Palik) by stable id.",
+    "filePath": "crates/simbiguity-colour/src/metals.rs",
+    "name": "metal_by_id",
+    "tags": [
+      "colour-science",
+      "metals"
+    ],
+    "testFile": "crates/simbiguity-colour/src/metals.rs"
+  },
+  {
+    "description": "Bakes a metal's exact spectral conductor Fresnel curve over cos(theta) into a 64x1 linear RGBA8 lookup Texture.",
+    "filePath": "crates/simbiguity-render/src/brdf_fresnel.rs",
+    "name": "metal_fresnel_lut",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "metals"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf_fresnel.rs"
+  },
+  {
+    "description": "Builds preset 13 pairing an interactive oxide-coated metal sphere (0-400 nm) beside a bare metal reference sphere.",
+    "filePath": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+    "name": "metal_temper_scene",
+    "tags": [
+      "3d-rendering",
+      "metals",
+      "thin-film"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/metal_scenes.rs"
+  },
+  {
+    "description": "Builds preset 12 showcasing gold, copper, silver, and aluminium spheres shaded with baked spectral conductor Fresnel LUTs.",
+    "filePath": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+    "name": "metals_scene",
+    "tags": [
+      "3d-rendering",
+      "metals"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/metal_scenes.rs"
   },
   {
     "description": "The two greens under the light `kelvin`: their colours, reflectance curves, the copy's recipe, and how different they look (full spectrum and the renderer's 8 bands).",
@@ -16281,6 +16499,17 @@
       "engine-status"
     ],
     "testFile": "xtask/src/libtest_output_tests.rs"
+  },
+  {
+    "description": "Parses lighting, reference-photo, glass-slider, and metal/thin-film state slices from a materials demo URL hash in one call.",
+    "filePath": "site/demos/materials/state.js",
+    "name": "parseDemoHash",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "metals"
+    ],
+    "testFile": "site/demos/materials/state.test.js"
   },
   {
     "description": "Reads the crate, status and search filters from the URL hash, dropping unknown statuses.",
@@ -21145,6 +21374,18 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
+    "description": "C-ABI WASM export updating the active metal substrate index and oxide thin-film thickness (0-400 nm) in the temper preset.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "render_materials_set_metal_film",
+    "tags": [
+      "3d-rendering",
+      "metals",
+      "thin-film",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
     "description": "WASM export returning the number of textures in a materials scene.",
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "render_materials_texture_count",
@@ -22755,6 +22996,18 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Bilinearly samples a 1D conductor Fresnel or 2D thin-film LUT texture matching pbr.frag's sample_fresnel_lut.",
+    "filePath": "crates/simbiguity-render/src/brdf_fresnel.rs",
+    "name": "sample_fresnel_lut",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "metals",
+      "thin-film"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf_fresnel.rs"
+  },
+  {
     "description": "Samples a world-space microfacet normal from the GGX distribution of visible normals using Heitz 2018.",
     "filePath": "crates/simbiguity-render/src/trace/vndf.rs",
     "name": "sample_ggx_vndf",
@@ -24326,6 +24579,18 @@
     "testFile": "crates/simbiguity-circuits/src/wires.rs"
   },
   {
+    "description": "Evaluates exact spectral conductor or Airy thin-film Fresnel directly for the CPU BRDF and reference path tracer.",
+    "filePath": "crates/simbiguity-render/src/brdf_fresnel.rs",
+    "name": "spectral_fresnel",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "metals",
+      "thin-film"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf_fresnel.rs"
+  },
+  {
     "description": "Amplitudes at evenly spaced frequencies from zero to a top frequency, a picture of the harmonics.",
     "filePath": "crates/simbiguity-waves/src/audio.rs",
     "name": "spectrum",
@@ -24333,6 +24598,16 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves/src/audio.rs"
+  },
+  {
+    "description": "Integrates an 81-band reflectance Spectrum under CIE D65 daylight into clamped linear sRGB.",
+    "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+    "name": "spectrum_to_linear_srgb",
+    "tags": [
+      "colour-science",
+      "fresnel"
+    ],
+    "testFile": "crates/simbiguity-colour/src/fresnel.rs"
   },
   {
     "description": "The first quarter second of a recording, the slice a spectrum is computed over.",
@@ -25793,6 +26068,17 @@
     "testFile": "crates/simbiguity-thermal/src/scenes.rs"
   },
   {
+    "description": "Maps iron-oxide film thickness in nanometres to its steel heat-tint stage label (Bare, Straw, Bronze, Purple, Blue, 2nd-order).",
+    "filePath": "site/demos/materials/metal-controls.js",
+    "name": "temperStageLabel",
+    "tags": [
+      "3d-rendering",
+      "metals",
+      "thin-film"
+    ],
+    "testFile": "site/demos/materials/metal-controls.test.js"
+  },
+  {
     "description": "Samples an image with a 3x3 tent filter, the blur used when the bloom chain upsamples.",
     "filePath": "crates/simbiguity-render/src/bloom.rs",
     "name": "tent",
@@ -26092,6 +26378,47 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
   },
   {
+    "description": "Bakes a ThinFilm's exact Airy interference reflectance over (cos(theta), thickness_nm) into a 32x128 linear RGBA8 lookup Texture.",
+    "filePath": "crates/simbiguity-render/src/brdf_fresnel.rs",
+    "name": "thin_film_lut",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "thin-film"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf_fresnel.rs"
+  },
+  {
+    "description": "Evaluates exact Airy thin-film reflectance across all 81 visible wavelengths (380-780 nm) over a constant-index substrate.",
+    "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+    "name": "thin_film_reflectance",
+    "tags": [
+      "colour-science",
+      "thin-film"
+    ],
+    "testFile": "crates/simbiguity-colour/src/fresnel.rs"
+  },
+  {
+    "description": "Exact single-wavelength Airy thin-film unpolarised reflectance summing all internal reflections for a dielectric film over a dielectric or conductor substrate.",
+    "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+    "name": "thin_film_reflectance_nm",
+    "tags": [
+      "colour-science",
+      "thin-film"
+    ],
+    "testFile": "crates/simbiguity-colour/src/fresnel.rs"
+  },
+  {
+    "description": "Builds preset 14 showing a translucent soap bubble hovering over an oil-on-water film with spatially varying Airy interference.",
+    "filePath": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+    "name": "thin_film_scene",
+    "tags": [
+      "3d-rendering",
+      "thin-film"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/metal_scenes.rs"
+  },
+  {
     "description": "Feature tolerance for a shape: FEATURE_TOLERANCE, capped at half the thickness for solids so a thin sheet's far face never counts as touching.",
     "filePath": "crates/simbiguity-physics/src/contacts.rs",
     "name": "thin_tolerance",
@@ -26199,6 +26526,16 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/cie.rs"
+  },
+  {
+    "description": "Quantizes a clamped linear 0..=1 reflectance channel to a rounded RGBA8 byte for Fresnel LUT textures.",
+    "filePath": "crates/simbiguity-render/src/brdf_fresnel.rs",
+    "name": "to_u8",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf_fresnel.rs"
   },
   {
     "description": "Clamps and quantizes a normalised sRGB channel in 0..=1 to an 8-bit colour byte.",
@@ -26823,6 +27160,30 @@
       "indirect-light"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Uploads every mesh and texture from the current Materials WASM view to WebGL2Executor.",
+    "filePath": "site/demos/materials/demo.js",
+    "name": "uploadViewAssets",
+    "scenarios": [
+      "materials-one-bulb-at-one-metre"
+    ],
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ]
+  },
+  {
+    "description": "Uploads all textures from the current Materials WASM view to WebGL2Executor when a metal or preset changes.",
+    "filePath": "site/demos/materials/demo.js",
+    "name": "uploadViewTextures",
+    "scenarios": [
+      "materials-one-bulb-at-one-metre"
+    ],
+    "tags": [
+      "3d-rendering",
+      "metals"
+    ]
   },
   {
     "description": "Uploads a one-byte-per-cell 3D density texture (R8, linear, clamped), refilling an existing texture in place.",

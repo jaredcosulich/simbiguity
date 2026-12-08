@@ -400,6 +400,9 @@ impl TraceScene {
                 } | Bsdf::Layered {
                     multiscatter: true,
                     ..
+                } | Bsdf::Spectral {
+                    multiscatter: true,
+                    ..
                 }
             )
         });

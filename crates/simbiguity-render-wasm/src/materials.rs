@@ -17,12 +17,15 @@ use simbiguity_render::{
     PhotoRenderer, Scene, Texture, TraceScene, MAX_LIGHTS,
 };
 
+use crate::materials_camera::camera_for_preset;
 pub use crate::materials_scene::{
-    aniso_scene, clearcoat_scene, materials_scene, mis_scene, multiscatter_scene,
-    photo_preset_scene, photo_preset_scene_with_glass, sheen_scene, sky_scene, DEFAULT_GLASS_IOR,
-    DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_ANISO, PRESET_BOTTLE, PRESET_CLEARCOAT,
-    PRESET_FROSTED, PRESET_GLASS, PRESET_MATERIALS, PRESET_MIS, PRESET_MULTISCATTER, PRESET_PRISM,
-    PRESET_SHEEN, PRESET_SKY, PRESET_UNDERWATER,
+    aniso_scene, brass_tarnish_scene, clearcoat_scene, materials_scene, metal_temper_scene,
+    metals_scene, mis_scene, multiscatter_scene, photo_preset_scene, photo_preset_scene_with_glass,
+    sheen_scene, sky_scene, thin_film_scene, DEFAULT_FILM_THICKNESS_NM, DEFAULT_GLASS_IOR,
+    DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, DEFAULT_METAL_INDEX, PRESET_ANISO, PRESET_BOTTLE,
+    PRESET_CLEARCOAT, PRESET_FROSTED, PRESET_GLASS, PRESET_MATERIALS, PRESET_METALS, PRESET_MIS,
+    PRESET_MULTISCATTER, PRESET_PRISM, PRESET_SHEEN, PRESET_SKY, PRESET_TARNISH, PRESET_TEMPER,
+    PRESET_THINFILM, PRESET_UNDERWATER, TEMPER_MAX_THICKNESS_NM,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -53,68 +56,13 @@ pub struct MaterialsView {
     pub glass_roughness: f64,
     /// Glass-of-water absorption tint slider (`0.0..=1.0`).
     pub glass_tint: f64,
+    /// Selected catalog metal index (`0..=6`) for [`PRESET_TEMPER`].
+    pub metal_index: u32,
+    /// Interactive thin-film / temper oxide thickness (`0..=400 nm`) for [`PRESET_TEMPER`].
+    pub film_thickness_nm: f64,
     buf: FrameBuf,
     out: CommandBuffer,
     photo: Option<PhotoRenderer>,
-}
-
-fn camera_for_preset(preset: u32) -> OrbitCamera {
-    match preset {
-        PRESET_GLASS => OrbitCamera {
-            target: Vec3::new(0.0, 0.24, 0.0),
-            yaw: 8f64.to_radians(),
-            pitch: 16f64.to_radians(),
-            distance: 1.45,
-            min_distance: 0.7,
-            max_distance: 5.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_BOTTLE => OrbitCamera {
-            target: Vec3::new(0.0, 0.30, 0.0),
-            yaw: 6f64.to_radians(),
-            pitch: 12f64.to_radians(),
-            distance: 1.48,
-            min_distance: 0.7,
-            max_distance: 5.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_FROSTED => OrbitCamera {
-            target: Vec3::new(0.0, 0.32, 0.0),
-            yaw: 0.0,
-            pitch: 8f64.to_radians(),
-            distance: 1.55,
-            min_distance: 0.8,
-            max_distance: 5.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_PRISM => OrbitCamera {
-            target: Vec3::new(0.14, 0.14, 0.0),
-            yaw: 12f64.to_radians(),
-            pitch: 28f64.to_radians(),
-            distance: 1.55,
-            min_distance: 0.7,
-            max_distance: 5.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_UNDERWATER => OrbitCamera {
-            target: Vec3::new(0.0, 0.22, -0.35),
-            yaw: 0.0,
-            pitch: -40f64.to_radians(),
-            distance: 1.25,
-            min_distance: 0.5,
-            max_distance: 2.2,
-            ..OrbitCamera::default()
-        },
-        _ => OrbitCamera {
-            target: Vec3::new(0.0, 0.35, 0.0),
-            yaw: 0.0,
-            pitch: 18f64.to_radians(),
-            distance: 3.2,
-            min_distance: 1.5,
-            max_distance: 8.0,
-            ..OrbitCamera::default()
-        },
-    }
 }
 
 impl MaterialsView {
@@ -129,6 +77,8 @@ impl MaterialsView {
             glass_ior: DEFAULT_GLASS_IOR,
             glass_roughness: DEFAULT_GLASS_ROUGHNESS,
             glass_tint: DEFAULT_GLASS_TINT,
+            metal_index: DEFAULT_METAL_INDEX,
+            film_thickness_nm: DEFAULT_FILM_THICKNESS_NM,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
             photo: None,
@@ -139,15 +89,39 @@ impl MaterialsView {
     pub fn set_preset(&mut self, preset: u32) {
         self.preset = preset;
         self.camera = camera_for_preset(preset);
-        self.scene = photo_preset_scene_with_glass(
-            preset,
-            self.distance,
-            self.lights,
-            self.glass_ior,
-            self.glass_roughness,
-            self.glass_tint,
-        );
+        self.scene = if preset == PRESET_TEMPER {
+            metal_temper_scene(self.metal_index, self.film_thickness_nm)
+        } else {
+            photo_preset_scene_with_glass(
+                preset,
+                self.distance,
+                self.lights,
+                self.glass_ior,
+                self.glass_roughness,
+                self.glass_tint,
+            )
+        };
         self.photo = None;
+    }
+
+    /// Updates the interactive metal picker (`metal_idx` into `METALS`) and
+    /// thin-film thickness (`0..=400 nm`) for [`PRESET_TEMPER`]. When only
+    /// thickness changes, updates the coated sphere's `film_thickness_nm` in
+    /// place without re-baking the LUT.
+    pub fn set_metal_film(&mut self, metal_idx: u32, thickness_nm: f64) {
+        let clamped_idx = metal_idx.min(6);
+        let clamped_d = thickness_nm.clamp(0.0, TEMPER_MAX_THICKNESS_NM);
+        let metal_changed = self.metal_index != clamped_idx;
+        self.metal_index = clamped_idx;
+        self.film_thickness_nm = clamped_d;
+        if self.preset == PRESET_TEMPER {
+            if metal_changed {
+                self.scene = metal_temper_scene(self.metal_index, self.film_thickness_nm);
+            } else if let Some(node) = self.scene.nodes.get_mut(2) {
+                node.material.film_thickness_nm = clamped_d as f32;
+            }
+            self.photo = None;
+        }
     }
 
     /// Updates the interactive glass-of-water parameters `(ior, roughness, tint)`
@@ -543,6 +517,20 @@ pub extern "C" fn render_materials_set_glass(h: u32, ior: f64, roughness: f64, t
     })
 }
 
+/// Updates the interactive metal picker (`metal_idx`, `0..=6`) and thin-film /
+/// temper thickness (`thickness_nm`, `0..=400`) on materials view `h`.
+#[no_mangle]
+pub extern "C" fn render_materials_set_metal_film(
+    h: u32,
+    metal_idx: u32,
+    thickness_nm: f64,
+) -> i32 {
+    with(h, |v, _| {
+        v.set_metal_film(metal_idx, thickness_nm);
+        OK
+    })
+}
+
 /// Starts progressive path tracing of materials view `h` at `width × height`
 /// pixels. Returns [`OK`] or [`ERR_HANDLE`].
 #[no_mangle]
@@ -882,5 +870,42 @@ mod tests {
             .nodes
             .iter()
             .any(|n| (n.material.ior - 1.62).abs() < 1e-5));
+    }
+
+    /// All four spectral metal & thin-film presets encode valid command buffers
+    /// containing `BindFresnelLut`, and `render_materials_set_metal_film`
+    /// updates thickness and metal selection in place.
+    #[test]
+    fn metal_and_thin_film_presets_encode_fresnel_lut_commands() {
+        let h = render_materials_new(1.0, 1);
+        for preset in [
+            PRESET_METALS,
+            PRESET_TEMPER,
+            PRESET_THINFILM,
+            PRESET_TARNISH,
+        ] {
+            assert_eq!(render_photo_scene(h, preset), OK);
+            let len = render_materials_encode(h, 320, 200);
+            assert!(len > 2, "preset {preset} encoded empty buffer");
+            let words = unsafe {
+                core::slice::from_raw_parts(render_materials_commands_ptr(h), len as usize)
+            };
+            let cmds = CommandBuffer::decode(words).expect("valid command buffer");
+            assert!(
+                cmds.iter().any(|c| matches!(c, Command::BindFresnelLut(_))),
+                "preset {preset} did not emit BindFresnelLut"
+            );
+        }
+        assert_eq!(render_photo_scene(h, PRESET_TEMPER), OK);
+        assert_eq!(render_materials_set_metal_film(h, 0, 22.0), OK);
+        assert_eq!(render_materials_set_metal_film(h, 0, 52.0), OK);
+        assert_eq!(render_materials_free(h), OK);
+        assert_eq!(render_materials_set_metal_film(h, 0, 22.0), ERR_HANDLE);
+
+        let mut direct = MaterialsView::new(1.0, 1);
+        direct.set_preset(PRESET_TEMPER);
+        direct.set_metal_film(0, 52.0);
+        assert_eq!(direct.metal_index, 0);
+        assert!((direct.film_thickness_nm - 52.0).abs() < 1e-4);
     }
 }

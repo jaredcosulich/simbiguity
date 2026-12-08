@@ -89,6 +89,7 @@ extern crate std;
 pub use simbiguity_colour::blackbody;
 pub mod bloom;
 pub mod brdf;
+mod brdf_fresnel;
 mod brdf_layers;
 pub mod camera;
 pub mod commands;

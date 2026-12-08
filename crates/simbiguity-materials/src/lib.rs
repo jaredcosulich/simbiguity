@@ -90,8 +90,8 @@ pub use catalog::{all, find, source, ESTIMATE, SOURCES};
 pub use derived::{
     absorption_area, attenuation_coefficients, effective_modulus, fresnel_f0, griffith_strength,
     hertz_contact_time, hertz_max_indentation, hertz_peak_force, hertz_peak_pressure,
-    hertz_ring_tensile_stress, irwin_strength, mass, reverberation_time, thermal_diffusivity,
-    transmission_loss_db,
+    hertz_ring_tensile_stress, irwin_strength, mass, metal_albedo, reverberation_time,
+    thermal_diffusivity, transmission_loss_db,
 };
 pub use modifiers::{
     friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish,
@@ -265,6 +265,10 @@ pub struct Look {
     pub transmission: Option<Transmission>,
     /// Optional layered-surface extensions (clearcoat, sheen, anisotropy).
     pub layers: Option<&'static Layers>,
+    /// Optional key into `simbiguity_colour::metals::METALS` (e.g. `"gold"`,
+    /// `"copper"`, `"iron"`) naming the measured complex refractive index table
+    /// `n + i·k` for exact conductor Fresnel shading.
+    pub optical_constants: Option<&'static str>,
 }
 
 /// The index of refraction renderers assume for a non-metal with no

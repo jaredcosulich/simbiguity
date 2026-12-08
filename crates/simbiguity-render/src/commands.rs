@@ -40,6 +40,7 @@
 //! | 24 | `UploadProbes`   | width height (`u32`), then `width · height · 4` `f32` |
 //! | 25 | `SetCull`        | face (`u32`, see [`Cull`])                |
 //! | 26 | `BindLut`        | texture id (`u32`) of the 32×32 multiscatter `E_ss` LUT |
+//! | 27 | `BindFresnelLut` | texture id (`u32`) of a spectral Fresnel or thin-film LUT |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -246,11 +247,15 @@ pub enum Uniform {
     /// `vec4 u_sheen`: layered-surface microfibre sheen linear RGB (`xyz`)
     /// and sheen perceptual roughness (`w`).
     Sheen = 38,
+    /// `vec4 u_film`: spectral Fresnel / thin-film control — `x` = LUT enabled
+    /// (`1` / `0`), `y` = `film_thickness_nm`, `z` = `film_max_thickness_nm`,
+    /// `w` = `film_variation_nm`.
+    Film = 39,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 39;
+    pub const COUNT: u32 = 40;
 
     /// The medium's uniform slots, in [`crate::media::Medium::uniforms`]
     /// order.
@@ -489,6 +494,10 @@ pub enum Command {
     /// ([`crate::brdf::multiscatter_lut`]) as `u_essLut` in [`Program::Pbr`]
     /// for multiple-scattering energy compensation.
     BindLut(u32),
+    /// Binds an uploaded spectral conductor or thin-film Fresnel lookup texture
+    /// ([`crate::brdf::metal_fresnel_lut`] / [`crate::brdf::thin_film_lut`]) as
+    /// `u_fresnelLut` in [`Program::Pbr`].
+    BindFresnelLut(u32),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -649,6 +658,10 @@ impl CommandBuffer {
                 w.push(*id);
                 26
             }
+            Command::BindFresnelLut(id) => {
+                w.push(*id);
+                27
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -761,15 +774,17 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_sheen`, 38, which
-    /// follows `u_coat` at 37 and `u_attenuation` at 36 after `u_gi` at 35).
+    /// new. Uniform::COUNT is one past the last slot (`u_film`, 39, which
+    /// follows `u_sheen` at 38, `u_coat` at 37 and `u_attenuation` at 36
+    /// after `u_gi` at 35).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Sheen as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Film as u32 + 1);
+        assert_eq!(Uniform::Film as u32, Uniform::Sheen as u32 + 1);
         assert_eq!(Uniform::Volume as u32, Uniform::Gi as u32 + 1);
         assert_eq!(Uniform::Coat as u32, Uniform::Volume as u32 + 1);
         assert_eq!(Uniform::Sheen as u32, Uniform::Coat as u32 + 1);

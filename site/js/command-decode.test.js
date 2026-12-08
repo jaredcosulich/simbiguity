@@ -105,10 +105,10 @@ describe("UNIFORMS indirect light slots", () => {
   // commands.rs): where the probe grid starts, how far apart its probes
   // are, how many there are per axis, and the screen-space passes'
   // settings.
-  it("lists the probe GI attenuation coat and sheen slots at 32 to 38", () => {
-    assert.equal(UNIFORMS.length, 39);
+  it("lists the probe GI attenuation coat sheen and film slots at 32 to 39", () => {
+    assert.equal(UNIFORMS.length, 40);
     assert.deepEqual(UNIFORMS.slice(32), [
-      "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen",
+      "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film",
     ]);
   });
 });
@@ -188,5 +188,15 @@ describe("decodeCommands lut", () => {
     assert.deepEqual(decodeCommands(words([head(26, 1), 5])), [{ op: "lut", id: 5 }]);
     assert.throws(() => decodeCommands(words([head(26, 0)])), /bad length 0 for opcode 26/);
     assert.throws(() => decodeCommands(words([head(26, 2), 1, 2])), /bad length 2 for opcode 26/);
+  });
+});
+
+describe("decodeCommands fresnelLut", () => {
+  // BindFresnelLut (opcode 27) carries one word, the texture id of a spectral metal or thin-film LUT.
+  it("decodes a Fresnel LUT bind and rejects bad lengths", () => {
+    assert.deepEqual(decodeCommands(words([head(27, 1), 0])), [{ op: "fresnelLut", id: 0 }]);
+    assert.deepEqual(decodeCommands(words([head(27, 1), 3])), [{ op: "fresnelLut", id: 3 }]);
+    assert.throws(() => decodeCommands(words([head(27, 0)])), /bad length 0 for opcode 27/);
+    assert.throws(() => decodeCommands(words([head(27, 2), 1, 2])), /bad length 2 for opcode 27/);
   });
 });

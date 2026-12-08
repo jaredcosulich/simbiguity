@@ -20,6 +20,7 @@ uniform vec4 u_color;       // rgb albedo / metal reflectance, a = alpha
 uniform vec4 u_surface;     // x roughness, y metallic, z transmission, w ior
 uniform vec4 u_coat;        // x clearcoat, y clearcoat_roughness, z anisotropy, w anisotropy_rotation
 uniform vec4 u_sheen;       // rgb sheen_color, w sheen_roughness
+uniform vec4 u_film;        // x has_fresnel_lut, y film_thickness_nm, z film_max_thickness_nm, w film_variation_nm
 uniform vec4 u_eye;
 uniform float u_emissive;
 uniform float u_exposure;   // nits -> pixel value
@@ -39,6 +40,10 @@ uniform sampler2D u_projMap;
 // Precomputed 32x32 GGX directional-albedo table E_ss(nv, roughness)
 // generated in Rust (brdf.rs `multiscatter_lut`, Command::BindLut).
 uniform sampler2D u_essLut;
+// Precomputed spectral conductor (64x1) or Airy thin-film (32x128) Fresnel
+// lookup texture generated in Rust (`metal_fresnel_lut` / `thin_film_lut`,
+// Command::BindFresnelLut).
+uniform sampler2D u_fresnelLut;
 // Textures (Command::BindTextures; an empty slot is a neutral 1x1):
 // colour (sRGB, decoded to linear by the GPU), metal/rough (G roughness,
 // B metalness, glTF layout) and a tangent-space normal map. Each multiplies
@@ -335,8 +340,39 @@ float dielectric_f0(float ior) {
   return r * r;
 }
 
+// brdf.rs `sample_fresnel_lut`: texel-centre-aligned 1D metal or 2D thin-film lookup.
+vec3 sample_fresnel_lut(float cosTheta, float filmV) {
+  vec2 sz = vec2(textureSize(u_fresnelLut, 0));
+  float u = (clamp(cosTheta, 0.0, 1.0) * (sz.x - 1.0) + 0.5) / sz.x;
+  float v = sz.y > 1.5
+    ? (clamp(filmV, 0.0, 1.0) * (sz.y - 1.0) + 0.5) / sz.y
+    : 0.5;
+  return textureLod(u_fresnelLut, vec2(u, v), 0.0).rgb;
+}
+
+// Normalised thickness coordinate [0, 1] for 2D thin-film LUTs, optionally
+// modulated across the surface for soap bubbles and oil-on-water films.
+float effective_film_v(vec2 uv, vec3 n) {
+  float d = u_film.y;
+  if (u_film.w > 0.0) {
+    float wave = 0.55 * sin(uv.x * 12.56637 + uv.y * 6.28318)
+               + 0.45 * cos(uv.y * 9.42478 - uv.x * 6.28318);
+    float drain = 0.5 * (1.0 - clamp(n.y, -1.0, 1.0));
+    d = max(0.0, d + u_film.w * (0.6 * wave + 0.8 * (drain - 0.5)));
+  }
+  float maxD = max(u_film.z, 1.0);
+  return clamp(d / maxD, 0.0, 1.0);
+}
+
+vec3 eval_fresnel(vec3 f0, float cosTheta, float filmV) {
+  if (u_film.x > 0.5) {
+    return sample_fresnel_lut(cosTheta, filmV);
+  }
+  return schlick_f(f0, cosTheta);
+}
+
 // brdf.rs `brdf_in_frame`.
-vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, float metallic, float ior, float transmission, vec3 ms) {
+vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, float metallic, float ior, float transmission, vec3 ms, float filmV) {
   float nv = dot(n, v);
   float nl = dot(n, l);
   if (nv <= 0.0 || nl <= 0.0) return vec3(0.0);
@@ -345,7 +381,7 @@ vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, 
   float vh = clamp(dot(v, h), 0.0, 1.0);
   float df0 = dielectric_f0(ior);
   vec3 f0 = df0 * (1.0 - metallic) + color * metallic;
-  vec3 F = schlick_f(f0, vh);
+  vec3 F = eval_fresnel(f0, vh, filmV);
   float dv;
   if (u_coat.z != 0.0) {
     vec2 ab = aniso_alphas(a, u_coat.z);
@@ -521,8 +557,9 @@ void main() {
   float df0 = dielectric_f0(ior);
   vec3 f0 = df0 * (1.0 - metallic) + color * metallic;
   float nv = clamp(dot(n, v), 0.0, 1.0);
+  float filmV = effective_film_v(v_uv, n);
   vec3 ms = u_uvScale.w > 0.5 ? multiscatter_scale(f0, sample_ess_lut(nv, r)) : vec3(1.0);
-  vec3 fv = schlick_f(f0, nv);
+  vec3 fv = eval_fresnel(f0, nv, filmV);
   bool probed = probe_covers(v_world);
   vec3 irradiance = probed ? probe_irradiance(v_world, n) : vec3(u_ambient);
   vec3 spec;
@@ -582,7 +619,7 @@ void main() {
     }
     int slot = int(k.z + 0.5) - 1;
     if (slot >= 0 && e > 0.0) e *= shadow_factor(slot, v_world, n, l, p.xyz);
-    nits += brdf(n, t, b, v, l, color, r, a, metallic, ior, transmission, ms) * e * tint;
+    nits += brdf(n, t, b, v, l, color, r, a, metallic, ior, transmission, ms, filmV) * e * tint;
   }
 
   vec3 glow = color * u_emissive;

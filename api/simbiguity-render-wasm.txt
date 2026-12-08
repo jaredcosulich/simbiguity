@@ -245,6 +245,7 @@ lib.rs: pub mod indirect
 lib.rs: pub mod indirect_scene
 lib.rs: pub mod materials
 lib.rs: pub mod materials_scene
+lib.rs: pub mod metal_scenes
 lib.rs: pub mod models
 lib.rs: pub mod night
 lib.rs: pub mod night_scene
@@ -259,11 +260,11 @@ lib.rs: pub mod sun
 lib.rs: pub mod sun_scene
 lib.rs: pub mod weather
 lib.rs: pub mod weather_scene
-lib.rs: pub use materials::{render_materials_set_glass, render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress, render_photo_scene, render_photo_step}
+lib.rs: pub use materials::{render_materials_set_glass, render_materials_set_metal_film, render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress, render_photo_scene, render_photo_step}
 lib.rs: pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK}
 lib.rs: pub extern "C" fn render_mem_alloc(size: u32) -> *mut u8
 lib.rs: pub extern "C" fn render_mem_free(ptr: *mut u8, size: u32)
-materials.rs: pub use crate::materials_scene::{aniso_scene, clearcoat_scene, materials_scene, mis_scene, multiscatter_scene, photo_preset_scene, photo_preset_scene_with_glass, sheen_scene, sky_scene, DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_ANISO, PRESET_BOTTLE, PRESET_CLEARCOAT, PRESET_FROSTED, PRESET_GLASS, PRESET_MATERIALS, PRESET_MIS, PRESET_MULTISCATTER, PRESET_PRISM, PRESET_SHEEN, PRESET_SKY, PRESET_UNDERWATER}
+materials.rs: pub use crate::materials_scene::{aniso_scene, brass_tarnish_scene, clearcoat_scene, materials_scene, metal_temper_scene, metals_scene, mis_scene, multiscatter_scene, photo_preset_scene, photo_preset_scene_with_glass, sheen_scene, sky_scene, thin_film_scene, DEFAULT_FILM_THICKNESS_NM, DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, DEFAULT_METAL_INDEX, PRESET_ANISO, PRESET_BOTTLE, PRESET_CLEARCOAT, PRESET_FROSTED, PRESET_GLASS, PRESET_MATERIALS, PRESET_METALS, PRESET_MIS, PRESET_MULTISCATTER, PRESET_PRISM, PRESET_SHEEN, PRESET_SKY, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, PRESET_UNDERWATER, TEMPER_MAX_THICKNESS_NM}
 materials.rs: pub const ERR_TOO_MANY_LIGHTS: i32 = -6
 materials.rs: pub const MAT_READOUT_COUNT: usize = 5
 materials.rs: pub struct MaterialsView
@@ -275,8 +276,11 @@ materials.rs: struct MaterialsView :: pub preset: u32
 materials.rs: struct MaterialsView :: pub glass_ior: f64
 materials.rs: struct MaterialsView :: pub glass_roughness: f64
 materials.rs: struct MaterialsView :: pub glass_tint: f64
+materials.rs: struct MaterialsView :: pub metal_index: u32
+materials.rs: struct MaterialsView :: pub film_thickness_nm: f64
 materials.rs: impl MaterialsView :: pub fn new(distance: f64, lights: u32) -> MaterialsView
 materials.rs: impl MaterialsView :: pub fn set_preset(&mut self, preset: u32)
+materials.rs: impl MaterialsView :: pub fn set_metal_film(&mut self, metal_idx: u32, thickness_nm: f64)
 materials.rs: impl MaterialsView :: pub fn set_glass(&mut self, ior: f64, roughness: f64, tint: f64)
 materials.rs: impl MaterialsView :: pub fn photo_begin(&mut self, width: u32, height: u32)
 materials.rs: impl MaterialsView :: pub fn photo_step(&mut self, budget_ms: f64) -> Option<usize>
@@ -310,12 +314,14 @@ materials.rs: pub extern "C" fn render_materials_texture_pixels_ptr(h: u32, i: u
 materials.rs: pub extern "C" fn render_materials_texture_pixels_len(h: u32, i: u32) -> i32
 materials.rs: pub extern "C" fn render_photo_scene(h: u32, preset: u32) -> i32
 materials.rs: pub extern "C" fn render_materials_set_glass(h: u32, ior: f64, roughness: f64, tint: f64) -> i32
+materials.rs: pub extern "C" fn render_materials_set_metal_film(h: u32, metal_idx: u32, thickness_nm: f64) -> i32
 materials.rs: pub extern "C" fn render_photo_begin(h: u32, width: u32, height: u32) -> i32
 materials.rs: pub extern "C" fn render_photo_step(h: u32, budget_ms: f64) -> i32
 materials.rs: pub extern "C" fn render_photo_progress(h: u32) -> f64
 materials.rs: pub extern "C" fn render_photo_pixels_ptr(h: u32) -> *const u8
 materials.rs: pub extern "C" fn render_photo_pixels_len(h: u32) -> i32
 materials_scene.rs: pub use crate::glass_scenes::{bottle_scene, frosted_window_scene, glass_of_water_scene, prism_scene, underwater_scene, DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_BOTTLE, PRESET_FROSTED, PRESET_GLASS, PRESET_PRISM, PRESET_UNDERWATER}
+materials_scene.rs: pub use crate::metal_scenes::{brass_tarnish_scene, metal_temper_scene, metals_scene, thin_film_scene, DEFAULT_FILM_THICKNESS_NM, DEFAULT_METAL_INDEX, PRESET_METALS, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, TEMPER_MAX_THICKNESS_NM}
 materials_scene.rs: pub const PRESET_MATERIALS: u32 = 0
 materials_scene.rs: pub const PRESET_MIS: u32 = 1
 materials_scene.rs: pub const PRESET_SKY: u32 = 2
@@ -343,6 +349,17 @@ materials_scene.rs: pub fn clearcoat_scene() -> Scene
 materials_scene.rs: pub fn sheen_scene() -> Scene
 materials_scene.rs: pub fn aniso_scene() -> Scene
 materials_scene.rs: pub fn multiscatter_scene() -> Scene
+metal_scenes.rs: pub const PRESET_METALS: u32 = 12
+metal_scenes.rs: pub const PRESET_TEMPER: u32 = 13
+metal_scenes.rs: pub const PRESET_THINFILM: u32 = 14
+metal_scenes.rs: pub const PRESET_TARNISH: u32 = 15
+metal_scenes.rs: pub const DEFAULT_METAL_INDEX: u32 = 4
+metal_scenes.rs: pub const DEFAULT_FILM_THICKNESS_NM: f64 = 48.0
+metal_scenes.rs: pub const TEMPER_MAX_THICKNESS_NM: f64 = 400.0
+metal_scenes.rs: pub fn metals_scene() -> Scene
+metal_scenes.rs: pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene
+metal_scenes.rs: pub fn thin_film_scene() -> Scene
+metal_scenes.rs: pub fn brass_tarnish_scene() -> Scene
 models.rs: pub const ERR_BAD_MODEL: i32 = -7
 models.rs: pub const MAX_MODEL_BYTES: usize = 16 <<20
 models.rs: pub const MDL_READOUT_COUNT: usize = 6

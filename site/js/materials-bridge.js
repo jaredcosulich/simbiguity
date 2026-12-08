@@ -105,6 +105,11 @@ export function materialsClass(w, check) {
     /** Updates interactive glass-of-water parameters `(ior, roughness, tint)`. */
     setGlass(ior, roughness, tint) { check(w.render_materials_set_glass(this.handle, ior, roughness, tint)); }
 
+    /** Updates interactive metal picker index (`0..=6`) and thin-film thickness (nm, `0..=400`). */
+    setMetalFilm(metalIdx, thicknessNm) {
+      check(w.render_materials_set_metal_film(this.handle, metalIdx, thicknessNm));
+    }
+
     /** Starts (or restarts) progressive path tracing of the current view. */
     photoBegin(width, height) { check(w.render_photo_begin(this.handle, width, height)); }
 

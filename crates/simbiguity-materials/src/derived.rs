@@ -3,6 +3,7 @@
 //! rings, and how much a wall blocks.
 
 use crate::{in_range, Material, MaterialError, Transmission, OCTAVE_BANDS_HZ};
+use simbiguity_colour::metals::metal_by_id;
 use simbiguity_math::float::{ln, powf, sqrt};
 
 const PI: f64 = core::f64::consts::PI;
@@ -157,6 +158,21 @@ pub fn fresnel_f0(ior: f64) -> Result<f64, MaterialError> {
     let n = in_range(ior, 1.0, 10.0, "index of refraction")?;
     let r = (n - 1.0) / (n + 1.0);
     Ok(r * r)
+}
+
+/// Normal-incidence linear sRGB reflectance derived from a metal's measured
+/// complex refractive index table (`Look::optical_constants`) integrated
+/// under CIE D65 daylight.
+///
+/// Fails with [`MaterialError::NoData`] if the material has no look or no
+/// measured optical-constant key.
+pub fn metal_albedo(m: &Material) -> Result<[f64; 3], MaterialError> {
+    let key = m
+        .look
+        .and_then(|l| l.optical_constants)
+        .ok_or(MaterialError::NoData("optical constants"))?;
+    let optical = metal_by_id(key).map_err(|_| MaterialError::NoData("optical constants"))?;
+    Ok(optical.fresnel_linear_srgb(1.0))
 }
 
 /// Converts a transmissive material's glTF-style attenuation colour and
@@ -458,5 +474,61 @@ mod tests {
         assert!(hertz_peak_pressure(0.0, r, e_stone).is_err());
         assert!(hertz_ring_tensile_stress(-1.0, 0.2).is_err());
         assert_eq!(hertz_ring_tensile_stress(0.0, 0.22), Ok(0.0));
+    }
+
+    /// Acceptance test: gold's linear sRGB albedo derived from Johnson & Christy
+    /// optical constants matches the catalog entry within 0.03 per channel.
+    #[test]
+    fn gold_rgb_from_spectra_matches_catalog() {
+        let gold = find("gold").unwrap();
+        let derived = metal_albedo(gold).unwrap();
+        let catalog = gold.look.unwrap().albedo.value;
+        for (c, (d, cat)) in derived.iter().zip(catalog.iter()).enumerate() {
+            let diff = (d - cat).abs();
+            assert!(
+                (diff - 0.0).abs() <= 0.03,
+                "gold channel {c}: expected diff 0.0 ± 0.03, got {diff} (derived={d}, catalog={cat})"
+            );
+        }
+    }
+
+    /// Every catalog metal carrying optical constants returns a valid linear
+    /// sRGB reflectance from `metal_albedo` that matches its cited catalog
+    /// albedo within tolerance, while dielectrics and air return `NoData`.
+    #[test]
+    fn metal_albedo_covers_catalog_metals_and_rejects_non_metals() {
+        for (id, tol) in [
+            ("gold", 0.03),
+            ("silver", 0.08),
+            ("copper", 0.12),
+            ("aluminium", 0.08),
+            ("brass", 0.15),
+            ("steel", 0.12),
+            ("brushed-steel", 0.18),
+            ("cast-iron", 0.25),
+            ("chromium", 0.10),
+        ] {
+            let m = find(id).unwrap();
+            let rgb = metal_albedo(m).unwrap();
+            let cited = m.look.unwrap().albedo.value;
+            assert!(
+                rgb.iter().all(|&c| (0.0..=1.0).contains(&c) && c > 0.2),
+                "{id}: {rgb:?}"
+            );
+            for (ch, (d, cat)) in rgb.iter().zip(cited.iter()).enumerate() {
+                assert!(
+                    (d - cat).abs() <= tol,
+                    "{id} channel {ch}: derived={d:.3} cited={cat:.3} (tol {tol})"
+                );
+            }
+        }
+        assert_eq!(
+            metal_albedo(find("oak").unwrap()),
+            Err(MaterialError::NoData("optical constants"))
+        );
+        assert_eq!(
+            metal_albedo(find("air").unwrap()),
+            Err(MaterialError::NoData("optical constants"))
+        );
     }
 }

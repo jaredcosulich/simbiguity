@@ -41,6 +41,10 @@
 
 use simbiguity_math::{float, Vec3};
 
+pub use crate::brdf_fresnel::{
+    metal_fresnel_lut, sample_fresnel_lut, spectral_fresnel, thin_film_lut, ThinFilm, ThinFilmBase,
+    FRESNEL_LUT_WIDTH, THIN_FILM_LUT_HEIGHT, THIN_FILM_LUT_WIDTH, THIN_FILM_MAX_NM,
+};
 pub use crate::brdf_layers::{
     aniso_alphas, charlie_d, clearcoat_lobe, directional_albedo, ggx_d_aniso, multiscatter_lut,
     multiscatter_scale, neubelt_v, rotate_tangent, sample_multiscatter_lut, sheen_albedo_approx,
@@ -179,7 +183,7 @@ pub fn brdf_in_frame(
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
     let color = material.color.map(f64::from);
     let f0 = color.map(|c| DIELECTRIC_F0 * (1.0 - metallic) + c * metallic);
-    let f = schlick_f(f0, v_dot_h);
+    let f = spectral_fresnel(material, v_dot_h).unwrap_or_else(|| schlick_f(f0, v_dot_h));
 
     let aniso = f64::from(material.anisotropy).clamp(-1.0, 1.0);
     let dv = if aniso != 0.0 {
@@ -261,7 +265,7 @@ pub fn ambient(material: &Material, n_dot_v: f64, lux: f64) -> [f64; 3] {
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
     let color = material.color.map(f64::from);
     let f0 = color.map(|c| DIELECTRIC_F0 * (1.0 - metallic) + c * metallic);
-    let f = schlick_f(f0, nv);
+    let f = spectral_fresnel(material, nv).unwrap_or_else(|| schlick_f(f0, nv));
     let radiance = lux / PI;
     let mut out = [0.0; 3];
     for k in 0..3 {

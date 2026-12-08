@@ -50,13 +50,33 @@ difference.rs: pub fn adapt(xyz: Xyz, from_white: Xyz, to_white: Xyz) -> Xyz
 error.rs: pub enum ColourError
 error.rs: ColourError :: InvalidParameter(&'static str)
 error.rs: ColourError :: UnknownPigment
+error.rs: ColourError :: UnknownMetal
 error.rs: ColourError :: NoLight
 error.rs: ColourError :: NoMatch(f64)
+fresnel.rs: pub struct ComplexIndex
+fresnel.rs: struct ComplexIndex :: pub n: Spectrum
+fresnel.rs: struct ComplexIndex :: pub k: Spectrum
+fresnel.rs: impl ComplexIndex :: pub const fn new(n: Spectrum, k: Spectrum) -> ComplexIndex
+fresnel.rs: impl ComplexIndex :: pub fn from_control_points(points: &[(f64, f64, f64)]) -> ComplexIndex
+fresnel.rs: impl ComplexIndex :: pub fn at(&self, nm: f64) -> (f64, f64)
+fresnel.rs: impl ComplexIndex :: pub fn fresnel_spectrum(&self, cos_theta: f64) -> Spectrum
+fresnel.rs: impl ComplexIndex :: pub fn fresnel_linear_srgb(&self, cos_theta: f64) -> [f64; 3]
+fresnel.rs: impl ComplexIndex :: pub fn thin_film_spectrum(&self, n_film: f64, thickness_nm: f64, cos_theta: f64) -> Spectrum
+fresnel.rs: impl ComplexIndex :: pub fn thin_film_linear_srgb(&self, n_film: f64, thickness_nm: f64, cos_theta: f64) -> [f64; 3]
+fresnel.rs: pub fn spectrum_to_linear_srgb(reflectance: &Spectrum) -> [f64; 3]
+fresnel.rs: pub fn dielectric_fresnel_sp(n: f64, cos_theta: f64) -> (f64, f64)
+fresnel.rs: pub fn dielectric_fresnel(n: f64, cos_theta: f64) -> f64
+fresnel.rs: pub fn conductor_fresnel_sp(n: f64, k: f64, cos_theta: f64) -> (f64, f64)
+fresnel.rs: pub fn conductor_fresnel(n: f64, k: f64, cos_theta: f64) -> f64
+fresnel.rs: pub fn thin_film_reflectance_nm(wavelength_nm: f64, n_film: f64, thickness_nm: f64, n_base: f64, k_base: f64, cos_theta: f64) -> f64
+fresnel.rs: pub fn thin_film_reflectance(n_film: f64, thickness_nm: f64, n_base: f64, k_base: f64, cos_theta: f64) -> Spectrum
 lib.rs: pub mod bands
 lib.rs: pub mod blackbody
 lib.rs: pub mod cie
 lib.rs: pub mod difference
 lib.rs: pub mod error
+lib.rs: pub mod fresnel
+lib.rs: pub mod metals
 lib.rs: pub mod metamerism
 lib.rs: pub mod paint
 lib.rs: pub mod photometry
@@ -67,11 +87,30 @@ lib.rs: pub use blackbody::blackbody_rgb
 lib.rs: pub use cie::{light_xyz, surface_xyz, to_srgb8, white_point, Xyz}
 lib.rs: pub use difference::{adapt, delta_e_2000, difference_under, lab_under, Lab}
 lib.rs: pub use error::ColourError
+lib.rs: pub use metals::{metal_by_id, MetalOptical, BRASS_OXIDE_IOR, IRON_OXIDE_IOR, METALS, OIL_FILM_IOR, SOAP_FILM_IOR}
 lib.rs: pub use metamerism::{lamplight_greens, MetamericPair}
 lib.rs: pub use paint::{k_over_s, match_mix, r_infinity, Paint}
 lib.rs: pub use photometry::{bands_of, blackbody_efficacy, luminous_efficacy, luminous_flux, photopic_sensitivity, LUMINOUS_EFFICACY_PEAK}
 lib.rs: pub use pigments::{pigment_by_id, Pigment, PIGMENTS}
-lib.rs: pub use spectrum::Spectrum
+lib.rs: pub use spectrum::{conductor_fresnel, conductor_fresnel_sp, dielectric_fresnel, dielectric_fresnel_sp, spectrum_to_linear_srgb, thin_film_reflectance, thin_film_reflectance_nm, ComplexIndex, Spectrum}
+metals.rs: pub const SOAP_FILM_IOR: f64 = 1.33
+metals.rs: pub const OIL_FILM_IOR: f64 = 1.47
+metals.rs: pub const IRON_OXIDE_IOR: f64 = 2.40
+metals.rs: pub const BRASS_OXIDE_IOR: f64 = 2.50
+metals.rs: pub struct MetalOptical
+metals.rs: struct MetalOptical :: pub id: &'static str
+metals.rs: struct MetalOptical :: pub name: &'static str
+metals.rs: struct MetalOptical :: pub symbol: &'static str
+metals.rs: struct MetalOptical :: pub source: &'static str
+metals.rs: struct MetalOptical :: pub points: &'static [(f64, f64, f64)]
+metals.rs: impl MetalOptical :: pub fn at(&self, nm: f64) -> (f64, f64)
+metals.rs: impl MetalOptical :: pub fn complex_index(&self) -> ComplexIndex
+metals.rs: impl MetalOptical :: pub fn fresnel_spectrum(&self, cos_theta: f64) -> Spectrum
+metals.rs: impl MetalOptical :: pub fn fresnel_linear_srgb(&self, cos_theta: f64) -> [f64; 3]
+metals.rs: impl MetalOptical :: pub fn thin_film_spectrum(&self, n_film: f64, thickness_nm: f64, cos_theta: f64) -> Spectrum
+metals.rs: impl MetalOptical :: pub fn thin_film_linear_srgb(&self, n_film: f64, thickness_nm: f64, cos_theta: f64) -> [f64; 3]
+metals.rs: pub static METALS: [MetalOptical; 7] = [
+metals.rs: pub fn metal_by_id(id: &str) -> Result<&'static MetalOptical, ColourError>
 metamerism.rs: pub const LAMP_KELVIN: f64 = 2200.0
 metamerism.rs: pub const ORIGINAL: [(&str, f64); 2] = [("green_earth", 2.0), ("chalk", 1.0)]
 metamerism.rs: pub const RESTORER_PIGMENTS: [&str; 4] = ["ultramarine", "orpiment", "carmine_lake", "chalk"]
@@ -108,6 +147,7 @@ pigments.rs: struct Pigment :: pub scattering: f64
 pigments.rs: struct Pigment :: pub reflectance: Spectrum
 pigments.rs: pub static PIGMENTS: [Pigment; 23] = [
 pigments.rs: pub fn pigment_by_id(id: &str) -> Result<&'static Pigment, ColourError>
+spectrum.rs: pub use crate::fresnel::{conductor_fresnel, conductor_fresnel_sp, dielectric_fresnel, dielectric_fresnel_sp, spectrum_to_linear_srgb, thin_film_reflectance, thin_film_reflectance_nm, ComplexIndex}
 spectrum.rs: pub const START_NM: f64 = 380.0
 spectrum.rs: pub const STEP_NM: f64 = 5.0
 spectrum.rs: pub const SAMPLES: usize = 81

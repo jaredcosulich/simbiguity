@@ -25,6 +25,11 @@ use simbiguity_math::float;
 use crate::error::{positive, ColourError};
 use crate::tables;
 
+pub use crate::fresnel::{
+    conductor_fresnel, conductor_fresnel_sp, dielectric_fresnel, dielectric_fresnel_sp,
+    spectrum_to_linear_srgb, thin_film_reflectance, thin_film_reflectance_nm, ComplexIndex,
+};
+
 /// The shortest wavelength sampled, nanometres.
 pub const START_NM: f64 = 380.0;
 /// The spacing between samples, nanometres.

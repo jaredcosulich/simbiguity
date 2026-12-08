@@ -4,15 +4,55 @@ import { loadCircuit3D } from "../../js/simbiguity-render.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createGlassControls } from "./glass-controls.js";
+import { createMetalControls } from "./metal-controls.js";
 import { bindPanelControls, syncPanelControls } from "./panel-controls.js";
 import { createPhotoController } from "./photo-controller.js";
 import {
-  glassStateFromHash,
   hashWithPhoto,
-  photoStateFromHash,
+  metalIndex,
+  parseDemoHash,
   scenePresetId,
-  stateFromHash,
 } from "./state.js";
+
+function collectPhotoElements(doc, photoToggle, photoSplit) {
+  return {
+    photoCanvas: doc.getElementById("photo-view"),
+    viewport: doc.getElementById("viewport"),
+    splitLine: doc.getElementById("split-line"),
+    labelLive: doc.getElementById("label-live"),
+    labelPhoto: doc.getElementById("label-photo"),
+    viewHint: doc.getElementById("view-hint"),
+    photoToggle,
+    photoControls: doc.getElementById("photo-controls"),
+    photoSplit,
+    photoSplitValue: doc.getElementById("photo-split-value"),
+    photoProgress: doc.getElementById("photo-progress"),
+  };
+}
+
+function uploadViewTextures(exec, view) {
+  for (const t of view.textures()) {
+    exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+  }
+}
+
+function uploadViewAssets(exec, view) {
+  for (const m of view.meshes()) {
+    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+  }
+  uploadViewTextures(exec, view);
+}
+
+function applySceneState(view, photoState, glassState, metalFilmState) {
+  const preset = scenePresetId(photoState.scene);
+  if (preset !== 0) view.setPhotoScene(preset);
+  if (photoState.scene === "glass") {
+    view.setGlass(glassState.ior, glassState.roughness, glassState.tint);
+  }
+  if (photoState.scene === "temper") {
+    view.setMetalFilm(metalIndex(metalFilmState.metal), metalFilmState.film);
+  }
+}
 
 async function main() {
   const canvas = document.getElementById("view");
@@ -24,25 +64,11 @@ async function main() {
   const exec = await WebGL2Executor.create(gl);
   await new Promise((resolve) => requestAnimationFrame(resolve));
 
-  let state = stateFromHash(location.hash);
-  let photoState = photoStateFromHash(location.hash);
-  let glassState = glassStateFromHash(location.hash);
+  let { state, photoState, glassState, metalFilmState } = parseDemoHash(location.hash);
   let view = null;
 
   const photo = createPhotoController(
-    {
-      photoCanvas: document.getElementById("photo-view"),
-      viewport: document.getElementById("viewport"),
-      splitLine: document.getElementById("split-line"),
-      labelLive: document.getElementById("label-live"),
-      labelPhoto: document.getElementById("label-photo"),
-      viewHint: document.getElementById("view-hint"),
-      photoToggle,
-      photoControls: document.getElementById("photo-controls"),
-      photoSplit,
-      photoSplitValue: document.getElementById("photo-split-value"),
-      photoProgress: document.getElementById("photo-progress"),
-    },
+    collectPhotoElements(document, photoToggle, photoSplit),
     () => view,
     () => photoState,
   );
@@ -51,7 +77,7 @@ async function main() {
     history.replaceState(
       null,
       "",
-      hashWithPhoto(state, photoState, glassState) || location.pathname + location.search,
+      hashWithPhoto(state, photoState, glassState, metalFilmState) || location.pathname + location.search,
     );
   }
 
@@ -79,6 +105,22 @@ async function main() {
     },
   });
 
+  const metalFilm = createMetalControls(document, {
+    getScene: () => photoState.scene,
+    getState: () => metalFilmState,
+    onChange: (next, { metalChanged }) => {
+      metalFilmState = next;
+      syncUrl();
+      if (view && photoState.scene === "temper") {
+        photo.stop();
+        view.setMetalFilm(metalIndex(metalFilmState.metal), metalFilmState.film);
+        if (metalChanged) uploadViewTextures(exec, view);
+        draw();
+        if (photoState.photo) photo.start(false);
+      }
+    },
+  });
+
   function render() {
     draw();
     syncPanelControls(document, {
@@ -93,14 +135,10 @@ async function main() {
     photo.stop();
     view?.free();
     view = new Materials({ distance: state.distance, lights: state.lights });
-    const preset = scenePresetId(photoState.scene);
-    if (preset !== 0) view.setPhotoScene(preset);
-    if (photoState.scene === "glass") {
-      view.setGlass(glassState.ior, glassState.roughness, glassState.tint);
-    }
-    for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
-    for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+    applySceneState(view, photoState, glassState, metalFilmState);
+    uploadViewAssets(exec, view);
     glass.sync();
+    metalFilm.sync();
     render();
     photo.updateChrome();
     if (photoState.photo) {
@@ -139,9 +177,7 @@ async function main() {
     if (canvas.width !== w || canvas.height !== h) draw();
   }).observe(canvas);
   window.addEventListener("hashchange", () => {
-    state = stateFromHash(location.hash);
-    photoState = photoStateFromHash(location.hash);
-    glassState = glassStateFromHash(location.hash);
+    ({ state, photoState, glassState, metalFilmState } = parseDemoHash(location.hash));
     rebuild({ waitForPhoto: photoState.photo && photoState.spp !== null });
   });
 

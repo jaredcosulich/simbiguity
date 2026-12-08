@@ -546,6 +546,18 @@ impl Encoder<'_> {
                     if m.multiscatter { 1.0 } else { 0.0 },
                 ],
             ));
+            o.push(&Command::SetUniformVec4(
+                Uniform::Film,
+                [
+                    if m.fresnel_lut.is_some() { 1.0 } else { 0.0 },
+                    m.film_thickness_nm,
+                    m.film_max_thickness_nm,
+                    m.film_variation_nm,
+                ],
+            ));
+            if let Some(lut) = m.fresnel_lut {
+                o.push(&Command::BindFresnelLut(lut.0));
+            }
             o.push(&Command::BindTextures(t.words()));
         }
         o.push(&Command::BindMesh(mesh.0));

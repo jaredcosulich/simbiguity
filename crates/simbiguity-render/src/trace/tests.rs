@@ -11,9 +11,10 @@ use crate::scene::{LightSource, Material, Scene};
 use crate::tonemap::{srgb_encode, tonemap};
 use crate::trace::integrator::trace_radiance_stratified;
 use crate::trace::{
-    balance_heuristic, ggx_vndf_pdf, pixel_seed, power_heuristic, sample_dielectric,
-    sample_ggx_vndf, smith_g1, trace_radiance, trace_radiance_with, wavelength_rgb, Bsdf,
-    DirectStrategy, PhotoRenderer, SphereLight, TraceMaterial, TraceScene, TraceTriangle,
+    balance_heuristic, ggx_vndf_aniso_pdf, ggx_vndf_pdf, pixel_seed, power_heuristic,
+    sample_dielectric, sample_ggx_vndf, sample_ggx_vndf_aniso, smith_g1, smith_g1_aniso,
+    trace_radiance, trace_radiance_with, wavelength_rgb, Bsdf, DirectStrategy, PhotoRenderer,
+    SphereLight, TraceMaterial, TraceScene, TraceTriangle,
 };
 
 /// Builds a two-triangle horizontal plane at `y = 0` of half-extent `half`
@@ -690,4 +691,141 @@ fn dielectric_bsdf_absorption_and_dispersion_work() {
     );
     assert!(spot.radiance_toward(-Vec3::Y)[0] > 0.0);
     assert_eq!(spot.radiance_toward(Vec3::Y), [0.0; 3]);
+}
+
+/// Plan acceptance test: a fully rough (`roughness = 1`) white metal with
+/// Kulla–Conty multiple-scattering energy compensation inside a uniform unit
+/// white furnace conserves energy (`1.0 ± 0.02`) when path-traced.
+#[test]
+fn multiscatter_white_furnace_is_energy_conserving() {
+    let mut s = Scene::new();
+    s.enable_energy_lut();
+    let ball = s.add_mesh(Mesh::sphere(1.0, 24, 32));
+    s.add_node(
+        ball,
+        Mat4::IDENTITY,
+        Material::pbr([1.0; 3], 1.0, 1.0).with_multiscatter(true),
+    );
+    let mut trace = TraceScene::from_scene(&s);
+    trace.sky = [1.0; 3];
+    let ray = Ray::new(Vec3::new(0.0, 0.0, 3.0), Vec3::new(0.0, 0.0, -1.0));
+    let mut rng = Rng::new(0x4570_0001);
+    let spp = 32_768usize;
+    let mean: f64 = (0..spp)
+        .map(|_| trace_radiance(&trace, ray, 4, &mut rng)[0])
+        .sum::<f64>()
+        / spp as f64;
+    assert!(
+        (mean - 1.0).abs() <= 0.02,
+        "multiscatter white furnace expected 1.0 ± 0.02, got {mean:.5}"
+    );
+}
+
+/// Plan acceptance test: without multiple-scattering compensation, a fully
+/// rough (`roughness = 1`) single-scattering white metal loses substantial
+/// energy (`<= 0.8`) in the white furnace test, motivating compensation.
+#[test]
+fn rough_metal_without_compensation_loses_light() {
+    let scene = furnace_sphere(
+        Bsdf::Ggx {
+            color: [1.0; 3],
+            roughness: 1.0,
+            metallic: 1.0,
+        },
+        [1.0; 3],
+    );
+    let ray = Ray::new(Vec3::new(0.0, 0.0, 3.0), Vec3::new(0.0, 0.0, -1.0));
+    let mut rng = Rng::new(0x4570_0002);
+    let spp = 4096usize;
+    let mean: f64 = (0..spp)
+        .map(|_| trace_radiance(&scene, ray, 4, &mut rng)[0])
+        .sum::<f64>()
+        / spp as f64;
+    assert!(
+        mean <= 0.8,
+        "rough single-scattering white metal should lose light (<= 0.8), got {mean:.5}"
+    );
+}
+
+/// Anisotropic VNDF sampling and PDF reduce to isotropic GGX when `at == ab`,
+/// and every layered BSDF variant (`Clearcoat`, `Sheen`, `AnisoGgx`, `Layered`)
+/// maps cleanly from `Material`, preserves reciprocity, and samples valid lobes.
+#[test]
+fn layered_bsdf_variants_and_aniso_vndf_work() {
+    let (n, t, b) = (Vec3::Y, Vec3::X, Vec3::Z);
+    let v = Vec3::new(0.3, 0.9, 0.2).normalize().unwrap();
+    let l = Vec3::new(-0.2, 0.85, 0.4).normalize().unwrap();
+
+    // Anisotropic G1 and VNDF PDF match isotropic when at == ab.
+    assert!((smith_g1_aniso(v, n, t, b, 0.3, 0.3) - smith_g1(n.dot(v), 0.3)).abs() < 1e-12);
+    assert_eq!(smith_g1_aniso(-Vec3::Y, n, t, b, 0.3, 0.3), 0.0);
+    assert!(
+        (ggx_vndf_aniso_pdf(n, t, b, v, l, 0.3, 0.3) - ggx_vndf_pdf(n, v, l, 0.3)).abs() < 1e-12
+    );
+    assert_eq!(ggx_vndf_aniso_pdf(n, t, b, v, -Vec3::Y, 0.3, 0.3), 0.0);
+    let h = sample_ggx_vndf_aniso(n, t, b, v, 0.4, 0.1, 0.41, 0.73);
+    assert!(n.dot(h) > 0.0);
+    assert_eq!(
+        sample_ggx_vndf_aniso(n, t, b, -Vec3::Y, 0.4, 0.1, 0.5, 0.5),
+        n
+    );
+
+    // Bsdf::from_material selects the specialised layered variants.
+    let coat_mat = Material::pbr([0.4, 0.25, 0.15], 0.65, 0.0).with_clearcoat(1.0, 0.1);
+    let sheen_mat = Material::pbr([0.2, 0.03, 0.05], 0.9, 0.0).with_sheen([0.9, 0.3, 0.4], 0.35);
+    let aniso_mat = Material::pbr([0.7, 0.72, 0.75], 0.35, 1.0).with_anisotropy(0.8, 0.5);
+    let aniso_ms_mat = aniso_mat.with_multiscatter(true);
+    let layered_mat = coat_mat
+        .with_sheen([0.6, 0.7, 0.8], 0.4)
+        .with_anisotropy(0.4, 0.2);
+
+    assert!(matches!(
+        Bsdf::from_material(&coat_mat),
+        Bsdf::Clearcoat { .. }
+    ));
+    assert!(matches!(
+        Bsdf::from_material(&sheen_mat),
+        Bsdf::Sheen { .. }
+    ));
+    assert!(matches!(
+        Bsdf::from_material(&aniso_mat),
+        Bsdf::AnisoGgx { .. }
+    ));
+    assert!(matches!(
+        Bsdf::from_material(&aniso_ms_mat),
+        Bsdf::AnisoGgx {
+            multiscatter: true,
+            ..
+        }
+    ));
+    assert!(matches!(
+        Bsdf::from_material(&layered_mat),
+        Bsdf::Layered { .. }
+    ));
+
+    // Multiscatter boosts rough specular above single-scattering.
+    let f_ss = Bsdf::from_material(&aniso_mat).eval_in_frame(n, t, b, v, l, None);
+    let f_ms = Bsdf::from_material(&aniso_ms_mat).eval_in_frame(n, t, b, v, l, None);
+    assert!(f_ms[0] >= f_ss[0]);
+
+    let mut rng = Rng::new(0xBEEF_1234);
+    for mat in [coat_mat, sheen_mat, aniso_mat, layered_mat] {
+        let bsdf = Bsdf::from_material(&mat);
+        let f_vl = bsdf.eval_in_frame(n, t, b, v, l, None);
+        let f_lv = bsdf.eval_in_frame(n, t, b, l, v, None);
+        for c in 0..3 {
+            assert!((f_vl[c] - f_lv[c]).abs() < 1e-12);
+        }
+        assert!(bsdf.pdf_in_frame(n, t, b, v, l) > 0.0);
+        let mut got_sample = false;
+        for _ in 0..16 {
+            if let Some(sample) = bsdf.sample_in_frame(n, t, b, v, None, &mut rng) {
+                assert!(n.dot(sample.dir) > 0.0);
+                assert!(sample.pdf > 0.0);
+                got_sample = true;
+                break;
+            }
+        }
+        assert!(got_sample, "expected valid importance sample");
+    }
 }

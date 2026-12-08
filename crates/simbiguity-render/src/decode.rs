@@ -285,6 +285,10 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 _ => return Err(bad),
             })
         }
+        26 => {
+            need(1)?;
+            Command::BindLut(p[0])
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -352,6 +356,8 @@ fn uniform(v: u32) -> Option<Uniform> {
         ProbeCounts,
         Gi,
         Volume,
+        Coat,
+        Sheen,
     ]
     .get(v as usize)
     .copied()
@@ -474,6 +480,9 @@ mod tests {
                 height: 1,
                 texels: vec![1.0, 2.0, 3.0, 1.0, 0.5, 0.25, 0.0, 1.0],
             },
+            Command::SetUniformVec4(Uniform::Coat, [1.0, 0.1, 0.7, 0.5]),
+            Command::SetUniformVec4(Uniform::Sheen, [0.9, 0.3, 0.4, 0.35]),
+            Command::BindLut(4),
         ]
     }
 
@@ -785,8 +794,9 @@ mod tests {
         assert_eq!(uniform(31), Some(Uniform::Vision));
     }
 
-    /// The indirect light uniforms sit at 32..=35 and volumetric attenuation
-    /// sits at 36. Slot 37 does not exist, so the JS table must stop at 36 too.
+    /// The indirect light uniforms sit at 32..=35, volumetric attenuation sits
+    /// at 36, and layered surface uniforms `u_coat` (37) and `u_sheen` (38)
+    /// follow. Slot 39 does not exist, so the JS table must stop at 38 too.
     #[test]
     fn gi_uniforms_are_thirty_two_to_thirty_five() {
         assert_eq!(uniform(32), Some(Uniform::ProbeOrigin));
@@ -794,8 +804,10 @@ mod tests {
         assert_eq!(uniform(34), Some(Uniform::ProbeCounts));
         assert_eq!(uniform(35), Some(Uniform::Gi));
         assert_eq!(uniform(36), Some(Uniform::Volume));
-        assert_eq!(uniform(37), None);
-        assert_eq!(Uniform::COUNT, 37);
+        assert_eq!(uniform(37), Some(Uniform::Coat));
+        assert_eq!(uniform(38), Some(Uniform::Sheen));
+        assert_eq!(uniform(39), None);
+        assert_eq!(Uniform::COUNT, 39);
     }
 
     /// A cube map has six faces and a frame has four shadow slots: face 6
@@ -890,12 +902,19 @@ mod tests {
                 7,
                 header(23, 1),
                 11,
+                header(26, 1),
+                3,
             ]),
             Ok(vec![
                 Command::BindTarget(None),
                 Command::BindVolume(7),
                 Command::BindProjector(11),
+                Command::BindLut(3),
             ])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(26, 0)]),
+            Err(DecodeError::BadLength { op: 26, at: 2 })
         );
     }
 

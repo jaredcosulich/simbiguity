@@ -39,6 +39,7 @@
 //! | 23 | `BindProjector`  | texture id (`u32`) a projector light throws |
 //! | 24 | `UploadProbes`   | width height (`u32`), then `width · height · 4` `f32` |
 //! | 25 | `SetCull`        | face (`u32`, see [`Cull`])                |
+//! | 26 | `BindLut`        | texture id (`u32`) of the 32×32 multiscatter `E_ss` LUT |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -164,7 +165,7 @@ pub enum Uniform {
     /// `float u_ambient`: even all-around illuminance, lux.
     Ambient = 10,
     /// `vec4 u_uvScale`: texture repeats along u and v, normal-map
-    /// strength (w unused).
+    /// strength, and multiscatter flag (`1` = on, `0` = off).
     UvScale = 11,
     /// `vec4 u_pass`: a full-screen pass's parameters. `x`, `y` are its
     /// weights (see [`crate::pipeline`]); `z`, `w` the size of one pixel of
@@ -238,11 +239,18 @@ pub enum Uniform {
     /// xyz and Cauchy dispersion coefficient `B` (`µm²`) in w, for
     /// [`Program::Transmission`].
     Volume = 36,
+    /// `vec4 u_coat`: layered-surface clearcoat strength (`x`), clearcoat
+    /// roughness (`y`), specular anisotropy (`z`, `-1..=1`), and anisotropy
+    /// rotation in radians (`w`).
+    Coat = 37,
+    /// `vec4 u_sheen`: layered-surface microfibre sheen linear RGB (`xyz`)
+    /// and sheen perceptual roughness (`w`).
+    Sheen = 38,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 37;
+    pub const COUNT: u32 = 39;
 
     /// The medium's uniform slots, in [`crate::media::Medium::uniforms`]
     /// order.
@@ -477,6 +485,10 @@ pub enum Command {
     },
     /// Sets face culling (`Cull::Back` by default).
     SetCull(Cull),
+    /// Binds the uploaded 32×32 directional-albedo lookup texture
+    /// ([`crate::brdf::multiscatter_lut`]) as `u_essLut` in [`Program::Pbr`]
+    /// for multiple-scattering energy compensation.
+    BindLut(u32),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -633,6 +645,10 @@ impl CommandBuffer {
                 w.push(*cull as u32);
                 25
             }
+            Command::BindLut(id) => {
+                w.push(*id);
+                26
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -745,18 +761,18 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (the indirect light
-    /// switches `u_gi`, which follow the night-vision stage's 31, after the
-    /// air's last density box at 30); TAA's reprojection matrix, 23,
-    /// follows the shadow light at 22.
+    /// new. Uniform::COUNT is one past the last slot (`u_sheen`, 38, which
+    /// follows `u_coat` at 37 and `u_attenuation` at 36 after `u_gi` at 35).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Volume as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Sheen as u32 + 1);
         assert_eq!(Uniform::Volume as u32, Uniform::Gi as u32 + 1);
+        assert_eq!(Uniform::Coat as u32, Uniform::Volume as u32 + 1);
+        assert_eq!(Uniform::Sheen as u32, Uniform::Coat as u32 + 1);
         assert_eq!(Uniform::ProbeOrigin as u32, Uniform::Vision as u32 + 1);
         assert_eq!(Uniform::Vision as u32, Uniform::AirVolume1Max as u32 + 1);
         assert_eq!(Uniform::Reproject as u32, Uniform::ShadowLight as u32 + 1);

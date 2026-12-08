@@ -98,7 +98,8 @@ async function main() {
     if (photoState.scene === "glass") {
       view.setGlass(glassState.ior, glassState.roughness, glassState.tint);
     }
-    for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
+    for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+    for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
     glass.sync();
     render();
     photo.updateChrome();

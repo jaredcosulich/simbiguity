@@ -1409,6 +1409,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Layered `brdf_in_frame` preserves Helmholtz reciprocity for clearcoat, sheen, anisotropy and combined layered materials, and `ambient` layers sheen and clearcoat without creating energy above a white mirror.",
+      "file": "crates/simbiguity-render/src/brdf.rs",
+      "format": "cargo",
+      "key": "brdf::tests::layered_brdf_is_reciprocal_and_ambient_stays_bounded",
+      "line": 780,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A metal has no diffuse colour: lit from one side and viewed from far away from the mirror direction, a rough brass ball is much darker than rough wood, while near the mirror direction brass is brighter.",
       "format": "cargo",
       "key": "brdf::tests::metals_reflect_instead_of_scattering",
@@ -1441,6 +1450,15 @@
       "format": "cargo",
       "key": "brdf::tests::schlick_fresnel_from_four_percent_to_mirror",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance test (`shader_matches_rust_brdf`): evaluates the exact f32 + 8-bit 32×32 LUT shader formulas ported to `site/js/shaders/pbr.frag` across the materials demo test grid (clearcoat oak, velvet sheen, brushed steel, rough gold multiscatter) and verifies agreement within 1% against the f64 Rust reference, plus checks every Rust twin exists in `pbr.frag`.",
+      "file": "crates/simbiguity-render/src/brdf.rs",
+      "format": "cargo",
+      "key": "brdf::tests::shader_matches_rust_brdf",
+      "line": 818,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
       "runner": "cargo"
     },
     {
@@ -1514,6 +1532,69 @@
       "key": "brdf::tests::visibility_matches_smith_g_over_four_cosines",
       "line": 792,
       "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance test: Charlie microfacet sheen distribution integrates to `1.0 ± 1e-3` over the hemisphere (`∫ D(h) cos θ_h dω = 1`), and vanishes straight along the normal where fibres lie flat.",
+      "file": "crates/simbiguity-render/src/brdf_layers.rs",
+      "format": "cargo",
+      "key": "brdf_layers::tests::charlie_sheen_normalised",
+      "line": 351,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance test: a dielectric clearcoat of IOR 1.5 (`F₀ = 0.04`) at normal incidence reflects 4% (`0.04 ± 1e-4`), and a zero coat or back-facing ray contributes nothing.",
+      "file": "crates/simbiguity-render/src/brdf_layers.rs",
+      "format": "cargo",
+      "key": "brdf_layers::tests::clearcoat_head_on_reflects_four_percent",
+      "line": 328,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance test: at `anisotropy = 0`, anisotropic GGX (`ggx_d_aniso` and `smith_v_aniso`) reduces identically (`|diff| <= 1e-12`) to isotropic `ggx_d` and `visibility`.",
+      "file": "crates/simbiguity-render/src/brdf_layers.rs",
+      "format": "cargo",
+      "key": "brdf_layers::tests::isotropic_aniso_matches_ggx",
+      "line": 391,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Regenerating the 32×32 energy-compensation LUT is deterministic, linear (`srgb = false`), matches `directional_albedo` at every texel to 8-bit rounding, and `sample_multiscatter_lut` handles interior, boundary and empty-texture inputs cleanly.",
+      "file": "crates/simbiguity-render/src/brdf_layers.rs",
+      "format": "cargo",
+      "key": "brdf_layers::tests::multiscatter_lut_matches_directional_albedo_and_samples_cleanly",
+      "line": 447,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Kulla–Conty `multiscatter_scale` is 1 when `E_ss = 1` or `F₀ = 0`, equals `1 / E_ss` for a white conductor (`F₀ = 1`), and clamps tiny `E_ss`.",
+      "file": "crates/simbiguity-render/src/brdf_layers.rs",
+      "format": "cargo",
+      "key": "brdf_layers::tests::multiscatter_scale_matches_kulla_conty",
+      "line": 486,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Neubelt cloth visibility is symmetric in `v` and `l`, finite at grazing angles, and zero when either direction is behind the surface.",
+      "file": "crates/simbiguity-render/src/brdf_layers.rs",
+      "format": "cargo",
+      "key": "brdf_layers::tests::neubelt_visibility_is_symmetric_and_bounded",
+      "line": 372,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`rotate_tangent` leaves `(t, b)` unchanged at angle 0, swaps axes at `π/2`, and preserves unit length and orthogonality at arbitrary angles.",
+      "file": "crates/simbiguity-render/src/brdf_layers.rs",
+      "format": "cargo",
+      "key": "brdf_layers::tests::rotate_tangent_preserves_orthonormality",
+      "line": 499,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
       "runner": "cargo"
     },
     {
@@ -2357,6 +2438,15 @@
       "key": "catalog::tests::kinetic_never_exceeds_static_in_the_catalog",
       "line": 1352,
       "registeredAt": "2026-12-07T20:12:11.866976460+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Layered-surface catalog entries expose cited clearcoat, sheen and anisotropy blocks in physical ranges.",
+      "file": "crates/simbiguity-materials/src/catalog.rs",
+      "format": "cargo",
+      "key": "catalog::tests::layered_catalog_entries_carry_cited_layers",
+      "line": 1253,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
       "runner": "cargo"
     },
     {
@@ -11965,6 +12055,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Layered-surface presets build the clearcoat, sheen, anisotropy and multiscatter showcases with the expected layered materials and LUTs.",
+      "file": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+      "format": "cargo",
+      "key": "materials_scene::tests::layered_surface_presets_build_expected_scenes",
+      "line": 499,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The glossy MIS preset holds one metallic sphere and bright lamp while the sky preset holds no geometry or lights.",
       "file": "crates/simbiguity-render-wasm/src/materials_scene.rs",
       "format": "cargo",
@@ -13662,7 +13761,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::apply_finish_uses_the_documented_factors",
-      "line": 414,
+      "line": 469,
       "registeredAt": "2026-12-06T21:30:54.176558319+00:00",
       "runner": "cargo"
     },
@@ -13671,7 +13770,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::bad_wetness_and_missing_looks_are_refused",
-      "line": 396,
+      "line": 451,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -13680,7 +13779,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::finishes_change_gloss_and_grip",
-      "line": 369,
+      "line": 424,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -13689,7 +13788,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::fluids_have_no_friction",
-      "line": 279,
+      "line": 334,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -13698,7 +13797,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::fluids_ignore_finish_and_wetness",
-      "line": 385,
+      "line": 440,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -13707,7 +13806,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::half_wet_is_halfway",
-      "line": 438,
+      "line": 499,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -13716,7 +13815,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::kinetic_friction_between_uses_measured_pairs_and_geometric_mean",
-      "line": 305,
+      "line": 360,
       "registeredAt": "2026-12-07T20:12:11.866976460+00:00",
       "runner": "cargo"
     },
@@ -13725,7 +13824,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::measured_pair_overrides_the_combining_rule",
-      "line": 247,
+      "line": 302,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -13734,7 +13833,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::measured_pairs_are_symmetric",
-      "line": 257,
+      "line": 312,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -13743,7 +13842,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::measured_pairs_name_real_materials_and_sources",
-      "line": 288,
+      "line": 343,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -13752,7 +13851,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::soaked_slate_matches_the_documented_factors",
-      "line": 347,
+      "line": 402,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -13761,8 +13860,17 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::unmeasured_pair_uses_the_geometric_mean",
-      "line": 270,
+      "line": 325,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Varnishing adds a glossy clearcoat without crushing base roughness, and wearing a coated surface dulls and thins the clearcoat.",
+      "file": "crates/simbiguity-materials/src/modifiers.rs",
+      "format": "cargo",
+      "key": "modifiers::tests::varnished_finish_sets_clearcoat_and_preserves_base_roughness",
+      "line": 520,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
       "runner": "cargo"
     },
     {
@@ -13770,7 +13878,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::wet_metal_keeps_its_colour",
-      "line": 357,
+      "line": 412,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -13779,7 +13887,7 @@
       "file": "crates/simbiguity-materials/src/modifiers.rs",
       "format": "cargo",
       "key": "modifiers::tests::wet_surface_is_darker_and_smoother",
-      "line": 330,
+      "line": 385,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -15515,7 +15623,7 @@
       "file": "crates/simbiguity-render/src/pathtrace.rs",
       "format": "cargo",
       "key": "pathtrace::tests::basis_is_orthonormal",
-      "line": 162,
+      "line": 163,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -15524,7 +15632,7 @@
       "file": "crates/simbiguity-render/src/pathtrace.rs",
       "format": "cargo",
       "key": "pathtrace::tests::black_room_has_no_indirect_light",
-      "line": 211,
+      "line": 212,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -15533,7 +15641,7 @@
       "file": "crates/simbiguity-render/src/pathtrace.rs",
       "format": "cargo",
       "key": "pathtrace::tests::cosine_directions_have_mean_cosine_two_thirds",
-      "line": 179,
+      "line": 180,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -15542,7 +15650,7 @@
       "file": "crates/simbiguity-render/src/pathtrace.rs",
       "format": "cargo",
       "key": "pathtrace::tests::open_sky_gives_pi_times_sky",
-      "line": 225,
+      "line": 226,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -15551,7 +15659,7 @@
       "file": "crates/simbiguity-render/src/pathtrace.rs",
       "format": "cargo",
       "key": "pathtrace::tests::same_seed_same_answer",
-      "line": 235,
+      "line": 236,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -15560,7 +15668,7 @@
       "file": "crates/simbiguity-render/src/pathtrace.rs",
       "format": "cargo",
       "key": "pathtrace::tests::white_furnace_path_tracer_gives_two_pi",
-      "line": 199,
+      "line": 200,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -19538,8 +19646,17 @@
       "file": "crates/simbiguity-render/src/screen_gi.rs",
       "format": "cargo",
       "key": "screen_gi::tests::closed_slice_is_zero",
-      "line": 165,
+      "line": 191,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Clearcoat split-sum reflectance matches base `env_brdf` when `clearcoat = 0`, adds ~4% dielectric reflection head-on when `clearcoat = 1`, and stays in `[0, 1]`.",
+      "file": "crates/simbiguity-render/src/screen_gi.rs",
+      "format": "cargo",
+      "key": "screen_gi::tests::env_brdf_clearcoat_attenuates_base_and_adds_coat",
+      "line": 252,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
       "runner": "cargo"
     },
     {
@@ -19547,7 +19664,7 @@
       "file": "crates/simbiguity-render/src/screen_gi.rs",
       "format": "cargo",
       "key": "screen_gi::tests::env_brdf_grows_toward_grazing",
-      "line": 187,
+      "line": 213,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -19556,7 +19673,7 @@
       "file": "crates/simbiguity-render/src/screen_gi.rs",
       "format": "cargo",
       "key": "screen_gi::tests::env_brdf_white_metal_and_roughness",
-      "line": 197,
+      "line": 223,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -19565,7 +19682,7 @@
       "file": "crates/simbiguity-render/src/screen_gi.rs",
       "format": "cargo",
       "key": "screen_gi::tests::higher_horizons_never_let_more_in",
-      "line": 172,
+      "line": 198,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -19574,7 +19691,7 @@
       "file": "crates/simbiguity-render/src/screen_gi.rs",
       "format": "cargo",
       "key": "screen_gi::tests::open_slice_facing_the_viewer_is_one",
-      "line": 124,
+      "line": 150,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -19583,7 +19700,7 @@
       "file": "crates/simbiguity-render/src/screen_gi.rs",
       "format": "cargo",
       "key": "screen_gi::tests::open_surface_averages_to_one_for_any_tilt",
-      "line": 136,
+      "line": 162,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -19592,7 +19709,7 @@
       "file": "crates/simbiguity-render/src/screen_gi.rs",
       "format": "cargo",
       "key": "screen_gi::tests::screen_gi_defaults_off",
-      "line": 213,
+      "line": 239,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -19601,7 +19718,7 @@
       "file": "crates/simbiguity-render/src/screen_gi.rs",
       "format": "cargo",
       "key": "screen_gi::tests::trench_with_45_degree_walls_lets_half_in",
-      "line": 159,
+      "line": 185,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -22610,12 +22727,48 @@
       "runner": "node"
     },
     {
+      "description": "Verifies bindProgramSamplers points every PBR, pass, shadow, volume, projector, probe and LUT sampler at its fixed unit.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › assigns every sampler uniform to its fixed texture unit",
+      "line": 40,
+      "registeredAt": "2026-12-08T15:50:53.618609980+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies attachCubeFace attaches cube shadow faces and throws CommandBufferError on non-cube targets.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › attaches cube faces and rejects 2D targets",
+      "line": 212,
+      "registeredAt": "2026-12-08T15:50:53.618728494+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies bindShadowTarget binds 2D and cube shadow targets on their respective unit ranges and rejects non-shadow targets.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › binds 2D and cube shadow targets and rejects colour targets",
+      "line": 109,
+      "registeredAt": "2026-12-08T15:50:53.618804238+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A projector bind (opcode 23) puts the uploaded picture on the projector's own unit, 12, where the PBR shader's u_projMap reads it.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › binds a projector picture to its own unit",
       "line": 468,
       "registeredAt": "2026-12-07T03:17:39.832873982+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "BindLut binds an uploaded 2D texture onto LUT_UNIT for u_essLut and rejects unknown texture ids.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › binds an uploaded energy LUT texture onto LUT_UNIT",
+      "line": 868,
+      "registeredAt": "2026-12-08T15:50:53.618236798+00:00",
       "runner": "node"
     },
     {
@@ -22637,12 +22790,57 @@
       "runner": "node"
     },
     {
+      "description": "Verifies bindUploadedTexture binds an uploaded 2D texture onto LUT_UNIT or PROJECTOR_UNIT and throws on unknown ids.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › binds uploaded LUT and projector textures and rejects missing ids",
+      "line": 126,
+      "registeredAt": "2026-12-08T15:50:53.618852334+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A textures command binds each uploaded texture to its slot's unit, and NO_TEXTURE binds that slot's own neutral 1×1 texture (white for colour and metal/rough, flat for normals).",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › binds uploaded and neutral textures by slot",
       "line": 373,
       "registeredAt": "2026-12-06T14:32:41.484620876+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies bindUploadedMesh binds an existing VAO and rejects un-uploaded mesh ids.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › binds uploaded mesh VAOs and rejects missing ids",
+      "line": 183,
+      "registeredAt": "2026-12-08T15:50:53.618903445+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies bindTexturesSlot binds uploaded material textures and substitutes neutral defaults for NO_TEXTURE slots.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › binds uploaded textures and neutral fallbacks",
+      "line": 77,
+      "registeredAt": "2026-12-08T15:50:53.618966835+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies bindUploadedVolume binds an uploaded 3D volume texture onto VOLUME_UNIT and throws on missing ids.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › binds uploaded volumes and rejects missing ids",
+      "line": 140,
+      "registeredAt": "2026-12-08T15:50:53.619026039+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies bindPassTexture maps pass slots through PASS_UNITS and rejects missing attachments or out-of-range units.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › binds valid pass attachments and rejects invalid ones",
+      "line": 97,
+      "registeredAt": "2026-12-08T15:50:53.619079218+00:00",
       "runner": "node"
     },
     {
@@ -23049,6 +23247,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies clearBoundTarget clears color, depth and extra attachments only on scene and GI targets.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › clears auxiliary attachments only for scene and GI targets",
+      "line": 165,
+      "registeredAt": "2026-12-08T15:50:53.619129181+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The executor turns depth writes back on before every clear, so the bloom post-pass cannot leave stale depth that blanks the next frame.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
@@ -23402,6 +23609,15 @@
       "key": "test › dashes what does not apply",
       "line": 30,
       "registeredAt": "2026-12-06T23:29:22.902741473+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "BindLut (opcode 25) carries one word for the 32x32 multiscatter E_ss LUT texture id and rejects wrong payload lengths.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes a LUT bind and rejects bad lengths",
+      "line": 170,
+      "registeredAt": "2026-12-08T15:50:53.618321338+00:00",
       "runner": "node"
     },
     {
@@ -23875,6 +24091,15 @@
       "key": "test › draw_frame_uploads_meshes_before_executing",
       "line": 54,
       "registeredAt": "2026-12-06T22:58:32.407182997+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies drawFullscreenPass draws a fullscreen triangle when valid and rejects non-pass or unbound programs.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › draws bound pass programs and rejects invalid pass draws",
+      "line": 230,
+      "registeredAt": "2026-12-08T15:50:53.619213292+00:00",
       "runner": "node"
     },
     {
@@ -26089,12 +26314,30 @@
       "runner": "node"
     },
     {
+      "description": "Verifies UNIFORMS has 38 slots with probe, GI, coat and sheen slots at indices 32 through 37.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › lists the probe GI coat and sheen slots at 32 to 37",
+      "line": 108,
+      "registeredAt": "2026-12-08T15:50:53.618380532+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The six octave bands match the engine's: 125 Hz to 4 kHz.",
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › lists the six octave bands",
       "line": 160,
       "registeredAt": "2026-12-07T12:25:06.727910336+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies UNIFORMS lists all thirty-eight uniform slots in Rust commands.rs order including u_coat and u_sheen.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › lists the thirty-eight slots in Rust order",
+      "line": 91,
+      "registeredAt": "2026-12-08T15:50:53.618473186+00:00",
       "runner": "node"
     },
     {
@@ -26271,6 +26514,15 @@
       "key": "test › maps dial stops to kelvin",
       "line": 55,
       "registeredAt": "2026-12-07T04:45:23.433528536+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies scenePresetId maps materials, mis, sky, clearcoat, sheen, aniso and multiscatter presets to integer ids 0 through 6.",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › maps materials mis sky and layered-surface presets to integer ids",
+      "line": 126,
+      "registeredAt": "2026-12-08T15:50:53.618545926+00:00",
       "runner": "node"
     },
     {
@@ -28192,6 +28444,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies uploadProbesAtlas reallocates on size change and rewrites in place when dimensions match.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › reallocates resized probe atlases and updates same-sized ones in place",
+      "line": 151,
+      "registeredAt": "2026-12-08T15:50:53.619290900+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The length slider writes the length to the centimetre and rebuilds.",
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
@@ -28676,6 +28937,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies bindTexturesSlot throws CommandBufferError when a slot references an un-uploaded texture id.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects missing texture ids",
+      "line": 86,
+      "registeredAt": "2026-12-08T15:50:53.619397277+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Seven floats is not a whole vertex, and a missing mesh id is no update at all: both are length errors, matching the Rust decoder.",
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
@@ -28956,6 +29226,15 @@
       "key": "test › rescales vertical drags to widths",
       "line": 171,
       "registeredAt": "2026-12-07T02:15:48.924613910+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies resetFrameTextures unbinds transient units, binds neutral white on projector and LUT units, and skips probes.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › resets transient frame texture units while leaving probes bound",
+      "line": 64,
+      "registeredAt": "2026-12-08T15:50:53.619532981+00:00",
       "runner": "node"
     },
     {
@@ -29263,6 +29542,15 @@
       "key": "test › reuses a same-sized volume texture",
       "line": 704,
       "registeredAt": "2026-12-07T01:56:19.356184647+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies upsertVolume reuses an existing texture on matching dimensions and reallocates on resize.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › reuses same-size volumes and reallocates resized ones",
+      "line": 259,
+      "registeredAt": "2026-12-08T15:50:53.619662656+00:00",
       "runner": "node"
     },
     {
@@ -30461,6 +30749,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies bindProgramSamplers skips sampler uniforms whose getUniformLocation returns null.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › skips samplers absent from a shader program",
+      "line": 54,
+      "registeredAt": "2026-12-08T15:50:53.619756608+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A colour target has no depth image; nothing is deleted in its place.",
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
@@ -31333,6 +31630,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies updateUploadedMesh updates matching vertex counts in place and rejects missing ids or mismatched lengths.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › updates vertex buffers in place and rejects length mismatches",
+      "line": 194,
+      "registeredAt": "2026-12-08T15:50:53.619855220+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A cloth's mesh is made on its first encoded frame, so the count can grow within a session: only the new mesh is uploaded.",
       "file": "site/demos/physics/mesh-upload.test.js",
       "format": "junit-xml",
@@ -31719,6 +32025,15 @@
       "key": "test › writes large numbers as powers of ten",
       "line": 64,
       "registeredAt": "2026-12-07T02:15:48.924097816+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies setLightsUniform writes light count and vector array when a program is bound and rejects missing program.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › writes lights uniform and rejects unbound program",
+      "line": 243,
+      "registeredAt": "2026-12-08T15:50:53.619963032+00:00",
       "runner": "node"
     },
     {
@@ -33713,8 +34028,17 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::lambert_white_furnace_is_invisible",
-      "line": 72,
+      "line": 73,
       "registeredAt": "2026-12-08T13:21:48.427672199+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Anisotropic VNDF sampling and PDF reduce to isotropic GGX when `at == ab`, and every layered BSDF variant (`Clearcoat`, `Sheen`, `AnisoGgx`, `Layered`) maps cleanly from `Material`, preserves reciprocity, and samples valid lobes.",
+      "file": "crates/simbiguity-render/src/trace/tests.rs",
+      "format": "cargo",
+      "key": "trace::tests::layered_bsdf_variants_and_aniso_vndf_work",
+      "line": 514,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
       "runner": "cargo"
     },
     {
@@ -33722,7 +34046,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::lit_plane_matches_rho_over_pi_times_e",
-      "line": 97,
+      "line": 98,
       "registeredAt": "2026-12-08T13:21:48.427672199+00:00",
       "runner": "cargo"
     },
@@ -33742,6 +34066,15 @@
       "key": "trace::tests::mis_agrees_with_light_sampling_only",
       "line": 179,
       "registeredAt": "2026-12-08T13:21:48.427672199+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance test: a fully rough (`roughness = 1`) white metal with Kulla–Conty multiple-scattering energy compensation inside a uniform unit white furnace conserves energy (`1.0 ± 0.02`) when path-traced.",
+      "file": "crates/simbiguity-render/src/trace/tests.rs",
+      "format": "cargo",
+      "key": "trace::tests::multiscatter_white_furnace_is_energy_conserving",
+      "line": 460,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
       "runner": "cargo"
     },
     {
@@ -33778,6 +34111,15 @@
       "key": "trace::tests::rough_dielectric_furnace_conserves_energy",
       "line": 502,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance test: without multiple-scattering compensation, a fully rough (`roughness = 1`) single-scattering white metal loses substantial energy (`<= 0.8`) in the white furnace test, motivating compensation.",
+      "file": "crates/simbiguity-render/src/trace/tests.rs",
+      "format": "cargo",
+      "key": "trace::tests::rough_metal_without_compensation_loses_light",
+      "line": 488,
+      "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
       "runner": "cargo"
     },
     {

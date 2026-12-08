@@ -18,6 +18,8 @@ const int MAX_LIGHTS = 8;
 
 uniform vec4 u_color;       // rgb albedo / metal reflectance, a = alpha
 uniform vec4 u_surface;     // x roughness, y metallic, z transmission, w ior
+uniform vec4 u_coat;        // x clearcoat, y clearcoat_roughness, z anisotropy, w anisotropy_rotation
+uniform vec4 u_sheen;       // rgb sheen_color, w sheen_roughness
 uniform vec4 u_eye;
 uniform float u_emissive;
 uniform float u_exposure;   // nits -> pixel value
@@ -34,6 +36,9 @@ uniform int u_lightCount;
 // The picture a projector light throws (Command::BindProjector; white when
 // none). crates/simbiguity-render/src/projector.rs is the CPU reference.
 uniform sampler2D u_projMap;
+// Precomputed 32x32 GGX directional-albedo table E_ss(nv, roughness)
+// generated in Rust (brdf.rs `multiscatter_lut`, Command::BindLut).
+uniform sampler2D u_essLut;
 // Textures (Command::BindTextures; an empty slot is a neutral 1x1):
 // colour (sRGB, decoded to linear by the GPU), metal/rough (G roughness,
 // B metalness, glTF layout) and a tangent-space normal map. Each multiplies
@@ -41,7 +46,7 @@ uniform sampler2D u_projMap;
 uniform sampler2D u_albedoMap;
 uniform sampler2D u_metalRoughMap;
 uniform sampler2D u_normalMap;
-uniform vec4 u_uvScale;     // xy repeats, z normal-map strength
+uniform vec4 u_uvScale;     // xy repeats, z normal-map strength, w multiscatter (1 = on)
 // Shadows (crates/simbiguity-render/src/shadow.rs). A light whose packed
 // word [3].z is s + 1 reads shadow slot s: a flat map of distances
 // (u_shadowS, through u_shadowMat[s]) for the sun and spot lamps, or a cube
@@ -176,12 +181,14 @@ vec3 env_brdf(vec3 f0, float roughness, float nv) {
   return clamp(f0 * ab.x + ab.y, 0.0, 1.0);
 }
 
+// brdf.rs `ggx_d`.
 float ggx_d(float nh, float a) {
   float a2 = a * a;
   float d = nh * nh * (a2 - 1.0) + 1.0;
   return a2 / (PI * d * d);
 }
 
+// brdf.rs `visibility`.
 float visibility(float nv, float nl, float a) {
   float a2 = a * a;
   float gv = nl * sqrt(nv * nv * (1.0 - a2) + a2);
@@ -189,10 +196,98 @@ float visibility(float nv, float nl, float a) {
   return 0.5 / (gv + gl);
 }
 
+// brdf.rs `schlick_f`.
 vec3 schlick_f(vec3 f0, float vh) {
   float x = clamp(1.0 - vh, 0.0, 1.0);
   float x5 = x * x * x * x * x;
   return f0 + (1.0 - f0) * x5;
+}
+
+// brdf.rs `clearcoat_lobe`: returns vec2(lobe, Fc).
+vec2 clearcoat_lobe(float nv, float nl, float nh, float vh, float coat, float coatRough) {
+  float c = clamp(coat, 0.0, 1.0);
+  if (c <= 0.0 || nv <= 0.0 || nl <= 0.0) return vec2(0.0);
+  float r = clamp(coatRough, MIN_ROUGHNESS, 1.0);
+  float a = r * r;
+  float d = ggx_d(nh, a);
+  float v = visibility(nv, nl, a);
+  float f = schlick_f(vec3(DIELECTRIC_F0), vh).x * c;
+  return vec2(d * v * f, f);
+}
+
+// brdf.rs `charlie_d`: inverted-Gaussian microfacet distribution for sheen.
+float charlie_d(float nh, float sheenRough) {
+  float a = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
+  float invA = 1.0 / a;
+  float sin2h = max(1.0 - nh * nh, 0.0);
+  if (sin2h <= 0.0) return 0.0;
+  return (2.0 + invA) * pow(sin2h, invA * 0.5) / (2.0 * PI);
+}
+
+// brdf.rs `neubelt_v`: smooth cloth visibility term.
+float neubelt_v(float nv, float nl) {
+  if (nv <= 0.0 || nl <= 0.0) return 0.0;
+  float denom = 4.0 * (nl + nv - nl * nv);
+  return denom > 0.0 ? 1.0 / denom : 0.0;
+}
+
+// brdf.rs `sheen_albedo_approx`.
+float sheen_albedo_approx(float nx, float sheenRough) {
+  float c = clamp(nx, 0.0, 1.0);
+  float g = 1.0 - c;
+  float r = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
+  return (0.08 + 0.36 * g * g * g) * (0.4 + 0.6 * r);
+}
+
+// brdf.rs `aniso_alphas`.
+vec2 aniso_alphas(float a, float aniso) {
+  float k = clamp(aniso, -1.0, 1.0);
+  float fl = MIN_ROUGHNESS * MIN_ROUGHNESS;
+  return vec2(max(a * (1.0 + k), fl), max(a * (1.0 - k), fl));
+}
+
+// brdf.rs `ggx_d_aniso`.
+float ggx_d_aniso(float nh, float th, float bh, float at, float ab) {
+  float a2 = at * ab;
+  float x = ab * th;
+  float y = at * bh;
+  float z = a2 * nh;
+  float d = x * x + y * y + z * z;
+  return d > 0.0 ? (a2 * a2 * a2) / (PI * d * d) : 0.0;
+}
+
+// brdf.rs `smith_v_aniso`.
+float smith_v_aniso(float nv, float nl, float tv, float bv, float tl, float bl, float at, float ab) {
+  float atv = at * tv;
+  float abv = ab * bv;
+  float atl = at * tl;
+  float abl = ab * bl;
+  float gv = nl * sqrt(atv * atv + abv * abv + nv * nv);
+  float gl = nv * sqrt(atl * atl + abl * abl + nl * nl);
+  float denom = gv + gl;
+  return denom > 0.0 ? 0.5 / denom : 0.0;
+}
+
+// brdf.rs `sample_multiscatter_lut`: 32x32 texel-centre-aligned lookup.
+float sample_ess_lut(float nv, float rough) {
+  vec2 uv = (vec2(clamp(nv, 0.0, 1.0), clamp(rough, 0.0, 1.0)) * 31.0 + 0.5) / 32.0;
+  return max(textureLod(u_essLut, uv, 0.0).r, 1e-4);
+}
+
+// brdf.rs `multiscatter_scale`: Kulla & Conty (2017) energy compensation.
+vec3 multiscatter_scale(vec3 f0, float ess) {
+  float e = clamp(ess, 1e-4, 1.0);
+  return 1.0 + f0 * (1.0 / e - 1.0);
+}
+
+// screen_gi.rs `env_brdf_clearcoat`: split-sum reflectance with clearcoat.
+vec4 env_brdf_clearcoat(vec3 f0, float rough, float nv, float coat, float coatRough) {
+  vec3 base = env_brdf(f0, rough, nv);
+  float c = clamp(coat, 0.0, 1.0);
+  if (c <= 0.0) return vec4(base, 0.0);
+  float coatSpec = env_brdf(vec3(DIELECTRIC_F0), coatRough, nv).x * c;
+  float fc = schlick_f(vec3(DIELECTRIC_F0), nv).x * c;
+  return vec4(clamp(base * (1.0 - fc) + coatSpec, 0.0, 1.0), fc);
 }
 
 float range_window(float d, float range) {
@@ -240,7 +335,8 @@ float dielectric_f0(float ior) {
   return r * r;
 }
 
-vec3 brdf(vec3 n, vec3 v, vec3 l, vec3 color, float a, float metallic, float ior, float transmission) {
+// brdf.rs `brdf_in_frame`.
+vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, float metallic, float ior, float transmission, vec3 ms) {
   float nv = dot(n, v);
   float nl = dot(n, l);
   if (nv <= 0.0 || nl <= 0.0) return vec3(0.0);
@@ -250,9 +346,31 @@ vec3 brdf(vec3 n, vec3 v, vec3 l, vec3 color, float a, float metallic, float ior
   float df0 = dielectric_f0(ior);
   vec3 f0 = df0 * (1.0 - metallic) + color * metallic;
   vec3 F = schlick_f(f0, vh);
-  float dv = ggx_d(nh, a) * visibility(nv, nl, a);
+  float dv;
+  if (u_coat.z != 0.0) {
+    vec2 ab = aniso_alphas(a, u_coat.z);
+    dv = ggx_d_aniso(nh, dot(t, h), dot(b, h), ab.x, ab.y)
+      * smith_v_aniso(nv, nl, dot(t, v), dot(b, v), dot(t, l), dot(b, l), ab.x, ab.y);
+  } else {
+    dv = ggx_d(nh, a) * visibility(nv, nl, a);
+  }
   vec3 diffuse = color * (1.0 - metallic) * (1.0 - transmission) / PI;
-  return (1.0 - F) * diffuse + dv * F;
+  vec3 outColor = (1.0 - F) * diffuse + dv * F * ms;
+
+  vec3 sheen = clamp(u_sheen.rgb, 0.0, 1.0);
+  float sheenMax = max(sheen.r, max(sheen.g, sheen.b));
+  if (sheenMax > 0.0) {
+    float sr = clamp(u_sheen.w, MIN_ROUGHNESS, 1.0);
+    float sv = charlie_d(nh, sr) * neubelt_v(nv, nl);
+    float eS = max(sheen_albedo_approx(nv, sr), sheen_albedo_approx(nl, sr));
+    outColor = outColor * clamp(1.0 - sheenMax * eS, 0.0, 1.0) + sheen * sv;
+  }
+
+  if (u_coat.x > 0.0) {
+    vec2 cc = clearcoat_lobe(nv, nl, nh, vh, u_coat.x, u_coat.y);
+    outColor = outColor * (1.0 - cc.y) + vec3(cc.x);
+  }
+  return outColor;
 }
 
 vec3 srgb(vec3 c) {
@@ -370,6 +488,23 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
   vec2 uv = v_uv * u_uvScale.xy;
   n = mapped_normal(n, uv);
+  // Orthonormal tangent frame for directional anisotropy (rotated by u_coat.w).
+  vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
+  if (dot(t, t) < 1e-12) {
+    vec3 helper = abs(n.x) < 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+    t = normalize(cross(n, helper));
+  } else {
+    t = normalize(t);
+  }
+  vec3 b = cross(n, t) * (v_tangent.w < 0.0 ? -1.0 : 1.0);
+  if (u_coat.w != 0.0) {
+    float cr = cos(u_coat.w);
+    float sr = sin(u_coat.w);
+    vec3 tr = t * cr + b * sr;
+    b = b * cr - t * sr;
+    t = tr;
+  }
+
   vec3 color = u_color.rgb * texture(u_albedoMap, uv).rgb;
   vec4 mr = texture(u_metalRoughMap, uv);
   float r = clamp(u_surface.x * mr.g, MIN_ROUGHNESS, 1.0);
@@ -382,15 +517,41 @@ void main() {
   // radiance u_ambient / PI, returned diffusely and, through Fresnel at the
   // view angle, as a mirror. Inside a probe grid the probes give the light
   // arriving around the normal instead, and the mirror part uses the
-  // split-sum reflectance (screen_gi.rs `env_brdf`).
+  // split-sum reflectance (screen_gi.rs `env_brdf` / `env_brdf_clearcoat`).
   float df0 = dielectric_f0(ior);
   vec3 f0 = df0 * (1.0 - metallic) + color * metallic;
   float nv = clamp(dot(n, v), 0.0, 1.0);
+  vec3 ms = u_uvScale.w > 0.5 ? multiscatter_scale(f0, sample_ess_lut(nv, r)) : vec3(1.0);
   vec3 fv = schlick_f(f0, nv);
   bool probed = probe_covers(v_world);
   vec3 irradiance = probed ? probe_irradiance(v_world, n) : vec3(u_ambient);
-  vec3 spec = probed ? env_brdf(f0, r, nv) : fv;
+  vec3 spec;
+  float coatFc = 0.0;
+  if (probed) {
+    vec4 eb = env_brdf_clearcoat(f0, r, nv, u_coat.x, u_coat.y);
+    spec = clamp(eb.rgb * ms, 0.0, 1.0);
+    coatFc = eb.a;
+  } else {
+    spec = fv;
+  }
   vec3 diffuseIndirect = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance / PI;
+  // Sheen and clearcoat indirect layers (brdf.rs `ambient`).
+  vec3 sheenColor = clamp(u_sheen.rgb, 0.0, 1.0);
+  float sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
+  if (sheenMax > 0.0) {
+    float sr = clamp(u_sheen.w, MIN_ROUGHNESS, 1.0);
+    float eS = sheen_albedo_approx(nv, sr);
+    float atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
+    diffuseIndirect = diffuseIndirect * atten + sheenColor * eS * irradiance / PI;
+    spec *= atten;
+  }
+  if (!probed && u_coat.x > 0.0) {
+    coatFc = schlick_f(vec3(DIELECTRIC_F0), nv).x * clamp(u_coat.x, 0.0, 1.0);
+    spec = spec * (1.0 - coatFc) + vec3(coatFc);
+  }
+  if (coatFc > 0.0) {
+    diffuseIndirect *= (1.0 - coatFc);
+  }
   // With the screen-space passes the indirect light is put on later (the
   // diffuse part darkened by ambient occlusion, the mirror part replaced by
   // reflections where they find something); glass, which they cannot see
@@ -421,7 +582,7 @@ void main() {
     }
     int slot = int(k.z + 0.5) - 1;
     if (slot >= 0 && e > 0.0) e *= shadow_factor(slot, v_world, n, l, p.xyz);
-    nits += brdf(n, v, l, color, a, metallic, ior, transmission) * e * tint;
+    nits += brdf(n, t, b, v, l, color, r, a, metallic, ior, transmission, ms) * e * tint;
   }
 
   vec3 glow = color * u_emissive;

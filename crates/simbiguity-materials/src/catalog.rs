@@ -5,8 +5,8 @@
 //! cite a [`Source`] (adding one to [`SOURCES`] if needed) for every number.
 
 use crate::{
-    cite, Cited, Elastic, Heat, Look, Material, MaterialError, Mechanics, Phase, Sound, Source,
-    Transmission,
+    catalog_layers as layers, cite, Cited, Elastic, Heat, Layers, Look, Material, MaterialError,
+    Mechanics, Phase, Sound, Source, Transmission,
 };
 
 /// The source key for numbers that are judged rather than measured. They
@@ -108,6 +108,21 @@ pub const SOURCES: &[Source] = &[
         locator: "https://doi.org/10.1364/AO.36.008710",
     },
     Source {
+        key: "filament",
+        title: "Guy & Agopian, Physically Based Rendering in Filament (§4.9 clearcoat, §4.10 cloth sheen, §4.11 anisotropy)",
+        locator: "https://google.github.io/filament/Filament.html",
+    },
+    Source {
+        key: "openpbr",
+        title: "Academy Software Foundation, OpenPBR Surface Specification (coat, fuzz/sheen and specular anisotropy reference values)",
+        locator: "https://academysoftwarefoundation.github.io/OpenPBR/",
+    },
+    Source {
+        key: "estevez-kulla",
+        title: "Estevez & Kulla, Production Friendly Microfacet Sheen BRDF, SIGGRAPH 2017 Course Notes (Charlie sheen parameters)",
+        locator: "https://blog.selfshadow.com/publications/s2017-shading-course/",
+    },
+    Source {
         key: ESTIMATE,
         title: "Estimate: judged against reference photographs and the ranges in the handbooks above, not measured",
         locator: "https://github.com/jaredcosulich/simbiguity/tree/main/crates/simbiguity-materials",
@@ -163,6 +178,25 @@ const fn look(
         ior: None,
         texture,
         transmission: None,
+        layers: None,
+    })
+}
+
+/// A solid's look with layered-surface parameters (clearcoat, sheen, anisotropy).
+const fn look_layered(
+    albedo: [f64; 3],
+    albedo_src: &'static str,
+    roughness: f64,
+    texture: Option<&'static str>,
+    layers: &'static Layers,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, albedo_src),
+        roughness: cite(roughness, ESTIMATE),
+        ior: None,
+        texture,
+        transmission: None,
+        layers: Some(layers),
     })
 }
 
@@ -174,6 +208,7 @@ const fn look_ior(albedo: [f64; 3], roughness: f64, ior: f64) -> Option<Look> {
         ior: Some(cite(ior, "refractiveindex")),
         texture: None,
         transmission: None,
+        layers: None,
     })
 }
 
@@ -203,6 +238,7 @@ const fn look_transmissive(
                 None => None,
             },
         }),
+        layers: None,
     })
 }
 
@@ -231,7 +267,13 @@ pub const MATERIALS: &[Material] = &[
         name: "Oak",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.42, 0.26, 0.13], ESTIMATE, 0.55, Some("oak")),
+        look: look_layered(
+            [0.42, 0.26, 0.13],
+            ESTIMATE,
+            0.55,
+            Some("oak"),
+            &layers::OAK,
+        ),
         mechanics: Mechanics {
             density: cite(700.0, "et-density"),
             friction: Some(cite(0.62, "et-friction")),
@@ -282,7 +324,13 @@ pub const MATERIALS: &[Material] = &[
         name: "Walnut",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.16, 0.09, 0.05], ESTIMATE, 0.5, Some("walnut")),
+        look: look_layered(
+            [0.16, 0.09, 0.05],
+            ESTIMATE,
+            0.5,
+            Some("walnut"),
+            &layers::WALNUT,
+        ),
         mechanics: Mechanics {
             density: cite(640.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
@@ -782,7 +830,7 @@ pub const MATERIALS: &[Material] = &[
         name: "Carbon steel",
         phase: Phase::Solid,
         metal: true,
-        look: look([0.56, 0.57, 0.58], ESTIMATE, 0.35, None),
+        look: look_layered([0.56, 0.57, 0.58], ESTIMATE, 0.35, None, &layers::STEEL),
         mechanics: Mechanics {
             density: cite(7854.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
@@ -800,6 +848,41 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(60.5, "incropera"),
             specific_heat: cite(434.0, "incropera"),
             emissivity: Some(cite(0.07, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: Some(cite(0.0015, ESTIMATE)),
+        },
+    },
+    Material {
+        id: "brushed-steel",
+        name: "Brushed steel",
+        phase: Phase::Solid,
+        metal: true,
+        look: look_layered(
+            [0.64, 0.65, 0.67],
+            "physicallybased",
+            0.36,
+            None,
+            &layers::BRUSHED_STEEL,
+        ),
+        mechanics: Mechanics {
+            density: cite(7854.0, "incropera"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
+            elastic: elastic(
+                200.0e9,
+                "et-youngs-modulus",
+                0.30,
+                "et-poisson",
+                0.0002,
+                "cremer-heckl",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(60.5, "incropera"),
+            specific_heat: cite(434.0, "incropera"),
+            emissivity: Some(cite(0.15, "et-emissivity")),
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -841,7 +924,13 @@ pub const MATERIALS: &[Material] = &[
         name: "Wool carpet",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.30, 0.10, 0.08], ESTIMATE, 1.0, None),
+        look: look_layered(
+            [0.30, 0.10, 0.08],
+            ESTIMATE,
+            1.0,
+            None,
+            &layers::WOOL_CARPET,
+        ),
         mechanics: Mechanics {
             density: cite(1310.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
@@ -864,7 +953,7 @@ pub const MATERIALS: &[Material] = &[
         name: "Cotton",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.80, 0.80, 0.78], ESTIMATE, 0.95, None),
+        look: look_layered([0.80, 0.80, 0.78], ESTIMATE, 0.95, None, &layers::COTTON),
         mechanics: Mechanics {
             density: cite(1540.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
@@ -886,7 +975,7 @@ pub const MATERIALS: &[Material] = &[
         name: "Linen",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.72, 0.68, 0.58], ESTIMATE, 0.9, None),
+        look: look_layered([0.72, 0.68, 0.58], ESTIMATE, 0.9, None, &layers::LINEN),
         mechanics: Mechanics {
             density: cite(1500.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
@@ -904,11 +993,55 @@ pub const MATERIALS: &[Material] = &[
         },
     },
     Material {
+        id: "velvet",
+        name: "Velvet",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_layered([0.22, 0.03, 0.05], ESTIMATE, 0.90, None, &layers::VELVET),
+        mechanics: Mechanics {
+            density: cite(1350.0, ESTIMATE),
+            friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
+            elastic: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.05, ESTIMATE),
+            specific_heat: cite(1350.0, ESTIMATE),
+            emissivity: Some(cite(0.92, ESTIMATE)),
+        },
+        sound: Sound {
+            absorption: Some(ABS_LIGHT_FABRIC),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "satin",
+        name: "Satin",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_layered([0.16, 0.24, 0.48], ESTIMATE, 0.42, None, &layers::SATIN),
+        mechanics: Mechanics {
+            density: cite(1340.0, ESTIMATE),
+            friction: Some(cite(0.30, ESTIMATE)),
+            friction_kinetic: Some(cite(0.225, ESTIMATE)),
+            elastic: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.05, ESTIMATE),
+            specific_heat: cite(1380.0, ESTIMATE),
+            emissivity: Some(cite(0.85, ESTIMATE)),
+        },
+        sound: Sound {
+            absorption: Some(ABS_LIGHT_FABRIC),
+            barrier_thickness: None,
+        },
+    },
+    Material {
         id: "leather",
         name: "Leather",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.20, 0.09, 0.04], ESTIMATE, 0.6, None),
+        look: look_layered([0.20, 0.09, 0.04], ESTIMATE, 0.6, None, &layers::LEATHER),
         mechanics: Mechanics {
             density: cite(860.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
@@ -976,6 +1109,28 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
     },
+    Material {
+        id: "lacquer",
+        name: "Lacquer",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_layered([0.06, 0.04, 0.04], ESTIMATE, 0.35, None, &layers::LACQUER),
+        mechanics: Mechanics {
+            density: cite(1200.0, ESTIMATE),
+            friction: Some(cite(0.35, ESTIMATE)),
+            friction_kinetic: Some(cite(0.26, ESTIMATE)),
+            elastic: elastic(3.5e9, ESTIMATE, 0.35, ESTIMATE, 0.02, ESTIMATE),
+        },
+        heat: Heat {
+            conductivity: cite(0.20, ESTIMATE),
+            specific_heat: cite(1400.0, ESTIMATE),
+            emissivity: Some(cite(0.88, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
     // ── Ground, water and air ────────────────────────────────────────────
     Material {
         id: "soil",
@@ -1015,6 +1170,7 @@ pub const MATERIALS: &[Material] = &[
                 attenuation_distance: cite(1.0, "pope-fry"),
                 dispersion: Some(cite(0.0031, "refractiveindex")),
             }),
+            layers: None,
         }),
         mechanics: Mechanics {
             // The textbook round value: a litre of water is a kilogram.
@@ -1123,13 +1279,17 @@ mod tests {
                 "copper",
                 "cast-iron",
                 "steel",
+                "brushed-steel",
                 "silver",
                 "wool-carpet",
                 "cotton",
                 "linen",
+                "velvet",
+                "satin",
                 "leather",
                 "paper",
                 "rubber",
+                "lacquer",
                 "soil",
                 "water",
                 "air",
@@ -1184,7 +1344,10 @@ mod tests {
     #[test]
     fn elastic_constants_are_in_their_physical_range() {
         for m in all() {
-            let floppy = matches!(m.id, "water" | "air" | "cotton" | "linen");
+            let floppy = matches!(
+                m.id,
+                "water" | "air" | "cotton" | "linen" | "velvet" | "satin"
+            );
             match m.mechanics.elastic {
                 Some(el) => {
                     assert!(!floppy, "{} should have no elastic data", m.id);
@@ -1368,5 +1531,21 @@ mod tests {
             }
         }
         assert_eq!(violations, 0);
+    }
+
+    /// Layered-surface catalog entries expose cited clearcoat, sheen and
+    /// anisotropy blocks in physical ranges.
+    #[test]
+    fn layered_catalog_entries_carry_cited_layers() {
+        let oak = find("oak").unwrap().look.unwrap().layers.unwrap();
+        assert!(oak.clearcoat.is_some());
+        let velvet = find("velvet").unwrap().look.unwrap().layers.unwrap();
+        assert!(velvet.sheen.is_some());
+        let satin = find("satin").unwrap().look.unwrap().layers.unwrap();
+        assert!(satin.sheen.is_some() && satin.anisotropy.is_some());
+        let brushed = find("brushed-steel").unwrap().look.unwrap().layers.unwrap();
+        assert!(brushed.anisotropy.is_some());
+        let lacquer = find("lacquer").unwrap().look.unwrap().layers.unwrap();
+        assert!(lacquer.clearcoat.is_some());
     }
 }

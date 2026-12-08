@@ -37,7 +37,7 @@ export function materialsClass(w, check) {
       this.handle = w.render_materials_new(distance, lights);
     }
 
-    /** Every mesh's vertex floats and indices, copied out for upload. */
+    /** Every mesh's vertex floats, indices, and optional UV+tangent surface buffer, copied out for upload. */
     meshes() {
       const h = this.handle;
       const out = [];
@@ -45,10 +45,38 @@ export function materialsClass(w, check) {
       for (let i = 0; i < count; i++) {
         const vlen = check(w.render_materials_mesh_vertices_len(h, i));
         const ilen = check(w.render_materials_mesh_indices_len(h, i));
+        const slen = typeof w.render_materials_mesh_surface_len === "function"
+          ? check(w.render_materials_mesh_surface_len(h, i))
+          : 0;
         out.push({
           id: i,
           vertices: new Float32Array(w.memory.buffer, w.render_materials_mesh_vertices_ptr(h, i), vlen).slice(),
           indices: new Uint32Array(w.memory.buffer, w.render_materials_mesh_indices_ptr(h, i), ilen).slice(),
+          surface: slen > 0
+            ? new Float32Array(w.memory.buffer, w.render_materials_mesh_surface_ptr(h, i), slen).slice()
+            : null,
+        });
+      }
+      return out;
+    }
+
+    /** Every texture (e.g. the 32×32 multiscatter directional-albedo LUT), copied out for upload. */
+    textures() {
+      const h = this.handle;
+      if (typeof w.render_materials_texture_count !== "function") return [];
+      const out = [];
+      const count = check(w.render_materials_texture_count(h));
+      for (let i = 0; i < count; i++) {
+        const width = check(w.render_materials_texture_width(h, i));
+        const height = check(w.render_materials_texture_height(h, i));
+        const srgb = check(w.render_materials_texture_srgb(h, i)) !== 0;
+        const plen = check(w.render_materials_texture_pixels_len(h, i));
+        out.push({
+          id: i,
+          width,
+          height,
+          srgb,
+          pixels: new Uint8Array(w.memory.buffer, w.render_materials_texture_pixels_ptr(h, i), plen).slice(),
         });
       }
       return out;

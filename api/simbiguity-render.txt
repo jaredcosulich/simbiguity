@@ -17,6 +17,7 @@ bloom.rs: pub fn downsample(src: &Image) -> Image
 bloom.rs: pub fn tent(low: &Image, u: f64, v: f64) -> f64
 bloom.rs: pub fn upsample_mix(low: &Image, high: &Image, spread: f64) -> Image
 bloom.rs: pub fn bloom(image: &Image, strength: f64, spread: f64) -> Image
+brdf.rs: pub use crate::brdf_layers::{aniso_alphas, charlie_d, clearcoat_lobe, directional_albedo, ggx_d_aniso, multiscatter_lut, multiscatter_scale, neubelt_v, rotate_tangent, sample_multiscatter_lut, sheen_albedo_approx, smith_v_aniso, MULTISCATTER_LUT_SIZE}
 brdf.rs: pub const PI: f64 = core::f64::consts::PI
 brdf.rs: pub const DIELECTRIC_F0: f64 = 0.04
 brdf.rs: pub const MIN_ROUGHNESS: f64 = 0.045
@@ -28,6 +29,7 @@ brdf.rs: pub fn visibility(n_dot_v: f64, n_dot_l: f64, alpha: f64) -> f64
 brdf.rs: pub fn schlick_f(f0: [f64; 3], v_dot_h: f64) -> [f64; 3]
 brdf.rs: pub fn lambert(albedo: f64) -> f64
 brdf.rs: pub fn brdf(n: Vec3, v: Vec3, l: Vec3, material: &Material) -> [f64; 3]
+brdf.rs: pub fn brdf_in_frame(n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3, material: &Material, lut: Option<&Texture>) -> [f64; 3]
 brdf.rs: pub fn ambient(material: &Material, n_dot_v: f64, lux: f64) -> [f64; 3]
 brdf.rs: pub fn point_candela(lumens: f64) -> f64
 brdf.rs: pub fn spot_candela(lumens: f64, outer: f64) -> f64
@@ -44,6 +46,19 @@ brdf.rs: pub fn beer_lambert(sigma_a: [f64; 3], distance: f64) -> [f64; 3]
 brdf.rs: pub fn attenuation_to_sigma_a(attenuation_color: [f64; 3], attenuation_distance: f64) -> [f64; 3]
 brdf.rs: pub fn cauchy_ior(a: f64, b_um2: f64, wavelength_nm: f64) -> f64
 brdf.rs: pub fn dispersed_ior(ior_d: f64, b_um2: f64, wavelength_nm: f64) -> f64
+brdf_layers.rs: pub const MULTISCATTER_LUT_SIZE: u32 = 32
+brdf_layers.rs: pub fn clearcoat_lobe(n_dot_v: f64, n_dot_l: f64, n_dot_h: f64, v_dot_h: f64, clearcoat: f64, clearcoat_roughness: f64) -> (f64, f64)
+brdf_layers.rs: pub fn charlie_d(n_dot_h: f64, roughness: f64) -> f64
+brdf_layers.rs: pub fn neubelt_v(n_dot_v: f64, n_dot_l: f64) -> f64
+brdf_layers.rs: pub fn sheen_albedo_approx(n_dot_x: f64, sheen_roughness: f64) -> f64
+brdf_layers.rs: pub fn aniso_alphas(a: f64, anisotropy: f64) -> (f64, f64)
+brdf_layers.rs: pub fn ggx_d_aniso(n_dot_h: f64, t_dot_h: f64, b_dot_h: f64, at: f64, ab: f64) -> f64
+brdf_layers.rs: pub fn smith_v_aniso(n_dot_v: f64, n_dot_l: f64, t_dot_v: f64, b_dot_v: f64, t_dot_l: f64, b_dot_l: f64, at: f64, ab: f64) -> f64
+brdf_layers.rs: pub fn multiscatter_scale(f0: [f64; 3], e_ss: f64) -> [f64; 3]
+brdf_layers.rs: pub fn directional_albedo(n_dot_v: f64, roughness: f64) -> f64
+brdf_layers.rs: pub fn multiscatter_lut() -> Texture
+brdf_layers.rs: pub fn sample_multiscatter_lut(lut: &Texture, n_dot_v: f64, roughness: f64) -> f64
+brdf_layers.rs: pub fn rotate_tangent(t: Vec3, b: Vec3, rotation: f64) -> (Vec3, Vec3)
 camera.rs: pub trait Camera
 camera.rs: Camera :: fn eye(&self) -> Vec3
 camera.rs: Camera :: fn view_projection(&self, aspect: f64) -> Mat4
@@ -152,7 +167,9 @@ commands.rs: Uniform :: ProbeSpacing = 33
 commands.rs: Uniform :: ProbeCounts = 34
 commands.rs: Uniform :: Gi = 35
 commands.rs: Uniform :: Volume = 36
-commands.rs: impl Uniform :: pub const COUNT: u32 = 37
+commands.rs: Uniform :: Coat = 37
+commands.rs: Uniform :: Sheen = 38
+commands.rs: impl Uniform :: pub const COUNT: u32 = 39
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
 commands.rs: impl Uniform :: pub fn shadow_mat(s: usize) -> Uniform
 commands.rs: impl Uniform :: pub fn shadow_params(s: usize) -> Uniform
@@ -197,6 +214,7 @@ commands.rs: Command :: BindVolume(u32)
 commands.rs: Command :: BindProjector(u32)
 commands.rs: Command :: UploadProbes
 commands.rs: Command :: SetCull(Cull)
+commands.rs: Command :: BindLut(u32)
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -398,7 +416,7 @@ motes.rs: impl Motes :: pub fn restore(&mut self, snapshot: &MotesState)
 motes.rs: impl Motes :: pub fn step(&mut self, dt: f64)
 path.rs: pub fn path_length(path: &[Vec3]) -> f64
 path.rs: pub fn point_along(path: &[Vec3], distance: f64) -> Vec3
-pathtrace.rs: pub use crate::trace::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, Bsdf, BsdfSample, DirectStrategy, PhotoRenderer, SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
+pathtrace.rs: pub use crate::trace::{balance_heuristic, ggx_vndf_aniso_pdf, power_heuristic, sample_ggx_vndf_aniso, smith_g1_aniso, trace_radiance, trace_radiance_with, Bsdf, BsdfSample, DirectStrategy, PhotoRenderer, SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
 pathtrace.rs: pub const MIN_BOUNCES: usize = 3
 pathtrace.rs: pub const MAX_BOUNCES: usize = 64
 pathtrace.rs: pub const MAX_DISTANCE: f64 = 1.0e4
@@ -641,6 +659,13 @@ scene.rs: struct Material :: pub ior: f32
 scene.rs: struct Material :: pub attenuation_color: [f32; 3]
 scene.rs: struct Material :: pub attenuation_distance: f32
 scene.rs: struct Material :: pub dispersion: f32
+scene.rs: struct Material :: pub clearcoat: f32
+scene.rs: struct Material :: pub clearcoat_roughness: f32
+scene.rs: struct Material :: pub sheen_color: [f32; 3]
+scene.rs: struct Material :: pub sheen_roughness: f32
+scene.rs: struct Material :: pub anisotropy: f32
+scene.rs: struct Material :: pub anisotropy_rotation: f32
+scene.rs: struct Material :: pub multiscatter: bool
 scene.rs: pub struct TextureId(pub u32)
 scene.rs: pub struct Texture
 scene.rs: struct Texture :: pub width: u32
@@ -660,6 +685,10 @@ scene.rs: impl Material :: pub const fn lit(color: [f32; 3]) -> Material
 scene.rs: impl Material :: pub const fn unlit(color: [f32; 3]) -> Material
 scene.rs: impl Material :: pub const fn glow(color: [f32; 3], strength: f32) -> Material
 scene.rs: impl Material :: pub fn pbr(color: [f32; 3], roughness: f32, metallic: f32) -> Material
+scene.rs: impl Material :: pub fn with_clearcoat(mut self, strength: f32, roughness: f32) -> Material
+scene.rs: impl Material :: pub fn with_sheen(mut self, color: [f32; 3], roughness: f32) -> Material
+scene.rs: impl Material :: pub fn with_anisotropy(mut self, anisotropy: f32, rotation: f32) -> Material
+scene.rs: impl Material :: pub const fn with_multiscatter(mut self, enabled: bool) -> Material
 scene.rs: impl Material :: pub const fn with_maps(mut self, maps: Maps) -> Material
 scene.rs: impl Material :: pub const fn with_alpha(mut self, alpha: f32) -> Material
 scene.rs: impl Material :: pub const fn with_emissive(mut self, emissive: f32) -> Material
@@ -720,6 +749,7 @@ scene.rs: struct Scene :: pub motes: Option<Motes>
 scene.rs: struct Scene :: pub spectral: crate::spectral::Spectral
 scene.rs: struct Scene :: pub probes: Option<Probes>
 scene.rs: struct Scene :: pub screen_gi: ScreenGi
+scene.rs: struct Scene :: pub energy_lut: Option<TextureId>
 scene.rs: pub struct Daylight
 scene.rs: struct Daylight :: pub sun_toward: Vec3
 scene.rs: struct Daylight :: pub sun_lux: f64
@@ -729,6 +759,7 @@ scene.rs: impl Scene :: pub fn new() -> Scene
 scene.rs: impl Scene :: pub fn set_daylight(&mut self, daylight: &Daylight) -> usize
 scene.rs: impl Scene :: pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId
 scene.rs: impl Scene :: pub fn add_texture(&mut self, texture: Texture) -> TextureId
+scene.rs: impl Scene :: pub fn enable_energy_lut(&mut self) -> TextureId
 scene.rs: impl Scene :: pub fn add_node(&mut self, mesh: MeshId, transform: Mat4, material: Material) -> NodeId
 scene.rs: impl Scene :: pub fn node(&self, id: NodeId) -> &Node
 scene.rs: impl Scene :: pub fn node_mut(&mut self, id: NodeId) -> &mut Node
@@ -743,6 +774,7 @@ screen_gi.rs: impl ScreenGi :: pub fn on() -> ScreenGi
 screen_gi.rs: impl ScreenGi :: pub fn active(&self) -> bool
 screen_gi.rs: pub fn gtao_slice(h1: f64, h2: f64, n: f64) -> f64
 screen_gi.rs: pub fn env_brdf(f0: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3]
+screen_gi.rs: pub fn env_brdf_clearcoat(f0: [f64; 3], roughness: f64, n_dot_v: f64, clearcoat: f64, clearcoat_roughness: f64) -> ([f64; 3], f64)
 shadow.rs: pub const MAX_SHADOWS: usize = 4
 shadow.rs: pub const MAP_SIZE: u32 = 1024
 shadow.rs: pub const CUBE_SIZE: u32 = 512
@@ -834,6 +866,7 @@ tonemap.rs: pub const AGX_OUTSET: [[f64; 3]; 3] = [
 tonemap.rs: pub fn tonemap(rgb: [f64; 3]) -> [f64; 3]
 tonemap.rs: pub fn aces_fitted(x: f64) -> f64
 tonemap.rs: pub fn srgb_encode(linear: f64) -> f64
+trace/bsdf.rs: pub use crate::trace::vndf::{ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_ggx_vndf, sample_ggx_vndf_aniso, smith_g1, smith_g1_aniso}
 trace/bsdf.rs: pub struct BsdfSample
 trace/bsdf.rs: struct BsdfSample :: pub dir: Vec3
 trace/bsdf.rs: struct BsdfSample :: pub f: [f64; 3]
@@ -842,14 +875,18 @@ trace/bsdf.rs: pub enum Bsdf
 trace/bsdf.rs: Bsdf :: Lambert
 trace/bsdf.rs: Bsdf :: Ggx
 trace/bsdf.rs: Bsdf :: Dielectric
-trace/bsdf.rs: pub fn smith_g1(n_dot_v: f64, a: f64) -> f64
-trace/bsdf.rs: pub fn sample_ggx_vndf(n: Vec3, v: Vec3, a: f64, u1: f64, u2: f64) -> Vec3
-trace/bsdf.rs: pub fn ggx_vndf_pdf(n: Vec3, v: Vec3, l: Vec3, a: f64) -> f64
+trace/bsdf.rs: Bsdf :: Clearcoat
+trace/bsdf.rs: Bsdf :: Sheen
+trace/bsdf.rs: Bsdf :: AnisoGgx
+trace/bsdf.rs: Bsdf :: Layered
 trace/bsdf.rs: pub fn sample_dielectric(n: Vec3, v: Vec3, eta_i: f64, eta_t: f64, roughness: f64, rng: &mut Rng) -> Option<(Vec3, bool)>
 trace/bsdf.rs: impl Bsdf :: pub fn from_material(material: &Material) -> Bsdf
 trace/bsdf.rs: impl Bsdf :: pub fn eval(&self, n: Vec3, v: Vec3, l: Vec3) -> [f64; 3]
+trace/bsdf.rs: impl Bsdf :: pub fn eval_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3, lut: Option<&Texture>) -> [f64; 3]
 trace/bsdf.rs: impl Bsdf :: pub fn pdf(&self, n: Vec3, v: Vec3, l: Vec3) -> f64
+trace/bsdf.rs: impl Bsdf :: pub fn pdf_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3) -> f64
 trace/bsdf.rs: impl Bsdf :: pub fn sample(&self, n: Vec3, v: Vec3, rng: &mut Rng) -> Option<BsdfSample>
+trace/bsdf.rs: impl Bsdf :: pub fn sample_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, lut: Option<&Texture>, rng: &mut Rng) -> Option<BsdfSample>
 trace/integrator.rs: pub fn wavelength_rgb(u: f64) -> (f64, [f64; 3])
 trace/integrator.rs: pub fn balance_heuristic(pdf_a: f64, pdf_b: f64) -> f64
 trace/integrator.rs: pub fn power_heuristic(pdf_a: f64, pdf_b: f64) -> f64
@@ -863,7 +900,7 @@ trace/mod.rs: pub mod bsdf
 trace/mod.rs: pub mod integrator
 trace/mod.rs: pub mod photo
 trace/mod.rs: pub mod scene
-trace/mod.rs: pub use bsdf::{ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, smith_g1, Bsdf, BsdfSample}
+trace/mod.rs: pub use bsdf::{ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, sample_ggx_vndf_aniso, smith_g1, smith_g1_aniso, Bsdf, BsdfSample}
 trace/mod.rs: pub use integrator::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb, DirectStrategy}
 trace/mod.rs: pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE}
 trace/mod.rs: pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
@@ -908,6 +945,8 @@ trace/scene.rs: struct TraceHit :: pub point: Vec3
 trace/scene.rs: struct TraceHit :: pub normal: Vec3
 trace/scene.rs: struct TraceHit :: pub geo_normal: Vec3
 trace/scene.rs: struct TraceHit :: pub front_face: bool
+trace/scene.rs: struct TraceHit :: pub tangent: Vec3
+trace/scene.rs: struct TraceHit :: pub bitangent: Vec3
 trace/scene.rs: struct TraceHit :: pub triangle: usize
 trace/scene.rs: struct TraceHit :: pub material: usize
 trace/scene.rs: pub struct TraceScene
@@ -917,12 +956,19 @@ trace/scene.rs: struct TraceScene :: pub lights: Vec<LightSource>
 trace/scene.rs: struct TraceScene :: pub area_lights: Vec<SphereLight>
 trace/scene.rs: struct TraceScene :: pub sky: [f64; 3]
 trace/scene.rs: struct TraceScene :: pub ev100: f64
+trace/scene.rs: struct TraceScene :: pub ess_lut: Option<Texture>
 trace/scene.rs: impl TraceScene :: pub fn empty() -> TraceScene
 trace/scene.rs: impl TraceScene :: pub fn from_scene(scene: &Scene) -> TraceScene
 trace/scene.rs: impl TraceScene :: pub fn from_parts(triangles: Vec<TraceTriangle>, materials: Vec<TraceMaterial>, lights: Vec<LightSource>, area_lights: Vec<SphereLight>, sky: [f64; 3]) -> TraceScene
 trace/scene.rs: impl TraceScene :: pub fn intersect(&self, ray: &Ray, max_t: f64) -> Option<TraceHit>
 trace/scene.rs: impl TraceScene :: pub fn occluded(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool
 trace/scene.rs: impl TraceScene :: pub fn intersect_area_light(&self, ray: &Ray, max_t: f64) -> Option<(usize, f64)>
+trace/vndf.rs: pub fn smith_g1(n_dot_v: f64, a: f64) -> f64
+trace/vndf.rs: pub fn smith_g1_aniso(v: Vec3, n: Vec3, t: Vec3, b: Vec3, at: f64, ab: f64) -> f64
+trace/vndf.rs: pub fn sample_ggx_vndf(n: Vec3, v: Vec3, a: f64, u1: f64, u2: f64) -> Vec3
+trace/vndf.rs: pub fn sample_ggx_vndf_aniso(n: Vec3, t: Vec3, b: Vec3, v: Vec3, at: f64, ab: f64, u1: f64, u2: f64) -> Vec3
+trace/vndf.rs: pub fn ggx_vndf_pdf(n: Vec3, v: Vec3, l: Vec3, a: f64) -> f64
+trace/vndf.rs: pub fn ggx_vndf_aniso_pdf(n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3, at: f64, ab: f64) -> f64
 vision.rs: pub const V_PRIME_5NM: [f64; 81] = [
 vision.rs: pub const K_PHOTOPIC: f64 = 683.0
 vision.rs: pub const K_SCOTOPIC: f64 = 1700.0

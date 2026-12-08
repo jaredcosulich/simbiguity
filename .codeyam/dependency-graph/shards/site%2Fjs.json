@@ -287,6 +287,15 @@
       "importedBy": [
         "site/js/command-decode.js::decodeCommands",
         "site/js/command-decode.test.js::__file_root__",
+        "site/js/gl-bindings.js::attachCubeFace",
+        "site/js/gl-bindings.js::bindPassTexture",
+        "site/js/gl-bindings.js::bindShadowTarget",
+        "site/js/gl-bindings.js::bindTexturesSlot",
+        "site/js/gl-bindings.js::bindUploadedMesh",
+        "site/js/gl-bindings.js::bindUploadedTexture",
+        "site/js/gl-bindings.js::drawFullscreenPass",
+        "site/js/gl-bindings.js::setLightsUniform",
+        "site/js/gl-bindings.test.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
@@ -316,9 +325,12 @@
       "filePath": "site/js/command-decode.js",
       "importedBy": [
         "site/js/command-decode.test.js::__file_root__",
+        "site/js/gl-bindings.js::bindShadowTarget",
+        "site/js/gl-bindings.js::bindTexturesSlot",
+        "site/js/gl-bindings.js::clearBoundTarget",
+        "site/js/gl-bindings.test.js::__file_root__",
         "site/js/gl-setup.js::__file_root__",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [],
@@ -519,6 +531,274 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/gl-bindings.js::NEUTRAL": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [],
+      "name": "NEUTRAL"
+    },
+    "site/js/gl-bindings.js::PASS_SLOTS": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "PASS_SLOTS"
+    },
+    "site/js/gl-bindings.js::PASS_UNITS": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.js::bindPassTexture",
+        "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.js::resetFrameTextures",
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "PASS_UNITS"
+    },
+    "site/js/gl-bindings.js::SHADOW_CUBE_SLOTS": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "SHADOW_CUBE_SLOTS"
+    },
+    "site/js/gl-bindings.js::SHADOW_SLOTS": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.js::resetFrameTextures",
+        "site/js/gl-bindings.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "SHADOW_SLOTS"
+    },
+    "site/js/gl-bindings.js::TEXTURE_SLOTS": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "TEXTURE_SLOTS"
+    },
+    "site/js/gl-bindings.js::__file_root__": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor",
+        "site/js/webgl2-executor.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gl-ops.js::updateMeshVertices",
+        "site/js/gl-setup.js::uploadProbeTexture"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/gl-bindings.js::attachCubeFace": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError"
+      ],
+      "name": "attachCubeFace"
+    },
+    "site/js/gl-bindings.js::bindPassTexture": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError",
+        "site/js/gl-bindings.js::PASS_UNITS"
+      ],
+      "name": "bindPassTexture"
+    },
+    "site/js/gl-bindings.js::bindProgramSamplers": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/gl-bindings.js::PASS_SLOTS",
+        "site/js/gl-bindings.js::PASS_UNITS",
+        "site/js/gl-bindings.js::SHADOW_CUBE_SLOTS",
+        "site/js/gl-bindings.js::SHADOW_SLOTS",
+        "site/js/gl-bindings.js::TEXTURE_SLOTS"
+      ],
+      "name": "bindProgramSamplers"
+    },
+    "site/js/gl-bindings.js::bindShadowTarget": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError",
+        "site/js/command-decode.js::__file_root__"
+      ],
+      "name": "bindShadowTarget"
+    },
+    "site/js/gl-bindings.js::bindTexturesSlot": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError",
+        "site/js/command-decode.js::__file_root__"
+      ],
+      "name": "bindTexturesSlot"
+    },
+    "site/js/gl-bindings.js::bindUploadedMesh": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError"
+      ],
+      "name": "bindUploadedMesh"
+    },
+    "site/js/gl-bindings.js::bindUploadedTexture": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError"
+      ],
+      "name": "bindUploadedTexture"
+    },
+    "site/js/gl-bindings.js::bindUploadedVolume": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [],
+      "name": "bindUploadedVolume"
+    },
+    "site/js/gl-bindings.js::clearBoundTarget": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/command-decode.js::__file_root__",
+        "site/js/gl-setup.js::colorImages"
+      ],
+      "name": "clearBoundTarget"
+    },
+    "site/js/gl-bindings.js::drawFullscreenPass": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError"
+      ],
+      "name": "drawFullscreenPass"
+    },
+    "site/js/gl-bindings.js::resetFrameTextures": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/gl-bindings.js::PASS_UNITS",
+        "site/js/gl-bindings.js::SHADOW_SLOTS"
+      ],
+      "name": "resetFrameTextures"
+    },
+    "site/js/gl-bindings.js::setLightsUniform": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError"
+      ],
+      "name": "setLightsUniform"
+    },
+    "site/js/gl-bindings.js::updateUploadedMesh": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [],
+      "name": "updateUploadedMesh"
+    },
+    "site/js/gl-bindings.js::uploadProbesAtlas": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [],
+      "name": "uploadProbesAtlas"
+    },
+    "site/js/gl-bindings.js::upsertVolume": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [],
+      "name": "upsertVolume"
+    },
+    "site/js/gl-bindings.test.js::__file_root__": {
+      "filePath": "site/js/gl-bindings.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError",
+        "site/js/command-decode.js::__file_root__",
+        "site/js/gl-bindings.js::PASS_SLOTS",
+        "site/js/gl-bindings.js::PASS_UNITS",
+        "site/js/gl-bindings.js::SHADOW_CUBE_SLOTS",
+        "site/js/gl-bindings.js::SHADOW_SLOTS",
+        "site/js/gl-bindings.js::TEXTURE_SLOTS",
+        "site/js/gl-bindings.js::__file_root__",
+        "site/js/gl-bindings.js::attachCubeFace",
+        "site/js/gl-bindings.js::bindPassTexture",
+        "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.js::bindShadowTarget",
+        "site/js/gl-bindings.js::bindTexturesSlot",
+        "site/js/gl-bindings.js::bindUploadedMesh",
+        "site/js/gl-bindings.js::bindUploadedTexture",
+        "site/js/gl-bindings.js::bindUploadedVolume",
+        "site/js/gl-bindings.js::clearBoundTarget",
+        "site/js/gl-bindings.js::drawFullscreenPass",
+        "site/js/gl-bindings.js::resetFrameTextures",
+        "site/js/gl-bindings.js::setLightsUniform",
+        "site/js/gl-bindings.js::updateUploadedMesh",
+        "site/js/gl-bindings.js::uploadProbesAtlas",
+        "site/js/gl-bindings.js::upsertVolume"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/gl-ops.js::createMesh": {
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
@@ -597,8 +877,8 @@
     "site/js/gl-ops.js::updateMeshVertices": {
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
-        "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/gl-bindings.js::__file_root__",
+        "site/js/gl-ops.test.js::__file_root__"
       ],
       "imports": [],
       "name": "updateMeshVertices"
@@ -623,7 +903,6 @@
         "site/js/gl-ops.js::createTexture",
         "site/js/gl-ops.js::drawInstanced",
         "site/js/gl-ops.js::setBlend",
-        "site/js/gl-ops.js::setCull",
         "site/js/gl-ops.js::setDepth",
         "site/js/gl-ops.js::setSurfaceDefaults",
         "site/js/gl-ops.js::updateMeshVertices",
@@ -655,8 +934,8 @@
     "site/js/gl-setup.js::colorImages": {
       "filePath": "site/js/gl-setup.js",
       "importedBy": [
-        "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/gl-bindings.js::clearBoundTarget",
+        "site/js/gl-setup.test.js::__file_root__"
       ],
       "imports": [],
       "name": "colorImages"
@@ -702,6 +981,7 @@
     "site/js/gl-setup.js::uploadProbeTexture": {
       "filePath": "site/js/gl-setup.js",
       "importedBy": [
+        "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-setup.test.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
@@ -866,7 +1146,6 @@
     "site/js/materials-bridge.js::materialsClass": {
       "filePath": "site/js/materials-bridge.js",
       "importedBy": [
-        "site/js/simbiguity-render.js::viewClasses",
         "site/js/materials-bridge.test.js::__file_root__",
         "site/js/simbiguity-render.js::viewClasses"
       ],
@@ -1424,7 +1703,6 @@
         "site/demos/weather/demo.js::main"
       ],
       "imports": [
-        "site/js/engines/bridge.js::instantiate",
         "site/js/simbiguity-render.js::viewClasses"
       ],
       "name": "loadCircuit3D"
@@ -1592,7 +1870,6 @@
         "site/test/ac.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/engines/bridge.js::instantiate",
         "site/js/simbiguity.js::circuitClass"
       ],
       "name": "loadCircuits"
@@ -1902,19 +2179,13 @@
     },
     "site/js/webgl2-executor.js::PASS_SLOTS": {
       "filePath": "site/js/webgl2-executor.js",
-      "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/webgl2-executor.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "PASS_SLOTS"
     },
     "site/js/webgl2-executor.js::PASS_UNITS": {
       "filePath": "site/js/webgl2-executor.js",
-      "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/webgl2-executor.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "PASS_UNITS"
     },
@@ -1946,10 +2217,7 @@
     },
     "site/js/webgl2-executor.js::TEXTURE_SLOTS": {
       "filePath": "site/js/webgl2-executor.js",
-      "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/webgl2-executor.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "TEXTURE_SLOTS"
     },
@@ -1987,31 +2255,38 @@
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
-        "site/js/command-decode.js::__file_root__",
         "site/js/command-decode.js::decodeCommands",
+        "site/js/gl-bindings.js::NEUTRAL",
+        "site/js/gl-bindings.js::__file_root__",
+        "site/js/gl-bindings.js::attachCubeFace",
+        "site/js/gl-bindings.js::bindPassTexture",
+        "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.js::bindShadowTarget",
+        "site/js/gl-bindings.js::bindTexturesSlot",
+        "site/js/gl-bindings.js::bindUploadedMesh",
+        "site/js/gl-bindings.js::bindUploadedTexture",
+        "site/js/gl-bindings.js::bindUploadedVolume",
+        "site/js/gl-bindings.js::clearBoundTarget",
+        "site/js/gl-bindings.js::drawFullscreenPass",
+        "site/js/gl-bindings.js::resetFrameTextures",
+        "site/js/gl-bindings.js::setLightsUniform",
+        "site/js/gl-bindings.js::updateUploadedMesh",
+        "site/js/gl-bindings.js::uploadProbesAtlas",
+        "site/js/gl-bindings.js::upsertVolume",
         "site/js/gl-ops.js::createMesh",
         "site/js/gl-ops.js::createTexture",
         "site/js/gl-ops.js::drawInstanced",
         "site/js/gl-ops.js::setBlend",
-        "site/js/gl-ops.js::setCull",
         "site/js/gl-ops.js::setDepth",
         "site/js/gl-ops.js::setSurfaceDefaults",
-        "site/js/gl-ops.js::updateMeshVertices",
         "site/js/gl-ops.js::uploadVolumeTexture",
         "site/js/gl-setup.js::HdrUnsupportedError",
-        "site/js/gl-setup.js::colorImages",
         "site/js/gl-setup.js::createTarget",
         "site/js/gl-setup.js::deleteTarget",
         "site/js/gl-setup.js::linkProgram",
         "site/js/gl-setup.js::uploadProbeTexture",
-        "site/js/webgl2-executor.js::NEUTRAL",
         "site/js/webgl2-executor.js::PASS_PROGRAMS",
-        "site/js/webgl2-executor.js::PASS_SLOTS",
-        "site/js/webgl2-executor.js::PASS_UNITS",
         "site/js/webgl2-executor.js::PROGRAMS",
-        "site/js/webgl2-executor.js::SHADOW_CUBE_SLOTS",
-        "site/js/webgl2-executor.js::SHADOW_SLOTS",
-        "site/js/webgl2-executor.js::TEXTURE_SLOTS",
         "site/js/webgl2-executor.js::fetchText"
       ],
       "name": "WebGL2Executor"
@@ -2024,6 +2299,7 @@
       "imports": [
         "site/js/command-decode.js::__file_root__",
         "site/js/frame-pacer.js::__file_root__",
+        "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-setup.js::__file_root__"
       ],
       "name": "__file_root__"
@@ -2045,12 +2321,12 @@
         "site/js/command-decode.js::decodeCommands",
         "site/js/frame-pacer.js::FramePacer",
         "site/js/frame-pacer.js::startFrameLoop",
+        "site/js/gl-bindings.js::PASS_SLOTS",
+        "site/js/gl-bindings.js::PASS_UNITS",
+        "site/js/gl-bindings.js::TEXTURE_SLOTS",
         "site/js/gl-setup.js::HdrUnsupportedError",
         "site/js/webgl2-executor.js::PASS_PROGRAMS",
-        "site/js/webgl2-executor.js::PASS_SLOTS",
-        "site/js/webgl2-executor.js::PASS_UNITS",
         "site/js/webgl2-executor.js::PROGRAMS",
-        "site/js/webgl2-executor.js::TEXTURE_SLOTS",
         "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/webgl2-executor.js::__file_root__"
       ],
@@ -2174,6 +2450,8 @@
     "site/js/command-decode.js": {
       "importedBy": [
         "site/js/command-decode.test.js",
+        "site/js/gl-bindings.js",
+        "site/js/gl-bindings.test.js",
         "site/js/gl-setup.js",
         "site/js/gl-setup.test.js",
         "site/js/webgl2-executor.js",
@@ -2245,8 +2523,29 @@
         "site/js/gallery-bridge.js"
       ]
     },
+    "site/js/gl-bindings.js": {
+      "importedBy": [
+        "site/js/gl-bindings.test.js",
+        "site/js/webgl2-executor.js",
+        "site/js/webgl2-executor.js",
+        "site/js/webgl2-executor.test.js"
+      ],
+      "imports": [
+        "site/js/command-decode.js",
+        "site/js/gl-ops.js",
+        "site/js/gl-setup.js"
+      ]
+    },
+    "site/js/gl-bindings.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/command-decode.js",
+        "site/js/gl-bindings.js"
+      ]
+    },
     "site/js/gl-ops.js": {
       "importedBy": [
+        "site/js/gl-bindings.js",
         "site/js/gl-ops.test.js",
         "site/js/webgl2-executor.js"
       ],
@@ -2262,6 +2561,7 @@
       "importedBy": [
         "site/demos/camera/unsupported.js",
         "site/demos/camera/unsupported.test.js",
+        "site/js/gl-bindings.js",
         "site/js/gl-setup.test.js",
         "site/js/webgl2-executor.js",
         "site/js/webgl2-executor.js",
@@ -2313,7 +2613,6 @@
     },
     "site/js/materials-bridge.js": {
       "importedBy": [
-        "site/js/simbiguity-render.js",
         "site/js/materials-bridge.test.js",
         "site/js/simbiguity-render.js"
       ],
@@ -2510,7 +2809,6 @@
         "site/js/shadows-bridge.js",
         "site/js/sun-bridge.js",
         "site/js/weather-bridge.js",
-        "site/js/engines/bridge.js",
         "site/js/simbiguity.js"
       ]
     },
@@ -2555,9 +2853,7 @@
         "site/js/walk-bridge.js",
         "site/test/ac.test.js"
       ],
-      "imports": [
-        "site/js/engines/bridge.js"
-      ]
+      "imports": []
     },
     "site/js/sun-bridge.js": {
       "importedBy": [
@@ -2672,9 +2968,11 @@
       ],
       "imports": [
         "site/js/command-decode.js",
+        "site/js/gl-bindings.js",
         "site/js/gl-ops.js",
         "site/js/gl-setup.js",
         "site/js/command-decode.js",
+        "site/js/gl-bindings.js",
         "site/js/gl-setup.js",
         "site/js/frame-pacer.js"
       ]
@@ -2685,6 +2983,7 @@
         "site/js/webgl2-executor.js",
         "site/js/command-decode.js",
         "site/js/frame-pacer.js",
+        "site/js/gl-bindings.js",
         "site/js/gl-setup.js"
       ]
     }

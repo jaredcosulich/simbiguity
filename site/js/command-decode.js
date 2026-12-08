@@ -19,6 +19,7 @@ export const UNIFORMS = Object.freeze([
   "u_vision",
   "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi",
   "u_attenuation",
+  "u_coat", "u_sheen",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -51,7 +52,7 @@ export const VERTEX_STRIDE = 6;
 
 /** Payload sizes in words for fixed-size opcodes (9, 13, 21 and 24 are variable). */
 const FIXED = Object.freeze({
-  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1,
+  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1,
 });
 
 /** `true` when `len` is a valid payload length for a variable-size opcode. */
@@ -142,6 +143,7 @@ export function decodeCommands(words) {
         if (words[p] > 2) throw new CommandBufferError(`unknown cull mode ${words[p]} at word ${i}`);
         out.push({ op: "cull", mode: words[p] });
         break;
+      case 26: out.push({ op: "lut", id: words[p] }); break;
     }
     i = p + len;
   }

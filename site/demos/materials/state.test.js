@@ -85,6 +85,10 @@ describe("photoStateFromHash", () => {
       "frosted",
       "prism",
       "underwater",
+      "clearcoat",
+      "sheen",
+      "aniso",
+      "multiscatter",
     ]);
     assert.equal(DEFAULT_MAX_SPP, 32);
   });
@@ -164,8 +168,8 @@ describe("hashWithPhoto", () => {
 });
 
 describe("scenePresetId", () => {
-  // Preset names map to the bridge integer ids 0 through 7.
-  it("maps all materials and glass presets to integer ids", () => {
+  // Preset names map to the bridge integer ids 0 through 11 and unknown names default to 0.
+  it("maps all materials glass and layered-surface presets to integer ids", () => {
     assert.equal(scenePresetId("materials"), 0);
     assert.equal(scenePresetId("mis"), 1);
     assert.equal(scenePresetId("sky"), 2);
@@ -174,6 +178,10 @@ describe("scenePresetId", () => {
     assert.equal(scenePresetId("frosted"), 5);
     assert.equal(scenePresetId("prism"), 6);
     assert.equal(scenePresetId("underwater"), 7);
+    assert.equal(scenePresetId("clearcoat"), 8);
+    assert.equal(scenePresetId("sheen"), 9);
+    assert.equal(scenePresetId("aniso"), 10);
+    assert.equal(scenePresetId("multiscatter"), 11);
     assert.equal(scenePresetId("unknown"), 0);
   });
 });

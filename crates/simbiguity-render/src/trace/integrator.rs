@@ -179,7 +179,10 @@ fn trace_radiance_inner(
         let mat = &scene.materials[hit.material];
         let v = -ray.dir;
         let n = hit.normal;
+        let t = hit.tangent;
+        let b = hit.bitangent;
         let origin = hit.point + hit.geo_normal * EPSILON;
+        let lut = scene.ess_lut.as_ref();
 
         for c in 0..3 {
             total[c] += weight[c] * mat.emission[c];
@@ -216,7 +219,7 @@ fn trace_radiance_inner(
                 (n_mat, 1.0)
             };
             if roughness > 0.025 && hit.front_face {
-                let analytic = direct_analytic(scene, mat, hit.point, origin, n, v);
+                let analytic = direct_analytic(scene, mat, hit.point, origin, n, t, b, v);
                 for c in 0..3 {
                     total[c] += weight[c] * analytic[c];
                 }
@@ -249,14 +252,14 @@ fn trace_radiance_inner(
             continue;
         }
 
-        let analytic = direct_analytic(scene, mat, hit.point, origin, n, v);
-        let area = direct_area(scene, mat, origin, n, v, p_select, strategy, rng);
+        let analytic = direct_analytic(scene, mat, hit.point, origin, n, t, b, v);
+        let area = direct_area(scene, mat, origin, n, t, b, v, p_select, strategy, rng);
         for c in 0..3 {
             total[c] += weight[c] * (analytic[c] + area[c]);
         }
 
         // Sample the next bounce direction from the BSDF.
-        let Some(sample) = mat.bsdf.sample(n, v, rng) else {
+        let Some(sample) = mat.bsdf.sample_in_frame(n, t, b, v, lut, rng) else {
             break;
         };
         let n_dot_l = n.dot(sample.dir);
@@ -287,15 +290,19 @@ fn trace_radiance_inner(
 }
 
 /// Direct radiance from analytic (delta) lights via next-event estimation.
+#[allow(clippy::too_many_arguments)]
 fn direct_analytic(
     scene: &TraceScene,
     mat: &TraceMaterial,
     hit_point: Vec3,
     origin: Vec3,
     n: Vec3,
+    t: Vec3,
+    b: Vec3,
     v: Vec3,
 ) -> [f64; 3] {
     let mut out = [0.0; 3];
+    let lut = scene.ess_lut.as_ref();
     for light in &scene.lights {
         let Some((l_dir, dist, color)) = light_ray(light, hit_point) else {
             continue;
@@ -304,7 +311,7 @@ fn direct_analytic(
         if e <= 0.0 || scene.occluded(origin, l_dir, (dist - EPSILON).max(0.0)) {
             continue;
         }
-        let f = mat.bsdf.eval(n, v, l_dir);
+        let f = mat.bsdf.eval_in_frame(n, t, b, v, l_dir, lut);
         for c in 0..3 {
             out[c] += f[c] * e * f64::from(color[c]);
         }
@@ -319,6 +326,8 @@ fn direct_area(
     mat: &TraceMaterial,
     origin: Vec3,
     n: Vec3,
+    t: Vec3,
+    b: Vec3,
     v: Vec3,
     p_select: f64,
     strategy: DirectStrategy,
@@ -338,8 +347,10 @@ fn direct_area(
         return [0.0; 3];
     }
     let p_light = p_select * pdf_solid;
-    let f = mat.bsdf.eval(n, v, l_dir);
-    let p_bsdf = mat.bsdf.pdf(n, v, l_dir);
+    let f = mat
+        .bsdf
+        .eval_in_frame(n, t, b, v, l_dir, scene.ess_lut.as_ref());
+    let p_bsdf = mat.bsdf.pdf_in_frame(n, t, b, v, l_dir);
     let mis_w = match strategy {
         DirectStrategy::Mis => balance_heuristic(p_light, p_bsdf),
         DirectStrategy::LightSamplingOnly => 1.0,

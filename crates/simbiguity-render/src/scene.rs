@@ -78,6 +78,29 @@ pub struct Material {
     /// Cauchy dispersion coefficient `B` in square micrometres (`µm²`), for
     /// wavelength-dependent refraction in crystals and prisms (`0` = none).
     pub dispersion: f32,
+    /// Clearcoat top-layer strength (`0..=1`, default `0`): a thin,
+    /// transparent dielectric coat (IOR 1.5, `F₀ = 0.04`) such as varnish or
+    /// lacquer riding over the base surface (Filament §4.9).
+    pub clearcoat: f32,
+    /// Clearcoat perceptual roughness (`0..=1`, default `0`).
+    pub clearcoat_roughness: f32,
+    /// Linear RGB microfibre sheen tint (`0..=1`, default `[0; 3]`): soft
+    /// grazing rim light for velvet, wool and woven fabrics (Estevez & Kulla
+    /// 2017).
+    pub sheen_color: [f32; 3],
+    /// Sheen perceptual roughness (`0..=1`, default `0`).
+    pub sheen_roughness: f32,
+    /// Specular anisotropy strength (`-1..=1`, default `0`): stretches
+    /// highlights along (`> 0`) or across (`< 0`) the mesh tangent (Burley
+    /// 2012). Zero reduces identically to isotropic GGX.
+    pub anisotropy: f32,
+    /// Rotation of the anisotropy direction in the tangent plane, radians
+    /// (default `0`).
+    pub anisotropy_rotation: f32,
+    /// Enables Kulla & Conty (2017) multiple-scattering energy compensation
+    /// on the GGX specular lobe so rough metals keep their brightness
+    /// (default `false` so existing scenes stay bit-identical).
+    pub multiscatter: bool,
 }
 
 /// A texture registered with a [`Scene`]. Backends upload textures once, by id.
@@ -163,6 +186,13 @@ impl Material {
             attenuation_color: [1.0, 1.0, 1.0],
             attenuation_distance: f32::INFINITY,
             dispersion: 0.0,
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
+            multiscatter: false,
         }
     }
 
@@ -181,6 +211,13 @@ impl Material {
             attenuation_color: [1.0, 1.0, 1.0],
             attenuation_distance: f32::INFINITY,
             dispersion: 0.0,
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
+            multiscatter: false,
         }
     }
 
@@ -199,6 +236,13 @@ impl Material {
             attenuation_color: [1.0, 1.0, 1.0],
             attenuation_distance: f32::INFINITY,
             dispersion: 0.0,
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
+            multiscatter: false,
         }
     }
 
@@ -221,7 +265,45 @@ impl Material {
             attenuation_color: [1.0, 1.0, 1.0],
             attenuation_distance: f32::INFINITY,
             dispersion: 0.0,
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
+            multiscatter: false,
         }
+    }
+
+    /// The same material with a dielectric clearcoat of `strength` and
+    /// perceptual `roughness` (both clamped to `0..=1`).
+    pub fn with_clearcoat(mut self, strength: f32, roughness: f32) -> Material {
+        self.clearcoat = strength.clamp(0.0, 1.0);
+        self.clearcoat_roughness = roughness.clamp(0.0, 1.0);
+        self
+    }
+
+    /// The same material with microfibre sheen `color` and perceptual
+    /// `roughness` (clamped to `0..=1`).
+    pub fn with_sheen(mut self, color: [f32; 3], roughness: f32) -> Material {
+        self.sheen_color = color.map(|c| c.clamp(0.0, 1.0));
+        self.sheen_roughness = roughness.clamp(0.0, 1.0);
+        self
+    }
+
+    /// The same material with directional specular `anisotropy` (`-1..=1`)
+    /// rotated by `rotation` radians in the tangent plane.
+    pub fn with_anisotropy(mut self, anisotropy: f32, rotation: f32) -> Material {
+        self.anisotropy = anisotropy.clamp(-1.0, 1.0);
+        self.anisotropy_rotation = rotation;
+        self
+    }
+
+    /// The same material with multiple-scattering energy compensation
+    /// toggled (`true` = Kulla–Conty energy conservation on rough metals).
+    pub const fn with_multiscatter(mut self, enabled: bool) -> Material {
+        self.multiscatter = enabled;
+        self
     }
 
     /// The same material with textures `maps`.
@@ -683,6 +765,10 @@ pub struct Scene {
     /// ([`crate::screen_gi`]), drawn under the physical camera. Off by
     /// default.
     pub screen_gi: ScreenGi,
+    /// Optional 32×32 GGX directional-albedo lookup texture
+    /// ([`crate::brdf::multiscatter_lut`]) bound for PBR materials with
+    /// [`Material::multiscatter`] enabled. `None` by default.
+    pub energy_lut: Option<TextureId>,
 }
 
 impl Default for Scene {
@@ -707,6 +793,7 @@ impl Default for Scene {
             spectral: crate::spectral::Spectral::default(),
             probes: None,
             screen_gi: ScreenGi::default(),
+            energy_lut: None,
         }
     }
 }
@@ -773,6 +860,19 @@ impl Scene {
     pub fn add_texture(&mut self, texture: Texture) -> TextureId {
         self.textures.push(texture);
         TextureId(self.textures.len() as u32 - 1)
+    }
+
+    /// Registers the precomputed 32×32 GGX directional-albedo lookup table
+    /// ([`crate::brdf::multiscatter_lut`]) if not already present, and marks it
+    /// as [`Scene::energy_lut`] so frames bind it for multiple-scattering
+    /// energy compensation.
+    pub fn enable_energy_lut(&mut self) -> TextureId {
+        if let Some(id) = self.energy_lut {
+            return id;
+        }
+        let id = self.add_texture(crate::brdf::multiscatter_lut());
+        self.energy_lut = Some(id);
+        id
     }
 
     /// Places `mesh` with `transform` and `material`; visible, not pickable.

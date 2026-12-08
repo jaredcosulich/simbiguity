@@ -10,8 +10,12 @@ pub mod bsdf;
 pub mod integrator;
 pub mod photo;
 pub mod scene;
+pub(crate) mod vndf;
 
-pub use bsdf::{ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, smith_g1, Bsdf, BsdfSample};
+pub use bsdf::{
+    ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, sample_ggx_vndf_aniso,
+    smith_g1, smith_g1_aniso, Bsdf, BsdfSample,
+};
 pub use integrator::{
     balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb,
     DirectStrategy,

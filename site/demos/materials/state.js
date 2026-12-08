@@ -47,6 +47,10 @@ export const PHOTO_SCENES = Object.freeze([
   "frosted",
   "prism",
   "underwater",
+  "clearcoat",
+  "sheen",
+  "aniso",
+  "multiscatter",
 ]);
 
 /** Default interactive glass-of-water parameters (pure water). */

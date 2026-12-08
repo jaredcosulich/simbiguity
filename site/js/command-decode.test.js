@@ -105,9 +105,11 @@ describe("UNIFORMS indirect light slots", () => {
   // commands.rs): where the probe grid starts, how far apart its probes
   // are, how many there are per axis, and the screen-space passes'
   // settings.
-  it("lists the probe GI and attenuation slots at 32 to 36", () => {
-    assert.equal(UNIFORMS.length, 37);
-    assert.deepEqual(UNIFORMS.slice(32), ["u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation"]);
+  it("lists the probe GI attenuation coat and sheen slots at 32 to 38", () => {
+    assert.equal(UNIFORMS.length, 39);
+    assert.deepEqual(UNIFORMS.slice(32), [
+      "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen",
+    ]);
   });
 });
 
@@ -176,5 +178,15 @@ describe("decodeCommands cull", () => {
   it("rejects unknown cull mode and wrong payload length", () => {
     assert.throws(() => decodeCommands(words([head(25, 1), 3])), /unknown cull mode 3/);
     assert.throws(() => decodeCommands(words([head(25, 0)])), /bad length 0 for opcode 25/);
+  });
+});
+
+describe("decodeCommands lut", () => {
+  // BindLut (opcode 26) carries one word, the texture id of the 32x32 multiscatter E_ss LUT.
+  it("decodes a LUT bind and rejects bad lengths", () => {
+    assert.deepEqual(decodeCommands(words([head(26, 1), 0])), [{ op: "lut", id: 0 }]);
+    assert.deepEqual(decodeCommands(words([head(26, 1), 5])), [{ op: "lut", id: 5 }]);
+    assert.throws(() => decodeCommands(words([head(26, 0)])), /bad length 0 for opcode 26/);
+    assert.throws(() => decodeCommands(words([head(26, 2), 1, 2])), /bad length 2 for opcode 26/);
   });
 });

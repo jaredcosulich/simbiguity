@@ -81,6 +81,7 @@
 extern crate std;
 
 pub mod catalog;
+mod catalog_layers;
 pub mod derived;
 pub mod modifiers;
 
@@ -91,7 +92,8 @@ pub use derived::{
 };
 pub use modifiers::{
     friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish,
-    FrictionPair, Surface, DEFAULT_KINETIC_RATIO, MEASURED_PAIRS,
+    FrictionPair, Surface, DEFAULT_KINETIC_RATIO, MEASURED_PAIRS, VARNISHED_CLEARCOAT,
+    VARNISHED_CLEARCOAT_ROUGHNESS, VARNISHED_FRICTION,
 };
 
 use core::fmt;
@@ -198,6 +200,49 @@ pub struct Transmission {
     pub dispersion: Option<Cited<f64>>,
 }
 
+/// Optional dielectric clearcoat layer (IOR 1.5, `F₀ = 0.04`) such as
+/// varnish, lacquer or glaze riding over a base surface (Filament §4.9).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ClearcoatLayer {
+    /// Coat strength `0..=1` (`0` = absent, `1` = full dielectric coat).
+    pub strength: Cited<f64>,
+    /// Coat perceptual roughness `0..=1`.
+    pub roughness: Cited<f64>,
+}
+
+/// Optional microfibre sheen layer (Charlie / Neubelt, Estevez & Kulla 2017)
+/// for grazing rim reflections on cloth, velvet and wool pile.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SheenLayer {
+    /// Linear RGB sheen tint (`0..=1` per channel).
+    pub color: Cited<[f64; 3]>,
+    /// Sheen perceptual roughness `0..=1`.
+    pub roughness: Cited<f64>,
+}
+
+/// Optional directional specular anisotropy (Burley 2012; Filament §4.11) for
+/// brushed metals and satin weaves whose highlights stretch along or across
+/// the mesh tangent.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AnisotropyLayer {
+    /// Anisotropy strength `-1..=1` (`0` = isotropic).
+    pub strength: Cited<f64>,
+    /// Direction from the mesh tangent, radians.
+    pub direction: Cited<f64>,
+}
+
+/// Optional layered-surface parameters on [`Look`]: clearcoat, microfibre
+/// sheen and directional anisotropy, each cited to its source.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Layers {
+    /// Clear dielectric top coat (varnish, lacquer, wax), if any.
+    pub clearcoat: Option<ClearcoatLayer>,
+    /// Grazing microfibre sheen (velvet, wool, cotton, linen, satin), if any.
+    pub sheen: Option<SheenLayer>,
+    /// Directional highlight stretching (brushed metal, satin, steel), if any.
+    pub anisotropy: Option<AnisotropyLayer>,
+}
+
 /// How a material looks to a renderer.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Look {
@@ -215,6 +260,8 @@ pub struct Look {
     /// Optical transmission and volumetric absorption for see-through
     /// dielectrics; `None` for opaque materials.
     pub transmission: Option<Transmission>,
+    /// Optional layered-surface extensions (clearcoat, sheen, anisotropy).
+    pub layers: Option<&'static Layers>,
 }
 
 /// The index of refraction renderers assume for a non-metal with no
@@ -327,6 +374,20 @@ impl Material {
                 f("attenuation_distance", tr.attenuation_distance.source);
                 if let Some(disp) = &tr.dispersion {
                     f("dispersion", disp.source);
+                }
+            }
+            if let Some(layers) = look.layers {
+                if let Some(coat) = &layers.clearcoat {
+                    f("clearcoat_strength", coat.strength.source);
+                    f("clearcoat_roughness", coat.roughness.source);
+                }
+                if let Some(sheen) = &layers.sheen {
+                    f("sheen_color", sheen.color.source);
+                    f("sheen_roughness", sheen.roughness.source);
+                }
+                if let Some(aniso) = &layers.anisotropy {
+                    f("anisotropy_strength", aniso.strength.source);
+                    f("anisotropy_direction", aniso.direction.source);
                 }
             }
         }

@@ -147,6 +147,10 @@ pub enum Finish {
     Polished,
     /// Scuffed by years of use: duller and a little grippier.
     Worn,
+    /// Coated with clear varnish or lacquer: adds a glossy dielectric
+    /// clearcoat (IOR 1.5, `F₀ = 0.04`) over the base surface while keeping
+    /// the underlying base roughness intact.
+    Varnished,
 }
 
 /// Polishing keeps this fraction of the roughness.
@@ -157,6 +161,12 @@ pub const POLISHED_FRICTION: f64 = 0.85;
 pub const WORN_ROUGHNESS: f64 = 0.3;
 /// Wear multiplies the friction coefficient by this.
 pub const WORN_FRICTION: f64 = 1.1;
+/// Clearcoat strength applied by [`Finish::Varnished`].
+pub const VARNISHED_CLEARCOAT: f64 = 0.95;
+/// Clearcoat perceptual roughness applied by [`Finish::Varnished`].
+pub const VARNISHED_CLEARCOAT_ROUGHNESS: f64 = 0.08;
+/// Varnishing keeps this fraction of the friction coefficient.
+pub const VARNISHED_FRICTION: f64 = 0.85;
 /// Fully wet, a non-metal keeps this fraction of its albedo: water fills the
 /// pores and traps light by total internal reflection (Lekner & Dorf,
 /// "Why some things are darker when wet", Applied Optics 27, 1988).
@@ -178,6 +188,18 @@ pub struct Surface {
     pub roughness: f64,
     /// Representative static friction coefficient, if the material has one.
     pub friction: Option<f64>,
+    /// Clearcoat top-layer strength `0..=1` (`0` = none).
+    pub clearcoat: f64,
+    /// Clearcoat perceptual roughness `0..=1`.
+    pub clearcoat_roughness: f64,
+    /// Linear RGB microfibre sheen tint (`0..=1` per channel).
+    pub sheen_color: [f64; 3],
+    /// Sheen perceptual roughness `0..=1`.
+    pub sheen_roughness: f64,
+    /// Specular anisotropy strength `-1..=1` (`0` = isotropic).
+    pub anisotropy: f64,
+    /// Anisotropy direction from the mesh tangent, radians.
+    pub anisotropy_rotation: f64,
 }
 
 impl Material {
@@ -188,10 +210,28 @@ impl Material {
     pub fn surface(&self, finish: Finish, wetness: f64) -> Result<Surface, MaterialError> {
         let look = self.look.ok_or(MaterialError::NoData("look"))?;
         let w = in_range(wetness, 0.0, 1.0, "wetness")?;
+        let (clearcoat, clearcoat_roughness) = look
+            .layers
+            .and_then(|l| l.clearcoat)
+            .map_or((0.0, 0.0), |c| (c.strength.value, c.roughness.value));
+        let (sheen_color, sheen_roughness) = look
+            .layers
+            .and_then(|l| l.sheen)
+            .map_or(([0.0; 3], 0.0), |s| (s.color.value, s.roughness.value));
+        let (anisotropy, anisotropy_rotation) = look
+            .layers
+            .and_then(|l| l.anisotropy)
+            .map_or((0.0, 0.0), |a| (a.strength.value, a.direction.value));
         let dry = Surface {
             albedo: look.albedo.value,
             roughness: look.roughness.value,
             friction: self.mechanics.friction.map(|f| f.value),
+            clearcoat,
+            clearcoat_roughness,
+            sheen_color,
+            sheen_roughness,
+            anisotropy,
+            anisotropy_rotation,
         };
         if self.phase != Phase::Solid {
             return Ok(dry);
@@ -201,20 +241,34 @@ impl Material {
 }
 
 /// `s` with `finish` applied: polishing smooths and slickens, wear dulls
-/// and roughens the grip. Colour is unchanged.
+/// and roughens the grip, and varnishing lays a glossy dielectric clearcoat
+/// over the base surface without erasing its underlying roughness. Colour is
+/// unchanged.
 pub fn apply_finish(s: Surface, finish: Finish) -> Surface {
-    let (roughness, friction_scale) = match finish {
-        Finish::Raw => (s.roughness, 1.0),
-        Finish::Polished => (s.roughness * POLISHED_ROUGHNESS, POLISHED_FRICTION),
-        Finish::Worn => (
-            s.roughness + (1.0 - s.roughness) * WORN_ROUGHNESS,
-            WORN_FRICTION,
-        ),
-    };
-    Surface {
-        albedo: s.albedo,
-        roughness,
-        friction: s.friction.map(|f| f * friction_scale),
+    match finish {
+        Finish::Raw => s,
+        Finish::Polished => Surface {
+            roughness: s.roughness * POLISHED_ROUGHNESS,
+            friction: s.friction.map(|f| f * POLISHED_FRICTION),
+            ..s
+        },
+        Finish::Worn => Surface {
+            roughness: s.roughness + (1.0 - s.roughness) * WORN_ROUGHNESS,
+            friction: s.friction.map(|f| f * WORN_FRICTION),
+            clearcoat: s.clearcoat * 0.5,
+            clearcoat_roughness: if s.clearcoat > 0.0 {
+                s.clearcoat_roughness + (1.0 - s.clearcoat_roughness) * WORN_ROUGHNESS
+            } else {
+                s.clearcoat_roughness
+            },
+            ..s
+        },
+        Finish::Varnished => Surface {
+            friction: s.friction.map(|f| f * VARNISHED_FRICTION),
+            clearcoat: s.clearcoat.max(VARNISHED_CLEARCOAT),
+            clearcoat_roughness: VARNISHED_CLEARCOAT_ROUGHNESS,
+            ..s
+        },
     }
 }
 
@@ -228,6 +282,7 @@ pub fn apply_wetness(s: Surface, w: f64, metal: bool) -> Surface {
         albedo: s.albedo.map(|c| c * darken),
         roughness: s.roughness * keep(WET_ROUGHNESS),
         friction: s.friction.map(|f| f * keep(WET_FRICTION)),
+        ..s
     }
 }
 
@@ -416,6 +471,12 @@ mod tests {
             albedo: [0.4; 3],
             roughness: 0.5,
             friction: Some(1.0),
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
         };
         let polished = apply_finish(s, Finish::Polished);
         assert!((polished.roughness - 0.15).abs() < 1e-12);
@@ -440,10 +501,35 @@ mod tests {
             albedo: [0.5; 3],
             roughness: 0.5,
             friction: Some(1.0),
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
         };
         let half = apply_wetness(s, 0.5, false);
         assert!((half.albedo[0] - 0.5 * 0.8).abs() < 1e-12);
         assert!((half.roughness - 0.5 * 0.7).abs() < 1e-12);
         assert!((half.friction.unwrap() - 0.8).abs() < 1e-12);
+    }
+
+    /// Varnishing adds a glossy clearcoat without crushing base roughness, and
+    /// wearing a coated surface dulls and thins the clearcoat.
+    #[test]
+    fn varnished_finish_sets_clearcoat_and_preserves_base_roughness() {
+        let pine = get("pine");
+        let raw = pine.surface(Finish::Raw, 0.0).unwrap();
+        let varnished = pine.surface(Finish::Varnished, 0.0).unwrap();
+        assert_eq!(raw.clearcoat, 0.0);
+        assert_eq!(varnished.roughness, raw.roughness);
+        assert!((varnished.clearcoat - VARNISHED_CLEARCOAT).abs() < 1e-12);
+        assert!((varnished.clearcoat_roughness - VARNISHED_CLEARCOAT_ROUGHNESS).abs() < 1e-12);
+        assert!(varnished.friction.unwrap() < raw.friction.unwrap());
+
+        let oak_raw = get("oak").surface(Finish::Raw, 0.0).unwrap();
+        let oak_worn = get("oak").surface(Finish::Worn, 0.0).unwrap();
+        assert!(oak_worn.clearcoat < oak_raw.clearcoat);
+        assert!(oak_worn.clearcoat_roughness > oak_raw.clearcoat_roughness);
     }
 }

@@ -24,6 +24,14 @@ pub const PRESET_MATERIALS: u32 = 0;
 pub const PRESET_MIS: u32 = 1;
 /// Preset `2`: an empty sky-only scene whose photo equals the uniform sky colour.
 pub const PRESET_SKY: u32 = 2;
+/// Preset `8`: raw oak vs varnished oak (clearcoat) under identical lighting.
+pub const PRESET_CLEARCOAT: u32 = 8;
+/// Preset `9`: velvet and satin cushions at grazing light (Charlie/Neubelt sheen).
+pub const PRESET_SHEEN: u32 = 9;
+/// Preset `10`: brushed-steel kettle with stretched highlights and rotated anisotropy.
+pub const PRESET_ANISO: u32 = 10;
+/// Preset `11`: rough gold sphere before and after Kulla–Conty energy compensation.
+pub const PRESET_MULTISCATTER: u32 = 11;
 
 /// Flux of the single bulb: about a 60 W tungsten lamp.
 pub const BULB_LUMENS: f64 = 800.0;
@@ -184,7 +192,8 @@ pub fn sky_scene() -> Scene {
 
 /// Builds the scene for `preset` (`0` = materials, `1` = glossy MIS, `2` = sky,
 /// `3` = glass of water, `4` = green bottle, `5` = frosted vs clear,
-/// `6` = prism, `7` = underwater TIR).
+/// `6` = prism, `7` = underwater TIR, `8` = clearcoat oak, `9` = velvet/satin sheen,
+/// `10` = brushed-steel anisotropy, `11` = rough gold multiscatter).
 pub fn photo_preset_scene(preset: u32, distance: f64, lights: u32) -> Scene {
     photo_preset_scene_with_glass(
         preset,
@@ -214,8 +223,222 @@ pub fn photo_preset_scene_with_glass(
         PRESET_FROSTED => frosted_window_scene(),
         PRESET_PRISM => prism_scene(),
         PRESET_UNDERWATER => underwater_scene(),
+        PRESET_CLEARCOAT => clearcoat_scene(),
+        PRESET_SHEEN => sheen_scene(),
+        PRESET_ANISO => aniso_scene(),
+        PRESET_MULTISCATTER => multiscatter_scene(),
         _ => materials_scene(distance, lights),
     }
+}
+
+/// Shared studio room shell: plaster floor and back wall.
+fn studio_room(ev100: f64, ambient_lux: f64) -> Scene {
+    let mut s = Scene::new();
+    s.ev100 = ev100;
+    s.ambient_lux = ambient_lux;
+    s.clear = [0.02, 0.02, 0.025, 1.0];
+    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let plaster = Material::pbr(PLASTER, 0.9, 0.0);
+    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
+    s.add_node(
+        slab,
+        place(Vec3::new(0.0, -0.01, 0.5), Vec3::new(8.0, 0.02, 5.0)),
+        plaster,
+    );
+    s.add_node(
+        slab,
+        place(Vec3::new(0.0, 1.5, -1.0), Vec3::new(8.0, 3.0, 0.04)),
+        plaster,
+    );
+    s
+}
+
+/// Raw oak (left) vs varnished oak (right) under the same 1100 lm tungsten lamp:
+/// clearcoat adds a crisp dielectric specular layer over the matte wood base.
+pub fn clearcoat_scene() -> Scene {
+    let mut s = studio_room(EV100, AMBIENT_LUX);
+    let ball = s.add_mesh(Mesh::sphere(0.32, 32, 48));
+    let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
+    let raw_oak = Material::pbr([0.42, 0.26, 0.13], 0.65, 0.0);
+    let varnished_oak = raw_oak.with_clearcoat(1.0, 0.11);
+    s.add_node(
+        ball,
+        Mat4::translation(Vec3::new(-0.58, 0.32, 0.0)),
+        raw_oak,
+    );
+    s.add_node(
+        ball,
+        Mat4::translation(Vec3::new(0.58, 0.32, 0.0)),
+        varnished_oak,
+    );
+    let lamp = Vec3::new(0.0, 1.25, 0.65);
+    s.lights.push(LightSource::Point {
+        position: lamp,
+        lumens: 1100.0,
+        range: f64::INFINITY,
+        color: TUNGSTEN,
+    });
+    s.add_node(bulb, Mat4::translation(lamp), Material::unlit(TUNGSTEN));
+    s
+}
+
+/// Velvet (left) and satin (right) cushions lit at grazing angles to highlight
+/// the Charlie / Neubelt microfibre sheen rim.
+pub fn sheen_scene() -> Scene {
+    let mut s = Scene::new();
+    s.ev100 = 4.2;
+    s.ambient_lux = 10.0;
+    s.clear = [0.02, 0.02, 0.025, 1.0];
+    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let backdrop = Material::pbr([0.24, 0.24, 0.26], 0.92, 0.0);
+    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
+    s.add_node(
+        slab,
+        place(Vec3::new(0.0, -0.01, 0.5), Vec3::new(8.0, 0.02, 5.0)),
+        backdrop,
+    );
+    s.add_node(
+        slab,
+        place(Vec3::new(0.0, 1.5, -1.0), Vec3::new(8.0, 3.0, 0.04)),
+        backdrop,
+    );
+    let cushion = s.add_mesh(Mesh::sphere(0.38, 32, 48));
+    let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
+    let velvet = Material::pbr([0.22, 0.03, 0.05], 0.90, 0.0).with_sheen([0.92, 0.34, 0.40], 0.35);
+    let satin = Material::pbr([0.14, 0.22, 0.48], 0.42, 0.0)
+        .with_sheen([0.65, 0.78, 1.0], 0.30)
+        .with_anisotropy(0.60, 0.0);
+    let squash = Vec3::new(1.15, 0.68, 0.95);
+    s.add_node(
+        cushion,
+        Mat4::translation(Vec3::new(-0.56, 0.26, 0.0)) * Mat4::scale(squash),
+        velvet,
+    );
+    s.add_node(
+        cushion,
+        Mat4::translation(Vec3::new(0.56, 0.26, 0.0)) * Mat4::scale(squash),
+        satin,
+    );
+    // Low grazing rim lights on either side + soft front fill.
+    let lamps = [
+        (Vec3::new(-1.35, 0.62, -0.25), 950.0, [1.0, 0.92, 0.82]),
+        (Vec3::new(1.35, 0.62, -0.25), 950.0, [0.85, 0.92, 1.0]),
+        (Vec3::new(0.0, 1.05, 1.25), 400.0, TUNGSTEN),
+    ];
+    for (pos, lumens, color) in lamps {
+        s.lights.push(LightSource::Point {
+            position: pos,
+            lumens,
+            range: f64::INFINITY,
+            color,
+        });
+        s.add_node(bulb, Mat4::translation(pos), Material::unlit(color));
+    }
+    s
+}
+
+/// Brushed-steel kettle (left, horizontal lathe brushing) next to a rotated
+/// brushed-steel cylinder (right, 90° rotated anisotropy) showing perpendicular
+/// stretched specular streaks.
+pub fn aniso_scene() -> Scene {
+    let mut s = studio_room(4.5, 16.0);
+    s.enable_energy_lut();
+    let body = s.add_mesh(Mesh::cylinder(0.28, 0.40, 48));
+    let dome = s.add_mesh(Mesh::sphere(0.27, 24, 48));
+    let knob = s.add_mesh(Mesh::sphere(0.045, 12, 16));
+    let spout = s.add_mesh(Mesh::tube(
+        &[
+            Vec3::new(0.22, 0.14, 0.0),
+            Vec3::new(0.36, 0.26, 0.0),
+            Vec3::new(0.41, 0.40, 0.0),
+        ],
+        0.032,
+        16,
+    ));
+    let handle = s.add_mesh(Mesh::tube(
+        &[
+            Vec3::new(-0.26, 0.36, 0.0),
+            Vec3::new(-0.40, 0.32, 0.0),
+            Vec3::new(-0.40, 0.12, 0.0),
+            Vec3::new(-0.26, 0.08, 0.0),
+        ],
+        0.022,
+        16,
+    ));
+    let bulb = s.add_mesh(Mesh::sphere(0.032, 12, 16));
+
+    let brushed_h = Material::pbr([0.72, 0.74, 0.77], 0.36, 1.0)
+        .with_anisotropy(0.85, 0.0)
+        .with_multiscatter(true);
+    let brushed_v = Material::pbr([0.72, 0.74, 0.77], 0.36, 1.0)
+        .with_anisotropy(0.85, core::f32::consts::FRAC_PI_2)
+        .with_multiscatter(true);
+    let grip = Material::pbr([0.07, 0.07, 0.08], 0.55, 0.0);
+
+    // Kettle on the left (horizontal brushed streaks).
+    let kx = -0.52;
+    s.add_node(body, Mat4::translation(Vec3::new(kx, 0.20, 0.0)), brushed_h);
+    s.add_node(
+        dome,
+        Mat4::translation(Vec3::new(kx, 0.40, 0.0)) * Mat4::scale(Vec3::new(1.0, 0.42, 1.0)),
+        brushed_h,
+    );
+    s.add_node(knob, Mat4::translation(Vec3::new(kx, 0.54, 0.0)), grip);
+    s.add_node(spout, Mat4::translation(Vec3::new(kx, 0.0, 0.0)), brushed_h);
+    s.add_node(handle, Mat4::translation(Vec3::new(kx, 0.0, 0.0)), grip);
+
+    // Rotated-anisotropy brushed-steel vessel on the right (90° rotated streaks).
+    let rx = 0.58;
+    s.add_node(body, Mat4::translation(Vec3::new(rx, 0.20, 0.0)), brushed_v);
+    s.add_node(
+        dome,
+        Mat4::translation(Vec3::new(rx, 0.40, 0.0)) * Mat4::scale(Vec3::new(1.0, 0.42, 1.0)),
+        brushed_v,
+    );
+
+    let lamp = Vec3::new(0.05, 1.15, 0.95);
+    s.lights.push(LightSource::Point {
+        position: lamp,
+        lumens: 1500.0,
+        range: f64::INFINITY,
+        color: [1.0, 0.96, 0.90],
+    });
+    s.add_node(
+        bulb,
+        Mat4::translation(lamp),
+        Material::unlit([1.0, 0.96, 0.90]),
+    );
+    s
+}
+
+/// Two identical rough gold spheres (`roughness = 0.95`, `metallic = 1.0`):
+/// single-scattering GGX on the left (too dark) vs Kulla–Conty multiple-scattering
+/// energy compensation on the right (keeps its brightness and saturation).
+pub fn multiscatter_scene() -> Scene {
+    let mut s = studio_room(4.6, 10.0);
+    s.enable_energy_lut();
+    let ball = s.add_mesh(Mesh::sphere(0.34, 32, 48));
+    let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
+    let gold = [1.0, 0.766, 0.336];
+    let single = Material::pbr(gold, 0.95, 1.0);
+    let multi = single.with_multiscatter(true);
+    s.add_node(ball, Mat4::translation(Vec3::new(-0.56, 0.34, 0.0)), single);
+    s.add_node(ball, Mat4::translation(Vec3::new(0.56, 0.34, 0.0)), multi);
+    let lamps = [
+        (Vec3::new(0.0, 1.35, 0.85), 2200.0, [1.0, 0.96, 0.90]),
+        (Vec3::new(-1.2, 0.85, 0.9), 700.0, [0.92, 0.95, 1.0]),
+        (Vec3::new(1.2, 0.85, 0.9), 700.0, [1.0, 0.90, 0.78]),
+    ];
+    for (pos, lumens, color) in lamps {
+        s.lights.push(LightSource::Point {
+            position: pos,
+            lumens,
+            range: f64::INFINITY,
+            color,
+        });
+        s.add_node(bulb, Mat4::translation(pos), Material::unlit(color));
+    }
+    s
 }
 
 #[cfg(test)]
@@ -299,5 +522,53 @@ mod tests {
         assert_eq!(photo_preset_scene(PRESET_MIS, 1.0, 1).lights.len(), 1);
         assert!(photo_preset_scene(PRESET_SKY, 1.0, 1).nodes.is_empty());
         assert_eq!(photo_preset_scene(PRESET_MATERIALS, 1.0, 1).nodes.len(), 5);
+    }
+
+    /// Layered-surface presets build the clearcoat, sheen, anisotropy and
+    /// multiscatter showcases with the expected layered materials and LUTs.
+    #[test]
+    fn layered_surface_presets_build_expected_scenes() {
+        let coat = clearcoat_scene();
+        assert!(coat.nodes.iter().any(|n| n.material.clearcoat > 0.5));
+        assert!(coat.nodes.iter().any(|n| n.material.clearcoat == 0.0));
+        assert_eq!(
+            photo_preset_scene(PRESET_CLEARCOAT, 1.0, 1).nodes.len(),
+            coat.nodes.len()
+        );
+
+        let sheen = sheen_scene();
+        assert!(sheen.nodes.iter().any(|n| n.material.sheen_color[0] > 0.5));
+        assert!(sheen.nodes.iter().any(|n| n.material.anisotropy > 0.0));
+        assert_eq!(
+            photo_preset_scene(PRESET_SHEEN, 1.0, 1).nodes.len(),
+            sheen.nodes.len()
+        );
+
+        let aniso = aniso_scene();
+        assert!(aniso.energy_lut.is_some());
+        assert!(aniso
+            .nodes
+            .iter()
+            .any(|n| n.material.anisotropy > 0.5 && n.material.anisotropy_rotation == 0.0));
+        assert!(aniso
+            .nodes
+            .iter()
+            .any(|n| n.material.anisotropy > 0.5 && n.material.anisotropy_rotation > 1.0));
+        assert_eq!(
+            photo_preset_scene(PRESET_ANISO, 1.0, 1).nodes.len(),
+            aniso.nodes.len()
+        );
+
+        let ms = multiscatter_scene();
+        assert!(ms.energy_lut.is_some());
+        assert!(ms.nodes.iter().any(|n| n.material.multiscatter));
+        assert!(ms
+            .nodes
+            .iter()
+            .any(|n| !n.material.multiscatter && n.material.metallic > 0.9));
+        assert_eq!(
+            photo_preset_scene(PRESET_MULTISCATTER, 1.0, 1).nodes.len(),
+            ms.nodes.len()
+        );
     }
 }

@@ -20,7 +20,7 @@ lib.rs: pub mod derived
 lib.rs: pub mod modifiers
 lib.rs: pub use catalog::{all, find, source, ESTIMATE, SOURCES}
 lib.rs: pub use derived::{absorption_area, attenuation_coefficients, fresnel_f0, mass, reverberation_time, thermal_diffusivity, transmission_loss_db}
-lib.rs: pub use modifiers::{friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish, FrictionPair, Surface, DEFAULT_KINETIC_RATIO, MEASURED_PAIRS}
+lib.rs: pub use modifiers::{friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish, FrictionPair, Surface, DEFAULT_KINETIC_RATIO, MEASURED_PAIRS, VARNISHED_CLEARCOAT, VARNISHED_CLEARCOAT_ROUGHNESS, VARNISHED_FRICTION}
 lib.rs: pub const OCTAVE_BANDS_HZ: [f64; 6] = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0]
 lib.rs: pub enum MaterialError
 lib.rs: MaterialError :: UnknownMaterial
@@ -42,12 +42,26 @@ lib.rs: struct Transmission :: pub factor: Cited<f64>
 lib.rs: struct Transmission :: pub attenuation_color: Cited<[f64; 3]>
 lib.rs: struct Transmission :: pub attenuation_distance: Cited<f64>
 lib.rs: struct Transmission :: pub dispersion: Option<Cited<f64>>
+lib.rs: pub struct ClearcoatLayer
+lib.rs: struct ClearcoatLayer :: pub strength: Cited<f64>
+lib.rs: struct ClearcoatLayer :: pub roughness: Cited<f64>
+lib.rs: pub struct SheenLayer
+lib.rs: struct SheenLayer :: pub color: Cited<[f64; 3]>
+lib.rs: struct SheenLayer :: pub roughness: Cited<f64>
+lib.rs: pub struct AnisotropyLayer
+lib.rs: struct AnisotropyLayer :: pub strength: Cited<f64>
+lib.rs: struct AnisotropyLayer :: pub direction: Cited<f64>
+lib.rs: pub struct Layers
+lib.rs: struct Layers :: pub clearcoat: Option<ClearcoatLayer>
+lib.rs: struct Layers :: pub sheen: Option<SheenLayer>
+lib.rs: struct Layers :: pub anisotropy: Option<AnisotropyLayer>
 lib.rs: pub struct Look
 lib.rs: struct Look :: pub albedo: Cited<[f64; 3]>
 lib.rs: struct Look :: pub roughness: Cited<f64>
 lib.rs: struct Look :: pub ior: Option<Cited<f64>>
 lib.rs: struct Look :: pub texture: Option<&'static str>
 lib.rs: struct Look :: pub transmission: Option<Transmission>
+lib.rs: struct Look :: pub layers: Option<&'static Layers>
 lib.rs: pub const DEFAULT_DIELECTRIC_IOR: f64 = 1.5
 lib.rs: pub struct Mechanics
 lib.rs: struct Mechanics :: pub density: Cited<f64>
@@ -90,10 +104,14 @@ modifiers.rs: pub enum Finish
 modifiers.rs: Finish :: Raw
 modifiers.rs: Finish :: Polished
 modifiers.rs: Finish :: Worn
+modifiers.rs: Finish :: Varnished
 modifiers.rs: pub const POLISHED_ROUGHNESS: f64 = 0.3
 modifiers.rs: pub const POLISHED_FRICTION: f64 = 0.85
 modifiers.rs: pub const WORN_ROUGHNESS: f64 = 0.3
 modifiers.rs: pub const WORN_FRICTION: f64 = 1.1
+modifiers.rs: pub const VARNISHED_CLEARCOAT: f64 = 0.95
+modifiers.rs: pub const VARNISHED_CLEARCOAT_ROUGHNESS: f64 = 0.08
+modifiers.rs: pub const VARNISHED_FRICTION: f64 = 0.85
 modifiers.rs: pub const WET_ALBEDO: f64 = 0.6
 modifiers.rs: pub const WET_ROUGHNESS: f64 = 0.4
 modifiers.rs: pub const WET_FRICTION: f64 = 0.6
@@ -101,6 +119,12 @@ modifiers.rs: pub struct Surface
 modifiers.rs: struct Surface :: pub albedo: [f64; 3]
 modifiers.rs: struct Surface :: pub roughness: f64
 modifiers.rs: struct Surface :: pub friction: Option<f64>
+modifiers.rs: struct Surface :: pub clearcoat: f64
+modifiers.rs: struct Surface :: pub clearcoat_roughness: f64
+modifiers.rs: struct Surface :: pub sheen_color: [f64; 3]
+modifiers.rs: struct Surface :: pub sheen_roughness: f64
+modifiers.rs: struct Surface :: pub anisotropy: f64
+modifiers.rs: struct Surface :: pub anisotropy_rotation: f64
 modifiers.rs: impl Material :: pub fn surface(&self, finish: Finish, wetness: f64) -> Result<Surface, MaterialError>
 modifiers.rs: pub fn apply_finish(s: Surface, finish: Finish) -> Surface
 modifiers.rs: pub fn apply_wetness(s: Surface, w: f64, metal: bool) -> Surface

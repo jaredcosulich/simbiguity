@@ -109,6 +109,32 @@ pub fn env_brdf(f0: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3] {
     f0.map(|f| (f * scale + bias).clamp(0.0, 1.0))
 }
 
+/// Extends [`env_brdf`] with a dielectric clearcoat layer (IOR 1.5, `F₀ = 0.04`,
+/// Filament §4.9): returns `(combined_spec, coat_fresnel)` where `combined_spec`
+/// attenuates the base split-sum specular by `1 − F_c` and adds the coat's own
+/// split-sum reflection. When `clearcoat == 0` this returns `(base, 0.0)`.
+pub fn env_brdf_clearcoat(
+    f0: [f64; 3],
+    roughness: f64,
+    n_dot_v: f64,
+    clearcoat: f64,
+    clearcoat_roughness: f64,
+) -> ([f64; 3], f64) {
+    let base = env_brdf(f0, roughness, n_dot_v);
+    let c = clearcoat.clamp(0.0, 1.0);
+    if c <= 0.0 {
+        return (base, 0.0);
+    }
+    let coat_spec = env_brdf(
+        [crate::brdf::DIELECTRIC_F0; 3],
+        clearcoat_roughness,
+        n_dot_v,
+    )[0] * c;
+    let fc = crate::brdf::schlick_f([crate::brdf::DIELECTRIC_F0; 3], n_dot_v)[0] * c;
+    let combined = base.map(|b| (b * (1.0 - fc) + coat_spec).clamp(0.0, 1.0));
+    (combined, fc)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -218,5 +244,24 @@ mod tests {
             ..ScreenGi::default()
         };
         assert!(ao_only.active());
+    }
+
+    /// Clearcoat split-sum reflectance matches base `env_brdf` when `clearcoat = 0`,
+    /// adds ~4% dielectric reflection head-on when `clearcoat = 1`, and stays in `[0, 1]`.
+    #[test]
+    fn env_brdf_clearcoat_attenuates_base_and_adds_coat() {
+        let base = env_brdf([0.04; 3], 0.8, 1.0);
+        let (zero_spec, zero_fc) = env_brdf_clearcoat([0.04; 3], 0.8, 1.0, 0.0, 0.1);
+        assert_eq!(zero_spec, base);
+        assert_eq!(zero_fc, 0.0);
+
+        let (coated_spec, coated_fc) = env_brdf_clearcoat([0.04; 3], 0.8, 1.0, 1.0, 0.1);
+        assert!(near(coated_fc, 0.04, 1e-6));
+        assert!(coated_spec[0] > base[0]);
+        assert!(coated_spec.iter().all(|x| (0.0..=1.0).contains(x)));
+
+        let (grazing_spec, grazing_fc) = env_brdf_clearcoat([0.5; 3], 0.5, 0.05, 1.0, 0.1);
+        assert!(grazing_fc > coated_fc);
+        assert!(grazing_spec.iter().all(|x| (0.0..=1.0).contains(x)));
     }
 }

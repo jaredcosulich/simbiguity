@@ -14,13 +14,15 @@ use simbiguity_render::brdf::{illuminance, point_candela, spot_candela};
 use simbiguity_render::commands::LIGHT_STRIDE;
 use simbiguity_render::{
     encode_frame, Command, CommandBuffer, DecodeError, FrameBuf, LightSource, Mesh, OrbitCamera,
-    PhotoRenderer, Scene, TraceScene, MAX_LIGHTS,
+    PhotoRenderer, Scene, Texture, TraceScene, MAX_LIGHTS,
 };
 
 pub use crate::materials_scene::{
-    materials_scene, mis_scene, photo_preset_scene, photo_preset_scene_with_glass, sky_scene,
-    DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_BOTTLE, PRESET_FROSTED,
-    PRESET_GLASS, PRESET_MATERIALS, PRESET_MIS, PRESET_PRISM, PRESET_SKY, PRESET_UNDERWATER,
+    aniso_scene, clearcoat_scene, materials_scene, mis_scene, multiscatter_scene,
+    photo_preset_scene, photo_preset_scene_with_glass, sheen_scene, sky_scene, DEFAULT_GLASS_IOR,
+    DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_ANISO, PRESET_BOTTLE, PRESET_CLEARCOAT,
+    PRESET_FROSTED, PRESET_GLASS, PRESET_MATERIALS, PRESET_MIS, PRESET_MULTISCATTER, PRESET_PRISM,
+    PRESET_SHEEN, PRESET_SKY, PRESET_UNDERWATER,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -414,6 +416,13 @@ fn with_mesh(h: u32, i: u32, f: impl FnOnce(&Mesh) -> i32) -> i32 {
     })
 }
 
+fn with_texture(h: u32, i: u32, f: impl FnOnce(&Texture) -> i32) -> i32 {
+    with(h, |v, _| match v.scene.textures.get(i as usize) {
+        Some(t) => f(t),
+        None => fail(ERR_INDEX, std::format!("no texture {i}")),
+    })
+}
+
 /// Number of meshes in the scene.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_count(h: u32) -> i32 {
@@ -437,6 +446,23 @@ pub extern "C" fn render_materials_mesh_vertices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.vertices.len() as i32)
 }
 
+/// Address of mesh `i`'s interleaved UV + tangent floats.
+#[no_mangle]
+pub extern "C" fn render_materials_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
+    let mut ptr = core::ptr::null();
+    with_mesh(h, i, |m| {
+        ptr = m.surface.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Number of `f32`s at [`render_materials_mesh_surface_ptr`] (`0` if none).
+#[no_mangle]
+pub extern "C" fn render_materials_mesh_surface_len(h: u32, i: u32) -> i32 {
+    with_mesh(h, i, |m| m.surface.len() as i32)
+}
+
 /// Address of mesh `i`'s indices.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
@@ -452,6 +478,47 @@ pub extern "C" fn render_materials_mesh_indices_ptr(h: u32, i: u32) -> *const u3
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
+}
+
+/// Number of textures in the scene (e.g. the 32×32 energy-compensation LUT).
+#[no_mangle]
+pub extern "C" fn render_materials_texture_count(h: u32) -> i32 {
+    with(h, |v, _| v.scene.textures.len() as i32)
+}
+
+/// Width of texture `i`, texels.
+#[no_mangle]
+pub extern "C" fn render_materials_texture_width(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.width as i32)
+}
+
+/// Height of texture `i`, texels.
+#[no_mangle]
+pub extern "C" fn render_materials_texture_height(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.height as i32)
+}
+
+/// `1` if texture `i` is sRGB colour, `0` if linear data.
+#[no_mangle]
+pub extern "C" fn render_materials_texture_srgb(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| i32::from(t.srgb))
+}
+
+/// Address of texture `i`'s RGBA8 bytes.
+#[no_mangle]
+pub extern "C" fn render_materials_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
+    let mut ptr = core::ptr::null();
+    with_texture(h, i, |t| {
+        ptr = t.pixels.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Number of bytes at [`render_materials_texture_pixels_ptr`].
+#[no_mangle]
+pub extern "C" fn render_materials_texture_pixels_len(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.pixels.len() as i32)
 }
 
 /// Switches materials view `h` to scene preset `preset` (`0` = materials,

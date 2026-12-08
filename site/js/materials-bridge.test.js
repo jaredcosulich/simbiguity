@@ -37,6 +37,8 @@ function fakeExports() {
   new Uint32Array(memory.buffer, 128, 4).set([10, 20, 30, 40]);
   new Float64Array(memory.buffer, 256, 5).set([1, 800, 63.66, 15.91, 4]);
   new Uint8ClampedArray(memory.buffer, 512, 8).set([10, 20, 30, 255, 40, 50, 60, 255]);
+  new Float32Array(memory.buffer, 640, 6).set([0.25, 0.5, 1, 0, 0, 1]);
+  new Uint8Array(memory.buffer, 768, 4).set([200, 200, 200, 255]);
   const calls = [];
   const rec = (name, ret = 0) => (...a) => { calls.push([name, ...a]); return ret; };
   const w = {
@@ -45,8 +47,16 @@ function fakeExports() {
     render_materials_mesh_count: () => 1,
     render_materials_mesh_vertices_ptr: () => 0,
     render_materials_mesh_vertices_len: () => 6,
+    render_materials_mesh_surface_ptr: () => 640,
+    render_materials_mesh_surface_len: () => 6,
     render_materials_mesh_indices_ptr: () => 64,
     render_materials_mesh_indices_len: () => 3,
+    render_materials_texture_count: () => 1,
+    render_materials_texture_width: () => 1,
+    render_materials_texture_height: () => 1,
+    render_materials_texture_srgb: () => 0,
+    render_materials_texture_pixels_ptr: () => 768,
+    render_materials_texture_pixels_len: () => 4,
     render_materials_orbit: rec("orbit"),
     render_materials_zoom: rec("zoom"),
     render_materials_encode: rec("encode", 4),
@@ -105,11 +115,15 @@ describe("materialsClass", () => {
     const { w } = fakeExports();
     const view = new (materialsClass(w, check))();
     const [m] = view.meshes();
+    const [t] = view.textures();
     const frame = view.frame(320, 200);
     const r = view.readouts();
     new Uint32Array(w.memory.buffer).fill(0);
     assert.deepEqual(Array.from(m.vertices), [1, 2, 3, 0, 1, 0]);
+    assert.deepEqual(Array.from(m.surface), [0.25, 0.5, 1, 0, 0, 1]);
     assert.deepEqual(Array.from(m.indices), [0, 1, 2]);
+    assert.deepEqual(Array.from(t.pixels), [200, 200, 200, 255]);
+    assert.equal(t.srgb, false);
     assert.deepEqual(Array.from(frame), [10, 20, 30, 40]);
     assert.equal(r.lumens, 800);
     assert.equal(r.ev100, 4);

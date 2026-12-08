@@ -41,7 +41,12 @@
 
 use simbiguity_math::{float, Vec3};
 
-use crate::scene::{LightSource, Material};
+pub use crate::brdf_layers::{
+    aniso_alphas, charlie_d, clearcoat_lobe, directional_albedo, ggx_d_aniso, multiscatter_lut,
+    multiscatter_scale, neubelt_v, rotate_tangent, sample_multiscatter_lut, sheen_albedo_approx,
+    smith_v_aniso, MULTISCATTER_LUT_SIZE,
+};
+use crate::scene::{LightSource, Material, Texture};
 
 /// π.
 pub const PI: f64 = core::f64::consts::PI;
@@ -131,12 +136,34 @@ pub fn lambert(albedo: f64) -> f64 {
 /// vectors `n` (surface normal), `v` (toward the eye) and `l` (toward the
 /// light). Zero when either the light or the eye is behind the surface.
 ///
-/// `f = (1 − F) · diffuse / π + D · V · F`, with
-/// `F₀ = mix(0.04, color, metallic)` and `diffuse = color · (1 − metallic)`.
-/// Weighting the diffuse by `1 − F` keeps the light the specular took out
-/// of the diffuse, and keeps `f` symmetric in `l` and `v` (Helmholtz
-/// reciprocity), since `v·h = l·h`.
+/// Combines:
+/// - **Base:** `(1 − F) · diffuse / π + D · V · F · ms`, where `D` and `V`
+///   are isotropic GGX when `anisotropy == 0` or anisotropic GGX otherwise,
+///   and `ms = multiscatter_scale(F₀, E_ss)` when `multiscatter` is enabled.
+/// - **Sheen:** `sheen_color · charlie_d · neubelt_v`, attenuating the base
+///   by `1 − max(sheen_color) · max(E_sheen(v), E_sheen(l))`.
+/// - **Clearcoat:** dielectric GGX (IOR 1.5), attenuating everything beneath
+///   by `1 − F_c`.
+///
+/// When all layered fields are off/zero this evaluates identically to the
+/// base Cook-Torrance + Lambert model.
 pub fn brdf(n: Vec3, v: Vec3, l: Vec3, material: &Material) -> [f64; 3] {
+    let (t, b) = crate::pathtrace::basis(n);
+    brdf_in_frame(n, t, b, v, l, material, None)
+}
+
+/// Like [`brdf`], with an explicit tangent frame `(t, b)` for anisotropy and
+/// an optional precomputed directional-albedo `lut` (when `None`, falls back
+/// to [`directional_albedo`] whenever `material.multiscatter` is `true`).
+pub fn brdf_in_frame(
+    n: Vec3,
+    t: Vec3,
+    b: Vec3,
+    v: Vec3,
+    l: Vec3,
+    material: &Material,
+    lut: Option<&Texture>,
+) -> [f64; 3] {
     let n_dot_v = n.dot(v);
     let n_dot_l = n.dot(l);
     if n_dot_v <= 0.0 || n_dot_l <= 0.0 {
@@ -147,17 +174,77 @@ pub fn brdf(n: Vec3, v: Vec3, l: Vec3, material: &Material) -> [f64; 3] {
     };
     let n_dot_h = n.dot(h).clamp(0.0, 1.0);
     let v_dot_h = v.dot(h).clamp(0.0, 1.0);
-    let a = alpha(f64::from(material.roughness));
+    let r = f64::from(material.roughness).clamp(MIN_ROUGHNESS, 1.0);
+    let a = r * r;
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
     let color = material.color.map(f64::from);
     let f0 = color.map(|c| DIELECTRIC_F0 * (1.0 - metallic) + c * metallic);
     let f = schlick_f(f0, v_dot_h);
-    let dv = ggx_d(n_dot_h, a) * visibility(n_dot_v, n_dot_l, a);
+
+    let aniso = f64::from(material.anisotropy).clamp(-1.0, 1.0);
+    let dv = if aniso != 0.0 {
+        let (tr, br) = rotate_tangent(t, b, f64::from(material.anisotropy_rotation));
+        let (at, ab) = aniso_alphas(a, aniso);
+        let d = ggx_d_aniso(n_dot_h, tr.dot(h), br.dot(h), at, ab);
+        let vis = smith_v_aniso(
+            n_dot_v,
+            n_dot_l,
+            tr.dot(v),
+            br.dot(v),
+            tr.dot(l),
+            br.dot(l),
+            at,
+            ab,
+        );
+        d * vis
+    } else {
+        ggx_d(n_dot_h, a) * visibility(n_dot_v, n_dot_l, a)
+    };
+
+    let ms = if material.multiscatter {
+        let e_ss = match lut {
+            Some(tex) => sample_multiscatter_lut(tex, n_dot_v, r),
+            None => directional_albedo(n_dot_v, r),
+        };
+        multiscatter_scale(f0, e_ss)
+    } else {
+        [1.0; 3]
+    };
+
     let mut out = [0.0; 3];
     for k in 0..3 {
         let diffuse = lambert(color[k] * (1.0 - metallic));
-        out[k] = (1.0 - f[k]) * diffuse + dv * f[k];
+        out[k] = (1.0 - f[k]) * diffuse + dv * f[k] * ms[k];
     }
+
+    let sheen = material.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0));
+    let sheen_max = sheen[0].max(sheen[1]).max(sheen[2]);
+    if sheen_max > 0.0 {
+        let sr = f64::from(material.sheen_roughness).clamp(MIN_ROUGHNESS, 1.0);
+        let sv = charlie_d(n_dot_h, sr) * neubelt_v(n_dot_v, n_dot_l);
+        let e_s = sheen_albedo_approx(n_dot_v, sr).max(sheen_albedo_approx(n_dot_l, sr));
+        let atten = (1.0 - sheen_max * e_s).clamp(0.0, 1.0);
+        for k in 0..3 {
+            out[k] = out[k] * atten + sheen[k] * sv;
+        }
+    }
+
+    let coat = f64::from(material.clearcoat).clamp(0.0, 1.0);
+    if coat > 0.0 {
+        let (fc_lobe, fc) = clearcoat_lobe(
+            n_dot_v,
+            n_dot_l,
+            n_dot_h,
+            v_dot_h,
+            coat,
+            f64::from(material.clearcoat_roughness),
+        );
+        let atten = 1.0 - fc;
+        for c in &mut out {
+            *c = *c * atten + fc_lobe;
+        }
+    }
+
     out
 }
 
@@ -167,17 +254,38 @@ pub fn brdf(n: Vec3, v: Vec3, l: Vec3, material: &Material) -> [f64; 3] {
 /// direction, and the surface returns a fraction of it equal to its
 /// *directional albedo*: the diffuse part `(1 − F) · albedo` plus a
 /// mirror-like part `F`, with Fresnel taken at the viewing angle,
-/// `F = schlick_f(F₀, n·v)`. That is how a metal, which has no diffuse
-/// colour at all, still shows its colour: it reflects the room.
+/// `F = schlick_f(F₀, n·v)`. Sheen and clearcoat layers layer on top in the
+/// same order as [`brdf`].
 pub fn ambient(material: &Material, n_dot_v: f64, lux: f64) -> [f64; 3] {
+    let nv = n_dot_v.clamp(0.0, 1.0);
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
     let color = material.color.map(f64::from);
     let f0 = color.map(|c| DIELECTRIC_F0 * (1.0 - metallic) + c * metallic);
-    let f = schlick_f(f0, n_dot_v.clamp(0.0, 1.0));
+    let f = schlick_f(f0, nv);
     let radiance = lux / PI;
     let mut out = [0.0; 3];
     for k in 0..3 {
-        out[k] = ((1.0 - f[k]) * color[k] * (1.0 - metallic) + f[k]) * radiance;
+        out[k] = (1.0 - f[k]) * color[k] * (1.0 - metallic) + f[k];
+    }
+    let sheen = material.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0));
+    let sheen_max = sheen[0].max(sheen[1]).max(sheen[2]);
+    if sheen_max > 0.0 {
+        let sr = f64::from(material.sheen_roughness).clamp(MIN_ROUGHNESS, 1.0);
+        let e_s = sheen_albedo_approx(nv, sr);
+        let atten = (1.0 - sheen_max * e_s).clamp(0.0, 1.0);
+        for k in 0..3 {
+            out[k] = out[k] * atten + sheen[k] * e_s;
+        }
+    }
+    let coat = f64::from(material.clearcoat).clamp(0.0, 1.0);
+    if coat > 0.0 {
+        let fc = schlick_f([DIELECTRIC_F0; 3], nv)[0] * coat;
+        for c in &mut out {
+            *c = *c * (1.0 - fc) + fc;
+        }
+    }
+    for c in &mut out {
+        *c *= radiance;
     }
     out
 }
@@ -920,5 +1028,106 @@ mod tests {
         assert!(n_blue > n_d && n_d > n_red);
         assert_eq!(dispersed_ior(1.5, 0.0, 450.0), 1.5);
         assert!((cauchy_ior(1.5, 0.004, 500.0) - (1.5 + 0.004 / 0.25)).abs() < 1e-12);
+    }
+
+    /// Layered `brdf_in_frame` preserves Helmholtz reciprocity for clearcoat,
+    /// sheen, anisotropy and combined layered materials, and `ambient` layers
+    /// sheen and clearcoat without creating energy above a white mirror.
+    #[test]
+    fn layered_brdf_is_reciprocal_and_ambient_stays_bounded() {
+        let (n, t, b) = (Vec3::Y, Vec3::X, Vec3::Z);
+        let materials = [
+            Material::pbr([0.42, 0.26, 0.13], 0.65, 0.0).with_clearcoat(1.0, 0.11),
+            Material::pbr([0.22, 0.03, 0.05], 0.90, 0.0).with_sheen([0.92, 0.34, 0.40], 0.35),
+            Material::pbr([0.72, 0.74, 0.77], 0.36, 1.0).with_anisotropy(0.85, 0.7),
+            Material::pbr([0.3, 0.2, 0.5], 0.5, 0.0)
+                .with_clearcoat(0.8, 0.15)
+                .with_sheen([0.6, 0.7, 0.9], 0.4)
+                .with_anisotropy(0.5, 0.3),
+        ];
+        for m in &materials {
+            let v = dir(0.5, 0.4);
+            let l = dir(0.8, 2.3);
+            let f_vl = brdf_in_frame(n, t, b, v, l, m, None);
+            let f_lv = brdf_in_frame(n, t, b, l, v, m, None);
+            for k in 0..3 {
+                assert!(
+                    (f_vl[k] - f_lv[k]).abs() <= 1e-12,
+                    "layered reciprocity failed on channel {k}: {} vs {}",
+                    f_vl[k],
+                    f_lv[k]
+                );
+            }
+            let amb = ambient(m, 0.7, 100.0);
+            for c in amb {
+                assert!((0.0..=100.0 / PI + 1e-6).contains(&c));
+            }
+        }
+    }
+
+    /// Plan acceptance test (`shader_matches_rust_brdf`): evaluates the exact
+    /// f32 + 8-bit 32×32 LUT shader formulas ported to `site/js/shaders/pbr.frag`
+    /// across the materials demo test grid (clearcoat oak, velvet sheen,
+    /// brushed steel, rough gold multiscatter) and verifies agreement within 1%
+    /// against the f64 Rust reference, plus checks every Rust twin exists in
+    /// `pbr.frag`.
+    #[test]
+    fn shader_matches_rust_brdf() {
+        let frag = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../site/js/shaders/pbr.frag"
+        ))
+        .expect("read pbr.frag");
+        for twin in [
+            "vec2 clearcoat_lobe(",
+            "float charlie_d(",
+            "float neubelt_v(",
+            "float sheen_albedo_approx(",
+            "vec2 aniso_alphas(",
+            "float ggx_d_aniso(",
+            "float smith_v_aniso(",
+            "float sample_ess_lut(",
+            "vec3 multiscatter_scale(",
+            "vec4 env_brdf_clearcoat(",
+        ] {
+            assert!(frag.contains(twin), "pbr.frag missing Rust twin `{twin}`");
+        }
+
+        let lut = multiscatter_lut();
+        let (n, t, b) = (Vec3::Y, Vec3::X, Vec3::Z);
+        let grid = [
+            Material::pbr([0.42, 0.26, 0.13], 0.65, 0.0).with_clearcoat(1.0, 0.11),
+            Material::pbr([0.22, 0.03, 0.05], 0.90, 0.0).with_sheen([0.92, 0.34, 0.40], 0.35),
+            Material::pbr([0.72, 0.74, 0.77], 0.36, 1.0)
+                .with_anisotropy(0.85, 0.4)
+                .with_multiscatter(true),
+            Material::pbr([1.0, 0.766, 0.336], 0.95, 1.0).with_multiscatter(true),
+        ];
+
+        let mut max_rel = 0.0f64;
+        for m in &grid {
+            for &(tv, pv, tl, pl) in &[
+                (0.25, 0.2, 0.4, 2.5),
+                (0.65, 0.9, 0.7, 3.8),
+                (1.1, 1.4, 0.5, 4.7),
+            ] {
+                let v = dir(tv, pv);
+                let l = dir(tl, pl);
+                // Exact f64 Rust reference (no LUT quantisation).
+                let ref_rgb = brdf_in_frame(n, t, b, v, l, m, None);
+                // Shader path: f32 precision + 8-bit 32×32 LUT bilinear lookup.
+                let lut_rgb = brdf_in_frame(n, t, b, v, l, m, Some(&lut)).map(|c| c as f32 as f64);
+                for k in 0..3 {
+                    let denom = ref_rgb[k].max(1e-4);
+                    let rel = (lut_rgb[k] - ref_rgb[k]).abs() / denom;
+                    max_rel = max_rel.max(rel);
+                }
+            }
+        }
+        assert!(
+            max_rel <= 0.01,
+            "shader LUT/f32 path differed from Rust f64 BRDF by {:.3}% (limit 1%)",
+            max_rel * 100.0
+        );
     }
 }

@@ -471,6 +471,11 @@ impl Encoder<'_> {
             {
                 o.push(&Command::BindProjector(image.0));
             }
+            if p == Program::Pbr {
+                if let Some(lut) = s.energy_lut {
+                    o.push(&Command::BindLut(lut.0));
+                }
+            }
             sh.push_uniforms(o);
         }
     }
@@ -513,10 +518,33 @@ impl Encoder<'_> {
                 Uniform::Surface,
                 [m.roughness, m.metallic, m.transmission, m.ior],
             ));
+            o.push(&Command::SetUniformVec4(
+                Uniform::Coat,
+                [
+                    m.clearcoat,
+                    m.clearcoat_roughness,
+                    m.anisotropy,
+                    m.anisotropy_rotation,
+                ],
+            ));
+            o.push(&Command::SetUniformVec4(
+                Uniform::Sheen,
+                [
+                    m.sheen_color[0],
+                    m.sheen_color[1],
+                    m.sheen_color[2],
+                    m.sheen_roughness,
+                ],
+            ));
             let t = &m.maps;
             o.push(&Command::SetUniformVec4(
                 Uniform::UvScale,
-                [t.uv_scale[0], t.uv_scale[1], t.normal_strength, 0.0],
+                [
+                    t.uv_scale[0],
+                    t.uv_scale[1],
+                    t.normal_strength,
+                    if m.multiscatter { 1.0 } else { 0.0 },
+                ],
             ));
             o.push(&Command::BindTextures(t.words()));
         }

@@ -45,6 +45,9 @@ update.
 
 ### Breaking
 
+- **Layered PBR surfaces (`simbiguity-render`, `simbiguity-materials`).**
+  - `simbiguity_render::Material` gains `clearcoat`, `clearcoat_roughness`, `sheen_color`, `sheen_roughness`, `anisotropy`, `anisotropy_rotation`, and `multiscatter` (defaulting to off/zero on `Material::pbr` / `lit` / `unlit` / `glow`); `Scene` gains `energy_lut: Option<TextureId>`; `Uniform` gains `Coat` (36) and `Sheen` (37) (`Uniform::COUNT = 38`); `Command` gains `BindLut(u32)` (opcode 25); `Bsdf` gains `Clearcoat`, `Sheen`, `AnisoGgx`, and `Layered`; `TraceHit` gains `tangent` and `bitangent`; `TraceScene` gains `ess_lut`.
+  - `simbiguity_materials::Look` gains `layers: Option<&'static Layers>`; `Finish` gains `Varnished`; `Surface` gains `clearcoat`, `clearcoat_roughness`, `sheen_color`, `sheen_roughness`, `anisotropy`, and `anisotropy_rotation`.
 - **Static and kinetic friction (`μs`, `μk`).** Rigid-body contacts now stick
   up to `μs · N` while relative sliding speed stays at or below
   `solver::SLIP_SPEED_THRESHOLD` (1 mm/s), then slip under kinetic drag
@@ -65,6 +68,11 @@ update.
 
 ### Added
 
+- **Layered PBR surfaces: clearcoat, sheen, anisotropy, and multiscatter energy compensation.**
+  - `simbiguity-render::brdf` adds `clearcoat_lobe`, `charlie_d`, `neubelt_v`, `sheen_albedo_approx`, `aniso_alphas`, `ggx_d_aniso`, `smith_v_aniso`, `multiscatter_scale`, `directional_albedo`, `multiscatter_lut`, `sample_multiscatter_lut`, `rotate_tangent`, and `brdf_in_frame`, ported line-for-line to `site/js/shaders/pbr.frag` and paired with `screen_gi::env_brdf_clearcoat`, `Scene::enable_energy_lut`, and `Command::BindLut`.
+  - `simbiguity-render::trace` adds anisotropic GGX VNDF sampling (`sample_ggx_vndf_aniso`, `ggx_vndf_aniso_pdf`, `smith_g1_aniso`) and `Clearcoat`, `Sheen`, `AnisoGgx`, and `Layered` BSDF variants with frame-aware `eval_in_frame` / `pdf_in_frame` / `sample_in_frame`.
+  - `simbiguity-materials` adds cited `Layers` (`ClearcoatLayer`, `SheenLayer`, `AnisotropyLayer`), `Finish::Varnished`, layered data on existing entries (`oak`, `walnut`, `leather`, `wool-carpet`, `cotton`, `linen`, `steel`), and new entries `brushed-steel`, `velvet`, `satin`, and `lacquer`.
+  - `simbiguity-render-wasm` and the materials demo (`site/demos/materials/`) add `clearcoat`, `sheen`, `aniso`, and `multiscatter` presets along with mesh surface tangent and texture exports.
 - **Flame plume temperature and radiant heat.**
   - `simbiguity-chemistry::flames` adds `Flame::plume_excess_temperature`,
     `Flame::plume_temperature`, `Flame::radiant_flux`, `virtual_origin`,

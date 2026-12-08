@@ -11,10 +11,10 @@ use simbiguity_core::Rng;
 use simbiguity_geometry::{Aabb, Bvh, Ray};
 use simbiguity_math::{float, Mat4, Vec3};
 
-use crate::brdf::{exposure, point_candela, spot_candela, spot_cone, PI};
+use crate::brdf::{exposure, multiscatter_lut, point_candela, spot_candela, spot_cone, PI};
 use crate::pathtrace::basis;
 use crate::probes::EPSILON;
-use crate::scene::{LightSource, Scene, Shading};
+use crate::scene::{LightSource, Scene, Shading, Texture};
 use crate::trace::bsdf::Bsdf;
 
 /// One world-space triangle in a [`TraceScene`].
@@ -209,6 +209,10 @@ pub struct TraceHit {
     /// `true` when the ray struck the outside (counter-clockwise front) of the
     /// triangle, `false` when exiting from inside a closed solid.
     pub front_face: bool,
+    /// Orthonormal world-space tangent at the hit point (for anisotropy).
+    pub tangent: Vec3,
+    /// Orthonormal world-space bitangent at the hit point (for anisotropy).
+    pub bitangent: Vec3,
     /// Hit triangle index.
     pub triangle: usize,
     /// Material index in [`TraceScene::materials`].
@@ -220,6 +224,8 @@ pub struct TraceHit {
 pub struct TraceScene {
     /// World-space triangles.
     pub triangles: Vec<TraceTriangle>,
+    /// Per-triangle vertex tangents and bitangent signs (`empty` if none).
+    tangents: Vec<([Vec3; 3], f64)>,
     bvh: Bvh,
     /// Surface materials indexed by [`TraceTriangle::material`].
     pub materials: Vec<TraceMaterial>,
@@ -231,6 +237,9 @@ pub struct TraceScene {
     pub sky: [f64; 3],
     /// Camera exposure value EV₁₀₀.
     pub ev100: f64,
+    /// Cached 32×32 GGX directional-albedo LUT when any material uses
+    /// multiple-scattering energy compensation.
+    pub ess_lut: Option<Texture>,
 }
 
 impl TraceScene {
@@ -238,12 +247,14 @@ impl TraceScene {
     pub fn empty() -> TraceScene {
         TraceScene {
             triangles: Vec::new(),
+            tangents: Vec::new(),
             bvh: Bvh::build(&[]),
             materials: Vec::new(),
             lights: Vec::new(),
             area_lights: Vec::new(),
             sky: [0.0; 3],
             ev100: 4.0,
+            ess_lut: None,
         }
     }
 
@@ -300,9 +311,11 @@ impl TraceScene {
         }
 
         let mut triangles = Vec::new();
+        let mut tangents = Vec::new();
         let mut boxes = Vec::new();
         let mut materials = Vec::new();
         let exp = exposure(scene.ev100).max(1e-12);
+        let mut needs_lut = scene.energy_lut.is_some();
 
         for (node_idx, node) in scene.nodes.iter().enumerate() {
             if !node.visible || promoted_nodes[node_idx] || node.material.shading == Shading::Glow {
@@ -320,11 +333,21 @@ impl TraceScene {
                     .map(|c| f64::from(c) * f64::from(node.material.emissive) / exp),
                 _ => [0.0; 3],
             };
+            if node.material.multiscatter {
+                needs_lut = true;
+            }
             materials.push(TraceMaterial {
                 bsdf: Bsdf::from_material(&node.material),
                 emission,
             });
-            append_node_triangles(mesh, &node.transform, mat_idx, &mut triangles, &mut boxes);
+            append_node_triangles(
+                mesh,
+                &node.transform,
+                mat_idx,
+                &mut triangles,
+                &mut tangents,
+                &mut boxes,
+            );
         }
 
         let sky = if scene.ambient_lux > 0.0 {
@@ -333,14 +356,25 @@ impl TraceScene {
             [0.0; 3]
         };
 
+        let ess_lut = if needs_lut {
+            scene
+                .energy_lut
+                .and_then(|id| scene.textures.get(id.0 as usize).cloned())
+                .or_else(|| Some(multiscatter_lut()))
+        } else {
+            None
+        };
+
         TraceScene {
             bvh: Bvh::build(&boxes),
             triangles,
+            tangents,
             materials,
             lights,
             area_lights,
             sky,
             ev100: scene.ev100,
+            ess_lut,
         }
     }
 
@@ -354,14 +388,31 @@ impl TraceScene {
         sky: [f64; 3],
     ) -> TraceScene {
         let boxes: Vec<Aabb> = triangles.iter().map(|t| Aabb::around(t.p)).collect();
+        let needs_lut = materials.iter().any(|m| {
+            matches!(
+                m.bsdf,
+                Bsdf::Clearcoat {
+                    multiscatter: true,
+                    ..
+                } | Bsdf::AnisoGgx {
+                    multiscatter: true,
+                    ..
+                } | Bsdf::Layered {
+                    multiscatter: true,
+                    ..
+                }
+            )
+        });
         TraceScene {
             bvh: Bvh::build(&boxes),
             triangles,
+            tangents: Vec::new(),
             materials,
             lights,
             area_lights,
             sky,
             ev100: 4.0,
+            ess_lut: needs_lut.then(multiscatter_lut),
         }
     }
 
@@ -399,12 +450,25 @@ impl TraceScene {
         if normal.dot(geo_normal) < 0.0 {
             normal = -normal;
         }
+        let (tangent, bitangent) = if let Some(&(ts, sign)) = self.tangents.get(triangle) {
+            let raw = ts[0] * w + ts[1] * u + ts[2] * v;
+            let ortho = raw - normal * normal.dot(raw);
+            if let Some(t) = ortho.normalize() {
+                (t, normal.cross(t) * if sign < 0.0 { -1.0 } else { 1.0 })
+            } else {
+                basis(normal)
+            }
+        } else {
+            basis(normal)
+        };
         Some(TraceHit {
             distance,
             point: ray.at(distance),
             normal,
             geo_normal,
             front_face,
+            tangent,
+            bitangent,
             triangle,
             material: tri.material,
         })
@@ -473,12 +537,14 @@ fn append_node_triangles(
     transform: &Mat4,
     material: usize,
     triangles: &mut Vec<TraceTriangle>,
+    tangents: &mut Vec<([Vec3; 3], f64)>,
     boxes: &mut Vec<Aabb>,
 ) {
     let normal_mat = transform
         .inverse()
         .map(|inv| inv.transpose())
         .unwrap_or(*transform);
+    let has_surf = mesh.has_surface();
     for tri in mesh.indices.chunks_exact(3) {
         let [i0, i1, i2] = [tri[0] as usize, tri[1] as usize, tri[2] as usize];
         let p0 = transform.transform_point(mesh.position(i0));
@@ -503,6 +569,16 @@ fn append_node_triangles(
             face_normal,
             material,
         });
+        if has_surf {
+            let (t0, w0) = mesh.tangent(i0);
+            let (t1, _) = mesh.tangent(i1);
+            let (t2, _) = mesh.tangent(i2);
+            let xt = |v: Vec3| transform.transform_vector(v).normalize().unwrap_or(Vec3::X);
+            tangents.push(([xt(t0), xt(t1), xt(t2)], w0));
+        } else {
+            let (t, _) = basis(face_normal);
+            tangents.push(([t, t, t], 1.0));
+        }
         boxes.push(Aabb::around([p0, p1, p2]));
     }
 }

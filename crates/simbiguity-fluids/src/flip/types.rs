@@ -7,7 +7,7 @@ use crate::emitters::{Drain, Splash, Tap};
 use crate::error::{positive, FluidError};
 use crate::grid::Boundaries;
 use crate::params::GRAVITY;
-use crate::poisson::SolveStats;
+use crate::poisson::{Preconditioner, SolveStats};
 
 /// The density of fresh water at room temperature, kg/m³.
 pub const WATER_DENSITY: f64 = 1000.0;
@@ -65,6 +65,17 @@ pub struct LiquidParams {
     /// jumps, and small waves run 30–50 % too fast. Still water stays still
     /// either way.
     pub ghost_fluid: bool,
+    /// Preconditioner for the pressure solve (`Mic0` by default on small
+    /// `LiquidParams::water` boxes for exact compatibility with existing
+    /// shallow-water benchmarks; set [`Preconditioner::Multigrid`] for large
+    /// 2D/3D domains and demos).
+    pub preconditioner: Preconditioner,
+    /// Width of the particle-carrying narrow band near the free surface, in
+    /// cells (Ferstl et al. 2016). Deeper liquid cells are kept as grid-only
+    /// fluid without particles. Defaults to `0` (full particles) on
+    /// `LiquidParams::water`; set to e.g. `3` for deep or high-resolution
+    /// pools.
+    pub narrow_band_cells: usize,
     /// Seed for where particles are placed inside their cells.
     pub seed: u64,
 }
@@ -88,6 +99,8 @@ impl LiquidParams {
             max_iterations: 400,
             density_correction: 0.5,
             ghost_fluid: true,
+            preconditioner: Preconditioner::Mic0,
+            narrow_band_cells: 0,
             seed: 1,
         }
     }
@@ -145,8 +158,12 @@ pub struct LiquidState {
     pub particles: Vec<Particle>,
     /// Face velocities after the last step, m/s (extended into the air).
     pub u: [Vec<f64>; 3],
-    /// `true` for each cell holding water after the last step.
+    /// `true` for each cell holding water after the last step (both narrow-band
+    /// and deep interior liquid cells).
     pub liquid: Vec<bool>,
+    /// `true` for deep grid-only liquid cells whose particles were culled by
+    /// the narrow-band solver (`false` everywhere when `narrow_band_cells == 0`).
+    pub interior: Vec<bool>,
     /// `φ = p·dt/ρ` per cell from the last projection (zero in the air).
     pub pressure: Vec<f64>,
     /// Simulated time, seconds.

@@ -62,6 +62,8 @@ flip/types.rs: struct LiquidParams :: pub pressure_tolerance: f64
 flip/types.rs: struct LiquidParams :: pub max_iterations: u32
 flip/types.rs: struct LiquidParams :: pub density_correction: f64
 flip/types.rs: struct LiquidParams :: pub ghost_fluid: bool
+flip/types.rs: struct LiquidParams :: pub preconditioner: Preconditioner
+flip/types.rs: struct LiquidParams :: pub narrow_band_cells: usize
 flip/types.rs: struct LiquidParams :: pub seed: u64
 flip/types.rs: impl LiquidParams :: pub fn water(nx: usize, ny: usize, nz: usize, cell_size: f64, dt: f64) -> LiquidParams
 flip/types.rs: impl LiquidParams :: pub fn validate(&self) -> Result<(), FluidError>
@@ -75,6 +77,7 @@ flip/types.rs: pub struct LiquidState
 flip/types.rs: struct LiquidState :: pub particles: Vec<Particle>
 flip/types.rs: struct LiquidState :: pub u: [Vec<f64>; 3]
 flip/types.rs: struct LiquidState :: pub liquid: Vec<bool>
+flip/types.rs: struct LiquidState :: pub interior: Vec<bool>
 flip/types.rs: struct LiquidState :: pub pressure: Vec<f64>
 flip/types.rs: struct LiquidState :: pub time: f64
 flip/types.rs: struct LiquidState :: pub steps: u64
@@ -145,6 +148,7 @@ lib.rs: pub mod emitters
 lib.rs: pub mod error
 lib.rs: pub mod flip
 lib.rs: pub mod grid
+lib.rs: pub mod multigrid
 lib.rs: pub mod params
 lib.rs: pub mod poisson
 lib.rs: pub mod stable
@@ -153,9 +157,21 @@ lib.rs: pub use emitters::{Drain, Splash, Tap}
 lib.rs: pub use error::FluidError
 lib.rs: pub use flip::{Liquid, LiquidInput, LiquidParams, LiquidState, Particle, WATER_DENSITY}
 lib.rs: pub use grid::{Boundaries, Boundary, Face, Grid}
-lib.rs: pub use poisson::{conjugate_gradient, PressureSystem, SolveStats}
+lib.rs: pub use multigrid::{CellKind, MultigridHierarchy, MultigridScratch}
+lib.rs: pub use poisson::{conjugate_gradient, project, project_with_preconditioner, project_with_sources, Preconditioner, PressureSystem, SolveStats}
 lib.rs: pub use stable::{Emitter, Fluid, FluidInput, FluidParams, FluidState, AIR_VISCOSITY, GRAVITY}
-lib.rs: pub use surface::{marching_tetrahedra, particle_density, ScalarField, SurfaceMesh}
+lib.rs: pub use surface::{marching_tetrahedra, particle_density, particle_density_narrow_band, ScalarField, SurfaceMesh}
+multigrid.rs: pub enum CellKind
+multigrid.rs: CellKind :: Interior
+multigrid.rs: CellKind :: Dirichlet
+multigrid.rs: CellKind :: Neumann
+multigrid.rs: pub struct MultigridScratch
+multigrid.rs: pub struct MultigridHierarchy
+multigrid.rs: impl MultigridHierarchy :: pub fn build(grid: &Grid, diag: &[f64], plus: &[Vec<f64>; 3], liquid: Option<&[bool]>) -> MultigridHierarchy
+multigrid.rs: impl MultigridHierarchy :: pub fn levels(&self) -> usize
+multigrid.rs: impl MultigridHierarchy :: pub fn level_dims(&self, level: usize) -> Option<[usize; 3]>
+multigrid.rs: impl MultigridHierarchy :: pub fn new_scratch(&self) -> MultigridScratch
+multigrid.rs: impl MultigridHierarchy :: pub fn v_cycle(&self, r: &[f64], out: &mut [f64], scratch: &mut MultigridScratch)
 params.rs: pub const GRAVITY: f64 = 9.81
 params.rs: pub const AIR_VISCOSITY: f64 = 1.5e-5
 params.rs: pub struct FluidParams
@@ -177,6 +193,7 @@ params.rs: struct FluidParams :: pub body_force: [f64; 3]
 params.rs: struct FluidParams :: pub vorticity: f64
 params.rs: struct FluidParams :: pub pressure_tolerance: f64
 params.rs: struct FluidParams :: pub max_iterations: u32
+params.rs: struct FluidParams :: pub preconditioner: Preconditioner
 params.rs: struct FluidParams :: pub seed: u64
 params.rs: impl FluidParams :: pub fn air(nx: usize, ny: usize, nz: usize, cell_size: f64, dt: f64) -> FluidParams
 params.rs: impl FluidParams :: pub fn validate(&self) -> Result<(), FluidError>
@@ -199,10 +216,17 @@ poisson/cg.rs: struct SolveStats :: pub residual: f64
 poisson/cg.rs: struct SolveStats :: pub converged: bool
 poisson/cg.rs: pub fn conjugate_gradient(apply: impl Fn(&[f64], &mut [f64]), precondition: impl Fn(&[f64], &mut [f64]), b: &[f64], x: &mut [f64], tolerance: f64, max_iterations: u32) -> SolveStats
 poisson.rs: pub use cg::{conjugate_gradient, SolveStats}
+poisson.rs: pub enum Preconditioner
+poisson.rs: Preconditioner :: Mic0
+poisson.rs: Preconditioner :: Multigrid
 poisson.rs: pub struct PressureSystem
 poisson.rs: impl PressureSystem :: pub fn new(grid: &Grid) -> PressureSystem
+poisson.rs: impl PressureSystem :: pub fn new_with(grid: &Grid, preconditioner: Preconditioner) -> PressureSystem
 poisson.rs: impl PressureSystem :: pub fn with_liquid(grid: &Grid, liquid: &[bool]) -> PressureSystem
+poisson.rs: impl PressureSystem :: pub fn with_liquid_preconditioner(grid: &Grid, liquid: &[bool], preconditioner: Preconditioner) -> PressureSystem
 poisson.rs: impl PressureSystem :: pub fn with_free_surface(grid: &Grid, liquid: &[bool], level: &[f64]) -> PressureSystem
+poisson.rs: impl PressureSystem :: pub fn with_free_surface_preconditioner(grid: &Grid, liquid: &[bool], level: &[f64], preconditioner: Preconditioner) -> PressureSystem
+poisson.rs: impl PressureSystem :: pub fn preconditioner(&self) -> Preconditioner
 poisson.rs: impl PressureSystem :: pub fn is_singular(&self) -> bool
 poisson.rs: impl PressureSystem :: pub fn apply(&self, x: &[f64], out: &mut [f64])
 poisson.rs: impl PressureSystem :: pub fn apply_scalar(&self, x: &[f64], out: &mut [f64])
@@ -211,6 +235,7 @@ poisson.rs: impl PressureSystem :: pub fn precondition_scalar(&self, r: &[f64], 
 poisson.rs: pub fn cell_divergence(grid: &Grid, u: &[Vec<f64>; 3], c: usize) -> f64
 poisson.rs: pub fn project(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], tolerance: f64, max_iterations: u32) -> SolveStats
 poisson.rs: pub fn project_with_sources(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], tolerance: f64, max_iterations: u32) -> SolveStats
+poisson.rs: pub fn project_with_preconditioner(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], preconditioner: Preconditioner, tolerance: f64, max_iterations: u32) -> SolveStats
 poisson.rs: pub fn project_with_sources_scalar(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], tolerance: f64, max_iterations: u32) -> SolveStats
 stable.rs: pub use crate::advect::{advect, advect_faces, advect_pair, face_position}
 stable.rs: pub use crate::params::{Emitter, FluidInput, FluidParams, AIR_VISCOSITY, GRAVITY}
@@ -249,6 +274,7 @@ surface.rs: impl ScalarField :: pub fn position(&self, i: usize, j: usize, k: us
 surface.rs: impl ScalarField :: pub fn sample(&self, p: [f64; 3]) -> f64
 surface.rs: impl ScalarField :: pub fn gradient(&self, ijk: [usize; 3]) -> [f64; 3]
 surface.rs: pub fn particle_density(grid: &Grid, particles: &[Particle], particles_per_cell: usize, samples_per_cell: usize, radius: f64) -> ScalarField
+surface.rs: pub fn particle_density_narrow_band(grid: &Grid, particles: &[Particle], interior: &[bool], particles_per_cell: usize, samples_per_cell: usize, radius: f64) -> ScalarField
 surface.rs: pub struct SurfaceMesh
 surface.rs: struct SurfaceMesh :: pub positions: Vec<[f64; 3]>
 surface.rs: struct SurfaceMesh :: pub normals: Vec<[f64; 3]>

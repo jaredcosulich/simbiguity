@@ -34,13 +34,27 @@
 
 use alloc::vec;
 use alloc::vec::Vec;
+use core::cell::RefCell;
 use simbiguity_math::{float, F64x2};
 
 use crate::grid::{Boundary, Face, Grid};
+use crate::multigrid::MultigridHierarchy;
 
 mod cg;
 
 pub use cg::{conjugate_gradient, SolveStats};
+
+/// Which preconditioner conjugate gradient uses for the pressure solve.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Preconditioner {
+    /// Modified incomplete Cholesky MIC(0) (Bridson): compact and fast on
+    /// small grids, with iteration count growing with grid width.
+    Mic0,
+    /// Geometric multigrid V-cycle (MGPCG, McAdams et al. 2010): keeps
+    /// conjugate-gradient iterations nearly constant as resolution grows.
+    #[default]
+    Multigrid,
+}
 
 /// "No neighbour" in the precomputed index tables.
 const NONE: u32 = u32::MAX;
@@ -86,6 +100,10 @@ pub struct PressureSystem {
     /// across a free surface placed by the ghost-fluid method, where it is
     /// `1/θ`. Empty when every face is 1.
     scale: [Vec<f64>; 3],
+    /// Which preconditioner this system was assembled for.
+    preconditioner: Preconditioner,
+    /// Multigrid hierarchy when `preconditioner == Preconditioner::Multigrid`.
+    multigrid: Option<MultigridHierarchy>,
 }
 
 /// The smallest fraction of a cell the ghost-fluid method lets the water's
@@ -94,9 +112,15 @@ pub struct PressureSystem {
 const THETA_MIN: f64 = 0.1;
 
 impl PressureSystem {
-    /// Assembles the system from the grid's faces.
+    /// Assembles the system from the grid's faces using MIC(0).
     pub fn new(grid: &Grid) -> PressureSystem {
-        PressureSystem::assemble(grid, None, &[])
+        PressureSystem::assemble(grid, None, &[], Preconditioner::Mic0)
+    }
+
+    /// Assembles the system from the grid's faces with the chosen
+    /// [`Preconditioner`].
+    pub fn new_with(grid: &Grid, preconditioner: Preconditioner) -> PressureSystem {
+        PressureSystem::assemble(grid, None, &[], preconditioner)
     }
 
     /// Assembles the system for a **liquid with a free surface**: only the
@@ -108,7 +132,16 @@ impl PressureSystem {
     /// zero at the water's surface, and a column of still water carries
     /// `p = ρ·g·depth` below it.
     pub fn with_liquid(grid: &Grid, liquid: &[bool]) -> PressureSystem {
-        PressureSystem::assemble(grid, Some(liquid), &[])
+        PressureSystem::assemble(grid, Some(liquid), &[], Preconditioner::Mic0)
+    }
+
+    /// Like [`PressureSystem::with_liquid`], selecting the [`Preconditioner`].
+    pub fn with_liquid_preconditioner(
+        grid: &Grid,
+        liquid: &[bool],
+        preconditioner: Preconditioner,
+    ) -> PressureSystem {
+        PressureSystem::assemble(grid, Some(liquid), &[], preconditioner)
     }
 
     /// Like [`PressureSystem::with_liquid`], but places the surface
@@ -130,10 +163,31 @@ impl PressureSystem {
     /// smoothly with the surface's real height, and waves travel at the
     /// textbook speed.
     pub fn with_free_surface(grid: &Grid, liquid: &[bool], level: &[f64]) -> PressureSystem {
-        PressureSystem::assemble(grid, Some(liquid), level)
+        PressureSystem::assemble(grid, Some(liquid), level, Preconditioner::Mic0)
     }
 
-    fn assemble(grid: &Grid, liquid: Option<&[bool]>, level: &[f64]) -> PressureSystem {
+    /// Like [`PressureSystem::with_free_surface`], selecting the
+    /// [`Preconditioner`].
+    pub fn with_free_surface_preconditioner(
+        grid: &Grid,
+        liquid: &[bool],
+        level: &[f64],
+        preconditioner: Preconditioner,
+    ) -> PressureSystem {
+        PressureSystem::assemble(grid, Some(liquid), level, preconditioner)
+    }
+
+    /// Which preconditioner this system uses.
+    pub fn preconditioner(&self) -> Preconditioner {
+        self.preconditioner
+    }
+
+    fn assemble(
+        grid: &Grid,
+        liquid: Option<&[bool]>,
+        level: &[f64],
+        preconditioner: Preconditioner,
+    ) -> PressureSystem {
         let cells = grid.cell_count();
         let n = grid.dims();
         let mut diag = vec![0.0; cells];
@@ -243,15 +297,31 @@ impl PressureSystem {
             up,
             below,
             above,
-            precon: vec![0.0; cells],
-            l_coeff: [vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]],
+            precon: Vec::new(),
+            l_coeff: [Vec::new(), Vec::new(), Vec::new()],
             singular: !open,
             uniform_interior,
             dims: n,
             periodic,
             scale,
+            preconditioner,
+            multigrid: None,
         };
-        system.build_preconditioner();
+        match preconditioner {
+            Preconditioner::Mic0 => {
+                system.precon = vec![0.0; cells];
+                system.l_coeff = [vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]];
+                system.build_preconditioner();
+            }
+            Preconditioner::Multigrid => {
+                system.multigrid = Some(MultigridHierarchy::build(
+                    grid,
+                    &system.diag,
+                    &system.plus,
+                    liquid,
+                ));
+            }
+        }
         system
     }
 
@@ -564,9 +634,20 @@ impl PressureSystem {
         }
     }
 
+    /// `out ≈ A⁻¹·r` using the configured preconditioner (MIC(0) or a
+    /// geometric multigrid V-cycle).
+    pub fn precondition(&self, r: &[f64], out: &mut [f64]) {
+        if let Some(mg) = &self.multigrid {
+            let mut scratch = mg.new_scratch();
+            mg.v_cycle(r, out, &mut scratch);
+        } else {
+            self.precondition_mic0(r, out);
+        }
+    }
+
     /// `out ≈ A⁻¹·r` using the MIC(0) factor: a forward sweep with `L`,
     /// then a backward sweep with `Lᵀ`.
-    pub fn precondition(&self, r: &[f64], out: &mut [f64]) {
+    fn precondition_mic0(&self, r: &[f64], out: &mut [f64]) {
         if self.periodic[0] || self.periodic[1] || self.periodic[2] {
             self.precondition_periodic(r, out);
         } else if self.uniform_interior && self.dims[2] > 1 {
@@ -805,6 +886,30 @@ impl PressureSystem {
         }
     }
 
+    /// Lazily builds a [`MultigridHierarchy`] when `project_with_preconditioner`
+    /// requests multigrid on a system assembled for MIC(0).
+    fn build_fallback_multigrid(&self, grid: &Grid) -> MultigridHierarchy {
+        let has_air = self
+            .diag
+            .iter()
+            .enumerate()
+            .any(|(c, &d)| d == 0.0 && !grid.solids()[c]);
+        let liquid_mask: Option<Vec<bool>> =
+            has_air.then(|| self.diag.iter().map(|&d| d > 0.0).collect());
+        MultigridHierarchy::build(grid, &self.diag, &self.plus, liquid_mask.as_deref())
+    }
+
+    /// Lazily factors a MIC(0) copy when `project_with_preconditioner` requests
+    /// MIC(0) on a system assembled for multigrid.
+    fn build_fallback_mic0(&self) -> PressureSystem {
+        let mut mic = self.clone();
+        let cells = mic.diag.len();
+        mic.precon = vec![0.0; cells];
+        mic.l_coeff = [vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]];
+        mic.build_preconditioner();
+        mic
+    }
+
     /// Original scalar reference twin of [`Self::precondition`], used by
     /// bit-identity tests and SIMD-vs-scalar projection benchmarks.
     pub fn precondition_scalar(&self, r: &[f64], out: &mut [f64]) {
@@ -981,17 +1086,78 @@ pub fn project_with_sources(
     tolerance: f64,
     max_iterations: u32,
 ) -> SolveStats {
+    project_with_preconditioner(
+        grid,
+        system,
+        u,
+        phi,
+        sources,
+        system.preconditioner,
+        tolerance,
+        max_iterations,
+    )
+}
+
+/// Like [`project_with_sources`], explicitly selecting which
+/// [`Preconditioner`] conjugate gradient uses.
+#[allow(clippy::too_many_arguments)]
+pub fn project_with_preconditioner(
+    grid: &Grid,
+    system: &PressureSystem,
+    u: &mut [Vec<f64>; 3],
+    phi: &mut [f64],
+    sources: &[f64],
+    preconditioner: Preconditioner,
+    tolerance: f64,
+    max_iterations: u32,
+) -> SolveStats {
     let h = grid.spacing();
     let mut b = build_rhs_simd(grid, system, u, sources, h);
     prepare_solve_inputs(system, &mut b, phi);
-    let stats = conjugate_gradient(
-        |x, out| system.apply(x, out),
-        |r, out| system.precondition(r, out),
-        &b,
-        phi,
-        tolerance * h * h,
-        max_iterations,
-    );
+    let owned_mg;
+    let owned_mic;
+    let scratch_cell;
+    let stats = match preconditioner {
+        Preconditioner::Multigrid => {
+            let mg = if let Some(existing) = &system.multigrid {
+                existing
+            } else {
+                owned_mg = system.build_fallback_multigrid(grid);
+                &owned_mg
+            };
+            scratch_cell = RefCell::new(mg.new_scratch());
+            let apply_fn: &dyn Fn(&[f64], &mut [f64]) = &|x, out| system.apply(x, out);
+            let precon_fn: &dyn Fn(&[f64], &mut [f64]) =
+                &|r, out| mg.v_cycle(r, out, &mut scratch_cell.borrow_mut());
+            conjugate_gradient(
+                apply_fn,
+                precon_fn,
+                &b,
+                phi,
+                tolerance * h * h,
+                max_iterations,
+            )
+        }
+        Preconditioner::Mic0 => {
+            let mic_sys = if system.precon.is_empty() {
+                owned_mic = system.build_fallback_mic0();
+                &owned_mic
+            } else {
+                system
+            };
+            let apply_fn: &dyn Fn(&[f64], &mut [f64]) = &|x, out| mic_sys.apply(x, out);
+            let precon_fn: &dyn Fn(&[f64], &mut [f64]) =
+                &|r, out| mic_sys.precondition_mic0(r, out);
+            conjugate_gradient(
+                apply_fn,
+                precon_fn,
+                &b,
+                phi,
+                tolerance * h * h,
+                max_iterations,
+            )
+        }
+    };
     subtract_gradient(grid, system, u, phi, h);
     SolveStats {
         residual: stats.residual / (h * h),
@@ -1513,5 +1679,90 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// `project_with_preconditioner` supports both direct preconditioner
+    /// selection and cross-fallback (e.g. solving with Multigrid on a MIC(0)
+    /// system and vice versa), and returns immediately in 0 iterations on an
+    /// empty divergence-free box.
+    #[test]
+    fn project_with_preconditioner_supports_selection_fallback_and_zero_rhs() {
+        let g = Grid::new(8, 8, 1, 0.1, Boundaries::closed()).expect("valid");
+        let sys_mic = PressureSystem::new_with(&g, Preconditioner::Mic0);
+        let sys_mg = PressureSystem::new_with(&g, Preconditioner::Multigrid);
+        assert_eq!(sys_mic.preconditioner(), Preconditioner::Mic0);
+        assert_eq!(sys_mg.preconditioner(), Preconditioner::Multigrid);
+
+        let mut u_zero = [
+            vec![0.0; g.face_dims(0).iter().product()],
+            vec![0.0; g.face_dims(1).iter().product()],
+            vec![0.0; g.face_dims(2).iter().product()],
+        ];
+        let mut phi = vec![0.0; g.cell_count()];
+        let st_zero = project_with_preconditioner(
+            &g,
+            &sys_mg,
+            &mut u_zero,
+            &mut phi,
+            &[],
+            Preconditioner::Multigrid,
+            1e-10,
+            100,
+        );
+        assert!(st_zero.converged);
+        assert_eq!(st_zero.iterations, 0);
+
+        let mut u_a = u_zero.clone();
+        u_a[0][g.face(0, 4, 4, 0)] = 1.0;
+        let mut u_b = u_a.clone();
+        let mut phi_a = vec![0.0; g.cell_count()];
+        let mut phi_b = vec![0.0; g.cell_count()];
+        let st_a = project_with_preconditioner(
+            &g,
+            &sys_mic,
+            &mut u_a,
+            &mut phi_a,
+            &[],
+            Preconditioner::Multigrid,
+            1e-10,
+            200,
+        );
+        let st_b = project_with_preconditioner(
+            &g,
+            &sys_mg,
+            &mut u_b,
+            &mut phi_b,
+            &[],
+            Preconditioner::Mic0,
+            1e-10,
+            200,
+        );
+        assert!(st_a.converged && st_b.converged);
+        for c in 0..g.cell_count() {
+            assert!(cell_divergence(&g, &u_a, c).abs() <= 1e-9);
+            assert!(cell_divergence(&g, &u_b, c).abs() <= 1e-9);
+        }
+
+        let (gt, liq, mut ut) = shallow_tray(0.3);
+        let st_liq =
+            PressureSystem::with_liquid_preconditioner(&gt, &liq, Preconditioner::Multigrid);
+        assert_eq!(st_liq.preconditioner(), Preconditioner::Multigrid);
+        let mut phit = vec![0.0; gt.cell_count()];
+        assert!(project(&gt, &st_liq, &mut ut, &mut phit, 1e-12, 50).converged);
+        assert!((phit[gt.cell(0, 0, 0)] + 0.03).abs() < 1e-11);
+
+        let (gfs, liq_fs, mut u_fs) = shallow_tray(0.3);
+        let level: Vec<f64> = liq_fs.iter().map(|&l| if l { -0.5 } else { 0.5 }).collect();
+        let sys_fs = PressureSystem::with_free_surface_preconditioner(
+            &gfs,
+            &liq_fs,
+            &level,
+            Preconditioner::Multigrid,
+        );
+        assert_eq!(sys_fs.preconditioner(), Preconditioner::Multigrid);
+        let mut phi_fs = vec![0.0; gfs.cell_count()];
+        assert!(project(&gfs, &sys_fs, &mut u_fs, &mut phi_fs, 1e-12, 50).converged);
+        // Surface at cell face (theta = 0.5) halves the distance to phi = 0.
+        assert!((phi_fs[gfs.cell(0, 0, 0)] + 0.015).abs() < 1e-11);
     }
 }

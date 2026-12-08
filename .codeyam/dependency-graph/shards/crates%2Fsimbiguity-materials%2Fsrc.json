@@ -128,6 +128,7 @@
         "crates/simbiguity-materials/src/catalog.rs::SOURCES",
         "crates/simbiguity-materials/src/catalog.rs::look",
         "crates/simbiguity-materials/src/catalog.rs::look_ior",
+        "crates/simbiguity-materials/src/catalog.rs::look_layered",
         "crates/simbiguity-materials/src/catalog.rs::look_transmissive",
         "crates/simbiguity-materials/src/lib.rs::__file_root__",
         "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS"
@@ -157,8 +158,19 @@
         "crates/simbiguity-materials/src/catalog.rs::elastic",
         "crates/simbiguity-materials/src/catalog.rs::look",
         "crates/simbiguity-materials/src/catalog.rs::look_ior",
+        "crates/simbiguity-materials/src/catalog.rs::look_layered",
         "crates/simbiguity-materials/src/catalog.rs::look_transmissive",
-        "crates/simbiguity-materials/src/catalog.rs::porous",
+        "crates/simbiguity-materials/src/catalog_layers.rs::BRUSHED_STEEL",
+        "crates/simbiguity-materials/src/catalog_layers.rs::COTTON",
+        "crates/simbiguity-materials/src/catalog_layers.rs::LACQUER",
+        "crates/simbiguity-materials/src/catalog_layers.rs::LEATHER",
+        "crates/simbiguity-materials/src/catalog_layers.rs::LINEN",
+        "crates/simbiguity-materials/src/catalog_layers.rs::OAK",
+        "crates/simbiguity-materials/src/catalog_layers.rs::SATIN",
+        "crates/simbiguity-materials/src/catalog_layers.rs::STEEL",
+        "crates/simbiguity-materials/src/catalog_layers.rs::VELVET",
+        "crates/simbiguity-materials/src/catalog_layers.rs::WALNUT",
+        "crates/simbiguity-materials/src/catalog_layers.rs::WOOL_CARPET",
         "crates/simbiguity-materials/src/lib.rs::Heat",
         "crates/simbiguity-materials/src/lib.rs::Look",
         "crates/simbiguity-materials/src/lib.rs::Material",
@@ -229,12 +241,6 @@
         "crates/simbiguity-audio-wasm/src/render.rs::floor_colour",
         "crates/simbiguity-materials/src/catalog.rs::source",
         "crates/simbiguity-materials/src/lib.rs::__file_root__",
-        "crates/simbiguity-moisture/src/sheet.rs::Sheet::from_catalog",
-        "crates/simbiguity-moisture-wasm/src/presets.rs::build_cloth",
-        "crates/simbiguity-moisture-wasm/src/presets.rs::build_glass",
-        "crates/simbiguity-moisture-wasm/src/presets.rs::build_paper",
-        "crates/simbiguity-moisture-wasm/src/presets.rs::build_plaster",
-        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::new",
         "crates/simbiguity-physics/src/surface.rs::material_surface",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity_of_volume",
@@ -260,6 +266,7 @@
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::ESTIMATE",
+        "crates/simbiguity-materials/src/catalog_layers.rs::__file_root__",
         "crates/simbiguity-materials/src/lib.rs::Look",
         "crates/simbiguity-materials/src/lib.rs::cite"
       ],
@@ -272,6 +279,7 @@
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::ESTIMATE",
+        "crates/simbiguity-materials/src/catalog_layers.rs::__file_root__",
         "crates/simbiguity-materials/src/lib.rs::Look",
         "crates/simbiguity-materials/src/lib.rs::cite"
       ],
@@ -298,6 +306,7 @@
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::ESTIMATE",
+        "crates/simbiguity-materials/src/catalog_layers.rs::__file_root__",
         "crates/simbiguity-materials/src/lib.rs::Look",
         "crates/simbiguity-materials/src/lib.rs::Transmission",
         "crates/simbiguity-materials/src/lib.rs::cite"
@@ -483,7 +492,8 @@
       "importedBy": [
         "crates/simbiguity-materials/src/catalog.rs::look",
         "crates/simbiguity-materials/src/catalog.rs::look_ior",
-        "crates/simbiguity-materials/src/catalog.rs::look_layered"
+        "crates/simbiguity-materials/src/catalog.rs::look_layered",
+        "crates/simbiguity-materials/src/catalog.rs::look_transmissive"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -571,6 +581,7 @@
     "crates/simbiguity-materials/src/derived.rs::attenuation_coefficients": {
       "filePath": "crates/simbiguity-materials/src/derived.rs",
       "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::__file_root__",
         "crates/simbiguity-materials/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -714,6 +725,12 @@
         "crates/simbiguity-materials/src/catalog.rs::ABS_SOIL",
         "crates/simbiguity-materials/src/catalog.rs::ABS_WATER",
         "crates/simbiguity-materials/src/catalog.rs::ABS_WOOD_FLOOR",
+        "crates/simbiguity-materials/src/lib.rs::AnisotropyLayer",
+        "crates/simbiguity-materials/src/lib.rs::AnisotropyLayer::direction",
+        "crates/simbiguity-materials/src/lib.rs::AnisotropyLayer::strength",
+        "crates/simbiguity-materials/src/lib.rs::ClearcoatLayer",
+        "crates/simbiguity-materials/src/lib.rs::ClearcoatLayer::roughness",
+        "crates/simbiguity-materials/src/lib.rs::ClearcoatLayer::strength",
         "crates/simbiguity-materials/src/lib.rs::Elastic",
         "crates/simbiguity-materials/src/lib.rs::Elastic::loss_factor",
         "crates/simbiguity-materials/src/lib.rs::Elastic::poisson_ratio",
@@ -730,10 +747,9 @@
         "crates/simbiguity-materials/src/lib.rs::Mechanics::density",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::friction",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::friction_kinetic",
-        "crates/simbiguity-materials/src/lib.rs::Porous",
-        "crates/simbiguity-materials/src/lib.rs::Porous::porosity",
-        "crates/simbiguity-materials/src/lib.rs::Porous::saturated_moisture",
-        "crates/simbiguity-materials/src/lib.rs::Porous::sorptivity",
+        "crates/simbiguity-materials/src/lib.rs::SheenLayer",
+        "crates/simbiguity-materials/src/lib.rs::SheenLayer::color",
+        "crates/simbiguity-materials/src/lib.rs::SheenLayer::roughness",
         "crates/simbiguity-materials/src/lib.rs::Sound",
         "crates/simbiguity-materials/src/lib.rs::Sound::absorption",
         "crates/simbiguity-materials/src/lib.rs::Sound::barrier_thickness",
@@ -1013,17 +1029,22 @@
         "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
         "crates/simbiguity-materials/src/catalog.rs::look",
         "crates/simbiguity-materials/src/catalog.rs::look_ior",
+        "crates/simbiguity-materials/src/catalog.rs::look_layered",
         "crates/simbiguity-materials/src/catalog.rs::look_transmissive",
         "crates/simbiguity-materials/src/lib.rs::Material",
         "crates/simbiguity-materials/src/lib.rs::Material::look"
       ],
       "imports": [
         "crates/simbiguity-materials/src/lib.rs::Cited",
+        "crates/simbiguity-materials/src/lib.rs::ClearcoatLayer::roughness",
+        "crates/simbiguity-materials/src/lib.rs::Layers",
         "crates/simbiguity-materials/src/lib.rs::Look::albedo",
         "crates/simbiguity-materials/src/lib.rs::Look::ior",
+        "crates/simbiguity-materials/src/lib.rs::Look::layers",
         "crates/simbiguity-materials/src/lib.rs::Look::roughness",
         "crates/simbiguity-materials/src/lib.rs::Look::texture",
         "crates/simbiguity-materials/src/lib.rs::Look::transmission",
+        "crates/simbiguity-materials/src/lib.rs::SheenLayer::roughness",
         "crates/simbiguity-materials/src/lib.rs::Transmission"
       ],
       "name": "Look"
@@ -1067,12 +1088,18 @@
     "crates/simbiguity-materials/src/lib.rs::Look::roughness": {
       "filePath": "crates/simbiguity-materials/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::ClearcoatLayer",
+        "crates/simbiguity-materials/src/lib.rs::ClearcoatLayer::roughness",
         "crates/simbiguity-materials/src/lib.rs::Look",
         "crates/simbiguity-materials/src/lib.rs::Material",
-        "crates/simbiguity-materials/src/lib.rs::Material::for_each_citation"
+        "crates/simbiguity-materials/src/lib.rs::Material::for_each_citation",
+        "crates/simbiguity-materials/src/lib.rs::SheenLayer",
+        "crates/simbiguity-materials/src/lib.rs::SheenLayer::roughness"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/lib.rs::Cited"
+        "crates/simbiguity-materials/src/lib.rs::Cited",
+        "crates/simbiguity-materials/src/lib.rs::ClearcoatLayer::roughness",
+        "crates/simbiguity-materials/src/lib.rs::SheenLayer::roughness"
       ],
       "name": "Look::roughness"
     },
@@ -1104,6 +1131,7 @@
         "crates/simbiguity/examples/room_with_a_falling_book.rs::WorldError::fmt",
         "crates/simbiguity/examples/room_with_a_falling_book.rs::WorldError::from",
         "crates/simbiguity/examples/room_with_a_falling_book.rs::look",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-audio/src/materials.rs::absorption",
         "crates/simbiguity-audio/src/materials.rs::from_catalog",
         "crates/simbiguity-audio/src/materials.rs::material",
@@ -1117,14 +1145,15 @@
         "crates/simbiguity-materials/src/derived.rs::transmission_loss_db",
         "crates/simbiguity-materials/src/modifiers.rs::Material",
         "crates/simbiguity-materials/src/modifiers.rs::friction_between",
-        "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between",
-        "crates/simbiguity-moisture/src/material.rs::SheetMaterial",
-        "crates/simbiguity-moisture/src/material.rs::SheetMaterial::from_material",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between"
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::source",
+        "crates/simbiguity-materials/src/lib.rs::AnisotropyLayer::direction",
+        "crates/simbiguity-materials/src/lib.rs::AnisotropyLayer::strength",
         "crates/simbiguity-materials/src/lib.rs::Cited::source",
+        "crates/simbiguity-materials/src/lib.rs::ClearcoatLayer::roughness",
+        "crates/simbiguity-materials/src/lib.rs::ClearcoatLayer::strength",
         "crates/simbiguity-materials/src/lib.rs::Elastic::loss_factor",
         "crates/simbiguity-materials/src/lib.rs::Elastic::poisson_ratio",
         "crates/simbiguity-materials/src/lib.rs::Elastic::youngs_modulus",
@@ -1132,9 +1161,13 @@
         "crates/simbiguity-materials/src/lib.rs::Heat::conductivity",
         "crates/simbiguity-materials/src/lib.rs::Heat::emissivity",
         "crates/simbiguity-materials/src/lib.rs::Heat::specific_heat",
+        "crates/simbiguity-materials/src/lib.rs::Layers::anisotropy",
+        "crates/simbiguity-materials/src/lib.rs::Layers::clearcoat",
+        "crates/simbiguity-materials/src/lib.rs::Layers::sheen",
         "crates/simbiguity-materials/src/lib.rs::Look",
         "crates/simbiguity-materials/src/lib.rs::Look::albedo",
         "crates/simbiguity-materials/src/lib.rs::Look::ior",
+        "crates/simbiguity-materials/src/lib.rs::Look::layers",
         "crates/simbiguity-materials/src/lib.rs::Look::roughness",
         "crates/simbiguity-materials/src/lib.rs::Look::transmission",
         "crates/simbiguity-materials/src/lib.rs::Material::for_each_citation",
@@ -1145,7 +1178,6 @@
         "crates/simbiguity-materials/src/lib.rs::Material::metal",
         "crates/simbiguity-materials/src/lib.rs::Material::name",
         "crates/simbiguity-materials/src/lib.rs::Material::phase",
-        "crates/simbiguity-materials/src/lib.rs::Material::porous",
         "crates/simbiguity-materials/src/lib.rs::Material::sound",
         "crates/simbiguity-materials/src/lib.rs::Mechanics",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::density",
@@ -1153,10 +1185,8 @@
         "crates/simbiguity-materials/src/lib.rs::Mechanics::friction",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::friction_kinetic",
         "crates/simbiguity-materials/src/lib.rs::Phase",
-        "crates/simbiguity-materials/src/lib.rs::Porous",
-        "crates/simbiguity-materials/src/lib.rs::Porous::porosity",
-        "crates/simbiguity-materials/src/lib.rs::Porous::saturated_moisture",
-        "crates/simbiguity-materials/src/lib.rs::Porous::sorptivity",
+        "crates/simbiguity-materials/src/lib.rs::SheenLayer::color",
+        "crates/simbiguity-materials/src/lib.rs::SheenLayer::roughness",
         "crates/simbiguity-materials/src/lib.rs::Sound",
         "crates/simbiguity-materials/src/lib.rs::Sound::absorption",
         "crates/simbiguity-materials/src/lib.rs::Sound::barrier_thickness",
@@ -1174,29 +1204,35 @@
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::source",
+        "crates/simbiguity-materials/src/lib.rs::AnisotropyLayer::direction",
+        "crates/simbiguity-materials/src/lib.rs::AnisotropyLayer::strength",
         "crates/simbiguity-materials/src/lib.rs::Cited::source",
+        "crates/simbiguity-materials/src/lib.rs::ClearcoatLayer::roughness",
+        "crates/simbiguity-materials/src/lib.rs::ClearcoatLayer::strength",
         "crates/simbiguity-materials/src/lib.rs::Elastic::loss_factor",
         "crates/simbiguity-materials/src/lib.rs::Elastic::poisson_ratio",
         "crates/simbiguity-materials/src/lib.rs::Elastic::youngs_modulus",
         "crates/simbiguity-materials/src/lib.rs::Heat::conductivity",
         "crates/simbiguity-materials/src/lib.rs::Heat::emissivity",
         "crates/simbiguity-materials/src/lib.rs::Heat::specific_heat",
+        "crates/simbiguity-materials/src/lib.rs::Layers::anisotropy",
+        "crates/simbiguity-materials/src/lib.rs::Layers::clearcoat",
+        "crates/simbiguity-materials/src/lib.rs::Layers::sheen",
         "crates/simbiguity-materials/src/lib.rs::Look::albedo",
         "crates/simbiguity-materials/src/lib.rs::Look::ior",
+        "crates/simbiguity-materials/src/lib.rs::Look::layers",
         "crates/simbiguity-materials/src/lib.rs::Look::roughness",
         "crates/simbiguity-materials/src/lib.rs::Look::transmission",
         "crates/simbiguity-materials/src/lib.rs::Material::heat",
         "crates/simbiguity-materials/src/lib.rs::Material::look",
         "crates/simbiguity-materials/src/lib.rs::Material::mechanics",
-        "crates/simbiguity-materials/src/lib.rs::Material::porous",
         "crates/simbiguity-materials/src/lib.rs::Material::sound",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::density",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::elastic",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::friction",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::friction_kinetic",
-        "crates/simbiguity-materials/src/lib.rs::Porous::porosity",
-        "crates/simbiguity-materials/src/lib.rs::Porous::saturated_moisture",
-        "crates/simbiguity-materials/src/lib.rs::Porous::sorptivity",
+        "crates/simbiguity-materials/src/lib.rs::SheenLayer::color",
+        "crates/simbiguity-materials/src/lib.rs::SheenLayer::roughness",
         "crates/simbiguity-materials/src/lib.rs::Sound::absorption",
         "crates/simbiguity-materials/src/lib.rs::Sound::barrier_thickness",
         "crates/simbiguity-materials/src/lib.rs::Transmission::attenuation_color",
@@ -1301,6 +1337,7 @@
     "crates/simbiguity-materials/src/lib.rs::MaterialError": {
       "filePath": "crates/simbiguity-materials/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-audio/src/materials.rs::from_catalog",
         "crates/simbiguity-materials/src/catalog.rs::find",
         "crates/simbiguity-materials/src/derived.rs::absorption_area",
@@ -1313,14 +1350,10 @@
         "crates/simbiguity-materials/src/lib.rs::in_range",
         "crates/simbiguity-materials/src/modifiers.rs::Material",
         "crates/simbiguity-materials/src/modifiers.rs::Material::surface",
-        "crates/simbiguity-moisture/src/error.rs::MoistureError",
-        "crates/simbiguity-moisture/src/error.rs::MoistureError::Material",
-        "crates/simbiguity-moisture/src/error.rs::MoistureError::from",
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
         "crates/simbiguity-thermal/src/error.rs::ThermalError::Material",
         "crates/simbiguity-thermal/src/error.rs::ThermalError::from",
-        "crates/simbiguity-thermal/src/materials.rs::radiating_surface",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/materials.rs::radiating_surface"
       ],
       "imports": [
         "crates/simbiguity-materials/src/lib.rs::Material::id",
@@ -1669,6 +1702,8 @@
       "filePath": "crates/simbiguity-materials/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
+        "crates/simbiguity-materials/src/lib.rs::Look",
+        "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
         "crates/simbiguity-materials/src/catalog.rs::look_transmissive",
         "crates/simbiguity-materials/src/derived.rs::attenuation_coefficients",
         "crates/simbiguity-materials/src/lib.rs::Look",
@@ -1754,6 +1789,9 @@
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair",
         "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS",
         "crates/simbiguity-materials/src/modifiers.rs::Surface",
+        "crates/simbiguity-materials/src/modifiers.rs::VARNISHED_CLEARCOAT",
+        "crates/simbiguity-materials/src/modifiers.rs::VARNISHED_CLEARCOAT_ROUGHNESS",
+        "crates/simbiguity-materials/src/modifiers.rs::VARNISHED_FRICTION",
         "crates/simbiguity-materials/src/modifiers.rs::friction_between",
         "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between",
         "crates/simbiguity-materials/src/modifiers.rs::measured_pair",
@@ -1779,8 +1817,11 @@
         "crates/simbiguity-materials/src/catalog.rs::elastic",
         "crates/simbiguity-materials/src/catalog.rs::look",
         "crates/simbiguity-materials/src/catalog.rs::look_ior",
+        "crates/simbiguity-materials/src/catalog.rs::look_layered",
         "crates/simbiguity-materials/src/catalog.rs::look_transmissive",
-        "crates/simbiguity-materials/src/catalog.rs::porous",
+        "crates/simbiguity-materials/src/catalog_layers.rs::anisotropy",
+        "crates/simbiguity-materials/src/catalog_layers.rs::clearcoat",
+        "crates/simbiguity-materials/src/catalog_layers.rs::sheen",
         "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS"
       ],
       "imports": [
@@ -1854,6 +1895,7 @@
       "imports": [
         "crates/simbiguity-materials/src/modifiers.rs::Finish::Polished",
         "crates/simbiguity-materials/src/modifiers.rs::Finish::Raw",
+        "crates/simbiguity-materials/src/modifiers.rs::Finish::Varnished",
         "crates/simbiguity-materials/src/modifiers.rs::Finish::Worn"
       ],
       "name": "Finish"
@@ -1915,6 +1957,8 @@
       "importedBy": [
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair",
         "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS",
+        "crates/simbiguity-materials/src/modifiers.rs::Material",
+        "crates/simbiguity-materials/src/modifiers.rs::Material::surface",
         "crates/simbiguity-materials/src/modifiers.rs::friction_between",
         "crates/simbiguity-materials/src/modifiers.rs::kinetic_friction_between",
         "crates/simbiguity-materials/src/modifiers.rs::measured_pair",
@@ -1990,11 +2034,18 @@
         "crates/simbiguity-materials/src/lib.rs::Phase",
         "crates/simbiguity-materials/src/lib.rs::in_range",
         "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::a",
         "crates/simbiguity-materials/src/modifiers.rs::Material::surface",
         "crates/simbiguity-materials/src/modifiers.rs::Surface",
         "crates/simbiguity-materials/src/modifiers.rs::Surface::albedo",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::anisotropy",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::anisotropy_rotation",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::clearcoat",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::clearcoat_roughness",
         "crates/simbiguity-materials/src/modifiers.rs::Surface::friction",
         "crates/simbiguity-materials/src/modifiers.rs::Surface::roughness",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::sheen_color",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::sheen_roughness",
         "crates/simbiguity-materials/src/modifiers.rs::apply_finish",
         "crates/simbiguity-materials/src/modifiers.rs::apply_wetness"
       ],
@@ -2010,17 +2061,26 @@
         "crates/simbiguity-materials/src/lib.rs::Phase",
         "crates/simbiguity-materials/src/lib.rs::in_range",
         "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::a",
         "crates/simbiguity-materials/src/modifiers.rs::Surface",
         "crates/simbiguity-materials/src/modifiers.rs::Surface::albedo",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::anisotropy",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::anisotropy_rotation",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::clearcoat",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::clearcoat_roughness",
         "crates/simbiguity-materials/src/modifiers.rs::Surface::friction",
         "crates/simbiguity-materials/src/modifiers.rs::Surface::roughness",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::sheen_color",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::sheen_roughness",
         "crates/simbiguity-materials/src/modifiers.rs::apply_finish",
         "crates/simbiguity-materials/src/modifiers.rs::apply_wetness"
       ],
       "inherentMethod": true,
       "name": "Material::surface",
       "namedMethods": [
+        "and_then",
         "map",
+        "map_or",
         "ok_or"
       ]
     },
@@ -2051,8 +2111,14 @@
       ],
       "imports": [
         "crates/simbiguity-materials/src/modifiers.rs::Surface::albedo",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::anisotropy",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::anisotropy_rotation",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::clearcoat",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::clearcoat_roughness",
         "crates/simbiguity-materials/src/modifiers.rs::Surface::friction",
-        "crates/simbiguity-materials/src/modifiers.rs::Surface::roughness"
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::roughness",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::sheen_color",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::sheen_roughness"
       ],
       "name": "Surface"
     },
@@ -2062,7 +2128,6 @@
         "crates/simbiguity-materials/src/modifiers.rs::Material",
         "crates/simbiguity-materials/src/modifiers.rs::Material::surface",
         "crates/simbiguity-materials/src/modifiers.rs::Surface",
-        "crates/simbiguity-materials/src/modifiers.rs::apply_finish",
         "crates/simbiguity-materials/src/modifiers.rs::apply_wetness"
       ],
       "imports": [],
@@ -2234,19 +2299,25 @@
         "crates/simbiguity-materials/src/modifiers.rs::Finish",
         "crates/simbiguity-materials/src/modifiers.rs::Finish::Polished",
         "crates/simbiguity-materials/src/modifiers.rs::Finish::Raw",
+        "crates/simbiguity-materials/src/modifiers.rs::Finish::Varnished",
         "crates/simbiguity-materials/src/modifiers.rs::Finish::Worn",
         "crates/simbiguity-materials/src/modifiers.rs::POLISHED_FRICTION",
         "crates/simbiguity-materials/src/modifiers.rs::POLISHED_ROUGHNESS",
         "crates/simbiguity-materials/src/modifiers.rs::Surface",
-        "crates/simbiguity-materials/src/modifiers.rs::Surface::albedo",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::clearcoat",
+        "crates/simbiguity-materials/src/modifiers.rs::Surface::clearcoat_roughness",
         "crates/simbiguity-materials/src/modifiers.rs::Surface::friction",
         "crates/simbiguity-materials/src/modifiers.rs::Surface::roughness",
+        "crates/simbiguity-materials/src/modifiers.rs::VARNISHED_CLEARCOAT",
+        "crates/simbiguity-materials/src/modifiers.rs::VARNISHED_CLEARCOAT_ROUGHNESS",
+        "crates/simbiguity-materials/src/modifiers.rs::VARNISHED_FRICTION",
         "crates/simbiguity-materials/src/modifiers.rs::WORN_FRICTION",
         "crates/simbiguity-materials/src/modifiers.rs::WORN_ROUGHNESS"
       ],
       "name": "apply_finish",
       "namedMethods": [
-        "map"
+        "map",
+        "max"
       ]
     },
     "crates/simbiguity-materials/src/modifiers.rs::apply_wetness": {
@@ -2364,25 +2435,17 @@
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
-        "crates/simbiguity-materials/src/lib.rs",
-        "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
-        "crates/simbiguity-moisture/src/sheet.rs",
-        "crates/simbiguity-moisture-wasm/src/presets.rs",
-        "crates/simbiguity-moisture-wasm/src/presets.rs",
-        "crates/simbiguity-moisture-wasm/src/presets.rs",
-        "crates/simbiguity-moisture-wasm/src/presets.rs",
-        "crates/simbiguity-moisture-wasm/src/scene.rs",
         "crates/simbiguity-physics/src/surface.rs",
-        "crates/simbiguity-thermal/src/materials.rs",
-        "crates/simbiguity-moisture/src/lib.rs"
+        "crates/simbiguity-thermal/src/materials.rs"
       ],
       "imports": [
+        "crates/simbiguity-materials/src/catalog_layers.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
@@ -2447,12 +2510,16 @@
     "crates/simbiguity-materials/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/catalog_layers.rs",
         "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/modifiers.rs"
       ],
       "importedBy": [
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-audio/src/lib.rs",
         "crates/simbiguity-audio/src/materials.rs",
         "crates/simbiguity-audio/src/materials.rs",
@@ -2470,6 +2537,11 @@
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/catalog_layers.rs",
+        "crates/simbiguity-materials/src/catalog_layers.rs",
+        "crates/simbiguity-materials/src/catalog_layers.rs",
+        "crates/simbiguity-materials/src/catalog_layers.rs",
+        "crates/simbiguity-materials/src/catalog_layers.rs",
         "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/derived.rs",
@@ -2481,17 +2553,13 @@
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
-        "crates/simbiguity-moisture/src/error.rs",
-        "crates/simbiguity-moisture/src/material.rs",
         "crates/simbiguity-thermal/src/error.rs",
         "crates/simbiguity-thermal/src/materials.rs",
-        "crates/simbiguity-thermal/src/materials.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity-thermal/src/materials.rs"
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/catalog_layers.rs",
         "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/catalog.rs",
@@ -2515,8 +2583,9 @@
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
-        "crates/simbiguity-materials/src/catalog.rs",
-        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/catalog.rs"
       ],
       "namedMethods": [
@@ -2533,6 +2602,9 @@
       "importedBy": [
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/lib.rs",
+        "crates/simbiguity-materials/src/lib.rs",
+        "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",

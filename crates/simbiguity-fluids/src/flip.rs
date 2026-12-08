@@ -40,7 +40,7 @@ use alloc::vec::Vec;
 use simbiguity_core::{FixedClock, Rng, Seconds};
 use simbiguity_math::float;
 
-use crate::emitters::{Drain, Tap};
+use crate::emitters::{Drain, Splash, Tap};
 use crate::error::FluidError;
 use crate::grid::Grid;
 use crate::poisson::{project_with_sources, PressureSystem, SolveStats};
@@ -48,12 +48,17 @@ use crate::poisson::{project_with_sources, PressureSystem, SolveStats};
 mod extrapolate;
 mod measure;
 mod motion;
+mod sparse;
 mod transfer;
 mod types;
 
-use extrapolate::{extrapolate, faces_touching_liquid};
-use motion::{cell_of, dot3, move_particles, sub3};
-use transfer::{crowding_sources, particles_to_grid, subcell_key};
+use extrapolate::{extrapolate, face_touches_mask, faces_touching_liquid};
+use motion::{
+    cell_of, dot3, mark_liquid_mask, move_particles, rebalance_narrow_band, seed_cell_particles,
+    sub3, subcell_occupancy,
+};
+use sparse::{active_bounds, SparseDomain};
+use transfer::{advect_interior_faces, crowding_sources_narrow_band, particles_to_grid};
 pub use types::{LiquidInput, LiquidParams, LiquidState, Particle, WATER_DENSITY};
 
 /// Liquid water in a box.
@@ -94,6 +99,7 @@ impl Liquid {
                 particles: Vec::new(),
                 u,
                 liquid: vec![false; cells],
+                interior: vec![false; cells],
                 pressure: vec![0.0; cells],
                 time: 0.0,
                 steps: 0,
@@ -151,6 +157,12 @@ impl Liquid {
         self.state
             .particles
             .retain(|p| cell_of(grid, p.position).is_some_and(|c| !grid.solids()[c]));
+        for (c, is_int) in self.state.interior.iter_mut().enumerate() {
+            if grid.solids()[c] {
+                *is_int = false;
+            }
+        }
+        self.mark_liquid();
         count
     }
 
@@ -176,76 +188,37 @@ impl Liquid {
     /// are solid, and sub-cells already holding water, are skipped. Returns
     /// the number of particles added.
     pub fn fill_box(&mut self, lo: [f64; 3], hi: [f64; 3]) -> usize {
-        let h = self.grid.spacing();
         let m = self.params.particles_per_axis;
-        let sub = h / m as f64;
-        let n = self.grid.dims();
-        let per = |a: usize| if self.grid.active(a) { m } else { 1 };
-        let occupied = self.subcell_occupancy();
+        let occupied = subcell_occupancy(&self.grid, m, &self.state.particles);
         let mut added = 0;
         for c in 0..self.grid.cell_count() {
-            if self.grid.solids()[c] {
+            if self.grid.solids()[c] || self.state.interior[c] {
                 continue;
             }
-            let ijk = self.grid.cell_ijk(c);
-            for sk in 0..per(2) {
-                for sj in 0..per(1) {
-                    for si in 0..per(0) {
-                        let s = [si, sj, sk];
-                        let mut p = [0.0; 3];
-                        for a in 0..3 {
-                            p[a] = if self.grid.active(a) {
-                                ijk[a] as f64 * h + (s[a] as f64 + self.rng.range(0.25, 0.75)) * sub
-                            } else {
-                                0.5 * h * n[a] as f64
-                            };
-                        }
-                        if !(0..3).all(|a| p[a] >= lo[a] && p[a] <= hi[a]) {
-                            continue;
-                        }
-                        if occupied
-                            .binary_search(&subcell_key(&self.grid, m, p))
-                            .is_ok()
-                        {
-                            continue;
-                        }
-                        self.state.particles.push(Particle {
-                            position: p,
-                            velocity: [0.0; 3],
-                        });
-                        added += 1;
-                    }
-                }
-            }
+            added += seed_cell_particles(
+                &self.grid,
+                c,
+                m,
+                &occupied,
+                &mut self.rng,
+                &mut self.state.particles,
+                |p| (0..3).all(|a| p[a] >= lo[a] && p[a] <= hi[a]),
+                |_| [0.0; 3],
+            );
         }
         self.mark_liquid();
         added
     }
 
-    /// Sorted keys of the sub-cells that already hold a particle.
-    fn subcell_occupancy(&self) -> Vec<usize> {
-        let m = self.params.particles_per_axis;
-        let mut keys: Vec<usize> = self
-            .state
-            .particles
-            .iter()
-            .map(|p| subcell_key(&self.grid, m, p.position))
-            .collect();
-        keys.sort_unstable();
-        keys.dedup();
-        keys
-    }
-
-    /// Marks each non-solid cell holding a particle as liquid.
+    /// Marks each non-solid cell holding a particle or marked as deep
+    /// narrow-band interior as liquid.
     fn mark_liquid(&mut self) {
-        self.state.liquid.iter_mut().for_each(|l| *l = false);
-        for p in &self.state.particles {
-            if let Some(c) = cell_of(&self.grid, p.position) {
-                if !self.grid.solids()[c] {
-                    self.state.liquid[c] = true;
-                }
-            }
-        }
+        mark_liquid_mask(
+            &self.grid,
+            &self.state.particles,
+            &self.state.interior,
+            &mut self.state.liquid,
+        );
     }
 
     /// Advances one fixed step of `params.dt` seconds.
@@ -257,8 +230,19 @@ impl Liquid {
         }
         self.pour(dt);
 
-        // 1. Particles to grid, and which cells are water.
-        let (mut u, weight) = particles_to_grid(&self.grid, &self.state.particles);
+        // 1. Particles to grid (plus semi-Lagrangian grid advection for deep
+        //    interior cells in narrow-band mode), and classify liquid cells.
+        let (mut u, mut weight) = particles_to_grid(&self.grid, &self.state.particles);
+        if self.params.narrow_band_cells > 0 {
+            advect_interior_faces(
+                &self.grid,
+                &self.state.u,
+                &self.state.interior,
+                &mut u,
+                &mut weight,
+                dt,
+            );
+        }
         self.mark_liquid();
         for (a, field) in u.iter_mut().enumerate() {
             let valid: Vec<bool> = weight[a].iter().map(|w| *w > 0.0).collect();
@@ -276,29 +260,18 @@ impl Liquid {
 
         // 3. Pressure, with zero pressure in the air, placed where the
         //    surface really crosses between cells (the ghost-fluid method).
-        let system = if self.params.ghost_fluid {
-            let level = self.level();
-            PressureSystem::with_free_surface(&self.grid, &self.state.liquid, &level)
-        } else {
-            PressureSystem::with_liquid(&self.grid, &self.state.liquid)
-        };
-        let sources = crowding_sources(
+        //    When liquid occupies a small sub-region of a large box, solve
+        //    only over its padded active bounding box.
+        let sources = crowding_sources_narrow_band(
             &self.grid,
             &self.state.particles,
+            &self.state.interior,
             self.particles_per_cell(),
             &self.state.liquid,
             self.params.density_correction,
             dt,
         );
-        let stats = project_with_sources(
-            &self.grid,
-            &system,
-            &mut u,
-            &mut self.state.pressure,
-            &sources,
-            self.params.pressure_tolerance,
-            self.params.max_iterations,
-        );
+        let stats = self.project_liquid(&mut u, &sources);
         self.state.last_solve = stats;
 
         // 4. Extend the new velocity into the air.
@@ -334,9 +307,102 @@ impl Liquid {
         );
         self.state.drained += lost as f64 * self.particle_volume();
 
+        // 7. Narrow-band rebalance: reseed interior cells near the surface and
+        //    cull particles deeper than `narrow_band_cells + 1` from air.
+        if self.params.narrow_band_cells > 0 {
+            let drained_int = rebalance_narrow_band(
+                &self.grid,
+                &self.state.u,
+                &mut self.state.liquid,
+                &mut self.state.interior,
+                &mut self.state.particles,
+                &self.drains,
+                self.params.particles_per_axis,
+                self.params.narrow_band_cells,
+                dt,
+                &mut self.rng,
+            );
+            if drained_int > 0 {
+                let h = self.grid.spacing();
+                self.state.drained += drained_int as f64 * h * h * h;
+            }
+        }
+
         self.state.time += dt;
         self.state.steps += 1;
         stats
+    }
+
+    fn assemble_liquid_system(
+        &self,
+        grid: &Grid,
+        liquid: &[bool],
+        level: Option<&[f64]>,
+    ) -> PressureSystem {
+        if let Some(lvl) = level {
+            PressureSystem::with_free_surface_preconditioner(
+                grid,
+                liquid,
+                lvl,
+                self.params.preconditioner,
+            )
+        } else {
+            PressureSystem::with_liquid_preconditioner(grid, liquid, self.params.preconditioner)
+        }
+    }
+
+    /// Solves the liquid pressure system. When water fills less than half of
+    /// a non-periodic box, restricts the solve to a 1-cell-padded bounding box
+    /// around the liquid cells for exact sparse-domain speedup.
+    fn project_liquid(&mut self, u: &mut [Vec<f64>; 3], sources: &[f64]) -> SolveStats {
+        let Some((lo, hi)) = active_bounds(&self.grid, &self.state.liquid) else {
+            self.state.pressure.fill(0.0);
+            return SolveStats {
+                iterations: 0,
+                residual: 0.0,
+                converged: true,
+            };
+        };
+
+        let level = self.params.ghost_fluid.then(|| self.level());
+        if let Some(mut domain) = SparseDomain::pack(
+            &self.grid,
+            lo,
+            hi,
+            &self.state.liquid,
+            &self.state.pressure,
+            u,
+            sources,
+            level.as_deref(),
+        ) {
+            let system = self.assemble_liquid_system(
+                &domain.grid,
+                &domain.liquid,
+                (!domain.level.is_empty()).then_some(domain.level.as_slice()),
+            );
+            let stats = project_with_sources(
+                &domain.grid,
+                &system,
+                &mut domain.u,
+                &mut domain.phi,
+                &domain.sources,
+                self.params.pressure_tolerance,
+                self.params.max_iterations,
+            );
+            domain.scatter_back(&self.grid, &mut self.state.pressure, u);
+            return stats;
+        }
+
+        let system = self.assemble_liquid_system(&self.grid, &self.state.liquid, level.as_deref());
+        project_with_sources(
+            &self.grid,
+            &system,
+            u,
+            &mut self.state.pressure,
+            sources,
+            self.params.pressure_tolerance,
+            self.params.max_iterations,
+        )
     }
 
     /// Advances one step, reporting a pressure solve that did not reach
@@ -369,24 +435,32 @@ impl Liquid {
                 self.owed.clear();
             }
             LiquidInput::AddDrain(d) => self.drains.push(d),
-            LiquidInput::Splash(s) => {
-                if !(s.radius.is_finite() && s.radius > 0.0) {
-                    return;
-                }
-                for p in &mut self.state.particles {
-                    let d = sub3(p.position, s.centre);
-                    let r2 = dot3(d, d) / (s.radius * s.radius);
-                    if r2 < 1.0 {
-                        // A smooth bump: 1 at the centre, 0 at the edge.
-                        let w = (1.0 - r2) * (1.0 - r2);
-                        for a in 0..3 {
-                            if self.grid.active(a) {
-                                p.velocity[a] += (s.velocity[a] - p.velocity[a]) * w;
-                            }
-                        }
+            LiquidInput::Splash(s) => self.apply_splash(s),
+        }
+    }
+
+    /// Applies a smooth velocity bump `s` to particles and any deep
+    /// narrow-band interior grid faces inside its radius.
+    fn apply_splash(&mut self, s: Splash) {
+        if !(s.radius.is_finite() && s.radius > 0.0) {
+            return;
+        }
+        let inv_r2 = 1.0 / (s.radius * s.radius);
+        for p in &mut self.state.particles {
+            let d = sub3(p.position, s.centre);
+            let r2 = dot3(d, d) * inv_r2;
+            if r2 < 1.0 {
+                // A smooth bump: 1 at the centre, 0 at the edge.
+                let w = (1.0 - r2) * (1.0 - r2);
+                for a in 0..3 {
+                    if self.grid.active(a) {
+                        p.velocity[a] += (s.velocity[a] - p.velocity[a]) * w;
                     }
                 }
             }
+        }
+        if self.state.interior.iter().any(|&v| v) {
+            apply_splash_to_interior(&self.grid, &self.state.interior, &mut self.state.u, s);
         }
     }
 
@@ -455,6 +529,31 @@ impl simbiguity_core::Snapshot for Liquid {
 
     fn restore(&mut self, snapshot: &Liquid) {
         *self = snapshot.clone();
+    }
+}
+
+/// Applies splash `s` to every grid face bordering a deep narrow-band
+/// `interior` cell, then re-imposes wall boundary conditions.
+fn apply_splash_to_interior(grid: &Grid, interior: &[bool], u: &mut [Vec<f64>; 3], s: Splash) {
+    let inv_r2 = 1.0 / (s.radius * s.radius);
+    for (a, field) in u.iter_mut().enumerate() {
+        if !grid.active(a) {
+            continue;
+        }
+        for (f, v) in field.iter_mut().enumerate() {
+            let ijk = grid.face_ijk(a, f);
+            if !face_touches_mask(grid, interior, a, ijk) {
+                continue;
+            }
+            let p = crate::advect::face_position(grid, a, ijk);
+            let d = sub3(p, s.centre);
+            let r2 = dot3(d, d) * inv_r2;
+            if r2 < 1.0 {
+                let w = (1.0 - r2) * (1.0 - r2);
+                *v += (s.velocity[a] - *v) * w;
+            }
+        }
+        grid.impose(a, field);
     }
 }
 
@@ -798,5 +897,73 @@ mod tests {
         assert_eq!(l.add_solid_box([0.0; 3], [0.5, 0.5, 1.0]), 25);
         assert_eq!(l.particles().len(), 300);
         assert_eq!(l.fill_box([0.0; 3], [1.0, 1.0, 1.0]), 0);
+    }
+
+    /// Plan acceptance (required): narrow-band FLIP conserves liquid volume
+    /// within 2% over 5 seconds of sloshing while actively culling deep
+    /// interior particles.
+    #[test]
+    fn narrow_band_conserves_volume() {
+        let mut p = LiquidParams::water(32, 24, 1, 0.025, 0.01);
+        p.preconditioner = crate::poisson::Preconditioner::Multigrid;
+        p.narrow_band_cells = 3;
+        p.seed = 11;
+        let mut l = liquid(p);
+        // Deep tilted pool so rows near the floor enter the particle-free
+        // interior while the surface sloshes for 5 full seconds (500 steps).
+        for i in 0..32 {
+            let frac = i as f64 / 31.0;
+            let top = 0.30 + 0.08 * (1.0 - 2.0 * frac);
+            l.fill_box(
+                [i as f64 * 0.025, 0.0, 0.0],
+                [(i + 1) as f64 * 0.025 - 1e-9, top, 1.0],
+            );
+        }
+        let v0 = l.surface_volume();
+        let initial_particles = l.particles().len();
+        let mut saw_interior = false;
+        for _ in 0..500 {
+            l.advance();
+            if l.fields().interior.iter().any(|&v| v) {
+                saw_interior = true;
+            }
+        }
+        assert!(saw_interior, "narrow band should cull deep interior cells");
+        assert!(
+            l.particles().len() < initial_particles,
+            "narrow band should carry fewer particles than full fill ({} vs {})",
+            l.particles().len(),
+            initial_particles
+        );
+        let ratio = l.surface_volume() / v0;
+        assert!(
+            (ratio - 1.0).abs() <= 0.02,
+            "5s narrow-band volume drift exceeded 2%: ratio={ratio}"
+        );
+    }
+
+    /// A splash reaching into deep narrow-band interior cells imparts velocity
+    /// to the interior grid faces as well as surface particles, and an empty
+    /// liquid box returns zero iterations immediately.
+    #[test]
+    fn splash_reaches_interior_faces_and_empty_box_solves_in_zero_iterations() {
+        let mut empty = liquid(LiquidParams::water(8, 8, 1, 0.1, 0.01));
+        let stats = empty.advance();
+        assert_eq!(stats.iterations, 0);
+        assert!(stats.converged);
+
+        let mut p = LiquidParams::water(10, 12, 1, 0.1, 0.01);
+        p.preconditioner = crate::poisson::Preconditioner::Multigrid;
+        p.narrow_band_cells = 2;
+        let mut l = liquid(p);
+        l.fill_box([0.0; 3], [1.0, 0.8, 1.0]);
+        l.advance();
+        assert!(l.fields().interior.iter().any(|&v| v));
+        l.apply_now(LiquidInput::Splash(Splash {
+            centre: [0.5, 0.15, 0.05],
+            radius: 0.25,
+            velocity: [2.0, 0.0, 0.0],
+        }));
+        assert!(l.fields().u[0].iter().any(|&v| v > 1.0));
     }
 }

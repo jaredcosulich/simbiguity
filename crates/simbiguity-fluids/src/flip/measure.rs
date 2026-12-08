@@ -10,9 +10,12 @@ use super::{transfer, Liquid};
 use crate::poisson::cell_divergence;
 
 impl Liquid {
-    /// The water's volume, m³: particles × volume per particle.
+    /// The water's volume, m³: particles × volume per particle, plus any deep
+    /// grid-only interior cells kept by narrow-band FLIP.
     pub fn volume(&self) -> f64 {
-        self.state.particles.len() as f64 * self.particle_volume()
+        let h = self.grid.spacing();
+        let interior = self.state.interior.iter().filter(|&&v| v).count() as f64;
+        self.state.particles.len() as f64 * self.particle_volume() + interior * h * h * h
     }
 
     /// The volume of the cells the water occupies, m³. Unlike
@@ -30,9 +33,10 @@ impl Liquid {
     /// the volume a learner *sees*, and it is what shrinks if the particles
     /// bunch up and grows if they spread out.
     pub fn surface_volume(&self) -> f64 {
-        let field = crate::surface::particle_density(
+        let field = crate::surface::particle_density_narrow_band(
             &self.grid,
             &self.state.particles,
+            &self.state.interior,
             self.particles_per_cell(),
             4,
             self.grid.spacing(),
@@ -55,6 +59,10 @@ impl Liquid {
     /// go, rather than jumping a whole cell at a time.
     pub fn column_depth(&self, i: usize, k: usize) -> f64 {
         let h = self.grid.spacing();
+        let ny = self.grid.dims()[1];
+        let interior_cells = (0..ny)
+            .filter(|&j| self.state.interior[self.grid.cell(i, j, k)])
+            .count();
         let count = self
             .state
             .particles
@@ -65,7 +73,7 @@ impl Liquid {
                 gi >= i as f64 && gi < (i + 1) as f64 && gk >= k as f64 && gk < (k + 1) as f64
             })
             .count();
-        count as f64 * self.particle_volume() / (h * h)
+        interior_cells as f64 * h + count as f64 * self.particle_volume() / (h * h)
     }
 
     /// The pressure in cell `ijk`, pascals above atmospheric: `ρ·φ/dt`.
@@ -79,13 +87,23 @@ impl Liquid {
         self.grid.velocity_at(&self.state.u, p)
     }
 
-    /// The fastest particle's speed, m/s.
+    /// The fastest water speed (over particles and deep interior cells), m/s.
     pub fn max_speed(&self) -> f64 {
-        self.state
+        let mut fastest = self
+            .state
             .particles
             .iter()
             .map(|p| float::sqrt(dot3(p.velocity, p.velocity)))
-            .fold(0.0, f64::max)
+            .fold(0.0, f64::max);
+        for (c, &is_int) in self.state.interior.iter().enumerate() {
+            if is_int {
+                let v = self
+                    .grid
+                    .velocity_at(&self.state.u, self.grid.cell_centre(self.grid.cell_ijk(c)));
+                fastest = fastest.max(float::sqrt(dot3(v, v)));
+            }
+        }
+        fastest
     }
 
     /// The largest divergence in any water cell, 1/s.
@@ -97,35 +115,44 @@ impl Liquid {
     }
 
     /// Kinetic energy of the water, joules (per metre of depth in 2D times
-    /// the cell depth): `½·m·v²` summed over particles.
+    /// the cell depth): `½·m·v²` summed over particles and deep interior cells.
     pub fn kinetic_energy(&self) -> f64 {
         let m = self.particle_volume() * self.params.density;
-        self.state
+        let mut ke: f64 = self
+            .state
             .particles
             .iter()
             .map(|p| 0.5 * m * dot3(p.velocity, p.velocity))
-            .sum()
+            .sum();
+        let h = self.grid.spacing();
+        let cell_mass = h * h * h * self.params.density;
+        for (c, &is_int) in self.state.interior.iter().enumerate() {
+            if is_int {
+                let v = self
+                    .grid
+                    .velocity_at(&self.state.u, self.grid.cell_centre(self.grid.cell_ijk(c)));
+                ke += 0.5 * cell_mass * dot3(v, v);
+            }
+        }
+        ke
     }
 
     /// Where the surface is, one number per cell: `½ − f`, where `f` is how
-    /// full the cell is: the particles counted in it over the number a full
-    /// cell holds, at most 1. Negative in the
+    /// full the cell is: `1` for deep interior cells, or the particles counted
+    /// in it over the number a full cell holds, at most 1. Negative in the
     /// water, positive in the air. Between a full cell (−½) and an empty one
     /// above it (+½) the level crosses zero exactly on the face between
     /// them, which is where the surface of a full cell is.
-    ///
-    /// Counting particles per cell, rather than spreading each one as a
-    /// smooth bump, is what keeps still water still: every full cell holds
-    /// the same number of particles wherever inside it they happen to sit,
-    /// so the surface reads perfectly flat. A smooth bump sum depends on
-    /// those random positions, reads a surface a fraction of a millimetre
-    /// higher in one column than the next, and that difference alone keeps
-    /// the water sloshing.
     pub fn level(&self) -> Vec<f64> {
-        transfer::fill_fractions(&self.grid, &self.state.particles, self.particles_per_cell())
-            .iter()
-            .map(|f| 0.5 - f)
-            .collect()
+        transfer::fill_fractions_narrow_band(
+            &self.grid,
+            &self.state.particles,
+            &self.state.interior,
+            self.particles_per_cell(),
+        )
+        .iter()
+        .map(|f| 0.5 - f)
+        .collect()
     }
 
     /// How crowded each cell is, 1 meaning the fill density: the

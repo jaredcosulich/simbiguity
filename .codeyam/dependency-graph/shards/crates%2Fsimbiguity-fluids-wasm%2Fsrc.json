@@ -29,10 +29,14 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_of",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_advance",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_dt",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_last_iterations",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_readouts",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_pool",
@@ -56,7 +60,9 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_of",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_advance",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_dt",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_last_iterations",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_readouts",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_pool"
@@ -72,7 +78,9 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_of",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_advance",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_last_iterations",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room"
       ],
@@ -87,7 +95,9 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_of",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_advance",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_last_iterations",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank"
       ],
@@ -135,6 +145,7 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_of",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_advance",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_dt",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_last_iterations",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_readouts",
         "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
@@ -157,6 +168,7 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_image_ptr",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_image_width",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_readouts",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_pool",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
@@ -277,6 +289,22 @@
       ],
       "name": "fluids_image_width"
     },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_last_iterations": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Pool",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Room",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Tank",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Slot::session",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slot"
+      ],
+      "name": "fluids_last_iterations",
+      "namedMethods": [
+        "fields"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_mesh_count": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [],
@@ -359,16 +387,34 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Pool",
         "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_pool_kind",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
         "crates/simbiguity-fluids-wasm/src/status.rs::fail"
       ],
       "name": "fluids_pool_new",
       "namedMethods": [
-        "format",
-        "from_u32",
         "new",
+        "to_string"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Pool",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_pool_kind",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail"
+      ],
+      "name": "fluids_pool_new_scaled",
+      "namedMethods": [
+        "new",
+        "new_with",
         "to_string"
       ]
     },
@@ -383,6 +429,15 @@
       "namedMethods": [
         "render"
       ]
+    },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_set_debug": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_pool",
+        "crates/simbiguity-fluids-wasm/src/status.rs::OK"
+      ],
+      "name": "fluids_pool_set_debug"
     },
     "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_readouts": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
@@ -446,16 +501,34 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Room",
         "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_room_kind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
         "crates/simbiguity-fluids-wasm/src/status.rs::fail"
       ],
       "name": "fluids_room_new",
       "namedMethods": [
-        "format",
-        "from_u32",
         "new",
+        "to_string"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Room",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_room_kind",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail"
+      ],
+      "name": "fluids_room_new_scaled",
+      "namedMethods": [
+        "new",
+        "new_with",
         "to_string"
       ]
     },
@@ -543,6 +616,25 @@
         "to_string"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Tank",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView"
+      ],
+      "name": "fluids_tank_new_scaled",
+      "namedMethods": [
+        "new",
+        "new_with",
+        "to_string"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_render": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [],
@@ -596,8 +688,11 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::READOUT_COUNT",
@@ -616,6 +711,58 @@
         "position",
         "push",
         "with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::parse_pool_kind": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail"
+      ],
+      "name": "parse_pool_kind",
+      "namedMethods": [
+        "format",
+        "from_u32"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::_",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner"
+      ],
+      "name": "parse_preconditioner_or_fail",
+      "namedMethods": [
+        "format"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::parse_room_kind": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail"
+      ],
+      "name": "parse_room_kind",
+      "namedMethods": [
+        "format",
+        "from_u32"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/lib.rs::pointer": {
@@ -706,7 +853,8 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_drop",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_render"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_render",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_set_debug"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
@@ -756,6 +904,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_advance",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_dt",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_last_iterations",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_readouts",
         "crates/simbiguity-fluids-wasm/src/lib.rs::pointer",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
@@ -803,8 +952,7 @@
     "crates/simbiguity-fluids-wasm/src/pool.rs::AIR_LOW": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel"
       ],
       "imports": [],
       "name": "AIR_LOW"
@@ -812,17 +960,24 @@
     "crates/simbiguity-fluids-wasm/src/pool.rs::AIR_TOP": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel"
       ],
       "imports": [],
       "name": "AIR_TOP"
+    },
+    "crates/simbiguity-fluids-wasm/src/pool.rs::BAND_DEBUG": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel"
+      ],
+      "imports": [],
+      "name": "BAND_DEBUG"
     },
     "crates/simbiguity-fluids-wasm/src/pool.rs::BASIN_FLOOR": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "BASIN_FLOOR"
@@ -832,7 +987,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "BASIN_LEFT"
@@ -842,7 +997,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "BASIN_RIGHT"
@@ -851,7 +1006,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "BASIN_TOP"
@@ -859,8 +1014,7 @@
     "crates/simbiguity-fluids-wasm/src/pool.rs::DEEP": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel"
       ],
       "imports": [],
       "name": "DEEP"
@@ -868,8 +1022,7 @@
     "crates/simbiguity-fluids-wasm/src/pool.rs::FOAM": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel"
       ],
       "imports": [],
       "name": "FOAM"
@@ -879,10 +1032,18 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "HOLE"
+    },
+    "crates/simbiguity-fluids-wasm/src/pool.rs::INTERIOR_DEBUG": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel"
+      ],
+      "imports": [],
+      "name": "INTERIOR_DEBUG"
     },
     "crates/simbiguity-fluids-wasm/src/pool.rs::PEBBLE_EVERY": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
@@ -907,7 +1068,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "POND_DEPTH"
@@ -917,9 +1078,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::surface_at"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "POOL_CELL"
@@ -928,7 +1087,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with",
         "crates/simbiguity-fluids-wasm/src/pool.rs::float_steps"
       ],
       "imports": [],
@@ -938,9 +1097,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::surface_at"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "POOL_NX"
@@ -949,7 +1106,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "POOL_NY"
@@ -958,8 +1115,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "POOL_PIXELS_PER_CELL"
@@ -969,7 +1125,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::_",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::readouts"
       ],
       "imports": [],
@@ -978,13 +1134,14 @@
     "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_pool_kind",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind::from_u32",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::advance",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::kind",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind::Drain",
@@ -1002,7 +1159,7 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind::from_u32",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/emitters.rs::Drain"
@@ -1016,7 +1173,7 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind::from_u32",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "PoolKind::Fill"
@@ -1029,7 +1186,7 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::advance",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "PoolKind::Ripple"
@@ -1055,18 +1212,16 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Pool",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_pool",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::AIR_LOW",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::AIR_TOP",
         "crates/simbiguity-fluids-wasm/src/pool.rs::BASIN_FLOOR",
         "crates/simbiguity-fluids-wasm/src/pool.rs::BASIN_LEFT",
         "crates/simbiguity-fluids-wasm/src/pool.rs::BASIN_RIGHT",
         "crates/simbiguity-fluids-wasm/src/pool.rs::BASIN_TOP",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::DEEP",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::FOAM",
         "crates/simbiguity-fluids-wasm/src/pool.rs::HOLE",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PEBBLE_EVERY",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PEBBLE_SPOTS",
@@ -1082,6 +1237,7 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind::Fill",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind::Ripple",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::advance",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::debug_narrow_band",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::drop_pebble",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::height",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::image",
@@ -1090,17 +1246,15 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::liquid",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::readouts",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render_debug_particles",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::surface_at",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::width",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::SHALLOW",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::STONE",
         "crates/simbiguity-fluids-wasm/src/pool.rs::TANK_FLOOR",
         "crates/simbiguity-fluids-wasm/src/pool.rs::TANK_WALL",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::TAP",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::float_steps",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::lerp3",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel",
         "crates/simbiguity-fluids/src/emitters.rs::Drain",
         "crates/simbiguity-fluids/src/emitters.rs::Splash",
         "crates/simbiguity-fluids/src/emitters.rs::Tap",
@@ -1109,7 +1263,8 @@
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidInput",
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidParams",
         "crates/simbiguity-fluids/src/params.rs::GRAVITY",
-        "crates/simbiguity-fluids/src/surface.rs::particle_density"
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
+        "crates/simbiguity-fluids/src/surface.rs::particle_density_narrow_band"
       ],
       "name": "PoolView"
     },
@@ -1127,7 +1282,7 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::kind",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::liquid",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::float_steps"
+        "crates/simbiguity-math/src/float.rs::round"
       ],
       "inherentMethod": true,
       "name": "PoolView::advance",
@@ -1136,15 +1291,27 @@
         "drop_pebble",
         "fields",
         "len",
-        "measure"
+        "measure",
+        "params",
+        "round"
       ]
+    },
+    "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::debug_narrow_band": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+      ],
+      "imports": [],
+      "name": "PoolView::debug_narrow_band"
     },
     "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::drop_pebble": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::advance",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::liquid",
@@ -1166,8 +1333,9 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render_debug_particles"
       ],
       "imports": [],
       "name": "PoolView::height"
@@ -1176,8 +1344,9 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render_debug_particles"
       ],
       "imports": [],
       "name": "PoolView::image"
@@ -1212,7 +1381,8 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::advance",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind"
@@ -1227,8 +1397,9 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::drop_pebble",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::jet_speed",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render_debug_particles",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::surface_at"
       ],
       "imports": [
@@ -1241,7 +1412,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::advance",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::BASIN_LEFT",
@@ -1249,7 +1420,6 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::HOLE",
         "crates/simbiguity-fluids-wasm/src/pool.rs::POND_DEPTH",
         "crates/simbiguity-fluids-wasm/src/pool.rs::POOL_CELL",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::POOL_NX",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind::Drain",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind::Fill",
@@ -1267,12 +1437,16 @@
       "name": "PoolView::measure",
       "namedMethods": [
         "column_depth",
+        "dims",
         "fields",
+        "grid",
         "jet_speed",
         "len",
         "map",
         "max",
         "max_speed",
+        "saturating_sub",
+        "spacing",
         "sqrt",
         "sum",
         "volume"
@@ -1281,7 +1455,28 @@
     "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::kind",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with",
+        "crates/simbiguity-fluids/src/error.rs::FluidError",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner"
+      ],
+      "inherentMethod": true,
+      "name": "PoolView::new",
+      "namedMethods": [
+        "new_with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::BASIN_FLOOR",
@@ -1301,12 +1496,14 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind::Fill",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind::Ripple",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::debug_narrow_band",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::drop_pebble",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::height",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::image",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::kind",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::liquid",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::readouts",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::width",
         "crates/simbiguity-fluids-wasm/src/pool.rs::TANK_FLOOR",
@@ -1316,13 +1513,15 @@
         "crates/simbiguity-fluids/src/error.rs::FluidError",
         "crates/simbiguity-fluids/src/flip.rs::Liquid",
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidInput",
-        "crates/simbiguity-fluids/src/flip/types.rs::LiquidParams"
+        "crates/simbiguity-fluids/src/flip/types.rs::LiquidParams",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner"
       ],
       "inherentMethod": true,
-      "name": "PoolView::new",
+      "name": "PoolView::new_with",
       "namedMethods": [
         "add_solid_box",
         "apply",
+        "contains",
         "drop_pebble",
         "fill_box",
         "measure",
@@ -1335,7 +1534,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::POOL_READOUT_COUNT"
@@ -1348,41 +1547,56 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView"
       ],
       "imports": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::AIR_LOW",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::AIR_TOP",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::DEEP",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::FOAM",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::POOL_CELL",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::POOL_PIXELS_PER_CELL",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::debug_narrow_band",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::height",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::image",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::liquid",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render_debug_particles",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::width",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::SHALLOW",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::STONE",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::TAP",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::lerp3",
-        "crates/simbiguity-fluids/src/surface.rs::particle_density"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel",
+        "crates/simbiguity-fluids/src/surface.rs::particle_density_narrow_band"
       ],
       "inherentMethod": true,
       "name": "PoolView::render",
       "namedMethods": [
-        "abs",
+        "cell",
         "cell_at",
         "clamp",
+        "fields",
         "grid",
         "is_solid",
+        "is_some_and",
         "iter_mut",
         "map",
-        "min",
+        "ok",
         "particles",
         "particles_per_cell",
+        "render_debug_particles",
         "sample",
         "size",
+        "spacing",
         "taps",
         "to_vec",
         "unwrap_or",
         "zip"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render_debug_particles": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::height",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::image",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::liquid",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::width"
+      ],
+      "inherentMethod": true,
+      "name": "PoolView::render_debug_particles",
+      "namedMethods": [
+        "particles"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::surface_at": {
@@ -1392,23 +1606,25 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::drop_pebble"
       ],
       "imports": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::POOL_CELL",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::POOL_NX",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::liquid"
       ],
       "inherentMethod": true,
       "name": "PoolView::surface_at",
       "namedMethods": [
         "column_depth",
-        "min"
+        "dims",
+        "grid",
+        "min",
+        "spacing"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::width": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render_debug_particles"
       ],
       "imports": [],
       "name": "PoolView::width"
@@ -1416,8 +1632,7 @@
     "crates/simbiguity-fluids-wasm/src/pool.rs::SHALLOW": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel"
       ],
       "imports": [],
       "name": "SHALLOW"
@@ -1425,8 +1640,7 @@
     "crates/simbiguity-fluids-wasm/src/pool.rs::STONE": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel"
       ],
       "imports": [],
       "name": "STONE"
@@ -1436,7 +1650,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::jet_speed",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "TANK_FLOOR"
@@ -1447,7 +1661,7 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::jet_speed",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
       ],
       "imports": [],
       "name": "TANK_WALL"
@@ -1455,8 +1669,7 @@
     "crates/simbiguity-fluids-wasm/src/pool.rs::TAP": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel"
       ],
       "imports": [],
       "name": "TAP"
@@ -1471,10 +1684,7 @@
     },
     "crates/simbiguity-fluids-wasm/src/pool.rs::float_steps": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::advance"
-      ],
+      "importedBy": [],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::POOL_DT",
         "crates/simbiguity-math/src/float.rs::round"
@@ -1487,8 +1697,7 @@
     "crates/simbiguity-fluids-wasm/src/pool.rs::lerp3": {
       "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel"
       ],
       "imports": [],
       "name": "lerp3",
@@ -1496,11 +1705,36 @@
         "clamp"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/pool.rs::shade_pool_pixel": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::render"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::AIR_LOW",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::AIR_TOP",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::BAND_DEBUG",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::DEEP",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::FOAM",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::INTERIOR_DEBUG",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::SHALLOW",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::STONE",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::TAP",
+        "crates/simbiguity-fluids-wasm/src/pool.rs::lerp3",
+        "crates/simbiguity-fluids/src/emitters.rs::Tap"
+      ],
+      "name": "shade_pool_pixel",
+      "namedMethods": [
+        "abs",
+        "min"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/room.rs::DRAUGHT_SPEED": {
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
       ],
       "imports": [],
       "name": "DRAUGHT_SPEED"
@@ -1509,7 +1743,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::box_origin"
       ],
       "imports": [],
@@ -1519,7 +1753,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
       ],
       "imports": [],
       "name": "ROOM_DT"
@@ -1529,7 +1763,9 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
-        "crates/simbiguity-fluids-wasm/src/room.rs::box_origin"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
+        "crates/simbiguity-fluids-wasm/src/room.rs::box_origin",
+        "crates/simbiguity-fluids-wasm/src/room.rs::room_ny"
       ],
       "imports": [],
       "name": "ROOM_NX"
@@ -1537,8 +1773,7 @@
     "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NY": {
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
+        "crates/simbiguity-fluids-wasm/src/room.rs::room_ny"
       ],
       "imports": [],
       "name": "ROOM_NY"
@@ -1546,12 +1781,13 @@
     "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind": {
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_room_kind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::from_u32",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::kind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume"
       ],
       "imports": [
@@ -1568,7 +1804,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::from_u32",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
       ],
       "imports": [],
       "name": "RoomKind::Candle"
@@ -1579,7 +1815,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::from_u32",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
       ],
       "imports": [],
       "name": "RoomKind::Draught"
@@ -1591,7 +1827,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::from_u32",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume"
       ],
       "imports": [],
@@ -1617,15 +1853,16 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Room",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/room.rs::DRAUGHT_SPEED",
         "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_CELL",
         "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_DT",
         "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NX",
-        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NY",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Candle",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Draught",
@@ -1640,16 +1877,19 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fluid",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::kind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::out",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::scene",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume",
         "crates/simbiguity-fluids-wasm/src/room.rs::box_origin",
         "crates/simbiguity-fluids-wasm/src/room.rs::f32s",
+        "crates/simbiguity-fluids-wasm/src/room.rs::room_ny",
         "crates/simbiguity-fluids/src/error.rs::FluidError",
         "crates/simbiguity-fluids/src/grid.rs::Boundary",
         "crates/simbiguity-fluids/src/params.rs::Emitter",
         "crates/simbiguity-fluids/src/params.rs::FluidInput",
         "crates/simbiguity-fluids/src/params.rs::FluidParams",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/quat.rs::Quat",
@@ -1691,7 +1931,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
       ],
       "imports": [
         "crates/simbiguity-render/src/frame.rs::FrameBuf"
@@ -1702,7 +1942,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume"
       ],
       "imports": [],
@@ -1713,7 +1953,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
       ],
       "imports": [
         "crates/simbiguity-render/src/camera.rs::OrbitCamera"
@@ -1725,7 +1965,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
       ],
       "imports": [],
       "name": "RoomView::cube"
@@ -1797,7 +2037,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::advance",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume"
       ],
       "imports": [
@@ -1811,6 +2051,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume"
       ],
       "imports": [
@@ -1823,14 +2064,35 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::box_origin"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NX",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::kind",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
+        "crates/simbiguity-fluids/src/error.rs::FluidError",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner"
+      ],
+      "inherentMethod": true,
+      "name": "RoomView::new",
+      "namedMethods": [
+        "new_with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/room.rs::DRAUGHT_SPEED",
         "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_CELL",
         "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_DT",
         "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NX",
-        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NY",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Candle",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Draught",
@@ -1842,14 +2104,17 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::cube",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fluid",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::kind",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::out",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::scene",
         "crates/simbiguity-fluids-wasm/src/room.rs::box_origin",
+        "crates/simbiguity-fluids-wasm/src/room.rs::room_ny",
         "crates/simbiguity-fluids/src/error.rs::FluidError",
         "crates/simbiguity-fluids/src/grid.rs::Boundary",
         "crates/simbiguity-fluids/src/params.rs::Emitter",
         "crates/simbiguity-fluids/src/params.rs::FluidInput",
         "crates/simbiguity-fluids/src/params.rs::FluidParams",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/quat.rs::Quat",
@@ -1866,13 +2131,14 @@
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "inherentMethod": true,
-      "name": "RoomView::new",
+      "name": "RoomView::new_with",
       "namedMethods": [
         "add_mesh",
         "add_node",
         "add_solid_box",
         "air",
         "apply",
+        "contains",
         "cuboid",
         "cylinder",
         "default",
@@ -1892,7 +2158,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode_words",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::f32s"
       ],
       "imports": [
@@ -1905,7 +2171,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -1943,7 +2209,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_CELL",
@@ -1977,6 +2243,23 @@
         "zip"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/room.rs::room_ny": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NX",
+        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NY",
+        "crates/simbiguity-math/src/float.rs::round"
+      ],
+      "name": "room_ny",
+      "namedMethods": [
+        "clamp",
+        "round"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/status.rs::ABI_VERSION": {
       "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
       "importedBy": [
@@ -2005,11 +2288,17 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_advance",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_drop",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_volume_dim",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_stir",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_swirl"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_swirl",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_pool_kind",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_room_kind"
       ],
       "imports": [],
       "name": "ERR_PARAM"
@@ -2025,6 +2314,7 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_mesh_vertices_ptr",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_drop",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_render",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_set_debug",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_commands_ptr",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_orbit",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_volume_ptr",
@@ -2044,11 +2334,17 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_free",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_drop",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_volume_dim",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_stir",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_swirl",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_pool_kind",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_room_kind",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_mesh",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_pool",
@@ -2094,7 +2390,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
       ],
       "imports": [],
       "name": "TANK_CELL"
@@ -2103,7 +2399,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
       ],
       "imports": [],
       "name": "TANK_DT"
@@ -2112,7 +2408,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
       ],
       "imports": [],
       "name": "TANK_NX"
@@ -2121,7 +2417,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
       ],
       "imports": [],
       "name": "TANK_NY"
@@ -2130,8 +2426,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::render"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
       ],
       "imports": [],
       "name": "TANK_PIXELS_PER_CELL"
@@ -2142,8 +2437,10 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Tank",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::INK",
@@ -2158,6 +2455,7 @@
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::height",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::image",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::render",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::stir",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::swirl",
@@ -2166,6 +2464,7 @@
         "crates/simbiguity-fluids/src/error.rs::FluidError",
         "crates/simbiguity-fluids/src/params.rs::FluidInput",
         "crates/simbiguity-fluids/src/params.rs::FluidParams",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
         "crates/simbiguity-fluids/src/stable.rs::Fluid"
       ],
       "name": "TankView"
@@ -2174,7 +2473,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::fluid"
@@ -2190,7 +2489,7 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::advance",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::render",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::stir",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::swirl"
@@ -2204,7 +2503,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::render"
       ],
       "imports": [],
@@ -2214,7 +2513,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::render"
       ],
       "imports": [],
@@ -2223,7 +2522,26 @@
     "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new": {
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
+        "crates/simbiguity-fluids/src/error.rs::FluidError",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner"
+      ],
+      "inherentMethod": true,
+      "name": "TankView::new",
+      "namedMethods": [
+        "new_with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_CELL",
@@ -2236,18 +2554,21 @@
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::fluid",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::height",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::image",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::width",
         "crates/simbiguity-fluids/src/error.rs::FluidError",
         "crates/simbiguity-fluids/src/params.rs::FluidInput",
         "crates/simbiguity-fluids/src/params.rs::FluidParams",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
         "crates/simbiguity-fluids/src/stable.rs::Fluid"
       ],
       "inherentMethod": true,
-      "name": "TankView::new",
+      "name": "TankView::new_with",
       "namedMethods": [
         "advance",
         "air",
         "apply",
+        "contains",
         "new"
       ]
     },
@@ -2258,7 +2579,6 @@
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::INK",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_PIXELS_PER_CELL",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::fluid",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::height",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::image",
@@ -2272,8 +2592,7 @@
         "fields",
         "grid",
         "sample_cell",
-        "size",
-        "spacing"
+        "size"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::stir": {
@@ -2319,7 +2638,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::render"
       ],
       "imports": [],
@@ -2363,6 +2682,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
@@ -2372,7 +2692,8 @@
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/pool.rs",
-        "crates/simbiguity-fluids-wasm/src/pool.rs"
+        "crates/simbiguity-fluids-wasm/src/pool.rs",
+        "crates/simbiguity-fluids-wasm/src/status.rs"
       ],
       "namedMethods": [
         "expect_used",
@@ -2402,12 +2723,17 @@
         "crates/simbiguity-fluids/src/flip.rs",
         "crates/simbiguity-fluids/src/flip/types.rs",
         "crates/simbiguity-fluids/src/flip/types.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/emitters.rs",
         "crates/simbiguity-fluids/src/emitters.rs",
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/room.rs": {
@@ -2428,6 +2754,7 @@
         "crates/simbiguity-fluids/src/error.rs",
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/params.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
@@ -2441,7 +2768,8 @@
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/commands.rs"
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-math/src/float.rs"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/status.rs": {
@@ -2449,6 +2777,7 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
         "crates/simbiguity-fluids-wasm/src/lib.rs",
         "crates/simbiguity-fluids-wasm/src/lib.rs",
         "crates/simbiguity-fluids-wasm/src/lib.rs",
@@ -2481,6 +2810,7 @@
         "crates/simbiguity-fluids/src/error.rs",
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/params.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-math/src/float.rs"
       ]
     }

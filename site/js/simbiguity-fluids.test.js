@@ -2,7 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  Fluids, FluidsError, POOLS, READOUT_COUNT, ROOMS, loadFluids, poolReadoutsFromArray, readoutsFromArray,
+  Fluids, FluidsError, POOLS, PRECONDITIONERS, READOUT_COUNT, ROOMS, loadFluids,
+  poolReadoutsFromArray, preconditionerCode, readoutsFromArray,
 } from "./simbiguity-fluids.js";
 
 describe("loadFluids", () => {
@@ -160,5 +161,45 @@ describe("poolReadoutsFromArray", () => {
   // A short buffer means the two sides disagree, so it is an error.
   it("refuses a short pool buffer", () => {
     assert.throws(() => poolReadoutsFromArray([1, 2]), RangeError);
+  });
+});
+
+describe("preconditionerCode", () => {
+  // Maps multigrid to 0, mic0 to 1, and defaults unknown or missing names to multigrid.
+  it("maps preconditioner names to bridge codes", () => {
+    assert.equal(PRECONDITIONERS.multigrid, 0);
+    assert.equal(PRECONDITIONERS.mic0, 1);
+    assert.equal(preconditionerCode("multigrid"), 0);
+    assert.equal(preconditionerCode("mic0"), 1);
+    assert.equal(preconditionerCode(undefined), 0);
+    assert.equal(preconditionerCode("unknown"), 0);
+  });
+});
+
+describe("scaled Fluids factories and debug helpers", () => {
+  // When scaled exports exist and options are passed, room/tank/pool forward resolution, solver, band, debug and iteration queries.
+  it("forwards scaled options, pool debug toggle and lastIterations", () => {
+    const { w, calls } = fakeBridge();
+    w.fluids_room_new_scaled = (k, nx, p) => { calls.push(["room_scaled", k, nx, p]); return 2; };
+    w.fluids_tank_new_scaled = (s, p) => { calls.push(["tank_scaled", s, p]); return 1; };
+    w.fluids_pool_new_scaled = (k, s, p, b) => { calls.push(["pool_scaled", k, s, p, b]); return 3; };
+    w.fluids_pool_set_debug = (h, en) => { calls.push(["pool_debug", h, en]); return 0; };
+    w.fluids_last_iterations = (h) => { calls.push(["last_iters", h]); return 14; };
+
+    const fluids = new Fluids(w);
+    const room = fluids.room("candle", { nx: 64, preconditioner: "mic0" });
+    const tank = fluids.tank({ scale: 2, preconditioner: "multigrid" });
+    const pool = fluids.pool("fill", { scale: 2, preconditioner: "multigrid", narrowBand: 0 });
+    pool.setDebug(true);
+    assert.equal(room.lastIterations(), 14);
+    assert.equal(tank.lastIterations(), 14);
+    assert.deepEqual(calls, [
+      ["room_scaled", 0, 64, 1],
+      ["tank_scaled", 2, 0],
+      ["pool_scaled", 0, 2, 0, 0],
+      ["pool_debug", 3, 1],
+      ["last_iters", 2],
+      ["last_iters", 1],
+    ]);
   });
 });

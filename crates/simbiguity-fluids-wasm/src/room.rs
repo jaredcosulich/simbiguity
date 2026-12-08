@@ -10,7 +10,9 @@
 use std::vec::Vec;
 
 use simbiguity_core::Simulation;
-use simbiguity_fluids::{Boundary, Emitter, Fluid, FluidError, FluidInput, FluidParams};
+use simbiguity_fluids::{
+    Boundary, Emitter, Fluid, FluidError, FluidInput, FluidParams, Preconditioner,
+};
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::{
     encode_frame, Blend, Command, CommandBuffer, FrameBuf, Material, Mesh, OrbitCamera, Program,
@@ -58,6 +60,19 @@ fn box_origin() -> Vec3 {
     Vec3::new(-half, 0.0, -half)
 }
 
+/// Vertical cell count for a room of `nx` horizontal cells (`cell` metres wide):
+/// preserves `24 × 40 × 24` at default `nx = 24`, uses a `64³` cube at `nx = 64`,
+/// and scales proportionally to the 80 cm box height elsewhere.
+fn room_ny(nx: usize, cell: f64) -> usize {
+    if nx == ROOM_NX {
+        ROOM_NY
+    } else if nx == 64 {
+        64
+    } else {
+        (simbiguity_math::float::round(0.80 / cell) as usize).clamp(8, 64)
+    }
+}
+
 /// One scene: the fluid, what the renderer draws, and the camera.
 pub struct RoomView {
     /// The scene kind.
@@ -75,9 +90,27 @@ pub struct RoomView {
 }
 
 impl RoomView {
-    /// Builds scene `kind`.
+    /// Builds scene `kind` at the default 24 × 40 × 24 resolution using
+    /// multigrid preconditioning.
     pub fn new(kind: RoomKind) -> Result<RoomView, FluidError> {
-        let mut params = FluidParams::air(ROOM_NX, ROOM_NY, ROOM_NX, ROOM_CELL, ROOM_DT);
+        RoomView::new_with(kind, ROOM_NX, Preconditioner::Multigrid)
+    }
+
+    /// Builds scene `kind` at `nx` cells across x and z (`8..=64`) with the
+    /// requested pressure [`Preconditioner`]. At `nx == 64`, uses a 64 × 64 × 64
+    /// cube so the smoke rises at full 64³ resolution.
+    pub fn new_with(
+        kind: RoomKind,
+        nx: usize,
+        preconditioner: Preconditioner,
+    ) -> Result<RoomView, FluidError> {
+        if !(8..=64).contains(&nx) {
+            return Err(FluidError::InvalidParameter("room resolution (8 to 64)"));
+        }
+        let width_m = ROOM_NX as f64 * ROOM_CELL;
+        let cell = width_m / nx as f64;
+        let ny = room_ny(nx, cell);
+        let mut params = FluidParams::air(nx, ny, nx, cell, ROOM_DT);
         // The ceiling of the box is open: smoke leaves the top as it would
         // carry on rising into the room.
         params.boundaries.y[1] = Boundary::Open;
@@ -85,8 +118,9 @@ impl RoomView {
         params.vorticity = 2.5;
         params.pressure_tolerance = 1e-4;
         params.max_iterations = 120;
+        params.preconditioner = preconditioner;
         params.seed = 7;
-        let half = ROOM_NX as f64 * ROOM_CELL * 0.5;
+        let half = width_m * 0.5;
         let mut scene = Scene::new();
         scene.clear = [0.11, 0.12, 0.15, 1.0];
         let table = scene.add_mesh(Mesh::cuboid(Vec3::new(1.1, 0.04, 0.8)));
@@ -339,5 +373,21 @@ mod tests {
             .iter()
             .any(|c| matches!(c, Command::DrawIndexed { .. })));
         assert_eq!(r.encode_words(), &words[..]);
+    }
+
+    /// `room_ny` preserves 24x40x24 at standard resolution, picks a 64^3 cube
+    /// at nx=64, and `new_with` rejects out-of-range sizes while propagating
+    /// the chosen preconditioner.
+    #[test]
+    fn room_new_with_scales_grid_and_selects_preconditioner() {
+        assert_eq!(room_ny(24, 0.02), 40);
+        assert_eq!(room_ny(64, 0.48 / 64.0), 64);
+        assert_eq!(room_ny(12, 0.04), 20);
+        assert!(RoomView::new_with(RoomKind::Candle, 4, Preconditioner::Multigrid).is_err());
+        assert!(RoomView::new_with(RoomKind::Candle, 96, Preconditioner::Multigrid).is_err());
+
+        let r = RoomView::new_with(RoomKind::Candle, 16, Preconditioner::Mic0).expect("valid");
+        assert_eq!(r.fluid.grid().dims()[0], 16);
+        assert_eq!(r.fluid.params().preconditioner, Preconditioner::Mic0);
     }
 }

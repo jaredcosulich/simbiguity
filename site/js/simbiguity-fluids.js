@@ -13,6 +13,14 @@ export class FluidsError extends Error {
   }
 }
 
+/** The pressure preconditioners, by the number the bridge expects. */
+export const PRECONDITIONERS = Object.freeze({ multigrid: 0, mic0: 1 });
+
+/** Maps a preconditioner name ("multigrid" or "mic0") to its bridge code, defaulting to multigrid. */
+export function preconditionerCode(name) {
+  return PRECONDITIONERS[name ?? "multigrid"] ?? PRECONDITIONERS.multigrid;
+}
+
 /** The 3D scenes, by the number the bridge expects. */
 export const ROOMS = Object.freeze({ candle: 0, draught: 1, kettle: 2 });
 
@@ -79,20 +87,49 @@ export class Fluids {
     return h;
   }
 
-  /** A 3D scene: "candle", "draught" or "kettle". */
-  room(name) {
+  /**
+   * A 3D scene: "candle", "draught" or "kettle".
+   * Optional `options`: `{ nx, preconditioner }` to choose resolution (8..=64)
+   * and solver ("multigrid" or "mic0").
+   */
+  room(name, options = null) {
     if (!(name in ROOMS)) throw new FluidsError(`no scene "${name}"`);
+    if (options && typeof this.w.fluids_room_new_scaled === "function") {
+      const nx = options.nx ?? 24;
+      const precon = preconditionerCode(options.preconditioner);
+      return new Room(this, this.handle(this.w.fluids_room_new_scaled(ROOMS[name], nx, precon)));
+    }
     return new Room(this, this.handle(this.w.fluids_room_new(ROOMS[name])));
   }
 
-  /** The 2D tank to stir. */
-  tank() {
+  /**
+   * The 2D tank to stir.
+   * Optional `options`: `{ scale, preconditioner }` (`scale` 1 or 2).
+   */
+  tank(options = null) {
+    if (options && typeof this.w.fluids_tank_new_scaled === "function") {
+      const scale = options.scale ?? 1;
+      const precon = preconditionerCode(options.preconditioner);
+      return new Tank(this, this.handle(this.w.fluids_tank_new_scaled(scale, precon)));
+    }
     return new Tank(this, this.handle(this.w.fluids_tank_new()));
   }
 
-  /** A 2D liquid scene seen from the side: "fill", "drain" or "ripple". */
-  pool(name) {
+  /**
+   * A 2D liquid scene seen from the side: "fill", "drain" or "ripple".
+   * Optional `options`: `{ scale, preconditioner, narrowBand }`.
+   */
+  pool(name, options = null) {
     if (!(name in POOLS)) throw new FluidsError(`no pool scene "${name}"`);
+    if (options && typeof this.w.fluids_pool_new_scaled === "function") {
+      const scale = options.scale ?? 1;
+      const precon = preconditionerCode(options.preconditioner);
+      const band = options.narrowBand ?? 3;
+      return new Pool(
+        this,
+        this.handle(this.w.fluids_pool_new_scaled(POOLS[name], scale, precon, band)),
+      );
+    }
     return new Pool(this, this.handle(this.w.fluids_pool_new(POOLS[name])));
   }
 }
@@ -116,6 +153,11 @@ class Session {
   }
   advance(steps) { this.fluids.check(this.w.fluids_advance(this.handle, steps)); }
   dt() { return this.w.fluids_dt(this.handle); }
+  lastIterations() {
+    return typeof this.w.fluids_last_iterations === "function"
+      ? this.fluids.check(this.w.fluids_last_iterations(this.handle))
+      : 0;
+  }
   readouts() {
     const n = this.fluids.check(this.w.fluids_readouts(this.handle));
     return readoutsFromArray(new Float64Array(this.w.memory.buffer, this.w.fluids_readouts_ptr(this.handle), n));
@@ -189,6 +231,13 @@ class Pool extends Session {
 
   /** Drops a pebble at `fx`, a fraction of the picture's width. */
   drop(fx) { this.fluids.check(this.w.fluids_pool_drop(this.handle, fx)); }
+
+  /** Toggles the narrow-band debug overlay (narrow band, interior, particles). */
+  setDebug(enabled) {
+    if (typeof this.w.fluids_pool_set_debug === "function") {
+      this.fluids.check(this.w.fluids_pool_set_debug(this.handle, enabled ? 1 : 0));
+    }
+  }
 
   /** Draws the water and copies the picture onto `canvas`. */
   draw(canvas) {

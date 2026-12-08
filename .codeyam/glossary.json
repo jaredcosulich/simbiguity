@@ -1132,6 +1132,12 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Inclusive cell-index bounds `(lo, hi)` of all `true` cells in `liquid`, or `None` when there is no liquid at all.",
+    "filePath": "crates/simbiguity-fluids/src/flip/sparse.rs",
+    "name": "active_bounds",
+    "testFile": "crates/simbiguity-fluids/src/flip/sparse.rs"
+  },
+  {
     "description": "Radiated power in watts when a filament is warm enough to emit visible light (`kelvin > ROOM_KELVIN` and `rated_power > 0`), or `None` when cold or invalid.",
     "filePath": "crates/simbiguity-circuits/src/filament_light.rs",
     "name": "active_radiated_watts",
@@ -1258,6 +1264,12 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal/src/network.rs"
+  },
+  {
+    "description": "Adds the tent-weight contribution of deep `interior` cells (which carry no particles) onto neighbouring narrow-band cells so seam cells see normal density `1.0` instead of an artificial drop beside the interior.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "add_interior_crowding",
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
   },
   {
     "description": "Adds a key's body on a hinge limited to the given turn; shared by lever and warded locks.",
@@ -1418,6 +1430,12 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Semi-Lagrangian RK2 grid velocity advection for faces touching deep `interior` liquid cells that carry no particles. Every free face bordering an `interior` cell takes the backtraced grid velocity directly so faces on the band/interior seam never suffer a one-sided particle-splat bias.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "advect_interior_faces",
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
     "description": "Advects two cell-centred fields (smoke and heat) together, sharing each cell's backtrace.",
     "filePath": "crates/simbiguity-fluids/src/advect.rs",
     "name": "advect_pair",
@@ -1445,6 +1463,12 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
+    "description": "Moves one particle position by an RK2 midpoint step of `dt` seconds along `u`, keeping it out of walls and solid cells. Returns `None` if it leaves through an open side or enters a drain.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "advect_point",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
     "description": "Scalar reference implementation of single-field semi-Lagrangian advection used to verify SIMD bit-identity",
@@ -1766,6 +1790,30 @@
     "testFile": "crates/simbiguity-physics/src/collide.rs"
   },
   {
+    "description": "Evaluates `out = A x` on a level (0 on non-Interior cells).",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "apply_level",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "General non-periodic `F64x2` Laplacian apply handling arbitrary solids, free surfaces, and 2D levels.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "apply_level_general",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Periodic-axis path for `out = A x`.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "apply_level_periodic",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Fast 7-point `F64x2` Laplacian apply on uniform all-fluid 3D levels.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "apply_level_uniform_3d",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
     "description": "Applies mutual gravity forces to particles",
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "apply_mutual_gravity",
@@ -1797,6 +1845,12 @@
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "apply_rigid_normal_impulse",
     "testFile": "crates/simbiguity-physics/src/collide_tests.rs"
+  },
+  {
+    "description": "Applies splash `s` to every grid face bordering a deep narrow-band `interior` cell, then re-imposes wall boundary conditions.",
+    "filePath": "crates/simbiguity-fluids/src/flip.rs",
+    "name": "apply_splash_to_interior",
+    "testFile": "crates/simbiguity-fluids/src/flip.rs"
   },
   {
     "description": "Damps tangential sliding displacement of a contacting soft-body vertex along the contact plane.",
@@ -1860,6 +1914,12 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Assembles the coarse-level Poisson stencil (`diag`, `inv_diag`, `plus`) from the coarse [`CellKind`] flags and box [`Boundaries`].",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "assemble_coarse_level",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
     "description": "Helper for assemble_matrix",
@@ -2264,6 +2324,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/night_scene.rs"
   },
   {
+    "description": "Evaluates `A x` for a single non-periodic cell.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "ax_cell_non_periodic",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
     "description": "The solver rule along a joint's free coordinate: a turn about a hinge axis or a slide along a slider axis.",
     "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
     "name": "axial_row",
@@ -2290,6 +2356,12 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+  },
+  {
+    "description": "`dst[i] += w * src[i]`, vectorised with [`F64x2`].",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "axpy_row",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
     "description": "Back ease-in: pulls slightly backwards before accelerating forward.",
@@ -2326,6 +2398,12 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
+    "description": "RK2 midpoint backtrace of face `ijk` of component `a` through `old_u` over `dt`.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "backtrace_face",
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
   },
   {
     "description": "Perform two-lane F64x2 rk2 midpoint velocity backtracing for a pair of adjacent fluid cells",
@@ -2367,6 +2445,12 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Culls band particles that crossed into existing `interior` cells during `move_particles`, and emits the exact same count of real particles across the outward-flowing faces of the `interior` boundary using stratified flux-proportional sampling. Because `∇·u = 0` inside `interior`, the outward volume flux across `∂I` equals the inward volume flux, so emitting `culled` particles stratified by outward face velocity conserves total water volume with zero drift.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "balance_interior_boundary_flux",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
     "description": "An octave band's table label: hertz below 1 kHz, kilohertz from there up.",
@@ -2553,6 +2637,18 @@
       "benchmarks",
       "simd"
     ],
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
+    "description": "Benchmarks the 64-cubed 3D room pressure solve with a chosen Preconditioner (MIC0 or Multigrid) to measure MGPCG speedup.",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "bench_poisson_preconditioner_64",
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
+    "description": "Benchmarks one second of pouring water into a glass at 64x64 with a configurable narrow_band_cells width.",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "bench_pour_glass_one_second",
     "testFile": "xtask/src/bench_fixtures.rs"
   },
   {
@@ -3307,6 +3403,12 @@
     }
   },
   {
+    "description": "Maps `(view, resolution, solver)` to the WASM bridge factory options. @param {string} view @param {string} resolution @param {string} solver",
+    "filePath": "site/demos/fluids/state.js",
+    "name": "buildOptionsFor",
+    "testFile": "site/demos/fluids/state.test.js"
+  },
+  {
     "description": "Builds one torch (cell plus 1.5 V bulb) per TORCH_CELLS entry in a circuit and labels the table rows.",
     "filePath": "site/demos/rc-charging/torch-preset.js",
     "name": "buildTorches",
@@ -3314,6 +3416,12 @@
       "batteries"
     ],
     "testFile": "site/demos/rc-charging/torch-preset.test.js"
+  },
+  {
+    "description": "Precomputes 1D trilinear weights `(c0, w0, c1, w1)` for each fine cell along an axis of length `nf` coarsened to `nc`.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "build_axis_interp",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
     "description": "Builds the bouncing rubber ball showcase scene with a 1,080-tet spherified-cube sphere dropping onto a hard floor.",
@@ -3655,6 +3763,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/camera_scene.rs"
+  },
+  {
+    "description": "Whether `dims` can be coarsened another level while keeping every active axis at least 2 cells wide.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "can_coarsen",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
     "description": "Ready-made scene: a candle near a shut door stepped 200 times a second so its 10 Hz flicker and the draught it feels are seen.",
@@ -6008,6 +6122,18 @@
     "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
+    "description": "Halves each active axis with ceiling rounding (`(n + 1) / 2`); a flat axis (`n == 1`) stays `1`.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "coarsen_dims",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Classifies each coarse cell from its up to 2×2×2 fine children using McAdams' priority rule: `Dirichlet` > `Interior` > `Neumann`.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "coarsen_kinds",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
     "description": "Scene: a coin spun on an oak table; returns how far its centre wanders after settling.",
     "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
     "name": "coin_drift",
@@ -6784,6 +6910,12 @@
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
   },
   {
+    "description": "Like [`crowding_sources`], treating deep grid-only `interior` cells as having normal fill density (`1.0`) and requiring no particle-crowding push, so narrow-band particles beside the interior stay balanced.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "crowding_sources_narrow_band",
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
     "description": "Sample .glb document: a 1 m flat-shaded cube, 24 vertices and 12 triangles, the importer's worked example.",
     "filePath": "xtask/src/glb_write.rs",
     "name": "cube",
@@ -6802,6 +6934,12 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "Marks liquid cells deeper than `cull_limit` as grid-only interior cells with exact zero volume bias: promotes every candidate holding exactly `per_cell` particles and pairs `per_cell - 1` / `per_cell + 1` candidates so the total particle-equivalent volume promoted equals the particles culled, then culls all particles residing inside any interior cell.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "cull_deep_particles",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
     "description": "The cursor over a picked part: pointer where a click acts, otherwise grab.",
@@ -7279,6 +7417,12 @@
     "testFile": "crates/simbiguity-audio/src/scene.rs"
   },
   {
+    "description": "Computes the Manhattan distance (in cells) from each liquid cell to the nearest air cell (or open outer boundary), capped at `max_dist`. Air cells have distance `0`; liquid cells deeper than `max_dist` keep `u16::MAX`.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "distance_to_air",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
     "description": "Distance from a point to a polygon's box; a cheap bound that never overestimates, used for light range.",
     "filePath": "crates/simbiguity-render/src/portals.rs",
     "name": "distance_to_polygon",
@@ -7417,6 +7561,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/bloom.rs"
+  },
+  {
+    "description": "Removes any deep interior cells whose centres fall inside one of `drains`. Returns how many interior cells were drained.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "drain_interior_cells",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
     "description": "Writes the readouts view onto the SVG circuit and the control panel.",
@@ -8052,6 +8202,12 @@
     "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
   },
   {
+    "description": "Runs one extrapolation layer inside `[lo, hi)`, averaging valid face neighbours into each adjacent invalid free face. Returns `true` if any face became valid.",
+    "filePath": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
+    "name": "extrapolate_layer",
+    "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
+  },
+  {
     "description": "Eyring's reverberation time from volume, surface and mean absorption; 0 s for total absorption.",
     "filePath": "crates/simbiguity-audio/src/acoustics.rs",
     "name": "eyring_rt60",
@@ -8564,6 +8720,12 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Whether face `ijk` of component `a` borders at least one cell marked `true` in `mask` (used for both liquid masks and narrow-band interior masks).",
+    "filePath": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
+    "name": "face_touches_mask",
+    "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
+  },
+  {
     "description": "The faces of one velocity component with water on at least one side: the faces the pressure solve set.",
     "filePath": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
     "name": "faces_touching_liquid",
@@ -8924,6 +9086,18 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Like [`fill_fractions`], reporting `1.0` for deep grid-only `interior` liquid cells.",
+    "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
+    "name": "fill_fractions_narrow_band",
+    "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Marks every lattice sample inside a deep grid-only `interior` cell with density at least `1.0` so narrow-band surfaces have no hollow cavity.",
+    "filePath": "crates/simbiguity-fluids/src/surface.rs",
+    "name": "fill_interior_density",
+    "testFile": "crates/simbiguity-fluids/src/surface.rs"
   },
   {
     "description": "The film-like S-curve x^c / (x^c + k^c): strictly increasing, 0 stays 0, approaches 1 without reaching it.",
@@ -9401,6 +9575,12 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/status.rs"
   },
   {
+    "description": "Pressure-solve iterations taken by the last step of any room, tank or pool.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_last_iterations",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
     "description": "Bridge export: how many meshes a room scene has (table, candle or kettle, smoke cube).",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "fluids_mesh_count",
@@ -9464,12 +9644,24 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Builds liquid scene `kind` scaled by `scale` (`1` or `2`), selecting `precon` (`0` = Multigrid, `1` = MIC(0)) and narrow-band width `narrow_band` (`0` = full particles). Returns a handle, or 0.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_pool_new_scaled",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
     "description": "Bridge export: draws a pool's water into its RGBA picture, read with the fluids_image_* exports.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "fluids_pool_render",
     "tags": [
       "fluids"
     ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Enables (`enabled != 0`) or disables (`0`) the narrow-band debug view on a pool, colouring narrow-band cells, interior cells and particles.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_pool_set_debug",
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
@@ -9515,6 +9707,12 @@
     "tags": [
       "fluids"
     ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds 3D scene `kind` at resolution `nx` (`8..=64`) with preconditioner `precon` (`0` = Multigrid, `1` = MIC(0)). Returns a handle, or 0.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_room_new_scaled",
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
@@ -9569,6 +9767,12 @@
     "tags": [
       "fluids"
     ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "A 2D tank scaled by `scale` (`1` or `2`) with preconditioner `precon` (`0` = Multigrid, `1` = MIC(0)). Returns a handle, or 0.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_tank_new_scaled",
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
@@ -9753,6 +9957,12 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Formats a step duration in milliseconds for the solver readout. @param {number | null | undefined} ms",
+    "filePath": "site/demos/fluids/format.js",
+    "name": "formatStepMs",
+    "testFile": "site/demos/fluids/format.test.js"
   },
   {
     "description": "Helper for format_goal",
@@ -11706,6 +11916,12 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
+    "description": "Collects all faces between an `interior` cell and a non-solid, non-interior neighbour where the grid velocity `u` points strictly outward from `interior` into the neighbour. Returns `(dest_cell, axis, outward_sign, face_ijk, outward_speed)`.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "interior_outflow_faces",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
     "description": "Straight-line interpolation in an 11-point state-of-charge table; exact at table points.",
@@ -14136,6 +14352,12 @@
     "testFile": "site/demos/imported-model/model-picker.test.js"
   },
   {
+    "description": "Recomputes `liquid` from surviving deep `interior` cells and `particles`, excluding solid cells.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "mark_liquid_mask",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
     "description": "Converts the subset of Markdown the docs use (headings, paragraphs, lists, fenced code, tables, block quotes) to HTML, escaping everything else.",
     "filePath": "site/docs/markdown.js",
     "name": "markdownToHtml",
@@ -15746,6 +15968,12 @@
     "testFile": "crates/simbiguity-circuits-view-wasm/src/readouts.rs"
   },
   {
+    "description": "Pads an inclusive liquid box `(lo, hi)` by 1 cell on every active side, clamped to `grid.dims()`, ensuring x and y are at least 2 cells wide so a valid sub-[`Grid`] can be constructed. Returns half-open `(sub_lo, sub_hi)`.",
+    "filePath": "crates/simbiguity-fluids/src/flip/sparse.rs",
+    "name": "padded_subgrid_range",
+    "testFile": "crates/simbiguity-fluids/src/flip/sparse.rs"
+  },
+  {
     "description": "Pushes a mesh with its colour, bind and draw commands; an empty mesh is skipped so it costs nothing.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
     "name": "paint",
@@ -16015,6 +16243,18 @@
     }
   },
   {
+    "description": "Parses a numeric pool scene kind from the WASM boundary or records an error message and returns None.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "parse_pool_kind",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Parses a numeric pressure preconditioner code (0 multigrid, 1 MIC0) from the WASM boundary or records an error message.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "parse_preconditioner_or_fail",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
     "description": "Parse min_ratio speedup floor entries from a benchmark budget file",
     "filePath": "xtask/src/bench.rs",
     "name": "parse_ratio_budget",
@@ -16023,6 +16263,12 @@
       "simd"
     ],
     "testFile": "xtask/src/bench.rs"
+  },
+  {
+    "description": "Parses a numeric 3D smoke room kind from the WASM boundary or records an error message and returns None.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "parse_room_kind",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
     "description": "Parses MAJOR.MINOR.PATCH into three numbers or says why the text is not a version.",
@@ -16113,6 +16359,12 @@
     "tags": [
       "fluids"
     ],
+    "testFile": "crates/simbiguity-fluids/src/surface.rs"
+  },
+  {
+    "description": "Like [`particle_density`], but fills in deep grid-only `interior` cells (whose particles were culled by narrow-band FLIP) with density `1.0` so the drawn surface has no hollow cavity inside the water.",
+    "filePath": "crates/simbiguity-fluids/src/surface.rs",
+    "name": "particle_density_narrow_band",
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
   },
   {
@@ -17813,6 +18065,12 @@
     "testFile": "crates/simbiguity-waves/src/error.rs"
   },
   {
+    "description": "Runs the 2-stage Chebyshev post-smoother in reverse weight order so the V-cycle operator is symmetric.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "post_smooth",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
     "description": "x^p for positive x via exp(p ln x), the no_std power used by the filament laws.",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "pow",
@@ -17936,6 +18194,12 @@
     "testFile": "site/js/demo-clock.test.js"
   },
   {
+    "description": "Runs the 2-stage Chebyshev pre-smoother from zero and computes `res = b - A out`.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "pre_smooth_and_residual",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
     "description": "Moves J2000 equatorial coordinates to the equator and equinox of a date by Meeus's rigorous precession, 21.2 and 21.4.",
     "filePath": "crates/simbiguity-sky/src/stars.rs",
     "name": "precess_from_j2000",
@@ -17953,6 +18217,12 @@
       "moisture"
     ],
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
+  },
+  {
+    "description": "Maps a preconditioner name (\"multigrid\" or \"mic0\") to its bridge code, defaulting to multigrid.",
+    "filePath": "site/js/simbiguity-fluids.js",
+    "name": "preconditionerCode",
+    "testFile": "site/js/simbiguity-fluids.test.js"
   },
   {
     "description": "Decide whether to load a SIMD WASM bridge based on runtime support and optional simd query-parameter override",
@@ -18247,6 +18517,12 @@
     "testFile": "crates/simbiguity-physics/src/xpbd.rs"
   },
   {
+    "description": "Like [`project_with_sources`], explicitly selecting which [`Preconditioner`] conjugate gradient uses.",
+    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "name": "project_with_preconditioner",
+    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
     "description": "Pressure projection that drives each cell's divergence to a requested source value instead of zero, used to push bunched-up liquid particles apart.",
     "filePath": "crates/simbiguity-fluids/src/poisson.rs",
     "name": "project_with_sources",
@@ -18264,6 +18540,12 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
+    "description": "Trilinear prolongation `fine_x += P · coarse_x`, computed separably row-by-row using the same 1D tables as [`restrict`].",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "prolong",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
     "description": "The line above a capability card's proving tests: how many prove it, or how many are failing.",
@@ -19052,6 +19334,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Reseeds narrow-band cells emerging from the deep interior, balances particle flux across the interior boundary, and culls particles in deep interior cells (with 1-cell hysteresis: reseed at `dist <= band_cells`, cull at `dist > band_cells + 1`). Returns the number of interior cells swallowed by drains.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "rebalance_narrow_band",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
     "description": "The receiving surface's distance from the light at an offset across the rays, so soft filtering follows tilted surfaces.",
@@ -21579,6 +21867,12 @@
     "testFile": "crates/simbiguity/examples/drop_table.rs"
   },
   {
+    "description": "Converts deep interior cells whose distance to air fell to `<= band_limit` back into particle-carrying narrow-band cells, sampling velocity from `u`.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "reseed_band_cells",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
     "description": "Unbinds transient pass, shadow and volume texture units and binds neutral white on projector and LUT units.",
     "filePath": "site/js/gl-bindings.js",
     "name": "resetFrameTextures",
@@ -21587,6 +21881,12 @@
       "layered-surfaces"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Computes the residual `res = b - A x` (0 on non-Interior cells).",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "residual",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
     "description": "Filament resistance at a temperature: R = R_hot * (T/2800)^1.2, with R_hot = V^2/P from the rating.",
@@ -21665,6 +21965,12 @@
       "contact-sounds"
     ],
     "testFile": "site/demos/acoustics/components/components.test.js"
+  },
+  {
+    "description": "Full-weighting restriction `coarse_b = scale · Pᵀ · fine_res`, computed separably row-by-row so it is the exact transpose of [`prolong`].",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "restrict",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
     "description": "Turns an engine result into the bridge's status code.",
@@ -21860,6 +22166,12 @@
       "air"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
+  },
+  {
+    "description": "Vertical cell count for a room of `nx` horizontal cells (`cell` metres wide): preserves `24 × 40 × 24` at default `nx = 24`, uses a `64³` cube at `nx = 64`, and scales proportionally to the 80 cm box height elsewhere.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+    "name": "room_ny",
+    "testFile": "crates/simbiguity-fluids-wasm/src/room.rs"
   },
   {
     "description": "Scene: 180 resting boxes and 20 flagged keys falling among them, for the continuous-collision cost check.",
@@ -22095,6 +22407,12 @@
     "testFile": "crates/simbiguity-audio/src/acoustics.rs"
   },
   {
+    "description": "Samples the grid velocity at `pos`, zeroing inactive axes.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "sample_active_velocity",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
     "description": "Importance-samples smooth and rough dielectric reflection and refraction using exact Fresnel and Heitz 2016 multiple-scattering microfacets.",
     "filePath": "crates/simbiguity-render/src/trace/bsdf.rs",
     "name": "sample_dielectric",
@@ -22227,6 +22545,12 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "`dst[i] = w * src[i]`, vectorised with [`F64x2`].",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "scale_row",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
     "description": "Bias rate, mass scale and impulse scale for one solver sweep: soft drift correction, or plain velocity rules in the relax pass.",
@@ -22474,6 +22798,12 @@
     "testFile": "site/demos/weather/seed.test.js"
   },
   {
+    "description": "Seeds jittered particles across the sub-cells of cell `c` whose sub-cell key is not in `occupied` and whose position passes `accept`. Each seeded particle takes `velocity(pos)`. Returns the number of particles added.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "seed_cell_particles",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
     "description": "What a person would see of a reaction now: its furthest visible change, or no visible change.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/readouts.rs",
     "name": "seen",
@@ -22665,6 +22995,12 @@
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "setup_tennis_racket",
     "testFile": "crates/simbiguity-physics/src/world_tests.rs"
+  },
+  {
+    "description": "Computes the RGB colour of one pixel in the pool view, handling solid walls, narrow-band debug shading, normal depth-tinted water, and tap pipes.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
+    "name": "shade_pool_pixel",
+    "testFile": "crates/simbiguity-fluids-wasm/src/pool.rs"
   },
   {
     "description": "Applies glossy specular dome and meniscus contact shading to ponded or beaded surface drops.",
@@ -23273,6 +23609,12 @@
     "testFile": "crates/simbiguity-render/src/brdf_layers.rs"
   },
   {
+    "description": "One damped-Jacobi smoothing sweep: `out = x + omega * D⁻¹ (b - A x)`.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "smooth",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
     "description": "Wraps the smooth_* WASM exports as a Smooth class; negative statuses become Errors with the bridge message.",
     "filePath": "site/demos/smoothness/smooth.js",
     "name": "smoothApi",
@@ -23280,6 +23622,18 @@
       "smoothness"
     ],
     "testFile": "site/demos/smoothness/smooth.test.js"
+  },
+  {
+    "description": "First damped-Jacobi sweep from an initial guess of zero: `out[c] = omega * inv_diag[c] * b[c]`.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "smooth_from_zero",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Fast fused `F64x2` damped Jacobi on uniform all-fluid 3D interiors: `out = (1 - ω) x + (ω / 6) (b + x_{i±1} + x_{j±1} + x_{k±1})`.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
+    "name": "smooth_uniform_3d",
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
     "description": "GLSL-style smooth Hermite step from 0 at one edge to 1 at the other.",
@@ -23499,6 +23853,12 @@
       "moisture"
     ],
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
+  },
+  {
+    "description": "Reads optional solver/resolution overrides (`res`, `solver`, `debug`) from the URL hash without altering the core `stateFromHash` shape. @param {string} hash @returns {{ resolution: string, solver: string, debugBand: boolean }}",
+    "filePath": "site/demos/fluids/state.js",
+    "name": "solverOptionsFromHash",
+    "testFile": "site/demos/fluids/state.test.js"
   },
   {
     "description": "The solver's view of every body plus the fixed world: sleeping bodies frozen, kinematic bodies keep their speed.",
@@ -24445,6 +24805,18 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Sorted, deduplicated sub-cell keys already occupied by `particles`.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "subcell_occupancy",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
+    "description": "Computes the outer [`Boundaries`] of the sub-grid `[sub_lo, sub_hi)`: faces touching the full box's wall keep the full box's boundary condition, while interior cuts become [`Boundary::Open`] (air at `φ = 0`).",
+    "filePath": "crates/simbiguity-fluids/src/flip/sparse.rs",
+    "name": "subgrid_boundaries",
+    "testFile": "crates/simbiguity-fluids/src/flip/sparse.rs"
   },
   {
     "description": "Subtract the scaled pressure gradient from a single fluid velocity face when the face is open",
@@ -25546,6 +25918,12 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
+    "description": "Whether cell `ijk` lies directly against an [`Boundary::Open`] outer side of `grid`.",
+    "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
+    "name": "touches_open_boundary",
+    "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
     "description": "Unit direction vector toward an altitude and compass bearing in the engine's y-up world with x east and z south; shared by the sun and the moon.",
     "filePath": "crates/simbiguity-sky/src/coords.rs",
     "name": "toward",
@@ -26095,6 +26473,12 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Returns the padded bounding box `[lo, hi)` around all `valid` faces of component `a`, or `None` when no face is valid.",
+    "filePath": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
+    "name": "valid_face_bounds",
+    "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
   },
   {
     "description": "Accepts only a finite, non-negative amount of simulated time to advance a chemistry scene.",

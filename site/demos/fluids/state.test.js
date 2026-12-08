@@ -1,7 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { POOL_VIEWS, VIEWS, hashFromState, isPixelView, isShownFor, stateFromHash } from "./state.js";
+import {
+  POOL_VIEWS, RESOLUTIONS, SOLVERS, VIEWS, buildOptionsFor, hashFromState, isPixelView,
+  isShownFor, solverOptionsFromHash, stateFromHash,
+} from "./state.js";
 
 describe("POOL_VIEWS", () => {
   // The three liquid views are tabs too, after the air views, in the order the page shows them.
@@ -86,5 +89,40 @@ describe("hashFromState", () => {
       { view: "kettle", warm: 4, swirl: false },
     ];
     for (const s of states) assert.deepEqual(stateFromHash(hashFromState(s)), s);
+  });
+});
+
+describe("solverOptionsFromHash", () => {
+  // Missing or invalid overrides default to standard resolution, multigrid solver, and debug off.
+  it("defaults to standard multigrid with debug off", () => {
+    assert.deepEqual([...RESOLUTIONS], ["standard", "fine", "64"]);
+    assert.deepEqual([...SOLVERS], ["multigrid", "mic0"]);
+    assert.deepEqual(solverOptionsFromHash(""), { resolution: "standard", solver: "multigrid", debugBand: false });
+    assert.deepEqual(solverOptionsFromHash("#res=huge&solver=foo&debug=0"), {
+      resolution: "standard", solver: "multigrid", debugBand: false,
+    });
+  });
+
+  // Valid res, solver and debug flags in the hash are parsed cleanly.
+  it("reads valid resolution, solver and debug overrides", () => {
+    assert.deepEqual(solverOptionsFromHash("#view=fill&res=64&solver=mic0&debug=1"), {
+      resolution: "64", solver: "mic0", debugBand: true,
+    });
+  });
+});
+
+describe("buildOptionsFor", () => {
+  // 3D rooms map standard/fine/64 to nx 24/48/64, while pixel views map to scale 1 or 2 and pools include narrowBand 3.
+  it("maps view, resolution and solver to bridge factory options", () => {
+    assert.deepEqual(buildOptionsFor("candle", "standard", "multigrid"), { nx: 24, preconditioner: "multigrid" });
+    assert.deepEqual(buildOptionsFor("kettle", "fine", "mic0"), { nx: 48, preconditioner: "mic0" });
+    assert.deepEqual(buildOptionsFor("draught", "64", "multigrid"), { nx: 64, preconditioner: "multigrid" });
+    assert.deepEqual(buildOptionsFor("tank", "fine", "mic0"), { scale: 2, preconditioner: "mic0" });
+    assert.deepEqual(buildOptionsFor("fill", "standard", "multigrid"), {
+      scale: 1, preconditioner: "multigrid", narrowBand: 3,
+    });
+    assert.deepEqual(buildOptionsFor("ripple", "64", "bad"), {
+      scale: 2, preconditioner: "multigrid", narrowBand: 3,
+    });
   });
 });

@@ -41,7 +41,7 @@ use std::vec::Vec;
 
 use pool::{PoolKind, PoolView, POOL_READOUT_COUNT};
 use room::{RoomKind, RoomView};
-use simbiguity_fluids::Fluid;
+use simbiguity_fluids::{Fluid, Preconditioner};
 use status::{fail, ERR_HANDLE, ERR_PARAM, OK};
 use tank::TankView;
 
@@ -137,18 +137,73 @@ fn pointer<T>(h: u32, f: impl FnOnce(&mut Slot) -> *const T) -> *const T {
     ptr
 }
 
+fn parse_preconditioner_or_fail(code: u32) -> Option<Preconditioner> {
+    match code {
+        0 => Some(Preconditioner::Multigrid),
+        1 => Some(Preconditioner::Mic0),
+        _ => {
+            fail(
+                ERR_PARAM,
+                std::format!("no preconditioner {code}; use 0 (multigrid) or 1 (MIC(0))"),
+            );
+            None
+        }
+    }
+}
+
+fn parse_room_kind(kind: u32) -> Option<RoomKind> {
+    match RoomKind::from_u32(kind) {
+        Some(k) => Some(k),
+        None => {
+            fail(
+                ERR_PARAM,
+                std::format!("no scene {kind}; scenes are 0, 1 and 2"),
+            );
+            None
+        }
+    }
+}
+
+fn parse_pool_kind(kind: u32) -> Option<PoolKind> {
+    match PoolKind::from_u32(kind) {
+        Some(k) => Some(k),
+        None => {
+            fail(
+                ERR_PARAM,
+                std::format!("no pool scene {kind}; scenes are 0, 1 and 2"),
+            );
+            None
+        }
+    }
+}
+
 /// Builds 3D scene `kind`: 0 a candle in still air, 1 the candle in a
 /// draught from an open window, 2 a kettle's steam. Returns a handle, or 0.
 #[no_mangle]
 pub extern "C" fn fluids_room_new(kind: u32) -> u32 {
-    let Some(kind) = RoomKind::from_u32(kind) else {
-        fail(
-            ERR_PARAM,
-            std::format!("no scene {kind}; scenes are 0, 1 and 2"),
-        );
+    let Some(kind) = parse_room_kind(kind) else {
         return 0;
     };
     match RoomView::new(kind) {
+        Ok(r) => insert(Session::Room(Box::new(r))),
+        Err(e) => {
+            fail(ERR_PARAM, e.to_string());
+            0
+        }
+    }
+}
+
+/// Builds 3D scene `kind` at resolution `nx` (`8..=64`) with preconditioner
+/// `precon` (`0` = Multigrid, `1` = MIC(0)). Returns a handle, or 0.
+#[no_mangle]
+pub extern "C" fn fluids_room_new_scaled(kind: u32, nx: u32, precon: u32) -> u32 {
+    let Some(kind) = parse_room_kind(kind) else {
+        return 0;
+    };
+    let Some(preconditioner) = parse_preconditioner_or_fail(precon) else {
+        return 0;
+    };
+    match RoomView::new_with(kind, nx as usize, preconditioner) {
         Ok(r) => insert(Session::Room(Box::new(r))),
         Err(e) => {
             fail(ERR_PARAM, e.to_string());
@@ -161,6 +216,22 @@ pub extern "C" fn fluids_room_new(kind: u32) -> u32 {
 #[no_mangle]
 pub extern "C" fn fluids_tank_new() -> u32 {
     match TankView::new() {
+        Ok(t) => insert(Session::Tank(Box::new(t))),
+        Err(e) => {
+            fail(ERR_PARAM, e.to_string());
+            0
+        }
+    }
+}
+
+/// A 2D tank scaled by `scale` (`1` or `2`) with preconditioner `precon`
+/// (`0` = Multigrid, `1` = MIC(0)). Returns a handle, or 0.
+#[no_mangle]
+pub extern "C" fn fluids_tank_new_scaled(scale: u32, precon: u32) -> u32 {
+    let Some(preconditioner) = parse_preconditioner_or_fail(precon) else {
+        return 0;
+    };
+    match TankView::new_with(scale as usize, preconditioner) {
         Ok(t) => insert(Session::Tank(Box::new(t))),
         Err(e) => {
             fail(ERR_PARAM, e.to_string());
@@ -258,6 +329,16 @@ pub extern "C" fn fluids_readouts(h: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn fluids_readouts_ptr(h: u32) -> *const f64 {
     pointer(h, |s| s.readouts.as_ptr())
+}
+
+/// Pressure-solve iterations taken by the last step of any room, tank or pool.
+#[no_mangle]
+pub extern "C" fn fluids_last_iterations(h: u32) -> i32 {
+    with_slot(h, |s| match &s.session {
+        Session::Room(r) => r.fluid.fields().last_solve.iterations as i32,
+        Session::Tank(t) => t.fluid.fields().last_solve.iterations as i32,
+        Session::Pool(p) => p.liquid.fields().last_solve.iterations as i32,
+    })
 }
 
 // ── Rooms ────────────────────────────────────────────────────────────────
@@ -437,11 +518,7 @@ pub extern "C" fn fluids_image_ptr(h: u32) -> *const u8 {
 /// or 0.
 #[no_mangle]
 pub extern "C" fn fluids_pool_new(kind: u32) -> u32 {
-    let Some(kind) = PoolKind::from_u32(kind) else {
-        fail(
-            ERR_PARAM,
-            std::format!("no pool scene {kind}; scenes are 0, 1 and 2"),
-        );
+    let Some(kind) = parse_pool_kind(kind) else {
         return 0;
     };
     match PoolView::new(kind) {
@@ -451,6 +528,41 @@ pub extern "C" fn fluids_pool_new(kind: u32) -> u32 {
             0
         }
     }
+}
+
+/// Builds liquid scene `kind` scaled by `scale` (`1` or `2`), selecting
+/// `precon` (`0` = Multigrid, `1` = MIC(0)) and narrow-band width
+/// `narrow_band` (`0` = full particles). Returns a handle, or 0.
+#[no_mangle]
+pub extern "C" fn fluids_pool_new_scaled(
+    kind: u32,
+    scale: u32,
+    precon: u32,
+    narrow_band: u32,
+) -> u32 {
+    let Some(kind) = parse_pool_kind(kind) else {
+        return 0;
+    };
+    let Some(preconditioner) = parse_preconditioner_or_fail(precon) else {
+        return 0;
+    };
+    match PoolView::new_with(kind, scale as usize, preconditioner, narrow_band as usize) {
+        Ok(p) => insert(Session::Pool(Box::new(p))),
+        Err(e) => {
+            fail(ERR_PARAM, e.to_string());
+            0
+        }
+    }
+}
+
+/// Enables (`enabled != 0`) or disables (`0`) the narrow-band debug view on
+/// a pool, colouring narrow-band cells, interior cells and particles.
+#[no_mangle]
+pub extern "C" fn fluids_pool_set_debug(h: u32, enabled: u32) -> i32 {
+    with_pool(h, |p| {
+        p.debug_narrow_band = enabled != 0;
+        OK
+    })
 }
 
 /// Drops a pebble into the pool at `fx` (a fraction of the picture's width).
@@ -646,5 +758,39 @@ mod tests {
         fluids_free(pond);
         fluids_free(tank);
         fluids_free(room);
+    }
+
+    /// Scaled constructors validate scene/preconditioner/scale codes, toggle
+    /// narrow-band debug on pools, and report last pressure-solve iterations
+    /// for rooms, tanks and pools.
+    #[test]
+    fn scaled_exports_debug_toggle_and_last_iterations_work() {
+        assert_eq!(fluids_room_new_scaled(0, 16, 9), 0);
+        assert!(status::last_error().contains("no preconditioner 9"));
+        assert_eq!(fluids_tank_new_scaled(5, 0), 0);
+        assert_eq!(fluids_pool_new_scaled(0, 5, 0, 3), 0);
+
+        let room = fluids_room_new_scaled(0, 16, 0);
+        assert!(room > 0);
+        assert_eq!(fluids_room_volume_dim(room, 0), 16);
+        assert_eq!(fluids_advance(room, 2), OK);
+        assert!(fluids_last_iterations(room) >= 0);
+
+        let tank = fluids_tank_new_scaled(1, 1);
+        assert!(tank > 0);
+        assert_eq!(fluids_advance(tank, 1), OK);
+        assert!(fluids_last_iterations(tank) >= 0);
+
+        let pool = fluids_pool_new_scaled(2, 1, 0, 3);
+        assert!(pool > 0);
+        assert_eq!(fluids_pool_set_debug(pool, 1), OK);
+        assert_eq!(fluids_pool_set_debug(tank, 1), ERR_HANDLE);
+        assert_eq!(fluids_advance(pool, 1), OK);
+        assert!(fluids_last_iterations(pool) >= 0);
+        assert_eq!(fluids_last_iterations(0), ERR_HANDLE);
+
+        fluids_free(room);
+        fluids_free(tank);
+        fluids_free(pool);
     }
 }

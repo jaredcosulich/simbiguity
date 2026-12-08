@@ -11,7 +11,7 @@ use std::vec;
 use std::vec::Vec;
 
 use simbiguity_core::Simulation;
-use simbiguity_fluids::{Fluid, FluidError, FluidInput, FluidParams};
+use simbiguity_fluids::{Fluid, FluidError, FluidInput, FluidParams, Preconditioner};
 
 /// Cells across.
 pub const TANK_NX: usize = 120;
@@ -39,18 +39,31 @@ pub struct TankView {
 }
 
 impl TankView {
-    /// A still tank with three drops of dye in it.
+    /// A still tank with three drops of dye in it at standard resolution.
     pub fn new() -> Result<TankView, FluidError> {
-        let mut params = FluidParams::air(TANK_NX, TANK_NY, 1, TANK_CELL, TANK_DT);
+        TankView::new_with(1, Preconditioner::Multigrid)
+    }
+
+    /// A still tank scaled by `scale` (`1` or `2`) with the requested
+    /// [`Preconditioner`].
+    pub fn new_with(scale: usize, preconditioner: Preconditioner) -> Result<TankView, FluidError> {
+        if !(1..=2).contains(&scale) {
+            return Err(FluidError::InvalidParameter("tank scale (1 or 2)"));
+        }
+        let nx = TANK_NX * scale;
+        let ny = TANK_NY * scale;
+        let cell = TANK_CELL / scale as f64;
+        let mut params = FluidParams::air(nx, ny, 1, cell, TANK_DT);
         // Seen from above: gravity points into the screen, so nothing
         // floats or sinks across it.
         params.gravity = 0.0;
         params.viscosity = 1e-6;
         params.pressure_tolerance = 1e-6;
         params.max_iterations = 300;
+        params.preconditioner = preconditioner;
         let mut fluid = Fluid::new(params)?;
-        let w = TANK_NX as f64 * TANK_CELL;
-        let h = TANK_NY as f64 * TANK_CELL;
+        let w = nx as f64 * cell;
+        let h = ny as f64 * cell;
         for (fx, fy) in [(0.25, 0.5), (0.5, 0.3), (0.75, 0.6)] {
             fluid.apply(FluidInput::Inject {
                 centre: [fx * w, fy * h, 0.0],
@@ -121,9 +134,8 @@ impl TankView {
     pub fn render(&mut self) {
         let grid = self.fluid.grid();
         let dye = &self.fluid.fields().smoke;
-        let h = grid.spacing();
-        let px = h / TANK_PIXELS_PER_CELL as f64;
         let size = grid.size();
+        let px = size[0] / self.width as f64;
         const WATER: [f64; 3] = [236.0, 243.0, 247.0];
         const INK: [f64; 3] = [22.0, 60.0, 140.0];
         for y in 0..self.height {
@@ -202,5 +214,16 @@ mod tests {
         assert_eq!(&t.image[0..4], &[236, 243, 247, 255]);
         let darkest = t.image.chunks(4).map(|p| p[0]).min().expect("pixels");
         assert!(darkest < 200);
+    }
+
+    /// `new_with` accepts scale 1 or 2, rejects invalid scales, and configures
+    /// the requested preconditioner.
+    #[test]
+    fn tank_new_with_validates_scale_and_sets_preconditioner() {
+        assert!(TankView::new_with(0, Preconditioner::Multigrid).is_err());
+        assert!(TankView::new_with(3, Preconditioner::Multigrid).is_err());
+        let t = TankView::new_with(2, Preconditioner::Mic0).expect("scale 2 tank");
+        assert_eq!(t.fluid.grid().dims(), [TANK_NX * 2, TANK_NY * 2, 1]);
+        assert_eq!(t.fluid.params().preconditioner, Preconditioner::Mic0);
     }
 }

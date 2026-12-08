@@ -258,6 +258,14 @@ impl Grid {
         Ok(())
     }
 
+    /// Replaces the solid mask in bulk and reclassifies all faces once.
+    pub(crate) fn set_solids(&mut self, solids: Vec<bool>) {
+        if solids.len() == self.solid.len() {
+            self.solid = solids;
+            self.classify_faces();
+        }
+    }
+
     /// Makes every cell whose centre lies in the box `[lo, hi]` (metres)
     /// solid. Returns how many cells that was.
     pub fn add_solid_box(&mut self, lo: [f64; 3], hi: [f64; 3]) -> usize {

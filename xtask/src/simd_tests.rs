@@ -699,6 +699,22 @@ async function load(stem) {
         );
     }
 
+    /// Plan acceptance (target): MGPCG on a 64^3 3D pressure solve is at least
+    /// 3x faster than MIC(0) on the same machine in release mode.
+    #[test]
+    fn poisson_mgpcg_64_speedup() {
+        let ratio = measure_release_simd_speedup(
+            "poisson_mgpcg_64_speedup",
+            "poisson_mgpcg_64",
+            "poisson_mic0_64",
+            3.0,
+        );
+        assert!(
+            ratio >= 3.0,
+            "poisson_mgpcg_64_speedup = {ratio:.2}x, expected >= 3.0x"
+        );
+    }
+
     /// One second of 64x64 cloth XPBD simulation with colored F64x2 SoA batches
     /// is at least 1.3x faster than its bit-identical scalar twin on the same
     /// machine.

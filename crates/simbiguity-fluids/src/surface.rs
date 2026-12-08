@@ -135,6 +135,61 @@ pub fn particle_density(
     )
 }
 
+/// Marks every lattice sample inside a deep grid-only `interior` cell with
+/// density at least `1.0` so narrow-band surfaces have no hollow cavity.
+fn fill_interior_density(grid: &Grid, interior: &[bool], field: &mut ScalarField) {
+    if interior.len() != grid.cell_count() || !interior.iter().any(|&v| v) {
+        return;
+    }
+    let n = grid.dims();
+    let h = grid.spacing();
+    let [dx, dy, dz] = field.dims;
+    for k in 0..dz {
+        let pz = field.origin[2] + k as f64 * field.spacing;
+        let ck = if n[2] > 1 {
+            (float::floor(pz / h).max(0.0) as usize).min(n[2] - 1)
+        } else {
+            0
+        };
+        for j in 0..dy {
+            let py = field.origin[1] + j as f64 * field.spacing;
+            let cj = (float::floor(py / h).max(0.0) as usize).min(n[1] - 1);
+            for i in 0..dx {
+                let px = field.origin[0] + i as f64 * field.spacing;
+                let ci = (float::floor(px / h).max(0.0) as usize).min(n[0] - 1);
+                if interior[grid.cell(ci, cj, ck)] {
+                    let idx = i + dx * (j + dy * k);
+                    if field.values[idx] < 1.0 {
+                        field.values[idx] = 1.0;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Like [`particle_density`], but fills in deep grid-only `interior` cells
+/// (whose particles were culled by narrow-band FLIP) with density `1.0` so
+/// the drawn surface has no hollow cavity inside the water.
+pub fn particle_density_narrow_band(
+    grid: &Grid,
+    particles: &[Particle],
+    interior: &[bool],
+    particles_per_cell: usize,
+    samples_per_cell: usize,
+    radius: f64,
+) -> ScalarField {
+    let mut field = splat(
+        grid,
+        particles,
+        particles_per_cell,
+        samples_per_cell,
+        radius,
+    );
+    fill_interior_density(grid, interior, &mut field);
+    field
+}
+
 /// Spreads every particle's bump onto a lattice of `samples_per_cell`
 /// samples per cell, starting on the box's corner.
 fn splat(
@@ -602,5 +657,18 @@ mod tests {
             indices: Vec::new(),
         };
         assert_eq!(mesh.interleaved(), vec![1.0, 2.0, 3.0, 0.0, 1.0, 0.0]);
+    }
+
+    /// Deep narrow-band interior cells with zero particles still read density
+    /// 1.0 so the rendered surface stays solid instead of hollow, while air
+    /// cells stay at 0.0.
+    #[test]
+    fn particle_density_narrow_band_fills_interior_cavity_only() {
+        let g = Grid::new(4, 4, 1, 0.1, Boundaries::closed()).expect("valid");
+        let mut interior = vec![false; g.cell_count()];
+        interior[g.cell(1, 1, 0)] = true;
+        let f = particle_density_narrow_band(&g, &[], &interior, 4, 2, 0.1);
+        assert_eq!(f.sample([0.15, 0.15, 0.05]), 1.0);
+        assert_eq!(f.sample([0.35, 0.35, 0.05]), 0.0);
     }
 }

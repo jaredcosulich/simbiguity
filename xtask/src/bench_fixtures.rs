@@ -2,10 +2,11 @@ use crate::cpu_clock::CpuStopwatch;
 use simbiguity_circuits::{Circuit, SolverKind};
 use simbiguity_circuits_view::CircuitView;
 use simbiguity_core::{Rng, Simulation};
-use simbiguity_fluids::grid::{Boundaries, Grid};
+use simbiguity_fluids::grid::{Boundaries, Boundary, Grid};
 use simbiguity_fluids::poisson::{
-    project_with_sources, project_with_sources_scalar, PressureSystem,
+    project_with_sources, project_with_sources_scalar, Preconditioner, PressureSystem,
 };
+use simbiguity_fluids::{Liquid, LiquidInput, LiquidParams, Tap};
 use simbiguity_math::{DenseMatrix, Lu, Vec3};
 use simbiguity_physics::cloth::{Cloth, ClothMaterial};
 use simbiguity_physics::gjk::{support_scalar, support_soa};
@@ -36,6 +37,10 @@ pub fn run_all() -> Vec<BenchResult> {
         "wood_512_scalar",
         "poisson_64_cubed_simd",
         "poisson_64_cubed_scalar",
+        "poisson_mic0_64",
+        "poisson_mgpcg_64",
+        "pour_glass_one_second",
+        "pour_glass_one_second_full",
         "advect_32_cubed_simd",
         "advect_32_cubed_scalar",
         "cloth_64x64_simd",
@@ -165,6 +170,15 @@ pub fn run_single(name: &str) -> Option<BenchResult> {
         // Plan acceptance: poisson_64_cubed_simd_speedup >= 1.4x vs scalar.
         "poisson_64_cubed_simd" => Some(bench_poisson_64_cubed(name, true)),
         "poisson_64_cubed_scalar" => Some(bench_poisson_64_cubed(name, false)),
+        // Plan acceptance (target): poisson_mgpcg_64_speedup >= 3x vs MIC(0).
+        "poisson_mic0_64" => Some(bench_poisson_preconditioner_64(name, Preconditioner::Mic0)),
+        "poisson_mgpcg_64" => Some(bench_poisson_preconditioner_64(
+            name,
+            Preconditioner::Multigrid,
+        )),
+        // Pouring into a glass for one simulated second: narrow-band vs full FLIP.
+        "pour_glass_one_second" => Some(bench_pour_glass_one_second(name, 3)),
+        "pour_glass_one_second_full" => Some(bench_pour_glass_one_second(name, 0)),
         // Fluids semi-Lagrangian advection on 32^3 grid: SIMD vs scalar.
         "advect_32_cubed_simd" => Some(bench_advect_32_cubed(name, true)),
         "advect_32_cubed_scalar" => Some(bench_advect_32_cubed(name, false)),
@@ -258,6 +272,72 @@ fn bench_poisson_64_cubed(name: &str, use_simd: bool) -> BenchResult {
             project_with_sources_scalar(&g, &system, &mut u, &mut phi, &[], 1e-6, 100)
         };
         std::hint::black_box(stats);
+    })
+}
+
+fn bench_poisson_preconditioner_64(name: &str, preconditioner: Preconditioner) -> BenchResult {
+    let mut b = Boundaries::closed();
+    b.y[1] = Boundary::Open;
+    let g = Grid::new(64, 64, 64, 1.0 / 64.0, b).unwrap();
+    let system = PressureSystem::new_with(&g, preconditioner);
+    let mut rng = Rng::new(0x6464_a9c6);
+    let u_init = [
+        (0..g.face_dims(0).iter().product::<usize>())
+            .map(|_| rng.next_f64() * 0.2 - 0.1)
+            .collect::<Vec<_>>(),
+        (0..g.face_dims(1).iter().product::<usize>())
+            .map(|f| {
+                let [i, j, k] = g.face_ijk(1, f);
+                let dx = i as f64 / 64.0 - 0.5;
+                let dz = k as f64 / 64.0 - 0.5;
+                let r2 = dx * dx + dz * dz;
+                let plume = if r2 < 0.04 && j > 4 && j < 48 {
+                    1.0 - r2 / 0.04
+                } else {
+                    0.0
+                };
+                plume + (rng.next_f64() * 0.2 - 0.1)
+            })
+            .collect::<Vec<_>>(),
+        (0..g.face_dims(2).iter().product::<usize>())
+            .map(|_| rng.next_f64() * 0.2 - 0.1)
+            .collect::<Vec<_>>(),
+    ];
+    let mut u = u_init.clone();
+    let mut phi = vec![0.0; g.cell_count()];
+    bench_with_counts(name, 1, 5, || {
+        for a in 0..3 {
+            u[a].copy_from_slice(&u_init[a]);
+        }
+        phi.fill(0.0);
+        let stats = project_with_sources(&g, &system, &mut u, &mut phi, &[], 1e-6, 400);
+        std::hint::black_box(stats);
+    })
+}
+
+fn bench_pour_glass_one_second(name: &str, narrow_band_cells: usize) -> BenchResult {
+    bench_with_counts(name, 1, 3, || {
+        let mut params = LiquidParams::water(64, 64, 1, 0.005, 1.0 / 120.0);
+        params.pressure_tolerance = 1e-5;
+        params.max_iterations = 200;
+        params.narrow_band_cells = narrow_band_cells;
+        params.preconditioner = Preconditioner::Multigrid;
+        let mut liquid = Liquid::new(params).unwrap();
+        // A glass sitting in the lower-left corner of the box.
+        liquid.add_solid_box([0.0, 0.0, 0.0], [0.16, 0.015, 1.0]);
+        liquid.add_solid_box([0.0, 0.0, 0.0], [0.015, 0.20, 1.0]);
+        liquid.add_solid_box([0.145, 0.0, 0.0], [0.16, 0.20, 1.0]);
+        liquid.fill_box([0.015, 0.015, 0.0], [0.145, 0.14, 1.0]);
+        liquid.apply(LiquidInput::AddTap(Tap {
+            centre: [0.08, 0.24, 0.0],
+            radius: 0.008,
+            velocity: [0.0, -0.5, 0.0],
+            rate: 1.5e-5,
+        }));
+        for _ in 0..120 {
+            liquid.advance();
+        }
+        std::hint::black_box(liquid.volume());
     })
 }
 
@@ -363,6 +443,11 @@ pub const SIMD_SPEEDUP_PAIRS: &[(&str, &str, &str)] = &[
         "poisson_64_cubed_simd_speedup",
         "poisson_64_cubed_simd",
         "poisson_64_cubed_scalar",
+    ),
+    (
+        "poisson_mgpcg_64_speedup",
+        "poisson_mgpcg_64",
+        "poisson_mic0_64",
     ),
     (
         "advect_32_cubed_simd_speedup",

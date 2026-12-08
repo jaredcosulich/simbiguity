@@ -42,6 +42,47 @@ export function stateFromHash(hash) {
   };
 }
 
+/** Valid resolution presets for the fluids demo picker. */
+export const RESOLUTIONS = Object.freeze(["standard", "fine", "64"]);
+
+/** Valid pressure preconditioner choices for the fluids demo picker. */
+export const SOLVERS = Object.freeze(["multigrid", "mic0"]);
+
+/**
+ * Reads optional solver/resolution overrides (`res`, `solver`, `debug`) from
+ * the URL hash without altering the core `stateFromHash` shape.
+ * @param {string} hash
+ * @returns {{ resolution: string, solver: string, debugBand: boolean }}
+ */
+export function solverOptionsFromHash(hash) {
+  const params = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+  const res = params.get("res");
+  const solver = params.get("solver");
+  return {
+    resolution: RESOLUTIONS.includes(res) ? res : "standard",
+    solver: SOLVERS.includes(solver) ? solver : "multigrid",
+    debugBand: params.get("debug") === "1",
+  };
+}
+
+/**
+ * Maps `(view, resolution, solver)` to the WASM bridge factory options.
+ * @param {string} view
+ * @param {string} resolution
+ * @param {string} solver
+ */
+export function buildOptionsFor(view, resolution, solver) {
+  const preconditioner = SOLVERS.includes(solver) ? solver : "multigrid";
+  if (isPixelView(view)) {
+    const scale = resolution === "fine" || resolution === "64" ? 2 : 1;
+    return POOL_VIEWS.includes(view)
+      ? { scale, preconditioner, narrowBand: 3 }
+      : { scale, preconditioner };
+  }
+  const nx = resolution === "64" ? 64 : resolution === "fine" ? 48 : 24;
+  return { nx, preconditioner };
+}
+
 /** The hash for `state` (empty for the default view). */
 export function hashFromState(state) {
   const parts = [];

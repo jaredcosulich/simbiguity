@@ -309,6 +309,10 @@ pub struct Elastic {
     pub poisson_ratio: Cited<f64>,
     /// Loss factor `η`, a small positive fraction.
     pub loss_factor: Cited<f64>,
+    /// Von Mises yield strength `σ_y`, Pa: stress past which the solid
+    /// deforms permanently instead of springing back. `None` for elastomers
+    /// (rubber) and brittle solids without a ductile yield plateau.
+    pub yield_strength: Option<Cited<f64>>,
 }
 
 /// How a material holds and passes on heat, at room temperature.
@@ -402,6 +406,9 @@ impl Material {
             f("youngs_modulus", el.youngs_modulus.source);
             f("poisson_ratio", el.poisson_ratio.source);
             f("loss_factor", el.loss_factor.source);
+            if let Some(ys) = &el.yield_strength {
+                f("yield_strength", ys.source);
+            }
         }
         f("conductivity", self.heat.conductivity.source);
         f("specific_heat", self.heat.specific_heat.source);
@@ -463,5 +470,33 @@ mod tests {
             .unwrap()
             .for_each_citation(|p, _| props.push(p));
         assert_eq!(props, ["density", "conductivity", "specific_heat"]);
+    }
+
+    /// Ductile metals carry cited von Mises yield strengths; rubber has none.
+    #[test]
+    fn ductile_metals_carry_cited_yield_strengths() {
+        let expected = [
+            ("brass", 200.0e6),
+            ("copper", 70.0e6),
+            ("steel", 250.0e6),
+            ("silver", 55.0e6),
+            ("aluminium", 95.0e6),
+            ("lead", 12.0e6),
+        ];
+        for (id, sy) in expected {
+            let m = catalog::find(id).unwrap();
+            let ys = m.mechanics.elastic.unwrap().yield_strength.unwrap();
+            assert_eq!(ys.value, sy);
+            assert!(!ys.source.is_empty());
+            let mut has_ys_citation = false;
+            m.for_each_citation(|k, _| {
+                if k == "yield_strength" {
+                    has_ys_citation = true;
+                }
+            });
+            assert!(has_ys_citation, "{id} missing yield_strength citation");
+        }
+        let rubber = catalog::find("rubber").unwrap();
+        assert!(rubber.mechanics.elastic.unwrap().yield_strength.is_none());
     }
 }

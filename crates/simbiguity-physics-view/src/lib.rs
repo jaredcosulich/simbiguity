@@ -21,6 +21,7 @@ mod cloth;
 pub mod hands;
 pub mod mechanisms;
 pub mod smooth;
+pub mod softbody;
 
 use simbiguity_math::float::acos;
 use simbiguity_math::mat::Mat4;
@@ -59,6 +60,8 @@ pub struct PhysicsView {
     rope_mesh: MeshId,
     /// One deforming mesh per sheet in `World::cloths` (ropes have none).
     xpbd_meshes: alloc::vec::Vec<Option<MeshId>>,
+    /// One deforming mesh per volumetric soft body in `World::soft_bodies`.
+    soft_body_meshes: alloc::vec::Vec<Option<MeshId>>,
     vertex_buf: alloc::vec::Vec<f32>,
 }
 
@@ -90,6 +93,7 @@ impl PhysicsView {
             norms_buf: alloc::vec::Vec::new(),
             rope_mesh,
             xpbd_meshes: alloc::vec::Vec::new(),
+            soft_body_meshes: alloc::vec::Vec::new(),
             vertex_buf: alloc::vec::Vec::new(),
         }
     }
@@ -225,6 +229,7 @@ impl PhysicsView {
         }
 
         self.draw_cloths(world);
+        self.draw_soft_bodies(world);
 
         if self.orbit_trail {
             if self.trails.len() < world.particles.len() {

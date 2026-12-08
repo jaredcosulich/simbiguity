@@ -387,6 +387,7 @@ lib.rs: pub mod mechanism_scenes
 lib.rs: pub mod mechanisms
 lib.rs: pub mod mesh_collider
 lib.rs: pub mod rigid
+lib.rs: pub mod softbody
 lib.rs: pub mod solver
 lib.rs: pub mod surface
 lib.rs: pub mod world
@@ -405,6 +406,7 @@ lib.rs: pub use locks::{Key, LeverLock, LeverLockDesign, SpringLatch, WardedKey,
 lib.rs: pub use mechanisms::{CamProfile, Coupling, CouplingKind}
 lib.rs: pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit}
 lib.rs: pub use rigid::{RigidBody, Shape}
+lib.rs: pub use softbody::{SoftBody, SoftBodyMaterial}
 lib.rs: pub use solver::{RigidSettings, RigidStats, StaticBody}
 lib.rs: pub use world::{Particle, PhysicsInput, World}
 locks.rs: pub struct Stump
@@ -598,6 +600,63 @@ rigid.rs: impl RigidBody :: pub fn integrate_angular_velocity(&mut self, dt: f64
 rigid.rs: impl RigidBody :: pub fn integrate_orientation(&mut self, dt: f64, w: Vec3)
 sleep.rs: pub const SLEEP_LINEAR: f64 = 0.05
 sleep.rs: pub const SLEEP_ANGULAR: f64 = 0.05
+softbody.rs: pub struct SoftBodyMaterial
+softbody.rs: struct SoftBodyMaterial :: pub density: f64
+softbody.rs: struct SoftBodyMaterial :: pub youngs_modulus: f64
+softbody.rs: struct SoftBodyMaterial :: pub poisson_ratio: f64
+softbody.rs: struct SoftBodyMaterial :: pub loss_factor: f64
+softbody.rs: struct SoftBodyMaterial :: pub yield_strength: Option<f64>
+softbody.rs: struct SoftBodyMaterial :: pub max_plastic_strain: f64
+softbody.rs: struct SoftBodyMaterial :: pub friction: f64
+softbody.rs: impl SoftBodyMaterial :: pub fn new(density: f64, youngs_modulus: f64, poisson_ratio: f64, loss_factor: f64, yield_strength: Option<f64>) -> Result<Self, PhysicsError>
+softbody.rs: impl SoftBodyMaterial :: pub fn from_material(mat: &CatalogMaterial) -> Result<Self, PhysicsError>
+softbody.rs: impl SoftBodyMaterial :: pub fn from_catalog(id: &str) -> Result<Self, PhysicsError>
+softbody.rs: impl SoftBodyMaterial :: pub fn mu(&self) -> f64
+softbody.rs: impl SoftBodyMaterial :: pub fn lambda(&self) -> f64
+softbody.rs: impl SoftBodyMaterial :: pub fn lambda_stable(&self) -> f64
+softbody.rs: impl SoftBodyMaterial :: pub fn gamma(&self) -> f64
+softbody.rs: pub struct SoftBody
+softbody.rs: struct SoftBody :: pub positions: Vec<Vec3>
+softbody.rs: struct SoftBody :: pub rest_positions: Vec<Vec3>
+softbody.rs: struct SoftBody :: pub velocities: Vec<Vec3>
+softbody.rs: struct SoftBody :: pub masses: Vec<f64>
+softbody.rs: struct SoftBody :: pub inv_mass: Vec<f64>
+softbody.rs: struct SoftBody :: pub external_forces: Vec<Vec3>
+softbody.rs: struct SoftBody :: pub tets: Vec<[u32; 4]>
+softbody.rs: struct SoftBody :: pub rest_volumes: Vec<f64>
+softbody.rs: struct SoftBody :: pub surface_triangles: Vec<[u32; 3]>
+softbody.rs: struct SoftBody :: pub surface_vertices: Vec<usize>
+softbody.rs: struct SoftBody :: pub surface_embedding: Option<SurfaceEmbedding>
+softbody.rs: struct SoftBody :: pub material: SoftBodyMaterial
+softbody.rs: struct SoftBody :: pub pins: Vec<Pin>
+softbody.rs: struct SoftBody :: pub colliders: Vec<Collider>
+softbody.rs: struct SoftBody :: pub thickness: f64
+softbody.rs: struct SoftBody :: pub substeps: u32
+softbody.rs: struct SoftBody :: pub iterations: u32
+softbody.rs: struct SoftBody :: pub damping: f64
+softbody.rs: struct SoftBody :: pub plastic_strains: Vec<f64>
+softbody.rs: impl SoftBody :: pub fn new(tet_mesh: TetMesh, material: SoftBodyMaterial) -> Result<Self, PhysicsError>
+softbody.rs: impl SoftBody :: pub fn color_batch_count(&self) -> usize
+softbody.rs: impl SoftBody :: pub fn attach_surface(&mut self, embedding: SurfaceEmbedding)
+softbody.rs: impl SoftBody :: pub fn pin(&mut self, i: usize) -> Result<(), PhysicsError>
+softbody.rs: impl SoftBody :: pub fn pin_to(&mut self, i: usize, target: Vec3) -> Result<(), PhysicsError>
+softbody.rs: impl SoftBody :: pub fn unpin(&mut self, i: usize) -> Result<(), PhysicsError>
+softbody.rs: impl SoftBody :: pub fn set_external_force(&mut self, i: usize, force: Vec3) -> Result<(), PhysicsError>
+softbody.rs: impl SoftBody :: pub fn clear_external_forces(&mut self)
+softbody.rs: impl SoftBody :: pub fn translate(&mut self, offset: Vec3)
+softbody.rs: impl SoftBody :: pub fn set_velocity(&mut self, v: Vec3)
+softbody.rs: impl SoftBody :: pub fn reset_plasticity(&mut self)
+softbody.rs: impl SoftBody :: pub fn mass(&self) -> f64
+softbody.rs: impl SoftBody :: pub fn rest_volume(&self) -> f64
+softbody.rs: impl SoftBody :: pub fn current_volume(&self) -> f64
+softbody.rs: impl SoftBody :: pub fn centroid(&self) -> Vec3
+softbody.rs: impl SoftBody :: pub fn max_plastic_strain(&self) -> f64
+softbody.rs: impl SoftBody :: pub fn step(&mut self, dt: f64, gravity: Vec3) -> Result<(), PhysicsError>
+softbody.rs: impl SoftBody :: pub fn step_in_world(&mut self, dt: f64, gravity: Vec3, ground: Option<&Ground>, statics: &[StaticBody], bodies: &mut [RigidBody]) -> Result<(), PhysicsError>
+softbody.rs: impl SoftBody :: pub fn energy(&self, gravity: Vec3) -> Energy
+softbody.rs: impl SoftBody :: pub fn write_vertices(&self, out: &mut Vec<f32>)
+softbody.rs: impl SoftBody :: pub fn render_triangles(&self) -> &[[u32; 3]]
+softbody.rs: impl SoftBody :: pub fn state_hash(&self) -> u64
 solver.rs: pub use crate::impulse::SLIP_SPEED_THRESHOLD
 solver.rs: pub use crate::sleep::{SLEEP_ANGULAR, SLEEP_LINEAR}
 solver.rs: pub use crate::surface::{pair_friction, surface_of, StaticBody, SurfaceFriction}
@@ -668,6 +727,7 @@ world.rs: struct World :: pub time: f64
 world.rs: struct World :: pub drags: alloc::vec::Vec<(usize, f64)>
 world.rs: struct World :: pub drives: alloc::vec::Vec<(usize, crate::forces::Drive)>
 world.rs: struct World :: pub cloths: alloc::vec::Vec<crate::cloth::Cloth>
+world.rs: struct World :: pub soft_bodies: alloc::vec::Vec<crate::softbody::SoftBody>
 world.rs: struct World :: pub statics: alloc::vec::Vec<crate::solver::StaticBody>
 world.rs: struct World :: pub rigid: crate::solver::RigidSettings
 world.rs: struct World :: pub contacts: crate::solver::ContactCache
@@ -675,6 +735,7 @@ world.rs: struct World :: pub joints: alloc::vec::Vec<crate::joints::Joint>
 world.rs: struct World :: pub hands: alloc::vec::Vec<crate::hands::Hand>
 world.rs: struct World :: pub couplings: alloc::vec::Vec<crate::mechanisms::Coupling>
 world.rs: impl World :: pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize
+world.rs: impl World :: pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> usize
 world.rs: impl World :: pub fn time(&self) -> f64
 world.rs: impl World :: pub fn add_drive(&mut self, particle: usize, drive: crate::forces::Drive) -> Result<(), PhysicsError>
 world.rs: impl World :: pub fn add_drag(&mut self, particle: usize, c: f64) -> Result<(), PhysicsError>

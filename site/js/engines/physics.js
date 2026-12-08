@@ -49,7 +49,14 @@ export const EXPORTS = Object.freeze([
   "physics_smooth_mesh_count", "physics_smooth_mesh_indices_len",
   "physics_smooth_mesh_indices_ptr", "physics_smooth_mesh_vertices_len",
   "physics_smooth_mesh_vertices_ptr", "physics_smooth_new", "physics_smooth_readout",
-  "physics_smooth_set", "physics_step_time_ms", "physics_time",
+  "physics_smooth_set", "physics_softbody_commands_ptr", "physics_softbody_encode",
+  "physics_softbody_frame", "physics_softbody_free", "physics_softbody_hash_hi",
+  "physics_softbody_hash_lo", "physics_softbody_idle", "physics_softbody_mesh_count",
+  "physics_softbody_mesh_indices_len", "physics_softbody_mesh_indices_ptr",
+  "physics_softbody_mesh_vertices_len", "physics_softbody_mesh_vertices_ptr",
+  "physics_softbody_new", "physics_softbody_orbit", "physics_softbody_pause",
+  "physics_softbody_preset", "physics_softbody_press", "physics_softbody_readout",
+  "physics_softbody_zoom", "physics_step_time_ms", "physics_time",
 ]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });

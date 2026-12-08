@@ -52,6 +52,7 @@ mod pairs;
 pub mod rigid;
 mod simulation;
 mod sleep;
+pub mod softbody;
 pub mod solver;
 pub mod surface;
 pub mod world;
@@ -73,6 +74,7 @@ pub use locks::{Key, LeverLock, LeverLockDesign, SpringLatch, WardedKey, WardedL
 pub use mechanisms::{CamProfile, Coupling, CouplingKind};
 pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit};
 pub use rigid::{RigidBody, Shape};
+pub use softbody::{SoftBody, SoftBodyMaterial};
 pub use solver::{RigidSettings, RigidStats, StaticBody};
 pub use world::{Particle, PhysicsInput, World};
 
@@ -106,5 +108,7 @@ mod mesh_collider_tests;
 mod oscillator_tests;
 #[cfg(test)]
 mod rigid_tests;
+#[cfg(test)]
+mod softbody_tests;
 #[cfg(test)]
 mod world_tests;

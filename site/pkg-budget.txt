@@ -74,9 +74,10 @@ simbiguity_render_wasm.simd.wasm 468000
 # reason: static and kinetic friction (μs/μk) in simbiguity-materials and stick-slip contact/torsional friction in simbiguity-physics (measured 334531 bytes), +0.8 KB (0.2%)
 # reason: SIMD XPBD graph-coloured batch projection and SIMD GJK support search in simbiguity-physics (measured 349269 bytes), +14.7 KB (+4.4%)
 # reason: shared frame encoder transmission pass and 5 new transmissive catalog materials in simbiguity-materials (measured 360931 bytes), +11.6 KB
-simbiguity_physics_wasm.wasm 366000
-# reason: WebAssembly SIMD (simd128) build of the physics bridge (measured 354301 bytes)
-simbiguity_physics_wasm.simd.wasm 359500
+# reason: soft bodies: TetMesh/SurfaceEmbedding in simbiguity-geometry, stable neo-Hookean XPBD + von Mises plasticity + rigid/mesh contacts in simbiguity-physics, yield_strength + aluminium/lead in simbiguity-materials, and the SoftBodies 4-scene demo view/WASM bridge (measured 422365 bytes), +61.4 KB
+simbiguity_physics_wasm.wasm 427500
+# reason: WebAssembly SIMD (simd128) build of the physics bridge with soft bodies and plasticity (measured 414965 bytes)
+simbiguity_physics_wasm.simd.wasm 420000
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
 simbiguity_waves_wasm.wasm 84000
@@ -89,9 +90,10 @@ simbiguity_waves_wasm.simd.wasm 83500
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 110690 bytes), +0.5 KB (+0.5%)
 # reason: 5 new transmissive dielectric materials and transmission citations in simbiguity-materials catalog (measured 118857 bytes), +8.1 KB
 # reason: the material catalog it links now carries cited Layers (clearcoat, sheen, anisotropy), three new sources, and four new entries (brushed-steel, velvet, satin, lacquer), +5.7 KB (+4.8%)
-simbiguity_audio_wasm.wasm 127000
-# reason: WebAssembly SIMD (simd128) build of the audio bridge
-simbiguity_audio_wasm.simd.wasm 125500
+# reason: the material catalog it links now carries cited yield_strength plus aluminium and lead entries (measured 126728 bytes)
+simbiguity_audio_wasm.wasm 129000
+# reason: WebAssembly SIMD (simd128) build of the audio bridge with updated material catalog (measured 125344 bytes)
+simbiguity_audio_wasm.simd.wasm 127500
 
 # reason: new heat bridge: thermal networks, three scenes, the plot chart and readout text (measured 100.9 KB)
 # reason: the browser API's thermal_* error/memory export names and thermal_abi_version (measured 102740 bytes), +0.4 KB
@@ -99,9 +101,10 @@ simbiguity_audio_wasm.simd.wasm 125500
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 105187 bytes), +0.4 KB (+0.4%)
 # reason: 5 new transmissive dielectric materials in simbiguity-materials catalog (measured 109307 bytes), +4.1 KB
 # reason: the material catalog it links now carries cited Layers (clearcoat, sheen, anisotropy) and four new entries (brushed-steel, velvet, satin, lacquer), +2.9 KB (+2.7%)
-simbiguity_thermal_wasm.wasm 114000
-# reason: WebAssembly SIMD (simd128) build of the thermal bridge
-simbiguity_thermal_wasm.simd.wasm 113000
+# reason: the material catalog it links now carries cited yield_strength plus aluminium and lead entries (measured 113750 bytes)
+simbiguity_thermal_wasm.wasm 116000
+# reason: WebAssembly SIMD (simd128) build of the thermal bridge with updated material catalog (measured 112714 bytes)
+simbiguity_thermal_wasm.simd.wasm 115000
 
 # The walkable house gets its own bridge so it never weighs down the other 3D demos.
 # First-person camera, frustum and portal culling, per-room lights, LOD (measured 121.9 KB);
@@ -135,9 +138,10 @@ simbiguity_house_wasm.simd.wasm 157500
 # reason: SIMD XPBD graph-coloured batch projection and SIMD GJK support search linked via simbiguity-physics (measured 327854 bytes), +13.9 KB (+4.4%)
 # reason: shared frame encoder transmission pass and 5 new transmissive catalog materials in simbiguity-materials (measured 340906 bytes), +12.9 KB
 # reason: layered-surface catalog entries/Layers in simbiguity-materials and u_coat/u_sheen/BindLut in the shared frame encoder, +4.0 KB (+1.2%)
-simbiguity_walk_wasm.wasm 350000
-# reason: WebAssembly SIMD (simd128) build of the walk bridge
-simbiguity_walk_wasm.simd.wasm 344500
+# reason: the physics world it links now steps soft bodies (stable neo-Hookean XPBD + plasticity + contacts) in World::step and carries yield_strength + aluminium/lead in simbiguity-materials (measured 360824 bytes)
+simbiguity_walk_wasm.wasm 366000
+# reason: WebAssembly SIMD (simd128) build of the walk bridge with soft bodies and updated material catalog (measured 355186 bytes)
+simbiguity_walk_wasm.simd.wasm 360500
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)

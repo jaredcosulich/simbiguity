@@ -243,7 +243,7 @@ const fn look_transmissive(
 }
 
 /// Elastic constants, each with its own source: Young's modulus `e` (Pa),
-/// Poisson's ratio `nu` and loss factor `eta`.
+/// Poisson's ratio `nu` and loss factor `eta`. Yield strength is `None`.
 const fn elastic(
     e: f64,
     e_src: &'static str,
@@ -256,6 +256,28 @@ const fn elastic(
         youngs_modulus: cite(e, e_src),
         poisson_ratio: cite(nu, nu_src),
         loss_factor: cite(eta, eta_src),
+        yield_strength: None,
+    })
+}
+
+/// Elastic constants for a ductile solid that yields plastically past
+/// `yield_pa` (Pa).
+#[allow(clippy::too_many_arguments)]
+const fn elastic_plastic(
+    e: f64,
+    e_src: &'static str,
+    nu: f64,
+    nu_src: &'static str,
+    eta: f64,
+    eta_src: &'static str,
+    yield_pa: f64,
+    yield_src: &'static str,
+) -> Option<Elastic> {
+    Some(Elastic {
+        youngs_modulus: cite(e, e_src),
+        poisson_ratio: cite(nu, nu_src),
+        loss_factor: cite(eta, eta_src),
+        yield_strength: Some(cite(yield_pa, yield_src)),
     })
 }
 
@@ -748,13 +770,15 @@ pub const MATERIALS: &[Material] = &[
             density: cite(8500.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
             friction_kinetic: Some(cite(0.375, ESTIMATE)),
-            elastic: elastic(
+            elastic: elastic_plastic(
                 110.0e9,
                 "et-youngs-modulus",
                 0.34,
                 "et-poisson",
                 0.001,
                 "cremer-heckl",
+                200.0e6,
+                "et-youngs-modulus",
             ),
         },
         heat: Heat {
@@ -777,13 +801,15 @@ pub const MATERIALS: &[Material] = &[
             density: cite(8933.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
             friction_kinetic: Some(cite(0.375, ESTIMATE)),
-            elastic: elastic(
+            elastic: elastic_plastic(
                 117.0e9,
                 "et-youngs-modulus",
                 0.34,
                 "et-poisson",
                 0.002,
                 "cremer-heckl",
+                70.0e6,
+                "et-youngs-modulus",
             ),
         },
         heat: Heat {
@@ -835,13 +861,15 @@ pub const MATERIALS: &[Material] = &[
             density: cite(7854.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
             friction_kinetic: Some(cite(0.375, ESTIMATE)),
-            elastic: elastic(
+            elastic: elastic_plastic(
                 200.0e9,
                 "et-youngs-modulus",
                 0.30,
                 "et-poisson",
                 0.0002,
                 "cremer-heckl",
+                250.0e6,
+                "et-youngs-modulus",
             ),
         },
         heat: Heat {
@@ -899,19 +927,83 @@ pub const MATERIALS: &[Material] = &[
             density: cite(10500.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
             friction_kinetic: Some(cite(0.375, ESTIMATE)),
-            elastic: elastic(
+            elastic: elastic_plastic(
                 83.0e9,
                 "et-youngs-modulus",
                 0.37,
                 "et-poisson",
                 0.001,
                 ESTIMATE,
+                55.0e6,
+                "et-youngs-modulus",
             ),
         },
         heat: Heat {
             conductivity: cite(429.0, "incropera"),
             specific_heat: cite(235.0, "incropera"),
             emissivity: Some(cite(0.02, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "aluminium",
+        name: "Aluminium",
+        phase: Phase::Solid,
+        metal: true,
+        look: look([0.912, 0.914, 0.920], "physicallybased", 0.25, None),
+        mechanics: Mechanics {
+            density: cite(2702.0, "incropera"),
+            friction: Some(cite(0.61, "et-friction")),
+            friction_kinetic: Some(cite(0.47, "et-friction")),
+            elastic: elastic_plastic(
+                69.0e9,
+                "et-youngs-modulus",
+                0.33,
+                "et-poisson",
+                0.0001,
+                "cremer-heckl",
+                95.0e6,
+                "et-youngs-modulus",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(237.0, "incropera"),
+            specific_heat: cite(903.0, "incropera"),
+            emissivity: Some(cite(0.09, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "lead",
+        name: "Lead",
+        phase: Phase::Solid,
+        metal: true,
+        look: look([0.632, 0.626, 0.641], "physicallybased", 0.45, None),
+        mechanics: Mechanics {
+            density: cite(11340.0, "incropera"),
+            friction: Some(cite(0.43, ESTIMATE)),
+            friction_kinetic: Some(cite(0.32, ESTIMATE)),
+            elastic: elastic_plastic(
+                16.0e9,
+                "et-youngs-modulus",
+                0.44,
+                "et-poisson",
+                0.015,
+                "cremer-heckl",
+                12.0e6,
+                "et-youngs-modulus",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(35.3, "incropera"),
+            specific_heat: cite(129.0, "incropera"),
+            emissivity: Some(cite(0.28, "et-emissivity")),
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1281,6 +1373,8 @@ mod tests {
                 "steel",
                 "brushed-steel",
                 "silver",
+                "aluminium",
+                "lead",
                 "wool-carpet",
                 "cotton",
                 "linen",

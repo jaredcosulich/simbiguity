@@ -869,6 +869,21 @@
     ]
   },
   {
+    "description": "The Soft Bodies demo page: interactive 3D stable neo-Hookean XPBD and von Mises plasticity demo with rubber ball bounce, hand-pressed cushion recovery, copper wire plastic yield vs spring steel, and soft-block-on-shelf coexistence.",
+    "filePath": "site/demos/softbodies/index.html",
+    "name": "SoftBodiesPage",
+    "scenarios": [
+      "soft-bodies-rubber-ball-squashing-on-impact",
+      "soft-bodies-cushion-dented-by-hand",
+      "soft-bodies-cushion-slowly-recovering",
+      "soft-bodies-copper-wire-stays-bent-beside-steel-rod",
+      "soft-bodies-soft-block-on-shelf-beside-rigid-box"
+    ],
+    "tags": [
+      "soft-bodies"
+    ]
+  },
+  {
     "description": "Acoustics demo sound: lazily starts WebAudio, rebuilds room reverbs, ticks the clock and drops a book.",
     "filePath": "site/demos/acoustics/components/sound-player.js",
     "name": "SoundPlayer",
@@ -1731,6 +1746,15 @@
     "testFile": "crates/simbiguity-physics/src/collide_tests.rs"
   },
   {
+    "description": "Damps tangential sliding displacement of a contacting soft-body vertex along the contact plane.",
+    "filePath": "crates/simbiguity-physics/src/softbody/contacts.rs",
+    "name": "apply_static_friction",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
+  },
+  {
     "description": "Applies a water film: smoother and slipperier for all surfaces, darker for non-metals.",
     "filePath": "crates/simbiguity-materials/src/modifiers.rs",
     "name": "apply_wetness",
@@ -2351,6 +2375,12 @@
     "testFile": "crates/simbiguity-audio/src/modal.rs"
   },
   {
+    "description": "Computes barycentric weights of `p` with respect to tetrahedron `(p0, p1, p2, p3)`.",
+    "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
+    "name": "barycentric_weights",
+    "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
+  },
+  {
     "description": "The battery, lying along Z with + toward −Z.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "base_transform",
@@ -2603,6 +2633,12 @@
       "smoothness"
     ],
     "testFile": "site/demos/smoothness/controls.test.js"
+  },
+  {
+    "description": "Wires orbit drag, wheel zoom and side-panel buttons.",
+    "filePath": "site/demos/softbodies/controls.js",
+    "name": "bindControls",
+    "testFile": "site/demos/softbodies/controls.test.js"
   },
   {
     "description": "Wires the sun demo's place, date, haze and facing buttons to ask for their state change on click.",
@@ -3189,6 +3225,15 @@
     "testFile": "site/demos/rc-charging/torch-preset.test.js"
   },
   {
+    "description": "Builds the bouncing rubber ball showcase scene with a 1,080-tet spherified-cube sphere dropping onto a hard floor.",
+    "filePath": "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+    "name": "build_ball_scene",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
+  },
+  {
     "description": "Helper for build_circuit",
     "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
     "name": "build_circuit",
@@ -3196,6 +3241,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Builds the foam cushion scene pressed by a hand-held rigid sphere driven by the hands engine.",
+    "filePath": "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+    "name": "build_cushion_scene",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
     "description": "Builds a line mesh using screen-space normal extrusion with mitre joins.",
@@ -3271,6 +3325,15 @@
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
   },
   {
+    "description": "Builds the shelf coexistence scene placing a deformable rubber block beside a matching rigid box on an oak shelf.",
+    "filePath": "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+    "name": "build_shelf_scene",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
+  },
+  {
     "description": "Turns solved unknowns into node voltages, voltage across, currents including wires via KCL, powers and bulb brightness.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "build_solution",
@@ -3293,6 +3356,15 @@
       "smoothness"
     ],
     "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
+  },
+  {
+    "description": "Builds the plastic-yield comparison scene with a cantilevered copper wire beside an elastic spring-steel rod under a brass roller.",
+    "filePath": "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+    "name": "build_wire_scene",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
     "description": "Builds the Hands demo's physics at rest in documented body order, with the box welds, door hinge, drawer slider and one two-handed hand.",
@@ -3656,6 +3728,15 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal/src/network.rs"
+  },
+  {
+    "description": "Finds the lowest current Y coordinate among vertices on the central top patch of a foam cushion to measure dent depth.",
+    "filePath": "crates/simbiguity-physics-view/src/softbody/readouts.rs",
+    "name": "center_top_y",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
     "description": "A projector light's intensity toward its picture's centre, I = E₀·throw², chosen so a facing surface at the throw distance receives exactly the given lux.",
@@ -6806,6 +6887,12 @@
     "testFile": "crates/simbiguity-geometry/src/shapes.rs"
   },
   {
+    "description": "Returns whether `preset` starts paused on a frozen showcase moment when the URL hash does not explicitly pass `paused=0` or `paused=1`.",
+    "filePath": "site/demos/softbodies/state.js",
+    "name": "defaultPausedForPreset",
+    "testFile": "site/demos/softbodies/state.test.js"
+  },
+  {
     "description": "The opening three-quarter orbit camera of the 3D circuit.",
     "filePath": "crates/simbiguity-circuits-view/src/lib.rs",
     "name": "default_camera",
@@ -7496,6 +7583,12 @@
     "testFile": "crates/simbiguity-anim/src/easing.rs"
   },
   {
+    "description": "Elastic constants for a ductile solid that yields plastically past `yield_pa` (Pa).",
+    "filePath": "crates/simbiguity-materials/src/catalog.rs",
+    "name": "elastic_plastic",
+    "testFile": "crates/simbiguity-materials/src/catalog.rs"
+  },
+  {
     "description": "One Gaussian elimination step storing L multipliers in place.",
     "filePath": "crates/simbiguity-math/src/linsolve.rs",
     "name": "eliminate_below",
@@ -7774,6 +7867,12 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Extracts outward boundary triangles (those appearing in only one tet).",
+    "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
+    "name": "extract_surface_triangles",
+    "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
   },
   {
     "description": "Extends one velocity component from its known faces into the air, a layer at a time, up to three cells; faces it never reaches are set to zero.",
@@ -9994,6 +10093,15 @@
     "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
   {
+    "description": "Deterministically partitions tetrahedra into greedy graph-colour batches so no two tetrahedra in one batch share a vertex.",
+    "filePath": "crates/simbiguity-physics/src/softbody/kernel.rs",
+    "name": "graph_color_tets",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
+  },
+  {
     "description": "Greenwich mean sidereal time in degrees for a Julian day, Meeus 12.4: the right ascension crossing the Greenwich meridian.",
     "filePath": "crates/simbiguity-sky/src/coords.rs",
     "name": "greenwich_sidereal_time",
@@ -10587,6 +10695,12 @@
       "textures"
     ],
     "testFile": "site/js/gallery-bridge.test.js"
+  },
+  {
+    "description": "Generates a regular `nx × ny × nz` hexahedral vertex grid mapped through `map(u, v, w)` (`u, v, w ∈ [0, 1]`) and splits each cell into 5 conforming tetrahedra with alternating parity.",
+    "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
+    "name": "hex_grid_tets",
+    "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
   },
   {
     "description": "The angle a hinge has turned since its reference pose, from the relative rotation of its two bodies, in (-pi, pi].",
@@ -13524,6 +13638,18 @@
     "tags": [
       "smoothness"
     ]
+  },
+  {
+    "description": "Boots the Soft Bodies demo page: instantiates physics WASM and WebGL2Executor, applies the URL hash preset, binds controls and starts the frame loop.",
+    "filePath": "site/demos/softbodies/demo.js",
+    "name": "main",
+    "tags": [
+      "soft-bodies"
+    ],
+    "untestabilityReason": {
+      "justification": "Browser WebGL2 and WASM entry point exercised by end-to-end demo scenarios",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Boots the sun demo page: loads the bridge, uploads meshes, and wires controls, readouts and redraws.",
@@ -16493,6 +16619,120 @@
     "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
   },
   {
+    "description": "Pointer to the last encoded frame command buffer.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_commands_ptr",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Encodes a frame; returns its length in `u32` words.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_encode",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Advances by `real_dt` seconds of wall-clock time; returns steps run.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_frame",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Frees a Soft Bodies demo handle.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_free",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Deterministic 64-bit state hash of the primary soft body (high 32 bits).",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_hash_hi",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Deterministic 64-bit state hash of the primary soft body (low 32 bits).",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_hash_lo",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "`1` when redrawing at `width × height` would repeat the last frame.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_idle",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Number of meshes in the current preset's scene.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_mesh_count",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Length of mesh `i`'s triangle indices.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_mesh_indices_len",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Mesh `i`'s triangle indices.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_mesh_indices_ptr",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Length of mesh `i`'s vertex floats.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_mesh_vertices_len",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Mesh `i`'s interleaved vertex floats.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_mesh_vertices_ptr",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Creates a new Soft Bodies demo session; returns `0` on failure.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_new",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Orbits the demo camera by `(dyaw, dpitch)` radians.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_orbit",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Pauses (`on != 0`) or resumes the simulation.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_pause",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Switches to preset `which` (`0..=5`); returns `0` on success.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_preset",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Presses (`on != 0`) or releases the cushion hand / wire lever.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_press",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Indexed readout (`0..=7`); `NaN` past the end.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_readout",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
+    "description": "Zooms the demo camera by `factor`.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "physics_softbody_zoom",
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
     "description": "Helper for phys_step_time_ms",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "physics_step_time_ms",
@@ -16784,6 +17024,12 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Deterministic inside/outside test for a closed [`TriMesh`] using majority vote of three skewed ray-parity tests through `bvh`.",
+    "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
+    "name": "point_inside_mesh",
+    "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
+  },
+  {
     "description": "Computes inverse-square point-source radiant heat flux over a sphere of radius distance, guarding against area underflow.",
     "filePath": "crates/simbiguity-chemistry/src/flames.rs",
     "name": "point_source_flux",
@@ -16912,6 +17158,15 @@
     "testFile": "crates/simbiguity-fluids/src/error.rs"
   },
   {
+    "description": "Returns true when a geometric scalar dimension is finite and strictly greater than zero.",
+    "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
+    "name": "positive",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
+  },
+  {
     "description": "Validates an optics parameter as finite and strictly positive, returning OpticsError::InvalidParameter naming it otherwise; used for distances, diameters and refractive indices.",
     "filePath": "crates/simbiguity-optics/src/error.rs",
     "name": "positive",
@@ -16928,6 +17183,15 @@
       "cloth-and-rope"
     ],
     "testFile": "crates/simbiguity-physics/src/cloth_tests.rs"
+  },
+  {
+    "description": "Returns true when a soft-body material parameter is finite and strictly positive.",
+    "filePath": "crates/simbiguity-physics/src/softbody.rs",
+    "name": "positive",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
   },
   {
     "description": "Checks a parameter is a finite number above zero, naming it in the error otherwise.",
@@ -17345,6 +17609,15 @@
     "testFile": "crates/simbiguity-physics/src/xpbd.rs"
   },
   {
+    "description": "Solves the coupled 2x2 zero-at-rest stable neo-Hookean deviatoric and hydrostatic XPBD projection for one tetrahedron.",
+    "filePath": "crates/simbiguity-physics/src/softbody/kernel.rs",
+    "name": "project_neo_hookean_tet",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
+  },
+  {
     "description": "Project a single scalar tail XPBD distance constraint directly over SoA cloth position arrays",
     "filePath": "crates/simbiguity-physics/src/xpbd.rs",
     "name": "project_one_soa",
@@ -17472,6 +17745,12 @@
       "house-culling"
     ],
     "testFile": "site/demos/house/state.test.js"
+  },
+  {
+    "description": "Emits 5 positively oriented tetrahedra for one hexahedral cell whose corners are ordered `[c000, c100, c010, c110, c001, c101, c011, c111]`.",
+    "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
+    "name": "push_cell_tets",
+    "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
   },
   {
     "description": "Appends one item to a JSON list body with a comma before every item but the first.",
@@ -17754,6 +18033,12 @@
     "testFile": "crates/simbiguity-geometry/src/bvh.rs"
   },
   {
+    "description": "Counts ray-triangle crossings from `origin` along `dir` by stepping past each hit through `bvh`. An odd count means `origin` is inside the mesh.",
+    "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
+    "name": "ray_parity",
+    "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
+  },
+  {
     "description": "Rayleigh optical depth of sea-level air for a wavelength, proportional to wavelength to the -4.08 (Leckner).",
     "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
     "name": "rayleigh_depth",
@@ -18024,6 +18309,12 @@
       "smoothness"
     ],
     "testFile": "site/demos/smoothness/readouts.test.js"
+  },
+  {
+    "description": "Formats raw numeric readouts for display in the side panel.",
+    "filePath": "site/demos/softbodies/readouts.js",
+    "name": "readoutText",
+    "testFile": "site/demos/softbodies/readouts.test.js"
   },
   {
     "description": "Formats the sun demo's readouts, naming the set sun, the midnight sun and the polar night.",
@@ -20711,6 +21002,15 @@
     "testFile": "crates/simbiguity-physics/src/collide.rs"
   },
   {
+    "description": "Resolves surface-vertex contacts of a soft body against analytical colliders, world ground, static triangle meshes, and rigid bodies.",
+    "filePath": "crates/simbiguity-physics/src/softbody/contacts.rs",
+    "name": "resolve_softbody_contacts",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
+  },
+  {
     "description": "Words for where the rolled ball came to rest: the left end, the middle or the right end.",
     "filePath": "site/demos/acoustics/components/contact-panel.js",
     "name": "restingPlace",
@@ -20755,6 +21055,24 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
+    "description": "Computes signed distance and outward unit normal from a rigid body shape to a world-space point.",
+    "filePath": "crates/simbiguity-physics/src/softbody/contacts.rs",
+    "name": "rigid_body_distance",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
+  },
+  {
+    "description": "Selects the PBR surface material for each rigid body prop in a Soft Bodies demo preset.",
+    "filePath": "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+    "name": "rigid_material_for",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
     "description": "Samples of modes ringing after an ideal tap with given starting amplitudes, using a two-pole resonator per mode.",
@@ -21967,6 +22285,12 @@
     "testFile": "site/demos/mechanisms/controls.test.js"
   },
   {
+    "description": "Updates all `[data-readout]` elements from raw numeric readouts.",
+    "filePath": "site/demos/softbodies/controls.js",
+    "name": "showReadouts",
+    "testFile": "site/demos/softbodies/controls.test.js"
+  },
+  {
     "description": "Copies the heat readouts into the page's text, tables and heater button.",
     "filePath": "site/demos/thermal/demo.js",
     "name": "showReadouts",
@@ -22308,6 +22632,12 @@
       "batteries"
     ],
     "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
+  },
+  {
+    "description": "Wraps raw WASM exports into a `SoftBodies` handle class.",
+    "filePath": "site/demos/softbodies/softbodies.js",
+    "name": "softBodiesApi",
+    "testFile": "site/demos/softbodies/softbodies.test.js"
   },
   {
     "description": "The soft-step terms for a solver pass: the spring's when pulling drift back, none for the relax pass.",
@@ -23073,6 +23403,12 @@
     "testFile": "site/demos/smoothness/state.test.js"
   },
   {
+    "description": "Parses the URL hash (`#preset=ball-impact&paused=1`). Unknown presets fall back to `ball`.",
+    "filePath": "site/demos/softbodies/state.js",
+    "name": "stateFromHash",
+    "testFile": "site/demos/softbodies/state.test.js"
+  },
+  {
     "description": "Reads the sun demo's page state from the URL hash, falling back to defaults for unknown values.",
     "filePath": "site/demos/sun/state.js",
     "name": "stateFromHash",
@@ -23762,6 +24098,21 @@
     "testFile": "crates/simbiguity-thermal/src/scenes.rs"
   },
   {
+    "description": "Computes the eigenvalues and orthonormal eigenvectors of a 3x3 symmetric matrix via cyclic Jacobi rotations for Hencky plasticity.",
+    "filePath": "crates/simbiguity-physics/src/softbody/kernel.rs",
+    "name": "symmetric_eigen_3x3",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
+  },
+  {
+    "description": "Syncs button active states for preset, pause and actuator press.",
+    "filePath": "site/demos/softbodies/controls.js",
+    "name": "syncButtons",
+    "testFile": "site/demos/softbodies/controls.test.js"
+  },
+  {
     "description": "Sets aria-pressed on every room and air button of the light-in-the-air demo.",
     "filePath": "site/demos/air/controls.js",
     "name": "syncControls",
@@ -24297,6 +24648,15 @@
       "transmission"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/glass_scenes.rs"
+  },
+  {
+    "description": "Computes the mean current Y coordinate of vertices at the free +X tip of a cantilevered rod.",
+    "filePath": "crates/simbiguity-physics-view/src/softbody/readouts.rs",
+    "name": "tip_mean_y",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
     "description": "Helper for toPixels",
@@ -25990,6 +26350,15 @@
     "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
   },
   {
+    "description": "Looks up a live SoftBodies demo handle in thread-local storage and records an invalid-handle error on miss.",
+    "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
+    "name": "with",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
+  },
+  {
     "description": "Runs a closure on the air view behind a handle and its readouts buffer, or fails with ERR_HANDLE.",
     "filePath": "crates/simbiguity-render-wasm/src/air.rs",
     "name": "with",
@@ -26638,6 +27007,12 @@
     "testFile": "xtask/src/public_api_tests.rs"
   },
   {
+    "description": "Writes interleaved `[px, py, pz, nx, ny, nz]` `f32` vertices for a triangle surface with area-weighted smooth vertex normals.",
+    "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
+    "name": "write_smooth_vertices",
+    "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
+  },
+  {
     "description": "Write one quantized Sample into the albedo, roughness, metallic, and height texture buffers at a texel index",
     "filePath": "crates/simbiguity-texture/src/maps.rs",
     "name": "write_texel",
@@ -26664,6 +27039,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
+    "description": "Computes the current vertical bounding span max_y minus min_y of a volumetric soft body.",
+    "filePath": "crates/simbiguity-physics-view/src/softbody/readouts.rs",
+    "name": "y_span",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
     "description": "Preetham's zenith chromaticity polynomial in turbidity and sun zenith angle.",

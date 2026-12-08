@@ -31,6 +31,7 @@ pub mod cloth;
 pub mod hands;
 pub mod mechanisms;
 pub mod smooth;
+pub mod softbody;
 /// Status codes and the last-error message shared by every export.
 pub mod status;
 use status::{fail, ERR_HANDLE, ERR_INDEX, OK};

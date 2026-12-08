@@ -62,6 +62,7 @@ hands.rs: impl Hands :: pub fn encode(&mut self, width: u32, height: u32) -> &[u
 lib.rs: pub mod hands
 lib.rs: pub mod mechanisms
 lib.rs: pub mod smooth
+lib.rs: pub mod softbody
 lib.rs: pub struct PhysicsView
 lib.rs: struct PhysicsView :: pub scene: Scene
 lib.rs: struct PhysicsView :: pub camera: OrbitCamera
@@ -153,3 +154,42 @@ smooth.rs: impl Smooth :: pub fn commands(&self) -> &[u32]
 smooth.rs: impl Smooth :: pub fn idle(&self, width: u32, height: u32) -> bool
 smooth.rs: impl Smooth :: pub fn touch(&mut self)
 smooth.rs: impl Smooth :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
+softbody/readouts.rs: pub struct SoftBodyReadouts
+softbody/readouts.rs: struct SoftBodyReadouts :: pub time: f64
+softbody/readouts.rs: struct SoftBodyReadouts :: pub squash_pct: f64
+softbody/readouts.rs: struct SoftBodyReadouts :: pub volume_error_pct: f64
+softbody/readouts.rs: struct SoftBodyReadouts :: pub primary_deflection_mm: f64
+softbody/readouts.rs: struct SoftBodyReadouts :: pub secondary_deflection_mm: f64
+softbody/readouts.rs: struct SoftBodyReadouts :: pub plastic_strain_pct: f64
+softbody/readouts.rs: struct SoftBodyReadouts :: pub tet_count: f64
+softbody/readouts.rs: struct SoftBodyReadouts :: pub pressing: f64
+softbody/readouts.rs: impl SoftBodyReadouts :: pub fn slot(&self, i: u32) -> Option<f64>
+softbody.rs: pub use readouts::SoftBodyReadouts
+softbody.rs: pub const STEP_HZ: f64 = 60.0
+softbody.rs: pub enum SoftBodyPreset
+softbody.rs: SoftBodyPreset :: BallBounce
+softbody.rs: SoftBodyPreset :: BallImpact
+softbody.rs: SoftBodyPreset :: CushionDented
+softbody.rs: SoftBodyPreset :: CushionRecover
+softbody.rs: SoftBodyPreset :: WireBent
+softbody.rs: SoftBodyPreset :: Shelf
+softbody.rs: impl SoftBodyPreset :: pub fn from_index(i: u32) -> Option<Self>
+softbody.rs: pub struct SoftBodies
+softbody.rs: struct SoftBodies :: pub paused: bool
+softbody.rs: struct SoftBodies :: pub pressing: bool
+softbody.rs: struct SoftBodies :: pub scene: Scene
+softbody.rs: struct SoftBodies :: pub camera: OrbitCamera
+softbody.rs: impl SoftBodies :: pub fn new() -> Result<Self, PhysicsError>
+softbody.rs: impl SoftBodies :: pub fn load_preset(&mut self, preset: SoftBodyPreset) -> Result<(), PhysicsError>
+softbody.rs: impl SoftBodies :: pub fn set_pressing(&mut self, on: bool)
+softbody.rs: impl SoftBodies :: pub fn set_paused(&mut self, on: bool)
+softbody.rs: impl SoftBodies :: pub fn orbit(&mut self, dyaw: f64, dpitch: f64)
+softbody.rs: impl SoftBodies :: pub fn zoom(&mut self, factor: f64)
+softbody.rs: impl SoftBodies :: pub fn frame(&mut self, real_dt: f64) -> Result<u32, PhysicsError>
+softbody.rs: impl SoftBodies :: pub fn step_fixed(&mut self, steps: u32) -> Result<(), PhysicsError>
+softbody.rs: impl SoftBodies :: pub fn idle(&self, width: u32, height: u32) -> bool
+softbody.rs: impl SoftBodies :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
+softbody.rs: impl SoftBodies :: pub fn readouts(&self) -> SoftBodyReadouts
+softbody.rs: impl SoftBodies :: pub fn world(&self) -> &World
+softbody.rs: impl SoftBodies :: pub fn commands(&self) -> &[u32]
+softbody.rs: impl SoftBodies :: pub fn primary_state_hash(&self) -> u64

@@ -146,6 +146,9 @@ pub struct World {
     /// Ropes and sheets, stepped by their own XPBD solver alongside the
     /// particles and rigid bodies ([`crate::cloth`]).
     pub cloths: alloc::vec::Vec<crate::cloth::Cloth>,
+    /// Volumetric deformable soft bodies solved with stable neo-Hookean XPBD
+    /// and optional von Mises plasticity ([`crate::softbody`]).
+    pub soft_bodies: alloc::vec::Vec<crate::softbody::SoftBody>,
     /// Room geometry (triangle meshes) the rigid bodies collide with.
     pub statics: alloc::vec::Vec<crate::solver::StaticBody>,
     /// How rigid-body contacts are solved.
@@ -169,6 +172,13 @@ impl World {
     pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize {
         self.cloths.push(cloth);
         self.cloths.len() - 1
+    }
+
+    /// Adds a volumetric deformable soft body and returns its index in
+    /// [`World::soft_bodies`].
+    pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> usize {
+        self.soft_bodies.push(body);
+        self.soft_bodies.len() - 1
     }
 
     /// Simulated time elapsed since the world was created, in seconds.
@@ -257,6 +267,7 @@ impl World {
             drags: alloc::vec::Vec::new(),
             drives: alloc::vec::Vec::new(),
             cloths: alloc::vec::Vec::new(),
+            soft_bodies: alloc::vec::Vec::new(),
             statics: alloc::vec::Vec::new(),
             rigid: crate::solver::RigidSettings::default(),
             contacts: crate::solver::ContactCache::default(),
@@ -462,6 +473,12 @@ impl World {
             e.kinetic += ce.kinetic;
             e.potential_gravity += ce.potential_gravity;
             e.potential_spring += ce.potential_spring;
+        }
+        for sb in &self.soft_bodies {
+            let se = sb.energy(self.gravity.acceleration);
+            e.kinetic += se.kinetic;
+            e.potential_gravity += se.potential_gravity;
+            e.potential_spring += se.potential_spring;
         }
         e
     }
@@ -918,6 +935,14 @@ impl World {
             &mut self.hands,
             &mut self.couplings,
         );
+
+        let gravity = self.gravity.acceleration;
+        let ground = self.ground.as_ref();
+        let statics = &self.statics;
+        let bodies = &mut self.bodies;
+        for sb in &mut self.soft_bodies {
+            sb.step_in_world(dt, gravity, ground, statics, bodies)?;
+        }
 
         self.time += dt;
 

@@ -31,6 +31,7 @@ lib.rs: pub mod cloth
 lib.rs: pub mod hands
 lib.rs: pub mod mechanisms
 lib.rs: pub mod smooth
+lib.rs: pub mod softbody
 lib.rs: pub mod status
 lib.rs: pub struct Session
 lib.rs: pub extern "C" fn physics_new_pendulum() -> u32
@@ -104,6 +105,27 @@ smooth.rs: mod abi :: pub extern "C" fn physics_smooth_mesh_indices_ptr(h: u32, 
 smooth.rs: mod abi :: pub extern "C" fn physics_smooth_mesh_indices_len(h: u32, i: u32) -> i32
 smooth.rs: mod abi :: pub extern "C" fn physics_smooth_readout(h: u32, i: u32) -> f64
 smooth.rs: mod abi :: pub extern "C" fn physics_smooth_free(h: u32) -> i32
+softbody.rs: pub use simbiguity_physics_view::softbody::{SoftBodies, SoftBodyPreset, SoftBodyReadouts}
+softbody.rs: pub mod abi
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_new() -> u32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_preset(h: u32, which: u32) -> i32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_frame(h: u32, real_dt: f64) -> i32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_pause(h: u32, on: u32) -> i32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_press(h: u32, on: u32) -> i32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_orbit(h: u32, dyaw: f64, dpitch: f64) -> i32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_zoom(h: u32, factor: f64) -> i32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_idle(h: u32, width: u32, height: u32) -> i32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_readout(h: u32, i: u32) -> f64
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_hash_lo(h: u32) -> u32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_hash_hi(h: u32) -> u32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_encode(h: u32, width: u32, height: u32) -> i32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_commands_ptr(h: u32) -> *const u32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_mesh_count(h: u32) -> i32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_mesh_vertices_ptr(h: u32, i: u32) -> *const f32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_mesh_vertices_len(h: u32, i: u32) -> i32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_mesh_indices_ptr(h: u32, i: u32) -> *const u32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_mesh_indices_len(h: u32, i: u32) -> i32
+softbody.rs: mod abi :: pub extern "C" fn physics_softbody_free(h: u32) -> i32
 status.rs: pub const OK: i32 = 0
 status.rs: pub const ERR_HANDLE: i32 = -1
 status.rs: pub const ERR_INDEX: i32 = -5

@@ -68,6 +68,7 @@ pub mod ray;
 pub mod room;
 pub mod sbmesh;
 pub mod shapes;
+pub mod tetmesh;
 pub mod transform;
 pub mod trimesh;
 
@@ -77,6 +78,7 @@ pub use error::GeometryError;
 pub use ray::{Ray, TriangleHit};
 pub use room::{Opening, RoomMaterials, Wall};
 pub use sbmesh::SbmeshError;
+pub use tetmesh::{SurfaceEmbedding, TetMesh};
 pub use transform::Transform;
 pub use trimesh::TriMesh;
 

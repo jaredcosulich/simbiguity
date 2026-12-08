@@ -1132,6 +1132,7 @@
       "importedBy": [
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
         "crates/simbiguity-physics-wasm/src/cloth.rs::create_cloth_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView",
         "crates/simbiguity-physics-wasm/src/lib.rs::Session",
         "crates/simbiguity-physics-wasm/src/lib.rs::Session::view",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_binary",
@@ -1174,6 +1175,7 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rope_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::soft_body_meshes",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::spring_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::trails",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
@@ -1322,6 +1324,7 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rope_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::soft_body_meshes",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::spring_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::trails",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::vertex_buf",
@@ -1418,6 +1421,20 @@
       ],
       "name": "PhysicsView::scene"
     },
+    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::soft_body_meshes": {
+      "filePath": "crates/simbiguity-physics-view/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "PhysicsView::soft_body_meshes",
+      "namedMethods": [
+        "vec"
+      ]
+    },
     "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::spring_mesh": {
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
@@ -1490,6 +1507,7 @@
         "cross",
         "default",
         "draw_cloths",
+        "draw_soft_bodies",
         "enumerate",
         "extend_from_slice",
         "half_extents",
@@ -3443,6 +3461,1387 @@
         "crates/simbiguity-physics/src/world.rs::World"
       ],
       "name": "world"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView::draw_soft_bodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::vertex_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "PhysicsView"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView::draw_soft_bodies": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::vertex_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "inherentMethod": true,
+      "name": "PhysicsView::draw_soft_bodies",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "clear",
+        "default",
+        "enumerate",
+        "extend_from_slice",
+        "iter",
+        "len",
+        "lit",
+        "push",
+        "render_triangles",
+        "resize",
+        "write_vertices"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::STEP_HZ": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [],
+      "name": "STEP_HZ"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-wasm/src/softbody.rs::physics_softbody_new",
+        "crates/simbiguity-physics-wasm/src/softbody.rs::with"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics-view/src/softbody.rs::STEP_HZ",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::baseline_height",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::camera",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::clock",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cuboid_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cylinder_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drawn_size",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::elapsed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::idle",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::orbit",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::primary_state_hash",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::secondary_baseline",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_materials",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_meshes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sphere_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::static_nodes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::vertex_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::zoom",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallBounce",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallImpact",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionDented",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionRecover",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::Shelf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::WireBent",
+        "crates/simbiguity-physics-view/src/softbody.rs::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::SoftBodyReadouts",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::center_top_y",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::tip_mean_y",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::y_span",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_ball_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::rigid_material_for",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/rigid.rs::Shape",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::apply_plasticity",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::attach_surface",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::centroid",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::clear_external_forces",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::colliders",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_batch_count",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_offsets",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_order",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::current_volume",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::damping",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::energy",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::external_forces",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::initial_inv_rest",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::inv_mass",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::inv_rest",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::iterations",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::lambda_dev",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::lambda_hyd",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::mass",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::masses",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::material",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::max_plastic_strain",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::new",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::pin",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::pin_to",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::pins",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::plastic_strains",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::positions",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::prev",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::render_triangles",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::reset_plasticity",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::resolve_contacts",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::rest_positions",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::rest_volume",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::rest_volumes",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::set_external_force",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::set_velocity",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::state_hash",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::step",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::step_in_world",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::substeps",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::surface_embedding",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::surface_triangles",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::surface_vertices",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::tets",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::thickness",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::translate",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::unpin",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::velocities",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::write_vertices",
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/pipeline.rs::Post",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "SoftBodies"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::baseline_height": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [],
+      "name": "SoftBodies::baseline_height"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::camera": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::orbit",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::zoom"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera"
+      ],
+      "name": "SoftBodies::camera"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::clock": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock"
+      ],
+      "name": "SoftBodies::clock"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::commands"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics-view/src/softbody.rs::STEP_HZ",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::baseline_height",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::camera",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::clock",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cuboid_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cylinder_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drawn_size",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::elapsed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::idle",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::orbit",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::secondary_baseline",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_materials",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_meshes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sphere_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::static_nodes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::vertex_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::zoom",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallBounce",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallImpact",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionDented",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionRecover",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::Shelf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::WireBent",
+        "crates/simbiguity-physics-view/src/softbody.rs::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::SoftBodyReadouts",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::center_top_y",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::tip_mean_y",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::y_span",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_ball_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::rigid_material_for",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/rigid.rs::Shape",
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/pipeline.rs::Post",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::commands"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cuboid_mesh": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "SoftBodies::cuboid_mesh"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::baseline_height",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionDented",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionRecover",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::WireBent",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::center_top_y",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::y_span"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::current_squash_pct",
+      "namedMethods": [
+        "first",
+        "max"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cylinder_mesh": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "SoftBodies::cylinder_mesh"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drawn_size": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::idle",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [],
+      "name": "SoftBodies::drawn_size"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionDented",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionRecover",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::WireBent",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::drive_actuators",
+      "namedMethods": [
+        "apply",
+        "clamp",
+        "get_mut",
+        "is_empty",
+        "min",
+        "new"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::elapsed": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [],
+      "name": "SoftBodies::elapsed"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::camera",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drawn_size",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::commands",
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/pipeline.rs::Post"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::encode",
+      "namedMethods": [
+        "default",
+        "saturating_add",
+        "sync_scene",
+        "words"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::clock",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::frame",
+      "namedMethods": [
+        "advance",
+        "is_finite",
+        "min",
+        "step_fixed",
+        "sync_scene"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame_buf": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/frame.rs::FrameBuf"
+      ],
+      "name": "SoftBodies::frame_buf"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::idle": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drawn_size",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::idle"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics-view/src/softbody.rs::STEP_HZ",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::baseline_height",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::camera",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::clock",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cuboid_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cylinder_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drawn_size",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::elapsed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::secondary_baseline",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_materials",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_meshes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sphere_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::static_nodes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::vertex_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallBounce",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallImpact",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionDented",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionRecover",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::Shelf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::WireBent",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_ball_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::load_preset",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "clear",
+        "clone",
+        "cuboid",
+        "current_squash_pct",
+        "cylinder",
+        "default",
+        "extend_from_slice",
+        "from_hz",
+        "len",
+        "new",
+        "normalize",
+        "pbr",
+        "push",
+        "render_triangles",
+        "scale",
+        "sphere",
+        "step_fixed",
+        "sync_scene",
+        "translation",
+        "unwrap_or",
+        "write_vertices"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-physics-view/src/softbody.rs::STEP_HZ",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::baseline_height",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::camera",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::clock",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cuboid_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cylinder_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drawn_size",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::elapsed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::secondary_baseline",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_materials",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_meshes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sphere_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::static_nodes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::vertex_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallBounce",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::Shelf",
+        "crates/simbiguity-physics-view/src/softbody.rs::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::new",
+      "namedMethods": [
+        "default",
+        "from_hz",
+        "load_preset",
+        "new"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::orbit": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::camera",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::orbit",
+      "namedMethods": [
+        "clamp"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::paused": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::idle",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [],
+      "name": "SoftBodies::paused"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::preset": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset"
+      ],
+      "name": "SoftBodies::preset"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::pressing": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [],
+      "name": "SoftBodies::pressing"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::primary_state_hash": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::apply_plasticity",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::attach_surface",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::centroid",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::clear_external_forces",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::colliders",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_batch_count",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_offsets",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_order",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::current_volume",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::damping",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::energy",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::external_forces",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::initial_inv_rest",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::inv_mass",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::inv_rest",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::iterations",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::lambda_dev",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::lambda_hyd",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::mass",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::masses",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::material",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::max_plastic_strain",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::new",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::pin",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::pin_to",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::pins",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::plastic_strains",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::positions",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::prev",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::render_triangles",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::reset_plasticity",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::resolve_contacts",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::rest_positions",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::rest_volume",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::rest_volumes",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::set_external_force",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::set_velocity",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::state_hash",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::step",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::step_in_world",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::substeps",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::surface_embedding",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::surface_triangles",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::surface_vertices",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::tets",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::thickness",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::translate",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::unpin",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::velocities",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::write_vertices"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::primary_state_hash",
+      "namedMethods": [
+        "first",
+        "map_or",
+        "state_hash"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::baseline_height",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::elapsed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::secondary_baseline",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionDented",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionRecover",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::WireBent",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::SoftBodyReadouts",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::center_top_y",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::tip_mean_y",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::y_span"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::readouts",
+      "namedMethods": [
+        "abs",
+        "current_squash_pct",
+        "current_volume",
+        "default",
+        "first",
+        "get",
+        "len",
+        "max",
+        "max_plastic_strain",
+        "rest_volume"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::scene": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView::draw_soft_bodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "SoftBodies::scene"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::secondary_baseline": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [],
+      "name": "SoftBodies::secondary_baseline"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_paused": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::set_paused"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_pressing": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::set_pressing"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_materials": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "SoftBodies::soft_materials"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_meshes": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "SoftBodies::soft_meshes"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sphere_mesh": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "SoftBodies::sphere_mesh"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::static_nodes": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [],
+      "name": "SoftBodies::static_nodes"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::STEP_HZ",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::elapsed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::step_fixed",
+      "namedMethods": [
+        "drive_actuators",
+        "step"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::idle",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::orbit",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::zoom"
+      ],
+      "imports": [],
+      "name": "SoftBodies::still_frames"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cuboid_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cylinder_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_materials",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_meshes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sphere_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::static_nodes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::vertex_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::rigid_material_for",
+        "crates/simbiguity-physics/src/rigid.rs::Shape",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::sync_scene",
+      "namedMethods": [
+        "add_node",
+        "clear",
+        "copied",
+        "enumerate",
+        "extend_from_slice",
+        "get",
+        "half_extents",
+        "iter",
+        "lit",
+        "new",
+        "rotation",
+        "scale",
+        "translation",
+        "truncate",
+        "unwrap_or_else",
+        "write_vertices"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::vertex_buf": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView::draw_soft_bodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [],
+      "name": "SoftBodies::vertex_buf"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView::draw_soft_bodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::primary_state_hash",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::world"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics-view/src/softbody.rs::STEP_HZ",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::baseline_height",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::camera",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::clock",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cuboid_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::cylinder_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drawn_size",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::elapsed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::idle",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::orbit",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::secondary_baseline",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_paused",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::set_pressing",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_materials",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::soft_meshes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sphere_mesh",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::static_nodes",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::vertex_buf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::zoom",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallBounce",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallImpact",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionDented",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionRecover",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::Shelf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::WireBent",
+        "crates/simbiguity-physics-view/src/softbody.rs::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::SoftBodyReadouts",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::center_top_y",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::tip_mean_y",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs::y_span",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_ball_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::rigid_material_for",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/rigid.rs::Shape",
+        "crates/simbiguity-physics/src/world.rs::PhysicsInput",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/pipeline.rs::Post",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::world"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::zoom": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::camera",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::still_frames"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodies::zoom",
+      "namedMethods": [
+        "clamp",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-wasm/src/softbody.rs::physics_softbody_preset"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallBounce",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallImpact",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionDented",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionRecover",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::Shelf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::WireBent",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::from_index"
+      ],
+      "name": "SoftBodyPreset"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallBounce": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::from_index"
+      ],
+      "imports": [],
+      "name": "SoftBodyPreset::BallBounce"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallImpact": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::from_index"
+      ],
+      "imports": [],
+      "name": "SoftBodyPreset::BallImpact"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionDented": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::from_index"
+      ],
+      "imports": [],
+      "name": "SoftBodyPreset::CushionDented"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionRecover": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::from_index"
+      ],
+      "imports": [],
+      "name": "SoftBodyPreset::CushionRecover"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::Shelf": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::from_index"
+      ],
+      "imports": [],
+      "name": "SoftBodyPreset::Shelf"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::WireBent": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::from_index"
+      ],
+      "imports": [],
+      "name": "SoftBodyPreset::WireBent"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::from_index": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallBounce",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::BallImpact",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionDented",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::CushionRecover",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::Shelf",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodyPreset::WireBent"
+      ],
+      "inherentMethod": true,
+      "name": "SoftBodyPreset::from_index"
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::commands": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::encode",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands"
+      ],
+      "name": "commands",
+      "namedMethods": [
+        "words"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs::world": {
+      "filePath": "crates/simbiguity-physics-view/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView::draw_soft_bodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::current_squash_pct",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::primary_state_hash",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::readouts",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "name": "world"
     }
   },
   "files": {
@@ -3475,8 +4874,8 @@
         "crates/simbiguity-physics-view/src/hands/room.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics-view/src/lib.rs",
-        "crates/simbiguity-physics-wasm/src/hands.rs"
+        "crates/simbiguity-physics-wasm/src/hands.rs",
+        "crates/simbiguity-physics-view/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-physics-view/src/hands/controls.rs",
@@ -3510,12 +4909,14 @@
         "crates/simbiguity-physics-view/src/cloth.rs",
         "crates/simbiguity-physics-view/src/hands.rs",
         "crates/simbiguity-physics-view/src/mechanisms.rs",
-        "crates/simbiguity-physics-view/src/smooth.rs"
+        "crates/simbiguity-physics-view/src/smooth.rs",
+        "crates/simbiguity-physics-view/src/softbody.rs"
       ],
       "importedBy": [
         "crates/simbiguity-physics-view/src/cloth.rs",
         "crates/simbiguity-physics-view/src/cloth.rs",
         "crates/simbiguity-physics-wasm/src/cloth.rs",
+        "crates/simbiguity-physics-view/src/softbody.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs"
       ],
       "imports": [
@@ -3523,6 +4924,7 @@
         "crates/simbiguity-physics-view/src/hands.rs",
         "crates/simbiguity-physics-view/src/mechanisms.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
+        "crates/simbiguity-physics-view/src/softbody.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/quat.rs",
@@ -3553,8 +4955,8 @@
         "crates/simbiguity-physics-view/src/mechanisms/room.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics-view/src/lib.rs",
-        "crates/simbiguity-physics-wasm/src/mechanisms.rs"
+        "crates/simbiguity-physics-wasm/src/mechanisms.rs",
+        "crates/simbiguity-physics-view/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
@@ -3590,9 +4992,9 @@
         "crates/simbiguity-physics-view/src/smooth/staircase.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-wasm/src/smooth.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/walk_path.rs",
+        "crates/simbiguity-physics-view/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-physics-view/src/smooth/staircase.rs",
@@ -3620,6 +5022,56 @@
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/taa.rs"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/softbody.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics-view/src/lib.rs"
+      ],
+      "declaresModules": [
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/softbody.rs",
+        "crates/simbiguity-physics-wasm/src/softbody.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/softbody.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/pipeline.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-physics-view/src/lib.rs",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs",
+        "crates/simbiguity-physics-view/src/softbody/readouts.rs",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+        "crates/simbiguity-geometry/src/tetmesh.rs",
+        "crates/simbiguity-physics/src/softbody.rs"
       ]
     }
   }

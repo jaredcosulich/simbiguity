@@ -55,6 +55,7 @@ lib.rs: pub mod ray
 lib.rs: pub mod room
 lib.rs: pub mod sbmesh
 lib.rs: pub mod shapes
+lib.rs: pub mod tetmesh
 lib.rs: pub mod transform
 lib.rs: pub mod trimesh
 lib.rs: pub use aabb::Aabb
@@ -63,6 +64,7 @@ lib.rs: pub use error::GeometryError
 lib.rs: pub use ray::{Ray, TriangleHit}
 lib.rs: pub use room::{Opening, RoomMaterials, Wall}
 lib.rs: pub use sbmesh::SbmeshError
+lib.rs: pub use tetmesh::{SurfaceEmbedding, TetMesh}
 lib.rs: pub use transform::Transform
 lib.rs: pub use trimesh::TriMesh
 measure.rs: pub fn tetrahedron_signed_volume(a: Vec3, b: Vec3, c: Vec3) -> f64
@@ -150,6 +152,30 @@ shapes.rs: impl TriMesh :: pub fn cylinder(radius: f64, height: f64, segments: u
 shapes.rs: impl TriMesh :: pub fn sphere(radius: f64, rings: u32, segments: u32) -> TriMesh
 shapes.rs: impl TriMesh :: pub fn capsule(radius: f64, length: f64, rings: u32, segments: u32) -> TriMesh
 shapes.rs: impl TriMesh :: pub fn tube(path: &[Vec3], radius: f64, segments: u32) -> TriMesh
+tetmesh.rs: pub struct TetMesh
+tetmesh.rs: struct TetMesh :: pub vertices: Vec<Vec3>
+tetmesh.rs: struct TetMesh :: pub tets: Vec<[u32; 4]>
+tetmesh.rs: struct TetMesh :: pub rest_volumes: Vec<f64>
+tetmesh.rs: struct TetMesh :: pub surface_triangles: Vec<[u32; 3]>
+tetmesh.rs: impl TetMesh :: pub fn new(vertices: Vec<Vec3>, mut tets: Vec<[u32; 4]>) -> Result<Self, GeometryError>
+tetmesh.rs: impl TetMesh :: pub fn tet_volume(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3) -> f64
+tetmesh.rs: impl TetMesh :: pub fn total_volume(&self) -> f64
+tetmesh.rs: impl TetMesh :: pub fn bounds(&self) -> Aabb
+tetmesh.rs: impl TetMesh :: pub fn translate(&mut self, offset: Vec3)
+tetmesh.rs: impl TetMesh :: pub fn surface_vertices(&self) -> Vec<usize>
+tetmesh.rs: impl TetMesh :: pub fn box_grid(half_extents: Vec3, nx: usize, ny: usize, nz: usize) -> Result<Self, GeometryError>
+tetmesh.rs: impl TetMesh :: pub fn sphere(radius: f64, subdivisions: usize) -> Result<Self, GeometryError>
+tetmesh.rs: impl TetMesh :: pub fn cylinder(radius: f64, height: f64, radial: usize, axial: usize) -> Result<Self, GeometryError>
+tetmesh.rs: impl TetMesh :: pub fn rod(length: f64, radius: f64, segments: usize) -> Result<Self, GeometryError>
+tetmesh.rs: impl TetMesh :: pub fn from_closed_mesh(mesh: &TriMesh, voxel_size: f64) -> Result<Self, GeometryError>
+tetmesh.rs: pub struct SurfaceEmbedding
+tetmesh.rs: struct SurfaceEmbedding :: pub tet_indices: Vec<usize>
+tetmesh.rs: struct SurfaceEmbedding :: pub weights: Vec<[f64; 4]>
+tetmesh.rs: struct SurfaceEmbedding :: pub triangles: Vec<[u32; 3]>
+tetmesh.rs: impl SurfaceEmbedding :: pub fn embed(surface: &TriMesh, tets: &TetMesh) -> Result<Self, GeometryError>
+tetmesh.rs: impl SurfaceEmbedding :: pub fn deform(&self, tet_positions: &[Vec3], tets: &[[u32; 4]], out: &mut Vec<Vec3>)
+tetmesh.rs: impl SurfaceEmbedding :: pub fn write_vertices(&self, tet_positions: &[Vec3], tets: &[[u32; 4]], out: &mut Vec<f32>)
+tetmesh.rs: pub fn write_smooth_vertices(positions: &[Vec3], triangles: &[[u32; 3]], out: &mut Vec<f32>)
 transform.rs: pub struct Transform
 transform.rs: struct Transform :: pub position: Vec3
 transform.rs: struct Transform :: pub rotation: Quat

@@ -254,6 +254,60 @@ forces.rs: struct Drive :: pub amplitude: f64
 forces.rs: struct Drive :: pub omega: f64
 forces.rs: struct Drive :: pub phase: f64
 forces.rs: struct Drive :: pub kind: DriveKind
+fracture/polyhedron.rs: pub struct ConvexPolyhedron
+fracture/polyhedron.rs: struct ConvexPolyhedron :: pub vertices: Vec<Vec3>
+fracture/polyhedron.rs: struct ConvexPolyhedron :: pub faces: Vec<Vec<usize>>
+fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn from_box(h: Vec3) -> Self
+fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn from_shape(shape: &Shape) -> Self
+fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn from_points(points: &[Vec3]) -> Option<Self>
+fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn clip_half_space(&self, normal: Vec3, offset: f64) -> Option<Self>
+fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn volume_and_centroid(&self) -> (f64, Vec3)
+fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn recentered(&self) -> (Self, Vec3)
+fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn to_shape(&self) -> Shape
+fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn triangles(&self) -> Vec<[Vec3; 3]>
+fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn bounds(&self) -> (Vec3, Vec3)
+fracture/voronoi.rs: pub fn sample_voronoi_seeds(poly: &ConvexPolyhedron, local_impact: Vec3, count: usize, seed: u64) -> Vec<Vec3>
+fracture/voronoi.rs: pub fn voronoi_cells(poly: &ConvexPolyhedron, seeds: &[Vec3], min_volume_fraction: f64) -> Vec<ConvexPolyhedron>
+fracture/voronoi.rs: pub fn voronoi_fragments(hull: &Shape, seeds: &[Vec3]) -> Vec<Shape>
+fracture.rs: pub use polyhedron::ConvexPolyhedron
+fracture.rs: pub use voronoi::{sample_voronoi_seeds, voronoi_cells, voronoi_fragments}
+fracture.rs: pub const SURFACE_FLAW_GEOMETRY_FACTOR: f64 = 1.12
+fracture.rs: pub const DEFAULT_MAX_FRAGMENTS: usize = 18
+fracture.rs: pub const DEFAULT_MIN_FRAGMENT_FRACTION: f64 = 0.02
+fracture.rs: pub struct Breakable
+fracture.rs: struct Breakable :: pub seed: u64
+fracture.rs: struct Breakable :: pub contact_radius: Option<f64>
+fracture.rs: struct Breakable :: pub min_fragment_fraction: f64
+fracture.rs: struct Breakable :: pub max_fragments: usize
+fracture.rs: struct Breakable :: pub generation: u8
+fracture.rs: struct Breakable :: pub strength_override: Option<f64>
+fracture.rs: impl Breakable :: pub fn new(seed: u64) -> Self
+fracture.rs: impl Breakable :: pub fn with_contact_radius(mut self, radius: f64) -> Self
+fracture.rs: impl Breakable :: pub fn with_max_fragments(mut self, max_fragments: usize) -> Self
+fracture.rs: impl Breakable :: pub fn with_min_fragment_fraction(mut self, fraction: f64) -> Self
+fracture.rs: impl Breakable :: pub fn with_generation(mut self, generation: u8) -> Self
+fracture.rs: impl Breakable :: pub fn with_strength_override(mut self, strength_pa: f64) -> Self
+fracture.rs: pub struct FractureAssessment
+fracture.rs: struct FractureAssessment :: pub body: usize
+fracture.rs: struct FractureAssessment :: pub point: Vec3
+fracture.rs: struct FractureAssessment :: pub normal: Vec3
+fracture.rs: struct FractureAssessment :: pub peak_stress: f64
+fracture.rs: struct FractureAssessment :: pub strength: f64
+fracture.rs: struct FractureAssessment :: pub impact_energy: f64
+fracture.rs: struct FractureAssessment :: pub energy_ratio: f64
+fracture.rs: struct FractureAssessment :: pub fragment_count: usize
+fracture.rs: pub struct Fractured
+fracture.rs: struct Fractured :: pub body: usize
+fracture.rs: struct Fractured :: pub fragments: Vec<usize>
+fracture.rs: struct Fractured :: pub point: Vec3
+fracture.rs: struct Fractured :: pub energy: f64
+fracture.rs: struct Fractured :: pub peak_stress: f64
+fracture.rs: struct Fractured :: pub strength: f64
+fracture.rs: pub fn sample_weibull_strength(strength: &Strength, seed: u64) -> f64
+fracture.rs: pub fn default_contact_radius(shape: &Shape) -> f64
+fracture.rs: pub fn fracture_check(contact: &ImpactContact, bodies: &[RigidBody], statics: &[StaticBody], ground_material: Option<&str>) -> Vec<FractureAssessment>
+fracture.rs: pub fn fracture_body(body: &RigidBody, assessment: &FractureAssessment) -> (Vec<RigidBody>, Vec<ConvexPolyhedron>)
+fracture.rs: pub fn total_momentum(bodies: &[RigidBody], origin: Vec3) -> (Vec3, Vec3)
 gjk.rs: pub const MAX_GJK_ROUNDS: usize = 64
 gjk.rs: pub const MAX_EPA_ROUNDS: usize = 64
 gjk.rs: pub enum Proximity
@@ -378,6 +432,7 @@ lib.rs: pub mod energy
 lib.rs: pub mod error
 lib.rs: pub mod escapement
 lib.rs: pub mod forces
+lib.rs: pub mod fracture
 lib.rs: pub mod gjk
 lib.rs: pub mod hands
 lib.rs: pub mod integrate
@@ -399,6 +454,7 @@ lib.rs: pub use energy::Energy
 lib.rs: pub use error::PhysicsError
 lib.rs: pub use escapement::{ClockDesign, ClockMovement, Escapement, Pallet}
 lib.rs: pub use forces::{Gravity, Spring}
+lib.rs: pub use fracture::{fracture_body, fracture_check, sample_voronoi_seeds, sample_weibull_strength, total_momentum, voronoi_cells, voronoi_fragments, Breakable, ConvexPolyhedron, FractureAssessment, Fractured}
 lib.rs: pub use hands::{Hand, HandSettings, Pick}
 lib.rs: pub use integrate::Integrator
 lib.rs: pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring}
@@ -407,7 +463,7 @@ lib.rs: pub use mechanisms::{CamProfile, Coupling, CouplingKind}
 lib.rs: pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit}
 lib.rs: pub use rigid::{RigidBody, Shape}
 lib.rs: pub use softbody::{SoftBody, SoftBodyMaterial}
-lib.rs: pub use solver::{RigidSettings, RigidStats, StaticBody}
+lib.rs: pub use solver::{ImpactContact, RigidSettings, RigidStats, StaticBody}
 lib.rs: pub use world::{Particle, PhysicsInput, World}
 locks.rs: pub struct Stump
 locks.rs: struct Stump :: pub bolt: usize
@@ -577,12 +633,14 @@ rigid.rs: struct RigidBody :: pub kinematic: bool
 rigid.rs: struct RigidBody :: pub sleeping: bool
 rigid.rs: struct RigidBody :: pub ccd: bool
 rigid.rs: struct RigidBody :: pub still_time: f64
+rigid.rs: struct RigidBody :: pub breakable: Option<crate::fracture::Breakable>
 rigid.rs: impl RigidBody :: pub fn new(mass: f64, shape: Shape, position: Vec3) -> Result<Self, PhysicsError>
 rigid.rs: impl RigidBody :: pub fn new_capsule(mass: f64, half_height: f64, r: f64, position: Vec3) -> Result<Self, PhysicsError>
 rigid.rs: impl RigidBody :: pub fn new_hull(mass: f64, points: &[Vec3], position: Vec3) -> Result<Self, PhysicsError>
 rigid.rs: impl RigidBody :: pub fn new_kinematic(shape: Shape, position: Vec3) -> Result<Self, PhysicsError>
 rigid.rs: impl RigidBody :: pub fn made_of(mut self, id: &str, finish: Finish, wetness: f64) -> Result<Self, PhysicsError>
 rigid.rs: impl RigidBody :: pub fn with_mass(mut self, mass: f64) -> Result<Self, PhysicsError>
+rigid.rs: impl RigidBody :: pub fn breakable(mut self, breakable: crate::fracture::Breakable) -> Self
 rigid.rs: impl RigidBody :: pub fn to_world(&self, p: Vec3) -> Vec3
 rigid.rs: impl RigidBody :: pub fn to_local(&self, p: Vec3) -> Vec3
 rigid.rs: impl RigidBody :: pub fn core(&self) -> ConvexCore
@@ -677,8 +735,18 @@ solver.rs: struct RigidStats :: pub manifolds: usize
 solver.rs: struct RigidStats :: pub points: usize
 solver.rs: struct RigidStats :: pub swept: usize
 solver.rs: struct RigidStats :: pub caught: usize
+solver.rs: pub struct ImpactContact
+solver.rs: struct ImpactContact :: pub body_a: Option<usize>
+solver.rs: struct ImpactContact :: pub body_b: usize
+solver.rs: struct ImpactContact :: pub static_index: Option<usize>
+solver.rs: struct ImpactContact :: pub point: Vec3
+solver.rs: struct ImpactContact :: pub normal: Vec3
+solver.rs: struct ImpactContact :: pub impulse: f64
+solver.rs: struct ImpactContact :: pub approach_speed: f64
+solver.rs: struct ImpactContact :: pub dt: f64
 solver.rs: pub struct ContactCache
 solver.rs: struct ContactCache :: pub stats: RigidStats
+solver.rs: struct ContactCache :: pub last_impacts: Vec<ImpactContact>
 solver.rs: pub fn step_bodies(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache, joints: &mut [Joint])
 solver.rs: pub fn step_held_bodies(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache, joints: &mut [Joint], hands: &mut [Hand])
 solver.rs: pub fn step_mechanisms(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache, joints: &mut [Joint], hands: &mut [Hand], couplings: &mut [Coupling])
@@ -719,6 +787,7 @@ world.rs: struct World :: pub springs: alloc::vec::Vec<Spring>
 world.rs: struct World :: pub rods: alloc::vec::Vec<Rod>
 world.rs: struct World :: pub gravity: Gravity
 world.rs: struct World :: pub ground: Option<Ground>
+world.rs: struct World :: pub ground_material: Option<&'static str>
 world.rs: struct World :: pub integrator: Integrator
 world.rs: struct World :: pub input_queue: alloc::vec::Vec<PhysicsInput>
 world.rs: struct World :: pub attractors: alloc::vec::Vec<Attractor>
@@ -734,6 +803,7 @@ world.rs: struct World :: pub contacts: crate::solver::ContactCache
 world.rs: struct World :: pub joints: alloc::vec::Vec<crate::joints::Joint>
 world.rs: struct World :: pub hands: alloc::vec::Vec<crate::hands::Hand>
 world.rs: struct World :: pub couplings: alloc::vec::Vec<crate::mechanisms::Coupling>
+world.rs: struct World :: pub fracture_events: alloc::vec::Vec<crate::fracture::Fractured>
 world.rs: impl World :: pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize
 world.rs: impl World :: pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> usize
 world.rs: impl World :: pub fn time(&self) -> f64

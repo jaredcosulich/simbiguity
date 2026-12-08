@@ -17,6 +17,7 @@
 //! It only reads the simulation; physics never depends on this crate.
 extern crate alloc;
 
+pub mod breakage;
 mod cloth;
 pub mod hands;
 pub mod mechanisms;

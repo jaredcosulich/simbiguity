@@ -82,13 +82,16 @@ extern crate std;
 
 pub mod catalog;
 mod catalog_layers;
+mod catalog_strength;
 pub mod derived;
 pub mod modifiers;
 
 pub use catalog::{all, find, source, ESTIMATE, SOURCES};
 pub use derived::{
-    absorption_area, attenuation_coefficients, fresnel_f0, mass, reverberation_time,
-    thermal_diffusivity, transmission_loss_db,
+    absorption_area, attenuation_coefficients, effective_modulus, fresnel_f0, griffith_strength,
+    hertz_contact_time, hertz_max_indentation, hertz_peak_force, hertz_peak_pressure,
+    hertz_ring_tensile_stress, irwin_strength, mass, reverberation_time, thermal_diffusivity,
+    transmission_loss_db,
 };
 pub use modifiers::{
     friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish,
@@ -285,6 +288,31 @@ pub struct Mechanics {
     /// How stiffly it springs back and how quickly it stops ringing. `None`
     /// for fluids and for cloth, which drapes instead of ringing.
     pub elastic: Option<Elastic>,
+    /// Fracture-mechanics strength data (Griffith/Irwin toughness, surface
+    /// flaw size, Weibull scatter and whether the solid shatters). `None` for
+    /// fluids, cloth and soft polymers without a brittle fracture mode.
+    pub strength: Option<&'static Strength>,
+}
+
+/// Fracture-mechanics strength properties of a solid.
+///
+/// Brittle materials (`brittle == true`) shatter when impact tensile stress
+/// exceeds their Griffith–Irwin fracture strength `σ_f = K_IC / (Y·√(π·a))`,
+/// with sample-to-sample scatter described by the Weibull modulus `m`. Ductile
+/// metals and fibrous woods set `brittle == false` and do not shatter.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Strength {
+    /// Representative tensile strength `σ_t`, Pa.
+    pub tensile_strength: Cited<f64>,
+    /// Mode-I fracture toughness `K_IC`, Pa·√m.
+    pub fracture_toughness: Cited<f64>,
+    /// Representative surface-flaw half-length `a`, m.
+    pub flaw_size: Cited<f64>,
+    /// Weibull shape modulus `m` (dimensionless; lower means wider scatter).
+    pub weibull_modulus: Cited<f64>,
+    /// Whether the material fails by brittle shattering (`true`) or resists
+    /// shattering via ductility or fibrous toughness (`false`).
+    pub brittle: bool,
 }
 
 /// How a solid springs back when pushed, and how much of each vibration it
@@ -431,6 +459,12 @@ impl Material {
                 f("yield_strength", ys.source);
             }
         }
+        if let Some(st) = self.mechanics.strength {
+            f("tensile_strength", st.tensile_strength.source);
+            f("fracture_toughness", st.fracture_toughness.source);
+            f("flaw_size", st.flaw_size.source);
+            f("weibull_modulus", st.weibull_modulus.source);
+        }
         f("conductivity", self.heat.conductivity.source);
         f("specific_heat", self.heat.specific_heat.source);
         if let Some(e) = &self.heat.emissivity {
@@ -555,6 +589,57 @@ mod tests {
         for id in ["glass", "copper", "steel", "water", "air"] {
             let m = catalog::find(id).unwrap();
             assert!(m.porous.is_none(), "{id} should be non-porous");
+        }
+    }
+
+    /// Brittle solids (glass, porcelain, stone, plaster, ice) carry cited
+    /// `Strength` blocks with `brittle == true`; ductile metals and woods set
+    /// `brittle == false` so they never shatter.
+    #[test]
+    fn strength_blocks_are_cited_and_classify_brittle_vs_ductile() {
+        for id in [
+            "glass",
+            "frosted-glass",
+            "bottle-glass",
+            "crystal",
+            "porcelain",
+            "brick",
+            "lime-plaster",
+            "concrete",
+            "marble",
+            "granite",
+            "slate",
+            "ice",
+            "diamond",
+        ] {
+            let m = catalog::find(id).unwrap();
+            let st = m.mechanics.strength.expect(id);
+            assert!(st.brittle, "{id} should be brittle");
+            assert!(st.tensile_strength.value > 0.0);
+            assert!(st.fracture_toughness.value > 0.0);
+            assert!(st.flaw_size.value > 0.0);
+            assert!(st.weibull_modulus.value > 1.0);
+            let mut cited_keys = std::vec::Vec::new();
+            m.for_each_citation(|k, src| {
+                assert!(
+                    catalog::source(src).is_some(),
+                    "{id}.{k} unknown source {src}"
+                );
+                cited_keys.push(k);
+            });
+            for req in [
+                "tensile_strength",
+                "fracture_toughness",
+                "flaw_size",
+                "weibull_modulus",
+            ] {
+                assert!(cited_keys.contains(&req), "{id} missing {req} citation");
+            }
+        }
+        for id in ["brass", "copper", "steel", "oak", "pine", "walnut"] {
+            let m = catalog::find(id).unwrap();
+            let st = m.mechanics.strength.expect(id);
+            assert!(!st.brittle, "{id} should not shatter");
         }
     }
 }

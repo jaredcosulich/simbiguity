@@ -166,6 +166,22 @@
     ]
   },
   {
+    "description": "The Things That Break demo page: interactive 3D brittle fracture demo with Hertzian impact stress, Griffith-Irwin toughness, seeded Weibull scatter, and 3D Voronoi fragmentation across glass, porcelain, window pane, and brass bench scenes.",
+    "filePath": "site/demos/breakage/index.html",
+    "name": "BreakagePage",
+    "scenarios": [
+      "breakage-glass-shatters-on-stone",
+      "breakage-glass-survives-on-wool-carpet",
+      "breakage-porcelain-chip-split-shatter",
+      "breakage-steel-ball-through-window-pane",
+      "breakage-drop-bench-glass-porcelain-and-brass"
+    ],
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "site/demos/breakage/breakage.test.js"
+  },
+  {
     "description": "The Breeze slider as its own element for the physics controls panel: a 0 to 10 m/s range with a readout that says preset until the user picks a breeze.",
     "filePath": "site/demos/physics/components/breeze-control.js",
     "name": "BreezeControl",
@@ -1334,6 +1350,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Appends static decorative scenery nodes (table legs, window frame, height posts) for a BreakagePreset.",
+    "filePath": "crates/simbiguity-physics-view/src/breakage/scenes.rs",
+    "name": "add_preset_scenery",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/breakage.rs"
   },
   {
     "description": "Helper for add_signal_source",
@@ -2729,6 +2754,12 @@
     "testFile": "site/demos/air/controls.test.js"
   },
   {
+    "description": "Wires orbit drag, wheel zoom, presets, height slider, floor toggle and controls.",
+    "filePath": "site/demos/breakage/controls.js",
+    "name": "bindControls",
+    "testFile": "site/demos/breakage/controls.test.js"
+  },
+  {
     "description": "Wires the camera demo's dials, preset and day buttons and bloom checkbox to call go with the state change each asks for.",
     "filePath": "site/demos/camera/controls.js",
     "name": "bindControls",
@@ -3198,6 +3229,15 @@
     "testFile": "crates/simbiguity-physics/src/hands/pick.rs"
   },
   {
+    "description": "Maps a catalog material id (glass, porcelain, brass, steel, oak) to its PBR render look for Breakage.",
+    "filePath": "crates/simbiguity-physics-view/src/breakage/scenes.rs",
+    "name": "body_render_material",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/breakage.rs"
+  },
+  {
     "description": "The unit cube's transform to draw `b` at `pos`, turned `rot`.",
     "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
     "name": "body_transform",
@@ -3345,6 +3385,12 @@
       "layered-surfaces"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Wraps raw WASM exports into a `Breakage` handle class.",
+    "filePath": "site/demos/breakage/breakage.js",
+    "name": "breakageApi",
+    "testFile": "site/demos/breakage/breakage.test.js"
   },
   {
     "description": "The gallery bridge's constructor numbers (mode, material, seed) for a material library page state.",
@@ -3614,6 +3660,15 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
+  },
+  {
+    "description": "Builds the physics World and OrbitCamera for a BreakagePreset, floor material, drop height and seed.",
+    "filePath": "crates/simbiguity-physics-view/src/breakage/scenes.rs",
+    "name": "build_world",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/breakage.rs"
   },
   {
     "description": "Builds the Hands demo's physics at rest in documented body order, with the box welds, door hinge, drawer slider and one two-handed hand.",
@@ -4210,6 +4265,15 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/night.rs"
+  },
+  {
+    "description": "Evaluates Hertzian ring tensile stress against a body's Griffith-Irwin Weibull fracture strength for one impact.",
+    "filePath": "crates/simbiguity-physics/src/fracture.rs",
+    "name": "check_one_body",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
   },
   {
     "description": "Helper for check_opamp_convergence",
@@ -6152,6 +6216,15 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Counts dynamic glass, porcelain and brass pieces in the Breakage world and assembles BreakageReadouts.",
+    "filePath": "crates/simbiguity-physics-view/src/breakage/readouts.rs",
+    "name": "collect_readouts",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/breakage.rs"
+  },
+  {
     "description": "Every .rs file under a directory, recursively; feeds listing.",
     "filePath": "xtask/src/public_api.rs",
     "name": "collect_rs",
@@ -7184,6 +7257,12 @@
     "testFile": "crates/simbiguity-geometry/src/shapes.rs"
   },
   {
+    "description": "Default floor key for each preset.",
+    "filePath": "site/demos/breakage/state.js",
+    "name": "defaultFloorForPreset",
+    "testFile": "site/demos/breakage/state.test.js"
+  },
+  {
     "description": "Returns whether `preset` starts paused on a frozen showcase moment when the URL hash does not explicitly pass `paused=0` or `paused=1`.",
     "filePath": "site/demos/softbodies/state.js",
     "name": "defaultPausedForPreset",
@@ -7197,6 +7276,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/view_tests.rs"
+  },
+  {
+    "description": "Infers an effective Hertz contact radius of curvature R from a rigid body's Shape.",
+    "filePath": "crates/simbiguity-physics/src/fracture.rs",
+    "name": "default_contact_radius",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
   },
   {
     "description": "Diameter of the blur circle a point makes on a screen at distance s behind an aperture A whose sharp image is at v: c = A·|s − v|/v by similar triangles; zero in focus.",
@@ -7856,6 +7944,12 @@
     "testFile": "crates/simbiguity-audio/src/contact.rs"
   },
   {
+    "description": "Combined Hertzian contact modulus `E*` (Pa) of two elastic solids: `1/E* = (1 − ν₁²)/E₁ + (1 − ν₂²)/E₂` The softer solid dominates: glass hitting wool carpet has an `E*` hundreds of thousands of times smaller than glass hitting granite, spreading the impact over a far wider patch and longer duration.",
+    "filePath": "crates/simbiguity-materials/src/derived.rs",
+    "name": "effective_modulus",
+    "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
     "description": "An HTML element with attributes and children. `style` takes an object of CSS properties; every other attribute is set as a string.",
     "filePath": "site/demos/colour/components/dom.js",
     "name": "el",
@@ -7905,6 +7999,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
+  },
+  {
+    "description": "Allocates a fixed-capacity dynamic shard Mesh padded with zeroed triangles for zero-reupload UpdateMesh draws.",
+    "filePath": "crates/simbiguity-physics-view/src/breakage.rs",
+    "name": "empty_shard_mesh",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/breakage.rs"
   },
   {
     "description": "The shared frame compiler behind encode_frame and encode_frame_culled, with optional visibility.",
@@ -10029,6 +10132,24 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "Splits a rigid body into convex Voronoi RigidBody fragments while conserving volume, mass, linear and angular momentum.",
+    "filePath": "crates/simbiguity-physics/src/fracture.rs",
+    "name": "fracture_body",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
+  },
+  {
+    "description": "Checks both participants of an ImpactContact for brittle fracture assessments.",
+    "filePath": "crates/simbiguity-physics/src/fracture.rs",
+    "name": "fracture_check",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
+  },
+  {
     "description": "A joint's geometry right now: lever arms to the pin, the gap between the two pins, the world axis and both orientations.",
     "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
     "name": "frame",
@@ -10516,6 +10637,12 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/room.rs"
+  },
+  {
+    "description": "Griffith fracture strength `σ_f` (Pa) of a brittle solid with Young's modulus `youngs_modulus` (Pa), fracture surface energy `surface_energy` (`γ`, J/m²) and crack half-length `flaw_size` (`a`, m): `σ_f = √(2 · E · γ / (π · a))` For soda-lime glass (`E = 70 GPa`, `γ = 1 J/m²`) with a 1 µm flaw this gives 211 MPa — far below the theoretical atomic bond strength (~10 GPa), explaining why microscopic scratches dominate glass breakage.",
+    "filePath": "crates/simbiguity-materials/src/derived.rs",
+    "name": "griffith_strength",
+    "testFile": "crates/simbiguity-materials/src/derived.rs"
   },
   {
     "description": "Turns one hand's grip on a body into a soft-constraint row for a sub-step: spring and damper as Catto's beta and gamma, plus a twist row for a firm grip.",
@@ -11074,6 +11201,36 @@
       "air"
     ],
     "testFile": "crates/simbiguity-render/src/media.rs"
+  },
+  {
+    "description": "Duration `τ` (s) of a Hertzian impact pulse: `τ = 2.94 · δ_max / v`. Hard contacts (steel on stone, glass on granite) last tenths of a millisecond; soft contacts (on wool carpet) last tens of milliseconds.",
+    "filePath": "crates/simbiguity-materials/src/derived.rs",
+    "name": "hertz_contact_time",
+    "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Maximum elastic indentation `δ_max` (m) of a Hertzian collision between two bodies of effective mass `mass` (kg), contact radius of curvature `radius` (m), closing speed `speed` (m/s) and combined modulus `e_star` (Pa): `δ_max = (15·m·v² / (16·E*·√R))^(2/5)`",
+    "filePath": "crates/simbiguity-materials/src/derived.rs",
+    "name": "hertz_max_indentation",
+    "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Peak contact force `F_max` (N) of a Hertzian collision: `F_max = (4/3) · E* · √R · δ_max^(3/2)`.",
+    "filePath": "crates/simbiguity-materials/src/derived.rs",
+    "name": "hertz_peak_force",
+    "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Peak Hertzian contact pressure `p₀` (Pa) at the centre of the circular contact patch under normal force `force` (N), contact radius `radius` (m) and combined modulus `e_star` (Pa): `p₀ = (6 · F · E*² / (π³ · R²))^(1/3)` (Johnson, *Contact Mechanics*, eq. 4.24).",
+    "filePath": "crates/simbiguity-materials/src/derived.rs",
+    "name": "hertz_peak_pressure",
+    "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Peak radial tensile stress `σ_r` (Pa) around the rim of a Hertzian contact circle, which initiates Auerbach cone cracks in brittle solids: `σ_r = ((1 − 2ν) / 3) · p₀` At the centre of the contact the stress is compressive; just outside the contact circle it pulls radially outward in tension.",
+    "filePath": "crates/simbiguity-materials/src/derived.rs",
+    "name": "hertz_ring_tensile_stress",
+    "testFile": "crates/simbiguity-materials/src/derived.rs"
   },
   {
     "description": "Computes Heskestad's far-field plume centreline excess temperature above a virtual origin, capped at McCaffrey's 800 K flame excess.",
@@ -11968,6 +12125,12 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render/src/pathtrace.rs"
+  },
+  {
+    "description": "Irwin fracture strength `σ_f` (Pa) from mode-I fracture toughness `fracture_toughness` (`K_IC`, Pa·√m), surface-flaw half-length `flaw_size` (`a`, m) and dimensionless flaw geometry factor `geometry_factor` (`Y`, typically `1.12` for a surface crack): `σ_f = K_IC / (Y · √(π · a))`",
+    "filePath": "crates/simbiguity-materials/src/derived.rs",
+    "name": "irwin_strength",
+    "testFile": "crates/simbiguity-materials/src/derived.rs"
   },
   {
     "description": "Validates that a benchmark payload entry is an object with a string name and finite numeric medianUs and p95Us timings.",
@@ -13819,6 +13982,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Browser WebGL2 and WASM bootstrap entry point for the interactive /demos/breakage/ showcase.",
+    "filePath": "site/demos/breakage/demo.js",
+    "name": "main",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "site/demos/breakage/breakage.test.js"
   },
   {
     "description": "Boots the camera demo page: loads the render bridge and executor, builds the camera view from the URL hash and composes the controls, readouts and unsupported overlay.",
@@ -16665,6 +16837,144 @@
     }
   },
   {
+    "description": "Pointer to the last encoded frame command buffer.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_commands_ptr",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Resets the current scene and starts dropping live from `t = 0`.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_drop",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Encodes a frame; returns its length in `u32` words.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_encode",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Advances by `real_dt` seconds of wall-clock time; returns steps run.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_frame",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Frees a Breakage demo handle.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_free",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Deterministic 64-bit state hash (high 32 bits).",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_hash_hi",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Deterministic 64-bit state hash (low 32 bits).",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_hash_lo",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "`1` when redrawing at `width × height` would repeat the last frame.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_idle",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Number of meshes in the current scene.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_mesh_count",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Length of mesh `i`'s triangle indices.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_mesh_indices_len",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Mesh `i`'s triangle indices.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_mesh_indices_ptr",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Length of mesh `i`'s vertex floats.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_mesh_vertices_len",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Mesh `i`'s interleaved vertex floats.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_mesh_vertices_ptr",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Creates a new Breakage demo session; returns `0` on failure.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_new",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Orbits the demo camera by `(dyaw, dpitch)` radians.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_orbit",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Pauses (`on != 0`) or resumes the simulation.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_pause",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Switches to preset `which` (`0..=4`); returns `0` on success.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_preset",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Indexed readout (`0..=10`); `NaN` past the end.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_readout",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Seeks deterministically to `steps` fixed steps from `t = 0`.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_seek",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Sets the floor material (`0` stone, `1` oak, `2` wool carpet) and re-drops.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_set_floor",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Sets the drop height in metres (`0.10..=2.50`) and re-drops.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_set_height",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Sets the Weibull/Voronoi seed and re-drops.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_set_seed",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
+    "description": "Zooms the demo camera by `factor`.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_zoom",
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
+  },
+  {
     "description": "Helper for phys_commands_ptr",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "physics_commands_ptr",
@@ -18029,6 +18339,12 @@
     "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
   },
   {
+    "description": "Validates a strictly positive finite parameter, naming it in the error.",
+    "filePath": "crates/simbiguity-materials/src/derived.rs",
+    "name": "positive",
+    "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
     "description": "Validates an optics parameter as finite and strictly positive, returning OpticsError::InvalidParameter naming it otherwise; used for distances, diameters and refractive indices.",
     "filePath": "crates/simbiguity-optics/src/error.rs",
     "name": "positive",
@@ -18672,6 +18988,15 @@
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
   },
   {
+    "description": "Appends a vertex to a clipped polygon loop while skipping consecutive duplicates within tolerance.",
+    "filePath": "crates/simbiguity-physics/src/fracture/polyhedron.rs",
+    "name": "push_unique_seq",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
+  },
+  {
     "description": "Rewinds a tunnelled body to its pose at impact and removes its velocity into the surface, if it went more than CCD_SLOP past it.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "put_back",
@@ -19106,6 +19431,12 @@
       "air"
     ],
     "testFile": "site/demos/air/readouts.test.js"
+  },
+  {
+    "description": "Formats raw numeric readouts for display in the side panel.",
+    "filePath": "site/demos/breakage/readouts.js",
+    "name": "readoutText",
+    "testFile": "site/demos/breakage/readouts.test.js"
   },
   {
     "description": "The text for every camera-demo readout row, from the bridge readouts and the dials.",
@@ -22477,6 +22808,24 @@
     "testFile": "crates/simbiguity-circuits/src/sim.rs"
   },
   {
+    "description": "Samples deterministic 3D Voronoi seed points biased radially toward the local impact point.",
+    "filePath": "crates/simbiguity-physics/src/fracture/voronoi.rs",
+    "name": "sample_voronoi_seeds",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
+  },
+  {
+    "description": "Draws a deterministic Weibull fracture strength around a material's Irwin characteristic strength.",
+    "filePath": "crates/simbiguity-physics/src/fracture.rs",
+    "name": "sample_weibull_strength",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
+  },
+  {
     "description": "Clamps negative or non-finite spectral samples to zero.",
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "sanitize",
@@ -23237,6 +23586,12 @@
     "testFile": "site/demos/rc-charging/torch-preset.test.js"
   },
   {
+    "description": "Updates all `[data-readout]` elements from raw numeric readouts.",
+    "filePath": "site/demos/breakage/controls.js",
+    "name": "showReadouts",
+    "testFile": "site/demos/breakage/controls.test.js"
+  },
+  {
     "description": "Copies the chemistry bridge's readouts into the page's text, tables and lamp button.",
     "filePath": "site/demos/chemistry/demo.js",
     "name": "showReadouts",
@@ -23376,6 +23731,15 @@
       "waves"
     ],
     "testFile": "site/demos/waves/components/components.test.js"
+  },
+  {
+    "description": "Returns the deterministic 60 Hz step count to fast-forward a BreakagePreset to its showcase moment.",
+    "filePath": "crates/simbiguity-physics-view/src/breakage/scenes.rs",
+    "name": "showcase_steps",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/breakage.rs"
   },
   {
     "description": "Minus one for a negative number and plus one otherwise, so a box collider picks which face a point leaves through.",
@@ -24280,6 +24644,12 @@
     "testFile": "site/demos/air/state.test.js"
   },
   {
+    "description": "Parses the URL hash (`#preset=glass-stone&height=0.75&floor=stone&paused=1&steps=48`). Unknown presets fall back to `glass-stone`.",
+    "filePath": "site/demos/breakage/state.js",
+    "name": "stateFromHash",
+    "testFile": "site/demos/breakage/state.test.js"
+  },
+  {
     "description": "Reads the camera demo state from the URL hash: dials, daylight, no bloom and simulated missing float targets.",
     "filePath": "site/demos/camera/state.js",
     "name": "stateFromHash",
@@ -24694,6 +25064,16 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/evolve.rs"
+  },
+  {
+    "description": "Const constructor for a cited fracture-mechanics Strength block in the material catalog.",
+    "filePath": "crates/simbiguity-materials/src/catalog_strength.rs",
+    "name": "strength",
+    "tags": [
+      "brittle-fracture",
+      "materials"
+    ],
+    "testFile": "crates/simbiguity-materials/src/lib.rs"
   },
   {
     "description": "How strongly `light` lights a point, facing it head on, lux.",
@@ -25223,6 +25603,12 @@
       "air"
     ],
     "testFile": "site/demos/air/controls.test.js"
+  },
+  {
+    "description": "Syncs button active states and slider label for the Breakage UI.",
+    "filePath": "site/demos/breakage/controls.js",
+    "name": "syncControls",
+    "testFile": "site/demos/breakage/controls.test.js"
   },
   {
     "description": "Makes every camera-demo control show the state: select values, pressed preset and day buttons, bloom checkbox.",
@@ -25889,6 +26275,15 @@
       "batteries"
     ],
     "testFile": "site/demos/rc-charging/torch.test.js"
+  },
+  {
+    "description": "Computes total linear and angular momentum about an origin across a slice of rigid bodies.",
+    "filePath": "crates/simbiguity-physics/src/fracture.rs",
+    "name": "total_momentum",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
   },
   {
     "description": "Total distance a contact covers from per-sample speeds, refusing speeds outside 0..100 m/s.",
@@ -26635,6 +27030,24 @@
       "obscura-demo"
     ],
     "testFile": "site/demos/obscura/readouts.test.js"
+  },
+  {
+    "description": "Clips a ConvexPolyhedron into exact half-space Voronoi cells and prunes slivers below min_volume_fraction.",
+    "filePath": "crates/simbiguity-physics/src/fracture/voronoi.rs",
+    "name": "voronoi_cells",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
+  },
+  {
+    "description": "Partitions a Shape into recentered convex Shape::Hull Voronoi fragments.",
+    "filePath": "crates/simbiguity-physics/src/fracture/voronoi.rs",
+    "name": "voronoi_fragments",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
   },
   {
     "description": "Wakes every sleeping body joined through any chain of joints to an awake one.",
@@ -27480,6 +27893,15 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Looks up a thread-local Breakage handle in the physics WASM bridge and invokes a closure or records ERR_HANDLE.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "with",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
   },
   {
     "description": "Looks up a Hands room by its browser handle and runs a closure on it, recording ERR_HANDLE for an unknown handle.",

@@ -20,7 +20,15 @@ export const ABI_VERSION = 1;
 
 /** Every export of simbiguity_physics_wasm.wasm; checked when it loads. */
 export const EXPORTS = Object.freeze([
-  "physics_abi_version", "physics_advance", "physics_commands_ptr", "physics_encode",
+  "physics_abi_version", "physics_advance", "physics_breakage_commands_ptr",
+  "physics_breakage_drop", "physics_breakage_encode", "physics_breakage_frame",
+  "physics_breakage_free", "physics_breakage_hash_hi", "physics_breakage_hash_lo",
+  "physics_breakage_idle", "physics_breakage_mesh_count", "physics_breakage_mesh_indices_len",
+  "physics_breakage_mesh_indices_ptr", "physics_breakage_mesh_vertices_len",
+  "physics_breakage_mesh_vertices_ptr", "physics_breakage_new", "physics_breakage_orbit",
+  "physics_breakage_pause", "physics_breakage_preset", "physics_breakage_readout",
+  "physics_breakage_seek", "physics_breakage_set_floor", "physics_breakage_set_height",
+  "physics_breakage_set_seed", "physics_breakage_zoom", "physics_commands_ptr", "physics_encode",
   "physics_free", "physics_hands_commands_ptr", "physics_hands_encode", "physics_hands_frame",
   "physics_hands_free", "physics_hands_idle", "physics_hands_mesh_count",
   "physics_hands_mesh_indices_len", "physics_hands_mesh_indices_ptr",

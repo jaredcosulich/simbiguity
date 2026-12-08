@@ -74,10 +74,10 @@ simbiguity_render_wasm.simd.wasm 468000
 # reason: static and kinetic friction (μs/μk) in simbiguity-materials and stick-slip contact/torsional friction in simbiguity-physics (measured 334531 bytes), +0.8 KB (0.2%)
 # reason: SIMD XPBD graph-coloured batch projection and SIMD GJK support search in simbiguity-physics (measured 349269 bytes), +14.7 KB (+4.4%)
 # reason: shared frame encoder transmission pass and 5 new transmissive catalog materials in simbiguity-materials (measured 360931 bytes), +11.6 KB
-# reason: soft bodies: TetMesh/SurfaceEmbedding in simbiguity-geometry, stable neo-Hookean XPBD + von Mises plasticity + rigid/mesh contacts in simbiguity-physics, yield_strength + aluminium/lead in simbiguity-materials, and the SoftBodies 4-scene demo view/WASM bridge (measured 422365 bytes), +61.4 KB
-simbiguity_physics_wasm.wasm 427500
-# reason: WebAssembly SIMD (simd128) build of the physics bridge with soft bodies and plasticity (measured 414965 bytes)
-simbiguity_physics_wasm.simd.wasm 420000
+# reason: brittle fracture: shared Hertz contact + Griffith/Irwin math and cited Strength catalog in simbiguity-materials, 3D Voronoi convex polyhedron clipping & fracture solver in simbiguity-physics, and the 5-scene Breakage view/WASM demo (measured 498762 bytes), +76.4 KB
+simbiguity_physics_wasm.wasm 505000
+# reason: WebAssembly SIMD (simd128) build of the physics bridge with brittle fracture (measured 490309 bytes)
+simbiguity_physics_wasm.simd.wasm 496500
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
 simbiguity_waves_wasm.wasm 84000
@@ -91,10 +91,10 @@ simbiguity_waves_wasm.simd.wasm 83500
 # reason: 5 new transmissive dielectric materials and transmission citations in simbiguity-materials catalog (measured 118857 bytes), +8.1 KB
 # reason: the material catalog it links now carries cited Layers (clearcoat, sheen, anisotropy), three new sources, and four new entries (brushed-steel, velvet, satin, lacquer), +5.7 KB (+4.8%)
 # reason: the material catalog it links now carries cited yield_strength plus aluminium and lead entries (measured 126728 bytes)
-# reason: Porous fields and 3 moisture handbook citations in simbiguity-materials catalog (+2.9 KB)
-simbiguity_audio_wasm.wasm 132000
-# reason: WebAssembly SIMD (simd128) build of the audio bridge with updated material catalog and Porous fields
-simbiguity_audio_wasm.simd.wasm 130500
+# reason: Porous fields and 3 moisture handbook citations in simbiguity-materials catalog (+2.9 KB), plus cited fracture-mechanics Strength blocks and shared Hertz contact math (+3.5 KB)
+simbiguity_audio_wasm.wasm 136000
+# reason: WebAssembly SIMD (simd128) build of the audio bridge with updated material catalog (Porous + Strength)
+simbiguity_audio_wasm.simd.wasm 134500
 
 # reason: new heat bridge: thermal networks, three scenes, the plot chart and readout text (measured 100.9 KB)
 # reason: the browser API's thermal_* error/memory export names and thermal_abi_version (measured 102740 bytes), +0.4 KB
@@ -102,10 +102,10 @@ simbiguity_audio_wasm.simd.wasm 130500
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 105187 bytes), +0.4 KB (+0.4%)
 # reason: 5 new transmissive dielectric materials in simbiguity-materials catalog (measured 109307 bytes), +4.1 KB
 # reason: the material catalog it links now carries cited Layers (clearcoat, sheen, anisotropy) and four new entries (brushed-steel, velvet, satin, lacquer), +2.9 KB (+2.7%)
-# reason: the material catalog it links now carries cited yield_strength plus aluminium and lead entries (measured 113750 bytes)
-simbiguity_thermal_wasm.wasm 116000
-# reason: WebAssembly SIMD (simd128) build of the thermal bridge with updated material catalog (measured 112714 bytes)
-simbiguity_thermal_wasm.simd.wasm 115000
+# reason: the material catalog it links now carries cited fracture-mechanics Strength blocks and Porous fields (measured 117486 bytes), +3.7 KB
+simbiguity_thermal_wasm.wasm 120000
+# reason: WebAssembly SIMD (simd128) build of the thermal bridge with updated material catalog (measured 116450 bytes)
+simbiguity_thermal_wasm.simd.wasm 119000
 
 # The walkable house gets its own bridge so it never weighs down the other 3D demos.
 # First-person camera, frustum and portal culling, per-room lights, LOD (measured 121.9 KB);
@@ -139,10 +139,10 @@ simbiguity_house_wasm.simd.wasm 157500
 # reason: SIMD XPBD graph-coloured batch projection and SIMD GJK support search linked via simbiguity-physics (measured 327854 bytes), +13.9 KB (+4.4%)
 # reason: shared frame encoder transmission pass and 5 new transmissive catalog materials in simbiguity-materials (measured 340906 bytes), +12.9 KB
 # reason: layered-surface catalog entries/Layers in simbiguity-materials and u_coat/u_sheen/BindLut in the shared frame encoder, +4.0 KB (+1.2%)
-# reason: the physics world it links now steps soft bodies (stable neo-Hookean XPBD + plasticity + contacts) in World::step and carries yield_strength + aluminium/lead in simbiguity-materials (measured 360824 bytes)
-simbiguity_walk_wasm.wasm 366000
-# reason: WebAssembly SIMD (simd128) build of the walk bridge with soft bodies and updated material catalog (measured 355186 bytes)
-simbiguity_walk_wasm.simd.wasm 360500
+# reason: the physics world it links now evaluates brittle fracture (Hertzian impact stress + 3D Voronoi fragmentation) in World::step and carries Strength + Porous citations in simbiguity-materials (measured 410366 bytes), +49.5 KB
+simbiguity_walk_wasm.wasm 416500
+# reason: WebAssembly SIMD (simd128) build of the walk bridge with brittle fracture and updated material catalog (measured 403658 bytes)
+simbiguity_walk_wasm.simd.wasm 410000
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)

@@ -37,6 +37,7 @@ pub mod energy;
 pub mod error;
 pub mod escapement;
 pub mod forces;
+pub mod fracture;
 pub mod gjk;
 pub mod hands;
 mod impulse;
@@ -67,6 +68,10 @@ pub use energy::Energy;
 pub use error::PhysicsError;
 pub use escapement::{ClockDesign, ClockMovement, Escapement, Pallet};
 pub use forces::{Gravity, Spring};
+pub use fracture::{
+    fracture_body, fracture_check, sample_voronoi_seeds, sample_weibull_strength, total_momentum,
+    voronoi_cells, voronoi_fragments, Breakable, ConvexPolyhedron, FractureAssessment, Fractured,
+};
 pub use hands::{Hand, HandSettings, Pick};
 pub use integrate::Integrator;
 pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring};
@@ -75,7 +80,7 @@ pub use mechanisms::{CamProfile, Coupling, CouplingKind};
 pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit};
 pub use rigid::{RigidBody, Shape};
 pub use softbody::{SoftBody, SoftBodyMaterial};
-pub use solver::{RigidSettings, RigidStats, StaticBody};
+pub use solver::{ImpactContact, RigidSettings, RigidStats, StaticBody};
 pub use world::{Particle, PhysicsInput, World};
 
 #[cfg(test)]
@@ -92,6 +97,8 @@ mod collide_tests;
 mod contact_tests;
 #[cfg(test)]
 mod contacts_tests;
+#[cfg(test)]
+mod fracture_tests;
 #[cfg(test)]
 mod gjk_tests;
 #[cfg(test)]

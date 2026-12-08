@@ -27,6 +27,7 @@ use simbiguity_physics::{
 };
 use simbiguity_physics_view::PhysicsView;
 use simbiguity_render::{encode_frame, FrameBuf};
+pub mod breakage;
 pub mod cloth;
 pub mod hands;
 pub mod mechanisms;

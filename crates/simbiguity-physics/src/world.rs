@@ -127,6 +127,10 @@ pub struct World {
     pub gravity: Gravity,
     /// The floor, if there is one.
     pub ground: Option<Ground>,
+    /// Optional catalog material id for the infinite [`World::ground`] plane
+    /// (e.g. `"granite"`, `"oak"`, `"wool-carpet"`), used for Hertzian impact
+    /// stress and brittle fracture. Defaults to `"concrete"` when `None`.
+    pub ground_material: Option<&'static str>,
     /// The method used to advance particles each step.
     pub integrator: Integrator,
     /// Inputs waiting to be applied at the start of the next step.
@@ -164,6 +168,8 @@ pub struct World {
     /// Gears, racks, ratchets, cams, lock stumps and escapements: rules
     /// that tie joints together into mechanisms ([`crate::mechanisms`]).
     pub couplings: alloc::vec::Vec<crate::mechanisms::Coupling>,
+    /// Brittle fracture events emitted during the most recent [`World::step`].
+    pub fracture_events: alloc::vec::Vec<crate::fracture::Fractured>,
 }
 
 impl World {
@@ -259,6 +265,7 @@ impl World {
                 acceleration: Vec3::new(0.0, -9.81, 0.0),
             },
             ground: None,
+            ground_material: None,
             integrator: Integrator::VelocityVerlet,
             input_queue: alloc::vec::Vec::new(),
             attractors: alloc::vec::Vec::new(),
@@ -274,6 +281,7 @@ impl World {
             joints: alloc::vec::Vec::new(),
             hands: alloc::vec::Vec::new(),
             couplings: alloc::vec::Vec::new(),
+            fracture_events: alloc::vec::Vec::new(),
         }
     }
 
@@ -890,11 +898,71 @@ impl World {
         }
     }
 
+    /// Evaluates last step's contact impulses against any [`crate::Breakable`]
+    /// rigid bodies, replacing shattered bodies with convex Voronoi fragments
+    /// and recording [`crate::Fractured`] events in [`World::fracture_events`].
+    fn process_fractures(&mut self) {
+        let mut best: alloc::vec::Vec<crate::fracture::FractureAssessment> = alloc::vec::Vec::new();
+        for contact in &self.contacts.last_impacts {
+            for assessment in crate::fracture::fracture_check(
+                contact,
+                &self.bodies,
+                &self.statics,
+                self.ground_material,
+            ) {
+                if let Some(existing) = best.iter_mut().find(|a| a.body == assessment.body) {
+                    if assessment.peak_stress > existing.peak_stress {
+                        *existing = assessment;
+                    }
+                } else {
+                    best.push(assessment);
+                }
+            }
+        }
+        if best.is_empty() {
+            return;
+        }
+        best.sort_by_key(|a| a.body);
+
+        for assessment in best {
+            let body_idx = assessment.body;
+            let (mut frags, _polys) =
+                crate::fracture::fracture_body(&self.bodies[body_idx], &assessment);
+            if frags.len() < 2 {
+                continue;
+            }
+            let first = frags.remove(0);
+            self.bodies[body_idx] = first;
+            let mut frag_indices = alloc::vec::Vec::with_capacity(frags.len() + 1);
+            frag_indices.push(body_idx);
+            for f in frags {
+                let idx = self.bodies.len();
+                self.bodies.push(f);
+                frag_indices.push(idx);
+            }
+            // Clear warm-start entries referencing the replaced body index so
+            // the old intact body's impulse is not applied to fragment 0.
+            let b_u32 = body_idx as u32;
+            self.contacts
+                .entries
+                .retain(|e| e.key.0 != b_u32 && e.key.1 != b_u32);
+            self.fracture_events.push(crate::fracture::Fractured {
+                body: body_idx,
+                fragments: frag_indices,
+                point: assessment.point,
+                energy: assessment.impact_energy,
+                peak_stress: assessment.peak_stress,
+                strength: assessment.strength,
+            });
+        }
+    }
+
     /// Validates `dt` and executes one integration step.
     pub fn step(&mut self, dt: f64) -> Result<(), PhysicsError> {
         if dt.is_nan() || dt <= 0.0 {
             return Err(PhysicsError::InvalidTimeStep);
         }
+        self.fracture_events.clear();
 
         let body_pushes = self.queued_body_pushes();
         let active_pushes = self.process_inputs();
@@ -935,6 +1003,8 @@ impl World {
             &mut self.hands,
             &mut self.couplings,
         );
+
+        self.process_fractures();
 
         let gravity = self.gravity.acceleration;
         let ground = self.ground.as_ref();

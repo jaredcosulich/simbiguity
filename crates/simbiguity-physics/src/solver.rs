@@ -136,12 +136,37 @@ pub struct RigidStats {
     pub caught: usize,
 }
 
+/// Summary of a contact resolved during the last rigid-body step, used by
+/// brittle fracture checks and impact audio bridges.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ImpactContact {
+    /// First rigid body index, or `None` when colliding with the ground or a
+    /// static triangle mesh.
+    pub body_a: Option<usize>,
+    /// Second rigid body index.
+    pub body_b: usize,
+    /// Index into `World::statics` when `body_a` is a static mesh.
+    pub static_index: Option<usize>,
+    /// World-space contact point (m).
+    pub point: Vec3,
+    /// Contact normal pointing from A toward B (unit vector).
+    pub normal: Vec3,
+    /// Total normal impulse across the manifold in this step (N·s).
+    pub impulse: f64,
+    /// Peak normal closing speed before contact resolution (m/s, `>= 0`).
+    pub approach_speed: f64,
+    /// Step duration `dt` (s).
+    pub dt: f64,
+}
+
 /// Contact impulses remembered from the last step, for warm starting.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ContactCache {
     pub(crate) entries: Vec<CacheEntry>,
     /// What the last step did.
     pub stats: RigidStats,
+    /// Active contact impulses solved during the last step.
+    pub last_impacts: Vec<ImpactContact>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -331,6 +356,7 @@ pub fn step_mechanisms(
         // Everything is asleep (or a still kinematic body): nothing moves
         // and nothing touches, so the step costs one pass over the bodies.
         cache.entries.clear();
+        cache.last_impacts.clear();
         cache.stats = RigidStats {
             sleeping: bodies.iter().filter(|b| b.sleeping).count(),
             ..RigidStats::default()
@@ -428,6 +454,43 @@ pub fn step_mechanisms(
         let mut links = joint_sleep_links(bodies, joints);
         links.extend(coupled.iter().filter(|&&(a, b)| a < n && b < n));
         update_sleep(bodies, &constraints, &links, dt);
+    }
+
+    // Record active impacts for brittle fracture and audio bridges.
+    cache.last_impacts.clear();
+    for c in &constraints {
+        let mut total_impulse = 0.0;
+        let mut max_approach = 0.0_f64;
+        let mut weighted_point = Vec3::ZERO;
+        let mut weight_sum = 0.0;
+        for p in &c.points {
+            let imp = p.max_lambda_n.max(p.lambda_n);
+            total_impulse += imp;
+            max_approach = max_approach.max(-p.approach);
+            let wp = bodies[c.b].to_world(p.local_b);
+            let w = imp.max(1e-12);
+            weighted_point += wp * w;
+            weight_sum += w;
+        }
+        if total_impulse > 0.0 && weight_sum > 0.0 {
+            let (body_a, static_index) = if c.key.0 == GROUND_KEY {
+                (None, None)
+            } else if c.key.0 & STATIC_FLAG != 0 {
+                (None, Some((c.key.0 & !STATIC_FLAG) as usize))
+            } else {
+                (Some(c.a), None)
+            };
+            cache.last_impacts.push(ImpactContact {
+                body_a,
+                body_b: c.b,
+                static_index,
+                point: weighted_point * (1.0 / weight_sum),
+                normal: c.normal,
+                impulse: total_impulse,
+                approach_speed: max_approach,
+                dt,
+            });
+        }
     }
 
     // Remember impulses for the next step.

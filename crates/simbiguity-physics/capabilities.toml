@@ -372,3 +372,26 @@ proves = [
     "mechanism_tests::counterweighted_lever_balances",
     "mechanism_tests::escapement_ticks_with_a_seconds_pendulum"
 ]
+
+[[capability]]
+name = "brittle fracture"
+description = "Glass, porcelain and stone shatter from Hertzian impact stress into convex Voronoi shards that become ordinary rigid bodies, conserving volume, mass, linear momentum and angular momentum; ductile metals and wood bounce intact."
+model = "Each impact computes the Hertzian combined modulus E*, peak contact pressure p₀ and ring tensile stress σ_r = ((1 − 2ν)/3)·p₀ from the contact impulse and closing speed, and compares it against the object's seeded Weibull draw around its Griffith–Irwin strength σ₀ = K_IC / (Y·√(π·a)). When σ_r > σ_f, the excess energy ratio (σ_r/σ_f)^5 selects the fragment count, seeds cluster near the strike point, and exact 3D half-space bisector clipping partitions the convex hull into recentered Shape::Hull fragments."
+assumptions = [
+    "Only bodies with Breakable enabled and a brittle catalog material (Strength::brittle == true) can shatter; ductile metals (brass, steel, copper) and fibrous woods never shatter.",
+    "Fragments are strictly convex polyhedra bounded by flat bisector planes; concave hollows (such as thin-walled glass stems) are approximated by their convex hull.",
+    "Impact stress uses Hertzian elastic contact theory on an effective curvature radius R; resting contacts below the restitution threshold fall back to quasi-static force J/dt so objects do not break while sitting still.",
+]
+valid_range = "Fixed steps around 1/60 s; convex boxes, spheres, capsules and hulls; fragment counts capped per break (default 18) for interactive frame budgets."
+references = [
+    { title = "Griffith, The phenomena of rupture and flow in solids (Phil. Trans. R. Soc. A, 1921)", url = "https://doi.org/10.1098/rsta.1921.0006" },
+    { title = "Lawn, Fracture of Brittle Solids (Cambridge University Press, 2nd ed., 1993)", url = "https://doi.org/10.1017/CBO9780511623127" },
+    { title = "Johnson, Contact Mechanics (Cambridge University Press, 1985), ch. 4", url = "https://doi.org/10.1017/CBO9781139171731" },
+]
+proves = [
+    "fracture_tests::fragments_conserve_volume",
+    "fracture_tests::fragments_conserve_momentum",
+    "fracture_tests::fracture_deterministic_for_seed",
+    "fracture_tests::brass_never_shatters",
+    "fracture_tests::wine_glass_breaks_from_table_height_on_stone"
+]

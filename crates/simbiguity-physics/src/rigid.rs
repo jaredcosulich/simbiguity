@@ -260,6 +260,8 @@ pub struct RigidBody {
     pub ccd: bool,
     /// How long it has been nearly still, seconds.
     pub still_time: f64,
+    /// Opt-in brittle fracture configuration (`None` = unbreakable).
+    pub breakable: Option<crate::fracture::Breakable>,
 }
 
 impl RigidBody {
@@ -307,6 +309,7 @@ impl RigidBody {
             sleeping: false,
             ccd: false,
             still_time: 0.0,
+            breakable: None,
         })
     }
 
@@ -378,6 +381,14 @@ impl RigidBody {
             self.inv_inertia_body = self.inv_inertia_body * scale;
         }
         Ok(self)
+    }
+
+    /// Attaches opt-in brittle fracture configuration to this body so impacts
+    /// exceeding its Griffith–Irwin / Weibull strength shatter it into convex
+    /// Voronoi fragments.
+    pub fn breakable(mut self, breakable: crate::fracture::Breakable) -> Self {
+        self.breakable = Some(breakable);
+        self
     }
 
     /// Moves `p` from the body's frame into the world.

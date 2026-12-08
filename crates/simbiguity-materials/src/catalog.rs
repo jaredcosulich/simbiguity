@@ -5,8 +5,8 @@
 //! cite a [`Source`] (adding one to [`SOURCES`] if needed) for every number.
 
 use crate::{
-    catalog_layers as layers, cite, Cited, Elastic, Heat, Layers, Look, Material, MaterialError,
-    Mechanics, Phase, Porous, Sound, Source, Transmission,
+    catalog_layers as layers, catalog_strength as strength, cite, Cited, Elastic, Heat, Layers,
+    Look, Material, MaterialError, Mechanics, Phase, Porous, Sound, Source, Transmission,
 };
 
 /// The source key for numbers that are judged rather than measured. They
@@ -136,6 +136,21 @@ pub const SOURCES: &[Source] = &[
         key: "pan-gibson",
         title: "Pan & Gibson, Thermal and Moisture Transport in Fibrous Materials (Woodhead Publishing, 2006), Chapter 3 (wicking and porosity of cotton and linen)",
         locator: "ISBN 978-1-84569-057-1",
+    },
+    Source {
+        key: "ashby",
+        title: "M. F. Ashby, Materials Selection in Mechanical Design, 4th ed. (Butterworth-Heinemann 2011), material property charts (fracture toughness, tensile strength, Weibull modulus)",
+        locator: "ISBN 978-1-85617-663-7",
+    },
+    Source {
+        key: "lawn",
+        title: "B. R. Lawn, Fracture of Brittle Solids, 2nd ed. (Cambridge University Press 1993), Ch. 1-2 (Griffith-Irwin toughness, surface flaws, Hertzian cone cracks)",
+        locator: "ISBN 978-0-521-40972-8",
+    },
+    Source {
+        key: "anderson",
+        title: "T. L. Anderson, Fracture Mechanics: Fundamentals and Applications, 4th ed. (CRC Press 2017), Tables 2.1-2.3 (fracture toughness of ceramics, rocks, ice and metals)",
+        locator: "ISBN 978-1-4987-2813-3",
     },
     Source {
         key: ESTIMATE,
@@ -340,6 +355,7 @@ pub const MATERIALS: &[Material] = &[
                 0.01,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::OAK),
         },
         heat: Heat {
             conductivity: cite(0.17, "incropera"),
@@ -370,6 +386,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.40, "et-friction")),
             friction_kinetic: Some(cite(0.30, ESTIMATE)),
             elastic: elastic(8.5e9, "wood-handbook", 0.33, ESTIMATE, 0.01, "cremer-heckl"),
+            strength: Some(&strength::PINE),
         },
         heat: Heat {
             conductivity: cite(0.15, "incropera"),
@@ -413,6 +430,7 @@ pub const MATERIALS: &[Material] = &[
                 0.01,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::WALNUT),
         },
         heat: Heat {
             conductivity: cite(0.15, ESTIMATE),
@@ -437,6 +455,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.60, "et-friction")),
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(16.0e9, "cremer-heckl", 0.2, ESTIMATE, 0.015, "cremer-heckl"),
+            strength: Some(&strength::BRICK),
         },
         heat: Heat {
             conductivity: cite(0.72, "incropera"),
@@ -460,6 +479,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.60, ESTIMATE)),
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(7.0e9, ESTIMATE, 0.2, ESTIMATE, 0.01, ESTIMATE),
+            strength: Some(&strength::LIME_PLASTER),
         },
         heat: Heat {
             conductivity: cite(0.70, "et-conductivity"),
@@ -490,6 +510,7 @@ pub const MATERIALS: &[Material] = &[
                 0.006,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::CONCRETE),
         },
         heat: Heat {
             conductivity: cite(1.4, "incropera"),
@@ -520,6 +541,7 @@ pub const MATERIALS: &[Material] = &[
                 0.003,
                 ESTIMATE,
             ),
+            strength: Some(&strength::MARBLE),
         },
         heat: Heat {
             conductivity: cite(2.8, "incropera"),
@@ -543,6 +565,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.60, ESTIMATE)),
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(52.0e9, "et-youngs-modulus", 0.25, ESTIMATE, 0.003, ESTIMATE),
+            strength: Some(&strength::GRANITE),
         },
         heat: Heat {
             conductivity: cite(2.79, "incropera"),
@@ -566,6 +589,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.60, ESTIMATE)),
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(60.0e9, ESTIMATE, 0.25, ESTIMATE, 0.004, ESTIMATE),
+            strength: Some(&strength::SLATE),
         },
         heat: Heat {
             conductivity: cite(2.01, "et-conductivity"),
@@ -605,6 +629,7 @@ pub const MATERIALS: &[Material] = &[
                 0.001,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::GLASS),
         },
         heat: Heat {
             conductivity: cite(1.4, "incropera"),
@@ -643,6 +668,7 @@ pub const MATERIALS: &[Material] = &[
                 0.001,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::FROSTED_GLASS),
         },
         heat: Heat {
             conductivity: cite(1.4, "incropera"),
@@ -681,6 +707,7 @@ pub const MATERIALS: &[Material] = &[
                 0.001,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::BOTTLE_GLASS),
         },
         heat: Heat {
             conductivity: cite(1.1, "et-conductivity"),
@@ -712,6 +739,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.90, ESTIMATE)),
             friction_kinetic: Some(cite(0.40, ESTIMATE)),
             elastic: elastic(62.0e9, ESTIMATE, 0.23, ESTIMATE, 0.0005, "cremer-heckl"),
+            strength: Some(&strength::CRYSTAL),
         },
         heat: Heat {
             conductivity: cite(0.85, "et-conductivity"),
@@ -743,6 +771,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.10, "serway")),
             friction_kinetic: Some(cite(0.03, "serway")),
             elastic: elastic(9.3e9, ESTIMATE, 0.33, ESTIMATE, 0.01, ESTIMATE),
+            strength: Some(&strength::ICE),
         },
         heat: Heat {
             conductivity: cite(2.22, "incropera"),
@@ -781,6 +810,7 @@ pub const MATERIALS: &[Material] = &[
                 0.0001,
                 ESTIMATE,
             ),
+            strength: Some(&strength::DIAMOND),
         },
         heat: Heat {
             conductivity: cite(2200.0, "incropera"),
@@ -804,6 +834,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.50, ESTIMATE)),
             friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(70.0e9, ESTIMATE, 0.22, ESTIMATE, 0.001, ESTIMATE),
+            strength: Some(&strength::PORCELAIN),
         },
         heat: Heat {
             conductivity: cite(1.5, "et-conductivity"),
@@ -842,6 +873,7 @@ pub const MATERIALS: &[Material] = &[
                 200.0e6,
                 "et-youngs-modulus",
             ),
+            strength: Some(&strength::BRASS),
         },
         heat: Heat {
             conductivity: cite(109.0, "et-conductivity"),
@@ -874,6 +906,7 @@ pub const MATERIALS: &[Material] = &[
                 70.0e6,
                 "et-youngs-modulus",
             ),
+            strength: Some(&strength::COPPER),
         },
         heat: Heat {
             conductivity: cite(401.0, "incropera"),
@@ -904,6 +937,7 @@ pub const MATERIALS: &[Material] = &[
                 0.005,
                 ESTIMATE,
             ),
+            strength: Some(&strength::CAST_IRON),
         },
         heat: Heat {
             conductivity: cite(52.0, "et-conductivity"),
@@ -936,6 +970,7 @@ pub const MATERIALS: &[Material] = &[
                 250.0e6,
                 "et-youngs-modulus",
             ),
+            strength: Some(&strength::STEEL),
         },
         heat: Heat {
             conductivity: cite(60.5, "incropera"),
@@ -972,6 +1007,7 @@ pub const MATERIALS: &[Material] = &[
                 0.0002,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::STEEL),
         },
         heat: Heat {
             conductivity: cite(60.5, "incropera"),
@@ -1004,6 +1040,7 @@ pub const MATERIALS: &[Material] = &[
                 55.0e6,
                 "et-youngs-modulus",
             ),
+            strength: Some(&strength::SILVER),
         },
         heat: Heat {
             conductivity: cite(429.0, "incropera"),
@@ -1036,6 +1073,7 @@ pub const MATERIALS: &[Material] = &[
                 95.0e6,
                 "et-youngs-modulus",
             ),
+            strength: Some(&strength::ALUMINIUM),
         },
         heat: Heat {
             conductivity: cite(237.0, "incropera"),
@@ -1068,6 +1106,7 @@ pub const MATERIALS: &[Material] = &[
                 12.0e6,
                 "et-youngs-modulus",
             ),
+            strength: Some(&strength::LEAD),
         },
         heat: Heat {
             conductivity: cite(35.3, "incropera"),
@@ -1099,6 +1138,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             // The pile as a whole, not the fibre: it gives like a mattress.
             elastic: elastic(2.0e5, ESTIMATE, 0.2, ESTIMATE, 0.3, ESTIMATE),
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.06, "et-conductivity"),
@@ -1122,6 +1162,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.50, ESTIMATE)),
             friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: None,
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.04, "et-conductivity"),
@@ -1152,6 +1193,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.50, ESTIMATE)),
             friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: None,
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.09, ESTIMATE),
@@ -1182,6 +1224,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.60, ESTIMATE)),
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: None,
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.05, ESTIMATE),
@@ -1212,6 +1255,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.30, ESTIMATE)),
             friction_kinetic: Some(cite(0.225, ESTIMATE)),
             elastic: None,
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.05, ESTIMATE),
@@ -1242,6 +1286,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.60, ESTIMATE)),
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(1.0e8, ESTIMATE, 0.4, ESTIMATE, 0.1, ESTIMATE),
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.14, "et-conductivity"),
@@ -1265,6 +1310,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.40, ESTIMATE)),
             friction_kinetic: Some(cite(0.30, ESTIMATE)),
             elastic: elastic(4.0e9, ESTIMATE, 0.3, ESTIMATE, 0.03, ESTIMATE),
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.18, "incropera"),
@@ -1302,6 +1348,7 @@ pub const MATERIALS: &[Material] = &[
                 0.1,
                 "cremer-heckl",
             ),
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.13, "incropera"),
@@ -1325,6 +1372,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.35, ESTIMATE)),
             friction_kinetic: Some(cite(0.26, ESTIMATE)),
             elastic: elastic(3.5e9, ESTIMATE, 0.35, ESTIMATE, 0.02, ESTIMATE),
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.20, ESTIMATE),
@@ -1349,6 +1397,7 @@ pub const MATERIALS: &[Material] = &[
             friction: Some(cite(0.60, ESTIMATE)),
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(50.0e6, ESTIMATE, 0.3, ESTIMATE, 0.1, ESTIMATE),
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.52, "incropera"),
@@ -1386,6 +1435,7 @@ pub const MATERIALS: &[Material] = &[
             friction: None,
             friction_kinetic: None,
             elastic: None,
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.598, "et-water"),
@@ -1409,6 +1459,7 @@ pub const MATERIALS: &[Material] = &[
             friction: None,
             friction_kinetic: None,
             elastic: None,
+            strength: None,
         },
         heat: Heat {
             conductivity: cite(0.0257, "et-air"),

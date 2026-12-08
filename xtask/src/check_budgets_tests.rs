@@ -84,7 +84,9 @@ mod tests {
         }
     }
 
-    fn run_check_budgets(
+    fn run_check_budgets_with_env(
+        cwd: Option<&Path>,
+        path_prefix: Option<&Path>,
         budget_path: &Path,
         pkg_dir: &Path,
         build_script: Option<&Path>,
@@ -96,7 +98,62 @@ mod tests {
         if let Some(script) = build_script {
             cmd.arg(script);
         }
+        if let Some(dir) = cwd {
+            cmd.current_dir(dir);
+        }
+        if let Some(prefix) = path_prefix {
+            let existing = std::env::var_os("PATH").unwrap_or_default();
+            let mut paths = vec![prefix.to_path_buf()];
+            paths.extend(std::env::split_paths(&existing));
+            if let Ok(joined) = std::env::join_paths(paths) {
+                cmd.env("PATH", joined);
+            }
+        }
         cmd.output().unwrap()
+    }
+
+    fn run_check_budgets(
+        budget_path: &Path,
+        pkg_dir: &Path,
+        build_script: Option<&Path>,
+    ) -> Output {
+        run_check_budgets_with_env(None, None, budget_path, pkg_dir, build_script)
+    }
+
+    #[cfg(unix)]
+    fn write_cargo_stub(dir: &Path, fail_on_check_bench: bool) -> (PathBuf, PathBuf) {
+        use std::os::unix::fs::PermissionsExt;
+
+        let bin_dir = dir.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let log_path = dir.join("cargo.log");
+        let cargo_path = bin_dir.join("cargo");
+        let fail_block = if fail_on_check_bench {
+            "  *\"check-bench\"*) exit 1 ;;\n"
+        } else {
+            ""
+        };
+        let script = format!(
+            "#!/usr/bin/env sh\n\
+             set -eu\n\
+             printf '%s\\n' \"$*\" >> \"{}\"\n\
+             case \"$*\" in\n\
+             {fail_block}\
+               *\"--out \"*)\n\
+                 out_path=\"$*\"\n\
+                 out_path=\"${{out_path#*--out }}\"\n\
+                 out_path=\"${{out_path%% *}}\"\n\
+                 mkdir -p \"$(dirname \"$out_path\")\"\n\
+                 printf '[]\\n' > \"$out_path\"\n\
+                 ;;\n\
+             esac\n",
+            log_path.display()
+        );
+        fs::write(&cargo_path, script).unwrap();
+        let mut perms = fs::metadata(&cargo_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&cargo_path, perms).unwrap();
+        (bin_dir, log_path)
     }
 
     fn all_bridges_budget_content(limit: usize) -> String {
@@ -343,6 +400,128 @@ mod tests {
                 && combined_output(&no_bridges_out).contains("Could not find bridges list"),
             "should fail when build script lacks bridges list, got: {}",
             combined_output(&no_bridges_out)
+        );
+    }
+
+    /// Verifies `check_bench_budgets` writes benchmark timings to the gitignored
+    /// `site/status/bench.json` path and passes that same path to `check-bench`,
+    /// never writing the removed tracked `site/bench.json`.
+    #[cfg(unix)]
+    #[test]
+    fn test_check_budgets_writes_bench_timings_to_status_bench_json() {
+        let fixture = BudgetFixture::new(
+            "bench-output-path",
+            Some(&["simbiguity-alpha-wasm"]),
+            "# reason: alpha\nsimbiguity_alpha_wasm.wasm 20\n",
+            &[("simbiguity_alpha_wasm.wasm", 10)],
+        );
+        fs::create_dir_all(fixture.dir.join("site")).unwrap();
+        fs::write(
+            fixture.dir.join("site/bench-budget.txt"),
+            "ladder_1000_dc 60000\n",
+        )
+        .unwrap();
+        let (bin_dir, log_path) = write_cargo_stub(&fixture.dir, false);
+
+        let output = run_check_budgets_with_env(
+            Some(&fixture.dir),
+            Some(&bin_dir),
+            &fixture.budget_path,
+            &fixture.dir,
+            fixture.build_script_path.as_deref(),
+        );
+        assert!(
+            output.status.success(),
+            "check-budgets.sh should succeed with stub cargo: {}",
+            combined_output(&output)
+        );
+
+        let log = fs::read_to_string(&log_path).expect("stub cargo should have recorded calls");
+        let lines: Vec<&str> = log.lines().collect();
+        assert_eq!(
+            lines,
+            vec![
+                "run -q --release -p xtask -- bench --out site/status/bench.json",
+                "run -q --release -p xtask -- check-bench site/bench-budget.txt site/status/bench.json",
+            ],
+            "bench invocations must target site/status/bench.json"
+        );
+        assert!(
+            fixture.dir.join("site/status/bench.json").exists(),
+            "benchmark output should be written to site/status/bench.json"
+        );
+        assert!(
+            !fixture.dir.join("site/bench.json").exists(),
+            "scripts/check-budgets.sh must not recreate site/bench.json"
+        );
+    }
+
+    /// Verifies `check_bench_budgets` skips invoking `cargo` and writes no
+    /// benchmark JSON files when `site/bench-budget.txt` is absent.
+    #[cfg(unix)]
+    #[test]
+    fn test_check_budgets_skips_bench_when_budget_file_absent() {
+        let fixture = BudgetFixture::new(
+            "bench-absent",
+            Some(&["simbiguity-alpha-wasm"]),
+            "# reason: alpha\nsimbiguity_alpha_wasm.wasm 20\n",
+            &[("simbiguity_alpha_wasm.wasm", 10)],
+        );
+        let (bin_dir, log_path) = write_cargo_stub(&fixture.dir, false);
+
+        let output = run_check_budgets_with_env(
+            Some(&fixture.dir),
+            Some(&bin_dir),
+            &fixture.budget_path,
+            &fixture.dir,
+            fixture.build_script_path.as_deref(),
+        );
+        assert!(
+            output.status.success(),
+            "check-budgets.sh should succeed when site/bench-budget.txt is absent: {}",
+            combined_output(&output)
+        );
+        assert!(
+            !log_path.exists(),
+            "cargo should not be invoked when site/bench-budget.txt is absent"
+        );
+        assert!(!fixture.dir.join("site/bench.json").exists());
+        assert!(!fixture.dir.join("site/status/bench.json").exists());
+    }
+
+    /// Verifies `check_bench_budgets` fails the script when `xtask check-bench`
+    /// returns a non-zero exit status and still never creates `site/bench.json`.
+    #[cfg(unix)]
+    #[test]
+    fn test_check_budgets_propagates_bench_check_failure() {
+        let fixture = BudgetFixture::new(
+            "bench-failure",
+            Some(&["simbiguity-alpha-wasm"]),
+            "# reason: alpha\nsimbiguity_alpha_wasm.wasm 20\n",
+            &[("simbiguity_alpha_wasm.wasm", 10)],
+        );
+        fs::create_dir_all(fixture.dir.join("site")).unwrap();
+        fs::write(
+            fixture.dir.join("site/bench-budget.txt"),
+            "ladder_1000_dc 60000\n",
+        )
+        .unwrap();
+        let (bin_dir, _log_path) = write_cargo_stub(&fixture.dir, true);
+
+        let output = run_check_budgets_with_env(
+            Some(&fixture.dir),
+            Some(&bin_dir),
+            &fixture.budget_path,
+            &fixture.dir,
+            fixture.build_script_path.as_deref(),
+        );
+        assert!(
+            !output.status.success(),
+            "check-budgets.sh should fail when check-bench fails"
+        );
+        assert!(
+            !fixture.dir.join("site/bench.json").exists(),
+            "failed bench check must not create site/bench.json"
         );
     }
 }

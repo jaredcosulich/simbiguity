@@ -92,9 +92,10 @@ check_wasm_budgets() {
 
 check_bench_budgets() {
   b_bench_budget="site/bench-budget.txt"
+  b_bench_out="site/status/bench.json"
   if [ -f "$b_bench_budget" ]; then
-    cargo run -q --release -p xtask bench > site/bench.json
-    cargo run -q --release -p xtask check-bench "$b_bench_budget" site/bench.json
+    cargo run -q --release -p xtask -- bench --out "$b_bench_out"
+    cargo run -q --release -p xtask -- check-bench "$b_bench_budget" "$b_bench_out"
   fi
 }
 

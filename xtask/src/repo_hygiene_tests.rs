@@ -342,4 +342,47 @@ mod tests {
             );
         }
     }
+
+    /// Regenerated machine benchmark timings are never tracked in git and their
+    /// output path (`site/status/bench.json`) is gitignored so budget runs do
+    /// not leave dirty tracked files behind.
+    #[test]
+    fn test_bench_timings_are_untracked_and_gitignored() {
+        let root = repo_root();
+        let tracked = Command::new("git")
+            .current_dir(&root)
+            .args([
+                "ls-files",
+                "--",
+                "site/bench.json",
+                "site/status/bench.json",
+            ])
+            .output()
+            .expect("git ls-files should execute");
+        assert!(
+            tracked.status.success(),
+            "git ls-files failed: {}",
+            String::from_utf8_lossy(&tracked.stderr)
+        );
+        let tracked_files = String::from_utf8_lossy(&tracked.stdout);
+        assert!(
+            tracked_files.trim().is_empty(),
+            "benchmark timing outputs must not be tracked in git, found: {tracked_files}"
+        );
+        assert!(
+            !root.join("site/bench.json").exists(),
+            "legacy tracked site/bench.json must remain deleted"
+        );
+
+        let ignored = Command::new("git")
+            .current_dir(&root)
+            .args(["check-ignore", "site/status/bench.json"])
+            .output()
+            .expect("git check-ignore should execute");
+        assert!(
+            ignored.status.success(),
+            "site/status/bench.json must be gitignored: {}",
+            String::from_utf8_lossy(&ignored.stderr)
+        );
+    }
 }

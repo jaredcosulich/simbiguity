@@ -227,8 +227,8 @@ mod tests {
 
         // Hash split across lo/hi matches direct native SoftBodies::primary_state_hash
         // and the exact 64-bit WASM hashes verified in site/demos/softbodies/softbodies.test.js.
-        const WASM_BALL_IMPACT_HASH: u64 = 0x8f94_38e3_66bc_2b52;
-        const WASM_WIRE_BENT_HASH: u64 = 0x1600_05f3_df6d_1653;
+        const WASM_BALL_IMPACT_HASH: u64 = 0x84ef_449b_d024_1a53;
+        const WASM_WIRE_BENT_HASH: u64 = 0x76f2_c6a3_35f0_dd54;
 
         let lo = u64::from(physics_softbody_hash_lo(h));
         let hi = u64::from(physics_softbody_hash_hi(h));

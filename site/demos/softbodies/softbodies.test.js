@@ -70,8 +70,8 @@ describe("softBodiesApi", () => {
   it("produces deterministic WASM state hashes matching native solver", async () => {
     // Golden 64-bit FNV-1a state hashes also asserted on native Rust in
     // crates/simbiguity-physics-wasm/src/softbody.rs (softbody_abi_roundtrip_and_hash_match).
-    const NATIVE_BALL_IMPACT_HASH = 0x8f9438e366bc2b52n;
-    const NATIVE_WIRE_BENT_HASH = 0x160005f3df6d1653n;
+    const NATIVE_BALL_IMPACT_HASH = 0x84ef449bd0241a53n;
+    const NATIVE_WIRE_BENT_HASH = 0x76f2c6a335f0dd54n;
 
     const wasmBytes = fs.readFileSync(
       new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url),

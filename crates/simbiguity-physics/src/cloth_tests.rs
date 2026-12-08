@@ -340,3 +340,53 @@ fn world_applies_wind_and_counts_cloth_energy() {
     assert!((e.kinetic - ce.kinetic).abs() < 1e-12);
     assert!((e.potential_gravity - ce.potential_gravity).abs() < 1e-12);
 }
+
+/// Vectorised SoA `Cloth::step` must match `Cloth::step_scalar` bit for bit
+/// across odd and even grid particle counts, with drag, wind, pins and solid
+/// colliders enabled.
+#[test]
+fn cloth_simd_step_is_bit_identical_to_scalar() {
+    for &(cols, rows, drag, with_collider) in &[
+        (4usize, 4usize, 0.0, false),
+        (5, 4, 1.2, true),
+        (3, 5, 0.8, true),
+    ] {
+        let mut base = Cloth::grid(
+            Vec3::new(0.0, 1.5, 0.0),
+            Vec3::new(1.0, 0.0, 0.0),
+            Vec3::new(0.0, 0.0, 1.0),
+            cols,
+            rows,
+            0.6,
+            ClothMaterial::default(),
+        )
+        .unwrap();
+        base.pin(0).unwrap();
+        base.pin(cols).unwrap();
+        base.drag_coefficient = drag;
+        base.wind = Vec3::new(0.7, 0.1, -0.4);
+        base.damping = 0.05;
+        if with_collider {
+            base.colliders.push(Collider::Sphere {
+                center: Vec3::new(0.5, 1.0, 0.5),
+                radius: 0.35,
+            });
+        }
+        let mut simd = base.clone();
+        let mut scal = base;
+        for _ in 0..10 {
+            simd.step(DT, G).unwrap();
+            scal.step_scalar(DT, G).unwrap();
+        }
+        for (a, b) in simd.positions.iter().zip(&scal.positions) {
+            assert_eq!(a.x.to_bits(), b.x.to_bits());
+            assert_eq!(a.y.to_bits(), b.y.to_bits());
+            assert_eq!(a.z.to_bits(), b.z.to_bits());
+        }
+        for (a, b) in simd.velocities.iter().zip(&scal.velocities) {
+            assert_eq!(a.x.to_bits(), b.x.to_bits());
+            assert_eq!(a.y.to_bits(), b.y.to_bits());
+            assert_eq!(a.z.to_bits(), b.z.to_bits());
+        }
+    }
+}

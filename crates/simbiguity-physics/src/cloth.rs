@@ -32,10 +32,13 @@
 pub use crate::cloth_collider::Collider;
 use crate::energy::Energy;
 use crate::error::PhysicsError;
-use crate::xpbd::{ConstraintKind, DistanceConstraint, Pin};
+use crate::xpbd::{
+    color_constraints, project_batch_simd_soa, ConstraintKind, DistanceConstraint, Pin,
+};
 use alloc::vec::Vec;
 use simbiguity_math::float::{abs, sqrt};
 use simbiguity_math::vec::Vec3;
+use simbiguity_math::F64x2;
 
 /// A finite number above zero (so not NaN, not infinite).
 fn positive(x: f64) -> bool {
@@ -117,6 +120,23 @@ pub struct Cloth {
     forces: Vec<Vec3>,
     lambdas: Vec<f64>,
     chain: crate::xpbd::ChainScratch,
+    /// `(start, end)` ranges of independent graph-coloured batches inside
+    /// `constraints` (populated when `rows > 1`).
+    batch_ranges: Vec<(usize, usize)>,
+    /// Length of `constraints` when `batch_ranges` was built, so external
+    /// mutations trigger a fresh colouring.
+    colored_len: usize,
+    /// Reusable SoA position, previous-position, and velocity buffers for SIMD
+    /// XPBD substeps.
+    soa_px: Vec<f64>,
+    soa_py: Vec<f64>,
+    soa_pz: Vec<f64>,
+    soa_prev_x: Vec<f64>,
+    soa_prev_y: Vec<f64>,
+    soa_prev_z: Vec<f64>,
+    soa_vx: Vec<f64>,
+    soa_vy: Vec<f64>,
+    soa_vz: Vec<f64>,
 }
 
 impl Cloth {
@@ -144,6 +164,17 @@ impl Cloth {
             forces: Vec::new(),
             lambdas: Vec::new(),
             chain: crate::xpbd::ChainScratch::default(),
+            batch_ranges: Vec::new(),
+            colored_len: 0,
+            soa_px: Vec::new(),
+            soa_py: Vec::new(),
+            soa_pz: Vec::new(),
+            soa_prev_x: Vec::new(),
+            soa_prev_y: Vec::new(),
+            soa_prev_z: Vec::new(),
+            soa_vx: Vec::new(),
+            soa_vy: Vec::new(),
+            soa_vz: Vec::new(),
         }
     }
 
@@ -301,7 +332,22 @@ impl Cloth {
                 }
             }
         }
+        c.rebuild_batches();
         Ok(c)
+    }
+
+    /// Reorders `constraints` into independent graph-coloured batches so each
+    /// batch can be projected two constraints at a time with [`F64x2`].
+    fn rebuild_batches(&mut self) {
+        if self.rows <= 1 || self.constraints.is_empty() {
+            self.batch_ranges.clear();
+            self.colored_len = self.constraints.len();
+            return;
+        }
+        let batches = color_constraints(&self.constraints, self.positions.len());
+        self.constraints = batches.constraints;
+        self.batch_ranges = batches.ranges;
+        self.colored_len = self.constraints.len();
     }
 
     fn push_particle(&mut self, p: Vec3, m: f64) {
@@ -397,15 +443,221 @@ impl Cloth {
 
     /// Advances the cloth `dt` seconds under `gravity` (m/s²), in
     /// [`Cloth::substeps`] XPBD substeps: predict, project the
-    /// constraints, push out of colliders, then read velocities off the
-    /// motion.
+    /// constraints (using [`F64x2`] SIMD over independent graph-coloured
+    /// batches), push out of colliders, then read velocities off the motion.
+    /// Bit-identical to [`Self::step_scalar`].
     pub fn step(&mut self, dt: f64, gravity: Vec3) -> Result<(), PhysicsError> {
         if !dt.is_finite() || dt <= 0.0 {
             return Err(PhysicsError::InvalidTimeStep);
         }
+        if self.rows > 1 && self.colored_len != self.constraints.len() {
+            self.rebuild_batches();
+        }
         let n = self.substeps.max(1);
         let h = dt / f64::from(n);
+        let inv_h = 1.0 / h;
         let keep = 1.0 / (1.0 + self.damping * h);
+        let use_simd_batches = self.rows > 1 && !self.batch_ranges.is_empty();
+        if use_simd_batches {
+            self.step_simd_soa(n, h, inv_h, keep, gravity);
+        } else {
+            self.step_substeps_scalar(n, h, keep, gravity);
+        }
+        Ok(())
+    }
+
+    /// Copies AoS `positions` and `velocities` into reusable SoA buffers.
+    #[inline]
+    fn sync_aos_to_soa(&mut self) {
+        let p_count = self.positions.len();
+        self.soa_px.resize(p_count, 0.0);
+        self.soa_py.resize(p_count, 0.0);
+        self.soa_pz.resize(p_count, 0.0);
+        self.soa_prev_x.resize(p_count, 0.0);
+        self.soa_prev_y.resize(p_count, 0.0);
+        self.soa_prev_z.resize(p_count, 0.0);
+        self.soa_vx.resize(p_count, 0.0);
+        self.soa_vy.resize(p_count, 0.0);
+        self.soa_vz.resize(p_count, 0.0);
+        for i in 0..p_count {
+            let p = self.positions[i];
+            let v = self.velocities[i];
+            self.soa_px[i] = p.x;
+            self.soa_py[i] = p.y;
+            self.soa_pz[i] = p.z;
+            self.soa_vx[i] = v.x;
+            self.soa_vy[i] = v.y;
+            self.soa_vz[i] = v.z;
+        }
+    }
+
+    /// Writes SoA `positions`, `prev` and `velocities` back to the AoS fields.
+    #[inline]
+    fn sync_soa_to_aos(&mut self) {
+        for i in 0..self.positions.len() {
+            self.positions[i] = Vec3::new(self.soa_px[i], self.soa_py[i], self.soa_pz[i]);
+            self.prev[i] = Vec3::new(self.soa_prev_x[i], self.soa_prev_y[i], self.soa_prev_z[i]);
+            self.velocities[i] = Vec3::new(self.soa_vx[i], self.soa_vy[i], self.soa_vz[i]);
+        }
+    }
+
+    /// Saves `prev`, integrates velocities and predicted positions over SoA
+    /// buffers using [`F64x2`], and applies pin targets.
+    #[inline]
+    fn predict_soa(&mut self, h: f64, keep: f64, gravity: Vec3, has_drag: bool) {
+        let p_count = self.positions.len();
+        if has_drag {
+            for i in 0..p_count {
+                self.positions[i] = Vec3::new(self.soa_px[i], self.soa_py[i], self.soa_pz[i]);
+                self.velocities[i] = Vec3::new(self.soa_vx[i], self.soa_vy[i], self.soa_vz[i]);
+            }
+            self.accumulate_drag();
+        }
+        self.soa_prev_x.copy_from_slice(&self.soa_px);
+        self.soa_prev_y.copy_from_slice(&self.soa_py);
+        self.soa_prev_z.copy_from_slice(&self.soa_pz);
+        let hv = F64x2::splat(h);
+        let keepv = F64x2::splat(keep);
+        let gx = F64x2::splat(gravity.x);
+        let gy = F64x2::splat(gravity.y);
+        let gz = F64x2::splat(gravity.z);
+        let zero = F64x2::splat(0.0);
+        let mut i = 0;
+        while i + 2 <= p_count {
+            let wv = F64x2::load(&self.inv_mass[i..]);
+            let active = wv.gt(zero);
+            if active.any() {
+                let (fx, fy, fz) = if has_drag {
+                    let f0 = self.forces[i];
+                    let f1 = self.forces[i + 1];
+                    (
+                        F64x2::new(f0.x, f1.x) * wv,
+                        F64x2::new(f0.y, f1.y) * wv,
+                        F64x2::new(f0.z, f1.z) * wv,
+                    )
+                } else {
+                    (zero * wv, zero * wv, zero * wv)
+                };
+                let ovx = F64x2::load(&self.soa_vx[i..]);
+                let ovy = F64x2::load(&self.soa_vy[i..]);
+                let ovz = F64x2::load(&self.soa_vz[i..]);
+                let nvx = (ovx + (gx + fx) * hv) * keepv;
+                let nvy = (ovy + (gy + fy) * hv) * keepv;
+                let nvz = (ovz + (gz + fz) * hv) * keepv;
+                let opx = F64x2::load(&self.soa_px[i..]);
+                let opy = F64x2::load(&self.soa_py[i..]);
+                let opz = F64x2::load(&self.soa_pz[i..]);
+                let npx = opx + nvx * hv;
+                let npy = opy + nvy * hv;
+                let npz = opz + nvz * hv;
+                F64x2::select(active, nvx, ovx).store(&mut self.soa_vx[i..i + 2]);
+                F64x2::select(active, nvy, ovy).store(&mut self.soa_vy[i..i + 2]);
+                F64x2::select(active, nvz, ovz).store(&mut self.soa_vz[i..i + 2]);
+                F64x2::select(active, npx, opx).store(&mut self.soa_px[i..i + 2]);
+                F64x2::select(active, npy, opy).store(&mut self.soa_py[i..i + 2]);
+                F64x2::select(active, npz, opz).store(&mut self.soa_pz[i..i + 2]);
+            }
+            i += 2;
+        }
+        while i < p_count {
+            let w = self.inv_mass[i];
+            if w > 0.0 {
+                let f = if has_drag { self.forces[i] } else { Vec3::ZERO };
+                let vx = (self.soa_vx[i] + (gravity.x + f.x * w) * h) * keep;
+                let vy = (self.soa_vy[i] + (gravity.y + f.y * w) * h) * keep;
+                let vz = (self.soa_vz[i] + (gravity.z + f.z * w) * h) * keep;
+                self.soa_vx[i] = vx;
+                self.soa_vy[i] = vy;
+                self.soa_vz[i] = vz;
+                self.soa_px[i] += vx * h;
+                self.soa_py[i] += vy * h;
+                self.soa_pz[i] += vz * h;
+            }
+            i += 1;
+        }
+        for p in &self.pins {
+            self.soa_px[p.particle] = p.target.x;
+            self.soa_py[p.particle] = p.target.y;
+            self.soa_pz[p.particle] = p.target.z;
+        }
+    }
+
+    /// Resolves solid collider contacts against the SoA buffers.
+    #[inline]
+    fn collide_soa(&mut self) {
+        let p_count = self.positions.len();
+        for k in 0..p_count {
+            self.positions[k] = Vec3::new(self.soa_px[k], self.soa_py[k], self.soa_pz[k]);
+            self.prev[k] = Vec3::new(self.soa_prev_x[k], self.soa_prev_y[k], self.soa_prev_z[k]);
+        }
+        self.collide();
+        for k in 0..p_count {
+            let p = self.positions[k];
+            self.soa_px[k] = p.x;
+            self.soa_py[k] = p.y;
+            self.soa_pz[k] = p.z;
+        }
+    }
+
+    /// Recovers post-projection velocities `(p - prev) * inv_h` in [`F64x2`].
+    #[inline]
+    fn recover_velocities_soa(&mut self, inv_h: f64) {
+        let p_count = self.positions.len();
+        let inv_hv = F64x2::splat(inv_h);
+        let mut j = 0;
+        while j + 2 <= p_count {
+            ((F64x2::load(&self.soa_px[j..]) - F64x2::load(&self.soa_prev_x[j..])) * inv_hv)
+                .store(&mut self.soa_vx[j..j + 2]);
+            ((F64x2::load(&self.soa_py[j..]) - F64x2::load(&self.soa_prev_y[j..])) * inv_hv)
+                .store(&mut self.soa_vy[j..j + 2]);
+            ((F64x2::load(&self.soa_pz[j..]) - F64x2::load(&self.soa_prev_z[j..])) * inv_hv)
+                .store(&mut self.soa_vz[j..j + 2]);
+            j += 2;
+        }
+        while j < p_count {
+            self.soa_vx[j] = (self.soa_px[j] - self.soa_prev_x[j]) * inv_h;
+            self.soa_vy[j] = (self.soa_py[j] - self.soa_prev_y[j]) * inv_h;
+            self.soa_vz[j] = (self.soa_pz[j] - self.soa_prev_z[j]) * inv_h;
+            j += 1;
+        }
+    }
+
+    /// Runs all XPBD substeps over contiguous SoA position and velocity arrays
+    /// so predict, batch projection, and velocity recovery run in [`F64x2`]
+    /// without per-substep AoS/SoA copies.
+    fn step_simd_soa(&mut self, n: u32, h: f64, inv_h: f64, keep: f64, gravity: Vec3) {
+        self.sync_aos_to_soa();
+        let has_drag = self.drag_coefficient > 0.0 && self.air_density > 0.0;
+        let has_colliders = !self.colliders.is_empty();
+        for _ in 0..n {
+            self.predict_soa(h, keep, gravity, has_drag);
+            self.lambdas.clear();
+            self.lambdas.resize(self.constraints.len(), 0.0);
+            for _ in 0..self.iterations.max(1) {
+                for &(start, end) in &self.batch_ranges {
+                    project_batch_simd_soa(
+                        &self.constraints[start..end],
+                        &mut self.soa_px,
+                        &mut self.soa_py,
+                        &mut self.soa_pz,
+                        &self.inv_mass,
+                        h,
+                        &mut self.lambdas[start..end],
+                    );
+                }
+            }
+            if has_colliders {
+                self.collide_soa();
+            }
+            self.recover_velocities_soa(inv_h);
+        }
+        self.sync_soa_to_aos();
+    }
+
+    /// Runs `n` XPBD substeps sequentially in AoS layout (used for ropes and by
+    /// [`Self::step_scalar`]).
+    fn step_substeps_scalar(&mut self, n: u32, h: f64, keep: f64, gravity: Vec3) {
+        let inv_h = 1.0 / h;
         for _ in 0..n {
             self.accumulate_drag();
             for i in 0..self.positions.len() {
@@ -422,14 +674,8 @@ impl Cloth {
             }
             self.lambdas.clear();
             self.lambdas.resize(self.constraints.len(), 0.0);
-            // Gauss–Seidel passes, always in the same order. (Alternating
-            // the direction looks attractive but leaves the leftover error
-            // at opposite ends on alternate substeps; reading velocity off
-            // the positions turns that back-and-forth into motion and the
-            // cloth gains energy.)
             for _ in 0..self.iterations.max(1) {
                 if self.rows == 1 {
-                    // A rope: its links form a chain, solved exactly.
                     crate::xpbd::project_chain(
                         &self.constraints,
                         &mut self.positions,
@@ -446,9 +692,25 @@ impl Cloth {
             }
             self.collide();
             for i in 0..self.positions.len() {
-                self.velocities[i] = (self.positions[i] - self.prev[i]) * (1.0 / h);
+                self.velocities[i] = (self.positions[i] - self.prev[i]) * inv_h;
             }
         }
+    }
+
+    /// Scalar reference twin of [`Self::step`], projecting the same coloured
+    /// constraints one by one. Used by determinism tests and SIMD-vs-scalar
+    /// benchmarks.
+    pub fn step_scalar(&mut self, dt: f64, gravity: Vec3) -> Result<(), PhysicsError> {
+        if !dt.is_finite() || dt <= 0.0 {
+            return Err(PhysicsError::InvalidTimeStep);
+        }
+        if self.rows > 1 && self.colored_len != self.constraints.len() {
+            self.rebuild_batches();
+        }
+        let n = self.substeps.max(1);
+        let h = dt / f64::from(n);
+        let keep = 1.0 / (1.0 + self.damping * h);
+        self.step_substeps_scalar(n, h, keep, gravity);
         Ok(())
     }
 

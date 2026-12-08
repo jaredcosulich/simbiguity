@@ -132,11 +132,29 @@
       "filePath": "site/js/engines/bridge.js",
       "importedBy": [
         "site/examples/box-drop/load-physics.js::loadPhysicsForPage",
+        "site/js/engines/bridge.js::instantiateResponse",
         "site/js/engines/bridge.js::loadBridge",
-        "site/js/engines/engines.test.js::__file_root__"
+        "site/js/engines/bridge.test.js::__file_root__",
+        "site/js/engines/engines.test.js::__file_root__",
+        "site/js/simbiguity-render.js::loadCircuit3D",
+        "site/js/simbiguity.js::loadCircuits"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/engines/bridge.js::instantiateResponse",
+        "site/js/engines/bridge.js::preferSimd",
+        "site/js/engines/bridge.js::wasmUrlFor"
+      ],
       "name": "instantiate"
+    },
+    "site/js/engines/bridge.js::instantiateResponse": {
+      "filePath": "site/js/engines/bridge.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::instantiate"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::instantiate"
+      ],
+      "name": "instantiateResponse"
     },
     "site/js/engines/bridge.js::loadBridge": {
       "filePath": "site/js/engines/bridge.js",
@@ -162,6 +180,38 @@
       ],
       "name": "loadBridge"
     },
+    "site/js/engines/bridge.js::preferSimd": {
+      "filePath": "site/js/engines/bridge.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/bridge.js::wasmUrlFor",
+        "site/js/engines/bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::supportsSimd"
+      ],
+      "name": "preferSimd"
+    },
+    "site/js/engines/bridge.js::supportsSimd": {
+      "filePath": "site/js/engines/bridge.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::preferSimd",
+        "site/js/engines/bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "supportsSimd"
+    },
+    "site/js/engines/bridge.js::wasmUrlFor": {
+      "filePath": "site/js/engines/bridge.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::preferSimd"
+      ],
+      "name": "wasmUrlFor"
+    },
     "site/js/engines/bridge.test.js::__file_root__": {
       "filePath": "site/js/engines/bridge.test.js",
       "importedBy": [],
@@ -171,6 +221,10 @@
         "site/js/engines/bridge.js::BridgeVersionError",
         "site/js/engines/bridge.js::bridgeFromExports",
         "site/js/engines/bridge.js::checkBridge",
+        "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/bridge.js::preferSimd",
+        "site/js/engines/bridge.js::supportsSimd",
+        "site/js/engines/bridge.js::wasmUrlFor",
         "site/js/engines/physics.js::__file_root__"
       ],
       "name": "__file_root__"
@@ -899,7 +953,9 @@
         "site/js/engines/render.js",
         "site/js/engines/thermal.js",
         "site/js/engines/walk.js",
-        "site/js/engines/waves.js"
+        "site/js/engines/waves.js",
+        "site/js/simbiguity-render.js",
+        "site/js/simbiguity.js"
       ],
       "imports": []
     },

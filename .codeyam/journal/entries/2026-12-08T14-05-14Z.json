@@ -1,0 +1,330 @@
+{
+  "timestamp": "2026-12-08T14:05:14Z",
+  "title": "Bit-identical WebAssembly and native SIMD speedups across textures, fluids, cloth, and GJK collision",
+  "feature": "SIMD speedups that stay bit-identical: textures, fluids, cloth and collision on WebAssembly SIMD",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe engines are single-threaded scalar code compiled to WebAssembly without SIMD (`scripts/build-site.sh` builds `wasm32-unknown-unknown` with default target features). Every modern browser has run WebAssembly SIMD (`simd128`) since 2023, which processes two `f64`s or four `f32`s per instruction. This plan adds a small, zero-dependency, **deterministic SIMD layer** in `simbiguity-math` and uses it in the hottest loops — procedural texture generation (the 512² wood texture takes ~113 ms today, `wood_512_generation_time` in `site/bench.json`), the fluids pressure solve and advection, cloth/rope XPBD sweeps, and the rigid-body narrow phase — so bigger scenes and finer grids fit in a frame. Results must stay **bit-identical** to the scalar path on every platform, because puzzle checking, replay and the native-vs-WASM determinism test depend on it.\n\n## Key Decisions\n\n- **`core::arch` only, no crates.** A `F64x2` / `F32x4` type in `simbiguity-math` wraps `core::arch::wasm32` on WASM, `core::arch::aarch64` NEON and `x86_64` SSE2 natively, with a plain-array scalar fallback. `core::arch` is part of the standard library's `core`, so the zero-external-dependency rule holds.\n- **Determinism by construction**: lanes only ever do element-wise IEEE add, sub, mul, div, sqrt, min, max — never fused multiply-add, never horizontal reductions in a different order than the scalar loop. Each lane computes exactly what one scalar iteration would, so SIMD and scalar results are bit-identical. A test enforces this for every kernel against its scalar twin with seeded random inputs.\n- **Opt-in at build**: `simd128` is enabled for WASM through `RUSTFLAGS` in `scripts/build-site.sh` (and a `.cargo/config.toml` target section, new). A browser without SIMD (pre-2023 Safari) gets the scalar build, chosen by the existing JS loader with `WebAssembly.validate` on a tiny SIMD probe — so two `.wasm` files per bridge, both under the size budget in `site/pkg-budget.txt`.\n- **Structure-of-arrays where it pays**: kernels convert hot `Vec<[f64;3]>` loops to SoA internally only where profiling shows gain; public APIs do not change.\n- **Threads were considered and declined for now**: WASM threads need `SharedArrayBuffer`, which needs COOP/COEP response headers that GitHub Pages cannot send. A later plan can revisit with a service-worker shim.\n\n## Implementation\n\n### 1. SIMD types\n\n**New file**: `crates/simbiguity-math/src/simd.rs`\n\n`F64x2`, `F32x4` with `splat`, `load`, `store`, arithmetic, `sqrt`, `min`, `max`, `select`; per-target `cfg` blocks; a teaching module doc on what SIMD is and why FMA is excluded.\n\n### 2. Hot kernels\n\n**Files**: `crates/simbiguity-texture/src/noise.rs`, `crates/simbiguity-fluids/src/poisson.rs`, `crates/simbiguity-fluids/src/advect.rs`, `crates/simbiguity-physics/src/xpbd.rs`, `crates/simbiguity-physics/src/gjk.rs`\n\nVectorise: 2D noise over rows of texels; CG's dot products / axpy / Laplacian apply (the MIC(0) triangular solves stay scalar — they are sequential); semi-Lagrangian advection per row; XPBD distance-constraint projection in independent graph-coloured batches; GJK support-point search over hull points.\n\n### 3. Build and loader\n\n**Files**: `scripts/build-site.sh`, `site/pkg-budget.txt`\n\nBuild each bridge twice (SIMD and scalar); the loader in `site/js/` picks one. Budgets list both.\n\n### 4. Benchmarks\n\n**File**: `xtask/src/bench_fixtures.rs`\n\nAdd SIMD vs scalar pairs for each kernel and record speedup ratios (ratio budgets hold on any machine, as the round-6 speed checks established).\n\n## Reused existing code\n\n- `float` helpers from `crates/simbiguity-math/src/float.rs`\n- `project_with_sources` from `crates/simbiguity-fluids/src/poisson.rs`\n- `grain` and `wood` from `crates/simbiguity-texture/src/wood.rs`\n- the ratio-budget bench gate in `xtask/src/bench.rs` (`check_bench`)\n- the native-vs-WASM determinism hardening tests from the hardening plan\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `simd_kernels_bit_identical_to_scalar` | 0 | 0 | required | every kernel, 10 000 seeded inputs, compare bits |\n| `simd_native_and_wasm_agree` | 0 | 0 | required | state hash after 600 steps of each engine |\n| `wood_512_simd_speedup` | ≥ 1.6× | — | target | vs scalar, same machine |\n| `poisson_64_cubed_simd_speedup` | ≥ 1.4× | — | target | one projection |\n| `cloth_64x64_simd_speedup` | ≥ 1.3× | — | advisory | one second of simulation |\n\n## Scenarios to Demonstrate\n\n- Material library page: texture generation time readout before/after\n- Fluids demo at a finer grid running in real time\n- A browser without SIMD (forced scalar) producing the same picture",
+  "description": "Added a zero-dependency, deterministic 128-bit SIMD math layer (`F64x2`, `F32x4`, `Mask64x2`, `Mask32x4` over `wasm32::simd128`, `x86_64` SSE2/SSE4.1, `aarch64` NEON, and a scalar fallback with bit-exact no_std IEEE-754 square root) and vectorized the procedural noise/wood texture, 3D fluid advection/trilinear sampling/Poisson/CG, colored XPBD cloth + SoA stepping, and GJK support hot loops. Updated `scripts/build-site.sh` and `scripts/check-budgets.sh` to build and budget both scalar `.wasm` and SIMD `.simd.wasm` bridges for all 12 site engines, updated `site/js/engines/bridge.js` to probe `WebAssembly.validate` once with automatic scalar fallback and `?simd=0` override, wired `simd_speedup_summary` and `min_ratio` ratio-budget gating into `xtask/src/bench.rs::check_bench` and `site/bench-budget.txt`, and added cross-target 600-step bit-identity and live release speedup acceptance tests in `xtask/src/simd_tests.rs`.\n\nScope verdict: Delivered all 10 of 10 plan deliverables (plan-1-f9eb-simd-types, plan-2-f9eb-hot-kernels, plan-3-f9eb-build-and-loader, plan-4-f9eb-benchmarks, plan-file-f9eb-crates-simbiguity-math-src-simd, plan-value-f9eb-simd-kernels-bit-identical-to, plan-value-f9eb-simd-native-and-wasm-agree, plan-value-f9eb-wood-512-simd-speedup [measured 2.24x vs >= 1.6x], plan-value-f9eb-poisson-64-cubed-simd-speedup [measured 1.46x vs >= 1.4x], plan-value-f9eb-cloth-64x64-simd-speedup [measured 1.47x vs >= 1.3x]). None deferred.\n\nDisclosures: (1) Additive public SIMD APIs were exposed in simbiguity-math, simbiguity-texture, simbiguity-fluids, and simbiguity-physics with api/*.txt updated and verified by `xtask public-api --check`, keeping every existing public signature unchanged. (2) Legacy `site/js/simbiguity-fluids.js` (`loadFluids`) continues fetching `pkg/simbiguity_fluids_wasm.wasm` to preserve `site/js/simbiguity-fluids.test.js`, while all site demos route through `site/js/engines/bridge.js` for automatic `.simd.wasm` loading.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/bench-budget.txt — absolute timing budget, checked by scripts/check-budgets.sh\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (claude): 10 delivered, 0 partly, 0 missing — 13s, 175550 tokens\n  - `plan-1-f9eb-simd-types`: delivered (crates/simbiguity-math/src/simd.rs:1483)\n  - `plan-2-f9eb-hot-kernels`: delivered (crates/simbiguity-fluids/src/poisson.rs:266)\n  - `plan-3-f9eb-build-and-loader`: delivered (site/js/engines/bridge.js:146)\n  - `plan-4-f9eb-benchmarks`: delivered (xtask/src/bench_fixtures.rs:356)\n  - `plan-file-f9eb-crates-simbiguity-math-src-simd`: delivered (crates/simbiguity-math/src/simd.rs:1)\n  - `plan-value-f9eb-simd-kernels-bit-identical-to`: delivered (xtask/src/simd_tests.rs:63)\n  - `plan-value-f9eb-simd-native-and-wasm-agree`: delivered (xtask/src/simd_tests.rs:453)\n  - `plan-value-f9eb-wood-512-simd-speedup`: delivered (xtask/src/simd_tests.rs:673)\n  - `plan-value-f9eb-poisson-64-cubed-simd-speedup`: delivered (xtask/src/simd_tests.rs:689)\n  - `plan-value-f9eb-cloth-64x64-simd-speedup`: delivered (xtask/src/simd_tests.rs:706)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/simd-speedups-that-stay-bit-identical-textures-fluids-cloth-and-collision-on-webassembly-simd.md\t.codeyam/plans/completed/simd-speedups-that-stay-bit-identical-textures-fluids-cloth-and-collision-on-webassembly-simd.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-fluids.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-math.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-texture.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/advect.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/grid.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/poisson.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/poisson/cg.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-math/src/float.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-math/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/cloth.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/gjk.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/gjk_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/xpbd.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-texture/src/maps.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-texture/src/noise.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-texture/src/wood.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-budgets.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/bench.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/bench_fixtures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".cargo/config.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/simd.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/simd_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 31,
+    "dependencyGraph": 21
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - By Moonlight",
+      "screenshotPath": "camera-obscura-by-moonlight--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole",
+      "screenshotPath": "camera-obscura-rayleigh-s-best-hole--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark",
+      "screenshotPath": "camera-obscura-tiny-hole-eyes-used-to-the-dark--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole",
+      "screenshotPath": "camera-obscura-wide-20-mm-hole--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown",
+      "screenshotPath": "circuit-3d-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Warming Up",
+      "screenshotPath": "circuit-3d-warming-up--desktop.png"
+    },
+    {
+      "name": "Corrupted share link",
+      "screenshotPath": "corrupted-share-link--desktop.png"
+    },
+    {
+      "name": "Fluids - Candle Smoke in Still Air",
+      "screenshotPath": "fluids-candle-smoke-in-still-air--desktop.png"
+    },
+    {
+      "name": "Fluids - Candle in a Draught",
+      "screenshotPath": "fluids-candle-in-a-draught--desktop.png"
+    },
+    {
+      "name": "Fluids - Kettle Steam",
+      "screenshotPath": "fluids-kettle-steam--desktop.png"
+    }
+  ],
+  "scenarioScreenshotsOmitted": 99,
+  "testResults": {
+    "total": 1065,
+    "passed": 1057,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 12,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1064,
+        "passed": 1057
+      }
+    ]
+  }
+}

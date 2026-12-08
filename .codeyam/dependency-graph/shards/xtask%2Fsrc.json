@@ -16,18 +16,27 @@
       "imports": [
         "xtask/src/bench.rs::TRIES",
         "xtask/src/bench.rs::gate",
+        "xtask/src/bench.rs::gate_ratios",
         "xtask/src/bench.rs::parse_bench_results",
         "xtask/src/bench.rs::parse_budget",
+        "xtask/src/bench.rs::parse_ratio_budget",
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::SIMD_SPEEDUP_PAIRS",
         "xtask/src/bench_fixtures.rs::run_single"
       ],
       "name": "check_bench",
       "namedMethods": [
+        "clone",
+        "collect",
+        "find",
         "into",
+        "iter",
         "len",
         "map",
         "map_err",
         "read_to_string",
-        "run_single"
+        "run_single",
+        "then_some"
       ]
     },
     "xtask/src/bench.rs::gate": {
@@ -51,6 +60,34 @@
         "push",
         "sort",
         "to_string"
+      ]
+    },
+    "xtask/src/bench.rs::gate_ratios": {
+      "filePath": "xtask/src/bench.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench"
+      ],
+      "imports": [
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::simd_speedup_summary"
+      ],
+      "name": "gate_ratios",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "get",
+        "into_iter",
+        "is_some_and",
+        "iter",
+        "join",
+        "keys",
+        "last",
+        "len",
+        "map",
+        "ok_or_else",
+        "push",
+        "simd_speedup_summary",
+        "sort"
       ]
     },
     "xtask/src/bench.rs::parse_bench_results": {
@@ -97,6 +134,28 @@
         "trim"
       ]
     },
+    "xtask/src/bench.rs::parse_ratio_budget": {
+      "filePath": "xtask/src/bench.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench"
+      ],
+      "imports": [],
+      "name": "parse_ratio_budget",
+      "namedMethods": [
+        "collect",
+        "insert",
+        "is_empty",
+        "len",
+        "lines",
+        "map_err",
+        "new",
+        "parse",
+        "split_whitespace",
+        "starts_with",
+        "to_string",
+        "trim"
+      ]
+    },
     "xtask/src/bench.rs::run": {
       "filePath": "xtask/src/bench.rs",
       "importedBy": [
@@ -104,31 +163,48 @@
       ],
       "imports": [
         "xtask/src/bench_fixtures.rs::run_all",
+        "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "name": "run",
       "namedMethods": [
+        "clone",
         "cloned",
         "create_dir_all",
         "from",
         "get",
+        "is_empty",
         "len",
         "map_err",
+        "new",
+        "ok_or_else",
         "parent",
+        "push",
         "run_all",
+        "run_single",
+        "starts_with",
         "to_json",
         "to_string",
+        "with_capacity",
         "write"
       ]
     },
     "xtask/src/bench_fixtures.rs::BenchResult": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
+        "xtask/src/bench.rs::check_bench",
+        "xtask/src/bench.rs::gate_ratios",
         "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/bench_fixtures.rs::bench_advect_32_cubed",
+        "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
+        "xtask/src/bench_fixtures.rs::bench_gjk_support",
         "xtask/src/bench_fixtures.rs::bench_ladder",
         "xtask/src/bench_fixtures.rs::bench_lu",
+        "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
+        "xtask/src/bench_fixtures.rs::bench_with_counts",
         "xtask/src/bench_fixtures.rs::run_all",
         "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/bench_fixtures.rs::simd_speedup_summary",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "imports": [
@@ -142,8 +218,9 @@
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
         "xtask/src/bench_fixtures.rs::BenchResult",
-        "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/bench_fixtures.rs::bench_with_counts",
         "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/bench_fixtures.rs::simd_speedup_summary",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "imports": [],
@@ -154,10 +231,16 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs::BenchResult",
         "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/bench_fixtures.rs::bench_advect_32_cubed",
+        "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
+        "xtask/src/bench_fixtures.rs::bench_gjk_support",
         "xtask/src/bench_fixtures.rs::bench_ladder",
         "xtask/src/bench_fixtures.rs::bench_lu",
+        "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
+        "xtask/src/bench_fixtures.rs::bench_with_counts",
         "xtask/src/bench_fixtures.rs::run_all",
         "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/bench_fixtures.rs::simd_speedup_summary",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "imports": [],
@@ -167,12 +250,21 @@
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
         "xtask/src/bench_fixtures.rs::BenchResult",
-        "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/bench_fixtures.rs::bench_with_counts",
         "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "imports": [],
       "name": "BenchResult::p95_us"
+    },
+    "xtask/src/bench_fixtures.rs::SIMD_SPEEDUP_PAIRS": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench",
+        "xtask/src/bench_fixtures.rs::simd_speedup_summary"
+      ],
+      "imports": [],
+      "name": "SIMD_SPEEDUP_PAIRS"
     },
     "xtask/src/bench_fixtures.rs::__file_root__": {
       "filePath": "xtask/src/bench_fixtures.rs",
@@ -185,28 +277,109 @@
     "xtask/src/bench_fixtures.rs::bench": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
+        "xtask/src/bench_fixtures.rs::bench_gjk_support",
         "xtask/src/bench_fixtures.rs::bench_ladder",
         "xtask/src/bench_fixtures.rs::bench_lu",
         "xtask/src/bench_fixtures.rs::run_single"
       ],
       "imports": [
         "xtask/src/bench_fixtures.rs::BenchResult",
-        "xtask/src/bench_fixtures.rs::BenchResult::median_us",
         "xtask/src/bench_fixtures.rs::BenchResult::name",
-        "xtask/src/bench_fixtures.rs::BenchResult::p95_us",
-        "xtask/src/bench_fixtures.rs::compute_stats",
-        "xtask/src/cpu_clock.rs::CpuStopwatch",
-        "xtask/src/cpu_clock.rs::prefer_performance_cores"
+        "xtask/src/bench_fixtures.rs::bench_with_counts"
       ],
       "name": "bench",
       "namedMethods": [
-        "contains",
-        "elapsed_us",
+        "contains"
+      ]
+    },
+    "xtask/src/bench_fixtures.rs::bench_advect_32_cubed": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-fluids/src/advect.rs::advect",
+        "crates/simbiguity-fluids/src/advect.rs::advect_scalar",
+        "crates/simbiguity-fluids/src/grid.rs::Boundaries",
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::bench_with_counts"
+      ],
+      "name": "bench_advect_32_cubed",
+      "namedMethods": [
+        "advect",
+        "advect_scalar",
+        "black_box",
+        "cell_count",
+        "closed",
+        "collect",
+        "face_dims",
+        "iter",
+        "map",
         "new",
-        "prefer_performance_cores",
-        "push",
-        "start",
-        "to_string"
+        "next_f64",
+        "product",
+        "unwrap"
+      ]
+    },
+    "xtask/src/bench_fixtures.rs::bench_cloth_64x64": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::bench_with_counts"
+      ],
+      "name": "bench_cloth_64x64",
+      "namedMethods": [
+        "black_box",
+        "clone",
+        "default",
+        "grid",
+        "new",
+        "pin",
+        "step",
+        "step_scalar",
+        "unwrap"
+      ]
+    },
+    "xtask/src/bench_fixtures.rs::bench_gjk_support": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/gjk.rs::support_scalar",
+        "crates/simbiguity-physics/src/gjk.rs::support_soa",
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::bench"
+      ],
+      "name": "bench_gjk_support",
+      "namedMethods": [
+        "black_box",
+        "collect",
+        "iter",
+        "map",
+        "new",
+        "next_f64"
       ]
     },
     "xtask/src/bench_fixtures.rs::bench_ladder": {
@@ -247,10 +420,71 @@
         "zeros"
       ]
     },
+    "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-fluids/src/grid.rs::Boundaries",
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-fluids/src/poisson.rs::PressureSystem",
+        "crates/simbiguity-fluids/src/poisson.rs::project_with_sources",
+        "crates/simbiguity-fluids/src/poisson.rs::project_with_sources_scalar",
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::bench_with_counts"
+      ],
+      "name": "bench_poisson_64_cubed",
+      "namedMethods": [
+        "black_box",
+        "cell_count",
+        "clone",
+        "closed",
+        "collect",
+        "copy_from_slice",
+        "face_dims",
+        "fill",
+        "iter",
+        "map",
+        "new",
+        "next_f64",
+        "product",
+        "unwrap"
+      ]
+    },
+    "xtask/src/bench_fixtures.rs::bench_with_counts": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/bench_fixtures.rs::bench_advect_32_cubed",
+        "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
+        "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed"
+      ],
+      "imports": [
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::median_us",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::BenchResult::p95_us",
+        "xtask/src/bench_fixtures.rs::compute_stats",
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/cpu_clock.rs::prefer_performance_cores"
+      ],
+      "name": "bench_with_counts",
+      "namedMethods": [
+        "elapsed_us",
+        "new",
+        "prefer_performance_cores",
+        "push",
+        "start",
+        "to_string"
+      ]
+    },
     "xtask/src/bench_fixtures.rs::compute_stats": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
-        "xtask/src/bench_fixtures.rs::bench"
+        "xtask/src/bench_fixtures.rs::bench_with_counts"
       ],
       "imports": [],
       "name": "compute_stats",
@@ -284,6 +518,7 @@
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
         "xtask/src/bench.rs::check_bench",
+        "xtask/src/bench.rs::run",
         "xtask/src/bench_fixtures.rs::run_all"
       ],
       "imports": [
@@ -297,15 +532,20 @@
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-math/src/linsolve.rs::Lu",
         "crates/simbiguity-physics/src/world.rs::World",
-        "crates/simbiguity-texture/src/library.rs::Preset",
-        "crates/simbiguity-texture/src/library.rs::Preset::Oak",
+        "crates/simbiguity-texture/src/wood.rs::Species",
+        "crates/simbiguity-texture/src/wood.rs::wood",
+        "crates/simbiguity-texture/src/wood.rs::wood_scalar",
         "xtask/src/bench_fixtures.rs::BenchResult",
         "xtask/src/bench_fixtures.rs::BenchResult::median_us",
         "xtask/src/bench_fixtures.rs::BenchResult::name",
         "xtask/src/bench_fixtures.rs::BenchResult::p95_us",
         "xtask/src/bench_fixtures.rs::bench",
+        "xtask/src/bench_fixtures.rs::bench_advect_32_cubed",
+        "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
+        "xtask/src/bench_fixtures.rs::bench_gjk_support",
         "xtask/src/bench_fixtures.rs::bench_ladder",
         "xtask/src/bench_fixtures.rs::bench_lu",
+        "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
         "xtask/src/walk_path.rs::P99_RATIO_BUDGET",
         "xtask/src/walk_path.rs::frame_costs",
         "xtask/src/walk_path.rs::p99_ratio",
@@ -319,7 +559,6 @@
         "add_resistor",
         "add_switch",
         "advance",
-        "bake",
         "encode",
         "frame_costs",
         "map",
@@ -337,6 +576,27 @@
         "unwrap",
         "walk_path",
         "with_integrator"
+      ]
+    },
+    "xtask/src/bench_fixtures.rs::simd_speedup_summary": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::gate_ratios"
+      ],
+      "imports": [
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::median_us",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::SIMD_SPEEDUP_PAIRS"
+      ],
+      "name": "simd_speedup_summary",
+      "namedMethods": [
+        "collect",
+        "filter_map",
+        "find",
+        "iter",
+        "map",
+        "then_some"
       ]
     },
     "xtask/src/bench_fixtures.rs::to_json": {
@@ -1060,10 +1320,10 @@
     "xtask/src/cpu_clock.rs::CpuStopwatch": {
       "filePath": "xtask/src/cpu_clock.rs",
       "importedBy": [
-        "xtask/src/bench_fixtures.rs::bench",
         "xtask/src/cpu_clock.rs::CpuStopwatch::start",
         "xtask/src/cpu_clock.rs::start",
-        "xtask/src/walk_path.rs::frame_costs"
+        "xtask/src/walk_path.rs::frame_costs",
+        "xtask/src/bench_fixtures.rs::bench_with_counts"
       ],
       "imports": [
         "xtask/src/cpu_clock.rs::Clock",
@@ -1174,7 +1434,7 @@
     "xtask/src/cpu_clock.rs::prefer_performance_cores": {
       "filePath": "xtask/src/cpu_clock.rs",
       "importedBy": [
-        "xtask/src/bench_fixtures.rs::bench"
+        "xtask/src/bench_fixtures.rs::bench_with_counts"
       ],
       "imports": [
         "xtask/src/cpu_clock.rs::QOS_CLASS_USER_INTERACTIVE"
@@ -4835,9 +5095,9 @@
     "xtask/src/main.rs::crate_dirs": {
       "filePath": "xtask/src/main.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
         "xtask/src/public_api.rs::differences",
-        "xtask/src/public_api.rs::write_all"
+        "xtask/src/public_api.rs::write_all",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [],
       "name": "crate_dirs",
@@ -5801,9 +6061,9 @@
     "xtask/src/release.rs::run": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/release.rs::check_listings_current",
-        "xtask/src/release.rs::parse_args"
+        "xtask/src/release.rs::parse_args",
+        "xtask/src/main.rs::main"
       ],
       "imports": [
         "xtask/src/public_api.rs::differences",
@@ -5842,8 +6102,8 @@
     "xtask/src/report.rs::Build": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/report.rs::Build::commit",
@@ -6079,8 +6339,8 @@
     "xtask/src/report.rs::CrateInput": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::join",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/capabilities.rs::Capability",
@@ -7985,8 +8245,8 @@
     "xtask/src/walk_path.rs::quantile": {
       "filePath": "xtask/src/walk_path.rs",
       "importedBy": [
-        "xtask/src/bench_fixtures.rs::run_single",
-        "xtask/src/walk_path.rs::p99_ratio"
+        "xtask/src/walk_path.rs::p99_ratio",
+        "xtask/src/bench_fixtures.rs::run_single"
       ],
       "imports": [],
       "name": "quantile",
@@ -8007,8 +8267,10 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/walk_path.rs",
         "xtask/src/main.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/simd_tests.rs",
+        "xtask/src/simd_tests.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -8034,9 +8296,20 @@
       "importedBy": [
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/simd_tests.rs",
+        "xtask/src/simd_tests.rs"
       ],
       "imports": [
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
@@ -8052,27 +8325,54 @@
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
-        "xtask/src/main.rs"
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/main.rs",
+        "xtask/src/simd_tests.rs",
+        "xtask/src/simd_tests.rs",
+        "xtask/src/simd_tests.rs"
       ],
       "imports": [
         "xtask/src/cpu_clock.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/linsolve.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/gjk.rs",
+        "crates/simbiguity-physics/src/gjk.rs",
         "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs",
         "crates/simbiguity-circuits/src/sim.rs",
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-texture/src/library.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
         "xtask/src/cpu_clock.rs"
       ]
     },
@@ -8094,14 +8394,14 @@
       ],
       "importedBy": [
         "xtask/src/capabilities_tests.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
-        "xtask/src/report.rs"
+        "xtask/src/report.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/test_descriptions.rs",
@@ -8173,10 +8473,10 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/walk_path.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
-        "xtask/src/main.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/main.rs"
       ],
       "imports": []
     },
@@ -8404,10 +8704,10 @@
         "xtask/src/import_prim_tests.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/json_tests.rs",
-        "xtask/src/main.rs",
         "xtask/src/repo_hygiene_tests.rs",
         "xtask/src/repo_hygiene_tests.rs",
-        "xtask/src/repo_hygiene_tests.rs"
+        "xtask/src/repo_hygiene_tests.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/json_tests.rs"
@@ -8458,12 +8758,12 @@
       ],
       "importedBy": [
         "xtask/src/libtest_output_tests.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/report_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/libtest_output_tests.rs"
@@ -8515,6 +8815,7 @@
         "xtask/src/repo_hygiene_tests.rs",
         "xtask/src/report.rs",
         "xtask/src/screenshot_tests.rs",
+        "xtask/src/simd_tests.rs",
         "xtask/src/test_descriptions.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/main_tests.rs"
@@ -8549,6 +8850,7 @@
         "xtask/src/repo_hygiene_tests.rs",
         "xtask/src/report.rs",
         "xtask/src/screenshot_tests.rs",
+        "xtask/src/simd_tests.rs",
         "xtask/src/test_descriptions.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/report.rs",
@@ -8627,8 +8929,6 @@
       "importedBy": [
         "xtask/src/acceptance_tests.rs",
         "xtask/src/architecture_tests.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/public_api_tests.rs",
         "xtask/src/public_api_tests.rs",
         "xtask/src/public_api_tests.rs",
@@ -8640,7 +8940,9 @@
         "xtask/src/public_api_tests.rs",
         "xtask/src/public_api_tests.rs",
         "xtask/src/release.rs",
-        "xtask/src/release.rs"
+        "xtask/src/release.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -8672,19 +8974,19 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs"
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/public_api.rs",
@@ -8733,13 +9035,13 @@
         "xtask/src/report_tests.rs"
       ],
       "importedBy": [
+        "xtask/src/report_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/capabilities.rs",
@@ -8778,6 +9080,67 @@
       ],
       "imports": []
     },
+    "xtask/src/simd_tests.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/netlist.rs",
+        "crates/simbiguity-circuits/src/sim.rs",
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/params.rs",
+        "crates/simbiguity-fluids/src/params.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics/src/cloth_scenes.rs",
+        "crates/simbiguity-physics/src/gjk.rs",
+        "crates/simbiguity-physics/src/gjk.rs",
+        "crates/simbiguity-physics/src/gjk.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-texture/src/noise.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "xtask/src/acceptance_tests.rs",
+        "xtask/src/acceptance_tests.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs"
+      ]
+    },
     "xtask/src/test_descriptions.rs": {
       "declaredBy": [
         "xtask/src/main.rs"
@@ -8787,11 +9150,11 @@
       ],
       "importedBy": [
         "xtask/src/capabilities.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
-        "xtask/src/test_descriptions_tests.rs"
+        "xtask/src/test_descriptions_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/test_descriptions_tests.rs"

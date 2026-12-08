@@ -6,17 +6,29 @@ mod tests {
 
     const ALL_SITE_BRIDGES: &[&str] = &[
         "simbiguity_circuits_wasm.wasm",
+        "simbiguity_circuits_wasm.simd.wasm",
         "simbiguity_circuits_view_wasm.wasm",
+        "simbiguity_circuits_view_wasm.simd.wasm",
         "simbiguity_render_wasm.wasm",
+        "simbiguity_render_wasm.simd.wasm",
         "simbiguity_physics_wasm.wasm",
+        "simbiguity_physics_wasm.simd.wasm",
         "simbiguity_waves_wasm.wasm",
+        "simbiguity_waves_wasm.simd.wasm",
         "simbiguity_house_wasm.wasm",
+        "simbiguity_house_wasm.simd.wasm",
         "simbiguity_audio_wasm.wasm",
+        "simbiguity_audio_wasm.simd.wasm",
         "simbiguity_thermal_wasm.wasm",
+        "simbiguity_thermal_wasm.simd.wasm",
         "simbiguity_walk_wasm.wasm",
+        "simbiguity_walk_wasm.simd.wasm",
         "simbiguity_fluids_wasm.wasm",
+        "simbiguity_fluids_wasm.simd.wasm",
         "simbiguity_chemistry_wasm.wasm",
+        "simbiguity_chemistry_wasm.simd.wasm",
         "simbiguity_colour_wasm.wasm",
+        "simbiguity_colour_wasm.simd.wasm",
     ];
 
     fn repo_root() -> PathBuf {
@@ -522,6 +534,42 @@ mod tests {
         assert!(
             !fixture.dir.join("site/bench.json").exists(),
             "failed bench check must not create site/bench.json"
+        );
+    }
+
+    /// Verifies `scripts/check-budgets.sh` requires a `.simd.wasm` budget entry
+    /// for every bridge whenever the build script produces `.simd.wasm` outputs.
+    #[test]
+    fn test_check_budgets_requires_simd_budget_entry_when_build_script_emits_simd() {
+        let dir =
+            std::env::temp_dir().join(format!("check-budgets-{}-missing-simd", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let budget_path = dir.join("pkg-budget.txt");
+        fs::write(
+            &budget_path,
+            "# reason: scalar only\nsimbiguity_alpha_wasm.wasm 20\n",
+        )
+        .unwrap();
+        fs::write(dir.join("simbiguity_alpha_wasm.wasm"), vec![b'a'; 10]).unwrap();
+        fs::write(dir.join("simbiguity_alpha_wasm.simd.wasm"), vec![b'a'; 10]).unwrap();
+        let build_script = dir.join("build-site.sh");
+        fs::write(
+            &build_script,
+            "#!/usr/bin/env sh\nbridges=\"simbiguity-alpha-wasm\"\nsimd_file=\"${stem}.simd.wasm\"\n",
+        )
+        .unwrap();
+
+        let output = run_check_budgets(&budget_path, &dir, Some(&build_script));
+        let _ = fs::remove_dir_all(&dir);
+        assert!(
+            !output.status.success(),
+            "should fail when .simd.wasm budget entry is missing"
+        );
+        let msg = combined_output(&output);
+        assert!(
+            msg.contains("Missing budget entry") && msg.contains("simbiguity_alpha_wasm.simd.wasm"),
+            "expected missing SIMD budget error, got: {msg}"
         );
     }
 }

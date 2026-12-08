@@ -34,7 +34,7 @@
 
 use alloc::vec;
 use alloc::vec::Vec;
-use simbiguity_math::float;
+use simbiguity_math::{float, F64x2};
 
 use crate::grid::{Boundary, Face, Grid};
 
@@ -67,9 +67,20 @@ pub struct PressureSystem {
     above: [Vec<u32>; 3],
     /// The MIC(0) preconditioner's diagonal (`1/√e` per cell).
     precon: Vec<f64>,
+    /// Precomputed `plus[a][c] * precon[c]` for each axis and cell: exact same
+    /// product `precondition` otherwise recomputes every CG iteration.
+    l_coeff: [Vec<f64>; 3],
     /// `true` when no side is open, so pressure is only defined up to a
     /// constant and the right-hand side must sum to zero.
     singular: bool,
+    /// `true` when every cell is fluid, no axis is periodic, and every interior
+    /// face is free (`plus == -1.0`), enabling the compact 7-point SIMD stencil.
+    uniform_interior: bool,
+    /// Grid dimensions `[nx, ny, nz]`, used to compute regular neighbour
+    /// strides in the SIMD Laplacian apply.
+    dims: [usize; 3],
+    /// Whether each axis wraps periodically.
+    periodic: [bool; 3],
     /// Per velocity component, per face: how much steeper the pressure
     /// gradient is across that face than `Δφ/h`. It is 1 everywhere except
     /// across a free surface placed by the ghost-fluid method, where it is
@@ -220,6 +231,12 @@ impl PressureSystem {
                 }
             }
         }
+        let periodic = [grid.periodic(0), grid.periodic(1), grid.periodic(2)];
+        let uniform_interior = !periodic[0]
+            && !periodic[1]
+            && !periodic[2]
+            && liquid.is_none()
+            && grid.solids().iter().all(|&s| !s);
         let mut system = PressureSystem {
             diag,
             plus,
@@ -227,7 +244,11 @@ impl PressureSystem {
             below,
             above,
             precon: vec![0.0; cells],
+            l_coeff: [vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]],
             singular: !open,
+            uniform_interior,
+            dims: n,
+            periodic,
             scale,
         };
         system.build_preconditioner();
@@ -240,8 +261,251 @@ impl PressureSystem {
         self.singular
     }
 
-    /// `out = A·x`.
+    /// `out = A·x`, vectorised with [`F64x2`] in a single contiguous pass over
+    /// non-periodic grids and bit-identical to [`Self::apply_scalar`].
     pub fn apply(&self, x: &[f64], out: &mut [f64]) {
+        if self.periodic[0] || self.periodic[1] || self.periodic[2] {
+            self.apply_scalar(x, out);
+            return;
+        }
+        let cells = self.diag.len();
+        let s1 = self.dims[0];
+        let s2 = self.dims[0] * self.dims[1];
+        let has_z = self.dims[2] > 1;
+        if self.uniform_interior
+            && has_z
+            && self.dims[0] >= 4
+            && self.dims[1] >= 3
+            && self.dims[2] >= 3
+        {
+            self.apply_uniform_3d(x, out);
+            return;
+        }
+        let inner_start = if has_z { s2 } else { s1 };
+        let inner_end = cells.saturating_sub(inner_start);
+        let lo_end = inner_start.min(cells);
+        for (c, o) in out.iter_mut().enumerate().take(lo_end) {
+            *o = self.apply_cell_non_periodic(x, c, s1, s2, has_z);
+        }
+        let mut c = self.apply_general_interior(x, out, lo_end, inner_end, s1, s2, has_z);
+        while c < cells {
+            out[c] = self.apply_cell_non_periodic(x, c, s1, s2, has_z);
+            c += 1;
+        }
+    }
+
+    /// Evaluates one cell of `A·x` on a non-periodic grid in the exact
+    /// accumulation order of [`Self::apply_scalar`].
+    #[inline(always)]
+    fn apply_cell_non_periodic(
+        &self,
+        x: &[f64],
+        c: usize,
+        s1: usize,
+        s2: usize,
+        has_z: bool,
+    ) -> f64 {
+        let cells = self.diag.len();
+        let p0 = &self.plus[0];
+        let p1 = &self.plus[1];
+        let p2 = &self.plus[2];
+        let mut acc = self.diag[c] * x[c];
+        if c >= 1 {
+            let coeff = p0[c - 1];
+            if coeff != 0.0 {
+                acc += coeff * x[c - 1];
+            }
+        }
+        if c + 1 < cells {
+            let coeff = p0[c];
+            if coeff != 0.0 {
+                acc += coeff * x[c + 1];
+            }
+        }
+        if c >= s1 {
+            let coeff = p1[c - s1];
+            if coeff != 0.0 {
+                acc += coeff * x[c - s1];
+            }
+        }
+        if c + s1 < cells {
+            let coeff = p1[c];
+            if coeff != 0.0 {
+                acc += coeff * x[c + s1];
+            }
+        }
+        if has_z {
+            if c >= s2 {
+                let coeff = p2[c - s2];
+                if coeff != 0.0 {
+                    acc += coeff * x[c - s2];
+                }
+            }
+            if c + s2 < cells {
+                let coeff = p2[c];
+                if coeff != 0.0 {
+                    acc += coeff * x[c + s2];
+                }
+            }
+        }
+        acc
+    }
+
+    /// Compact 7-point [`F64x2`] Laplacian pass for all-fluid non-periodic 3D
+    /// grids, keeping boundary planes and edges scalar.
+    #[inline]
+    fn apply_uniform_3d(&self, x: &[f64], out: &mut [f64]) {
+        let [nx, ny, nz] = self.dims;
+        let s1 = nx;
+        let s2 = nx * ny;
+        let six = F64x2::splat(6.0);
+        for k in 0..nz {
+            for j in 0..ny {
+                let row = nx * (j + ny * k);
+                if k == 0 || k + 1 == nz || j == 0 || j + 1 == ny {
+                    for i in 0..nx {
+                        out[row + i] = self.apply_cell_non_periodic(x, row + i, s1, s2, true);
+                    }
+                    continue;
+                }
+                out[row] = self.apply_cell_non_periodic(x, row, s1, s2, true);
+                let x_cur = &x[row..row + nx];
+                let x_lo_y = &x[row - s1..row - s1 + nx];
+                let x_hi_y = &x[row + s1..row + s1 + nx];
+                let x_lo_z = &x[row - s2..row - s2 + nx];
+                let x_hi_z = &x[row + s2..row + s2 + nx];
+                let out_row = &mut out[row..row + nx];
+                let mut i = 1;
+                while i + 2 < nx {
+                    let mut acc = six * F64x2::from_array([x_cur[i], x_cur[i + 1]]);
+                    acc -= F64x2::from_array([x_cur[i - 1], x_cur[i]]);
+                    acc -= F64x2::from_array([x_cur[i + 1], x_cur[i + 2]]);
+                    acc -= F64x2::from_array([x_lo_y[i], x_lo_y[i + 1]]);
+                    acc -= F64x2::from_array([x_hi_y[i], x_hi_y[i + 1]]);
+                    acc -= F64x2::from_array([x_lo_z[i], x_lo_z[i + 1]]);
+                    acc -= F64x2::from_array([x_hi_z[i], x_hi_z[i + 1]]);
+                    let [o0, o1] = acc.to_array();
+                    out_row[i] = o0;
+                    out_row[i + 1] = o1;
+                    i += 2;
+                }
+                while i < nx {
+                    out[row + i] = self.apply_cell_non_periodic(x, row + i, s1, s2, true);
+                    i += 1;
+                }
+            }
+        }
+    }
+
+    /// Vectorised interior Laplacian pass for general non-periodic grids (with
+    /// solids, free surfaces, or 2D layouts). Returns the first unvisited cell.
+    #[allow(clippy::too_many_arguments)]
+    #[inline]
+    fn apply_general_interior(
+        &self,
+        x: &[f64],
+        out: &mut [f64],
+        start: usize,
+        end: usize,
+        s1: usize,
+        s2: usize,
+        has_z: bool,
+    ) -> usize {
+        let p0 = &self.plus[0];
+        let p1 = &self.plus[1];
+        let p2 = &self.plus[2];
+        let zero = F64x2::splat(0.0);
+        let neg_zero = F64x2::splat(-0.0);
+        let mut c = start;
+        if has_z {
+            while c + 2 <= end {
+                let mut acc = F64x2::load(&self.diag[c..]) * F64x2::load(&x[c..]);
+                acc = add_if_nonzero(
+                    acc,
+                    F64x2::load(&p0[c - 1..]),
+                    F64x2::load(&x[c - 1..]),
+                    zero,
+                    neg_zero,
+                );
+                acc = add_if_nonzero(
+                    acc,
+                    F64x2::load(&p0[c..]),
+                    F64x2::load(&x[c + 1..]),
+                    zero,
+                    neg_zero,
+                );
+                acc = add_if_nonzero(
+                    acc,
+                    F64x2::load(&p1[c - s1..]),
+                    F64x2::load(&x[c - s1..]),
+                    zero,
+                    neg_zero,
+                );
+                acc = add_if_nonzero(
+                    acc,
+                    F64x2::load(&p1[c..]),
+                    F64x2::load(&x[c + s1..]),
+                    zero,
+                    neg_zero,
+                );
+                acc = add_if_nonzero(
+                    acc,
+                    F64x2::load(&p2[c - s2..]),
+                    F64x2::load(&x[c - s2..]),
+                    zero,
+                    neg_zero,
+                );
+                acc = add_if_nonzero(
+                    acc,
+                    F64x2::load(&p2[c..]),
+                    F64x2::load(&x[c + s2..]),
+                    zero,
+                    neg_zero,
+                );
+                acc.store(&mut out[c..c + 2]);
+                c += 2;
+            }
+        } else {
+            while c + 2 <= end {
+                let mut acc = F64x2::load(&self.diag[c..]) * F64x2::load(&x[c..]);
+                acc = add_if_nonzero(
+                    acc,
+                    F64x2::load(&p0[c - 1..]),
+                    F64x2::load(&x[c - 1..]),
+                    zero,
+                    neg_zero,
+                );
+                acc = add_if_nonzero(
+                    acc,
+                    F64x2::load(&p0[c..]),
+                    F64x2::load(&x[c + 1..]),
+                    zero,
+                    neg_zero,
+                );
+                acc = add_if_nonzero(
+                    acc,
+                    F64x2::load(&p1[c - s1..]),
+                    F64x2::load(&x[c - s1..]),
+                    zero,
+                    neg_zero,
+                );
+                acc = add_if_nonzero(
+                    acc,
+                    F64x2::load(&p1[c..]),
+                    F64x2::load(&x[c + s1..]),
+                    zero,
+                    neg_zero,
+                );
+                acc.store(&mut out[c..c + 2]);
+                c += 2;
+            }
+        }
+        c
+    }
+
+    /// Scalar reference twin of [`Self::apply`], used by determinism tests and
+    /// SIMD-vs-scalar benchmarks.
+    pub fn apply_scalar(&self, x: &[f64], out: &mut [f64]) {
         for ((o, d), xv) in out.iter_mut().zip(&self.diag).zip(x) {
             *o = d * xv;
         }
@@ -293,13 +557,258 @@ impl PressureSystem {
             }
             self.precon[c] = 1.0 / float::sqrt(e);
         }
+        for a in 0..3 {
+            for c in 0..self.diag.len() {
+                self.l_coeff[a][c] = self.plus[a][c] * self.precon[c];
+            }
+        }
     }
 
     /// `out ≈ A⁻¹·r` using the MIC(0) factor: a forward sweep with `L`,
     /// then a backward sweep with `Lᵀ`.
     pub fn precondition(&self, r: &[f64], out: &mut [f64]) {
+        if self.periodic[0] || self.periodic[1] || self.periodic[2] {
+            self.precondition_periodic(r, out);
+        } else if self.uniform_interior && self.dims[2] > 1 {
+            self.precondition_uniform_3d(r, out);
+        } else {
+            self.precondition_non_periodic(r, out);
+        }
+    }
+
+    /// MIC(0) sweeps using explicit `below`/`above` tables for periodic grids.
+    #[inline]
+    fn precondition_periodic(&self, r: &[f64], out: &mut [f64]) {
         let cells = self.diag.len();
-        // Solve L q = r.
+        for c in 0..cells {
+            if self.diag[c] == 0.0 {
+                out[c] = 0.0;
+                continue;
+            }
+            let mut t = r[c];
+            for a in 0..3 {
+                let m = self.below[a][c];
+                if m != NONE {
+                    let m = m as usize;
+                    t -= self.l_coeff[a][m] * out[m];
+                }
+            }
+            out[c] = t * self.precon[c];
+        }
+        for c in (0..cells).rev() {
+            if self.diag[c] == 0.0 {
+                continue;
+            }
+            let mut t = out[c];
+            for a in 0..3 {
+                let m = self.above[a][c];
+                if m != NONE {
+                    t -= self.l_coeff[a][c] * out[m as usize];
+                }
+            }
+            out[c] = t * self.precon[c];
+        }
+    }
+
+    /// MIC(0) forward/backward sweeps for all-fluid non-periodic 3D grids,
+    /// hoisting boundary checks out of the inner x loop and reusing
+    /// `l_coeff[a][m] = -precon[m]` on interior faces to halve memory traffic.
+    #[inline]
+    fn precondition_uniform_3d(&self, r: &[f64], out: &mut [f64]) {
+        let [nx, ny, nz] = self.dims;
+        let s1 = nx;
+        let s2 = nx * ny;
+        let precon = &self.precon;
+        // Forward sweep L q = r.
+        for k in 0..nz {
+            for j in 0..ny {
+                let row = nx * (j + ny * k);
+                let r_row = &r[row..row + nx];
+                let p_row = &precon[row..row + nx];
+                if j > 0 && k > 0 {
+                    let p_lo_y = &precon[row - s1..row - s1 + nx];
+                    let p_lo_z = &precon[row - s2..row - s2 + nx];
+                    let (prev_out, cur_out) = out.split_at_mut(row);
+                    let out_lo_y = &prev_out[row - s1..row - s1 + nx];
+                    let out_lo_z = &prev_out[row - s2..row - s2 + nx];
+                    let out_row = &mut cur_out[..nx];
+                    let mut t = r_row[0] - (-p_lo_y[0]) * out_lo_y[0];
+                    t -= (-p_lo_z[0]) * out_lo_z[0];
+                    let mut prev = t * p_row[0];
+                    out_row[0] = prev;
+                    let mut i = 1;
+                    while i + 1 < nx {
+                        let ly = (-F64x2::from_array([p_lo_y[i], p_lo_y[i + 1]]))
+                            * F64x2::from_array([out_lo_y[i], out_lo_y[i + 1]]);
+                        let lz = (-F64x2::from_array([p_lo_z[i], p_lo_z[i + 1]]))
+                            * F64x2::from_array([out_lo_z[i], out_lo_z[i + 1]]);
+                        let [ly0, ly1] = ly.to_array();
+                        let [lz0, lz1] = lz.to_array();
+                        let t0 = ((r_row[i] - (-p_row[i - 1]) * prev) - ly0) - lz0;
+                        let prev0 = t0 * p_row[i];
+                        out_row[i] = prev0;
+                        let t1 = ((r_row[i + 1] - (-p_row[i]) * prev0) - ly1) - lz1;
+                        prev = t1 * p_row[i + 1];
+                        out_row[i + 1] = prev;
+                        i += 2;
+                    }
+                    if i < nx {
+                        let t = ((r_row[i] - (-p_row[i - 1]) * prev) - (-p_lo_y[i]) * out_lo_y[i])
+                            - (-p_lo_z[i]) * out_lo_z[i];
+                        out_row[i] = t * p_row[i];
+                    }
+                } else {
+                    let mut prev = 0.0;
+                    for i in 0..nx {
+                        let c = row + i;
+                        let mut t = r_row[i];
+                        if i > 0 {
+                            t -= (-p_row[i - 1]) * prev;
+                        }
+                        if j > 0 {
+                            t -= (-precon[c - s1]) * out[c - s1];
+                        }
+                        if k > 0 {
+                            t -= (-precon[c - s2]) * out[c - s2];
+                        }
+                        prev = t * p_row[i];
+                        out[c] = prev;
+                    }
+                }
+            }
+        }
+        // Backward sweep Lᵀ z = q.
+        for k in (0..nz).rev() {
+            for j in (0..ny).rev() {
+                let row = nx * (j + ny * k);
+                let p_row = &precon[row..row + nx];
+                if j + 1 < ny && k + 1 < nz {
+                    let (cur_slice, next_out) = out.split_at_mut(row + nx);
+                    let out_row = &mut cur_slice[row..row + nx];
+                    let out_hi_y = &next_out[s1 - nx..s1];
+                    let out_hi_z = &next_out[s2 - nx..s2];
+                    let last = nx - 1;
+                    let neg_pl = -p_row[last];
+                    let mut t = out_row[last] - neg_pl * out_hi_y[last];
+                    t -= neg_pl * out_hi_z[last];
+                    let mut next = t * p_row[last];
+                    out_row[last] = next;
+                    let mut i = last;
+                    while i >= 2 {
+                        let lo = i - 2;
+                        let hi = i - 1;
+                        let neg_p = -F64x2::from_array([p_row[lo], p_row[hi]]);
+                        let ly = neg_p * F64x2::from_array([out_hi_y[lo], out_hi_y[hi]]);
+                        let lz = neg_p * F64x2::from_array([out_hi_z[lo], out_hi_z[hi]]);
+                        let [np0, np1] = neg_p.to_array();
+                        let [ly0, ly1] = ly.to_array();
+                        let [lz0, lz1] = lz.to_array();
+                        let t1 = ((out_row[hi] - np1 * next) - ly1) - lz1;
+                        let next1 = t1 * p_row[hi];
+                        out_row[hi] = next1;
+                        let t0 = ((out_row[lo] - np0 * next1) - ly0) - lz0;
+                        next = t0 * p_row[lo];
+                        out_row[lo] = next;
+                        i -= 2;
+                    }
+                    if i == 1 {
+                        let np0 = -p_row[0];
+                        let t = ((out_row[0] - np0 * next) - np0 * out_hi_y[0]) - np0 * out_hi_z[0];
+                        out_row[0] = t * p_row[0];
+                    }
+                } else {
+                    let mut next = 0.0;
+                    for i in (0..nx).rev() {
+                        let c = row + i;
+                        let np = -p_row[i];
+                        let mut t = out[c];
+                        if i + 1 < nx {
+                            t -= np * next;
+                        }
+                        if j + 1 < ny {
+                            t -= np * out[c + s1];
+                        }
+                        if k + 1 < nz {
+                            t -= np * out[c + s2];
+                        }
+                        next = t * p_row[i];
+                        out[c] = next;
+                    }
+                }
+            }
+        }
+    }
+
+    /// MIC(0) forward/backward sweeps for general non-periodic grids using
+    /// regular index strides without indirection tables.
+    #[inline]
+    fn precondition_non_periodic(&self, r: &[f64], out: &mut [f64]) {
+        let cells = self.diag.len();
+        let s1 = self.dims[0];
+        let s2 = self.dims[0] * self.dims[1];
+        let has_z = self.dims[2] > 1;
+        let l0 = &self.l_coeff[0];
+        let l1 = &self.l_coeff[1];
+        let l2 = &self.l_coeff[2];
+        let precon = &self.precon;
+        let diag = &self.diag;
+        for c in 0..cells {
+            if diag[c] == 0.0 {
+                out[c] = 0.0;
+                continue;
+            }
+            let mut t = r[c];
+            if c >= 1 {
+                let lc = l0[c - 1];
+                if lc != 0.0 {
+                    t -= lc * out[c - 1];
+                }
+            }
+            if c >= s1 {
+                let lc = l1[c - s1];
+                if lc != 0.0 {
+                    t -= lc * out[c - s1];
+                }
+            }
+            if has_z && c >= s2 {
+                let lc = l2[c - s2];
+                if lc != 0.0 {
+                    t -= lc * out[c - s2];
+                }
+            }
+            out[c] = t * precon[c];
+        }
+        for c in (0..cells).rev() {
+            if diag[c] == 0.0 {
+                continue;
+            }
+            let mut t = out[c];
+            if c + 1 < cells {
+                let lc = l0[c];
+                if lc != 0.0 {
+                    t -= lc * out[c + 1];
+                }
+            }
+            if c + s1 < cells {
+                let lc = l1[c];
+                if lc != 0.0 {
+                    t -= lc * out[c + s1];
+                }
+            }
+            if has_z && c + s2 < cells {
+                let lc = l2[c];
+                if lc != 0.0 {
+                    t -= lc * out[c + s2];
+                }
+            }
+            out[c] = t * precon[c];
+        }
+    }
+
+    /// Original scalar reference twin of [`Self::precondition`], used by
+    /// bit-identity tests and SIMD-vs-scalar projection benchmarks.
+    pub fn precondition_scalar(&self, r: &[f64], out: &mut [f64]) {
+        let cells = self.diag.len();
         for c in 0..cells {
             if self.diag[c] == 0.0 {
                 out[c] = 0.0;
@@ -315,7 +824,6 @@ impl PressureSystem {
             }
             out[c] = t * self.precon[c];
         }
-        // Solve Lᵀ z = q.
         for c in (0..cells).rev() {
             if self.diag[c] == 0.0 {
                 continue;
@@ -364,6 +872,101 @@ pub fn project(
     project_with_sources(grid, system, u, phi, &[], tolerance, max_iterations)
 }
 
+/// Adds `coeff * nb` to `acc` only on lanes where `coeff != 0.0`, preserving
+/// IEEE-754 signed-zero bits by adding `-0.0` on skipped lanes.
+#[inline(always)]
+fn add_if_nonzero(acc: F64x2, coeff: F64x2, nb: F64x2, zero: F64x2, neg_zero: F64x2) -> F64x2 {
+    acc + F64x2::select(coeff.ne(zero), coeff * nb, neg_zero)
+}
+
+/// Builds the Poisson right-hand side `b = -h² (∇·u - sources)` using [`F64x2`].
+fn build_rhs_simd(
+    grid: &Grid,
+    system: &PressureSystem,
+    u: &[Vec<f64>; 3],
+    sources: &[f64],
+    h: f64,
+) -> Vec<f64> {
+    let cells = grid.cell_count();
+    let [nx, ny, nz] = grid.dims();
+    let mut b = vec![0.0; cells];
+    let scale_rhs = F64x2::splat(-h * h);
+    let hv = F64x2::splat(h);
+    let zero = F64x2::splat(0.0);
+    let act0 = grid.active(0);
+    let act1 = grid.active(1);
+    let act2 = grid.active(2);
+    let d0 = grid.face_dims(0);
+    let d1 = grid.face_dims(1);
+    let d2 = grid.face_dims(2);
+    let solids = grid.solids();
+    for k in 0..nz {
+        for j in 0..ny {
+            let row_c = nx * (j + ny * k);
+            let row_f0 = d0[0] * (j + d0[1] * k);
+            let row_f1 = d1[0] * (j + d1[1] * k);
+            let row_f2 = d2[0] * (j + d2[1] * k);
+            let mut i = 0;
+            while i + 2 <= nx {
+                let c = row_c + i;
+                let dv = F64x2::load(&system.diag[c..]);
+                let active_mask = dv.ne(zero)
+                    & simbiguity_math::simd::Mask64x2::from_bools([!solids[c], !solids[c + 1]]);
+                if active_mask.any() {
+                    let mut div = zero;
+                    if act0 {
+                        let f = row_f0 + i;
+                        div += F64x2::load(&u[0][f + 1..]) - F64x2::load(&u[0][f..]);
+                    }
+                    if act1 {
+                        let f = row_f1 + i;
+                        div += F64x2::load(&u[1][f + d1[0]..]) - F64x2::load(&u[1][f..]);
+                    }
+                    if act2 {
+                        let f = row_f2 + i;
+                        div += F64x2::load(&u[2][f + d2[0] * d2[1]..]) - F64x2::load(&u[2][f..]);
+                    }
+                    div /= hv;
+                    let w0 = sources.get(c).copied().unwrap_or(0.0);
+                    let w1 = sources.get(c + 1).copied().unwrap_or(0.0);
+                    let rhs = scale_rhs * (div - F64x2::new(w0, w1));
+                    F64x2::select(active_mask, rhs, zero).store(&mut b[c..c + 2]);
+                }
+                i += 2;
+            }
+            while i < nx {
+                let c = row_c + i;
+                if system.diag[c] != 0.0 && !solids[c] {
+                    let wanted = sources.get(c).copied().unwrap_or(0.0);
+                    b[c] = -h * h * (cell_divergence(grid, u, c) - wanted);
+                }
+                i += 1;
+            }
+        }
+    }
+    b
+}
+
+/// Removes the mean from `b` on singular systems and zeroes `phi` in unsolved
+/// cells so both SIMD and scalar projections share identical solver inputs.
+fn prepare_solve_inputs(system: &PressureSystem, b: &mut [f64], phi: &mut [f64]) {
+    let cells = b.len();
+    if system.singular {
+        let fluid: Vec<usize> = (0..cells).filter(|&c| system.diag[c] > 0.0).collect();
+        if !fluid.is_empty() {
+            let mean = fluid.iter().map(|&c| b[c]).sum::<f64>() / fluid.len() as f64;
+            for &c in &fluid {
+                b[c] -= mean;
+            }
+        }
+    }
+    for (p, d) in phi.iter_mut().zip(&system.diag) {
+        if *d == 0.0 {
+            *p = 0.0;
+        }
+    }
+}
+
 /// Like [`project`], but asks for divergence `sources[c]` (1/s) in cell
 /// `c` instead of zero: a cell with a positive source is made to push
 /// fluid out. The liquid solver uses this to spread apart particles that
@@ -379,9 +982,36 @@ pub fn project_with_sources(
     max_iterations: u32,
 ) -> SolveStats {
     let h = grid.spacing();
+    let mut b = build_rhs_simd(grid, system, u, sources, h);
+    prepare_solve_inputs(system, &mut b, phi);
+    let stats = conjugate_gradient(
+        |x, out| system.apply(x, out),
+        |r, out| system.precondition(r, out),
+        &b,
+        phi,
+        tolerance * h * h,
+        max_iterations,
+    );
+    subtract_gradient(grid, system, u, phi, h);
+    SolveStats {
+        residual: stats.residual / (h * h),
+        ..stats
+    }
+}
+
+/// Scalar reference twin of [`project_with_sources`], used by determinism
+/// tests and SIMD-vs-scalar benchmarks.
+pub fn project_with_sources_scalar(
+    grid: &Grid,
+    system: &PressureSystem,
+    u: &mut [Vec<f64>; 3],
+    phi: &mut [f64],
+    sources: &[f64],
+    tolerance: f64,
+    max_iterations: u32,
+) -> SolveStats {
+    let h = grid.spacing();
     let cells = grid.cell_count();
-    // Cells outside the solve (solid, or air above a liquid) get no
-    // equation: their φ stays 0.
     let mut b: Vec<f64> = (0..cells)
         .map(|c| {
             if system.diag[c] == 0.0 {
@@ -392,33 +1022,15 @@ pub fn project_with_sources(
             }
         })
         .collect();
-    if system.singular {
-        // A closed box: pressure is defined up to a constant, and only
-        // flows with zero net outflow are possible. Remove any net source
-        // (rounding, or an inflow with nowhere to go) so the system is
-        // solvable.
-        let fluid: Vec<usize> = (0..cells).filter(|&c| system.diag[c] > 0.0).collect();
-        if !fluid.is_empty() {
-            let mean = fluid.iter().map(|&c| b[c]).sum::<f64>() / fluid.len() as f64;
-            for &c in &fluid {
-                b[c] -= mean;
-            }
-        }
-    }
-    for (p, d) in phi.iter_mut().zip(&system.diag) {
-        if *d == 0.0 {
-            *p = 0.0;
-        }
-    }
-    let stats = conjugate_gradient(
-        |x, out| system.apply(x, out),
-        |r, out| system.precondition(r, out),
+    prepare_solve_inputs(system, &mut b, phi);
+    let stats = cg::conjugate_gradient_scalar(
+        |x, out| system.apply_scalar(x, out),
+        |r, out| system.precondition_scalar(r, out),
         &b,
         phi,
         tolerance * h * h,
         max_iterations,
     );
-    // Subtract ∇φ across every free face.
     let n = grid.dims();
     for (a, field) in u.iter_mut().enumerate() {
         if !grid.active(a) {
@@ -426,20 +1038,12 @@ pub fn project_with_sources(
         }
         let kinds = grid.face_kinds(a);
         let d = grid.face_dims(a);
+        let scales = &system.scale[a];
         for k in 0..d[2] {
             for j in 0..d[1] {
                 for i in 0..d[0] {
                     let f = grid.face(a, i, j, k);
-                    if kinds[f] != Face::Free {
-                        continue;
-                    }
-                    let ijk = [i, j, k];
-                    let side = |cell: Option<[usize; 3]>| {
-                        cell.map_or(0.0, |q| phi[grid.cell(q[0], q[1], q[2])])
-                    };
-                    let (lo, hi) = face_cells(grid, a, ijk, n);
-                    let steeper = system.scale[a].get(f).copied().unwrap_or(1.0);
-                    field[f] -= steeper * (side(hi) - side(lo)) / h;
+                    subtract_face_scalar(grid, a, [i, j, k], n, f, kinds, scales, phi, field, h);
                 }
             }
         }
@@ -448,6 +1052,177 @@ pub fn project_with_sources(
     SolveStats {
         residual: stats.residual / (h * h),
         ..stats
+    }
+}
+
+/// Subtracts `∇φ` across a single face if it is free.
+#[allow(clippy::too_many_arguments)]
+#[inline]
+fn subtract_face_scalar(
+    grid: &Grid,
+    a: usize,
+    ijk: [usize; 3],
+    n: [usize; 3],
+    f: usize,
+    kinds: &[Face],
+    scales: &[f64],
+    phi: &[f64],
+    field: &mut [f64],
+    h: f64,
+) {
+    if kinds[f] != Face::Free {
+        return;
+    }
+    let (lo, hi) = face_cells(grid, a, ijk, n);
+    let plo = lo.map_or(0.0, |q| phi[grid.cell(q[0], q[1], q[2])]);
+    let phi_v = hi.map_or(0.0, |q| phi[grid.cell(q[0], q[1], q[2])]);
+    let steeper = scales.get(f).copied().unwrap_or(1.0);
+    field[f] -= steeper * (phi_v - plo) / h;
+}
+
+/// Vectorised `∇φ` subtraction along one interior row `(j, k)` of axis `a`.
+#[allow(clippy::too_many_arguments)]
+#[inline]
+fn subtract_gradient_interior_row(
+    grid: &Grid,
+    a: usize,
+    j: usize,
+    k: usize,
+    n: [usize; 3],
+    d: [usize; 3],
+    kinds: &[Face],
+    scales: &[f64],
+    phi: &[f64],
+    field: &mut [f64],
+    h: f64,
+) {
+    let [nx, ny, _nz] = n;
+    let hv = F64x2::splat(h);
+    let one = F64x2::splat(1.0);
+    let has_scales = !scales.is_empty();
+    let row_f = d[0] * (j + d[1] * k);
+    let i_lo = usize::from(a == 0);
+    let i_hi = if a == 0 { n[0] } else { d[0] };
+    for i in 0..i_lo {
+        subtract_face_scalar(
+            grid,
+            a,
+            [i, j, k],
+            n,
+            row_f + i,
+            kinds,
+            scales,
+            phi,
+            field,
+            h,
+        );
+    }
+    let c_hi_row = nx * (j + ny * k);
+    let c_lo_row = match a {
+        0 => c_hi_row,
+        1 => nx * ((j - 1) + ny * k),
+        _ => nx * (j + ny * (k - 1)),
+    };
+    let mut i = i_lo;
+    while i + 2 <= i_hi {
+        let f = row_f + i;
+        if kinds[f] == Face::Free && kinds[f + 1] == Face::Free {
+            let c_hi = c_hi_row + i;
+            let c_lo = if a == 0 {
+                c_lo_row + i - 1
+            } else {
+                c_lo_row + i
+            };
+            let diff = F64x2::load(&phi[c_hi..]) - F64x2::load(&phi[c_lo..]);
+            let steeper = if has_scales {
+                F64x2::load(&scales[f..])
+            } else {
+                one
+            };
+            let cur = F64x2::load(&field[f..]);
+            (cur - (steeper * diff) / hv).store(&mut field[f..f + 2]);
+        } else {
+            for off in 0..2 {
+                let ff = f + off;
+                if kinds[ff] == Face::Free {
+                    let c_hi = c_hi_row + i + off;
+                    let c_lo = if a == 0 {
+                        c_lo_row + i + off - 1
+                    } else {
+                        c_lo_row + i + off
+                    };
+                    let steeper = scales.get(ff).copied().unwrap_or(1.0);
+                    field[ff] -= steeper * (phi[c_hi] - phi[c_lo]) / h;
+                }
+            }
+        }
+        i += 2;
+    }
+    while i < d[0] {
+        subtract_face_scalar(
+            grid,
+            a,
+            [i, j, k],
+            n,
+            row_f + i,
+            kinds,
+            scales,
+            phi,
+            field,
+            h,
+        );
+        i += 1;
+    }
+}
+
+/// Subtracts `∇φ` across every free face, vectorising interior rows with
+/// [`F64x2`] and matching the scalar loop bit for bit.
+fn subtract_gradient(
+    grid: &Grid,
+    system: &PressureSystem,
+    u: &mut [Vec<f64>; 3],
+    phi: &[f64],
+    h: f64,
+) {
+    let n = grid.dims();
+    for (a, field) in u.iter_mut().enumerate() {
+        if !grid.active(a) {
+            continue;
+        }
+        let kinds = grid.face_kinds(a);
+        let d = grid.face_dims(a);
+        let scales = &system.scale[a];
+        for k in 0..d[2] {
+            for j in 0..d[1] {
+                let interior_jk = match a {
+                    0 => true,
+                    1 => j > 0 && j < n[1],
+                    _ => k > 0 && k < n[2],
+                };
+                if interior_jk {
+                    subtract_gradient_interior_row(
+                        grid, a, j, k, n, d, kinds, scales, phi, field, h,
+                    );
+                } else {
+                    let row_f = d[0] * (j + d[1] * k);
+                    for i in 0..d[0] {
+                        subtract_face_scalar(
+                            grid,
+                            a,
+                            [i, j, k],
+                            n,
+                            row_f + i,
+                            kinds,
+                            scales,
+                            phi,
+                            field,
+                            h,
+                        );
+                    }
+                }
+            }
+        }
+        grid.impose(a, field);
     }
 }
 
@@ -644,5 +1419,99 @@ mod tests {
             assert!((cell_divergence(&g, &u, c) - 2.0).abs() < 1e-10);
         }
         assert!((u[1][g.face(1, 0, 1, 0)] - 0.2).abs() < 1e-12);
+    }
+
+    /// Vectorised `apply`, `precondition` and `project_with_sources` (covering
+    /// uniform-interior 3D, solid-obstacle 3D, 2D, periodic and ghost-fluid
+    /// free-surface paths) must match their scalar reference twins bit for bit.
+    #[test]
+    fn simd_poisson_paths_match_scalar_bit_for_bit() {
+        let g_uniform = Grid::new(5, 4, 4, 0.2, Boundaries::closed()).expect("3d uniform");
+        let mut g_solid = Grid::new(5, 4, 3, 0.2, Boundaries::closed()).expect("3d solid");
+        g_solid.set_solid([2, 1, 1], true).expect("solid");
+        let g_2d = Grid::new(7, 5, 1, 0.2, Boundaries::closed()).expect("2d");
+        let mut pb = Boundaries::closed();
+        pb.x = [Boundary::Periodic; 2];
+        let g_periodic = Grid::new(4, 4, 3, 0.25, pb).expect("periodic");
+
+        let cases: Vec<(Grid, PressureSystem, Vec<f64>)> = vec![
+            (g_uniform.clone(), PressureSystem::new(&g_uniform), vec![]),
+            (
+                g_solid.clone(),
+                PressureSystem::new(&g_solid),
+                (0..g_solid.cell_count())
+                    .map(|c| ((c as f64) * 0.19).sin() * 0.2)
+                    .collect(),
+            ),
+            (g_2d.clone(), PressureSystem::new(&g_2d), vec![]),
+            (g_periodic.clone(), PressureSystem::new(&g_periodic), vec![]),
+            {
+                let g = Grid::new(5, 4, 1, 0.2, Boundaries::closed()).expect("free surface");
+                let liquid: Vec<bool> = (0..g.cell_count()).map(|c| g.cell_ijk(c)[1] < 2).collect();
+                let level: Vec<f64> = (0..g.cell_count())
+                    .map(|c| if g.cell_ijk(c)[1] < 2 { -0.3 } else { 0.45 })
+                    .collect();
+                let sys = PressureSystem::with_free_surface(&g, &liquid, &level);
+                (g, sys, vec![])
+            },
+        ];
+
+        for (g, sys, sources) in cases {
+            let cells = g.cell_count();
+            let x: Vec<f64> = (0..cells).map(|c| ((c as f64) * 0.41).sin()).collect();
+            let mut a_simd = vec![0.0; cells];
+            let mut a_scal = vec![0.0; cells];
+            sys.apply(&x, &mut a_simd);
+            sys.apply_scalar(&x, &mut a_scal);
+            for (a, b) in a_simd.iter().zip(&a_scal) {
+                assert_eq!(a.to_bits(), b.to_bits());
+            }
+
+            let mut p_simd = vec![0.0; cells];
+            let mut p_scal = vec![0.0; cells];
+            sys.precondition(&x, &mut p_simd);
+            sys.precondition_scalar(&x, &mut p_scal);
+            for (a, b) in p_simd.iter().zip(&p_scal) {
+                assert_eq!(a.to_bits(), b.to_bits());
+            }
+
+            let u0 = [
+                (0..g.face_dims(0).iter().product())
+                    .map(|f| ((f as f64) * 0.23).sin())
+                    .collect::<Vec<_>>(),
+                (0..g.face_dims(1).iter().product())
+                    .map(|f| ((f as f64) * 0.37).cos())
+                    .collect::<Vec<_>>(),
+                (0..g.face_dims(2).iter().product())
+                    .map(|f| ((f as f64) * 0.53).sin())
+                    .collect::<Vec<_>>(),
+            ];
+            let mut u_simd = u0.clone();
+            let mut u_scal = u0;
+            let mut phi_simd = vec![0.0; cells];
+            let mut phi_scal = vec![0.0; cells];
+            let st_simd =
+                project_with_sources(&g, &sys, &mut u_simd, &mut phi_simd, &sources, 1e-10, 60);
+            let st_scal = project_with_sources_scalar(
+                &g,
+                &sys,
+                &mut u_scal,
+                &mut phi_scal,
+                &sources,
+                1e-10,
+                60,
+            );
+            assert_eq!(st_simd.iterations, st_scal.iterations);
+            assert_eq!(st_simd.converged, st_scal.converged);
+            assert_eq!(st_simd.residual.to_bits(), st_scal.residual.to_bits());
+            for (a, b) in phi_simd.iter().zip(&phi_scal) {
+                assert_eq!(a.to_bits(), b.to_bits());
+            }
+            for axis in 0..3 {
+                for (a, b) in u_simd[axis].iter().zip(&u_scal[axis]) {
+                    assert_eq!(a.to_bits(), b.to_bits());
+                }
+            }
+        }
     }
 }

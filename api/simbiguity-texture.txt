@@ -60,6 +60,7 @@ maps.rs: struct MaterialMaps :: pub metal_rough: Image
 maps.rs: struct MaterialMaps :: pub normal: Image
 maps.rs: struct MaterialMaps :: pub tile_metres: f64
 maps.rs: impl MaterialMaps :: pub fn bake(size: u32, tile_metres: f64, mut f: impl FnMut(f64, f64) -> Sample) -> Result<MaterialMaps, TextureError>
+maps.rs: impl MaterialMaps :: pub fn bake_pairs<R>(size: u32, tile_metres: f64, mut on_row: impl FnMut(f64) -> R, mut pair: impl FnMut(&R, [f64; 2], f64) -> [Sample; 2], mut single: impl FnMut(&R, f64, f64) -> Sample) -> Result<MaterialMaps, TextureError>
 maps.rs: impl MaterialMaps :: pub fn hash(&self) -> u64
 metal.rs: pub const BRASS: [f64; 3] = [0.91, 0.78, 0.42]
 metal.rs: pub const OXIDE: [f64; 3] = [0.30, 0.20, 0.09]
@@ -71,6 +72,14 @@ noise.rs: impl Noise :: pub fn value(&self, x: f64, y: f64, px: u32, py: u32) ->
 noise.rs: impl Noise :: pub fn gradient(&self, x: f64, y: f64, px: u32, py: u32) -> f64
 noise.rs: impl Noise :: pub fn fbm(&self, u: f64, v: f64, fx: u32, fy: u32, octaves: u32, gain: f64) -> f64
 noise.rs: impl Noise :: pub fn warped(&self, u: f64, v: f64, fx: u32, fy: u32, octaves: u32, gain: f64, strength: f64) -> f64
+noise.rs: impl Noise :: pub fn value_x2(&self, x: F64x2, y: F64x2, px: u32, py: u32) -> F64x2
+noise.rs: impl Noise :: pub fn value_x2_row(&self, x: F64x2, y: f64, px: u32, py: u32) -> F64x2
+noise.rs: impl Noise :: pub fn gradient_x2(&self, x: F64x2, y: F64x2, px: u32, py: u32) -> F64x2
+noise.rs: impl Noise :: pub fn gradient_x2_row(&self, x: F64x2, y: f64, px: u32, py: u32) -> F64x2
+noise.rs: impl Noise :: pub fn fbm_x2(&self, u: F64x2, v: F64x2, fx: u32, fy: u32, octaves: u32, gain: f64) -> F64x2
+noise.rs: impl Noise :: pub fn fbm_x2_row(&self, u: F64x2, v: f64, fx: u32, fy: u32, octaves: u32, gain: f64) -> F64x2
+noise.rs: impl Noise :: pub fn warped_x2_row(&self, u: F64x2, v: f64, fx: u32, fy: u32, octaves: u32, gain: f64, strength: f64) -> F64x2
+noise.rs: impl Noise :: pub fn gradient_row(&self, x0: f64, dx: f64, y: f64, px: u32, py: u32, out: &mut [f64])
 normal.rs: pub fn normals_from_height(height: &[f64], width: u32, rows: u32, texel: f64) -> Vec<[f64; 3]>
 normal.rs: pub fn encode_component(n: f64) -> u8
 normal.rs: pub fn decode_component(b: u8) -> f64
@@ -96,6 +105,8 @@ wood.rs: struct Figure :: pub slant: i32
 wood.rs: impl Figure :: pub const STRAIGHT: Figure = Figure
 wood.rs: impl Figure :: pub fn random(rng: &mut Rng) -> Figure
 wood.rs: pub fn grain(noise: &Noise, species: &Species, u: f64, v: f64, figure: Figure) -> Sample
+wood.rs: pub fn grain_x2(noise: &Noise, species: &Species, u: [f64; 2], v: f64, years: f64, figure: Figure) -> [Sample; 2]
 wood.rs: pub fn wood(species: &Species, seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
+wood.rs: pub fn wood_scalar(species: &Species, seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
 wood.rs: pub const BOARD_ROWS: u32 = 8
 wood.rs: pub fn floorboards(seed: u64, size: u32) -> Result<MaterialMaps, TextureError>

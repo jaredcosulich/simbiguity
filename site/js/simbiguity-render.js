@@ -27,6 +27,7 @@ import { obscuraClass } from "./obscura-bridge.js";
 import { shadowsClass } from "./shadows-bridge.js";
 import { sunClass } from "./sun-bridge.js";
 import { weatherClass } from "./weather-bridge.js";
+import { instantiate } from "./engines/bridge.js";
 import { SimbiguityError } from "./simbiguity.js";
 
 /** What `pick` can return. */
@@ -64,22 +65,8 @@ export function readoutsFromArray(r) {
  * `Circuit3D`, the renderer's bridge for the scene demos.
  * @param {string | URL} url where that bridge's .wasm is served
  */
-export async function loadCircuit3D(url) {
-  let instance;
-  const isUrl = typeof url === "string" || url instanceof URL;
-  if (isUrl) {
-    const response = fetch(url);
-    if (WebAssembly.instantiateStreaming) {
-      instance = (await WebAssembly.instantiateStreaming(response, {}).catch(async () =>
-          WebAssembly.instantiate(await (await fetch(url)).arrayBuffer(), {}))).instance;
-    } else {
-      instance = (await WebAssembly.instantiate(await (await response).arrayBuffer(), {})).instance;
-    }
-  } else if (url instanceof WebAssembly.Module) {
-    instance = await WebAssembly.instantiate(url, {});
-  } else {
-    instance = (await WebAssembly.instantiate(url, {})).instance;
-  }
+export async function loadCircuit3D(url, options) {
+  const instance = await instantiate(url, options);
   return viewClasses(instance.exports);
 }
 

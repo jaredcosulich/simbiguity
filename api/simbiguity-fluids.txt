@@ -4,8 +4,11 @@
 # programs can see: note it in CHANGELOG.md.
 advect.rs: pub fn face_position(grid: &Grid, a: usize, ijk: [usize; 3]) -> [f64; 3]
 advect.rs: pub fn advect(grid: &Grid, u: &[Vec<f64>; 3], q: &[f64], dt: f64) -> Vec<f64>
+advect.rs: pub fn advect_scalar(grid: &Grid, u: &[Vec<f64>; 3], q: &[f64], dt: f64) -> Vec<f64>
 advect.rs: pub fn advect_pair(grid: &Grid, u: &[Vec<f64>; 3], q: [&[f64]; 2], dt: f64) -> [Vec<f64>; 2]
+advect.rs: pub fn advect_pair_scalar(grid: &Grid, u: &[Vec<f64>; 3], q: [&[f64]; 2], dt: f64) -> [Vec<f64>; 2]
 advect.rs: pub fn advect_faces(grid: &Grid, u: &[Vec<f64>; 3], a: usize, dt: f64) -> Vec<f64>
+advect.rs: pub fn advect_faces_scalar(grid: &Grid, u: &[Vec<f64>; 3], a: usize, dt: f64) -> Vec<f64>
 diffuse.rs: pub struct Stencil
 diffuse.rs: impl Stencil :: pub fn solve(&self, field: &mut [f64], tolerance: f64, max_iterations: u32) -> SolveStats
 diffuse.rs: impl Stencil :: pub fn for_velocity(grid: &Grid, a: usize, c: f64) -> Stencil
@@ -133,6 +136,9 @@ grid.rs: impl Grid :: pub fn impose(&self, a: usize, field: &mut [f64])
 grid.rs: impl Grid :: pub fn sample_face(&self, a: usize, field: &[f64], p: [f64; 3]) -> f64
 grid.rs: impl Grid :: pub fn sample_cell(&self, field: &[f64], p: [f64; 3]) -> f64
 grid.rs: impl Grid :: pub fn velocity_at(&self, u: &[Vec<f64>; 3], p: [f64; 3]) -> [f64; 3]
+grid.rs: impl Grid :: pub fn sample_face_x2(&self, a: usize, field: &[f64], p: [F64x2; 3]) -> F64x2
+grid.rs: impl Grid :: pub fn sample_cell_x2(&self, field: &[f64], p: [F64x2; 3]) -> F64x2
+grid.rs: impl Grid :: pub fn velocity_at_x2(&self, u: &[Vec<f64>; 3], p: [F64x2; 3]) -> [F64x2; 3]
 lib.rs: pub mod advect
 lib.rs: pub mod diffuse
 lib.rs: pub mod emitters
@@ -199,10 +205,13 @@ poisson.rs: impl PressureSystem :: pub fn with_liquid(grid: &Grid, liquid: &[boo
 poisson.rs: impl PressureSystem :: pub fn with_free_surface(grid: &Grid, liquid: &[bool], level: &[f64]) -> PressureSystem
 poisson.rs: impl PressureSystem :: pub fn is_singular(&self) -> bool
 poisson.rs: impl PressureSystem :: pub fn apply(&self, x: &[f64], out: &mut [f64])
+poisson.rs: impl PressureSystem :: pub fn apply_scalar(&self, x: &[f64], out: &mut [f64])
 poisson.rs: impl PressureSystem :: pub fn precondition(&self, r: &[f64], out: &mut [f64])
+poisson.rs: impl PressureSystem :: pub fn precondition_scalar(&self, r: &[f64], out: &mut [f64])
 poisson.rs: pub fn cell_divergence(grid: &Grid, u: &[Vec<f64>; 3], c: usize) -> f64
 poisson.rs: pub fn project(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], tolerance: f64, max_iterations: u32) -> SolveStats
 poisson.rs: pub fn project_with_sources(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], tolerance: f64, max_iterations: u32) -> SolveStats
+poisson.rs: pub fn project_with_sources_scalar(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], tolerance: f64, max_iterations: u32) -> SolveStats
 stable.rs: pub use crate::advect::{advect, advect_faces, advect_pair, face_position}
 stable.rs: pub use crate::params::{Emitter, FluidInput, FluidParams, AIR_VISCOSITY, GRAVITY}
 stable.rs: pub struct FluidState

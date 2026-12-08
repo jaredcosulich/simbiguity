@@ -1201,6 +1201,16 @@
     "testFile": "crates/simbiguity-physics/src/oscillator_tests.rs"
   },
   {
+    "description": "Accumulate a single weighted neighbor face contribution into a Poisson stencil row when its conductance is nonzero",
+    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "name": "add_if_nonzero",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
     "description": "Adds each node's temperature change to its temperature.",
     "filePath": "crates/simbiguity-thermal/src/network.rs",
     "name": "add_in_place",
@@ -1319,6 +1329,16 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Compute one scalar semi-Lagrangian advection sample for a single fluid grid cell using rk2 midpoint backtracing",
+    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "name": "advect_cell",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
     "description": "Semi-Lagrangian advection of one velocity component by the flow: velocity carrying itself, the (u.grad)u term.",
     "filePath": "crates/simbiguity-fluids/src/advect.rs",
     "name": "advect_faces",
@@ -1328,11 +1348,51 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Scalar reference implementation of MAC velocity-face semi-Lagrangian advection used to verify SIMD bit-identity",
+    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "name": "advect_faces_scalar",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
     "description": "Advects two cell-centred fields (smoke and heat) together, sharing each cell's backtrace.",
     "filePath": "crates/simbiguity-fluids/src/advect.rs",
     "name": "advect_pair",
     "tags": [
       "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
+    "description": "Compute one scalar semi-Lagrangian advection sample for a coupled pair of cell-centered fields sharing one backtrace",
+    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "name": "advect_pair_cell",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
+    "description": "Scalar reference implementation of coupled two-field semi-Lagrangian advection used to verify SIMD bit-identity",
+    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "name": "advect_pair_scalar",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
+    "description": "Scalar reference implementation of single-field semi-Lagrangian advection used to verify SIMD bit-identity",
+    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "name": "advect_scalar",
+    "tags": [
+      "fluids",
+      "simd"
     ],
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
@@ -2074,6 +2134,16 @@
     "testFile": "crates/simbiguity-optics/src/trace.rs"
   },
   {
+    "description": "Update solution and residual vectors in one F64x2 pass while tracking the infinity norm of the updated residual",
+    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "name": "axpy_pair_and_max_abs",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+  },
+  {
     "description": "Back ease-in: pulls slightly backwards before accelerating forward.",
     "filePath": "crates/simbiguity-anim/src/easing.rs",
     "name": "back_in",
@@ -2106,6 +2176,16 @@
     "name": "backtrace",
     "tags": [
       "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
+    "description": "Perform two-lane F64x2 rk2 midpoint velocity backtracing for a pair of adjacent fluid cells",
+    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "name": "backtrace_x2",
+    "tags": [
+      "fluids",
+      "simd"
     ],
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
@@ -2233,6 +2313,36 @@
     "testFile": "site/demos/sun/readouts.test.js"
   },
   {
+    "description": "Benchmark scalar versus SIMD 32-cubed 3D fluid advection throughput for site/bench.json",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "bench_advect_32_cubed",
+    "tags": [
+      "benchmarks",
+      "simd"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
+    "description": "Benchmark scalar versus SIMD 64x64 cloth XPBD stepping throughput for site/bench.json",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "bench_cloth_64x64",
+    "tags": [
+      "benchmarks",
+      "simd"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
+    "description": "Benchmark scalar versus SIMD GJK support-point lookup throughput for site/bench.json",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "bench_gjk_support",
+    "tags": [
+      "benchmarks",
+      "simd"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
     "description": "Benchmark fixture runner for a ladder circuit",
     "filePath": "xtask/src/bench_fixtures.rs",
     "name": "bench_ladder",
@@ -2249,6 +2359,26 @@
       "justification": "This is part of the test harness itself, running benchmarks.",
       "kind": "test-fixture"
     }
+  },
+  {
+    "description": "Benchmark scalar versus SIMD 64-cubed 3D fluid Poisson solver throughput for site/bench.json",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "bench_poisson_64_cubed",
+    "tags": [
+      "benchmarks",
+      "simd"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
+    "description": "Run a benchmark fixture with explicit warmup and measured iteration counts and return summary statistics",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "bench_with_counts",
+    "tags": [
+      "benchmarks",
+      "simd"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
   },
   {
     "description": "Bilinear lookup of per-texel values at an octahedral point.",
@@ -2905,6 +3035,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Assemble the fluid pressure-projection right-hand side divergence vector two x-cells at a time with F64x2",
+    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "name": "build_rhs_simd",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
   },
   {
     "description": "Adds the Mechanisms room's still scenery: floor, walls with a doorway, cabinet, lever post and ceiling rose.",
@@ -5178,6 +5318,16 @@
     "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
   },
   {
+    "description": "Clamp two-lane XPBD Lagrange multiplier increments to tension-only bounds when constraints cannot resist compression",
+    "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+    "name": "clamp_tension_dl_x2",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd.rs"
+  },
+  {
     "description": "What a click on a picked part does: flip the switch, replace a blown bulb, or nothing.",
     "filePath": "site/demos/circuit-3d/pointer.js",
     "name": "clickAction",
@@ -5459,6 +5609,16 @@
     "testFile": "site/js/gl-setup.test.js"
   },
   {
+    "description": "Graph-color XPBD distance constraints into independent non-overlapping batches safe for lane-parallel projection",
+    "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+    "name": "color_constraints",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd.rs"
+  },
+  {
     "description": "A star's colour temperature in kelvin from its B-V index by Ballesteros's 2012 black-body formula; the Sun's 0.65 gives 5778 K.",
     "filePath": "crates/simbiguity-sky/src/stars.rs",
     "name": "color_temperature",
@@ -5701,6 +5861,16 @@
     "name": "conjugate_gradient",
     "tags": [
       "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+  },
+  {
+    "description": "Scalar reference preconditioned conjugate-gradient solver used to verify SIMD CG bit-identity",
+    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "name": "conjugate_gradient_scalar",
+    "tags": [
+      "fluids",
+      "simd"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
   },
@@ -6683,6 +6853,16 @@
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
+    "description": "Scalar reference inner product matching the left-to-right IEEE-754 summation order of the SIMD CG solver",
+    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "name": "dot_scalar",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+  },
+  {
     "description": "Target id of bloom downsample level n in the HDR frame graph.",
     "filePath": "crates/simbiguity-render/src/pipeline.rs",
     "name": "down_target",
@@ -7302,6 +7482,216 @@
     "testFile": "crates/simbiguity-audio/src/acoustics.rs"
   },
   {
+    "description": "Backend helper computing lane-wise absolute value for F32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_abs",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise IEEE-754 addition for F32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_add",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise IEEE-754 division for F32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_div",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F32x4 lanes for equality into a Mask32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_eq",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise IEEE-754 floor for F32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_floor",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper constructing an F32x4 representation from a 4-element f32 array",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_from_array",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F32x4 lanes for greater-than-or-equal into a Mask32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_ge",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F32x4 lanes for strictly-greater into a Mask32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_gt",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F32x4 lanes for less-than-or-equal into a Mask32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_le",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F32x4 lanes for strictly-less into a Mask32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_lt",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing deterministic lane-wise maximum for F32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_max",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing deterministic lane-wise minimum for F32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_min",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise IEEE-754 multiplication for F32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_mul",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F32x4 lanes for inequality into a Mask32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_ne",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise sign negation for F32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_neg",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper constructing an F32x4 representation from four f32 scalars",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_new",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper performing masked lane-wise selection between two F32x4 values",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_select",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper broadcasting one f32 scalar across all four lanes of F32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_splat",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing bit-exact IEEE-754 square root across F32x4 lanes",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_sqrt",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise IEEE-754 subtraction for F32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_sub",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper extracting an F32x4 representation into a 4-element f32 array",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f32_to_array",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
     "description": "A 4x4 matrix as the f32s a shader uniform takes.",
     "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
     "name": "f32s",
@@ -7319,6 +7709,226 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise absolute value for F64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_abs",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise IEEE-754 addition for F64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_add",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise IEEE-754 division for F64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_div",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F64x2 lanes for equality into a Mask64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_eq",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise IEEE-754 floor for F64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_floor",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper constructing an F64x2 representation from a 2-element f64 array",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_from_array",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F64x2 lanes for greater-than-or-equal into a Mask64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_ge",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F64x2 lanes for strictly-greater into a Mask64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_gt",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper extracting a single lane by index from an F64x2 value",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_lane",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F64x2 lanes for less-than-or-equal into a Mask64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_le",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F64x2 lanes for strictly-less into a Mask64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_lt",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing deterministic lane-wise maximum for F64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_max",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing deterministic lane-wise minimum for F64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_min",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise IEEE-754 multiplication for F64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_mul",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper comparing F64x2 lanes for inequality into a Mask64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_ne",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise sign negation for F64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_neg",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper constructing an F64x2 representation from two f64 scalars",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_new",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper performing masked lane-wise selection between two F64x2 values",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_select",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper broadcasting one f64 scalar across both lanes of F64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_splat",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing bit-exact IEEE-754 square root across F64x2 lanes",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_sqrt",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise IEEE-754 subtraction for F64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_sub",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper extracting an F64x2 representation into a 2-element f64 array",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "f64_to_array",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
   },
   {
     "description": "A lens or pinhole's f-number N = f/d, the screen distance over the aperture diameter; a 2.44 mm hole 3 m from the screen is about f/1230.",
@@ -7400,6 +8010,16 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/measure.rs"
+  },
+  {
+    "description": "Two-lane F64x2 Perlin quintic fade curve matching scalar fade bit for bit",
+    "filePath": "crates/simbiguity-texture/src/noise.rs",
+    "name": "fade_x2",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/noise.rs"
   },
   {
     "description": "Vermilion darkened and carmine lake faded by `amount` (`0..=1`), under the light `kelvin`: each as new and aged, with the difference.",
@@ -7806,6 +8426,16 @@
     }
   },
   {
+    "description": "Assemble finished TextureMaps from baked albedo, roughness, metallic, and height buffers and derive the normal map",
+    "filePath": "crates/simbiguity-texture/src/maps.rs",
+    "name": "finish_maps",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/maps.rs"
+  },
+  {
     "description": "Checks a parameter is a finite number of any sign, naming it on failure.",
     "filePath": "crates/simbiguity-fluids/src/error.rs",
     "name": "finite",
@@ -8035,6 +8665,16 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/evolve.rs"
+  },
+  {
+    "description": "No-std IEEE-754 f32 floor implementation matching hardware and WebAssembly f32x4.floor",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "floor_f32_scalar",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
   },
   {
     "description": "The box floor's modes with their gains at the rolling ball, recomputed once per block of samples so the rumble's colour follows the ball.",
@@ -8750,6 +9390,16 @@
     "testFile": "xtask/src/bench.rs"
   },
   {
+    "description": "Compare SIMD-over-scalar speedup ratios from simd_speedup_summary against minimum floors with bounded retries",
+    "filePath": "xtask/src/bench.rs",
+    "name": "gate_ratios",
+    "tags": [
+      "benchmarks",
+      "simd"
+    ],
+    "testFile": "xtask/src/bench.rs"
+  },
+  {
     "description": "Labels a link as a heat flow worth reading out.",
     "filePath": "crates/simbiguity-thermal/src/scenes.rs",
     "name": "gauge",
@@ -8933,6 +9583,16 @@
     "name": "grain",
     "tags": [
       "textures"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood.rs"
+  },
+  {
+    "description": "Evaluate two-lane F64x2 oak wood grain bands and pore pattern for a pair of adjacent texels",
+    "filePath": "crates/simbiguity-texture/src/wood.rs",
+    "name": "grain_x2",
+    "tags": [
+      "textures",
+      "simd"
     ],
     "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
@@ -10259,6 +10919,16 @@
     "testFile": "site/js/engines/engines.test.js"
   },
   {
+    "description": "Instantiate a WebAssembly module from a fetched HTTP response using streaming compilation with ArrayBuffer fallback",
+    "filePath": "site/js/engines/bridge.js",
+    "name": "instantiateResponse",
+    "tags": [
+      "wasm-bridge",
+      "simd"
+    ],
+    "testFile": "site/js/engines/bridge.test.js"
+  },
+  {
     "description": "Clamps a number to an integer in [lo, hi], or returns `fallback`.",
     "filePath": "site/demos/colour/state.js",
     "name": "intIn",
@@ -11022,6 +11692,16 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids-wasm/src/pool.rs"
+  },
+  {
+    "description": "Two-lane F64x2 linear interpolation matching scalar lerp bit for bit",
+    "filePath": "crates/simbiguity-texture/src/noise.rs",
+    "name": "lerp_x2",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/noise.rs"
   },
   {
     "description": "Ready-made scene: a lemon-juice letter warming toward 150 C by a hot bulb, ink and paper tracked.",
@@ -11838,6 +12518,146 @@
     "testFile": "site/demos/night/state.test.js"
   },
   {
+    "description": "Backend helper returning whether all four lanes of a Mask32x4 are set",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m32_all",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise logical AND on two Mask32x4 values",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m32_and",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper returning whether any lane of a Mask32x4 is set",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m32_any",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper constructing a Mask32x4 from four booleans",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m32_from_bools",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper inverting all four lanes of a Mask32x4",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m32_not",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise logical OR on two Mask32x4 values",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m32_or",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper converting a Mask32x4 into four booleans",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m32_to_bools",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper returning whether both lanes of a Mask64x2 are set",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m64_all",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise logical AND on two Mask64x2 values",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m64_and",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper returning whether either lane of a Mask64x2 is set",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m64_any",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper constructing a Mask64x2 from two booleans",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m64_from_bools",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper inverting both lanes of a Mask64x2",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m64_not",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper computing lane-wise logical OR on two Mask64x2 values",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m64_or",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Backend helper converting a Mask64x2 into two booleans",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "m64_to_bools",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
     "description": "Angular magnification of a magnifying glass of focal length f, for a relaxed eye (0.25/f) and with the image at the near point (1 + 0.25/f); a 5 cm loupe gives 5× and 6×.",
     "filePath": "crates/simbiguity-optics/src/lens.rs",
     "name": "magnifier",
@@ -12615,6 +13435,16 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
+  },
+  {
+    "description": "Scalar reference infinity-norm helper used to verify the SIMD max-abs reduction",
+    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "name": "max_abs_scalar",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
   },
   {
     "description": "The mean tilt of the Earth's axis to its orbit, Meeus 22.2: 23 degrees 26 minutes 21.448 seconds at J2000, shrinking about 47 arcseconds a century.",
@@ -13973,6 +14803,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Parse min_ratio speedup floor entries from a benchmark budget file",
+    "filePath": "xtask/src/bench.rs",
+    "name": "parse_ratio_budget",
+    "tags": [
+      "benchmarks",
+      "simd"
+    ],
+    "testFile": "xtask/src/bench.rs"
   },
   {
     "description": "Parses MAJOR.MINOR.PATCH into three numbers or says why the text is not a version.",
@@ -15729,6 +16569,16 @@
     "testFile": "crates/simbiguity-sky/src/stars.rs"
   },
   {
+    "description": "Decide whether to load a SIMD WASM bridge based on runtime support and optional simd query-parameter override",
+    "filePath": "site/js/engines/bridge.js",
+    "name": "preferSimd",
+    "tags": [
+      "wasm-bridge",
+      "simd"
+    ],
+    "testFile": "site/js/engines/bridge.test.js"
+  },
+  {
     "description": "On macOS, marks the current thread user-interactive so the scheduler keeps a benchmark on performance cores rather than the slower efficiency cores; a no-op elsewhere.",
     "filePath": "xtask/src/cpu_clock.rs",
     "name": "prefer_performance_cores",
@@ -15748,6 +16598,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Build the Poisson linear system, RHS divergence, and initial guess for fluid pressure projection",
+    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "name": "prepare_solve_inputs",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
   },
   {
     "description": "Picks the rc-charging demo preset a set of hash tokens names: torch, then lc, else rc.",
@@ -15933,6 +16793,36 @@
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
   },
   {
+    "description": "Scalar reference projection of an independent XPBD constraint batch used to verify SIMD bit-identity",
+    "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+    "name": "project_batch_scalar",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd.rs"
+  },
+  {
+    "description": "Two-lane F64x2 projection of a colored XPBD constraint batch over AoS particle arrays",
+    "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+    "name": "project_batch_simd",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd.rs"
+  },
+  {
+    "description": "Two-lane F64x2 projection of a colored XPBD constraint batch directly over SoA cloth position arrays",
+    "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+    "name": "project_batch_simd_soa",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd.rs"
+  },
+  {
     "description": "Solves every link of a rope at once: the XPBD system for a chain is tridiagonal, so the Thomas algorithm gives the exact correction in linear time.",
     "filePath": "crates/simbiguity-physics/src/xpbd.rs",
     "name": "project_chain",
@@ -15942,11 +16832,31 @@
     "testFile": "crates/simbiguity-physics/src/xpbd.rs"
   },
   {
+    "description": "Project a single scalar tail XPBD distance constraint directly over SoA cloth position arrays",
+    "filePath": "crates/simbiguity-physics/src/xpbd.rs",
+    "name": "project_one_soa",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd.rs"
+  },
+  {
     "description": "Pressure projection that drives each cell's divergence to a requested source value instead of zero, used to push bunched-up liquid particles apart.",
     "filePath": "crates/simbiguity-fluids/src/poisson.rs",
     "name": "project_with_sources",
     "tags": [
       "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
+    "description": "Scalar reference implementation of pressure projection with volumetric sources used to verify SIMD bit-identity",
+    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "name": "project_with_sources_scalar",
+    "tags": [
+      "fluids",
+      "simd"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
   },
@@ -16748,6 +17658,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
+    "description": "Reduce two-lane best dot-product and vertex-index accumulators to a single winner preserving first-index tie breaking",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "reduce_best_x2",
+    "tags": [
+      "rigid-body-contacts",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
   },
   {
     "description": "Cody-Waite reduction of an angle to about plus or minus pi/4 plus a quadrant mod 4.",
@@ -20418,6 +21338,16 @@
     "testFile": "xtask/src/public_api_tests.rs"
   },
   {
+    "description": "Compute scalar-over-SIMD speedup ratios across matched benchmark result pairs",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "simd_speedup_summary",
+    "tags": [
+      "benchmarks",
+      "simd"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
     "description": "Steps the ball in the tilted box once per sample: (5/7) g sin(theta) downhill, rolling resistance, and 40% rebounds that record knocks.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "simulate_roll",
@@ -20605,6 +21535,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/lib.rs"
+  },
+  {
+    "description": "Two-lane F64x2 smoothstep interpolation matching scalar smoothstep bit for bit",
+    "filePath": "crates/simbiguity-texture/src/wood.rs",
+    "name": "smoothstep_x2",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
   {
     "description": "Rounds a rounding crumb of charge below FLAT down to exactly zero so a drained cell reads flat.",
@@ -21034,6 +21974,36 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Compute a single correctly-rounded IEEE-754 f64 square root matching hardware and WebAssembly f64.sqrt",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "sqrt_f64",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Pure-Rust correctly-rounded IEEE-754 round-to-nearest-even f32 square root for no_std targets",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "sqrt_ieee_f32_scalar",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Pure-Rust correctly-rounded IEEE-754 round-to-nearest-even f64 square root for no_std targets",
+    "filePath": "crates/simbiguity-math/src/simd.rs",
+    "name": "sqrt_ieee_f64_scalar",
+    "tags": [
+      "math",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-math/src/simd.rs"
   },
   {
     "description": "Newton iterations for sqrt of a positive normal from an exponent-halving first guess.",
@@ -21646,6 +22616,16 @@
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
+    "description": "Compute r = b - a in place across pairs of elements using F64x2",
+    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "name": "sub_in_place",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+  },
+  {
     "description": "A unique number for the sub-cell holding a point, used to skip sub-cells that already hold water when filling.",
     "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
     "name": "subcell_key",
@@ -21653,6 +22633,36 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Subtract the scaled pressure gradient from a single fluid velocity face when the face is open",
+    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "name": "subtract_face_scalar",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
+    "description": "Apply the solved pressure gradient across all open MAC velocity faces using F64x2 interior sweeps",
+    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "name": "subtract_gradient",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
+    "description": "Subtract the pressure gradient across an unobstructed interior x-row of a fluid velocity component using F64x2",
+    "filePath": "crates/simbiguity-fluids/src/poisson.rs",
+    "name": "subtract_gradient_interior_row",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
   },
   {
     "description": "Headline numbers for the status page: test totals, crates, and proven/failing/untested capabilities.",
@@ -21811,6 +22821,36 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Scalar reference GJK/EPA convex support-point lookup used to verify SIMD bit-identity",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "support_scalar",
+    "tags": [
+      "rigid-body-contacts",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "SIMD-accelerated GJK/EPA support-point lookup over Structure-of-Arrays vertex coordinates",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "support_soa",
+    "tags": [
+      "rigid-body-contacts",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Detect WebAssembly 128-bit SIMD support once via WebAssembly.validate on a minimal v128.const probe module",
+    "filePath": "site/js/engines/bridge.js",
+    "name": "supportsSimd",
+    "tags": [
+      "wasm-bridge",
+      "simd"
+    ],
+    "testFile": "site/js/engines/bridge.test.js"
   },
   {
     "description": "The tap-the-table surface at an index: the material touched, the body that rings, its plate shape, strike point and any fitted loss factor.",
@@ -22979,6 +24019,26 @@
     "testFile": "site/demos/rc-charging/torch-preset.test.js"
   },
   {
+    "description": "Update two-lane best dot-product and vertex-index accumulators with a pair of candidate hull vertices",
+    "filePath": "crates/simbiguity-physics/src/gjk.rs",
+    "name": "update_best_x2",
+    "tags": [
+      "rigid-body-contacts",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Update the conjugate-gradient search direction p = z + beta * p using F64x2",
+    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "name": "update_direction",
+    "tags": [
+      "fluids",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+  },
+  {
     "description": "Groups touching moving bodies into islands (union–find) and puts an island to sleep once every body in it has been still long enough.",
     "filePath": "crates/simbiguity-physics/src/sleep.rs",
     "name": "update_sleep",
@@ -23531,6 +24591,16 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
+  },
+  {
+    "description": "Rewrite a plain .wasm URL string or URL object to its sibling .simd.wasm path while preserving query and hash parts",
+    "filePath": "site/js/engines/bridge.js",
+    "name": "wasmUrlFor",
+    "tags": [
+      "wasm-bridge",
+      "simd"
+    ],
+    "testFile": "site/js/engines/bridge.test.js"
   },
   {
     "description": "Reads what a coupling needs at the start of a sub-step: a gear or rack offset, a ratchet's last tooth, an escapement's pendulum angle.",
@@ -24464,6 +25534,16 @@
     "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
   {
+    "description": "Scalar reference oak wood texture baker used to verify SIMD bit-identity",
+    "filePath": "crates/simbiguity-texture/src/wood.rs",
+    "name": "wood_scalar",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood.rs"
+  },
+  {
     "description": "The repository URL from the workspace Cargo.toml.",
     "filePath": "xtask/src/main.rs",
     "name": "workspace_repository",
@@ -24669,6 +25749,16 @@
       "public-api"
     ],
     "testFile": "xtask/src/public_api_tests.rs"
+  },
+  {
+    "description": "Write one quantized Sample into the albedo, roughness, metallic, and height texture buffers at a texel index",
+    "filePath": "crates/simbiguity-texture/src/maps.rs",
+    "name": "write_texel",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/maps.rs"
   },
   {
     "description": "Converts CIE xyY chromaticity and luminance to linear sRGB; D65 white gives equal channels.",

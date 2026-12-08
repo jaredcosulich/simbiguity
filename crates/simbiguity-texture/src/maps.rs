@@ -48,6 +48,50 @@ pub struct MaterialMaps {
     pub tile_metres: f64,
 }
 
+/// Encodes one texel's [`Sample`] into `albedo`, `metal_rough` and `heights`.
+#[inline]
+fn write_texel(
+    albedo: &mut Image,
+    metal_rough: &mut Image,
+    heights: &mut Vec<f64>,
+    srgb: &SrgbEncoder,
+    x: u32,
+    y: u32,
+    s: Sample,
+) {
+    albedo.set(
+        x,
+        y,
+        [
+            srgb.encode(s.albedo[0]),
+            srgb.encode(s.albedo[1]),
+            srgb.encode(s.albedo[2]),
+            255,
+        ],
+    );
+    metal_rough.set(x, y, [255, unorm8(s.roughness), unorm8(s.metallic), 255]);
+    heights.push(s.height);
+}
+
+/// Converts baked heights into a tangent-space normal map and bundles all
+/// three maps into a [`MaterialMaps`].
+fn finish_maps(
+    albedo: Image,
+    metal_rough: Image,
+    heights: &[f64],
+    size: u32,
+    tile_metres: f64,
+) -> MaterialMaps {
+    let inv = 1.0 / f64::from(size);
+    let normals = normals_from_height(heights, size, size, tile_metres * inv);
+    MaterialMaps {
+        albedo,
+        metal_rough,
+        normal: encode_normals(&normals, size, size),
+        tile_metres,
+    }
+}
+
 impl MaterialMaps {
     /// Evaluates `f(u, v)` at every texel centre of a `size × size` tile
     /// covering `tile_metres × tile_metres` of surface, then packs the maps.
@@ -69,27 +113,69 @@ impl MaterialMaps {
             for x in 0..size {
                 let u = (f64::from(x) + 0.5) * inv;
                 let s = f(u, v);
-                albedo.set(
-                    x,
-                    y,
-                    [
-                        srgb.encode(s.albedo[0]),
-                        srgb.encode(s.albedo[1]),
-                        srgb.encode(s.albedo[2]),
-                        255,
-                    ],
-                );
-                metal_rough.set(x, y, [255, unorm8(s.roughness), unorm8(s.metallic), 255]);
-                heights.push(s.height);
+                write_texel(&mut albedo, &mut metal_rough, &mut heights, &srgb, x, y, s);
             }
         }
-        let normals = normals_from_height(&heights, size, size, tile_metres * inv);
-        Ok(MaterialMaps {
+        Ok(finish_maps(
             albedo,
             metal_rough,
-            normal: encode_normals(&normals, size, size),
+            &heights,
+            size,
             tile_metres,
-        })
+        ))
+    }
+
+    /// Like [`Self::bake`], but evaluates two adjacent texels per call along
+    /// each row so SIMD generators can vectorise across `u`, with `single`
+    /// handling the trailing odd texel when `size` is odd.
+    pub fn bake_pairs<R>(
+        size: u32,
+        tile_metres: f64,
+        mut on_row: impl FnMut(f64) -> R,
+        mut pair: impl FnMut(&R, [f64; 2], f64) -> [Sample; 2],
+        mut single: impl FnMut(&R, f64, f64) -> Sample,
+    ) -> Result<MaterialMaps, TextureError> {
+        check_size(size, size)?;
+        let n = size as usize;
+        let mut albedo = Image::new(size, size);
+        let mut metal_rough = Image::new(size, size);
+        let mut heights = Vec::with_capacity(n * n);
+        let inv = 1.0 / f64::from(size);
+        let srgb = SrgbEncoder::new();
+        for y in 0..size {
+            let v = (f64::from(y) + 0.5) * inv;
+            let row_state = on_row(v);
+            let mut x = 0;
+            while x + 2 <= size {
+                let u0 = (f64::from(x) + 0.5) * inv;
+                let u1 = (f64::from(x + 1) + 0.5) * inv;
+                let samples = pair(&row_state, [u0, u1], v);
+                for (dx, s) in samples.into_iter().enumerate() {
+                    write_texel(
+                        &mut albedo,
+                        &mut metal_rough,
+                        &mut heights,
+                        &srgb,
+                        x + dx as u32,
+                        y,
+                        s,
+                    );
+                }
+                x += 2;
+            }
+            if x < size {
+                let u = (f64::from(x) + 0.5) * inv;
+                let s = single(&row_state, u, v);
+                write_texel(&mut albedo, &mut metal_rough, &mut heights, &srgb, x, y, s);
+            }
+        }
+        Ok(finish_maps(
+            albedo,
+            metal_rough,
+            &heights,
+            size,
+            tile_metres,
+        ))
     }
 
     /// One hash over all three maps (see [`Image::hash`]).
@@ -169,5 +255,60 @@ mod tests {
             height: 0.0,
         });
         assert!(r.is_err());
+        let rp = MaterialMaps::bake_pairs(
+            0,
+            1.0,
+            |_| (),
+            |_, _, _| {
+                [Sample {
+                    albedo: [0.0; 3],
+                    roughness: 0.0,
+                    metallic: 0.0,
+                    height: 0.0,
+                }; 2]
+            },
+            |_, _, _| Sample {
+                albedo: [0.0; 3],
+                roughness: 0.0,
+                metallic: 0.0,
+                height: 0.0,
+            },
+        );
+        assert!(rp.is_err());
+    }
+
+    /// `bake_pairs` (through `write_texel` and `finish_maps`) produces maps
+    /// bit-identical to `bake` for both even and odd tile dimensions, exercising
+    /// the trailing single-texel path as well as the paired path.
+    #[test]
+    fn bake_pairs_matches_bake_for_even_and_odd_sizes() {
+        let eval = |u: f64, v: f64| Sample {
+            albedo: [u, v, (u + v) * 0.5],
+            roughness: u * 0.7 + 0.1,
+            metallic: if u > 0.5 { 1.0 } else { 0.0 },
+            height: (u * 0.002) - (v * 0.001),
+        };
+        for size in [1u32, 4, 7, 16] {
+            let Ok(a) = MaterialMaps::bake(size, 0.5, eval) else {
+                panic!("bake failed")
+            };
+            let Ok(b) = MaterialMaps::bake_pairs(
+                size,
+                0.5,
+                |v| v,
+                |&rv, [u0, u1], v| {
+                    assert_eq!(rv, v);
+                    [eval(u0, v), eval(u1, v)]
+                },
+                |&rv, u, v| {
+                    assert_eq!(rv, v);
+                    eval(u, v)
+                },
+            ) else {
+                panic!("bake_pairs failed")
+            };
+            assert_eq!(a, b, "size={size}");
+            assert_eq!(a.hash(), b.hash(), "hash mismatch size={size}");
+        }
     }
 }

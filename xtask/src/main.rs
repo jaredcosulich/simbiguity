@@ -32,6 +32,7 @@ mod release_tests;
 mod repo_hygiene_tests;
 mod report;
 mod screenshot_tests;
+mod simd_tests;
 mod test_descriptions;
 mod walk_path;
 

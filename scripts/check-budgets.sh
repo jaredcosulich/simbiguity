@@ -19,12 +19,26 @@ extract_bridges() {
 verify_all_bridges_budgeted() {
   v_budget_file="$1"
   v_bridges="$2"
+  v_build_script="$3"
+  v_has_simd=0
+  if grep -q '\.simd\.wasm' "$v_build_script"; then
+    v_has_simd=1
+  fi
   for v_crate in $v_bridges; do
-    v_file="$(printf '%s' "$v_crate" | tr - _).wasm"
+    v_stem="$(printf '%s' "$v_crate" | tr - _)"
+    v_file="${v_stem}.wasm"
     v_budget=$(awk -v f="$v_file" '!/^[[:space:]]*(#|$)/ && $1 == f {print $2; exit}' "$v_budget_file")
     if [ -z "$v_budget" ]; then
       echo "ERROR: Missing budget entry for $v_file in $v_budget_file" >&2
       exit 1
+    fi
+    if [ "$v_has_simd" -eq 1 ]; then
+      v_simd_file="${v_stem}.simd.wasm"
+      v_simd_budget=$(awk -v f="$v_simd_file" '!/^[[:space:]]*(#|$)/ && $1 == f {print $2; exit}' "$v_budget_file")
+      if [ -z "$v_simd_budget" ]; then
+        echo "ERROR: Missing budget entry for $v_simd_file in $v_budget_file" >&2
+        exit 1
+      fi
     fi
   done
 }
@@ -109,6 +123,6 @@ if [ ! -f "$budget_file" ]; then
 fi
 
 bridges=$(extract_bridges "$build_script")
-verify_all_bridges_budgeted "$budget_file" "$bridges"
+verify_all_bridges_budgeted "$budget_file" "$bridges" "$build_script"
 check_wasm_budgets "$budget_file" "$pkg_dir"
 check_bench_budgets

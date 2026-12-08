@@ -10,6 +10,8 @@
 // The Rust side (crates/simbiguity-circuits-wasm) exports plain functions
 // over numbers. This file turns them into a small class.
 
+import { instantiate } from "./engines/bridge.js";
+
 /** Numbers per component in the results buffer: across, current, power, brightness. */
 const RESULT_STRIDE = 4;
 
@@ -42,27 +44,8 @@ export class SimbiguityError extends Error {
  * @param {string | URL} url where simbiguity_circuits_wasm.wasm is served
  * @returns {Promise<{ Circuit: typeof Circuit, exports: WebAssembly.Exports }>}
  */
-export async function loadCircuits(source) {
-  // The module imports nothing: the engine needs no host functions.
-  const isUrl = typeof source === "string" || source instanceof URL;
-  
-  let instance;
-  if (isUrl) {
-    const response = fetch(source);
-    if (WebAssembly.instantiateStreaming) {
-      instance = (await WebAssembly.instantiateStreaming(response, {}).catch(async () =>
-        // Some servers send .wasm without `application/wasm`; fall back.
-        WebAssembly.instantiate(await (await fetch(source)).arrayBuffer(), {})
-      )).instance;
-    } else {
-      instance = (await WebAssembly.instantiate(await (await response).arrayBuffer(), {})).instance;
-    }
-  } else if (source instanceof WebAssembly.Module) {
-    instance = await WebAssembly.instantiate(source, {});
-  } else {
-    // ArrayBuffer, Uint8Array
-    instance = (await WebAssembly.instantiate(source, {})).instance;
-  }
+export async function loadCircuits(source, options) {
+  const instance = await instantiate(source, options);
   const w = instance.exports;
   return { Circuit: circuitClass(w), exports: w };
 }

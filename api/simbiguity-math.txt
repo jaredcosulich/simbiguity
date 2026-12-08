@@ -27,11 +27,13 @@ lib.rs: pub mod float
 lib.rs: pub mod linsolve
 lib.rs: pub mod mat
 lib.rs: pub mod quat
+lib.rs: pub mod simd
 lib.rs: pub mod sparse
 lib.rs: pub mod vec
 lib.rs: pub use linsolve::{lu_solve, Lu, SolveError}
 lib.rs: pub use mat::{DenseMatrix, Mat4}
 lib.rs: pub use quat::Quat
+lib.rs: pub use simd::{F32x4, F64x2}
 lib.rs: pub use sparse::{SparseLu, SparseMatrix, SymbolicLu}
 lib.rs: pub use vec::{Vec2, Vec3}
 linsolve.rs: pub enum SolveError
@@ -81,6 +83,60 @@ quat.rs: impl Quat :: pub fn normalize(self) -> Quat
 quat.rs: impl Quat :: pub fn conjugate(self) -> Quat
 quat.rs: impl Quat :: pub fn rotate(self, v: Vec3) -> Vec3
 quat.rs: impl Quat :: pub fn slerp(self, o: Quat, t: f64) -> Quat
+simd.rs: pub struct F64x2(backend::Raw64)
+simd.rs: pub struct Mask64x2(backend::RawMask64)
+simd.rs: pub struct F32x4(backend::Raw32)
+simd.rs: pub struct Mask32x4(backend::RawMask32)
+simd.rs: impl Mask64x2 :: pub fn from_bools(b: [bool; 2]) -> Self
+simd.rs: impl Mask64x2 :: pub fn to_bools(self) -> [bool; 2]
+simd.rs: impl Mask64x2 :: pub fn any(self) -> bool
+simd.rs: impl Mask64x2 :: pub fn all(self) -> bool
+simd.rs: impl F64x2 :: pub const LANES: usize = 2
+simd.rs: impl F64x2 :: pub fn splat(v: f64) -> Self
+simd.rs: impl F64x2 :: pub fn new(a: f64, b: f64) -> Self
+simd.rs: impl F64x2 :: pub fn from_array(a: [f64; 2]) -> Self
+simd.rs: impl F64x2 :: pub fn to_array(self) -> [f64; 2]
+simd.rs: impl F64x2 :: pub fn load(src: &[f64]) -> Self
+simd.rs: impl F64x2 :: pub fn store(self, dst: &mut [f64])
+simd.rs: impl F64x2 :: pub fn lane(self, idx: usize) -> f64
+simd.rs: impl F64x2 :: pub fn abs(self) -> Self
+simd.rs: impl F64x2 :: pub fn sqrt(self) -> Self
+simd.rs: impl F64x2 :: pub fn floor(self) -> Self
+simd.rs: impl F64x2 :: pub fn min(self, other: Self) -> Self
+simd.rs: impl F64x2 :: pub fn max(self, other: Self) -> Self
+simd.rs: impl F64x2 :: pub fn clamp(self, lo: Self, hi: Self) -> Self
+simd.rs: impl F64x2 :: pub fn lt(self, other: Self) -> Mask64x2
+simd.rs: impl F64x2 :: pub fn le(self, other: Self) -> Mask64x2
+simd.rs: impl F64x2 :: pub fn gt(self, other: Self) -> Mask64x2
+simd.rs: impl F64x2 :: pub fn ge(self, other: Self) -> Mask64x2
+simd.rs: impl F64x2 :: pub fn eq(self, other: Self) -> Mask64x2
+simd.rs: impl F64x2 :: pub fn ne(self, other: Self) -> Mask64x2
+simd.rs: impl F64x2 :: pub fn select(mask: Mask64x2, if_true: Self, if_false: Self) -> Self
+simd.rs: impl Mask32x4 :: pub fn from_bools(b: [bool; 4]) -> Self
+simd.rs: impl Mask32x4 :: pub fn to_bools(self) -> [bool; 4]
+simd.rs: impl Mask32x4 :: pub fn any(self) -> bool
+simd.rs: impl Mask32x4 :: pub fn all(self) -> bool
+simd.rs: impl F32x4 :: pub const LANES: usize = 4
+simd.rs: impl F32x4 :: pub fn splat(v: f32) -> Self
+simd.rs: impl F32x4 :: pub fn new(a: f32, b: f32, c: f32, d: f32) -> Self
+simd.rs: impl F32x4 :: pub fn from_array(a: [f32; 4]) -> Self
+simd.rs: impl F32x4 :: pub fn to_array(self) -> [f32; 4]
+simd.rs: impl F32x4 :: pub fn load(src: &[f32]) -> Self
+simd.rs: impl F32x4 :: pub fn store(self, dst: &mut [f32])
+simd.rs: impl F32x4 :: pub fn lane(self, idx: usize) -> f32
+simd.rs: impl F32x4 :: pub fn abs(self) -> Self
+simd.rs: impl F32x4 :: pub fn sqrt(self) -> Self
+simd.rs: impl F32x4 :: pub fn floor(self) -> Self
+simd.rs: impl F32x4 :: pub fn min(self, other: Self) -> Self
+simd.rs: impl F32x4 :: pub fn max(self, other: Self) -> Self
+simd.rs: impl F32x4 :: pub fn clamp(self, lo: Self, hi: Self) -> Self
+simd.rs: impl F32x4 :: pub fn lt(self, other: Self) -> Mask32x4
+simd.rs: impl F32x4 :: pub fn le(self, other: Self) -> Mask32x4
+simd.rs: impl F32x4 :: pub fn gt(self, other: Self) -> Mask32x4
+simd.rs: impl F32x4 :: pub fn ge(self, other: Self) -> Mask32x4
+simd.rs: impl F32x4 :: pub fn eq(self, other: Self) -> Mask32x4
+simd.rs: impl F32x4 :: pub fn ne(self, other: Self) -> Mask32x4
+simd.rs: impl F32x4 :: pub fn select(mask: Mask32x4, if_true: Self, if_false: Self) -> Self
 sparse.rs: pub struct CscMatrix
 sparse.rs: struct CscMatrix :: pub n: usize
 sparse.rs: struct CscMatrix :: pub col_ptr: Vec<usize>

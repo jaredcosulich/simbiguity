@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
-# Builds the WASM bridges and copies them into site/pkg/ (gitignored).
+# Builds the WASM bridges (both scalar `.wasm` and SIMD `.simd.wasm`) and
+# copies them into site/pkg/ (gitignored).
 # Usage: scripts/build-site.sh   (from anywhere in the repo)
 set -eu
 
@@ -7,19 +8,30 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
 bridges="simbiguity-circuits-wasm simbiguity-circuits-view-wasm simbiguity-render-wasm simbiguity-physics-wasm simbiguity-waves-wasm simbiguity-house-wasm simbiguity-audio-wasm simbiguity-thermal-wasm simbiguity-walk-wasm simbiguity-fluids-wasm simbiguity-chemistry-wasm simbiguity-colour-wasm"
-for crate in $bridges; do
-  cargo build -p "$crate" --target wasm32-unknown-unknown --release
-done
 
 # Respect CARGO_TARGET_DIR / .cargo/config instead of assuming ./target.
 target_dir="$(cargo metadata --format-version 1 --no-deps \
   | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p')"
+scalar_target="$target_dir/wasm-scalar"
+simd_target="$target_dir/wasm-simd"
 
 mkdir -p site/pkg
+
 for crate in $bridges; do
-  file="$(echo "$crate" | tr - _).wasm"
-  cp "$target_dir/wasm32-unknown-unknown/release/$file" site/pkg/
-  echo "site/pkg/$file: $(wc -c < "site/pkg/$file") bytes"
+  RUSTFLAGS="-C target-feature=-simd128" CARGO_TARGET_DIR="$scalar_target" \
+    cargo build -p "$crate" --target wasm32-unknown-unknown --release
+  RUSTFLAGS="-C target-feature=+simd128" CARGO_TARGET_DIR="$simd_target" \
+    cargo build -p "$crate" --target wasm32-unknown-unknown --release
+done
+
+for crate in $bridges; do
+  stem="$(echo "$crate" | tr - _)"
+  scalar_file="${stem}.wasm"
+  simd_file="${stem}.simd.wasm"
+  cp "$scalar_target/wasm32-unknown-unknown/release/$scalar_file" "site/pkg/$scalar_file"
+  cp "$simd_target/wasm32-unknown-unknown/release/$scalar_file" "site/pkg/$simd_file"
+  echo "site/pkg/$scalar_file: $(wc -c < "site/pkg/$scalar_file") bytes"
+  echo "site/pkg/$simd_file: $(wc -c < "site/pkg/$simd_file") bytes"
 done
 
 scripts/check-budgets.sh site/pkg-budget.txt site/pkg

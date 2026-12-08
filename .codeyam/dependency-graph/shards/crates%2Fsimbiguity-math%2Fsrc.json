@@ -171,11 +171,9 @@
         "crates/simbiguity-circuits/src/mna.rs::open_batteries",
         "crates/simbiguity-colour/src/difference.rs::delta_e_2000",
         "crates/simbiguity-colour/src/paint.rs::solve",
-        "crates/simbiguity-fluids/src/flip/measure.rs::Liquid",
-        "crates/simbiguity-fluids/src/flip/measure.rs::Liquid::max_divergence",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::axpy_pair_and_max_abs",
         "crates/simbiguity-fluids/src/poisson/cg.rs::max_abs",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::max_divergence",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::max_abs_scalar",
         "crates/simbiguity-math/src/float.rs::atan",
         "crates/simbiguity-math/src/float.rs::round",
         "crates/simbiguity-math/src/float.rs::round_down_if_closer",
@@ -183,6 +181,7 @@
         "crates/simbiguity-math/src/float.rs::trunc",
         "crates/simbiguity-math/src/linsolve.rs::choose_pivot",
         "crates/simbiguity-math/src/linsolve.rs::max_abs_entry",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
         "crates/simbiguity-optics/src/lens.rs::defocus_blur",
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
@@ -196,7 +195,11 @@
         "crates/simbiguity-render/src/probes/octahedral.rs::oct_encode",
         "crates/simbiguity-render/src/shadow.rs::far_from",
         "crates/simbiguity-render/src/shadow.rs::up_for",
-        "crates/simbiguity-render-wasm/src/obscura_garden.rs::garden"
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs::garden",
+        "crates/simbiguity-fluids/src/flip/measure.rs::Liquid",
+        "crates/simbiguity-fluids/src/flip/measure.rs::Liquid::max_divergence",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::max_divergence"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::SIGN_MASK"
@@ -408,8 +411,6 @@
         "crates/simbiguity-colour/src/paint.rs::match_mix",
         "crates/simbiguity-colour/src/photometry.rs::integrate_log",
         "crates/simbiguity-colour/src/spectrum.rs::planck_spectrum",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::advance",
         "crates/simbiguity-math/src/float.rs::cosh",
         "crates/simbiguity-math/src/float.rs::powf",
         "crates/simbiguity-math/src/float.rs::sinh",
@@ -438,7 +439,9 @@
         "crates/simbiguity-texture/src/image.rs::srgb_to_linear",
         "crates/simbiguity-waves/src/line.rs::Line::apply",
         "crates/simbiguity-weather/src/derived.rs::saturation_vapour_pressure",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::update"
+        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::update",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::advance"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::LN2_HI",
@@ -467,12 +470,11 @@
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::at",
         "crates/simbiguity-fluids/src/flip/transfer.rs::subcell_key",
-        "crates/simbiguity-fluids/src/flip.rs::Liquid",
-        "crates/simbiguity-fluids/src/flip.rs::Liquid::pour",
         "crates/simbiguity-fluids/src/grid.rs::Grid",
         "crates/simbiguity-fluids/src/grid.rs::Grid::cell_at",
         "crates/simbiguity-fluids/src/grid.rs::Grid::sample",
         "crates/simbiguity-fluids/src/surface.rs::splat",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
         "crates/simbiguity-physics/src/cam.rs::CamProfile",
         "crates/simbiguity-physics/src/cam.rs::CamProfile::segment",
         "crates/simbiguity-physics/src/collide.rs::build_spatial_grid",
@@ -502,12 +504,16 @@
         "crates/simbiguity-sky/src/sun.rs::wrap_360",
         "crates/simbiguity-texture/src/noise.rs::Noise",
         "crates/simbiguity-texture/src/noise.rs::Noise::gradient",
+        "crates/simbiguity-texture/src/noise.rs::Noise::gradient_x2_row",
         "crates/simbiguity-texture/src/noise.rs::Noise::value",
+        "crates/simbiguity-texture/src/noise.rs::Noise::value_x2_row",
         "crates/simbiguity-texture/src/wood.rs::floorboards",
         "crates/simbiguity-texture/src/wood.rs::grain",
         "crates/simbiguity-waves/src/pipe.rs::Pipe::new",
         "crates/simbiguity-waves/src/string.rs::StringParams::for_audio",
-        "crates/simbiguity-weather/src/evolve.rs::floor_div"
+        "crates/simbiguity-weather/src/evolve.rs::floor_div",
+        "crates/simbiguity-fluids/src/flip.rs::Liquid",
+        "crates/simbiguity-fluids/src/flip.rs::Liquid::pour"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::trunc"
@@ -670,8 +676,6 @@
       "filePath": "crates/simbiguity-math/src/float.rs",
       "importedBy": [
         "crates/simbiguity-colour/src/cie.rs::to_srgb8",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::smoke_bytes",
         "crates/simbiguity-fluids/src/surface.rs::splat",
         "crates/simbiguity-fluids-wasm/src/pool.rs::float_steps",
         "crates/simbiguity-math/src/float.rs::exp",
@@ -691,7 +695,9 @@
         "crates/simbiguity-waves/src/tank.rs::Tank",
         "crates/simbiguity-waves/src/tank.rs::Tank::cell_at",
         "crates/simbiguity-waves/src/tank.rs::Tank::new",
-        "crates/simbiguity-waves/src/tank.rs::Tank::params"
+        "crates/simbiguity-waves/src/tank.rs::Tank::params",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::smoke_bytes"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
@@ -702,9 +708,7 @@
     },
     "crates/simbiguity-math/src/float.rs::round_down_if_closer": {
       "filePath": "crates/simbiguity-math/src/float.rs",
-      "importedBy": [
-        "crates/simbiguity-math/src/float.rs::sqrt"
-      ],
+      "importedBy": [],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs"
       ],
@@ -718,8 +722,7 @@
       "filePath": "crates/simbiguity-math/src/float.rs",
       "importedBy": [
         "crates/simbiguity-math/src/float.rs::exp",
-        "crates/simbiguity-math/src/float.rs::ln",
-        "crates/simbiguity-math/src/float.rs::sqrt"
+        "crates/simbiguity-math/src/float.rs::ln"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::pow2"
@@ -805,10 +808,6 @@
         "crates/simbiguity-render/src/probes/octahedral.rs::fibonacci_direction",
         "crates/simbiguity-render/src/probes/octahedral.rs::random_rotation",
         "crates/simbiguity-render/src/screen_gi.rs::gtao_slice",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::sample_ggx_vndf",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::sample",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene::bulb_at",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer",
@@ -887,10 +886,6 @@
         "crates/simbiguity-colour/src/paint.rs::layer",
         "crates/simbiguity-colour/src/paint.rs::r_infinity",
         "crates/simbiguity-core/src/rng.rs::box_muller",
-        "crates/simbiguity-fluids/src/flip/measure.rs::Liquid",
-        "crates/simbiguity-fluids/src/flip/measure.rs::Liquid::max_speed",
-        "crates/simbiguity-fluids/src/poisson.rs::PressureSystem",
-        "crates/simbiguity-fluids/src/poisson.rs::PressureSystem::build_preconditioner",
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid",
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity",
         "crates/simbiguity-fluids/src/surface.rs::vertex_on_edge",
@@ -926,6 +921,7 @@
         "crates/simbiguity-physics/src/world.rs::World::apply_attractors",
         "crates/simbiguity-physics/src/world.rs::World::apply_mutual_gravity",
         "crates/simbiguity-physics/src/world.rs::World::compute_attractors_potential",
+        "crates/simbiguity-physics/src/xpbd.rs::project_one_soa",
         "crates/simbiguity-physics-view/src/mechanisms.rs::closer_damping",
         "crates/simbiguity-plot/src/line.rs::build_line_mesh",
         "crates/simbiguity-render/src/brdf.rs::illuminance",
@@ -942,13 +938,6 @@
         "crates/simbiguity-render/src/shadow.rs::plan",
         "crates/simbiguity-render/src/shadow.rs::receiver_depth_at",
         "crates/simbiguity-render/src/shadow.rs::slope",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::sample_ggx_vndf",
-        "crates/simbiguity-render/src/trace/integrator.rs::light_ray",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::intersect",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::sample",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::solid_angle",
         "crates/simbiguity-render-wasm/src/obscura_garden.rs::picture",
         "crates/simbiguity-sky/src/coords.rs::angular_separation",
         "crates/simbiguity-sky/src/moon.rs::phase_angle",
@@ -961,16 +950,18 @@
         "crates/simbiguity-waves/src/string.rs::WaveString::harmonic",
         "crates/simbiguity-weather/src/evolve.rs::scripted_drivers",
         "crates/simbiguity-weather/src/lib.rs::Weather",
-        "crates/simbiguity-weather/src/lib.rs::Weather::wind_speed"
+        "crates/simbiguity-weather/src/lib.rs::Weather::wind_speed",
+        "crates/simbiguity-fluids/src/flip/measure.rs::Liquid",
+        "crates/simbiguity-fluids/src/flip/measure.rs::Liquid::max_speed",
+        "crates/simbiguity-fluids/src/poisson.rs::PressureSystem",
+        "crates/simbiguity-fluids/src/poisson.rs::PressureSystem::build_preconditioner"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::round_down_if_closer",
-        "crates/simbiguity-math/src/float.rs::scale_pow2",
-        "crates/simbiguity-math/src/float.rs::sqrt_newton"
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
       ],
       "name": "sqrt",
       "namedMethods": [
-        "is_nan"
+        "sqrt_f64"
       ]
     },
     "crates/simbiguity-math/src/float.rs::sqrt_newton": {
@@ -1054,7 +1045,8 @@
     "crates/simbiguity-math/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-math/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::f32_add"
       ],
       "imports": [
         "crates/simbiguity-math/src/linsolve.rs::Lu",
@@ -1063,6 +1055,38 @@
         "crates/simbiguity-math/src/mat.rs::DenseMatrix",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F32x4::add",
+        "crates/simbiguity-math/src/simd.rs::F32x4::add_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F32x4::default",
+        "crates/simbiguity-math/src/simd.rs::F32x4::div",
+        "crates/simbiguity-math/src/simd.rs::F32x4::div_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ge",
+        "crates/simbiguity-math/src/simd.rs::F32x4::gt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
+        "crates/simbiguity-math/src/simd.rs::F32x4::le",
+        "crates/simbiguity-math/src/simd.rs::F32x4::load",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::max",
+        "crates/simbiguity-math/src/simd.rs::F32x4::min",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ne",
+        "crates/simbiguity-math/src/simd.rs::F32x4::neg",
+        "crates/simbiguity-math/src/simd.rs::F32x4::new",
+        "crates/simbiguity-math/src/simd.rs::F32x4::select",
+        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::store",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-math/src/sparse.rs::SparseLu",
         "crates/simbiguity-math/src/sparse.rs::SparseMatrix",
         "crates/simbiguity-math/src/sparse.rs::SymbolicLu",
@@ -1778,11 +1802,6 @@
         "crates/simbiguity-render/src/taa.rs::TaaHistory::previous",
         "crates/simbiguity-render/src/taa.rs::jitter_matrix",
         "crates/simbiguity-render/src/taa.rs::nearly_identity",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::inv_vp",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::new",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::width",
-        "crates/simbiguity-render/src/trace/scene.rs::append_node_triangles",
         "crates/simbiguity-render-wasm/src/air_scene.rs::block",
         "crates/simbiguity-render-wasm/src/air_scene.rs::hallway",
         "crates/simbiguity-render-wasm/src/air_scene.rs::study",
@@ -1794,6 +1813,7 @@
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::Builder",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::Builder::slab",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::new",
         "crates/simbiguity-render-wasm/src/night_scene.rs::block",
@@ -1812,12 +1832,7 @@
         "xtask/src/import_prim.rs::det3",
         "xtask/src/import_prim.rs::mesh_primitives",
         "xtask/src/import_prim.rs::surface_stream",
-        "xtask/src/import_prim.rs::world_vertices",
-        "crates/simbiguity-render/src/trace/tests.rs::furnace_sphere",
-        "crates/simbiguity-render/src/trace/tests.rs::photo_step_respects_time_budget",
-        "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::mis_scene"
+        "xtask/src/import_prim.rs::world_vertices"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::tan",
@@ -2696,6 +2711,2640 @@
       "namedMethods": [
         "acos",
         "sin"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::abs": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::abs",
+      "namedMethods": [
+        "f32_abs"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::add": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::add"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::add",
+        "crates/simbiguity-math/src/simd.rs::f32_add"
+      ],
+      "name": "F32x4::add",
+      "namedMethods": [
+        "f32_add"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::add_assign": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::add_assign"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::add_assign"
+      ],
+      "name": "F32x4::add_assign"
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::clamp": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::clamp",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::gt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::select",
+        "crates/simbiguity-math/src/simd.rs::F64x2::clamp",
+        "crates/simbiguity-math/src/simd.rs::F64x2::gt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::lt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::select"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::clamp",
+      "namedMethods": [
+        "gt",
+        "lt",
+        "select"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::default": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::default"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
+        "crates/simbiguity-math/src/simd.rs::F64x2::default",
+        "crates/simbiguity-math/src/simd.rs::F64x2::splat"
+      ],
+      "name": "F32x4::default",
+      "namedMethods": [
+        "splat"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::div": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::div"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::div"
+      ],
+      "name": "F32x4::div",
+      "namedMethods": [
+        "f32_div"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::div_assign": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::div_assign"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::div_assign"
+      ],
+      "name": "F32x4::div_assign"
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::eq": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::eq"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::add",
+        "crates/simbiguity-math/src/simd.rs::F32x4::add_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::default",
+        "crates/simbiguity-math/src/simd.rs::F32x4::div",
+        "crates/simbiguity-math/src/simd.rs::F32x4::div_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ne",
+        "crates/simbiguity-math/src/simd.rs::F32x4::neg",
+        "crates/simbiguity-math/src/simd.rs::F32x4::select",
+        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::add",
+        "crates/simbiguity-math/src/simd.rs::F64x2::add_assign",
+        "crates/simbiguity-math/src/simd.rs::F64x2::default",
+        "crates/simbiguity-math/src/simd.rs::F64x2::div",
+        "crates/simbiguity-math/src/simd.rs::F64x2::div_assign",
+        "crates/simbiguity-math/src/simd.rs::F64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::mul",
+        "crates/simbiguity-math/src/simd.rs::F64x2::mul_assign",
+        "crates/simbiguity-math/src/simd.rs::F64x2::ne",
+        "crates/simbiguity-math/src/simd.rs::F64x2::neg",
+        "crates/simbiguity-math/src/simd.rs::F64x2::select",
+        "crates/simbiguity-math/src/simd.rs::F64x2::splat",
+        "crates/simbiguity-math/src/simd.rs::F64x2::sub",
+        "crates/simbiguity-math/src/simd.rs::F64x2::sub_assign",
+        "crates/simbiguity-math/src/simd.rs::F64x2::to_array",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::to_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f64_add"
+      ],
+      "name": "F32x4::eq",
+      "namedMethods": [
+        "f32_eq",
+        "fmt"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::floor": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::floor",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::floor"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::floor",
+      "namedMethods": [
+        "f32_floor"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::fmt": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::to_array",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt"
+      ],
+      "name": "F32x4::fmt",
+      "namedMethods": [
+        "debug_tuple",
+        "field",
+        "finish",
+        "fmt",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::from_array": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::load",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::from_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2::load",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::from_array",
+      "namedMethods": [
+        "f32_from_array"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::ge": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::ge",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::ge"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::ge",
+      "namedMethods": [
+        "f32_ge"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::gt": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::clamp",
+        "crates/simbiguity-math/src/simd.rs::F64x2::gt",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::gt"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::gt",
+      "namedMethods": [
+        "f32_gt"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::lane": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::lane",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2::lane",
+        "crates/simbiguity-math/src/simd.rs::F64x2::to_array"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::lane",
+      "namedMethods": [
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::le": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::le",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::le"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::le",
+      "namedMethods": [
+        "f32_le"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::load": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::load",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2::from_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2::load"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::load",
+      "namedMethods": [
+        "from_array"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::lt": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::clamp",
+        "crates/simbiguity-math/src/simd.rs::F64x2::lt",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::lt"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::lt",
+      "namedMethods": [
+        "f32_lt"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::max": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::max",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::max"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::max",
+      "namedMethods": [
+        "f32_max"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::min": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::min",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::min"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::min",
+      "namedMethods": [
+        "f32_min"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::mul": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::mul"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::mul"
+      ],
+      "name": "F32x4::mul",
+      "namedMethods": [
+        "f32_mul"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::mul_assign": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::mul_assign"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::mul_assign"
+      ],
+      "name": "F32x4::mul_assign"
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::ne": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::ne",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::ne"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::ne",
+      "namedMethods": [
+        "f32_ne"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::neg": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::neg"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::neg"
+      ],
+      "name": "F32x4::neg",
+      "namedMethods": [
+        "f32_neg"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::new": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::new",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::new",
+        "crates/simbiguity-math/src/simd.rs::f32_new"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::new",
+      "namedMethods": [
+        "f32_new"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::select": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::clamp",
+        "crates/simbiguity-math/src/simd.rs::F64x2::select",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::select"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::select",
+      "namedMethods": [
+        "f32_select"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::splat": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::default",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::default",
+        "crates/simbiguity-math/src/simd.rs::F64x2::splat",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::splat",
+        "crates/simbiguity-math/src/simd.rs::f32_splat"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::splat",
+      "namedMethods": [
+        "f32_splat"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::sqrt": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::sqrt",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::sqrt"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::sqrt",
+      "namedMethods": [
+        "f32_sqrt"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::store": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::store",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2::store",
+        "crates/simbiguity-math/src/simd.rs::F64x2::to_array"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::store",
+      "namedMethods": [
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::sub": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::sub"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::sub"
+      ],
+      "name": "F32x4::sub",
+      "namedMethods": [
+        "f32_sub"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::sub_assign"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::sub_assign"
+      ],
+      "name": "F32x4::sub_assign"
+    },
+    "crates/simbiguity-math/src/simd.rs::F32x4::to_array": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
+        "crates/simbiguity-math/src/simd.rs::F32x4::store",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::store",
+        "crates/simbiguity-math/src/simd.rs::F64x2::to_array",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2::to_array"
+      ],
+      "inherentMethod": true,
+      "name": "F32x4::to_array",
+      "namedMethods": [
+        "f32_to_array"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::advect",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces",
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair",
+        "crates/simbiguity-fluids/src/advect.rs::backtrace_x2",
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-fluids/src/grid.rs::Grid::axis_bounds_x2",
+        "crates/simbiguity-fluids/src/grid.rs::Grid::sample_cell_x2",
+        "crates/simbiguity-fluids/src/grid.rs::Grid::sample_face_x2",
+        "crates/simbiguity-fluids/src/grid.rs::Grid::sample_x2",
+        "crates/simbiguity-fluids/src/grid.rs::Grid::velocity_at_x2",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::axpy_pair_and_max_abs",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::dot",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::max_abs",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::sub_in_place",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::update_direction",
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::recover_velocities_soa",
+        "crates/simbiguity-physics/src/gjk.rs::reduce_best_x2",
+        "crates/simbiguity-physics/src/gjk.rs::support",
+        "crates/simbiguity-physics/src/gjk.rs::support_soa",
+        "crates/simbiguity-physics/src/gjk.rs::update_best_x2",
+        "crates/simbiguity-physics/src/xpbd.rs::clamp_tension_dl_x2",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd_soa",
+        "crates/simbiguity-texture/src/noise.rs::Noise",
+        "crates/simbiguity-texture/src/noise.rs::Noise::fbm_x2",
+        "crates/simbiguity-texture/src/noise.rs::Noise::fbm_x2_row",
+        "crates/simbiguity-texture/src/noise.rs::Noise::gradient_corners_x2",
+        "crates/simbiguity-texture/src/noise.rs::Noise::gradient_row",
+        "crates/simbiguity-texture/src/noise.rs::Noise::gradient_x2",
+        "crates/simbiguity-texture/src/noise.rs::Noise::gradient_x2_row",
+        "crates/simbiguity-texture/src/noise.rs::Noise::value_corners_x2",
+        "crates/simbiguity-texture/src/noise.rs::Noise::value_x2",
+        "crates/simbiguity-texture/src/noise.rs::Noise::value_x2_row",
+        "crates/simbiguity-texture/src/noise.rs::Noise::warped_x2_row",
+        "crates/simbiguity-texture/src/noise.rs::fade_x2",
+        "crates/simbiguity-texture/src/noise.rs::lerp_x2",
+        "crates/simbiguity-texture/src/wood.rs::grain_x2",
+        "crates/simbiguity-texture/src/wood.rs::smoothstep_x2",
+        "crates/simbiguity-fluids/src/poisson.rs::PressureSystem",
+        "crates/simbiguity-fluids/src/poisson.rs::PressureSystem::apply_general_interior",
+        "crates/simbiguity-fluids/src/poisson.rs::PressureSystem::apply_uniform_3d",
+        "crates/simbiguity-fluids/src/poisson.rs::PressureSystem::precondition_uniform_3d",
+        "crates/simbiguity-fluids/src/poisson.rs::add_if_nonzero",
+        "crates/simbiguity-fluids/src/poisson.rs::build_rhs_simd",
+        "crates/simbiguity-fluids/src/poisson.rs::subtract_gradient_interior_row"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F32x4::add",
+        "crates/simbiguity-math/src/simd.rs::F32x4::add_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F32x4::default",
+        "crates/simbiguity-math/src/simd.rs::F32x4::div",
+        "crates/simbiguity-math/src/simd.rs::F32x4::div_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ge",
+        "crates/simbiguity-math/src/simd.rs::F32x4::gt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
+        "crates/simbiguity-math/src/simd.rs::F32x4::le",
+        "crates/simbiguity-math/src/simd.rs::F32x4::load",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::max",
+        "crates/simbiguity-math/src/simd.rs::F32x4::min",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ne",
+        "crates/simbiguity-math/src/simd.rs::F32x4::neg",
+        "crates/simbiguity-math/src/simd.rs::F32x4::new",
+        "crates/simbiguity-math/src/simd.rs::F32x4::select",
+        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::store",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2::add",
+        "crates/simbiguity-math/src/simd.rs::F64x2::add_assign",
+        "crates/simbiguity-math/src/simd.rs::F64x2::clamp",
+        "crates/simbiguity-math/src/simd.rs::F64x2::default",
+        "crates/simbiguity-math/src/simd.rs::F64x2::div",
+        "crates/simbiguity-math/src/simd.rs::F64x2::div_assign",
+        "crates/simbiguity-math/src/simd.rs::F64x2::floor",
+        "crates/simbiguity-math/src/simd.rs::F64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::from_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2::ge",
+        "crates/simbiguity-math/src/simd.rs::F64x2::gt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::lane",
+        "crates/simbiguity-math/src/simd.rs::F64x2::le",
+        "crates/simbiguity-math/src/simd.rs::F64x2::load",
+        "crates/simbiguity-math/src/simd.rs::F64x2::lt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::max",
+        "crates/simbiguity-math/src/simd.rs::F64x2::min",
+        "crates/simbiguity-math/src/simd.rs::F64x2::mul",
+        "crates/simbiguity-math/src/simd.rs::F64x2::mul_assign",
+        "crates/simbiguity-math/src/simd.rs::F64x2::ne",
+        "crates/simbiguity-math/src/simd.rs::F64x2::neg",
+        "crates/simbiguity-math/src/simd.rs::F64x2::new",
+        "crates/simbiguity-math/src/simd.rs::F64x2::select",
+        "crates/simbiguity-math/src/simd.rs::F64x2::splat",
+        "crates/simbiguity-math/src/simd.rs::F64x2::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::store",
+        "crates/simbiguity-math/src/simd.rs::F64x2::sub",
+        "crates/simbiguity-math/src/simd.rs::F64x2::sub_assign",
+        "crates/simbiguity-math/src/simd.rs::F64x2::to_array",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::bitand",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::bitor",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::from_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::to_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::bitand",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::bitor",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::from_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "name": "F64x2"
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::abs": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::f64_abs"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::abs",
+      "namedMethods": [
+        "f64_abs"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::add": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::add",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::add",
+        "crates/simbiguity-math/src/simd.rs::f64_add"
+      ],
+      "name": "F64x2::add",
+      "namedMethods": [
+        "f64_add"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::add_assign": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::add_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::add_assign"
+      ],
+      "name": "F64x2::add_assign"
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::clamp": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F32x4::gt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::select",
+        "crates/simbiguity-math/src/simd.rs::F64x2::gt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::lt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::select"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::clamp",
+      "namedMethods": [
+        "gt",
+        "lt",
+        "select"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::default": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::default",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::default",
+        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
+        "crates/simbiguity-math/src/simd.rs::F64x2::splat"
+      ],
+      "name": "F64x2::default",
+      "namedMethods": [
+        "splat"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::div": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::div",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::div"
+      ],
+      "name": "F64x2::div",
+      "namedMethods": [
+        "f64_div"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::div_assign": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::div_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::div_assign"
+      ],
+      "name": "F64x2::div_assign"
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::floor": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::floor",
+      "namedMethods": [
+        "f64_floor"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::fmt": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::to_array",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt"
+      ],
+      "name": "F64x2::fmt",
+      "namedMethods": [
+        "debug_tuple",
+        "field",
+        "finish",
+        "fmt",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::from_array": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
+        "crates/simbiguity-math/src/simd.rs::F32x4::load",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::load",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::from_array",
+      "namedMethods": [
+        "f64_from_array"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::ge": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::ge",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::ge"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::ge",
+      "namedMethods": [
+        "f64_ge"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::gt": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F32x4::gt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::clamp",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::gt"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::gt",
+      "namedMethods": [
+        "f64_gt"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::lane": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::lane"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::lane",
+      "namedMethods": [
+        "f64_lane"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::le": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::le",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::le"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::le",
+      "namedMethods": [
+        "f64_le"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::load": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::load",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
+        "crates/simbiguity-math/src/simd.rs::F32x4::load",
+        "crates/simbiguity-math/src/simd.rs::F64x2::from_array"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::load",
+      "namedMethods": [
+        "from_array"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::lt": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::clamp",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::lt"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::lt",
+      "namedMethods": [
+        "f64_lt"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::max": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::max",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::max"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::max",
+      "namedMethods": [
+        "f64_max"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::min": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::min",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::min"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::min",
+      "namedMethods": [
+        "f64_min"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::mul": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul"
+      ],
+      "name": "F64x2::mul",
+      "namedMethods": [
+        "f64_mul"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::mul_assign": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul_assign",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul_assign"
+      ],
+      "name": "F64x2::mul_assign"
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::ne": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ne",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::ne"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::ne",
+      "namedMethods": [
+        "f64_ne"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::neg": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::neg",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::neg"
+      ],
+      "name": "F64x2::neg",
+      "namedMethods": [
+        "f64_neg"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::new": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::new",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::new",
+        "crates/simbiguity-math/src/simd.rs::f64_new"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::new",
+      "namedMethods": [
+        "f64_new"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::select": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::select",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::clamp",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::select"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::select",
+      "namedMethods": [
+        "f64_select"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::splat": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::default",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::default",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
+        "crates/simbiguity-math/src/simd.rs::f64_splat"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::splat",
+      "namedMethods": [
+        "f64_splat"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::sqrt": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::sqrt",
+      "namedMethods": [
+        "f64_sqrt"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::store": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::store",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::store",
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2::to_array"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::store",
+      "namedMethods": [
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::sub": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub"
+      ],
+      "name": "F64x2::sub",
+      "namedMethods": [
+        "f64_sub"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::sub_assign": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign"
+      ],
+      "name": "F64x2::sub_assign"
+    },
+    "crates/simbiguity-math/src/simd.rs::F64x2::to_array": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
+        "crates/simbiguity-math/src/simd.rs::F32x4::store",
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::store",
+        "crates/simbiguity-math/src/simd.rs::LANES"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array"
+      ],
+      "inherentMethod": true,
+      "name": "F64x2::to_array",
+      "namedMethods": [
+        "f64_to_array"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::LANES": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ge",
+        "crates/simbiguity-math/src/simd.rs::F32x4::gt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
+        "crates/simbiguity-math/src/simd.rs::F32x4::le",
+        "crates/simbiguity-math/src/simd.rs::F32x4::load",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::max",
+        "crates/simbiguity-math/src/simd.rs::F32x4::min",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ne",
+        "crates/simbiguity-math/src/simd.rs::F32x4::new",
+        "crates/simbiguity-math/src/simd.rs::F32x4::select",
+        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::store",
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2::clamp",
+        "crates/simbiguity-math/src/simd.rs::F64x2::floor",
+        "crates/simbiguity-math/src/simd.rs::F64x2::from_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2::ge",
+        "crates/simbiguity-math/src/simd.rs::F64x2::gt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::lane",
+        "crates/simbiguity-math/src/simd.rs::F64x2::le",
+        "crates/simbiguity-math/src/simd.rs::F64x2::load",
+        "crates/simbiguity-math/src/simd.rs::F64x2::lt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::max",
+        "crates/simbiguity-math/src/simd.rs::F64x2::min",
+        "crates/simbiguity-math/src/simd.rs::F64x2::ne",
+        "crates/simbiguity-math/src/simd.rs::F64x2::new",
+        "crates/simbiguity-math/src/simd.rs::F64x2::select",
+        "crates/simbiguity-math/src/simd.rs::F64x2::splat",
+        "crates/simbiguity-math/src/simd.rs::F64x2::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::store",
+        "crates/simbiguity-math/src/simd.rs::F64x2::to_array",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::bitand",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::bitor",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::from_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::to_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::bitand",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::bitor",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::from_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and"
+      ],
+      "name": "LANES",
+      "namedMethods": [
+        "f64_eq"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask32x4::all": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::m32_all"
+      ],
+      "inherentMethod": true,
+      "name": "Mask32x4::all",
+      "namedMethods": [
+        "m32_all"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask32x4::any": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any"
+      ],
+      "inherentMethod": true,
+      "name": "Mask32x4::any",
+      "namedMethods": [
+        "m32_any"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask32x4::bitand": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::bitand"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::bitand",
+        "crates/simbiguity-math/src/simd.rs::m32_and"
+      ],
+      "name": "Mask32x4::bitand",
+      "namedMethods": [
+        "m32_and"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask32x4::bitor": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::bitor"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::bitor"
+      ],
+      "name": "Mask32x4::bitor",
+      "namedMethods": [
+        "m32_or"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask32x4::eq": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::eq"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::to_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools"
+      ],
+      "name": "Mask32x4::eq",
+      "namedMethods": [
+        "to_bools"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask32x4::fmt": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::to_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools"
+      ],
+      "name": "Mask32x4::fmt",
+      "namedMethods": [
+        "debug_tuple",
+        "field",
+        "finish",
+        "fmt",
+        "to_bools"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask32x4::from_bools": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::from_bools"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::from_bools"
+      ],
+      "inherentMethod": true,
+      "name": "Mask32x4::from_bools",
+      "namedMethods": [
+        "m32_from_bools"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask32x4::not": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not"
+      ],
+      "name": "Mask32x4::not",
+      "namedMethods": [
+        "m32_not"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask32x4::to_bools": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools"
+      ],
+      "inherentMethod": true,
+      "name": "Mask32x4::to_bools",
+      "namedMethods": [
+        "m32_to_bools"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask64x2::all": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::m64_all"
+      ],
+      "inherentMethod": true,
+      "name": "Mask64x2::all",
+      "namedMethods": [
+        "m64_all"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask64x2::any": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any"
+      ],
+      "inherentMethod": true,
+      "name": "Mask64x2::any",
+      "namedMethods": [
+        "m64_any"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask64x2::bitand": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::bitand"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::bitand",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "name": "Mask64x2::bitand",
+      "namedMethods": [
+        "m64_and"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask64x2::bitor": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::bitor"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::bitor"
+      ],
+      "name": "Mask64x2::bitor",
+      "namedMethods": [
+        "m64_or"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask64x2::eq": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::eq"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::to_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools"
+      ],
+      "name": "Mask64x2::eq",
+      "namedMethods": [
+        "to_bools"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::fmt"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::to_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools"
+      ],
+      "name": "Mask64x2::fmt",
+      "namedMethods": [
+        "debug_tuple",
+        "field",
+        "finish",
+        "fmt",
+        "to_bools"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask64x2::from_bools": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::from_bools",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd",
+        "crates/simbiguity-fluids/src/poisson.rs::build_rhs_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::from_bools"
+      ],
+      "inherentMethod": true,
+      "name": "Mask64x2::from_bools",
+      "namedMethods": [
+        "m64_from_bools"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask64x2::not": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not"
+      ],
+      "name": "Mask64x2::not",
+      "namedMethods": [
+        "m64_not"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::to_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::to_bools"
+      ],
+      "inherentMethod": true,
+      "name": "Mask64x2::to_bools",
+      "namedMethods": [
+        "m64_to_bools"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::Raw32": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "Raw32"
+    },
+    "crates/simbiguity-math/src/simd.rs::Raw64": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "Raw64"
+    },
+    "crates/simbiguity-math/src/simd.rs::f32_add": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::add",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2::floor",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "f32_add",
+      "namedMethods": [
+        "abs",
+        "as_mut_ptr",
+        "as_ptr",
+        "floor",
+        "from_bits"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::f32_from_array": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2::floor",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "f32_from_array"
+    },
+    "crates/simbiguity-math/src/simd.rs::f32_new": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::new",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2::floor",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "f32_new"
+    },
+    "crates/simbiguity-math/src/simd.rs::f32_splat": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2::floor",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "f32_splat"
+    },
+    "crates/simbiguity-math/src/simd.rs::f64_abs": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "f64_abs"
+    },
+    "crates/simbiguity-math/src/simd.rs::f64_add": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::add",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "f64_add"
+    },
+    "crates/simbiguity-math/src/simd.rs::f64_from_array": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::from_array",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "f64_from_array"
+    },
+    "crates/simbiguity-math/src/simd.rs::f64_new": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::new",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "f64_new"
+    },
+    "crates/simbiguity-math/src/simd.rs::f64_splat": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::splat",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "f64_splat"
+    },
+    "crates/simbiguity-math/src/simd.rs::floor_f32_scalar": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [],
+      "name": "floor_f32_scalar",
+      "namedMethods": [
+        "from_bits",
+        "is_finite",
+        "to_bits"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::m32_all": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2::floor",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "m32_all"
+    },
+    "crates/simbiguity-math/src/simd.rs::m32_and": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::LANES",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::bitand",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F64x2::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2::floor",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "m32_and"
+    },
+    "crates/simbiguity-math/src/simd.rs::m64_all": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "m64_all"
+    },
+    "crates/simbiguity-math/src/simd.rs::m64_and": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::bitand",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::floor_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "m64_and"
+    },
+    "crates/simbiguity-math/src/simd.rs::sqrt_f64": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
+        "crates/simbiguity-math/src/simd.rs::F32x4::new",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2::lane",
+        "crates/simbiguity-math/src/simd.rs::F64x2::new",
+        "crates/simbiguity-math/src/simd.rs::F64x2::sqrt",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::any",
+        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
+      ],
+      "name": "sqrt_f64",
+      "namedMethods": [
+        "lane",
+        "new",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and"
+      ],
+      "imports": [],
+      "name": "sqrt_ieee_f32_scalar",
+      "namedMethods": [
+        "from_bits",
+        "is_nan",
+        "leading_zeros",
+        "to_bits"
+      ]
+    },
+    "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar": {
+      "filePath": "crates/simbiguity-math/src/simd.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/simd.rs::Raw32",
+        "crates/simbiguity-math/src/simd.rs::Raw64",
+        "crates/simbiguity-math/src/simd.rs::f32_add",
+        "crates/simbiguity-math/src/simd.rs::f32_from_array",
+        "crates/simbiguity-math/src/simd.rs::f32_new",
+        "crates/simbiguity-math/src/simd.rs::f32_splat",
+        "crates/simbiguity-math/src/simd.rs::f64_abs",
+        "crates/simbiguity-math/src/simd.rs::f64_add",
+        "crates/simbiguity-math/src/simd.rs::f64_from_array",
+        "crates/simbiguity-math/src/simd.rs::f64_new",
+        "crates/simbiguity-math/src/simd.rs::f64_splat",
+        "crates/simbiguity-math/src/simd.rs::m32_all",
+        "crates/simbiguity-math/src/simd.rs::m32_and",
+        "crates/simbiguity-math/src/simd.rs::m64_all",
+        "crates/simbiguity-math/src/simd.rs::m64_and",
+        "crates/simbiguity-math/src/simd.rs::sqrt_f64"
+      ],
+      "imports": [],
+      "name": "sqrt_ieee_f64_scalar",
+      "namedMethods": [
+        "from_bits",
+        "is_nan",
+        "leading_zeros",
+        "to_bits"
       ]
     },
     "crates/simbiguity-math/src/sparse.rs::CscMatrix": {
@@ -3718,16 +6367,22 @@
         "crates/simbiguity-physics/src/character_tests.rs::walks_up_a_staircase",
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_scalar",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_substeps_scalar",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::sync_soa_to_aos",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::wind",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::write_vertices",
@@ -3746,6 +6401,7 @@
         "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
         "crates/simbiguity-physics/src/cloth_tests.rs::G",
         "crates/simbiguity-physics/src/cloth_tests.rs::cloth_does_not_gain_energy_without_forces",
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_simd_step_is_bit_identical_to_scalar",
         "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_refuses_empty_or_flat_sheets",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_spreads_mass_by_area_and_links_every_neighbour",
@@ -3854,6 +6510,8 @@
         "crates/simbiguity-physics/src/gjk.rs::proximity",
         "crates/simbiguity-physics/src/gjk.rs::support",
         "crates/simbiguity-physics/src/gjk.rs::support_pair",
+        "crates/simbiguity-physics/src/gjk.rs::support_scalar",
+        "crates/simbiguity-physics/src/gjk.rs::support_soa",
         "crates/simbiguity-physics/src/gjk_tests.rs::a_triangle_with_two_corners_together_is_its_segment",
         "crates/simbiguity-physics/src/gjk_tests.rs::close",
         "crates/simbiguity-physics/src/gjk_tests.rs::closest_on_triangle_measures_from_the_origin",
@@ -3864,6 +6522,7 @@
         "crates/simbiguity-physics/src/gjk_tests.rs::overlapping_cubes_report_depth_and_normal",
         "crates/simbiguity-physics/src/gjk_tests.rs::point_beside_a_segment_is_nearest_its_middle",
         "crates/simbiguity-physics/src/gjk_tests.rs::separated_cubes_report_the_face_gap",
+        "crates/simbiguity-physics/src/gjk_tests.rs::simd_support_and_soa_match_scalar_including_ties",
         "crates/simbiguity-physics/src/gjk_tests.rs::support_picks_the_furthest_corner",
         "crates/simbiguity-physics/src/gjk_tests.rs::two_points_are_their_own_distance_apart",
         "crates/simbiguity-physics/src/gravity_tests.rs::circular_orbit_energy_drift_is_bounded",
@@ -4189,6 +6848,8 @@
         "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project",
         "crates/simbiguity-physics/src/xpbd.rs::Pin",
         "crates/simbiguity-physics/src/xpbd.rs::Pin::target",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_scalar",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd",
         "crates/simbiguity-physics/src/xpbd.rs::project_chain",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView::draw_cloths",
@@ -4442,40 +7103,6 @@
         "crates/simbiguity-render/src/shadow.rs::spot_view_projection",
         "crates/simbiguity-render/src/shadow.rs::sun_view_projection",
         "crates/simbiguity-render/src/shadow.rs::up_for",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::eval",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::pdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample",
-        "crates/simbiguity-render/src/trace/bsdf.rs::BsdfSample",
-        "crates/simbiguity-render/src/trace/bsdf.rs::BsdfSample::dir",
-        "crates/simbiguity-render/src/trace/bsdf.rs::ggx_vndf_pdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::sample_ggx_vndf",
-        "crates/simbiguity-render/src/trace/integrator.rs::direct_analytic",
-        "crates/simbiguity-render/src/trace/integrator.rs::direct_area",
-        "crates/simbiguity-render/src/trace/integrator.rs::light_ray",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::camera_ray",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::eye",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::fallback_dir",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::new",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::width",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::center",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::from_point",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::pdf",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::sample",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::solid_angle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
-        "crates/simbiguity-render/src/trace/scene.rs::find_bulb_node",
         "crates/simbiguity-render-wasm/src/air.rs::AirView",
         "crates/simbiguity-render-wasm/src/air.rs::AirView::new",
         "crates/simbiguity-render-wasm/src/air_scene.rs::LAMP_AT",
@@ -4509,6 +7136,11 @@
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::HALL_LAMP_AT",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::MOON_TOWARD",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::bulb_position",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::new",
         "crates/simbiguity-render-wasm/src/night.rs::NightView",
@@ -4587,20 +7219,8 @@
         "xtask/src/import_prim.rs::surface_stream",
         "xtask/src/import_prim.rs::unit",
         "xtask/src/import_prim.rs::world_vertices",
-        "crates/simbiguity-render/src/trace/tests.rs::bsdf_sampling_and_heuristics_are_consistent",
-        "crates/simbiguity-render/src/trace/tests.rs::ggx_furnace_loses_energy_only_when_rough",
-        "crates/simbiguity-render/src/trace/tests.rs::lambert_white_furnace_is_invisible",
-        "crates/simbiguity-render/src/trace/tests.rs::lit_plane_matches_rho_over_pi_times_e",
-        "crates/simbiguity-render/src/trace/tests.rs::mis_agrees_with_light_sampling_only",
-        "crates/simbiguity-render/src/trace/tests.rs::photo_step_respects_time_budget",
-        "crates/simbiguity-render/src/trace/tests.rs::plane_scene",
-        "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::bulb_position",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::mis_scene"
+        "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
+        "xtask/src/bench_fixtures.rs::bench_gjk_support"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec2::new",
@@ -4905,16 +7525,22 @@
         "crates/simbiguity-physics/src/character_tests.rs::walks_up_a_staircase",
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_scalar",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_substeps_scalar",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::sync_soa_to_aos",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::wind",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::write_vertices",
@@ -4933,6 +7559,7 @@
         "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
         "crates/simbiguity-physics/src/cloth_tests.rs::G",
         "crates/simbiguity-physics/src/cloth_tests.rs::cloth_does_not_gain_energy_without_forces",
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_simd_step_is_bit_identical_to_scalar",
         "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_refuses_empty_or_flat_sheets",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_spreads_mass_by_area_and_links_every_neighbour",
@@ -5041,6 +7668,8 @@
         "crates/simbiguity-physics/src/gjk.rs::proximity",
         "crates/simbiguity-physics/src/gjk.rs::support",
         "crates/simbiguity-physics/src/gjk.rs::support_pair",
+        "crates/simbiguity-physics/src/gjk.rs::support_scalar",
+        "crates/simbiguity-physics/src/gjk.rs::support_soa",
         "crates/simbiguity-physics/src/gjk_tests.rs::a_triangle_with_two_corners_together_is_its_segment",
         "crates/simbiguity-physics/src/gjk_tests.rs::close",
         "crates/simbiguity-physics/src/gjk_tests.rs::closest_on_triangle_measures_from_the_origin",
@@ -5051,6 +7680,7 @@
         "crates/simbiguity-physics/src/gjk_tests.rs::overlapping_cubes_report_depth_and_normal",
         "crates/simbiguity-physics/src/gjk_tests.rs::point_beside_a_segment_is_nearest_its_middle",
         "crates/simbiguity-physics/src/gjk_tests.rs::separated_cubes_report_the_face_gap",
+        "crates/simbiguity-physics/src/gjk_tests.rs::simd_support_and_soa_match_scalar_including_ties",
         "crates/simbiguity-physics/src/gjk_tests.rs::support_picks_the_furthest_corner",
         "crates/simbiguity-physics/src/gjk_tests.rs::two_points_are_their_own_distance_apart",
         "crates/simbiguity-physics/src/gravity_tests.rs::circular_orbit_energy_drift_is_bounded",
@@ -5376,6 +8006,8 @@
         "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project",
         "crates/simbiguity-physics/src/xpbd.rs::Pin",
         "crates/simbiguity-physics/src/xpbd.rs::Pin::target",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_scalar",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd",
         "crates/simbiguity-physics/src/xpbd.rs::project_chain",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView::draw_cloths",
@@ -5629,40 +8261,6 @@
         "crates/simbiguity-render/src/shadow.rs::spot_view_projection",
         "crates/simbiguity-render/src/shadow.rs::sun_view_projection",
         "crates/simbiguity-render/src/shadow.rs::up_for",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::eval",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::pdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample",
-        "crates/simbiguity-render/src/trace/bsdf.rs::BsdfSample",
-        "crates/simbiguity-render/src/trace/bsdf.rs::BsdfSample::dir",
-        "crates/simbiguity-render/src/trace/bsdf.rs::ggx_vndf_pdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::sample_ggx_vndf",
-        "crates/simbiguity-render/src/trace/integrator.rs::direct_analytic",
-        "crates/simbiguity-render/src/trace/integrator.rs::direct_area",
-        "crates/simbiguity-render/src/trace/integrator.rs::light_ray",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::camera_ray",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::eye",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::fallback_dir",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::new",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::width",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::center",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::from_point",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::pdf",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::sample",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::solid_angle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
-        "crates/simbiguity-render/src/trace/scene.rs::find_bulb_node",
         "crates/simbiguity-render-wasm/src/air.rs::AirView",
         "crates/simbiguity-render-wasm/src/air.rs::AirView::new",
         "crates/simbiguity-render-wasm/src/air_scene.rs::LAMP_AT",
@@ -5696,6 +8294,11 @@
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::HALL_LAMP_AT",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::MOON_TOWARD",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::bulb_position",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::new",
         "crates/simbiguity-render-wasm/src/night.rs::NightView",
@@ -5777,20 +8380,8 @@
         "xtask/src/import_prim.rs::surface_stream",
         "xtask/src/import_prim.rs::unit",
         "xtask/src/import_prim.rs::world_vertices",
-        "crates/simbiguity-render/src/trace/tests.rs::bsdf_sampling_and_heuristics_are_consistent",
-        "crates/simbiguity-render/src/trace/tests.rs::ggx_furnace_loses_energy_only_when_rough",
-        "crates/simbiguity-render/src/trace/tests.rs::lambert_white_furnace_is_invisible",
-        "crates/simbiguity-render/src/trace/tests.rs::lit_plane_matches_rho_over_pi_times_e",
-        "crates/simbiguity-render/src/trace/tests.rs::mis_agrees_with_light_sampling_only",
-        "crates/simbiguity-render/src/trace/tests.rs::photo_step_respects_time_budget",
-        "crates/simbiguity-render/src/trace/tests.rs::plane_scene",
-        "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::bulb_position",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::mis_scene"
+        "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
+        "xtask/src/bench_fixtures.rs::bench_gjk_support"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec2::new",
@@ -6091,16 +8682,22 @@
         "crates/simbiguity-physics/src/character_tests.rs::walks_up_a_staircase",
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_scalar",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_substeps_scalar",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::sync_soa_to_aos",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::wind",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::write_vertices",
@@ -6119,6 +8716,7 @@
         "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
         "crates/simbiguity-physics/src/cloth_tests.rs::G",
         "crates/simbiguity-physics/src/cloth_tests.rs::cloth_does_not_gain_energy_without_forces",
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_simd_step_is_bit_identical_to_scalar",
         "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_refuses_empty_or_flat_sheets",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_spreads_mass_by_area_and_links_every_neighbour",
@@ -6227,6 +8825,8 @@
         "crates/simbiguity-physics/src/gjk.rs::proximity",
         "crates/simbiguity-physics/src/gjk.rs::support",
         "crates/simbiguity-physics/src/gjk.rs::support_pair",
+        "crates/simbiguity-physics/src/gjk.rs::support_scalar",
+        "crates/simbiguity-physics/src/gjk.rs::support_soa",
         "crates/simbiguity-physics/src/gjk_tests.rs::a_triangle_with_two_corners_together_is_its_segment",
         "crates/simbiguity-physics/src/gjk_tests.rs::close",
         "crates/simbiguity-physics/src/gjk_tests.rs::closest_on_triangle_measures_from_the_origin",
@@ -6237,6 +8837,7 @@
         "crates/simbiguity-physics/src/gjk_tests.rs::overlapping_cubes_report_depth_and_normal",
         "crates/simbiguity-physics/src/gjk_tests.rs::point_beside_a_segment_is_nearest_its_middle",
         "crates/simbiguity-physics/src/gjk_tests.rs::separated_cubes_report_the_face_gap",
+        "crates/simbiguity-physics/src/gjk_tests.rs::simd_support_and_soa_match_scalar_including_ties",
         "crates/simbiguity-physics/src/gjk_tests.rs::support_picks_the_furthest_corner",
         "crates/simbiguity-physics/src/gjk_tests.rs::two_points_are_their_own_distance_apart",
         "crates/simbiguity-physics/src/gravity_tests.rs::circular_orbit_energy_drift_is_bounded",
@@ -6562,6 +9163,8 @@
         "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project",
         "crates/simbiguity-physics/src/xpbd.rs::Pin",
         "crates/simbiguity-physics/src/xpbd.rs::Pin::target",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_scalar",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd",
         "crates/simbiguity-physics/src/xpbd.rs::project_chain",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView::draw_cloths",
@@ -6815,40 +9418,6 @@
         "crates/simbiguity-render/src/shadow.rs::spot_view_projection",
         "crates/simbiguity-render/src/shadow.rs::sun_view_projection",
         "crates/simbiguity-render/src/shadow.rs::up_for",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::eval",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::pdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample",
-        "crates/simbiguity-render/src/trace/bsdf.rs::BsdfSample",
-        "crates/simbiguity-render/src/trace/bsdf.rs::BsdfSample::dir",
-        "crates/simbiguity-render/src/trace/bsdf.rs::ggx_vndf_pdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::sample_ggx_vndf",
-        "crates/simbiguity-render/src/trace/integrator.rs::direct_analytic",
-        "crates/simbiguity-render/src/trace/integrator.rs::direct_area",
-        "crates/simbiguity-render/src/trace/integrator.rs::light_ray",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::camera_ray",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::eye",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::fallback_dir",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::new",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::width",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::center",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::from_point",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::pdf",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::sample",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::solid_angle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
-        "crates/simbiguity-render/src/trace/scene.rs::find_bulb_node",
         "crates/simbiguity-render-wasm/src/air.rs::AirView",
         "crates/simbiguity-render-wasm/src/air.rs::AirView::new",
         "crates/simbiguity-render-wasm/src/air_scene.rs::LAMP_AT",
@@ -6882,6 +9451,11 @@
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::HALL_LAMP_AT",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::MOON_TOWARD",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::bulb_position",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::new",
         "crates/simbiguity-render-wasm/src/night.rs::NightView",
@@ -6960,20 +9534,8 @@
         "xtask/src/import_prim.rs::surface_stream",
         "xtask/src/import_prim.rs::unit",
         "xtask/src/import_prim.rs::world_vertices",
-        "crates/simbiguity-render/src/trace/tests.rs::bsdf_sampling_and_heuristics_are_consistent",
-        "crates/simbiguity-render/src/trace/tests.rs::ggx_furnace_loses_energy_only_when_rough",
-        "crates/simbiguity-render/src/trace/tests.rs::lambert_white_furnace_is_invisible",
-        "crates/simbiguity-render/src/trace/tests.rs::lit_plane_matches_rho_over_pi_times_e",
-        "crates/simbiguity-render/src/trace/tests.rs::mis_agrees_with_light_sampling_only",
-        "crates/simbiguity-render/src/trace/tests.rs::photo_step_respects_time_budget",
-        "crates/simbiguity-render/src/trace/tests.rs::plane_scene",
-        "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::bulb_position",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::mis_scene"
+        "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
+        "xtask/src/bench_fixtures.rs::bench_gjk_support"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec2::x"
@@ -7268,16 +9830,22 @@
         "crates/simbiguity-physics/src/character_tests.rs::walks_up_a_staircase",
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_scalar",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_substeps_scalar",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::sync_soa_to_aos",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::wind",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::write_vertices",
@@ -7296,6 +9864,7 @@
         "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
         "crates/simbiguity-physics/src/cloth_tests.rs::G",
         "crates/simbiguity-physics/src/cloth_tests.rs::cloth_does_not_gain_energy_without_forces",
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_simd_step_is_bit_identical_to_scalar",
         "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_refuses_empty_or_flat_sheets",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_spreads_mass_by_area_and_links_every_neighbour",
@@ -7404,6 +9973,8 @@
         "crates/simbiguity-physics/src/gjk.rs::proximity",
         "crates/simbiguity-physics/src/gjk.rs::support",
         "crates/simbiguity-physics/src/gjk.rs::support_pair",
+        "crates/simbiguity-physics/src/gjk.rs::support_scalar",
+        "crates/simbiguity-physics/src/gjk.rs::support_soa",
         "crates/simbiguity-physics/src/gjk_tests.rs::a_triangle_with_two_corners_together_is_its_segment",
         "crates/simbiguity-physics/src/gjk_tests.rs::close",
         "crates/simbiguity-physics/src/gjk_tests.rs::closest_on_triangle_measures_from_the_origin",
@@ -7414,6 +9985,7 @@
         "crates/simbiguity-physics/src/gjk_tests.rs::overlapping_cubes_report_depth_and_normal",
         "crates/simbiguity-physics/src/gjk_tests.rs::point_beside_a_segment_is_nearest_its_middle",
         "crates/simbiguity-physics/src/gjk_tests.rs::separated_cubes_report_the_face_gap",
+        "crates/simbiguity-physics/src/gjk_tests.rs::simd_support_and_soa_match_scalar_including_ties",
         "crates/simbiguity-physics/src/gjk_tests.rs::support_picks_the_furthest_corner",
         "crates/simbiguity-physics/src/gjk_tests.rs::two_points_are_their_own_distance_apart",
         "crates/simbiguity-physics/src/gravity_tests.rs::circular_orbit_energy_drift_is_bounded",
@@ -7739,6 +10311,8 @@
         "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project",
         "crates/simbiguity-physics/src/xpbd.rs::Pin",
         "crates/simbiguity-physics/src/xpbd.rs::Pin::target",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_scalar",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd",
         "crates/simbiguity-physics/src/xpbd.rs::project_chain",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView::draw_cloths",
@@ -7992,40 +10566,6 @@
         "crates/simbiguity-render/src/shadow.rs::spot_view_projection",
         "crates/simbiguity-render/src/shadow.rs::sun_view_projection",
         "crates/simbiguity-render/src/shadow.rs::up_for",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::eval",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::pdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample",
-        "crates/simbiguity-render/src/trace/bsdf.rs::BsdfSample",
-        "crates/simbiguity-render/src/trace/bsdf.rs::BsdfSample::dir",
-        "crates/simbiguity-render/src/trace/bsdf.rs::ggx_vndf_pdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::sample_ggx_vndf",
-        "crates/simbiguity-render/src/trace/integrator.rs::direct_analytic",
-        "crates/simbiguity-render/src/trace/integrator.rs::direct_area",
-        "crates/simbiguity-render/src/trace/integrator.rs::light_ray",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::camera_ray",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::eye",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::fallback_dir",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::new",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::width",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::center",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::from_point",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::pdf",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::sample",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::solid_angle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
-        "crates/simbiguity-render/src/trace/scene.rs::find_bulb_node",
         "crates/simbiguity-render-wasm/src/air.rs::AirView",
         "crates/simbiguity-render-wasm/src/air.rs::AirView::new",
         "crates/simbiguity-render-wasm/src/air_scene.rs::LAMP_AT",
@@ -8059,6 +10599,11 @@
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::HALL_LAMP_AT",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::MOON_TOWARD",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::bulb_position",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::new",
         "crates/simbiguity-render-wasm/src/night.rs::NightView",
@@ -8137,20 +10682,8 @@
         "xtask/src/import_prim.rs::surface_stream",
         "xtask/src/import_prim.rs::unit",
         "xtask/src/import_prim.rs::world_vertices",
-        "crates/simbiguity-render/src/trace/tests.rs::bsdf_sampling_and_heuristics_are_consistent",
-        "crates/simbiguity-render/src/trace/tests.rs::ggx_furnace_loses_energy_only_when_rough",
-        "crates/simbiguity-render/src/trace/tests.rs::lambert_white_furnace_is_invisible",
-        "crates/simbiguity-render/src/trace/tests.rs::lit_plane_matches_rho_over_pi_times_e",
-        "crates/simbiguity-render/src/trace/tests.rs::mis_agrees_with_light_sampling_only",
-        "crates/simbiguity-render/src/trace/tests.rs::photo_step_respects_time_budget",
-        "crates/simbiguity-render/src/trace/tests.rs::plane_scene",
-        "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::bulb_position",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::mis_scene"
+        "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
+        "xtask/src/bench_fixtures.rs::bench_gjk_support"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec2::y"
@@ -8441,16 +10974,22 @@
         "crates/simbiguity-physics/src/character_tests.rs::walks_up_a_staircase",
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_scalar",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_substeps_scalar",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::sync_soa_to_aos",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::wind",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::write_vertices",
@@ -8469,6 +11008,7 @@
         "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
         "crates/simbiguity-physics/src/cloth_tests.rs::G",
         "crates/simbiguity-physics/src/cloth_tests.rs::cloth_does_not_gain_energy_without_forces",
+        "crates/simbiguity-physics/src/cloth_tests.rs::cloth_simd_step_is_bit_identical_to_scalar",
         "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_refuses_empty_or_flat_sheets",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_spreads_mass_by_area_and_links_every_neighbour",
@@ -8577,6 +11117,8 @@
         "crates/simbiguity-physics/src/gjk.rs::proximity",
         "crates/simbiguity-physics/src/gjk.rs::support",
         "crates/simbiguity-physics/src/gjk.rs::support_pair",
+        "crates/simbiguity-physics/src/gjk.rs::support_scalar",
+        "crates/simbiguity-physics/src/gjk.rs::support_soa",
         "crates/simbiguity-physics/src/gjk_tests.rs::a_triangle_with_two_corners_together_is_its_segment",
         "crates/simbiguity-physics/src/gjk_tests.rs::close",
         "crates/simbiguity-physics/src/gjk_tests.rs::closest_on_triangle_measures_from_the_origin",
@@ -8587,6 +11129,7 @@
         "crates/simbiguity-physics/src/gjk_tests.rs::overlapping_cubes_report_depth_and_normal",
         "crates/simbiguity-physics/src/gjk_tests.rs::point_beside_a_segment_is_nearest_its_middle",
         "crates/simbiguity-physics/src/gjk_tests.rs::separated_cubes_report_the_face_gap",
+        "crates/simbiguity-physics/src/gjk_tests.rs::simd_support_and_soa_match_scalar_including_ties",
         "crates/simbiguity-physics/src/gjk_tests.rs::support_picks_the_furthest_corner",
         "crates/simbiguity-physics/src/gjk_tests.rs::two_points_are_their_own_distance_apart",
         "crates/simbiguity-physics/src/gravity_tests.rs::circular_orbit_energy_drift_is_bounded",
@@ -8912,6 +11455,8 @@
         "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::project",
         "crates/simbiguity-physics/src/xpbd.rs::Pin",
         "crates/simbiguity-physics/src/xpbd.rs::Pin::target",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_scalar",
+        "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd",
         "crates/simbiguity-physics/src/xpbd.rs::project_chain",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView::draw_cloths",
@@ -9165,40 +11710,6 @@
         "crates/simbiguity-render/src/shadow.rs::spot_view_projection",
         "crates/simbiguity-render/src/shadow.rs::sun_view_projection",
         "crates/simbiguity-render/src/shadow.rs::up_for",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::eval",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::pdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample",
-        "crates/simbiguity-render/src/trace/bsdf.rs::BsdfSample",
-        "crates/simbiguity-render/src/trace/bsdf.rs::BsdfSample::dir",
-        "crates/simbiguity-render/src/trace/bsdf.rs::ggx_vndf_pdf",
-        "crates/simbiguity-render/src/trace/bsdf.rs::sample_ggx_vndf",
-        "crates/simbiguity-render/src/trace/integrator.rs::direct_analytic",
-        "crates/simbiguity-render/src/trace/integrator.rs::direct_area",
-        "crates/simbiguity-render/src/trace/integrator.rs::light_ray",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::camera_ray",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::eye",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::fallback_dir",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::new",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::width",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::center",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::from_point",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::pdf",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::sample",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::solid_angle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
-        "crates/simbiguity-render/src/trace/scene.rs::find_bulb_node",
         "crates/simbiguity-render-wasm/src/air.rs::AirView",
         "crates/simbiguity-render-wasm/src/air.rs::AirView::new",
         "crates/simbiguity-render-wasm/src/air_scene.rs::LAMP_AT",
@@ -9232,6 +11743,11 @@
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::HALL_LAMP_AT",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::MOON_TOWARD",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::bulb_position",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::new",
         "crates/simbiguity-render-wasm/src/night.rs::NightView",
@@ -9310,20 +11826,8 @@
         "xtask/src/import_prim.rs::surface_stream",
         "xtask/src/import_prim.rs::unit",
         "xtask/src/import_prim.rs::world_vertices",
-        "crates/simbiguity-render/src/trace/tests.rs::bsdf_sampling_and_heuristics_are_consistent",
-        "crates/simbiguity-render/src/trace/tests.rs::ggx_furnace_loses_energy_only_when_rough",
-        "crates/simbiguity-render/src/trace/tests.rs::lambert_white_furnace_is_invisible",
-        "crates/simbiguity-render/src/trace/tests.rs::lit_plane_matches_rho_over_pi_times_e",
-        "crates/simbiguity-render/src/trace/tests.rs::mis_agrees_with_light_sampling_only",
-        "crates/simbiguity-render/src/trace/tests.rs::photo_step_respects_time_budget",
-        "crates/simbiguity-render/src/trace/tests.rs::plane_scene",
-        "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::new",
-        "crates/simbiguity-render-wasm/src/materials.rs::MaterialsView::readouts",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::bulb_position",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::mis_scene"
+        "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
+        "xtask/src/bench_fixtures.rs::bench_gjk_support"
       ],
       "imports": [],
       "name": "Vec3::z"
@@ -9433,14 +11937,10 @@
         "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour/src/spectrum.rs",
         "crates/simbiguity-core/src/rng.rs",
-        "crates/simbiguity-fluids/src/flip/measure.rs",
         "crates/simbiguity-fluids/src/flip/transfer.rs",
-        "crates/simbiguity-fluids/src/flip.rs",
         "crates/simbiguity-fluids/src/grid.rs",
         "crates/simbiguity-fluids/src/poisson/cg.rs",
-        "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/stable/forces.rs",
-        "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-fluids/src/surface.rs",
         "crates/simbiguity-fluids-wasm/src/pool.rs",
         "crates/simbiguity-fluids-wasm/src/pool.rs",
@@ -9463,6 +11963,14 @@
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-optics/src/aperture.rs",
@@ -9498,6 +12006,7 @@
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
         "crates/simbiguity-physics-view/src/hands/controls.rs",
         "crates/simbiguity-physics-view/src/hands.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
@@ -9535,9 +12044,6 @@
         "crates/simbiguity-render/src/screen_gi.rs",
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/tonemap.rs",
-        "crates/simbiguity-render/src/trace/bsdf.rs",
-        "crates/simbiguity-render/src/trace/integrator.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/vision.rs",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
@@ -9607,11 +12113,20 @@
         "crates/simbiguity-weather/src/evolve.rs",
         "crates/simbiguity-weather/src/evolve.rs",
         "crates/simbiguity-weather/src/lib.rs",
-        "crates/simbiguity-weather/src/lib.rs"
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-fluids/src/flip/measure.rs",
+        "crates/simbiguity-fluids/src/flip.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "xtask/src/simd_tests.rs"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs"
+      ],
       "namedMethods": [
-        "excessive_precision"
+        "excessive_precision",
+        "from_bits",
+        "to_bits"
       ]
     },
     "crates/simbiguity-math/src/lib.rs": {
@@ -9620,17 +12135,22 @@
         "crates/simbiguity-math/src/linsolve.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/sparse.rs",
         "crates/simbiguity-math/src/vec.rs"
       ],
       "importedBy": [
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/simd.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/linsolve.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/sparse.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/linsolve.rs",
@@ -9639,6 +12159,8 @@
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/sparse.rs",
         "crates/simbiguity-math/src/sparse.rs",
         "crates/simbiguity-math/src/sparse.rs",
@@ -9672,7 +12194,10 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/sparse.rs",
+        "crates/simbiguity-math/src/sparse.rs",
+        "crates/simbiguity-math/src/sparse.rs"
       ]
     },
     "crates/simbiguity-math/src/mat.rs": {
@@ -9716,12 +12241,11 @@
         "crates/simbiguity-render/src/shadow_pass.rs",
         "crates/simbiguity-render/src/spectral.rs",
         "crates/simbiguity-render/src/taa.rs",
-        "crates/simbiguity-render/src/trace/photo.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render-wasm/src/air_scene.rs",
         "crates/simbiguity-render-wasm/src/camera_scene.rs",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
         "crates/simbiguity-render-wasm/src/models.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
         "crates/simbiguity-render-wasm/src/obscura_scene.rs",
@@ -9730,11 +12254,9 @@
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
-        "xtask/src/bench_fixtures.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/import_prim.rs",
-        "crates/simbiguity-render/src/trace/tests.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs"
+        "xtask/src/bench_fixtures.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -9804,6 +12326,49 @@
         "crates/simbiguity-math/src/float.rs"
       ]
     },
+    "crates/simbiguity-math/src/simd.rs": {
+      "declaredBy": [
+        "crates/simbiguity-math/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/poisson/cg.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/lib.rs",
+        "crates/simbiguity-math/src/lib.rs",
+        "crates/simbiguity-math/src/lib.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/gjk.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-texture/src/noise.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "xtask/src/simd_tests.rs",
+        "xtask/src/simd_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/lib.rs",
+        "crates/simbiguity-math/src/lib.rs",
+        "crates/simbiguity-math/src/lib.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ],
+      "namedMethods": [
+        "fmt",
+        "from_bits",
+        "to_array",
+        "to_bits"
+      ]
+    },
     "crates/simbiguity-math/src/sparse.rs": {
       "declaredBy": [
         "crates/simbiguity-math/src/lib.rs"
@@ -9815,7 +12380,10 @@
         "crates/simbiguity-math/src/lib.rs",
         "crates/simbiguity-math/src/lib.rs",
         "crates/simbiguity-math/src/lib.rs",
-        "crates/simbiguity-math/src/lib.rs"
+        "crates/simbiguity-math/src/lib.rs",
+        "crates/simbiguity-math/src/linsolve.rs",
+        "crates/simbiguity-math/src/linsolve.rs",
+        "crates/simbiguity-math/src/linsolve.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/linsolve.rs"
@@ -9953,10 +12521,6 @@
         "crates/simbiguity-render/src/spectral.rs",
         "crates/simbiguity-render/src/spectral.rs",
         "crates/simbiguity-render/src/taa.rs",
-        "crates/simbiguity-render/src/trace/bsdf.rs",
-        "crates/simbiguity-render/src/trace/integrator.rs",
-        "crates/simbiguity-render/src/trace/photo.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render-wasm/src/air.rs",
         "crates/simbiguity-render-wasm/src/air_scene.rs",
         "crates/simbiguity-render-wasm/src/camera.rs",
@@ -9965,6 +12529,8 @@
         "crates/simbiguity-render-wasm/src/gallery_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+        "crates/simbiguity-render-wasm/src/materials.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
         "crates/simbiguity-render-wasm/src/models.rs",
         "crates/simbiguity-render-wasm/src/night.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
@@ -9994,9 +12560,8 @@
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_prim.rs",
-        "crates/simbiguity-render/src/trace/tests.rs",
-        "crates/simbiguity-render-wasm/src/materials.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs"
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",

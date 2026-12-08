@@ -7,15 +7,17 @@
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::solve",
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidState",
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidState::last_solve",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient_scalar",
         "crates/simbiguity-fluids/src/flip.rs::Liquid",
         "crates/simbiguity-fluids/src/flip.rs::Liquid::advance",
         "crates/simbiguity-fluids/src/flip.rs::Liquid::new",
         "crates/simbiguity-fluids/src/flip.rs::Liquid::params",
         "crates/simbiguity-fluids/src/flip.rs::Liquid::try_advance",
         "crates/simbiguity-fluids/src/lib.rs::__file_root__",
-        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient",
         "crates/simbiguity-fluids/src/poisson.rs::project",
         "crates/simbiguity-fluids/src/poisson.rs::project_with_sources",
+        "crates/simbiguity-fluids/src/poisson.rs::project_with_sources_scalar",
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::advance",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
@@ -35,7 +37,8 @@
       "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats",
-        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient"
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient_scalar"
       ],
       "imports": [],
       "name": "SolveStats::converged"
@@ -44,7 +47,8 @@
       "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats",
-        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient"
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient_scalar"
       ],
       "imports": [],
       "name": "SolveStats::iterations"
@@ -53,10 +57,41 @@
       "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats",
-        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient"
+        "crates/simbiguity-fluids/src/poisson/cg.rs::axpy_pair_and_max_abs",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient_scalar"
       ],
       "imports": [],
       "name": "SolveStats::residual"
+    },
+    "crates/simbiguity-fluids/src/poisson/cg.rs::axpy_pair_and_max_abs": {
+      "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats::residual",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "axpy_pair_and_max_abs",
+      "namedMethods": [
+        "abs",
+        "chunks_exact",
+        "chunks_exact_mut",
+        "from_array",
+        "gt",
+        "into_remainder",
+        "iter_mut",
+        "len",
+        "max",
+        "min",
+        "remainder",
+        "select",
+        "splat",
+        "to_array",
+        "zip"
+      ]
     },
     "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient": {
       "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
@@ -71,10 +106,33 @@
         "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats::converged",
         "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats::iterations",
         "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats::residual",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::axpy_pair_and_max_abs",
         "crates/simbiguity-fluids/src/poisson/cg.rs::dot",
-        "crates/simbiguity-fluids/src/poisson/cg.rs::max_abs"
+        "crates/simbiguity-fluids/src/poisson/cg.rs::max_abs",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::sub_in_place",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::update_direction"
       ],
       "name": "conjugate_gradient",
+      "namedMethods": [
+        "clone",
+        "is_nan",
+        "len"
+      ]
+    },
+    "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient_scalar": {
+      "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/poisson.rs::project_with_sources_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats::converged",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats::iterations",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats::residual",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::dot_scalar",
+        "crates/simbiguity-fluids/src/poisson/cg.rs::max_abs_scalar"
+      ],
+      "name": "conjugate_gradient_scalar",
       "namedMethods": [
         "clone",
         "is_nan",
@@ -88,8 +146,28 @@
       "importedBy": [
         "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
       "name": "dot",
+      "namedMethods": [
+        "chunks_exact",
+        "from_array",
+        "iter",
+        "len",
+        "min",
+        "remainder",
+        "to_array",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-fluids/src/poisson/cg.rs::dot_scalar": {
+      "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient_scalar"
+      ],
+      "imports": [],
+      "name": "dot_scalar",
       "namedMethods": [
         "iter",
         "map",
@@ -103,14 +181,80 @@
         "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::abs"
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
       "name": "max_abs",
+      "namedMethods": [
+        "abs",
+        "gt",
+        "len",
+        "load",
+        "max",
+        "select",
+        "splat",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-fluids/src/poisson/cg.rs::max_abs_scalar": {
+      "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs"
+      ],
+      "name": "max_abs_scalar",
       "namedMethods": [
         "abs",
         "fold",
         "iter",
         "max"
+      ]
+    },
+    "crates/simbiguity-fluids/src/poisson/cg.rs::sub_in_place": {
+      "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "sub_in_place",
+      "namedMethods": [
+        "chunks_exact",
+        "chunks_exact_mut",
+        "from_array",
+        "into_remainder",
+        "iter_mut",
+        "len",
+        "min",
+        "remainder",
+        "to_array",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-fluids/src/poisson/cg.rs::update_direction": {
+      "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/poisson/cg.rs::conjugate_gradient"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "update_direction",
+      "namedMethods": [
+        "chunks_exact",
+        "chunks_exact_mut",
+        "from_array",
+        "into_remainder",
+        "iter_mut",
+        "len",
+        "min",
+        "remainder",
+        "splat",
+        "to_array",
+        "zip"
       ]
     }
   },
@@ -130,10 +274,12 @@
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/stable.rs"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs"
       ]
     }
   }

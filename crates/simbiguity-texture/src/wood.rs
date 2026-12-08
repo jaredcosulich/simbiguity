@@ -8,11 +8,17 @@
 //! dashes along the grain.
 
 use simbiguity_core::Rng;
-use simbiguity_math::float;
+use simbiguity_math::{float, F64x2};
 
 use crate::maps::{MaterialMaps, Sample};
 use crate::noise::Noise;
 use crate::{mix3, scale3, smoothstep, TextureError};
+
+#[inline]
+fn smoothstep_x2(e0: F64x2, e1: F64x2, x: F64x2) -> F64x2 {
+    let t = ((x - e0) / (e1 - e0)).clamp(F64x2::splat(0.0), F64x2::splat(1.0));
+    t * t * (F64x2::splat(3.0) - F64x2::splat(2.0) * t)
+}
 
 /// A species of wood: its colours and how its rings look.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -115,9 +121,81 @@ pub fn grain(noise: &Noise, species: &Species, u: f64, v: f64, figure: Figure) -
     }
 }
 
+/// Two adjacent texels of `species` grain at `(u[0], v)` and `(u[1], v)` on
+/// the same row, with precomputed per-row `years = noise.fbm(0.31, v, 1, 2, 2, 0.5)`.
+/// Bit-identical to calling [`grain`] for each texel.
+#[inline]
+pub fn grain_x2(
+    noise: &Noise,
+    species: &Species,
+    u: [f64; 2],
+    v: f64,
+    years: f64,
+    figure: Figure,
+) -> [Sample; 2] {
+    let uv = F64x2::from_array(u);
+    let rings = f64::from(species.rings);
+    let bend = noise.warped_x2_row(uv, v, 1, 3, 3, 0.5, 0.25);
+    let r = F64x2::splat(v * rings)
+        + F64x2::splat(f64::from(figure.slant)) * uv
+        + F64x2::splat(species.wander) * bend
+        + F64x2::splat(1.2 * years)
+        + F64x2::splat(figure.phase);
+    let s = r - r.floor();
+    let one = F64x2::splat(1.0);
+    let late = smoothstep_x2(F64x2::splat(0.55), F64x2::splat(0.88), s)
+        * (one - smoothstep_x2(F64x2::splat(0.95), one, s));
+    let streak = noise.fbm_x2_row(uv, v, 2, 96, 3, 0.5);
+    let p = noise.value_x2_row(uv * F64x2::splat(12.0), v * 220.0, 12, 220);
+    let pore = smoothstep_x2(F64x2::splat(1.0 - 0.12 * species.pores), one, p) * (one - late);
+    let factor = (one + F64x2::splat(0.12) * streak) * (one - F64x2::splat(0.55) * pore);
+    let mut albedo_lanes = [[0.0; 2]; 3];
+    for (c, slot) in albedo_lanes.iter_mut().enumerate() {
+        let e = F64x2::splat(species.earlywood[c]);
+        let l = F64x2::splat(species.latewood[c]);
+        let base = e + (l - e) * late;
+        *slot = (base * factor).to_array();
+    }
+    let roughness = (F64x2::splat(species.roughness) + F64x2::splat(0.12) * late
+        - F64x2::splat(0.05) * streak)
+        .to_array();
+    let height = (F64x2::splat(0.0003) * late - F64x2::splat(0.0005) * pore
+        + F64x2::splat(0.00005) * streak)
+        .to_array();
+    [
+        Sample {
+            albedo: [albedo_lanes[0][0], albedo_lanes[1][0], albedo_lanes[2][0]],
+            roughness: roughness[0],
+            metallic: 0.0,
+            height: height[0],
+        },
+        Sample {
+            albedo: [albedo_lanes[0][1], albedo_lanes[1][1], albedo_lanes[2][1]],
+            roughness: roughness[1],
+            metallic: 0.0,
+            height: height[1],
+        },
+    ]
+}
+
 /// A `size × size` tile of plain `species` grain covering half a metre,
-/// its noise and its [`Figure`] both drawn from `seed`.
+/// its noise and its [`Figure`] both drawn from `seed`. Vectorised two texels
+/// at a time via [`F64x2`] and bit-identical to [`wood_scalar`].
 pub fn wood(species: &Species, seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
+    let noise = Noise::new(seed);
+    let figure = Figure::random(&mut Rng::with_stream(seed, 3));
+    MaterialMaps::bake_pairs(
+        size,
+        0.5,
+        |v| noise.fbm(0.31, v, 1, 2, 2, 0.5),
+        |&years, u, v| grain_x2(&noise, species, u, v, years, figure),
+        |_, u, v| grain(&noise, species, u, v, figure),
+    )
+}
+
+/// Scalar reference twin of [`wood`], evaluating one texel at a time through
+/// [`grain`]. Used by determinism tests and SIMD-vs-scalar benchmarks.
+pub fn wood_scalar(species: &Species, seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
     let noise = Noise::new(seed);
     let figure = Figure::random(&mut Rng::with_stream(seed, 3));
     MaterialMaps::bake(size, 0.5, |u, v| grain(&noise, species, u, v, figure))
@@ -267,6 +345,43 @@ mod tests {
                 (img.width, img.height, img.pixels.len()),
                 (512, 512, 512 * 512 * 4)
             );
+        }
+    }
+
+    /// Vectorised `wood` and `grain_x2` must match scalar `wood_scalar` and
+    /// `grain` bit for bit across both even and odd tile sizes and both wood
+    /// species.
+    #[test]
+    fn wood_simd_is_bit_identical_to_scalar() {
+        let noise = Noise::new(17);
+        let fig = Figure {
+            phase: 3.1,
+            slant: -1,
+        };
+        for &(u0, u1, v) in &[(0.05, 0.15, 0.2), (0.4, 0.9, 0.73), (0.0, 0.99, 0.5)] {
+            let years = noise.fbm(0.31, v, 1, 2, 2, 0.5);
+            let pair = grain_x2(&noise, &Species::OAK, [u0, u1], v, years, fig);
+            let s0 = grain(&noise, &Species::OAK, u0, v, fig);
+            let s1 = grain(&noise, &Species::OAK, u1, v, fig);
+            for (got, want) in [(pair[0], s0), (pair[1], s1)] {
+                for c in 0..3 {
+                    assert_eq!(got.albedo[c].to_bits(), want.albedo[c].to_bits());
+                }
+                assert_eq!(got.roughness.to_bits(), want.roughness.to_bits());
+                assert_eq!(got.height.to_bits(), want.height.to_bits());
+            }
+        }
+        for species in [&Species::OAK, &Species::WALNUT] {
+            for size in [1u32, 15, 32] {
+                let Ok(simd) = wood(species, 42, size) else {
+                    panic!("wood failed")
+                };
+                let Ok(scalar) = wood_scalar(species, 42, size) else {
+                    panic!("wood_scalar failed")
+                };
+                assert_eq!(simd, scalar, "size={size}");
+                assert_eq!(simd.hash(), scalar.hash(), "hash size={size}");
+            }
         }
     }
 }

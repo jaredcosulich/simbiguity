@@ -1,7 +1,17 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { DISTANCES, hashFromState, luxAt, stateFromHash } from "./state.js";
+import {
+  DEFAULT_MAX_SPP,
+  DISTANCES,
+  PHOTO_SCENES,
+  hashFromState,
+  hashWithPhoto,
+  luxAt,
+  photoStateFromHash,
+  scenePresetId,
+  stateFromHash,
+} from "./state.js";
 
 describe("stateFromHash", () => {
   // An empty hash is the default view: one bulb, 1 m above the spheres, no ninth-light test.
@@ -52,5 +62,69 @@ describe("DISTANCES", () => {
   // The page offers exactly the two distances the plan's scenarios compare.
   it("offers one and two metres", () => {
     assert.deepEqual([...DISTANCES], [1, 2]);
+  });
+});
+
+describe("photoStateFromHash", () => {
+  // An empty hash disables photo mode with a 50% split, no spp cap and the materials preset.
+  it("defaults to live materials view", () => {
+    assert.deepEqual(photoStateFromHash(""), {
+      photo: false,
+      split: 0.5,
+      spp: null,
+      scene: "materials",
+    });
+    assert.deepEqual([...PHOTO_SCENES], ["materials", "mis", "sky"]);
+    assert.equal(DEFAULT_MAX_SPP, 32);
+  });
+
+  // Explicit photo, split, spp and scene hash flags parse accurately.
+  it("reads photo split spp and scene preset", () => {
+    assert.deepEqual(photoStateFromHash("#scene=mis&photo&split=0.25&spp=8"), {
+      photo: true,
+      split: 0.25,
+      spp: 8,
+      scene: "mis",
+    });
+  });
+
+  // Out-of-range split, invalid spp and unknown scene names clamp or fall back safely.
+  it("clamps split and falls back on bad photo parameters", () => {
+    assert.deepEqual(photoStateFromHash("#photo&split=2&spp=0&scene=mars"), {
+      photo: true,
+      split: 1,
+      spp: null,
+      scene: "materials",
+    });
+    assert.equal(photoStateFromHash("#split=-1").split, 0);
+    assert.equal(photoStateFromHash("#split=abc&spp=999").split, 0.5);
+    assert.equal(photoStateFromHash("#spp=999").spp, null);
+  });
+});
+
+describe("hashWithPhoto", () => {
+  // Default lighting and live materials mode produce an empty hash.
+  it("omits default lighting and photo values", () => {
+    assert.equal(hashWithPhoto({ distance: 1, lights: 1, ninth: false }, { photo: false, split: 0.5, spp: null, scene: "materials" }), "");
+  });
+
+  // Photo mode, non-default split, spp cap and scene preset round-trip cleanly.
+  it("round-trips combined lighting and photo state", () => {
+    const base = { distance: 2, lights: 1, ninth: false };
+    const photo = { photo: true, split: 0.25, spp: 16, scene: "sky" };
+    const h = hashWithPhoto(base, photo);
+    assert.equal(h, "#d=2&scene=sky&photo&split=0.25&spp=16");
+    assert.deepEqual(stateFromHash(h), base);
+    assert.deepEqual(photoStateFromHash(h), photo);
+  });
+});
+
+describe("scenePresetId", () => {
+  // Preset names map to the bridge integer ids 0, 1 and 2.
+  it("maps materials mis and sky presets to integer ids", () => {
+    assert.equal(scenePresetId("materials"), 0);
+    assert.equal(scenePresetId("mis"), 1);
+    assert.equal(scenePresetId("sky"), 2);
+    assert.equal(scenePresetId("unknown"), 0);
   });
 });

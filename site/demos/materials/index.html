@@ -22,7 +22,20 @@
     .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
     .stage { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
     @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .viewport { position: relative; border-radius: 0.75rem; overflow: hidden; background: #050506; }
     canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #050506; cursor: grab; touch-action: none; }
+    .viewport.frozen canvas { cursor: default; }
+    #photo-view { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; background: transparent; image-rendering: auto; }
+    .split-line { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 6px rgba(0, 0, 0, 0.65); pointer-events: none; transform: translateX(-1px); }
+    .view-tag { position: absolute; top: 0.6rem; padding: 0.15rem 0.5rem; border-radius: 0.35rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em; background: rgba(12, 12, 16, 0.72); color: #f8f9fa; pointer-events: none; backdrop-filter: blur(4px); }
+    .view-tag-left { left: 0.6rem; }
+    .view-tag-right { right: 0.6rem; }
+    .photo-controls { margin-top: 0.65rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .photo-controls[hidden] { display: none; }
+    .split-label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); }
+    .photo-controls input[type="range"] { width: 100%; margin: 0; }
+    .photo-status { margin: 0.1rem 0 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .photo-note { margin: 0; font-size: 0.8rem; color: var(--muted); }
     .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
     .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
     .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 1rem; margin: 0; font-variant-numeric: tabular-nums; }
@@ -56,8 +69,14 @@
 
   <div class="stage">
     <div>
-      <canvas id="view" aria-label="A wooden ball and a brass ball on a plaster floor, lit by a bulb above them."></canvas>
-      <p class="hint">Drag to orbit, scroll to zoom.</p>
+      <div class="viewport" id="viewport">
+        <canvas id="view" aria-label="A wooden ball and a brass ball on a plaster floor, lit by a bulb above them."></canvas>
+        <canvas id="photo-view" aria-label="Reference path-traced photo of the current scene." hidden></canvas>
+        <div id="split-line" class="split-line" hidden></div>
+        <span id="label-live" class="view-tag view-tag-left" hidden>Live (WebGL2)</span>
+        <span id="label-photo" class="view-tag view-tag-right" hidden>Photo (path traced)</span>
+      </div>
+      <p class="hint" id="view-hint">Drag to orbit, scroll to zoom.</p>
     </div>
     <div class="panel">
       <dl class="readouts">
@@ -78,6 +97,25 @@
         <div class="row">
           <button type="button" data-lights="1" aria-pressed="false">One bulb</button>
           <button type="button" data-lights="8" aria-pressed="false">Eight</button>
+        </div>
+        <h2>Reference photo</h2>
+        <div class="row">
+          <button type="button" id="photo-toggle" aria-pressed="false">Photo</button>
+        </div>
+        <div class="photo-controls" id="photo-controls" hidden>
+          <label class="split-label" for="photo-split">
+            <span>Live / Photo split</span>
+            <span id="photo-split-value">50%</span>
+          </label>
+          <input type="range" id="photo-split" min="0" max="100" value="50">
+          <p class="photo-status" id="photo-progress">0.0 spp</p>
+          <p class="photo-note">Camera frozen while path tracing.</p>
+        </div>
+        <h2>Scene</h2>
+        <div class="row">
+          <button type="button" data-scene="materials" aria-pressed="true">Spheres</button>
+          <button type="button" data-scene="mis" aria-pressed="false">Glossy</button>
+          <button type="button" data-scene="sky" aria-pressed="false">Sky</button>
         </div>
         <button type="button" id="ninth">Try a ninth light</button>
         <p class="verdict" id="ninth-verdict" hidden></p>

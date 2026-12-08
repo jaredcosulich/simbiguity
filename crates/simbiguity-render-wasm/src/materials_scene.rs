@@ -8,7 +8,16 @@
 //! most one PBR draw takes.
 
 use simbiguity_math::{Mat4, Vec3};
+use simbiguity_render::brdf::{exposure, PI};
+use simbiguity_render::tonemap::{srgb_encode, tonemap};
 use simbiguity_render::{LightSource, Material, Mesh, Scene, MAX_LIGHTS};
+
+/// Preset `0`: the standard materials scene (oak, brass, plaster, bulbs).
+pub const PRESET_MATERIALS: u32 = 0;
+/// Preset `1`: a glossy metal sphere right next to a small bright lamp (MIS).
+pub const PRESET_MIS: u32 = 1;
+/// Preset `2`: an empty sky-only scene whose photo equals the uniform sky colour.
+pub const PRESET_SKY: u32 = 2;
 
 /// Flux of the single bulb: about a 60 W tungsten lamp.
 pub const BULB_LUMENS: f64 = 800.0;
@@ -115,6 +124,67 @@ pub fn ring_colour(i: u32) -> [f32; 3] {
     C[i as usize % 8]
 }
 
+/// Glossy metal sphere next to a small bright lamp: the case that relies on
+/// multiple importance sampling (MIS) between light sampling and GGX VNDF
+/// sampling for fast, noise-free convergence.
+pub fn mis_scene() -> Scene {
+    let mut s = Scene::new();
+    s.ev100 = 5.0;
+    s.ambient_lux = 12.0;
+    s.clear = [0.02, 0.02, 0.025, 1.0];
+    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let ball = s.add_mesh(Mesh::sphere(0.36, 32, 48));
+    let bulb = s.add_mesh(Mesh::sphere(0.025, 12, 16));
+    let plaster = Material::pbr(PLASTER, 0.9, 0.0);
+    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
+    s.add_node(
+        slab,
+        place(Vec3::new(0.0, -0.01, 0.5), Vec3::new(8.0, 0.02, 5.0)),
+        plaster,
+    );
+    s.add_node(
+        slab,
+        place(Vec3::new(0.0, 1.5, -1.0), Vec3::new(8.0, 3.0, 0.04)),
+        plaster,
+    );
+    s.add_node(
+        ball,
+        Mat4::translation(Vec3::new(0.0, 0.36, 0.0)),
+        Material::pbr([0.92, 0.93, 0.95], 0.14, 1.0),
+    );
+    let lamp_pos = Vec3::new(-0.42, 0.72, 0.38);
+    s.lights.push(LightSource::Point {
+        position: lamp_pos,
+        lumens: 1600.0,
+        range: f64::INFINITY,
+        color: TUNGSTEN,
+    });
+    s.add_node(bulb, Mat4::translation(lamp_pos), Material::unlit(TUNGSTEN));
+    s
+}
+
+/// Empty sky-only scene with no geometry or lamps: every ray sees the uniform
+/// sky radiance (`ambient_lux / π`), so the photo equals the sky colour.
+pub fn sky_scene() -> Scene {
+    let mut s = Scene::new();
+    s.ev100 = EV100;
+    s.ambient_lux = AMBIENT_LUX;
+    let rad = AMBIENT_LUX / PI * exposure(EV100);
+    let mapped = tonemap([rad; 3]);
+    let srgb = mapped.map(|c| srgb_encode(c) as f32);
+    s.clear = [srgb[0], srgb[1], srgb[2], 1.0];
+    s
+}
+
+/// Builds the scene for `preset` (`0` = materials, `1` = glossy MIS, `2` = sky).
+pub fn photo_preset_scene(preset: u32, distance: f64, lights: u32) -> Scene {
+    match preset {
+        PRESET_MIS => mis_scene(),
+        PRESET_SKY => sky_scene(),
+        _ => materials_scene(distance, lights),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,5 +249,22 @@ mod tests {
             }
         }
         assert_eq!(ring_colour(8), ring_colour(0));
+    }
+
+    /// The glossy MIS preset holds one glossy metallic sphere and one bright
+    /// tungsten lamp, while the sky preset holds no geometry or lights.
+    #[test]
+    fn mis_and_sky_presets_build_expected_scenes() {
+        let mis = mis_scene();
+        assert_eq!(mis.lights.len(), 1);
+        assert_eq!(mis.nodes.len(), 4);
+
+        let sky = sky_scene();
+        assert!(sky.lights.is_empty());
+        assert!(sky.nodes.is_empty());
+
+        assert_eq!(photo_preset_scene(PRESET_MIS, 1.0, 1).lights.len(), 1);
+        assert!(photo_preset_scene(PRESET_SKY, 1.0, 1).nodes.is_empty());
+        assert_eq!(photo_preset_scene(PRESET_MATERIALS, 1.0, 1).nodes.len(), 5);
     }
 }

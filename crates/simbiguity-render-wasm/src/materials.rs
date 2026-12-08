@@ -14,10 +14,13 @@ use simbiguity_render::brdf::{illuminance, point_candela};
 use simbiguity_render::commands::LIGHT_STRIDE;
 use simbiguity_render::{
     encode_frame, Command, CommandBuffer, DecodeError, FrameBuf, LightSource, Mesh, OrbitCamera,
-    Scene, MAX_LIGHTS,
+    PhotoRenderer, Scene, TraceScene, MAX_LIGHTS,
 };
 
-pub use crate::materials_scene::materials_scene;
+pub use crate::materials_scene::{
+    materials_scene, mis_scene, photo_preset_scene, sky_scene, PRESET_MATERIALS, PRESET_MIS,
+    PRESET_SKY,
+};
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
 /// Error code for a ninth light.
@@ -35,8 +38,13 @@ pub struct MaterialsView {
     pub camera: OrbitCamera,
     /// How far above the spheres the bulb hangs, metres.
     pub distance: f64,
+    /// Number of lights requested when built.
+    pub lights: u32,
+    /// Active scene preset (`0` = materials, `1` = glossy MIS, `2` = sky).
+    pub preset: u32,
     buf: FrameBuf,
     out: CommandBuffer,
+    photo: Option<PhotoRenderer>,
 }
 
 impl MaterialsView {
@@ -54,9 +62,54 @@ impl MaterialsView {
                 ..OrbitCamera::default()
             },
             distance,
+            lights,
+            preset: PRESET_MATERIALS,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
+            photo: None,
         }
+    }
+
+    /// Switches the active scene preset (`0` = materials, `1` = glossy MIS, `2` = sky)
+    /// and clears any in-progress reference photo.
+    pub fn set_preset(&mut self, preset: u32) {
+        self.preset = preset;
+        self.scene = photo_preset_scene(preset, self.distance, self.lights);
+        self.photo = None;
+    }
+
+    /// Starts (or restarts) a progressive reference photo of the current view
+    /// at `width × height` pixels.
+    pub fn photo_begin(&mut self, width: u32, height: u32) {
+        let trace = TraceScene::from_scene(&self.scene);
+        self.photo = Some(PhotoRenderer::new(trace, &self.camera, width, height));
+    }
+
+    /// Traces tiles of the active reference photo within `budget_ms` ms.
+    /// Returns the number of tiles traced, or `None` if no photo was started.
+    pub fn photo_step(&mut self, budget_ms: f64) -> Option<usize> {
+        let photo = self.photo.as_mut()?;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let limit_ms = budget_ms.clamp(0.1, 1000.0) * 0.85;
+            let start = std::time::Instant::now();
+            Some(photo.step_until(|| start.elapsed().as_secs_f64() * 1000.0 < limit_ms))
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let tiles = ((budget_ms.max(0.0) * 1.5) as usize).clamp(1, 64);
+            Some(photo.step_tiles(tiles))
+        }
+    }
+
+    /// Fractional samples-per-pixel accumulated so far, or `None` if inactive.
+    pub fn photo_progress(&self) -> Option<f64> {
+        self.photo.as_ref().map(PhotoRenderer::progress)
+    }
+
+    /// Current tone-mapped RGBA8 photo pixels, or `None` if inactive.
+    pub fn photo_pixels(&self) -> Option<&[u8]> {
+        self.photo.as_ref().map(PhotoRenderer::pixels)
     }
 
     /// Encodes one frame; returns its words.
@@ -292,6 +345,78 @@ pub extern "C" fn render_materials_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
+/// Switches materials view `h` to scene preset `preset` (`0` = materials,
+/// `1` = glossy metal + small lamp MIS showcase, `2` = empty sky-only scene).
+#[no_mangle]
+pub extern "C" fn render_photo_scene(h: u32, preset: u32) -> i32 {
+    with(h, |v, _| {
+        v.set_preset(preset);
+        OK
+    })
+}
+
+/// Starts progressive path tracing of materials view `h` at `width × height`
+/// pixels. Returns [`OK`] or [`ERR_HANDLE`].
+#[no_mangle]
+pub extern "C" fn render_photo_begin(h: u32, width: u32, height: u32) -> i32 {
+    with(h, |v, _| {
+        v.photo_begin(width, height);
+        OK
+    })
+}
+
+/// Advances the active reference photo of view `h` within `budget_ms` ms.
+/// Returns the number of tiles traced, or a negative error code.
+#[no_mangle]
+pub extern "C" fn render_photo_step(h: u32, budget_ms: f64) -> i32 {
+    with(h, |v, _| match v.photo_step(budget_ms) {
+        Some(tiles) => tiles as i32,
+        None => fail(ERR_INDEX, String::from("photo has not been started")),
+    })
+}
+
+/// Fractional samples-per-pixel accumulated by view `h`'s active photo,
+/// or `-1.0` if the handle is invalid or no photo was started.
+#[no_mangle]
+pub extern "C" fn render_photo_progress(h: u32) -> f64 {
+    let mut progress = -1.0;
+    let status = with(h, |v, _| {
+        if let Some(p) = v.photo_progress() {
+            progress = p;
+        }
+        OK
+    });
+    if status < 0 {
+        -1.0
+    } else {
+        progress
+    }
+}
+
+/// Address of the RGBA8 pixel buffer written by [`render_photo_step`], or
+/// null if invalid or not started.
+#[no_mangle]
+pub extern "C" fn render_photo_pixels_ptr(h: u32) -> *const u8 {
+    let mut ptr = core::ptr::null();
+    with(h, |v, _| {
+        if let Some(px) = v.photo_pixels() {
+            ptr = px.as_ptr();
+        }
+        OK
+    });
+    ptr
+}
+
+/// Length in bytes (`width × height × 4`) of the buffer at
+/// [`render_photo_pixels_ptr`], or a negative error code.
+#[no_mangle]
+pub extern "C" fn render_photo_pixels_len(h: u32) -> i32 {
+    with(h, |v, _| match v.photo_pixels() {
+        Some(px) => px.len() as i32,
+        None => fail(ERR_INDEX, String::from("photo has not been started")),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -438,5 +563,91 @@ mod tests {
         assert_eq!(render_materials_free(h), OK);
         assert!(render_materials_mesh_vertices_ptr(h, 0).is_null());
         assert!(render_materials_mesh_indices_ptr(h, 0).is_null());
+    }
+
+    /// Native round trip through the photo exports: preset switching, begin,
+    /// progressive step, fractional progress, RGBA8 pixel buffer, and clean
+    /// error codes for unstarted photos or invalid handles.
+    #[test]
+    fn photo_exports_round_trip_and_handle_errors() {
+        let h = render_materials_new(1.0, 1);
+        assert_eq!(render_photo_step(h, 4.0), ERR_INDEX);
+        assert_eq!(render_photo_pixels_len(h), ERR_INDEX);
+        assert!(render_photo_pixels_ptr(h).is_null());
+        assert_eq!(render_photo_progress(h), -1.0);
+
+        assert_eq!(render_photo_scene(h, PRESET_SKY), OK);
+        assert_eq!(render_photo_begin(h, 16, 16), OK);
+        assert_eq!(render_photo_pixels_len(h), 16 * 16 * 4);
+        assert!(!render_photo_pixels_ptr(h).is_null());
+        assert_eq!(render_photo_progress(h), 0.0);
+
+        let tiles = render_photo_step(h, 10.0);
+        assert!(tiles >= 1, "expected at least 1 tile, got {tiles}");
+        assert!(render_photo_progress(h) > 0.0);
+
+        // Switching presets clears the active photo and installs the MIS scene.
+        assert_eq!(render_photo_scene(h, PRESET_MIS), OK);
+        assert_eq!(render_photo_progress(h), -1.0);
+        assert_eq!(render_photo_begin(h, 16, 16), OK);
+        assert!(render_photo_step(h, 10.0) >= 1);
+
+        assert_eq!(render_materials_free(h), OK);
+        assert_eq!(render_photo_begin(h, 16, 16), ERR_HANDLE);
+        assert_eq!(render_photo_scene(h, PRESET_MATERIALS), ERR_HANDLE);
+        assert_eq!(render_photo_progress(h), -1.0);
+    }
+
+    /// Sky-only preset produces a uniform image matching the tone-mapped sky
+    /// colour across all pixels, and the MIS preset includes a glossy metal
+    /// sphere with a bright lamp.
+    #[test]
+    fn photo_presets_produce_expected_scenes_and_sky_pixels() {
+        let mis = photo_preset_scene(PRESET_MIS, 1.0, 1);
+        assert_eq!(mis.lights.len(), 1);
+        assert!(mis.nodes.len() >= 4);
+
+        let h = render_materials_new(1.0, 1);
+        assert_eq!(render_photo_scene(h, PRESET_SKY), OK);
+        assert_eq!(render_photo_begin(h, 8, 8), OK);
+        while render_photo_progress(h) < 1.0 {
+            assert!(render_photo_step(h, 10.0) >= 1);
+        }
+        let len = render_photo_pixels_len(h) as usize;
+        // SAFETY: view `h` is alive and holds an `8 × 8 × 4` RGBA8 photo buffer.
+        let px = unsafe { core::slice::from_raw_parts(render_photo_pixels_ptr(h), len) };
+        let first = &px[0..4];
+        assert_eq!(first[3], 255);
+        assert!(
+            first[0] > 0 && first[0] < 255,
+            "sky should be visible mid-tone, got {first:?}"
+        );
+        for chunk in px.chunks_exact(4) {
+            assert_eq!(chunk, first);
+        }
+        assert_eq!(render_materials_free(h), OK);
+    }
+
+    /// Direct `MaterialsView` photo methods (`set_preset`, `photo_begin`,
+    /// `photo_step`, `photo_progress`, `photo_pixels`) work identically to the
+    /// C-ABI exports and reset the photo buffer when switching presets.
+    #[test]
+    fn materials_view_photo_methods_work_directly() {
+        let mut v = MaterialsView::new(1.0, 1);
+        assert!(v.photo_progress().is_none());
+        assert!(v.photo_pixels().is_none());
+
+        v.set_preset(PRESET_SKY);
+        assert_eq!(v.preset, PRESET_SKY);
+        v.photo_begin(8, 8);
+        assert_eq!(v.photo_progress(), Some(0.0));
+        assert_eq!(v.photo_pixels().map(<[u8]>::len), Some(8 * 8 * 4));
+
+        assert!(v.photo_step(10.0).unwrap_or(0) >= 1);
+        assert!(v.photo_progress().unwrap_or(0.0) > 0.0);
+
+        v.set_preset(PRESET_MIS);
+        assert!(v.photo_progress().is_none());
+        assert!(v.photo_pixels().is_none());
     }
 }

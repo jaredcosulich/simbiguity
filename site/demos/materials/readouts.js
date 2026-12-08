@@ -37,3 +37,16 @@ export function ninthVerdict(reason) {
     ? { text: `Refused: ${reason}.`, error: true }
     : { text: "Accepted (this should not happen).", error: false };
 }
+
+/**
+ * Formats the progressive path-tracer progress readout.
+ * @param {number} progress fractional samples per pixel
+ * @param {number} targetSpp target samples per pixel
+ */
+export function photoProgressText(progress, targetSpp) {
+  const p = Math.max(0, Number.isFinite(progress) ? progress : 0);
+  if (p >= targetSpp && targetSpp >= 16) return `${Math.round(p)} spp — converged`;
+  if (p < 1) return `${fmt(p, 2)} spp — tracing…`;
+  const goal = Math.max(targetSpp, 32);
+  return `${fmt(p, 1)} / ${goal} spp — tracing…`;
+}

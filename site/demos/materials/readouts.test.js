@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { fmt, ninthVerdict, readoutText } from "./readouts.js";
+import { fmt, ninthVerdict, photoProgressText, readoutText } from "./readouts.js";
 
 describe("fmt", () => {
   // One decimal by default, padded so readouts do not jump in width: 63.66 shows as 63.7, 2 as 2.0.
@@ -61,5 +61,25 @@ describe("ninthVerdict", () => {
   // If the ninth light were ever accepted the page says so plainly rather than hiding the bug.
   it("flags an unexpected acceptance", () => {
     assert.deepEqual(ninthVerdict(null), { text: "Accepted (this should not happen).", error: false });
+  });
+});
+
+describe("photoProgressText", () => {
+  // Below 1 spp shows two decimal places while tracing the first pass.
+  it("formats fractional progress below one sample", () => {
+    assert.equal(photoProgressText(0.25, 32), "0.25 spp — tracing…");
+    assert.equal(photoProgressText(-1, 32), "0.00 spp — tracing…");
+  });
+
+  // Mid-trace progress shows accumulated samples against the goal.
+  it("formats in-progress multi-sample counts", () => {
+    assert.equal(photoProgressText(4.5, 32), "4.5 / 32 spp — tracing…");
+    assert.equal(photoProgressText(1.0, 1), "1.0 / 32 spp — tracing…");
+  });
+
+  // Once a target of at least 16 spp is reached the readout reports convergence.
+  it("reports converged when reaching a target of at least sixteen samples", () => {
+    assert.equal(photoProgressText(16, 16), "16 spp — converged");
+    assert.equal(photoProgressText(32.2, 32), "32 spp — converged");
   });
 });

@@ -158,18 +158,24 @@ impl Bvh {
     /// for a leaf it is then shown every item the leaf holds. A branch is
     /// skipped (with everything under it) as soon as `visit` says no.
     fn walk(&self, mut visit: impl FnMut(Visit<'_>) -> bool) {
-        let mut stack: Vec<u32> = Vec::new();
+        let mut stack = [0u32; 64];
+        let mut sp = 0usize;
         if !self.nodes.is_empty() {
-            stack.push(0);
+            stack[0] = 0;
+            sp = 1;
         }
-        while let Some(k) = stack.pop() {
-            let node = &self.nodes[k as usize];
+        while sp > 0 {
+            sp -= 1;
+            let node = &self.nodes[stack[sp] as usize];
             if !visit(Visit::Node(&node.bounds)) {
                 continue;
             }
             if node.count == 0 {
-                stack.push(node.right);
-                stack.push(node.start);
+                if sp + 2 <= stack.len() {
+                    stack[sp] = node.right;
+                    stack[sp + 1] = node.start;
+                    sp += 2;
+                }
                 continue;
             }
             let (s, n) = (node.start as usize, node.count as usize);

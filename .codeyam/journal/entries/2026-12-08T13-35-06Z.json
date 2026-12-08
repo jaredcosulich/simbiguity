@@ -1,0 +1,234 @@
+{
+  "timestamp": "2026-12-08T13:35:06Z",
+  "title": "Reference renderer for every material: mesh path tracing, GGX importance sampling and photo mode",
+  "feature": "Reference renderer for every material: mesh path tracing, GGX importance sampling and a photo mode",
+  "type": "feature",
+  "userRequest": "## Summary\n\nEvery hyper-realistic material in this round needs something to be checked against: \"does this glass, varnish or marble look right?\" has to have a numeric answer. Today the reference path tracer (`crates/simbiguity-render/src/pathtrace.rs`) only sees axis-aligned boxes (`GiBox` in `GiScene`) with Lambertian (matte) surfaces, so it can check the irradiance probes but not a single glossy, metal or see-through surface. This plan grows it into a **reference renderer for every material**: triangle meshes through the shared `simbiguity_geometry::Bvh`, the full Cook-Torrance GGX lobe from `brdf.rs` with importance sampling, and a pluggable \"lobe\" seam that the later material plans (layered surfaces, metals, glass, subsurface) each add to. As a visible payoff, the materials demo gains a **Photo** button that path-traces the current view progressively in the browser (a few seconds to a converged still), next to the live WebGL2 view, so a learner sees \"the fast approximation\" and \"the slow truth\" side by side.\n\n## Key Decisions\n\n- **One BSDF trait-free enum, not a trait object.** A `Bsdf` enum with `sample`, `eval` and `pdf` per lobe keeps it `no_std`, deterministic and easy to read; each later plan adds a variant. Trait objects were considered and declined (harder to test exhaustively, vtable cost in the inner loop).\n- **Importance sampling the visible normals of GGX** (Heitz 2018, *Sampling the GGX Distribution of Visible Normals*) plus multiple importance sampling (Veach 1997, balance heuristic) between light sampling and BSDF sampling. Without MIS, small bright lamps on shiny surfaces converge far too slowly for the photo mode to be usable.\n- **Same scene as the live renderer.** The path tracer reads the `Scene` nodes (meshes, `Material`, `LightSource`) the WebGL frame is encoded from, so differences are the live renderer's approximations, never a different scene.\n- **Photo mode is tiled and incremental** — the bridge exposes `photo_begin` / `photo_step(budget_ms)` / `photo_pixels`, so the page stays responsive and a still accumulates over a few seconds. All logic stays in Rust; JS only blits the RGBA buffer and runs the existing tone-map pass.\n- **Seeded per pixel and sample** (`simbiguity_core::Rng` seeded from pixel index and pass), so a photo is bit-identical on every machine and in tests.\n- **Verification by furnace tests**: the white-furnace test (an object in a uniform environment whose surface neither creates nor destroys light must look exactly as bright as the background) is the standard way renderers prove energy conservation; each later material plan reuses this harness.\n\n## Implementation\n\n### 1. Mesh scenes and a BSDF seam for the path tracer\n\n**File**: `crates/simbiguity-render/src/pathtrace.rs`\n\nAdd a `TraceScene` (new) built from a `Scene`: triangles from each node's mesh in world space, the shared `Bvh` over them, per-triangle material index, and the lights. Keep the existing box path (`GiScene`) for the probe tests. Add a `Bsdf` enum (`Lambert`, `Ggx`) with `eval`/`sample`/`pdf`, visible-normal GGX sampling, and MIS next-event estimation. Split into a new `crates/simbiguity-render/src/trace/` module (new) if `pathtrace.rs` grows past its current shape.\n\n### 2. White-furnace and textbook tests\n\n**File**: `crates/simbiguity-render/src/pathtrace.rs` (tests)\n\nFurnace tests for Lambert and single-scattering GGX, a MIS-vs-light-only agreement test, and a hand-computed lit-plane test (an infinite Lambert plane of albedo ρ under a point lamp of known candela gives `L = ρ/π · E`).\n\n### 3. Progressive photo mode through the bridge\n\n**File**: `crates/simbiguity-render-wasm/src/lib.rs`\n\nAdd `photo_begin`, `photo_step`, `photo_progress` and `photo_pixels` exports (plain functions, unit-tested natively). Register them in the bridge API listing the `bridge_api_tests` check.\n\n### 4. Photo button on the materials demo\n\n**File**: `site/demos/materials/demo.js`\n\nA **Photo** toggle that freezes the camera, steps the tracer each animation frame within a ~10 ms budget, and shows samples-per-pixel; a split slider compares live vs photo.\n\n## Reused existing code\n\n- `radiance`, `irradiance`, `cosine_direction`, `basis` from `crates/simbiguity-render/src/pathtrace.rs`\n- `ggx_d`, `visibility`, `schlick_f`, `brdf`, `illuminance` from `crates/simbiguity-render/src/brdf.rs`\n- `Bvh` from `crates/simbiguity-geometry/src/bvh.rs`\n- `Rng` from `simbiguity-core`\n- the tone-map pass (`crates/simbiguity-render/src/tonemap.rs`) for displaying the photo\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `lambert_white_furnace_is_invisible` | 1.0 | ±0.01 | required | albedo 1 sphere, uniform sky radiance 1, 4096 spp |\n| `lit_plane_matches_rho_over_pi_times_e` | 0.2546 | ±1% | required | ρ = 0.8, E = 1 lux → L = 0.8/π |\n| `ggx_furnace_loses_energy_only_when_rough` | ≥ 0.99 | — | required | roughness 0.1, white metal |\n| `mis_agrees_with_light_sampling_only` | 0 | ≤ 1% | target | relative difference of the means |\n| `photo_step_respects_time_budget` | ≤ 16 ms | — | advisory | one photo_step at 640×400 |\n\n## Scenarios to Demonstrate\n\n- Materials demo, live view and photo of the brass/oak/plaster spheres side by side, photo converged\n- Photo in progress (low samples, visibly noisy) with the progress readout\n- A glossy metal sphere next to a small bright lamp — the case that needs MIS\n- Empty scene (sky only): photo equals the sky colour",
+  "description": "Added a triangle-mesh reference path tracer over the shared zero-allocation Bvh with a pluggable Bsdf enum (Lambert and Cook-Torrance GGX with Heitz 2018 VNDF sampling), Veach 1997 balance-heuristic MIS over promoted spherical area lights, and a deterministically seeded progressive PhotoRenderer exposed through six render_photo_* WASM exports and a Photo toggle with Live/Photo split slider and Spheres/Glossy/Sky presets on the materials demo. Scope verdict: delivered all 9 cycle deliverables (mesh scenes and BSDF seam, white-furnace and textbook tests, progressive photo bridge, materials demo photo UI, and all 5 acceptance tests); none deferred. Disclosures: split the path tracer into crates/simbiguity-render/src/trace/, prefixed bridge exports with render_photo_* matching the bridge convention, and raised simbiguity_render_wasm.wasm budget in site/pkg-budget.txt from 359500 to 386500 bytes (recorded INTENDED by agent under waived check-in).\n\nIndependent review: plan review (claude): 9 delivered, 0 partly, 0 missing — 14s, 81098 tokens\n  - `plan-1-6c49-mesh-scenes-and-a-bsdf-seam-for-the`: delivered (crates/simbiguity-render/src/trace/scene.rs:210)\n  - `plan-2-6c49-white-furnace-and-textbook-tests`: delivered (crates/simbiguity-render/src/trace/tests.rs:72)\n  - `plan-3-6c49-progressive-photo-mode-through-the`: delivered (crates/simbiguity-render-wasm/src/materials.rs:351)\n  - `plan-4-6c49-photo-button-on-the-materials-demo`: delivered (site/demos/materials/photo-controller.js:84)\n  - `plan-value-6c49-lambert-white-furnace-is`: delivered (crates/simbiguity-render/src/trace/tests.rs:87)\n  - `plan-value-6c49-lit-plane-matches-rho-over-pi`: delivered (crates/simbiguity-render/src/trace/tests.rs:123)\n  - `plan-value-6c49-ggx-furnace-loses-energy-only`: delivered (crates/simbiguity-render/src/trace/tests.rs:166)\n  - `plan-value-6c49-mis-agrees-with-light-sampling`: delivered (crates/simbiguity-render/src/trace/tests.rs:238)\n  - `plan-value-6c49-photo-step-respects-time-budget`: delivered (crates/simbiguity-render/src/trace/tests.rs:302)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/reference-renderer-for-every-material-mesh-path-tracing-ggx-importance-sampling-and-a-photo-mode.md\t.codeyam/plans/completed/reference-renderer-for-every-material-mesh-path-tracing-ggx-importance-sampling-and-a-photo-mode.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/bvh.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pathtrace.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-materials-demo-js.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-empty-sky-reference-photo.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-glossy-metal-under-small-lamp-mis.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-reference-photo-side-by-side.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-reference-photo-tracing-in-progress.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/bsdf.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/integrator.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/photo.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/materials/photo-controller.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/materials/photo-controller.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/materials-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/materials-bridge.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 15,
+    "testCache": 63,
+    "dependencyGraph": 15
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Materials - Bulb Twice as Far",
+      "screenshotPath": "materials-bulb-twice-as-far--desktop.png"
+    },
+    {
+      "name": "Materials - Eight Lights and a Refused Ninth",
+      "screenshotPath": "materials-eight-lights-and-a-refused-ninth--desktop.png"
+    },
+    {
+      "name": "Materials - Empty Sky Reference Photo",
+      "screenshotPath": "materials-empty-sky-reference-photo--desktop.png"
+    },
+    {
+      "name": "Materials - Glossy Metal Under Small Lamp MIS",
+      "screenshotPath": "materials-glossy-metal-under-small-lamp-mis--desktop.png"
+    },
+    {
+      "name": "Materials - One Bulb at One Metre",
+      "screenshotPath": "materials-one-bulb-at-one-metre--desktop.png"
+    },
+    {
+      "name": "Materials - Reference Photo Side by Side",
+      "screenshotPath": "materials-reference-photo-side-by-side--desktop.png"
+    },
+    {
+      "name": "Materials - Reference Photo Tracing In Progress",
+      "screenshotPath": "materials-reference-photo-tracing-in-progress--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1085,
+    "passed": 1076,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 26,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1083,
+        "passed": 1076
+      }
+    ]
+  }
+}

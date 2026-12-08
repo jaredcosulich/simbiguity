@@ -75,6 +75,8 @@ export const EXPORTS = Object.freeze([
   "render_obscura_texture_height", "render_obscura_texture_pixels_len",
   "render_obscura_texture_pixels_ptr", "render_obscura_texture_srgb",
   "render_obscura_texture_width", "render_obscura_zoom",
+  "render_photo_begin", "render_photo_pixels_len", "render_photo_pixels_ptr",
+  "render_photo_progress", "render_photo_scene", "render_photo_step",
   "render_shadows_commands_ptr", "render_shadows_encode", "render_shadows_free",
   "render_shadows_mesh_count", "render_shadows_mesh_indices_len",
   "render_shadows_mesh_indices_ptr", "render_shadows_mesh_vertices_len",

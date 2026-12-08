@@ -20,6 +20,7 @@ import { airClass } from "./air-bridge.js";
 import { cameraClass } from "./camera-bridge.js";
 import { galleryClass } from "./gallery-bridge.js";
 import { indirectClass } from "./indirect-bridge.js";
+import { materialsClass } from "./materials-bridge.js";
 import { modelClass } from "./model-bridge.js";
 import { nightClass } from "./night-bridge.js";
 import { obscuraClass } from "./obscura-bridge.js";
@@ -166,66 +167,9 @@ export function viewClasses(w) {
     free() { check(w.circuits_view_free(this.handle)); }
   }
 
-  /**
-   * The materials demo scene (crates/simbiguity-render-wasm/src/materials.rs):
-   * wood, brass and plaster under real bulbs.
-   */
-  class Materials {
-    /** `distance`: metres from the bulb to the spheres; `lights`: 1 bulb, or 2..8 in a ring. */
-    constructor({ distance = 1, lights = 1 } = {}) {
-      this.handle = w.render_materials_new(distance, lights);
-    }
-
-    meshes() {
-      const h = this.handle;
-      const out = [];
-      const count = check(w.render_materials_mesh_count(h));
-      for (let i = 0; i < count; i++) {
-        const vlen = check(w.render_materials_mesh_vertices_len(h, i));
-        const ilen = check(w.render_materials_mesh_indices_len(h, i));
-        out.push({
-          id: i,
-          vertices: new Float32Array(w.memory.buffer, w.render_materials_mesh_vertices_ptr(h, i), vlen).slice(),
-          indices: new Uint32Array(w.memory.buffer, w.render_materials_mesh_indices_ptr(h, i), ilen).slice(),
-        });
-      }
-      return out;
-    }
-
-    orbit(dYawDeg, dPitchDeg) { check(w.render_materials_orbit(this.handle, dYawDeg, dPitchDeg)); }
-    zoom(factor) { check(w.render_materials_zoom(this.handle, factor)); }
-
-    frame(width, height) {
-      const len = check(w.render_materials_encode(this.handle, width, height));
-      return new Uint32Array(w.memory.buffer, w.render_materials_commands_ptr(this.handle), len).slice();
-    }
-
-    /** `{ lights, lumens, candela, lux, ev100 }` for the first light. */
-    readouts() {
-      const len = check(w.render_materials_readouts(this.handle));
-      const r = new Float64Array(w.memory.buffer, w.render_materials_readouts_ptr(this.handle), len);
-      return { lights: r[0], lumens: r[1], candela: r[2], lux: r[3], ev100: r[4] };
-    }
-
-    free() { check(w.render_materials_free(this.handle)); }
-
-    /**
-     * Asks the Rust decoder whether a frame may carry `n` lights. Returns
-     * `null` when it may, otherwise the decoder's reason.
-     */
-    static checkLights(n) {
-      try {
-        check(w.render_materials_check_lights(n));
-        return null;
-      } catch (e) {
-        return e.message;
-      }
-    }
-  }
-
   return {
     Circuit3D,
-    Materials,
+    Materials: materialsClass(w, check),
     Model: modelClass(w, check),
     Camera: cameraClass(w, check),
     Gallery: galleryClass(w, check),

@@ -114,6 +114,7 @@ pub mod shadow_pass;
 pub mod spectral;
 pub mod taa;
 pub mod tonemap;
+pub mod trace;
 pub mod vision;
 
 pub use camera::{Camera, FirstPersonCamera, OrbitCamera};
@@ -136,3 +137,4 @@ pub use scene::{
 };
 pub use screen_gi::ScreenGi;
 pub use shadow::{Shadow, MAX_SHADOWS};
+pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene};

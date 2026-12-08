@@ -274,6 +274,7 @@ lib.rs: pub mod shadow_pass
 lib.rs: pub mod spectral
 lib.rs: pub mod taa
 lib.rs: pub mod tonemap
+lib.rs: pub mod trace
 lib.rs: pub mod vision
 lib.rs: pub use camera::{Camera, FirstPersonCamera, OrbitCamera}
 lib.rs: pub use commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform}
@@ -292,6 +293,7 @@ lib.rs: pub use sbmesh::{Model, Part, PartMaterial, SbmeshError}
 lib.rs: pub use scene::{Daylight, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
 lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
+lib.rs: pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene}
 media.rs: pub const MAX_VOLUMES: usize = 2
 media.rs: pub struct DensityVolume
 media.rs: struct DensityVolume :: pub min: Vec3
@@ -379,6 +381,7 @@ motes.rs: impl Motes :: pub fn restore(&mut self, snapshot: &MotesState)
 motes.rs: impl Motes :: pub fn step(&mut self, dt: f64)
 path.rs: pub fn path_length(path: &[Vec3]) -> f64
 path.rs: pub fn point_along(path: &[Vec3], distance: f64) -> Vec3
+pathtrace.rs: pub use crate::trace::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, Bsdf, BsdfSample, DirectStrategy, PhotoRenderer, SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
 pathtrace.rs: pub const MIN_BOUNCES: usize = 3
 pathtrace.rs: pub const MAX_BOUNCES: usize = 64
 pathtrace.rs: pub const MAX_DISTANCE: f64 = 1.0e4
@@ -795,6 +798,87 @@ tonemap.rs: pub const AGX_OUTSET: [[f64; 3]; 3] = [
 tonemap.rs: pub fn tonemap(rgb: [f64; 3]) -> [f64; 3]
 tonemap.rs: pub fn aces_fitted(x: f64) -> f64
 tonemap.rs: pub fn srgb_encode(linear: f64) -> f64
+trace/bsdf.rs: pub struct BsdfSample
+trace/bsdf.rs: struct BsdfSample :: pub dir: Vec3
+trace/bsdf.rs: struct BsdfSample :: pub f: [f64; 3]
+trace/bsdf.rs: struct BsdfSample :: pub pdf: f64
+trace/bsdf.rs: pub enum Bsdf
+trace/bsdf.rs: Bsdf :: Lambert
+trace/bsdf.rs: Bsdf :: Ggx
+trace/bsdf.rs: pub fn smith_g1(n_dot_v: f64, a: f64) -> f64
+trace/bsdf.rs: pub fn sample_ggx_vndf(n: Vec3, v: Vec3, a: f64, u1: f64, u2: f64) -> Vec3
+trace/bsdf.rs: pub fn ggx_vndf_pdf(n: Vec3, v: Vec3, l: Vec3, a: f64) -> f64
+trace/bsdf.rs: impl Bsdf :: pub fn from_material(material: &Material) -> Bsdf
+trace/bsdf.rs: impl Bsdf :: pub fn eval(&self, n: Vec3, v: Vec3, l: Vec3) -> [f64; 3]
+trace/bsdf.rs: impl Bsdf :: pub fn pdf(&self, n: Vec3, v: Vec3, l: Vec3) -> f64
+trace/bsdf.rs: impl Bsdf :: pub fn sample(&self, n: Vec3, v: Vec3, rng: &mut Rng) -> Option<BsdfSample>
+trace/integrator.rs: pub fn balance_heuristic(pdf_a: f64, pdf_b: f64) -> f64
+trace/integrator.rs: pub fn power_heuristic(pdf_a: f64, pdf_b: f64) -> f64
+trace/integrator.rs: pub enum DirectStrategy
+trace/integrator.rs: DirectStrategy :: Mis
+trace/integrator.rs: DirectStrategy :: LightSamplingOnly
+trace/integrator.rs: pub fn trace_radiance(scene: &TraceScene, ray: Ray, max_bounces: usize, rng: &mut Rng) -> [f64; 3]
+trace/integrator.rs: pub fn trace_radiance_with(scene: &TraceScene, mut ray: Ray, max_bounces: usize, strategy: DirectStrategy, rng: &mut Rng) -> [f64; 3]
+trace/mod.rs: pub mod bsdf
+trace/mod.rs: pub mod integrator
+trace/mod.rs: pub mod photo
+trace/mod.rs: pub mod scene
+trace/mod.rs: pub use bsdf::{ggx_vndf_pdf, sample_ggx_vndf, smith_g1, Bsdf, BsdfSample}
+trace/mod.rs: pub use integrator::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, DirectStrategy}
+trace/mod.rs: pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE}
+trace/mod.rs: pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
+trace/photo.rs: pub const PHOTO_TILE_SIZE: u32 = 8
+trace/photo.rs: pub const PHOTO_MAX_BOUNCES: usize = 8
+trace/photo.rs: pub struct PhotoRenderer
+trace/photo.rs: impl PhotoRenderer :: pub fn new(scene: TraceScene, camera: &impl Camera, width: u32, height: u32) -> PhotoRenderer
+trace/photo.rs: impl PhotoRenderer :: pub fn width(&self) -> u32
+trace/photo.rs: impl PhotoRenderer :: pub fn height(&self) -> u32
+trace/photo.rs: impl PhotoRenderer :: pub fn total_tiles(&self) -> usize
+trace/photo.rs: impl PhotoRenderer :: pub fn completed_passes(&self) -> u32
+trace/photo.rs: impl PhotoRenderer :: pub fn progress(&self) -> f64
+trace/photo.rs: impl PhotoRenderer :: pub fn pixels(&self) -> &[u8]
+trace/photo.rs: impl PhotoRenderer :: pub fn radiance_at(&self, x: u32, y: u32) -> [f64; 3]
+trace/photo.rs: impl PhotoRenderer :: pub fn step_tiles(&mut self, max_tiles: usize) -> usize
+trace/photo.rs: impl PhotoRenderer :: pub fn step_until(&mut self, mut has_budget: impl FnMut() -> bool) -> usize
+trace/photo.rs: pub fn pixel_seed(pixel_index: usize, pass: u32) -> u64
+trace/scene.rs: pub struct TraceTriangle
+trace/scene.rs: struct TraceTriangle :: pub p: [Vec3; 3]
+trace/scene.rs: struct TraceTriangle :: pub n: [Vec3; 3]
+trace/scene.rs: struct TraceTriangle :: pub face_normal: Vec3
+trace/scene.rs: struct TraceTriangle :: pub material: usize
+trace/scene.rs: pub struct TraceMaterial
+trace/scene.rs: struct TraceMaterial :: pub bsdf: Bsdf
+trace/scene.rs: struct TraceMaterial :: pub emission: [f64; 3]
+trace/scene.rs: pub struct SphereLight
+trace/scene.rs: struct SphereLight :: pub center: Vec3
+trace/scene.rs: struct SphereLight :: pub radius: f64
+trace/scene.rs: struct SphereLight :: pub radiance: [f64; 3]
+trace/scene.rs: struct SphereLight :: pub range: f64
+trace/scene.rs: impl SphereLight :: pub fn from_point(center: Vec3, radius: f64, lumens: f64, color: [f32; 3], range: f64) -> SphereLight
+trace/scene.rs: impl SphereLight :: pub fn intersect(&self, ray: &Ray) -> Option<f64>
+trace/scene.rs: impl SphereLight :: pub fn solid_angle(&self, point: Vec3) -> f64
+trace/scene.rs: impl SphereLight :: pub fn pdf(&self, point: Vec3, dir: Vec3) -> f64
+trace/scene.rs: impl SphereLight :: pub fn sample(&self, point: Vec3, rng: &mut Rng) -> Option<(Vec3, f64, f64)>
+trace/scene.rs: pub struct TraceHit
+trace/scene.rs: struct TraceHit :: pub distance: f64
+trace/scene.rs: struct TraceHit :: pub point: Vec3
+trace/scene.rs: struct TraceHit :: pub normal: Vec3
+trace/scene.rs: struct TraceHit :: pub geo_normal: Vec3
+trace/scene.rs: struct TraceHit :: pub triangle: usize
+trace/scene.rs: struct TraceHit :: pub material: usize
+trace/scene.rs: pub struct TraceScene
+trace/scene.rs: struct TraceScene :: pub triangles: Vec<TraceTriangle>
+trace/scene.rs: struct TraceScene :: pub materials: Vec<TraceMaterial>
+trace/scene.rs: struct TraceScene :: pub lights: Vec<LightSource>
+trace/scene.rs: struct TraceScene :: pub area_lights: Vec<SphereLight>
+trace/scene.rs: struct TraceScene :: pub sky: [f64; 3]
+trace/scene.rs: struct TraceScene :: pub ev100: f64
+trace/scene.rs: impl TraceScene :: pub fn empty() -> TraceScene
+trace/scene.rs: impl TraceScene :: pub fn from_scene(scene: &Scene) -> TraceScene
+trace/scene.rs: impl TraceScene :: pub fn from_parts(triangles: Vec<TraceTriangle>, materials: Vec<TraceMaterial>, lights: Vec<LightSource>, area_lights: Vec<SphereLight>, sky: [f64; 3]) -> TraceScene
+trace/scene.rs: impl TraceScene :: pub fn intersect(&self, ray: &Ray, max_t: f64) -> Option<TraceHit>
+trace/scene.rs: impl TraceScene :: pub fn occluded(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool
+trace/scene.rs: impl TraceScene :: pub fn intersect_area_light(&self, ray: &Ray, max_t: f64) -> Option<(usize, f64)>
 vision.rs: pub const V_PRIME_5NM: [f64; 81] = [
 vision.rs: pub const K_PHOTOPIC: f64 = 683.0
 vision.rs: pub const K_SCOTOPIC: f64 = 1700.0

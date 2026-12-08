@@ -15,9 +15,12 @@
       "importedBy": [],
       "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/materials/photo-controller.js::createPhotoController",
         "site/demos/materials/readouts.js::ninthVerdict",
         "site/demos/materials/readouts.js::readoutText",
-        "site/demos/materials/state.js::hashFromState",
+        "site/demos/materials/state.js::hashWithPhoto",
+        "site/demos/materials/state.js::photoStateFromHash",
+        "site/demos/materials/state.js::scenePresetId",
         "site/demos/materials/state.js::stateFromHash",
         "site/js/orbit-input.js::bindOrbitZoom",
         "site/js/simbiguity-render.js::loadCircuit3D",
@@ -33,9 +36,50 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/materials/photo-controller.js::__file_root__": {
+      "filePath": "site/demos/materials/photo-controller.js",
+      "importedBy": [
+        "site/demos/materials/photo-controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/demos/materials/photo-controller.js::createPhotoController": {
+      "filePath": "site/demos/materials/photo-controller.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main",
+        "site/demos/materials/photo-controller.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/photo-controller.js::splitLayout",
+        "site/demos/materials/readouts.js::photoProgressText",
+        "site/demos/materials/state.js::__file_root__"
+      ],
+      "name": "createPhotoController"
+    },
+    "site/demos/materials/photo-controller.js::splitLayout": {
+      "filePath": "site/demos/materials/photo-controller.js",
+      "importedBy": [
+        "site/demos/materials/photo-controller.js::createPhotoController",
+        "site/demos/materials/photo-controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "splitLayout"
+    },
+    "site/demos/materials/photo-controller.test.js::__file_root__": {
+      "filePath": "site/demos/materials/photo-controller.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/materials/photo-controller.js::__file_root__",
+        "site/demos/materials/photo-controller.js::createPhotoController",
+        "site/demos/materials/photo-controller.js::splitLayout"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/materials/readouts.js::fmt": {
       "filePath": "site/demos/materials/readouts.js",
       "importedBy": [
+        "site/demos/materials/readouts.js::photoProgressText",
         "site/demos/materials/readouts.js::readoutText",
         "site/demos/materials/readouts.test.js::__file_root__"
       ],
@@ -50,6 +94,17 @@
       ],
       "imports": [],
       "name": "ninthVerdict"
+    },
+    "site/demos/materials/readouts.js::photoProgressText": {
+      "filePath": "site/demos/materials/readouts.js",
+      "importedBy": [
+        "site/demos/materials/photo-controller.js::createPhotoController",
+        "site/demos/materials/readouts.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/readouts.js::fmt"
+      ],
+      "name": "photoProgressText"
     },
     "site/demos/materials/readouts.js::readoutText": {
       "filePath": "site/demos/materials/readouts.js",
@@ -68,6 +123,7 @@
       "imports": [
         "site/demos/materials/readouts.js::fmt",
         "site/demos/materials/readouts.js::ninthVerdict",
+        "site/demos/materials/readouts.js::photoProgressText",
         "site/demos/materials/readouts.js::readoutText"
       ],
       "name": "__file_root__"
@@ -80,14 +136,43 @@
       "imports": [],
       "name": "DISTANCES"
     },
+    "site/demos/materials/state.js::PHOTO_SCENES": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/state.js::photoStateFromHash",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "PHOTO_SCENES"
+    },
+    "site/demos/materials/state.js::__file_root__": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/photo-controller.js::createPhotoController",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
     "site/demos/materials/state.js::hashFromState": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/state.js::hashWithPhoto",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "hashFromState"
+    },
+    "site/demos/materials/state.js::hashWithPhoto": {
       "filePath": "site/demos/materials/state.js",
       "importedBy": [
         "site/demos/materials/demo.js::main",
         "site/demos/materials/state.test.js::__file_root__"
       ],
-      "imports": [],
-      "name": "hashFromState"
+      "imports": [
+        "site/demos/materials/state.js::hashFromState"
+      ],
+      "name": "hashWithPhoto"
     },
     "site/demos/materials/state.js::luxAt": {
       "filePath": "site/demos/materials/state.js",
@@ -96,6 +181,26 @@
       ],
       "imports": [],
       "name": "luxAt"
+    },
+    "site/demos/materials/state.js::photoStateFromHash": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/state.js::PHOTO_SCENES"
+      ],
+      "name": "photoStateFromHash"
+    },
+    "site/demos/materials/state.js::scenePresetId": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "scenePresetId"
     },
     "site/demos/materials/state.js::stateFromHash": {
       "filePath": "site/demos/materials/state.js",
@@ -111,8 +216,13 @@
       "importedBy": [],
       "imports": [
         "site/demos/materials/state.js::DISTANCES",
+        "site/demos/materials/state.js::PHOTO_SCENES",
+        "site/demos/materials/state.js::__file_root__",
         "site/demos/materials/state.js::hashFromState",
+        "site/demos/materials/state.js::hashWithPhoto",
         "site/demos/materials/state.js::luxAt",
+        "site/demos/materials/state.js::photoStateFromHash",
+        "site/demos/materials/state.js::scenePresetId",
         "site/demos/materials/state.js::stateFromHash"
       ],
       "name": "__file_root__"
@@ -130,6 +240,7 @@
         "site/js/webgl2-executor.js",
         "site/demos/circuit-3d/pointer.js",
         "site/demos/materials/readouts.js",
+        "site/demos/materials/photo-controller.js",
         "site/demos/materials/state.js"
       ]
     },
@@ -139,9 +250,26 @@
         "site/demos/materials/demo.js"
       ]
     },
+    "site/demos/materials/photo-controller.js": {
+      "importedBy": [
+        "site/demos/materials/demo.js",
+        "site/demos/materials/photo-controller.test.js"
+      ],
+      "imports": [
+        "site/demos/materials/readouts.js",
+        "site/demos/materials/state.js"
+      ]
+    },
+    "site/demos/materials/photo-controller.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/materials/photo-controller.js"
+      ]
+    },
     "site/demos/materials/readouts.js": {
       "importedBy": [
         "site/demos/materials/demo.js",
+        "site/demos/materials/photo-controller.js",
         "site/demos/materials/readouts.test.js"
       ],
       "imports": []
@@ -155,6 +283,7 @@
     "site/demos/materials/state.js": {
       "importedBy": [
         "site/demos/materials/demo.js",
+        "site/demos/materials/photo-controller.js",
         "site/demos/materials/state.test.js"
       ],
       "imports": []

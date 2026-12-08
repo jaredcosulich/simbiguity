@@ -242,17 +242,25 @@ lib.rs: pub mod sun
 lib.rs: pub mod sun_scene
 lib.rs: pub mod weather
 lib.rs: pub mod weather_scene
+lib.rs: pub use materials::{render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress, render_photo_scene, render_photo_step}
 lib.rs: pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK}
 lib.rs: pub extern "C" fn render_mem_alloc(size: u32) -> *mut u8
 lib.rs: pub extern "C" fn render_mem_free(ptr: *mut u8, size: u32)
-materials.rs: pub use crate::materials_scene::materials_scene
+materials.rs: pub use crate::materials_scene::{materials_scene, mis_scene, photo_preset_scene, sky_scene, PRESET_MATERIALS, PRESET_MIS, PRESET_SKY}
 materials.rs: pub const ERR_TOO_MANY_LIGHTS: i32 = -6
 materials.rs: pub const MAT_READOUT_COUNT: usize = 5
 materials.rs: pub struct MaterialsView
 materials.rs: struct MaterialsView :: pub scene: Scene
 materials.rs: struct MaterialsView :: pub camera: OrbitCamera
 materials.rs: struct MaterialsView :: pub distance: f64
+materials.rs: struct MaterialsView :: pub lights: u32
+materials.rs: struct MaterialsView :: pub preset: u32
 materials.rs: impl MaterialsView :: pub fn new(distance: f64, lights: u32) -> MaterialsView
+materials.rs: impl MaterialsView :: pub fn set_preset(&mut self, preset: u32)
+materials.rs: impl MaterialsView :: pub fn photo_begin(&mut self, width: u32, height: u32)
+materials.rs: impl MaterialsView :: pub fn photo_step(&mut self, budget_ms: f64) -> Option<usize>
+materials.rs: impl MaterialsView :: pub fn photo_progress(&self) -> Option<f64>
+materials.rs: impl MaterialsView :: pub fn photo_pixels(&self) -> Option<&[u8]>
 materials.rs: impl MaterialsView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
 materials.rs: impl MaterialsView :: pub fn readouts(&self) -> [f64; MAT_READOUT_COUNT]
 materials.rs: pub fn check_lights(n: u32) -> i32
@@ -271,6 +279,15 @@ materials.rs: pub extern "C" fn render_materials_mesh_vertices_ptr(h: u32, i: u3
 materials.rs: pub extern "C" fn render_materials_mesh_vertices_len(h: u32, i: u32) -> i32
 materials.rs: pub extern "C" fn render_materials_mesh_indices_ptr(h: u32, i: u32) -> *const u32
 materials.rs: pub extern "C" fn render_materials_mesh_indices_len(h: u32, i: u32) -> i32
+materials.rs: pub extern "C" fn render_photo_scene(h: u32, preset: u32) -> i32
+materials.rs: pub extern "C" fn render_photo_begin(h: u32, width: u32, height: u32) -> i32
+materials.rs: pub extern "C" fn render_photo_step(h: u32, budget_ms: f64) -> i32
+materials.rs: pub extern "C" fn render_photo_progress(h: u32) -> f64
+materials.rs: pub extern "C" fn render_photo_pixels_ptr(h: u32) -> *const u8
+materials.rs: pub extern "C" fn render_photo_pixels_len(h: u32) -> i32
+materials_scene.rs: pub const PRESET_MATERIALS: u32 = 0
+materials_scene.rs: pub const PRESET_MIS: u32 = 1
+materials_scene.rs: pub const PRESET_SKY: u32 = 2
 materials_scene.rs: pub const BULB_LUMENS: f64 = 800.0
 materials_scene.rs: pub const RING_LUMENS: f64 = 150.0
 materials_scene.rs: pub const EV100: f64 = 4.0
@@ -283,6 +300,9 @@ materials_scene.rs: pub const TUNGSTEN: [f32; 3] = [1.0, 0.8, 0.58]
 materials_scene.rs: pub fn materials_scene(distance: f64, lights: u32) -> Scene
 materials_scene.rs: pub fn bulb_position(distance: f64) -> Vec3
 materials_scene.rs: pub fn ring_colour(i: u32) -> [f32; 3]
+materials_scene.rs: pub fn mis_scene() -> Scene
+materials_scene.rs: pub fn sky_scene() -> Scene
+materials_scene.rs: pub fn photo_preset_scene(preset: u32, distance: f64, lights: u32) -> Scene
 models.rs: pub const ERR_BAD_MODEL: i32 = -7
 models.rs: pub const MAX_MODEL_BYTES: usize = 16 <<20
 models.rs: pub const MDL_READOUT_COUNT: usize = 6

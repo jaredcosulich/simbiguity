@@ -74,6 +74,9 @@
         "crates/simbiguity-render/src/shadow.rs::sun_extent",
         "crates/simbiguity-render/src/shadow.rs::sun_view_projection",
         "crates/simbiguity-render/src/shadow_pass.rs::caster_bounds",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::append_node_triangles",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::FOYER"
       ],
       "imports": [
@@ -436,7 +439,12 @@
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene::bvh",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene::new",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::pick"
+        "crates/simbiguity-render/src/scene.rs::Scene::pick",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
@@ -556,7 +564,8 @@
       "importedBy": [
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::split"
+        "crates/simbiguity-geometry/src/bvh.rs::Bvh::split",
+        "crates/simbiguity-geometry/src/bvh.rs::Bvh::walk"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::order"
@@ -707,9 +716,9 @@
       "imports": [
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::bounds",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::is_empty",
+        "crates/simbiguity-geometry/src/bvh.rs::Bvh::len",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::order",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::new",
         "crates/simbiguity-geometry/src/bvh.rs::Node",
         "crates/simbiguity-geometry/src/bvh.rs::Node::bounds",
         "crates/simbiguity-geometry/src/bvh.rs::Node::count",
@@ -723,9 +732,7 @@
       "name": "Bvh::walk",
       "namedMethods": [
         "is_empty",
-        "new",
-        "pop",
-        "push"
+        "len"
       ]
     },
     "crates/simbiguity-geometry/src/bvh.rs::LEAF_SIZE": {
@@ -818,7 +825,6 @@
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::overlapping",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::walk",
         "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
         "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::bvh"
       ],
@@ -1525,8 +1531,25 @@
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::pick",
         "crates/simbiguity-render/src/shadow.rs::in_shadow",
+        "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance",
+        "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance_with",
+        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
+        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::camera_ray",
+        "crates/simbiguity-render/src/trace/scene.rs::SphereLight",
+        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::pdf",
+        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::sample",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::aim"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::aim",
+        "crates/simbiguity-render/src/trace/tests.rs::ggx_furnace_loses_energy_only_when_rough",
+        "crates/simbiguity-render/src/trace/tests.rs::lambert_white_furnace_is_invisible",
+        "crates/simbiguity-render/src/trace/tests.rs::lit_plane_matches_rho_over_pi_times_e",
+        "crates/simbiguity-render/src/trace/tests.rs::mis_agrees_with_light_sampling_only",
+        "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/ray.rs::Ray::at",
@@ -4461,6 +4484,7 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow_pass.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs"
       ],
       "imports": [
@@ -4489,7 +4513,8 @@
         "crates/simbiguity-physics/src/pairs.rs",
         "crates/simbiguity-render/src/pick.rs",
         "crates/simbiguity-render/src/probes/gi_scene.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/trace/scene.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",
@@ -4604,7 +4629,11 @@
         "crates/simbiguity-render/src/probes/gi_scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow.rs",
-        "crates/simbiguity-walk-wasm/src/view.rs"
+        "crates/simbiguity-render/src/trace/integrator.rs",
+        "crates/simbiguity-render/src/trace/photo.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-walk-wasm/src/view.rs",
+        "crates/simbiguity-render/src/trace/tests.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs"

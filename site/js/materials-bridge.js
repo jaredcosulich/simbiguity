@@ -1,0 +1,107 @@
+// materials-bridge.js — the materials demo's side of the 3D view bridge
+// (crates/simbiguity-render-wasm/src/materials.rs): wood, brass and plaster
+// under real bulbs, plus progressive reference path-traced photo mode.
+// `loadCircuit3D` builds the class with `materialsClass(exports, check)` and
+// returns it as `Materials`.
+
+/** `f64`s in the readouts buffer (`MAT_READOUT_COUNT` in materials.rs). */
+export const MAT_READOUT_COUNT = 5;
+
+/**
+ * Names the slots of the buffer `render_materials_readouts` fills. Pure.
+ * @param {ArrayLike<number>} r at least `MAT_READOUT_COUNT` numbers
+ */
+export function materialsReadoutsFromArray(r) {
+  if (r.length < MAT_READOUT_COUNT) {
+    throw new RangeError(`materials readouts need ${MAT_READOUT_COUNT} numbers, got ${r.length}`);
+  }
+  return {
+    lights: r[0],
+    lumens: r[1],
+    candela: r[2],
+    lux: r[3],
+    ev100: r[4],
+  };
+}
+
+/**
+ * The `Materials` class over instantiated bridge exports `w`; `check` turns a
+ * negative status into a thrown error with the bridge's message.
+ * @param {object} w the wasm instance's exports
+ * @param {(code: number) => number} check
+ */
+export function materialsClass(w, check) {
+  return class Materials {
+    /** `distance`: metres from the bulb to the spheres; `lights`: 1 bulb, or 2..8 in a ring. */
+    constructor({ distance = 1, lights = 1 } = {}) {
+      this.handle = w.render_materials_new(distance, lights);
+    }
+
+    /** Every mesh's vertex floats and indices, copied out for upload. */
+    meshes() {
+      const h = this.handle;
+      const out = [];
+      const count = check(w.render_materials_mesh_count(h));
+      for (let i = 0; i < count; i++) {
+        const vlen = check(w.render_materials_mesh_vertices_len(h, i));
+        const ilen = check(w.render_materials_mesh_indices_len(h, i));
+        out.push({
+          id: i,
+          vertices: new Float32Array(w.memory.buffer, w.render_materials_mesh_vertices_ptr(h, i), vlen).slice(),
+          indices: new Uint32Array(w.memory.buffer, w.render_materials_mesh_indices_ptr(h, i), ilen).slice(),
+        });
+      }
+      return out;
+    }
+
+    orbit(dYawDeg, dPitchDeg) { check(w.render_materials_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.render_materials_zoom(this.handle, factor)); }
+
+    /** One frame's command words, copied out of linear memory. */
+    frame(width, height) {
+      const len = check(w.render_materials_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.render_materials_commands_ptr(this.handle), len).slice();
+    }
+
+    /** `{ lights, lumens, candela, lux, ev100 }` for the first light. */
+    readouts() {
+      const len = check(w.render_materials_readouts(this.handle));
+      return materialsReadoutsFromArray(
+        new Float64Array(w.memory.buffer, w.render_materials_readouts_ptr(this.handle), len),
+      );
+    }
+
+    /** Switches the scene preset: 0 = materials, 1 = glossy MIS, 2 = empty sky. */
+    setPhotoScene(preset) { check(w.render_photo_scene(this.handle, preset)); }
+
+    /** Starts (or restarts) progressive path tracing of the current view. */
+    photoBegin(width, height) { check(w.render_photo_begin(this.handle, width, height)); }
+
+    /** Traces tiles within `budgetMs` ms; returns tiles traced. */
+    photoStep(budgetMs) { return check(w.render_photo_step(this.handle, budgetMs)); }
+
+    /** Fractional samples-per-pixel accumulated so far. */
+    photoProgress() { return w.render_photo_progress(this.handle); }
+
+    /** Current RGBA8 photo buffer as a fresh `Uint8ClampedArray` copy. */
+    photoPixels() {
+      const len = check(w.render_photo_pixels_len(this.handle));
+      return new Uint8ClampedArray(w.memory.buffer, w.render_photo_pixels_ptr(this.handle), len).slice();
+    }
+
+    free() { check(w.render_materials_free(this.handle)); }
+
+    /**
+     * Asks the Rust decoder whether a frame may carry `n` lights. Returns
+     * `null` when it may, otherwise the decoder's reason.
+     */
+    static checkLights(n) {
+      try {
+        check(w.render_materials_check_lights(n));
+        return null;
+      } catch (e) {
+        return e.message;
+      }
+    }
+  };
+}

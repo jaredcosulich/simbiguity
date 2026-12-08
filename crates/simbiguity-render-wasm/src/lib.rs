@@ -61,6 +61,10 @@ pub mod sun_scene;
 pub mod weather;
 pub mod weather_scene;
 
+pub use materials::{
+    render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress,
+    render_photo_scene, render_photo_step,
+};
 pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
 
 /// Allocates `size` bytes in linear memory for JS to fill (a `.sbmesh`

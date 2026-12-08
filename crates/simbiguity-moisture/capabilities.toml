@@ -1,0 +1,64 @@
+# What simbiguity-moisture can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Capillary uptake by sorptivity (i = S·√t)"
+description = "Water enters dry paper, cotton, wood, brick, plaster and soil by capillary suction: cumulative uptake follows Hall & Hoff's square-root law i = S·√t, so quadrupling the time doubles the water absorbed. Grain direction can wick faster along fibres than across them."
+demo = "demos/moisture/#scene=paper"
+model = "Horizontal Richards nonlinear diffusion ∂θ/∂t = ∇·(D(θ)∇θ) with exponential diffusivity D(θ) = D₀·exp(6·θ/θ_sat), Kirchhoff-transformed and stepped by backward Euler with Newton iterations. D₀ is calibrated from S and θ_sat via the exact Boltzmann constant K(6)² = 122.5825."
+assumptions = [
+    "2D sheet of uniform thickness; volumetric 3D soaking of thick blocks is out of scope.",
+    "Gravity and swelling/cockling of paper fibres are neglected (capillary suction dominates at millimetre scales).",
+    "Isothermal pores at room temperature; sorptivity and porosity are cited from handbooks per material.",
+]
+valid_range = "Porous solids with 0 < θ_sat ≤ φ ≤ 1 and S ≥ 0; unconditionally stable for any positive time step dt."
+references = [
+    { title = "Hall & Hoff, Water Transport in Brick, Stone and Concrete, 3rd ed. (CRC Press, 2021), Chapters 3–4", url = "https://www.routledge.com/Water-Transport-in-Brick-Stone-and-Concrete/Hall-Hoff/p/book/9780367189549" },
+    { title = "Alava & Niskanen, The physics of paper, Reports on Progress in Physics 69 (2006)", url = "https://doi.org/10.1088/0034-4885/69/3/R03" },
+]
+proves = ["tests::sorptivity_uptake_after_100_seconds", "tests::uptake_doubles_when_time_quadruples", "tests::water_mass_conserved_without_evaporation"]
+
+[[capability]]
+name = "Evaporation by temperature and humidity (Magnus VPD)"
+description = "Damp plaster, paper and cloth dry at a rate set by the air's vapour-pressure deficit e_s(T)·(1 − RH): saturation pressure is 2.338 kPa at 20 °C (within 0.04 % of measured 2.339 kPa), so a warm dry room dries a damp plaster wall over ten times faster than a cold humid one."
+demo = "demos/moisture/#scene=plaster"
+model = "Magnus–Tetens saturation vapour pressure e_s(T) = 0.61078·exp(17.27·T/(T + 237.3)) kPa; flat-sheet evaporation flux E = k_m·e_s(T)·(1 − RH) with Stage-1 surface availability s/(s + 0.01) and perimeter vapour enhancement at wet/dry edges."
+assumptions = [
+    "Well-mixed ambient room air at fixed temperature and relative humidity (no evaporative cooling of the sheet).",
+    "Constant still-air external mass-transfer coefficient k_m unless overridden by the caller.",
+]
+valid_range = "Temperatures −60 to 120 °C, relative humidity 0–100 %, non-negative mass-transfer coefficient."
+references = [
+    { title = "Alduchov & Eskridge, Improved Magnus form approximation of saturation vapor pressure, J. Appl. Meteorol. 35 (1996)", url = "https://doi.org/10.1175/1520-0450(1996)035<0601:IMFAOS>2.0.CO;2" },
+    { title = "Hall & Hoff, Water Transport in Brick, Stone and Concrete, 3rd ed. (2021), Chapter 6 (evaporation and drying)", url = "https://www.routledge.com/Water-Transport-in-Brick-Stone-and-Concrete/Hall-Hoff/p/book/9780367189549" },
+]
+proves = ["tests::magnus_saturation_pressure_20c", "tests::warm_dry_plaster_dries_faster_than_cold_humid"]
+
+[[capability]]
+name = "Solute advection and coffee rings"
+description = "Dissolved tea, coffee and ink ride the outward capillary flow toward the faster-evaporating perimeter of a drying drop, concentrating and precipitating along the edge to leave a dark ring stain with over twice the pigment density of the centre."
+demo = "demos/moisture/#scene=cloth"
+model = "Two-pool solute conservation (mobile solute advected upwind with conservative water fluxes, plus immobile deposited stain). Perimeter-enhanced evaporation draws liquid outward; solute precipitates into stain when local concentration exceeds the jamming threshold or the pore dries out."
+assumptions = [
+    "Passive dissolved or colloidal solute that does not alter water viscosity or surface tension.",
+    "No back-diffusion of deposited stain once precipitated onto fibres.",
+]
+valid_range = "Any non-negative solute concentration; total solute (mobile + surface + stain) is conserved to floating-point precision."
+references = [
+    { title = "Deegan, Bakajin, Dupont, Huber, Nagel & Witten, Capillary flow as the cause of ring stains from dried liquid drops, Nature 389 (1997)", url = "https://doi.org/10.1038/39827" },
+]
+proves = ["tests::drying_drop_leaves_ring"]
+
+[[capability]]
+name = "Non-porous surfaces shed water (beading on glass)"
+description = "Materials with no pore network — window glass, metals, glazed porcelain — absorb strictly zero water; drops bead up on the surface as glossy puddles and evaporate without soaking in."
+demo = "demos/moisture/#scene=glass"
+model = "When simbiguity-materials marks a material with porous: None (θ_sat = 0, S = 0), wet_at and drip_solute place 100 % of the liquid into the surface bead layer and 0.0 into pore moisture."
+assumptions = [
+    "No surface-tension contact-angle geometry or gravity run-off on tilted glass (for rain streaks down vertical panes, use simbiguity-render's RainOnGlass).",
+]
+valid_range = "Any non-porous material in simbiguity-materials."
+references = [
+    { title = "Hall & Hoff, Water Transport in Brick, Stone and Concrete, 3rd ed. (2021), Chapter 1 (porosity of building materials)", url = "https://www.routledge.com/Water-Transport-in-Brick-Stone-and-Concrete/Hall-Hoff/p/book/9780367189549" },
+]
+proves = ["tests::non_porous_glass_absorbs_nothing"]

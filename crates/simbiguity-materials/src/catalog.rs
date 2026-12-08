@@ -6,7 +6,7 @@
 
 use crate::{
     catalog_layers as layers, cite, Cited, Elastic, Heat, Layers, Look, Material, MaterialError,
-    Mechanics, Phase, Sound, Source, Transmission,
+    Mechanics, Phase, Porous, Sound, Source, Transmission,
 };
 
 /// The source key for numbers that are judged rather than measured. They
@@ -121,6 +121,21 @@ pub const SOURCES: &[Source] = &[
         key: "estevez-kulla",
         title: "Estevez & Kulla, Production Friendly Microfacet Sheen BRDF, SIGGRAPH 2017 Course Notes (Charlie sheen parameters)",
         locator: "https://blog.selfshadow.com/publications/s2017-shading-course/",
+    },
+    Source {
+        key: "hall-hoff",
+        title: "Hall & Hoff, Water Transport in Brick, Stone and Concrete, 3rd ed. (CRC Press, 2021), Chapters 3–4 (porosity and capillary sorptivity tables)",
+        locator: "ISBN 978-0-367-18954-9",
+    },
+    Source {
+        key: "alava-niskanen",
+        title: "Alava & Niskanen, The physics of paper, Reports on Progress in Physics 69(3), pp. 669–723 (2006)",
+        locator: "https://doi.org/10.1088/0034-4885/69/3/R03",
+    },
+    Source {
+        key: "pan-gibson",
+        title: "Pan & Gibson, Thermal and Moisture Transport in Fibrous Materials (Woodhead Publishing, 2006), Chapter 3 (wicking and porosity of cotton and linen)",
+        locator: "ISBN 978-1-84569-057-1",
     },
     Source {
         key: ESTIMATE,
@@ -281,6 +296,23 @@ const fn elastic_plastic(
     })
 }
 
+/// Porous water-transport constants, each with its source: open porosity `phi`,
+/// capillary sorptivity `s` (`m / √s`), and saturated moisture content `theta_sat`.
+const fn porous(
+    phi: f64,
+    phi_src: &'static str,
+    s: f64,
+    s_src: &'static str,
+    theta_sat: f64,
+    theta_src: &'static str,
+) -> Option<Porous> {
+    Some(Porous {
+        porosity: cite(phi, phi_src),
+        sorptivity: cite(s, s_src),
+        saturated_moisture: cite(theta_sat, theta_src),
+    })
+}
+
 /// The catalog. Ids are stable: programs and imported models name them.
 pub const MATERIALS: &[Material] = &[
     // ── Woods ────────────────────────────────────────────────────────────
@@ -318,6 +350,14 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_WOOD_FLOOR),
             barrier_thickness: Some(cite(0.044, ESTIMATE)),
         },
+        porous: porous(
+            0.52,
+            "wood-handbook",
+            0.04e-3,
+            "hall-hoff",
+            0.45,
+            "wood-handbook",
+        ),
     },
     Material {
         id: "pine",
@@ -340,6 +380,14 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_WOOD_FLOOR),
             barrier_thickness: Some(cite(0.018, ESTIMATE)),
         },
+        porous: porous(
+            0.66,
+            "wood-handbook",
+            0.08e-3,
+            "hall-hoff",
+            0.58,
+            "wood-handbook",
+        ),
     },
     Material {
         id: "walnut",
@@ -375,6 +423,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_WOOD_FLOOR),
             barrier_thickness: Some(cite(0.044, ESTIMATE)),
         },
+        porous: porous(0.56, "wood-handbook", 0.05e-3, ESTIMATE, 0.48, ESTIMATE),
     },
     // ── Masonry and stone ────────────────────────────────────────────────
     Material {
@@ -398,6 +447,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_BRICK),
             barrier_thickness: Some(cite(0.115, ESTIMATE)),
         },
+        porous: porous(0.25, "hall-hoff", 0.20e-3, "hall-hoff", 0.22, "hall-hoff"),
     },
     Material {
         id: "lime-plaster",
@@ -420,6 +470,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_PLASTER),
             barrier_thickness: Some(cite(0.02, ESTIMATE)),
         },
+        porous: porous(0.32, "hall-hoff", 0.25e-3, "hall-hoff", 0.28, "hall-hoff"),
     },
     Material {
         id: "concrete",
@@ -449,6 +500,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_CONCRETE),
             barrier_thickness: Some(cite(0.15, ESTIMATE)),
         },
+        porous: porous(0.14, "hall-hoff", 0.03e-3, "hall-hoff", 0.12, "hall-hoff"),
     },
     Material {
         id: "marble",
@@ -478,6 +530,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "granite",
@@ -500,6 +553,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "slate",
@@ -522,6 +576,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     // ── Glass and ceramics ───────────────────────────────────────────────
     Material {
@@ -560,6 +615,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_GLASS),
             barrier_thickness: Some(cite(0.004, ESTIMATE)),
         },
+        porous: None,
     },
     Material {
         id: "frosted-glass",
@@ -597,6 +653,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_GLASS),
             barrier_thickness: Some(cite(0.004, ESTIMATE)),
         },
+        porous: None,
     },
     Material {
         id: "bottle-glass",
@@ -634,6 +691,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_GLASS),
             barrier_thickness: Some(cite(0.005, ESTIMATE)),
         },
+        porous: None,
     },
     Material {
         id: "crystal",
@@ -664,6 +722,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "ice",
@@ -694,6 +753,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "diamond",
@@ -731,6 +791,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "porcelain",
@@ -753,6 +814,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     // ── Metals ───────────────────────────────────────────────────────────
     Material {
@@ -790,6 +852,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "copper",
@@ -821,6 +884,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "cast-iron",
@@ -850,6 +914,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "steel",
@@ -881,6 +946,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: Some(cite(0.0015, ESTIMATE)),
         },
+        porous: None,
     },
     Material {
         id: "brushed-steel",
@@ -916,6 +982,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: Some(cite(0.0015, ESTIMATE)),
         },
+        porous: None,
     },
     Material {
         id: "silver",
@@ -947,6 +1014,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "aluminium",
@@ -978,6 +1046,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "lead",
@@ -1009,6 +1078,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     // ── Fibres, leather, paper and rubber ────────────────────────────────
     Material {
@@ -1039,6 +1109,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_CARPET),
             barrier_thickness: None,
         },
+        porous: porous(0.75, "pan-gibson", 0.15e-3, ESTIMATE, 0.65, ESTIMATE),
     },
     Material {
         id: "cotton",
@@ -1061,6 +1132,14 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_LIGHT_FABRIC),
             barrier_thickness: None,
         },
+        porous: porous(
+            0.70,
+            "pan-gibson",
+            0.45e-3,
+            "pan-gibson",
+            0.65,
+            "pan-gibson",
+        ),
     },
     Material {
         id: "linen",
@@ -1083,6 +1162,14 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_LIGHT_FABRIC),
             barrier_thickness: None,
         },
+        porous: porous(
+            0.65,
+            "pan-gibson",
+            0.40e-3,
+            "pan-gibson",
+            0.60,
+            "pan-gibson",
+        ),
     },
     Material {
         id: "velvet",
@@ -1105,6 +1192,14 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_LIGHT_FABRIC),
             barrier_thickness: None,
         },
+        porous: porous(
+            0.75,
+            "pan-gibson",
+            0.35e-3,
+            "pan-gibson",
+            0.65,
+            "pan-gibson",
+        ),
     },
     Material {
         id: "satin",
@@ -1127,6 +1222,14 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_LIGHT_FABRIC),
             barrier_thickness: None,
         },
+        porous: porous(
+            0.55,
+            "pan-gibson",
+            0.25e-3,
+            "pan-gibson",
+            0.48,
+            "pan-gibson",
+        ),
     },
     Material {
         id: "leather",
@@ -1149,6 +1252,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: None,
             barrier_thickness: None,
         },
+        porous: porous(0.40, ESTIMATE, 0.05e-3, ESTIMATE, 0.35, ESTIMATE),
     },
     Material {
         id: "paper",
@@ -1171,6 +1275,14 @@ pub const MATERIALS: &[Material] = &[
             absorption: None,
             barrier_thickness: None,
         },
+        porous: porous(
+            0.55,
+            "alava-niskanen",
+            0.35e-3,
+            "alava-niskanen",
+            0.50,
+            "alava-niskanen",
+        ),
     },
     Material {
         id: "rubber",
@@ -1200,6 +1312,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_RUBBER_TILE),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "lacquer",
@@ -1222,6 +1335,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
     },
     // ── Ground, water and air ────────────────────────────────────────────
     Material {
@@ -1245,6 +1359,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_SOIL),
             barrier_thickness: None,
         },
+        porous: porous(0.45, "hall-hoff", 0.30e-3, "hall-hoff", 0.40, "hall-hoff"),
     },
     Material {
         id: "water",
@@ -1281,6 +1396,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: Some(ABS_WATER),
             barrier_thickness: None,
         },
+        porous: None,
     },
     Material {
         id: "air",
@@ -1303,6 +1419,7 @@ pub const MATERIALS: &[Material] = &[
             absorption: None,
             barrier_thickness: None,
         },
+        porous: None,
     },
 ];
 

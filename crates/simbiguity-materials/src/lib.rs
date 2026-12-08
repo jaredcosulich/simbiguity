@@ -338,6 +338,24 @@ pub struct Sound {
     pub barrier_thickness: Option<Cited<f64>>,
 }
 
+/// How a porous solid soaks up and holds liquid water.
+///
+/// Capillary absorption into a dry porous material follows Hall & Hoff's
+/// square-root law `i = S·√t`, where `i` is the cumulative volume of water
+/// absorbed per unit surface area (metres) and `S` is the sorptivity
+/// (`m / √s`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Porous {
+    /// Open porosity `φ`, `0..1`: fraction of bulk volume that is connected
+    /// void space.
+    pub porosity: Cited<f64>,
+    /// Capillary water sorptivity `S` in `m / √s` (`1 mm/√s = 1e-3 m/√s`).
+    pub sorptivity: Cited<f64>,
+    /// Saturated volumetric moisture content `θ_sat`, `0..=φ` (m³ of water per
+    /// m³ of bulk material when all accessible pores are filled).
+    pub saturated_moisture: Cited<f64>,
+}
+
 /// One material: its stable id and everything every engine needs to know
 /// about it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -360,6 +378,9 @@ pub struct Material {
     pub heat: Heat,
     /// Absorption and barrier thickness.
     pub sound: Sound,
+    /// Porosity, capillary sorptivity and saturated moisture content. `None`
+    /// for non-porous materials (glass, metals, glazed porcelain) and fluids.
+    pub porous: Option<Porous>,
 }
 
 impl Material {
@@ -420,6 +441,11 @@ impl Material {
         }
         if let Some(t) = &self.sound.barrier_thickness {
             f("barrier_thickness", t.source);
+        }
+        if let Some(p) = &self.porous {
+            f("porosity", p.porosity.source);
+            f("sorptivity", p.sorptivity.source);
+            f("saturated_moisture", p.saturated_moisture.source);
         }
     }
 }
@@ -498,5 +524,37 @@ mod tests {
         }
         let rubber = catalog::find("rubber").unwrap();
         assert!(rubber.mechanics.elastic.unwrap().yield_strength.is_none());
+    }
+
+    /// Porous materials carry valid cited porosity, sorptivity and saturated
+    /// moisture; non-porous solids and fluids carry `porous: None`.
+    #[test]
+    fn porous_catalog_properties_are_valid_and_cited() {
+        for id in [
+            "paper",
+            "cotton",
+            "linen",
+            "oak",
+            "pine",
+            "brick",
+            "lime-plaster",
+            "concrete",
+            "soil",
+        ] {
+            let m = catalog::find(id).unwrap();
+            let p = m.porous.unwrap_or_else(|| panic!("{id} should be porous"));
+            assert!(p.porosity.value > 0.0 && p.porosity.value <= 1.0);
+            assert!(p.sorptivity.value > 0.0);
+            assert!(
+                p.saturated_moisture.value > 0.0 && p.saturated_moisture.value <= p.porosity.value
+            );
+            assert!(!p.porosity.source.is_empty());
+            assert!(!p.sorptivity.source.is_empty());
+            assert!(!p.saturated_moisture.source.is_empty());
+        }
+        for id in ["glass", "copper", "steel", "water", "air"] {
+            let m = catalog::find(id).unwrap();
+            assert!(m.porous.is_none(), "{id} should be non-porous");
+        }
     }
 }

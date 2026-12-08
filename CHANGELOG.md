@@ -48,6 +48,10 @@ update.
 - **Layered PBR surfaces (`simbiguity-render`, `simbiguity-materials`).**
   - `simbiguity_render::Material` gains `clearcoat`, `clearcoat_roughness`, `sheen_color`, `sheen_roughness`, `anisotropy`, `anisotropy_rotation`, and `multiscatter` (defaulting to off/zero on `Material::pbr` / `lit` / `unlit` / `glow`); `Scene` gains `energy_lut: Option<TextureId>`; `Uniform` gains `Coat` (36) and `Sheen` (37) (`Uniform::COUNT = 38`); `Command` gains `BindLut(u32)` (opcode 25); `Bsdf` gains `Clearcoat`, `Sheen`, `AnisoGgx`, and `Layered`; `TraceHit` gains `tangent` and `bitangent`; `TraceScene` gains `ess_lut`.
   - `simbiguity_materials::Look` gains `layers: Option<&'static Layers>`; `Finish` gains `Varnished`; `Surface` gains `clearcoat`, `clearcoat_roughness`, `sheen_color`, `sheen_roughness`, `anisotropy`, and `anisotropy_rotation`.
+- **Porous material properties (`Porous`).** `simbiguity_materials::Material`
+  gains `porous: Option<Porous>` (porosity, capillary sorptivity and
+  saturated moisture content, each `Cited`) — add `porous` to any struct
+  literal.
 - **Static and kinetic friction (`μs`, `μk`).** Rigid-body contacts now stick
   up to `μs · N` while relative sliding speed stays at or below
   `solver::SLIP_SPEED_THRESHOLD` (1 mm/s), then slip under kinetic drag
@@ -73,6 +77,21 @@ update.
   - `simbiguity-render::trace` adds anisotropic GGX VNDF sampling (`sample_ggx_vndf_aniso`, `ggx_vndf_aniso_pdf`, `smith_g1_aniso`) and `Clearcoat`, `Sheen`, `AnisoGgx`, and `Layered` BSDF variants with frame-aware `eval_in_frame` / `pdf_in_frame` / `sample_in_frame`.
   - `simbiguity-materials` adds cited `Layers` (`ClearcoatLayer`, `SheenLayer`, `AnisotropyLayer`), `Finish::Varnished`, layered data on existing entries (`oak`, `walnut`, `leather`, `wool-carpet`, `cotton`, `linen`, `steel`), and new entries `brushed-steel`, `velvet`, `satin`, and `lacquer`.
   - `simbiguity-render-wasm` and the materials demo (`site/demos/materials/`) add `clearcoat`, `sheen`, `aniso`, and `multiscatter` presets along with mesh surface tangent and texture exports.
+- **Moisture transport, stains and coffee rings (`simbiguity-moisture`,
+  `simbiguity-moisture-wasm`).**
+  - New Layer-3 `#![no_std]` engine `simbiguity-moisture`: Kirchhoff-transformed
+    implicit Richards capillary diffusion calibrated to Hall & Hoff sorptivity
+    (`i = S·√t`), Magnus–Tetens evaporation driven by vapour-pressure deficit
+    with Deegan perimeter enhancement, upwind solute advection and evaporative
+    stain deposition (coffee-ring effect), and non-porous surface beading.
+  - Cited `Porous` data (porosity, sorptivity, saturated moisture content) in
+    `simbiguity-materials` for paper, cotton, linen, oak, pine, walnut, brick,
+    lime plaster, concrete, soil, wool carpet and leather (`None` for glass,
+    metals and glazed porcelain).
+  - New WASM bridge `simbiguity-moisture-wasm` (`site/js/engines/moisture.js`)
+    and interactive 3D PBR demo (`site/demos/moisture/`) with paper grain
+    wicking, cotton tea coffee rings, glass beading and warm-dry vs cold-humid
+    plaster wall drying.
 - **Flame plume temperature and radiant heat.**
   - `simbiguity-chemistry::flames` adds `Flame::plume_excess_temperature`,
     `Flame::plume_temperature`, `Flame::radiant_flux`, `virtual_origin`,

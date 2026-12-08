@@ -80,6 +80,10 @@ lib.rs: struct Heat :: pub emissivity: Option<Cited<f64>>
 lib.rs: pub struct Sound
 lib.rs: struct Sound :: pub absorption: Option<Cited<[f64; 6]>>
 lib.rs: struct Sound :: pub barrier_thickness: Option<Cited<f64>>
+lib.rs: pub struct Porous
+lib.rs: struct Porous :: pub porosity: Cited<f64>
+lib.rs: struct Porous :: pub sorptivity: Cited<f64>
+lib.rs: struct Porous :: pub saturated_moisture: Cited<f64>
 lib.rs: pub struct Material
 lib.rs: struct Material :: pub id: &'static str
 lib.rs: struct Material :: pub name: &'static str
@@ -89,6 +93,7 @@ lib.rs: struct Material :: pub look: Option<Look>
 lib.rs: struct Material :: pub mechanics: Mechanics
 lib.rs: struct Material :: pub heat: Heat
 lib.rs: struct Material :: pub sound: Sound
+lib.rs: struct Material :: pub porous: Option<Porous>
 lib.rs: impl Material :: pub fn for_each_citation(&self, mut f: impl FnMut(&'static str, &'static str))
 modifiers.rs: pub struct FrictionPair
 modifiers.rs: struct FrictionPair :: pub a: &'static str

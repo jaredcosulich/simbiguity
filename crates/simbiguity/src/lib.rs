@@ -134,6 +134,12 @@ pub use simbiguity_fluids as fluids;
 #[cfg(feature = "chemistry")]
 pub use simbiguity_chemistry as chemistry;
 
+/// The moisture engine: capillary uptake by sorptivity, nonlinear Richards
+/// diffusion, Magnus evaporation and advected solute staining / coffee rings
+/// in porous sheets (`simbiguity-moisture`).
+#[cfg(feature = "moisture")]
+pub use simbiguity_moisture as moisture;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -171,6 +177,10 @@ pub mod prelude {
     pub use simbiguity_audio::AudioError;
     #[cfg(feature = "circuits")]
     pub use simbiguity_circuits::{Circuit, CircuitError, CircuitInput, CircuitSim};
+    #[cfg(feature = "moisture")]
+    pub use simbiguity_moisture::{
+        AmbientAir, Boundary, MoistureError, MoistureInput, Sheet, SheetMaterial,
+    };
     #[cfg(feature = "optics")]
     pub use simbiguity_optics::{CameraObscura, OpticsError, ThinLens};
     #[cfg(feature = "physics")]

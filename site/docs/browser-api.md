@@ -334,3 +334,11 @@ kelvin, or `0` for CIE daylight (D65).
 | drawing | `fluids_mesh_count`, `fluids_mesh_indices_len`, `fluids_mesh_indices_ptr`, `fluids_mesh_vertices_len`, `fluids_mesh_vertices_ptr` |
 | stir tank | `fluids_image_height`, `fluids_image_ptr`, `fluids_image_width`, `fluids_tank_new`, `fluids_tank_render`, `fluids_tank_stir`, `fluids_tank_swirl` |
 | liquid pools | `fluids_pool_drop`, `fluids_pool_new`, `fluids_pool_render` (the picture is read with the stir tank's `fluids_image_*`) |
+
+### moisture: `simbiguity_moisture_wasm.wasm`, `engines/moisture.js`
+
+| Group | Exports |
+|---|---|
+| status | `moisture_abi_version`, `moisture_last_error_len`, `moisture_last_error_ptr` |
+| simulation | `moisture_advance`, `moisture_drip`, `moisture_drip_screen`, `moisture_free`, `moisture_new`, `moisture_orbit`, `moisture_readouts`, `moisture_set_air`, `moisture_text_ptr`, `moisture_zoom` |
+| drawing | `moisture_commands_ptr`, `moisture_encode`, `moisture_mesh_count`, `moisture_mesh_indices_len`, `moisture_mesh_indices_ptr`, `moisture_mesh_surface_len`, `moisture_mesh_surface_ptr`, `moisture_mesh_vertices_len`, `moisture_mesh_vertices_ptr`, `moisture_texture_count`, `moisture_texture_height`, `moisture_texture_pixels_len`, `moisture_texture_pixels_ptr`, `moisture_texture_srgb`, `moisture_texture_width` |

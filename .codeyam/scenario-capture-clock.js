@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 0660b65b43c7180227f3e67d2b00a4ca29128a09  source-sha256: bf54891e410dc4624019e49a7772d601fe2a7eb2821299ea2ada5abe5144e0ac
+// codeyam-editor: 0.1.26  protocol: 1  build: ef677820d55f4cf3073991070f15cb5a76ba34dc  source-sha256: 700b2af59c70189e9a1c23e2196ccb35cebd31842bd0c4a699247e7cb63ed654
 // npm/scenario-capture-clock.js — deterministic time for a browser capture.
 //
 // A page that animates (a running simulation, a clock, a live chart) used to
@@ -115,16 +115,7 @@ async function installCaptureClock(target, plan) {
 // it is absent the driver stops at once and the page keeps the real-time sync.
 function captureClockDriverInit(stepMs) {
   const realSetTimeout = globalThis.setTimeout.bind(globalThis);
-  // `virtualMs` / `steps` record how far the driver has moved virtual time, so
-  // a ready timeout can say whether the clock (slow frames) or the app is the
-  // bottleneck (`readClockDriverProgress`).
-  const driver = {
-    started: false,
-    running: true,
-    idle: Promise.resolve(),
-    virtualMs: 0,
-    steps: 0,
-  };
+  const driver = { started: false, running: true, idle: Promise.resolve() };
   globalThis.__codeyamClockDriver = driver;
   realSetTimeout(async () => {
     const clock = globalThis.__pwClock && globalThis.__pwClock.controller;
@@ -140,8 +131,6 @@ function captureClockDriverInit(stepMs) {
     while (driver.running) {
       driver.idle = clock.runFor(stepMs);
       await driver.idle;
-      driver.virtualMs += stepMs;
-      driver.steps += 1;
       await new Promise((resolve) => realSetTimeout(resolve, stepMs));
     }
   }, 0);
@@ -348,45 +337,6 @@ function nondeterministicWarning(region) {
   );
 }
 
-// How far the capture clock driver (`captureClockDriverInit`) moved virtual
-// time, against `realMs` of real time: `{virtualMs, realMs, steps}`, or null
-// when no driver ever started in `target` (a `realClock` scenario, a page
-// without Playwright's clock) or the page cannot answer (closed, crashed).
-// Best-effort by design: it only enriches a timeout message.
-async function readClockDriverProgress(target, realMs) {
-  try {
-    const progress = await target.evaluate(() => {
-      const driver = globalThis.__codeyamClockDriver;
-      return driver && driver.started
-        ? { virtualMs: driver.virtualMs, steps: driver.steps }
-        : null;
-    });
-    return progress && typeof progress.virtualMs === "number"
-      ? { virtualMs: progress.virtualMs, realMs, steps: progress.steps }
-      : null;
-  } catch (_) {
-    return null;
-  }
-}
-
-// The ready-timeout addendum for a capture that ran under the capture clock;
-// empty without clock data. Virtual time under half of real means each frame
-// took over twice its 16 ms budget, so the clock, not the app, ran out.
-// Matches `nondeterministicWarning`'s `realClock` wording.
-function captureClockTimeoutNote(clock) {
-  if (!clock || typeof clock.virtualMs !== "number" || typeof clock.realMs !== "number") {
-    return "";
-  }
-  const secs = (ms) => `${(ms / 1000).toFixed(1)}s`;
-  const progress = `. The capture clock reached ${secs(clock.virtualMs)} of virtual time in ${secs(clock.realMs)} real (${clock.steps} frames)`;
-  if (clock.virtualMs >= clock.realMs / 2) return progress;
-  return (
-    `${progress}. Frames are slower than real time here, so the clock, not the app, ran out: ` +
-    `set \`realClock: true\` on the scenario (or \`capture.realClock\` in .codeyam/stack.json), ` +
-    `or raise capture.readyTimeoutMs — see docs/stack-json-schema.md#the-capture-clock-and-realclock`
-  );
-}
-
 // Persist `chosen` (from `chooseCapturedFrame`) for the screenshot at
 // `outputPath`. A deterministic frame is written as the screenshot; a
 // non-deterministic one leaves the committed PNG untouched and writes the
@@ -427,8 +377,6 @@ module.exports = {
   readCommittedFrame,
   nondeterministicWarning,
   commitChosenFrame,
-  readClockDriverProgress,
-  captureClockTimeoutNote,
 };
 
 // Pixel-path script: its code and this number both feed the capture pipeline

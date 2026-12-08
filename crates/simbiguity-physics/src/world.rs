@@ -1134,4 +1134,69 @@ mod tests {
             .unwrap();
         world.apply_drives(1.0);
     }
+
+    /// Verifies that every fallible `World` operation reports the matching
+    /// `PhysicsError` variant on invalid inputs instead of panicking.
+    #[test]
+    fn test_physics_error_variants() {
+        let mut world = World::new();
+
+        // IndexOutOfBounds for add_drag, add_spring, and add_rod
+        assert_eq!(
+            world.add_drag(0, 1.0).unwrap_err(),
+            PhysicsError::IndexOutOfBounds
+        );
+        assert_eq!(
+            world.add_spring(0, 1, 1.0, 1.0, 0.0).unwrap_err(),
+            PhysicsError::IndexOutOfBounds
+        );
+        assert_eq!(
+            world.add_rod(0, 1, 1.0).unwrap_err(),
+            PhysicsError::IndexOutOfBounds
+        );
+
+        // NonPositiveMass for add_particle
+        assert_eq!(
+            world.add_particle(-1.0, Vec3::ZERO, false).unwrap_err(),
+            PhysicsError::NonPositiveMass
+        );
+        assert_eq!(
+            world.add_particle(0.0, Vec3::ZERO, false).unwrap_err(),
+            PhysicsError::NonPositiveMass
+        );
+
+        // Add valid particles for further tests
+        world.add_particle(1.0, Vec3::ZERO, false).unwrap();
+        world.add_particle(1.0, Vec3::ZERO, false).unwrap();
+
+        // InvalidParameter for add_drag, add_spring, and add_rod
+        assert_eq!(
+            world.add_drag(0, -1.0).unwrap_err(),
+            PhysicsError::InvalidParameter
+        );
+        assert_eq!(
+            world.add_spring(0, 1, -1.0, 1.0, 0.0).unwrap_err(),
+            PhysicsError::InvalidParameter
+        );
+        assert_eq!(
+            world.add_rod(0, 1, 0.0).unwrap_err(),
+            PhysicsError::InvalidParameter
+        );
+
+        // SelfConnectedSpring
+        assert_eq!(
+            world.add_spring(0, 0, 1.0, 1.0, 1.0).unwrap_err(),
+            PhysicsError::SelfConnectedSpring
+        );
+
+        // InvalidTimeStep
+        assert_eq!(world.step(-1.0).unwrap_err(), PhysicsError::InvalidTimeStep);
+        assert_eq!(world.step(0.0).unwrap_err(), PhysicsError::InvalidTimeStep);
+
+        // SelfConnectedRod
+        assert_eq!(
+            world.add_rod(0, 0, 1.0).unwrap_err(),
+            PhysicsError::SelfConnectedRod
+        );
+    }
 }

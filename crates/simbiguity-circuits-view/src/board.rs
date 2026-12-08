@@ -481,6 +481,64 @@ mod tests {
         assert_eq!(a.indices[ia], b.indices[0] + va);
         assert!(a.indices.iter().all(|&i| (i as usize) < a.vertex_count()));
     }
+
+    /// Building a scene with diode, multi-colour LEDs, signal source, BJT,
+    /// op-amp, and every quarter-turn rotation creates pickable nodes and
+    /// colour-matched LED materials for each part.
+    #[test]
+    fn build_scene_handles_all_part_kinds_led_colors_and_rotations() {
+        use crate::board_layout::{BoardLayout, PartPlacement, Rotation};
+        use simbiguity_circuits::component::Polarity;
+
+        let mut circuit = simbiguity_circuits::Circuit::new();
+        let (a, b, e) = (circuit.node(), circuit.node(), circuit.node());
+        let diode = circuit.add_diode(a, b, 1e-14, 1.5);
+        let led_red = circuit.add_led(a, b, "red", 0.02, 1e-18, 2.0);
+        let led_green = circuit.add_led(a, b, "green", 0.02, 1e-18, 2.0);
+        let led_blue = circuit.add_led(a, b, "blue", 0.02, 1e-18, 2.0);
+        let led_yellow = circuit.add_led(a, b, "yellow", 0.02, 1e-18, 2.0);
+        let led_other = circuit.add_led(a, b, "white", 0.02, 1e-18, 2.0);
+        let sig = circuit.add_signal_source(a, b, 0, 5.0, 60.0, 0.0, 0.0);
+        let bjt = circuit.add_bjt(a, b, e, Polarity::Npn, 1e-15, 100.0, 1.0);
+        let opamp = circuit.add_opamp(a, b, e, 1e5, 15.0);
+        let resistor = circuit.add_resistor(a, b, 100.0);
+
+        let placements = [
+            (diode, (0, 0), Rotation::Deg0),
+            (led_red, (1, 0), Rotation::Deg90),
+            (led_green, (2, 0), Rotation::Deg180),
+            (led_blue, (3, 0), Rotation::Deg270),
+            (led_yellow, (0, 1), Rotation::Deg0),
+            (led_other, (1, 1), Rotation::Deg90),
+            (sig, (2, 1), Rotation::Deg180),
+            (bjt, (3, 1), Rotation::Deg270),
+            (opamp, (0, 2), Rotation::Deg0),
+            (resistor, (1, 2), Rotation::Deg90),
+        ];
+        let layout = BoardLayout {
+            parts: placements
+                .into_iter()
+                .map(|(component, cell, rotation)| PartPlacement {
+                    component,
+                    cell,
+                    rotation,
+                })
+                .collect(),
+            wires: alloc::vec![],
+        };
+
+        let (scene, parts, _) = build_scene(&circuit, &layout);
+        assert_eq!(parts.leds.len(), 5);
+        assert_eq!(scene.node(parts.leds[0].1).material.color, [1.0, 0.2, 0.2]);
+        assert_eq!(scene.node(parts.leds[1].1).material.color, [0.2, 1.0, 0.2]);
+        assert_eq!(scene.node(parts.leds[2].1).material.color, [0.2, 0.2, 1.0]);
+        assert_eq!(scene.node(parts.leds[3].1).material.color, [1.0, 1.0, 0.2]);
+        assert_eq!(scene.node(parts.leds[4].1).material.color, [1.0, 1.0, 1.0]);
+        let picked = tags(&scene);
+        for comp in [diode, sig, bjt, opamp] {
+            assert!(picked.contains(&(comp.index() as u32 + 1)));
+        }
+    }
 }
 
 #[cfg(test)]

@@ -258,6 +258,56 @@ fn one_bright_two_dim_fixture() -> (CircuitView, ComponentId, ComponentId) {
     (view, lone, series_a)
 }
 
+/// Operating on missing or non-switch components in `CircuitView` (`toggle_part`,
+/// `toggle_part_by_index`, `toggle_switch`, `set_volts`, `replace_bulb`, and
+/// `from_layout` with an invalid layout) returns `false`/`Err` cleanly without panicking.
+#[test]
+fn view_edge_paths_handle_missing_parts_and_invalid_layout() {
+    use crate::board_layout::{BoardLayout, LayoutError, PartPlacement, Rotation};
+
+    // Invalid layout (unplaced component) is rejected by from_layout.
+    let mut empty_layout_circuit = Circuit::new();
+    let (n1, n2) = (empty_layout_circuit.node(), empty_layout_circuit.node());
+    let lone_resistor = empty_layout_circuit.add_resistor(n1, n2, 100.0);
+    let bad_layout = BoardLayout {
+        parts: alloc::vec![],
+        wires: alloc::vec![],
+    };
+    assert_eq!(
+        CircuitView::from_layout(empty_layout_circuit.clone(), bad_layout).unwrap_err(),
+        LayoutError::UnplacedComponent
+    );
+
+    // Valid resistor-only layout has no battery, switch, or bulb.
+    let valid_layout = BoardLayout {
+        parts: alloc::vec![PartPlacement {
+            component: lone_resistor,
+            cell: (0, 0),
+            rotation: Rotation::Deg0,
+        }],
+        wires: alloc::vec![],
+    };
+    let mut v = CircuitView::from_layout(empty_layout_circuit, valid_layout).unwrap();
+    assert!(!v.toggle_switch());
+    assert!(!v.toggle_part(lone_resistor));
+    assert!(!v.toggle_part_by_index(lone_resistor.index()));
+    assert!(!v.toggle_part_by_index(999));
+    v.set_volts(9.0);
+    v.replace_bulb();
+    let r = v.readouts();
+    assert!(!r.closed && !r.blown);
+    assert_eq!(r.battery_volts, 0.0);
+    assert_eq!(v.circuit().parts().len(), 1);
+    assert_eq!(v.sim().circuit().parts().len(), 1);
+    assert_eq!(v.sim_mut().circuit().parts().len(), 1);
+
+    // Hello circuit: toggle_part_by_index toggles the switch and rejects non-switches.
+    let mut hello = CircuitView::new(12.0, false);
+    assert!(hello.toggle_part_by_index(1));
+    assert!(!hello.toggle_part_by_index(0));
+    assert!(!hello.toggle_part_by_index(999));
+}
+
 fn settle(mut view: CircuitView) -> CircuitView {
     view.seek(3.0);
     view

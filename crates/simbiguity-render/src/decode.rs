@@ -845,4 +845,48 @@ mod tests {
             Err(DecodeError::BadLength { op: 21, at: 2 })
         );
     }
+
+    /// Unknown opcodes, invalid render-target formats, and malformed probe
+    /// uploads are rejected with the matching `DecodeError` variant.
+    #[test]
+    fn decode_rejects_unknown_op_bad_target_format_and_bad_probe_length() {
+        let header = |op: u32, n: u32| op | (n << 8);
+        // Unknown opcode 99.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(99, 0)]),
+            Err(DecodeError::UnknownOp { op: 99, at: 2 })
+        );
+        // CreateTarget (op 15) with unknown format code 99.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(15, 4), 1, 64, 64, 99]),
+            Err(DecodeError::BadValue { at: 2 })
+        );
+        // UploadProbes (op 24) with too few words (missing width/height) and mismatched texel count.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(24, 1), 4]),
+            Err(DecodeError::BadLength { op: 24, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(24, 4), 2, 2, 0, 0]),
+            Err(DecodeError::BadLength { op: 24, at: 2 })
+        );
+        // BindTarget(SCREEN) decodes to None; BindVolume and BindProjector round-trip ids.
+        assert_eq!(
+            CommandBuffer::decode(&[
+                MAGIC,
+                VERSION,
+                header(16, 1),
+                SCREEN,
+                header(22, 1),
+                7,
+                header(23, 1),
+                11,
+            ]),
+            Ok(vec![
+                Command::BindTarget(None),
+                Command::BindVolume(7),
+                Command::BindProjector(11),
+            ])
+        );
+    }
 }

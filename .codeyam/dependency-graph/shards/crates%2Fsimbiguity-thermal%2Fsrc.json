@@ -4,15 +4,19 @@
       "filePath": "crates/simbiguity-thermal/src/error.rs",
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/error.rs::ThermalError::fmt",
-        "crates/simbiguity-thermal/src/error.rs::ThermalError::from",
-        "crates/simbiguity-thermal/src/error.rs::in_range",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity_of_volume",
         "crates/simbiguity-thermal/src/materials.rs::radiating_surface",
         "crates/simbiguity-thermal/src/materials.rs::still_air",
         "crates/simbiguity-thermal/src/materials.rs::wall",
+        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
+        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
+        "crates/simbiguity-thermal/src/scenes.rs::switch_on_heater",
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/error.rs::ThermalError::fmt",
+        "crates/simbiguity-thermal/src/error.rs::ThermalError::from",
+        "crates/simbiguity-thermal/src/error.rs::in_range",
         "crates/simbiguity-thermal/src/network.rs::LinkKind",
         "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
@@ -34,10 +38,6 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
         "crates/simbiguity-thermal/src/network.rs::ThermalState",
         "crates/simbiguity-thermal/src/network.rs::ThermalState::last_error",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::switch_on_heater",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
         "crates/simbiguity-thermal-wasm/src/view.rs::Kind",
         "crates/simbiguity-thermal-wasm/src/view.rs::Kind::build",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
@@ -376,16 +376,16 @@
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/scenes.rs::Gauge",
+        "crates/simbiguity-thermal/src/scenes.rs::Gauge::link",
+        "crates/simbiguity-thermal/src/scenes.rs::gauge",
         "crates/simbiguity-thermal/src/network.rs::ThermalInput",
         "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetLink",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/scenes.rs::Gauge",
-        "crates/simbiguity-thermal/src/scenes.rs::Gauge::link",
-        "crates/simbiguity-thermal/src/scenes.rs::gauge"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/network.rs::LinkId::index",
@@ -413,6 +413,9 @@
         "crates/simbiguity-thermal/src/materials.rs::radiating_surface",
         "crates/simbiguity-thermal/src/materials.rs::still_air",
         "crates/simbiguity-thermal/src/materials.rs::wall",
+        "crates/simbiguity-thermal/src/scenes.rs::convection",
+        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
         "crates/simbiguity-thermal/src/network.rs::Link",
         "crates/simbiguity-thermal/src/network.rs::Link::kind",
         "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
@@ -422,10 +425,7 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetLink",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/scenes.rs::convection",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -651,6 +651,11 @@
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/scenes.rs::Probe",
+        "crates/simbiguity-thermal/src/scenes.rs::Probe::node",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene::heater",
+        "crates/simbiguity-thermal/src/scenes.rs::probe",
         "crates/simbiguity-thermal/src/network.rs::ThermalInput",
         "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetPower",
         "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetTemperature",
@@ -664,11 +669,6 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/scenes.rs::Probe",
-        "crates/simbiguity-thermal/src/scenes.rs::Probe::node",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::heater",
-        "crates/simbiguity-thermal/src/scenes.rs::probe",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::celsius"
       ],
@@ -908,12 +908,12 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/network.rs::Link::a",
@@ -948,17 +948,17 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
+        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
+        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
         "crates/simbiguity-thermal/src/network.rs::Node",
         "crates/simbiguity-thermal/src/network.rs::Node::capacity",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -979,14 +979,14 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -1005,17 +1005,17 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
+        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
+        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -1033,18 +1033,18 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
+        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
+        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
         "crates/simbiguity-thermal/src/network.rs::LinkKind",
         "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
         "crates/simbiguity-thermal/src/network.rs::LinkKind::heat_flow",
         "crates/simbiguity-thermal/src/network.rs::LinkKind::resistance",
         "crates/simbiguity-thermal/src/network.rs::LinkKind::slopes",
         "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -1071,12 +1071,12 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -1097,12 +1097,12 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/network.rs::Node::fixed",
@@ -1122,13 +1122,13 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/network.rs::Node::fixed",
@@ -1146,12 +1146,12 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/network.rs::Link::kind",
@@ -1172,18 +1172,18 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
+        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
+        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
         "crates/simbiguity-thermal/src/network.rs::ThermalInput",
         "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetLink",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -1237,6 +1237,11 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
+        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
+        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
@@ -1244,12 +1249,7 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link_count",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/network.rs::Link"
@@ -1299,6 +1299,11 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
+        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
+        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
@@ -1308,12 +1313,7 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/network.rs::Node"
@@ -1325,16 +1325,16 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::Node",
-        "crates/simbiguity-thermal/src/network.rs::Node::power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::Node",
+        "crates/simbiguity-thermal/src/network.rs::Node::power",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -1354,13 +1354,13 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -1389,14 +1389,14 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/network.rs::Link::a",
@@ -1441,12 +1441,12 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -1472,12 +1472,12 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -1499,12 +1499,12 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -1528,12 +1528,12 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore"
       ],
       "imports": [],
       "name": "ThermalNetwork::snapshot",
@@ -1546,13 +1546,13 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
       ],
       "imports": [
         "crates/simbiguity-math/src/linsolve.rs::lu_solve",
@@ -1611,12 +1611,12 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
@@ -1664,13 +1664,13 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
@@ -1690,14 +1690,14 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::time",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
+        "crates/simbiguity-thermal/src/network.rs::ThermalState",
+        "crates/simbiguity-thermal/src/network.rs::ThermalState::time"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/network.rs::ThermalState::time",
@@ -1711,12 +1711,12 @@
       "importedBy": [
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
@@ -2478,9 +2478,9 @@
         "crates/simbiguity-thermal/src/lib.rs",
         "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/materials.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs"
       ],
       "imports": [

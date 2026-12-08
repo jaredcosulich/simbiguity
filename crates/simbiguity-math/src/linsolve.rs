@@ -369,4 +369,58 @@ mod tests {
         back_substitute(&lu, &mut y);
         assert_eq!(y, [1.5, 2.0]);
     }
+
+    /// Sparse LU factorization, refactoring, and solving accumulate duplicate
+    /// triplets, skip zero entries, and report `Singular` and `DimensionMismatch`
+    /// errors cleanly.
+    #[test]
+    fn sparse_lu_covers_refactor_duplicates_and_error_paths() {
+        use crate::sparse::{SparseLu, SparseMatrix, SymbolicLu};
+
+        // Well-posed 2x2 with duplicate triplet accumulation and zero-value skip.
+        let mut a = SparseMatrix::new(2, 2);
+        a.add(0, 0, 1.0);
+        a.add(0, 0, 3.0); // sums to 4.0
+        a.add(0, 1, 0.0); // skipped
+        a.add(0, 1, 1.0);
+        a.add(1, 0, 2.0);
+        a.add(1, 1, 3.0);
+        let sym = SymbolicLu::new(&a);
+        let mut lu = SparseLu::factor(&sym, &a).unwrap();
+        let x = lu.solve(&[5.0, 5.0]).unwrap();
+        assert!(close(&x, &[1.0, 1.0]));
+
+        // DimensionMismatch in SparseLu::solve.
+        assert_eq!(
+            lu.solve(&[1.0]),
+            Err(SolveError::DimensionMismatch {
+                expected: 2,
+                got: 1,
+            })
+        );
+
+        // Refactor with different non-singular values succeeds.
+        let mut b = SparseMatrix::new(2, 2);
+        b.add(0, 0, 2.0);
+        b.add(0, 1, 1.0);
+        b.add(1, 0, 1.0);
+        b.add(1, 1, 2.0);
+        lu.refactor(&b).unwrap();
+        assert!(close(&lu.solve(&[3.0, 3.0]).unwrap(), &[1.0, 1.0]));
+
+        // Singular matrix fails in both factor and refactor.
+        let mut singular = SparseMatrix::new(2, 2);
+        singular.add(0, 0, 1.0);
+        singular.add(0, 1, 2.0);
+        singular.add(1, 0, 2.0);
+        singular.add(1, 1, 4.0);
+        assert!(matches!(
+            SparseLu::factor(&sym, &singular),
+            Err(SolveError::Singular { .. })
+        ));
+        assert!(matches!(
+            lu.refactor(&singular),
+            Err(SolveError::Singular { .. })
+        ));
+    }
 }

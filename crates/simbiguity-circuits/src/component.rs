@@ -707,6 +707,139 @@ mod tests {
         assert!(Component::Wire.is_valid());
     }
 
+    /// Every component variant rejects non-physical values (zero/negative/NaN/out-of-range)
+    /// and accepts valid parameters so MNA raises `InvalidValue` for every bad part kind.
+    #[test]
+    fn validity_covers_all_component_invalid_value_branches() {
+        assert!(Component::TungstenBulb {
+            rated_voltage: 12.0,
+            rated_power: 6.0,
+            kelvin: 300.0,
+            blown: false,
+        }
+        .is_valid());
+        assert!(!Component::TungstenBulb {
+            rated_voltage: 12.0,
+            rated_power: 6.0,
+            kelvin: 0.0,
+            blown: false,
+        }
+        .is_valid());
+
+        assert!(Component::Diode {
+            saturation_amps: 1e-14,
+            emission: 1.5,
+        }
+        .is_valid());
+        assert!(!Component::Diode {
+            saturation_amps: 0.0,
+            emission: 1.5,
+        }
+        .is_valid());
+        assert!(!Component::Diode {
+            saturation_amps: 1e-14,
+            emission: -1.0,
+        }
+        .is_valid());
+
+        assert!(Component::Led {
+            color: "red",
+            rated_amps: 0.02,
+            saturation_amps: 1e-18,
+            emission: 2.0,
+            blown: false,
+        }
+        .is_valid());
+        assert!(!Component::Led {
+            color: "red",
+            rated_amps: 0.0,
+            saturation_amps: 1e-18,
+            emission: 2.0,
+            blown: false,
+        }
+        .is_valid());
+
+        assert!(Component::Capacitor {
+            farads: 1e-6,
+            volts: 0.0,
+            amps: 0.0,
+        }
+        .is_valid());
+        assert!(!Component::Capacitor {
+            farads: -1.0,
+            volts: 0.0,
+            amps: 0.0,
+        }
+        .is_valid());
+
+        assert!(Component::Inductor {
+            henries: 1e-3,
+            amps: 0.0,
+            volts: 0.0,
+        }
+        .is_valid());
+        assert!(!Component::Inductor {
+            henries: 0.0,
+            amps: 0.0,
+            volts: 0.0,
+        }
+        .is_valid());
+
+        assert!(Component::SignalSource {
+            waveform: 2,
+            amplitude: 5.0,
+            frequency: 60.0,
+            phase: 0.0,
+            offset: 0.0,
+        }
+        .is_valid());
+        assert!(!Component::SignalSource {
+            waveform: 3,
+            amplitude: 5.0,
+            frequency: 60.0,
+            phase: 0.0,
+            offset: 0.0,
+        }
+        .is_valid());
+        assert!(!Component::SignalSource {
+            waveform: 0,
+            amplitude: 5.0,
+            frequency: 0.0,
+            phase: 0.0,
+            offset: 0.0,
+        }
+        .is_valid());
+
+        assert!(Component::Bjt {
+            polarity: Polarity::Npn,
+            saturation_amps: 1e-15,
+            beta_f: 100.0,
+            beta_r: 1.0,
+        }
+        .is_valid());
+        assert!(!Component::Bjt {
+            polarity: Polarity::Npn,
+            saturation_amps: 1e-15,
+            beta_f: 0.0,
+            beta_r: 1.0,
+        }
+        .is_valid());
+
+        assert!(Component::Vcvs { gain: 10.0 }.is_valid());
+        assert!(!Component::Vcvs { gain: f64::NAN }.is_valid());
+
+        assert!(Component::OpAmp {
+            gain: 1e5,
+            v_sat: 15.0,
+        }
+        .is_valid());
+        assert!(!Component::OpAmp {
+            gain: 1e5,
+            v_sat: 0.0,
+        }
+        .is_valid());
+    }
+
     /// set_value changes each component's main value; a wire ignores it.
     #[test]
     fn set_value_changes_the_main_value() {

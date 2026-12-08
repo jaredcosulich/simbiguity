@@ -105,9 +105,9 @@ describe("UNIFORMS indirect light slots", () => {
   // commands.rs): where the probe grid starts, how far apart its probes
   // are, how many there are per axis, and the screen-space passes'
   // settings.
-  it("lists the probe and GI slots at 32 to 35", () => {
-    assert.equal(UNIFORMS.length, 36);
-    assert.deepEqual(UNIFORMS.slice(32), ["u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi"]);
+  it("lists the probe GI and attenuation slots at 32 to 36", () => {
+    assert.equal(UNIFORMS.length, 37);
+    assert.deepEqual(UNIFORMS.slice(32), ["u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation"]);
   });
 });
 
@@ -160,5 +160,21 @@ describe("decodeCommands GI scene target", () => {
       { op: "target", id: 0, width: 64, height: 32, format: TARGET_GI_SCENE },
     ]);
     assert.throws(() => decodeCommands(words([head(15, 4), 0, 1, 1, 5])), /unknown target format 5/);
+  });
+});
+
+describe("decodeCommands cull", () => {
+  // SetCull (opcode 25) carries one mode word: 0 = back, 1 = front, 2 = none.
+  it("decodes back front and disabled culling modes", () => {
+    assert.deepEqual(
+      decodeCommands(words([head(25, 1), 0], [head(25, 1), 1], [head(25, 1), 2])),
+      [{ op: "cull", mode: 0 }, { op: "cull", mode: 1 }, { op: "cull", mode: 2 }],
+    );
+  });
+
+  // Invalid culling modes and wrong payload lengths are refused, matching Rust.
+  it("rejects unknown cull mode and wrong payload length", () => {
+    assert.throws(() => decodeCommands(words([head(25, 1), 3])), /unknown cull mode 3/);
+    assert.throws(() => decodeCommands(words([head(25, 0)])), /bad length 0 for opcode 25/);
   });
 });

@@ -305,6 +305,150 @@ pub fn exposure(ev100: f64) -> f64 {
     1.0 / (1.2 * float::exp(ev100 * core::f64::consts::LN_2))
 }
 
+/// Reference sodium D-line wavelength (589.3 nm) at which catalog indices of
+/// refraction are tabulated, in micrometres.
+pub const FRAUNHOFER_D_UM: f64 = 0.5893;
+
+/// Refracts unit direction `v` (pointing *away* from the hit point into the
+/// incident medium) across surface normal `n` using Snell's law, with
+/// `eta = n_from / n_to`. Returns `None` on total internal reflection.
+pub fn refract(v: Vec3, n: Vec3, eta: f64) -> Option<Vec3> {
+    if !eta.is_finite() || eta <= 0.0 {
+        return None;
+    }
+    let mut cos_i = n.dot(v);
+    let mut normal = n;
+    if cos_i < 0.0 {
+        cos_i = -cos_i;
+        normal = -n;
+    }
+    let cos_i = cos_i.clamp(0.0, 1.0);
+    let sin2_t = eta * eta * (1.0 - cos_i * cos_i).max(0.0);
+    if sin2_t >= 1.0 {
+        return None;
+    }
+    let cos_t = float::sqrt((1.0 - sin2_t).max(0.0));
+    (-v * eta + normal * (eta * cos_i - cos_t)).normalize()
+}
+
+/// Critical angle (radians) for total internal reflection when light travels
+/// from a denser medium `n_from` into a rarer medium `n_to`:
+/// `θ_c = arcsin(n_to / n_from)`. Returns `None` when `n_from ≤ n_to`.
+pub fn critical_angle(n_from: f64, n_to: f64) -> Option<f64> {
+    if !(n_from.is_finite() && n_to.is_finite() && n_to > 0.0 && n_from > n_to) {
+        return None;
+    }
+    Some(float::asin((n_to / n_from).clamp(0.0, 1.0)))
+}
+
+/// Exact unpolarised dielectric Fresnel reflectance (Born & Wolf) for cosine
+/// of incidence `cos_i` from medium `eta_i` into medium `eta_t`. Returns
+/// `1.0` at or beyond the critical angle (total internal reflection).
+pub fn fresnel_dielectric_exact(cos_i: f64, eta_i: f64, eta_t: f64) -> f64 {
+    if !(cos_i.is_finite() && eta_i.is_finite() && eta_t.is_finite() && eta_i > 0.0 && eta_t > 0.0)
+    {
+        return 1.0;
+    }
+    let ci = float::abs(cos_i).clamp(0.0, 1.0);
+    let sin_i = float::sqrt((1.0 - ci * ci).max(0.0));
+    let sin_t = (eta_i / eta_t) * sin_i;
+    if sin_t >= 1.0 {
+        return 1.0;
+    }
+    let ct = float::sqrt((1.0 - sin_t * sin_t).max(0.0));
+    let r_par = (eta_t * ci - eta_i * ct) / (eta_t * ci + eta_i * ct);
+    let r_perp = (eta_i * ci - eta_t * ct) / (eta_i * ci + eta_t * ct);
+    0.5 * (r_par * r_par + r_perp * r_perp)
+}
+
+/// Rough dielectric microfacet transmission BTDF `f_t(l, v)` (Walter,
+/// Marschner, Li, Torrance, EGSR 2007, eq. 21) for unit normal `n`, view
+/// direction `v` on the incident side (`n·v > 0`, index `eta_i`), light
+/// direction `l` on the transmitted side (`n·l < 0`, index `eta_t`), and
+/// GGX roughness width `a`.
+pub fn ggx_transmission(n: Vec3, v: Vec3, l: Vec3, eta_i: f64, eta_t: f64, a: f64) -> f64 {
+    let n_dot_v = n.dot(v);
+    let n_dot_l = n.dot(l);
+    if n_dot_v <= 0.0 || n_dot_l >= 0.0 || eta_i <= 0.0 || eta_t <= 0.0 {
+        return 0.0;
+    }
+    let Some(mut h) = (v * eta_i + l * eta_t).normalize() else {
+        return 0.0;
+    };
+    if n.dot(h) < 0.0 {
+        h = -h;
+    }
+    let v_dot_h = v.dot(h);
+    let l_dot_h = l.dot(h);
+    if v_dot_h * l_dot_h >= 0.0 {
+        return 0.0;
+    }
+    let n_dot_h = n.dot(h).clamp(0.0, 1.0);
+    let f = fresnel_dielectric_exact(v_dot_h, eta_i, eta_t);
+    let d = ggx_d(n_dot_h, a);
+    let g = smith_g(n_dot_v, -n_dot_l, a);
+    let denom = eta_i * v_dot_h + eta_t * l_dot_h;
+    let denom2 = denom * denom;
+    if denom2 <= 1e-24 {
+        return 0.0;
+    }
+    let factor = float::abs(v_dot_h * l_dot_h) / (n_dot_v * (-n_dot_l));
+    factor * eta_t * eta_t * (1.0 - f) * g * d / denom2
+}
+
+/// Beer–Lambert volumetric transmittance `T = exp(−σ_a · d)` per linear RGB
+/// channel for absorption coefficients `sigma_a` (`m⁻¹`) over path length
+/// `distance` (metres).
+pub fn beer_lambert(sigma_a: [f64; 3], distance: f64) -> [f64; 3] {
+    let d = distance.max(0.0);
+    if d == 0.0 || !d.is_finite() {
+        return if d == 0.0 {
+            [1.0; 3]
+        } else {
+            sigma_a.map(|s| if s > 0.0 { 0.0 } else { 1.0 })
+        };
+    }
+    sigma_a.map(|s| float::exp(-s.max(0.0) * d))
+}
+
+/// Converts glTF `KHR_materials_volume` `attenuation_color` (linear RGB
+/// transmittance at `attenuation_distance` metres) into Beer–Lambert
+/// absorption coefficients `σ_a = −ln(c) / d` (`m⁻¹`).
+pub fn attenuation_to_sigma_a(attenuation_color: [f64; 3], attenuation_distance: f64) -> [f64; 3] {
+    if !attenuation_distance.is_finite() || attenuation_distance <= 0.0 {
+        return [0.0; 3];
+    }
+    attenuation_color.map(|c| {
+        if c >= 1.0 {
+            0.0
+        } else {
+            -float::ln(c.clamp(1e-6, 1.0)) / attenuation_distance
+        }
+    })
+}
+
+/// Cauchy's two-term dispersion equation `n(λ) = a + b / λ²`, where `b` is in
+/// square micrometres (`µm²`) and `wavelength_nm` is the vacuum wavelength in
+/// nanometres.
+pub fn cauchy_ior(a: f64, b_um2: f64, wavelength_nm: f64) -> f64 {
+    if !wavelength_nm.is_finite() || wavelength_nm <= 0.0 {
+        return a;
+    }
+    let lam_um = wavelength_nm * 1e-3;
+    a + b_um2 / (lam_um * lam_um)
+}
+
+/// Index of refraction at `wavelength_nm` anchored to `ior_d` at the sodium D
+/// line (589.3 nm) with Cauchy dispersion slope `b_um2` (`µm²`):
+/// `n(λ) = ior_d + b · (1/λ² − 1/0.5893²)`.
+pub fn dispersed_ior(ior_d: f64, b_um2: f64, wavelength_nm: f64) -> f64 {
+    if b_um2 == 0.0 || !b_um2.is_finite() {
+        return ior_d;
+    }
+    let a = ior_d - b_um2 / (FRAUNHOFER_D_UM * FRAUNHOFER_D_UM);
+    cauchy_ior(a, b_um2, wavelength_nm).max(1.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -663,5 +807,118 @@ mod tests {
         assert!((hemi - 2.0 * point_candela(1000.0)).abs() < 1e-9);
         assert!((spot_candela(1000.0, PI / 3.0) - 2.0 * hemi).abs() < 1e-9);
         assert_eq!(spot_candela(1000.0, 0.0), 0.0);
+    }
+
+    /// Snell's law: a ray entering glass (n = 1.5) from air (n = 1.0) at 45°
+    /// refracts to arcsin(sin(45°)/1.5) = 28.1255°, matching 28.13° ± 0.01°.
+    #[test]
+    fn snell_45_degrees_into_glass() {
+        let n = up();
+        let theta_i = 45.0_f64.to_radians();
+        let v = Vec3::new(theta_i.sin(), theta_i.cos(), 0.0);
+        let t = refract(v, n, 1.0 / 1.5).expect("air-to-glass always refracts");
+        let theta_t_deg = (-t).dot(n).clamp(-1.0, 1.0).acos().to_degrees();
+        assert!(
+            (theta_t_deg - 28.13).abs() <= 0.01,
+            "expected 28.13° ± 0.01°, got {theta_t_deg:.5}°"
+        );
+        // Invalid eta returns None.
+        assert!(refract(v, n, 0.0).is_none());
+        assert!(refract(v, n, -1.5).is_none());
+    }
+
+    /// Critical angle for water-to-air total internal reflection:
+    /// arcsin(1/1.33) = 48.7535° (48.75° ± 0.01°), and at the standard sodium-D
+    /// index n = 1.333, arcsin(1/1.333) = 48.6066° (48.61° ± 0.01°). Beyond
+    /// the critical angle, `refract` returns `None` and Fresnel returns `1.0`.
+    #[test]
+    fn critical_angle_water() {
+        let deg_133 = critical_angle(1.33, 1.0).expect("water > air").to_degrees();
+        assert!(
+            (deg_133 - 48.75).abs() <= 0.01,
+            "expected 48.75° ± 0.01° for n=1.33, got {deg_133:.5}°"
+        );
+        let deg_1333 = critical_angle(1.333, 1.0)
+            .expect("water > air")
+            .to_degrees();
+        assert!(
+            (deg_1333 - 48.61).abs() <= 0.01,
+            "expected 48.61° ± 0.01° for n=1.333, got {deg_1333:.5}°"
+        );
+        // Ray past the critical angle experiences total internal reflection.
+        let past = 55.0_f64.to_radians();
+        let v_past = Vec3::new(past.sin(), past.cos(), 0.0);
+        assert!(refract(v_past, up(), 1.333 / 1.0).is_none());
+        assert_eq!(fresnel_dielectric_exact(past.cos(), 1.333, 1.0), 1.0);
+        // Air into water has no critical angle.
+        assert!(critical_angle(1.0, 1.333).is_none());
+    }
+
+    /// Critical angle for glass (n = 1.5) to air (n = 1.0):
+    /// arcsin(1/1.5) = 41.8103°, matching 41.81° ± 0.01°.
+    #[test]
+    fn critical_angle_glass() {
+        let deg = critical_angle(1.5, 1.0).expect("glass > air").to_degrees();
+        assert!(
+            (deg - 41.81).abs() <= 0.01,
+            "expected 41.81° ± 0.01°, got {deg:.5}°"
+        );
+        let grazing = 45.0_f64.to_radians();
+        let v = Vec3::new(grazing.sin(), grazing.cos(), 0.0);
+        assert!(refract(v, up(), 1.5 / 1.0).is_none());
+    }
+
+    /// Beer–Lambert absorption over 1 cm with σ = 10 /m gives
+    /// exp(−0.1) = 0.9048374..., matching 0.9048 ± 1e-4, and `attenuation_to_sigma_a`
+    /// inverts it cleanly.
+    #[test]
+    fn beer_lambert_one_centimetre() {
+        let t = beer_lambert([10.0, 10.0, 10.0], 0.01);
+        for c in t {
+            assert!(
+                (c - 0.9048).abs() <= 1e-4,
+                "expected 0.9048 ± 1e-4, got {c:.7}"
+            );
+        }
+        assert_eq!(beer_lambert([10.0, 0.0, 5.0], 0.0), [1.0; 3]);
+        assert_eq!(
+            beer_lambert([10.0, 0.0, 5.0], f64::INFINITY),
+            [0.0, 1.0, 0.0]
+        );
+        // Round-trip through glTF KHR_materials_volume attenuation colour/distance.
+        let sigma = attenuation_to_sigma_a([0.5, 1.0, 0.25], 0.1);
+        let back = beer_lambert(sigma, 0.1);
+        assert!((back[0] - 0.5).abs() < 1e-12);
+        assert!((back[1] - 1.0).abs() < 1e-12);
+        assert!((back[2] - 0.25).abs() < 1e-12);
+        assert_eq!(attenuation_to_sigma_a([0.5; 3], 0.0), [0.0; 3]);
+    }
+
+    /// Exact dielectric Fresnel, rough microfacet transmission BTDF, and Cauchy
+    /// dispersion satisfy their physical bounds and monotonicities.
+    #[test]
+    fn dielectric_fresnel_transmission_and_cauchy_dispersion() {
+        // Normal incidence air -> glass (n = 1.5): R = ((0.5)/(2.5))^2 = 0.04.
+        let f0 = fresnel_dielectric_exact(1.0, 1.0, 1.5);
+        assert!((f0 - 0.04).abs() < 1e-12);
+        // Grazing incidence approaches 1.
+        assert!(fresnel_dielectric_exact(1e-4, 1.0, 1.5) > 0.99);
+
+        // Walter 2007 rough transmission BTDF is positive on the transmitted side and zero on the reflected side.
+        let n = up();
+        let v = Vec3::new(0.2, 0.98, 0.0).normalize().unwrap();
+        let t_dir = refract(v, n, 1.0 / 1.5).unwrap();
+        assert!(ggx_transmission(n, v, t_dir, 1.0, 1.5, 0.25) > 0.0);
+        assert_eq!(ggx_transmission(n, v, v, 1.0, 1.5, 0.25), 0.0);
+
+        // Cauchy dispersion bends shorter wavelengths (blue 450 nm) more than red (650 nm),
+        // and matches ior_d exactly at the sodium D line (589.3 nm).
+        let n_d = dispersed_ior(1.65, 0.015, 589.3);
+        let n_red = dispersed_ior(1.65, 0.015, 650.0);
+        let n_blue = dispersed_ior(1.65, 0.015, 450.0);
+        assert!((n_d - 1.65).abs() < 1e-12);
+        assert!(n_blue > n_d && n_d > n_red);
+        assert_eq!(dispersed_ior(1.5, 0.0, 450.0), 1.5);
+        assert!((cauchy_ior(1.5, 0.004, 500.0) - (1.5 + 0.004 / 0.25)).abs() < 1e-12);
     }
 }

@@ -11,7 +11,7 @@ use simbiguity_core::Rng;
 use simbiguity_geometry::{Aabb, Bvh, Ray};
 use simbiguity_math::{float, Mat4, Vec3};
 
-use crate::brdf::{exposure, point_candela, PI};
+use crate::brdf::{exposure, point_candela, spot_candela, spot_cone, PI};
 use crate::pathtrace::basis;
 use crate::probes::EPSILON;
 use crate::scene::{LightSource, Scene, Shading};
@@ -39,8 +39,9 @@ pub struct TraceMaterial {
     pub emission: [f64; 3],
 }
 
-/// A spherical area light with uniform surface radiance, sampled over its
-/// subtended solid angle for multiple importance sampling.
+/// A spherical area light with uniform surface radiance (optionally shaped
+/// by a spotlight cone), sampled over its subtended solid angle for multiple
+/// importance sampling.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SphereLight {
     /// Centre in world space, metres.
@@ -51,6 +52,8 @@ pub struct SphereLight {
     pub radiance: [f64; 3],
     /// Smooth range cut-off distance (`f64::INFINITY` or `0.0` = none).
     pub range: f64,
+    /// Optional spotlight cone `(axis_away_from_lamp, inner_rad, outer_rad)`.
+    pub spot: Option<(Vec3, f64, f64)>,
 }
 
 impl SphereLight {
@@ -74,6 +77,45 @@ impl SphereLight {
             radius: r,
             radiance: color.map(|c| l * f64::from(c)),
             range,
+            spot: None,
+        }
+    }
+
+    /// Builds a spherical spotlight bulb of `radius` metres emitting `lumens`
+    /// into the cone `(direction, inner, outer)` so refracted paths from
+    /// dielectrics produce physical caustics in photo mode.
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_spot(
+        center: Vec3,
+        radius: f64,
+        direction: Vec3,
+        lumens: f64,
+        inner: f64,
+        outer: f64,
+        color: [f32; 3],
+        range: f64,
+    ) -> SphereLight {
+        let r = radius.max(1e-4);
+        let l = spot_candela(lumens, outer) / (PI * r * r);
+        let axis = direction.normalize().unwrap_or(-Vec3::Y);
+        SphereLight {
+            center,
+            radius: r,
+            radiance: color.map(|c| l * f64::from(c)),
+            range,
+            spot: Some((axis, inner, outer)),
+        }
+    }
+
+    /// Emitted radiance leaving the lamp along unit direction `dir_from_light`
+    /// (from the lamp toward the illuminated point).
+    pub fn radiance_toward(&self, dir_from_light: Vec3) -> [f64; 3] {
+        match self.spot {
+            Some((axis, inner, outer)) => {
+                let c = spot_cone(dir_from_light.dot(axis), inner, outer);
+                self.radiance.map(|r| r * c)
+            }
+            None => self.radiance,
         }
     }
 
@@ -164,6 +206,9 @@ pub struct TraceHit {
     pub normal: Vec3,
     /// Flat geometric normal (unit length, flipped to face the ray).
     pub geo_normal: Vec3,
+    /// `true` when the ray struck the outside (counter-clockwise front) of the
+    /// triangle, `false` when exiting from inside a closed solid.
+    pub front_face: bool,
     /// Hit triangle index.
     pub triangle: usize,
     /// Material index in [`TraceScene::materials`].
@@ -213,20 +258,43 @@ impl TraceScene {
         let mut promoted_nodes = alloc::vec![false; scene.nodes.len()];
 
         for &light in &scene.lights {
-            if let LightSource::Point {
-                position,
-                lumens,
-                range,
-                color,
-            } = light
-            {
-                if let Some((node_idx, radius)) = find_bulb_node(scene, position, &promoted_nodes) {
-                    promoted_nodes[node_idx] = true;
-                    area_lights.push(SphereLight::from_point(
-                        position, radius, lumens, color, range,
-                    ));
-                    continue;
+            match light {
+                LightSource::Point {
+                    position,
+                    lumens,
+                    range,
+                    color,
+                } => {
+                    if let Some((node_idx, radius)) =
+                        find_bulb_node(scene, position, &promoted_nodes)
+                    {
+                        promoted_nodes[node_idx] = true;
+                        area_lights.push(SphereLight::from_point(
+                            position, radius, lumens, color, range,
+                        ));
+                        continue;
+                    }
                 }
+                LightSource::Spot {
+                    position,
+                    direction,
+                    lumens,
+                    inner,
+                    outer,
+                    range,
+                    color,
+                } => {
+                    if let Some((node_idx, radius)) =
+                        find_bulb_node(scene, position, &promoted_nodes)
+                    {
+                        promoted_nodes[node_idx] = true;
+                        area_lights.push(SphereLight::from_spot(
+                            position, radius, direction, lumens, inner, outer, color, range,
+                        ));
+                        continue;
+                    }
+                }
+                _ => {}
             }
             lights.push(light);
         }
@@ -319,10 +387,12 @@ impl TraceScene {
         let tri = &self.triangles[triangle];
         let (u, v) = best_uv;
         let w = 1.0 - u - v;
-        let mut geo_normal = tri.face_normal;
-        if geo_normal.dot(ray.dir) > 0.0 {
-            geo_normal = -geo_normal;
-        }
+        let front_face = tri.face_normal.dot(ray.dir) < 0.0;
+        let geo_normal = if front_face {
+            tri.face_normal
+        } else {
+            -tri.face_normal
+        };
         let mut normal = (tri.n[0] * w + tri.n[1] * u + tri.n[2] * v)
             .normalize()
             .unwrap_or(geo_normal);
@@ -334,6 +404,7 @@ impl TraceScene {
             point: ray.at(distance),
             normal,
             geo_normal,
+            front_face,
             triangle,
             material: tri.material,
         })

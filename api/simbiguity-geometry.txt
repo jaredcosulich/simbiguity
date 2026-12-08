@@ -104,7 +104,9 @@ sbmesh.rs: pub const VERSION: u32 = 1
 sbmesh.rs: pub const HEADER_BYTES: usize = 16
 sbmesh.rs: pub const FLAG_SURFACE: u32 = 1
 sbmesh.rs: pub const FLAG_U16: u32 = 2
+sbmesh.rs: pub const FLAG_TRANSMISSION: u32 = 8
 sbmesh.rs: pub const MATERIAL_FLOATS: usize = 7
+sbmesh.rs: pub const TRANSMISSION_FLOATS: usize = 6
 sbmesh.rs: pub const VERTEX_FLOATS: usize = 6
 sbmesh.rs: pub const SURFACE_FLOATS: usize = 6
 sbmesh.rs: pub struct PbrFactors
@@ -113,7 +115,14 @@ sbmesh.rs: struct PbrFactors :: pub alpha: f32
 sbmesh.rs: struct PbrFactors :: pub roughness: f32
 sbmesh.rs: struct PbrFactors :: pub metallic: f32
 sbmesh.rs: struct PbrFactors :: pub emissive: f32
+sbmesh.rs: struct PbrFactors :: pub transmission: f32
+sbmesh.rs: struct PbrFactors :: pub ior: f32
+sbmesh.rs: struct PbrFactors :: pub attenuation_color: [f32; 3]
+sbmesh.rs: struct PbrFactors :: pub attenuation_distance: f32
 sbmesh.rs: impl PbrFactors :: pub fn from_floats(f: [f32; MATERIAL_FLOATS]) -> PbrFactors
+sbmesh.rs: impl PbrFactors :: pub fn has_transmission(&self) -> bool
+sbmesh.rs: impl PbrFactors :: pub fn transmission_floats(&self) -> [f32; TRANSMISSION_FLOATS]
+sbmesh.rs: impl PbrFactors :: pub fn with_transmission_floats(mut self, t: [f32; TRANSMISSION_FLOATS]) -> PbrFactors
 sbmesh.rs: impl PbrFactors :: pub fn floats(&self) -> [f32; MATERIAL_FLOATS]
 sbmesh.rs: pub struct Part
 sbmesh.rs: struct Part :: pub mesh: TriMesh

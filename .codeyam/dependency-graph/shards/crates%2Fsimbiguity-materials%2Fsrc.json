@@ -128,6 +128,7 @@
         "crates/simbiguity-materials/src/catalog.rs::SOURCES",
         "crates/simbiguity-materials/src/catalog.rs::look",
         "crates/simbiguity-materials/src/catalog.rs::look_ior",
+        "crates/simbiguity-materials/src/catalog.rs::look_transmissive",
         "crates/simbiguity-materials/src/lib.rs::__file_root__",
         "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS"
       ],
@@ -156,12 +157,14 @@
         "crates/simbiguity-materials/src/catalog.rs::elastic",
         "crates/simbiguity-materials/src/catalog.rs::look",
         "crates/simbiguity-materials/src/catalog.rs::look_ior",
+        "crates/simbiguity-materials/src/catalog.rs::look_transmissive",
         "crates/simbiguity-materials/src/lib.rs::Heat",
         "crates/simbiguity-materials/src/lib.rs::Look",
         "crates/simbiguity-materials/src/lib.rs::Material",
         "crates/simbiguity-materials/src/lib.rs::Mechanics",
         "crates/simbiguity-materials/src/lib.rs::Phase",
         "crates/simbiguity-materials/src/lib.rs::Sound",
+        "crates/simbiguity-materials/src/lib.rs::Transmission",
         "crates/simbiguity-materials/src/lib.rs::cite"
       ],
       "name": "MATERIALS"
@@ -256,6 +259,19 @@
       ],
       "name": "look_ior"
     },
+    "crates/simbiguity-materials/src/catalog.rs::look_transmissive": {
+      "filePath": "crates/simbiguity-materials/src/catalog.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/catalog.rs::MATERIALS"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/catalog.rs::ESTIMATE",
+        "crates/simbiguity-materials/src/lib.rs::Look",
+        "crates/simbiguity-materials/src/lib.rs::Transmission",
+        "crates/simbiguity-materials/src/lib.rs::cite"
+      ],
+      "name": "look_transmissive"
+    },
     "crates/simbiguity-materials/src/catalog.rs::source": {
       "filePath": "crates/simbiguity-materials/src/catalog.rs",
       "importedBy": [
@@ -290,6 +306,24 @@
       "namedMethods": [
         "iter_mut",
         "ok_or",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-materials/src/derived.rs::attenuation_coefficients": {
+      "filePath": "crates/simbiguity-materials/src/derived.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/lib.rs::MaterialError",
+        "crates/simbiguity-materials/src/lib.rs::Transmission",
+        "crates/simbiguity-materials/src/lib.rs::in_range",
+        "crates/simbiguity-math/src/float.rs::ln"
+      ],
+      "name": "attenuation_coefficients",
+      "namedMethods": [
+        "iter_mut",
+        "max",
         "zip"
       ]
     },
@@ -398,6 +432,11 @@
         "crates/simbiguity-materials/src/lib.rs::Sound",
         "crates/simbiguity-materials/src/lib.rs::Sound::absorption",
         "crates/simbiguity-materials/src/lib.rs::Sound::barrier_thickness",
+        "crates/simbiguity-materials/src/lib.rs::Transmission",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::attenuation_color",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::attenuation_distance",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::dispersion",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::factor",
         "crates/simbiguity-materials/src/lib.rs::cite",
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair",
         "crates/simbiguity-materials/src/modifiers.rs::FrictionPair::mu",
@@ -543,6 +582,7 @@
         "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
         "crates/simbiguity-materials/src/catalog.rs::look",
         "crates/simbiguity-materials/src/catalog.rs::look_ior",
+        "crates/simbiguity-materials/src/catalog.rs::look_transmissive",
         "crates/simbiguity-materials/src/lib.rs::Material",
         "crates/simbiguity-materials/src/lib.rs::Material::look"
       ],
@@ -551,7 +591,9 @@
         "crates/simbiguity-materials/src/lib.rs::Look::albedo",
         "crates/simbiguity-materials/src/lib.rs::Look::ior",
         "crates/simbiguity-materials/src/lib.rs::Look::roughness",
-        "crates/simbiguity-materials/src/lib.rs::Look::texture"
+        "crates/simbiguity-materials/src/lib.rs::Look::texture",
+        "crates/simbiguity-materials/src/lib.rs::Look::transmission",
+        "crates/simbiguity-materials/src/lib.rs::Transmission"
       ],
       "name": "Look"
     },
@@ -599,6 +641,18 @@
       "imports": [],
       "name": "Look::texture"
     },
+    "crates/simbiguity-materials/src/lib.rs::Look::transmission": {
+      "filePath": "crates/simbiguity-materials/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::Look",
+        "crates/simbiguity-materials/src/lib.rs::Material",
+        "crates/simbiguity-materials/src/lib.rs::Material::for_each_citation"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/lib.rs::Transmission"
+      ],
+      "name": "Look::transmission"
+    },
     "crates/simbiguity-materials/src/lib.rs::Material": {
       "filePath": "crates/simbiguity-materials/src/lib.rs",
       "importedBy": [
@@ -637,6 +691,7 @@
         "crates/simbiguity-materials/src/lib.rs::Look::albedo",
         "crates/simbiguity-materials/src/lib.rs::Look::ior",
         "crates/simbiguity-materials/src/lib.rs::Look::roughness",
+        "crates/simbiguity-materials/src/lib.rs::Look::transmission",
         "crates/simbiguity-materials/src/lib.rs::Material::for_each_citation",
         "crates/simbiguity-materials/src/lib.rs::Material::heat",
         "crates/simbiguity-materials/src/lib.rs::Material::id",
@@ -654,7 +709,11 @@
         "crates/simbiguity-materials/src/lib.rs::Phase",
         "crates/simbiguity-materials/src/lib.rs::Sound",
         "crates/simbiguity-materials/src/lib.rs::Sound::absorption",
-        "crates/simbiguity-materials/src/lib.rs::Sound::barrier_thickness"
+        "crates/simbiguity-materials/src/lib.rs::Sound::barrier_thickness",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::attenuation_color",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::attenuation_distance",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::dispersion",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::factor"
       ],
       "name": "Material"
     },
@@ -675,6 +734,7 @@
         "crates/simbiguity-materials/src/lib.rs::Look::albedo",
         "crates/simbiguity-materials/src/lib.rs::Look::ior",
         "crates/simbiguity-materials/src/lib.rs::Look::roughness",
+        "crates/simbiguity-materials/src/lib.rs::Look::transmission",
         "crates/simbiguity-materials/src/lib.rs::Material::heat",
         "crates/simbiguity-materials/src/lib.rs::Material::look",
         "crates/simbiguity-materials/src/lib.rs::Material::mechanics",
@@ -684,7 +744,11 @@
         "crates/simbiguity-materials/src/lib.rs::Mechanics::friction",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::friction_kinetic",
         "crates/simbiguity-materials/src/lib.rs::Sound::absorption",
-        "crates/simbiguity-materials/src/lib.rs::Sound::barrier_thickness"
+        "crates/simbiguity-materials/src/lib.rs::Sound::barrier_thickness",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::attenuation_color",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::attenuation_distance",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::dispersion",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::factor"
       ],
       "inherentMethod": true,
       "name": "Material::for_each_citation"
@@ -776,6 +840,7 @@
         "crates/simbiguity-audio/src/materials.rs::from_catalog",
         "crates/simbiguity-materials/src/catalog.rs::find",
         "crates/simbiguity-materials/src/derived.rs::absorption_area",
+        "crates/simbiguity-materials/src/derived.rs::attenuation_coefficients",
         "crates/simbiguity-materials/src/derived.rs::fresnel_f0",
         "crates/simbiguity-materials/src/derived.rs::mass",
         "crates/simbiguity-materials/src/derived.rs::reverberation_time",
@@ -1035,6 +1100,72 @@
       "imports": [],
       "name": "Source::title"
     },
+    "crates/simbiguity-materials/src/lib.rs::Transmission": {
+      "filePath": "crates/simbiguity-materials/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
+        "crates/simbiguity-materials/src/catalog.rs::look_transmissive",
+        "crates/simbiguity-materials/src/derived.rs::attenuation_coefficients",
+        "crates/simbiguity-materials/src/lib.rs::Look",
+        "crates/simbiguity-materials/src/lib.rs::Look::transmission"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/lib.rs::Cited",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::attenuation_color",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::attenuation_distance",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::dispersion",
+        "crates/simbiguity-materials/src/lib.rs::Transmission::factor"
+      ],
+      "name": "Transmission"
+    },
+    "crates/simbiguity-materials/src/lib.rs::Transmission::attenuation_color": {
+      "filePath": "crates/simbiguity-materials/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::Material",
+        "crates/simbiguity-materials/src/lib.rs::Material::for_each_citation",
+        "crates/simbiguity-materials/src/lib.rs::Transmission"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/lib.rs::Cited"
+      ],
+      "name": "Transmission::attenuation_color"
+    },
+    "crates/simbiguity-materials/src/lib.rs::Transmission::attenuation_distance": {
+      "filePath": "crates/simbiguity-materials/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::Material",
+        "crates/simbiguity-materials/src/lib.rs::Material::for_each_citation",
+        "crates/simbiguity-materials/src/lib.rs::Transmission"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/lib.rs::Cited"
+      ],
+      "name": "Transmission::attenuation_distance"
+    },
+    "crates/simbiguity-materials/src/lib.rs::Transmission::dispersion": {
+      "filePath": "crates/simbiguity-materials/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::Material",
+        "crates/simbiguity-materials/src/lib.rs::Material::for_each_citation",
+        "crates/simbiguity-materials/src/lib.rs::Transmission"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/lib.rs::Cited"
+      ],
+      "name": "Transmission::dispersion"
+    },
+    "crates/simbiguity-materials/src/lib.rs::Transmission::factor": {
+      "filePath": "crates/simbiguity-materials/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::Material",
+        "crates/simbiguity-materials/src/lib.rs::Material::for_each_citation",
+        "crates/simbiguity-materials/src/lib.rs::Transmission"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/lib.rs::Cited"
+      ],
+      "name": "Transmission::factor"
+    },
     "crates/simbiguity-materials/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-materials/src/lib.rs",
       "importedBy": [
@@ -1047,6 +1178,7 @@
         "crates/simbiguity-materials/src/catalog.rs::all",
         "crates/simbiguity-materials/src/catalog.rs::find",
         "crates/simbiguity-materials/src/derived.rs::absorption_area",
+        "crates/simbiguity-materials/src/derived.rs::attenuation_coefficients",
         "crates/simbiguity-materials/src/derived.rs::fresnel_f0",
         "crates/simbiguity-materials/src/derived.rs::mass",
         "crates/simbiguity-materials/src/derived.rs::reverberation_time",
@@ -1082,6 +1214,7 @@
         "crates/simbiguity-materials/src/catalog.rs::elastic",
         "crates/simbiguity-materials/src/catalog.rs::look",
         "crates/simbiguity-materials/src/catalog.rs::look_ior",
+        "crates/simbiguity-materials/src/catalog.rs::look_transmissive",
         "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS"
       ],
       "imports": [
@@ -1096,6 +1229,7 @@
       "filePath": "crates/simbiguity-materials/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-materials/src/derived.rs::absorption_area",
+        "crates/simbiguity-materials/src/derived.rs::attenuation_coefficients",
         "crates/simbiguity-materials/src/derived.rs::fresnel_f0",
         "crates/simbiguity-materials/src/derived.rs::mass",
         "crates/simbiguity-materials/src/derived.rs::reverberation_time",
@@ -1587,8 +1721,12 @@
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
+        "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-materials/src/derived.rs": {
@@ -1603,9 +1741,11 @@
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
+        "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
@@ -1641,6 +1781,8 @@
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/derived.rs",
@@ -1664,6 +1806,7 @@
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/derived.rs",

@@ -12,6 +12,12 @@ use simbiguity_render::brdf::{exposure, PI};
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
 use simbiguity_render::{LightSource, Material, Mesh, Scene, MAX_LIGHTS};
 
+pub use crate::glass_scenes::{
+    bottle_scene, frosted_window_scene, glass_of_water_scene, prism_scene, underwater_scene,
+    DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_BOTTLE, PRESET_FROSTED,
+    PRESET_GLASS, PRESET_PRISM, PRESET_UNDERWATER,
+};
+
 /// Preset `0`: the standard materials scene (oak, brass, plaster, bulbs).
 pub const PRESET_MATERIALS: u32 = 0;
 /// Preset `1`: a glossy metal sphere right next to a small bright lamp (MIS).
@@ -176,11 +182,38 @@ pub fn sky_scene() -> Scene {
     s
 }
 
-/// Builds the scene for `preset` (`0` = materials, `1` = glossy MIS, `2` = sky).
+/// Builds the scene for `preset` (`0` = materials, `1` = glossy MIS, `2` = sky,
+/// `3` = glass of water, `4` = green bottle, `5` = frosted vs clear,
+/// `6` = prism, `7` = underwater TIR).
 pub fn photo_preset_scene(preset: u32, distance: f64, lights: u32) -> Scene {
+    photo_preset_scene_with_glass(
+        preset,
+        distance,
+        lights,
+        DEFAULT_GLASS_IOR,
+        DEFAULT_GLASS_ROUGHNESS,
+        DEFAULT_GLASS_TINT,
+    )
+}
+
+/// Like [`photo_preset_scene`], passing the interactive glass sliders
+/// `(ior, roughness, tint)` for [`PRESET_GLASS`].
+pub fn photo_preset_scene_with_glass(
+    preset: u32,
+    distance: f64,
+    lights: u32,
+    ior: f64,
+    roughness: f64,
+    tint: f64,
+) -> Scene {
     match preset {
         PRESET_MIS => mis_scene(),
         PRESET_SKY => sky_scene(),
+        PRESET_GLASS => glass_of_water_scene(ior, roughness, tint),
+        PRESET_BOTTLE => bottle_scene(),
+        PRESET_FROSTED => frosted_window_scene(),
+        PRESET_PRISM => prism_scene(),
+        PRESET_UNDERWATER => underwater_scene(),
         _ => materials_scene(distance, lights),
     }
 }

@@ -38,6 +38,7 @@
 //! | 22 | `BindVolume`     | volume id (`u32`)                         |
 //! | 23 | `BindProjector`  | texture id (`u32`) a projector light throws |
 //! | 24 | `UploadProbes`   | width height (`u32`), then `width · height · 4` `f32` |
+//! | 25 | `SetCull`        | face (`u32`, see [`Cull`])                |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -109,6 +110,12 @@ pub enum Program {
     /// mirrored ray finds something on screen, from the probes where it
     /// does not ([`crate::screen_gi`]).
     Ssr = 15,
+    /// Physically based screen-space transmission for glass, water and
+    /// crystals: refracts the opaque scene behind it by Snell's law, blurs by
+    /// roughness through the mip chain, attenuates by Beer–Lambert thickness
+    /// from the back-face depth pass, and adds exact dielectric Fresnel
+    /// reflection.
+    Transmission = 16,
 }
 
 impl Program {
@@ -150,7 +157,7 @@ pub enum Uniform {
     Emissive = 6,
     /// `float u_scale`: instance mesh scale.
     Scale = 7,
-    /// `vec4 u_surface`: PBR roughness, metallic (z, w unused).
+    /// `vec4 u_surface`: PBR roughness, metallic, transmission, IOR.
     Surface = 8,
     /// `float u_exposure`: luminance (cd/m²) → pixel value multiplier.
     Exposure = 9,
@@ -227,11 +234,15 @@ pub enum Uniform {
     /// own images instead of adding it), y the occlusion radius (m),
     /// z the reflection distance (m), w `1` when reflections are on.
     Gi = 35,
+    /// `vec4 u_attenuation`: Beer–Lambert absorption coefficients `σ_a` (`m⁻¹`) in
+    /// xyz and Cauchy dispersion coefficient `B` (`µm²`) in w, for
+    /// [`Program::Transmission`].
+    Volume = 36,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 36;
+    pub const COUNT: u32 = 37;
 
     /// The medium's uniform slots, in [`crate::media::Medium::uniforms`]
     /// order.
@@ -306,6 +317,18 @@ pub enum Blend {
     Alpha = 1,
     /// `src·α + dst`: light adding up.
     Additive = 2,
+}
+
+/// Which triangle winding is culled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Cull {
+    /// Cull back faces (the default for closed solids seen from outside).
+    Back = 0,
+    /// Cull front faces (used by the back-face thickness pass and interior views).
+    Front = 1,
+    /// Draw both sides (two-sided sheets).
+    Off = 2,
 }
 
 /// One decoded command.
@@ -452,6 +475,8 @@ pub enum Command {
         /// `width · height · 4` floats.
         texels: Vec<f32>,
     },
+    /// Sets face culling (`Cull::Back` by default).
+    SetCull(Cull),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -604,6 +629,10 @@ impl CommandBuffer {
                 w.extend(texels.iter().map(|f| f.to_bits()));
                 24
             }
+            Command::SetCull(cull) => {
+                w.push(*cull as u32);
+                25
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -726,7 +755,8 @@ mod tests {
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Gi as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Volume as u32 + 1);
+        assert_eq!(Uniform::Volume as u32, Uniform::Gi as u32 + 1);
         assert_eq!(Uniform::ProbeOrigin as u32, Uniform::Vision as u32 + 1);
         assert_eq!(Uniform::Vision as u32, Uniform::AirVolume1Max as u32 + 1);
         assert_eq!(Uniform::Reproject as u32, Uniform::ShadowLight as u32 + 1);

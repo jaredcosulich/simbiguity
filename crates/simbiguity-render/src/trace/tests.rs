@@ -4,15 +4,16 @@ use simbiguity_core::Rng;
 use simbiguity_geometry::Ray;
 use simbiguity_math::{Mat4, Vec3};
 
-use crate::brdf::{exposure, PI};
+use crate::brdf::{beer_lambert, exposure, fresnel_dielectric_exact, refract, PI};
 use crate::camera::OrbitCamera;
 use crate::mesh::Mesh;
 use crate::scene::{LightSource, Material, Scene};
 use crate::tonemap::{srgb_encode, tonemap};
+use crate::trace::integrator::trace_radiance_stratified;
 use crate::trace::{
-    balance_heuristic, ggx_vndf_pdf, pixel_seed, power_heuristic, sample_ggx_vndf, smith_g1,
-    trace_radiance, trace_radiance_with, Bsdf, DirectStrategy, PhotoRenderer, SphereLight,
-    TraceMaterial, TraceScene, TraceTriangle,
+    balance_heuristic, ggx_vndf_pdf, pixel_seed, power_heuristic, sample_dielectric,
+    sample_ggx_vndf, smith_g1, trace_radiance, trace_radiance_with, wavelength_rgb, Bsdf,
+    DirectStrategy, PhotoRenderer, SphereLight, TraceMaterial, TraceScene, TraceTriangle,
 };
 
 /// Builds a two-triangle horizontal plane at `y = 0` of half-extent `half`
@@ -182,6 +183,7 @@ fn mis_agrees_with_light_sampling_only() {
         radius: 0.25,
         radiance: [12.0; 3],
         range: f64::INFINITY,
+        spot: None,
     };
     let scene = plane_scene(
         20.0,
@@ -450,4 +452,242 @@ fn photo_renderer_is_deterministic_and_empty_sky_matches_sky_colour() {
         assert_eq!(px[2], expected_u8);
         assert_eq!(px[3], 255);
     }
+}
+
+/// Clear glass slab (n = 1.5, zero absorption, two air-glass interfaces at 4%
+/// Fresnel each) transmits `(1 − 0.04)² = 0.9216 ± 0.002` at normal incidence.
+#[test]
+fn clear_glass_slab_transmits_92_percent() {
+    let mut s = Scene::new();
+    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(4.0, 4.0, 0.2)));
+    let glass = Material::pbr([1.0; 3], 0.0, 0.0)
+        .with_transmission(1.0)
+        .with_ior(1.5)
+        .with_attenuation([1.0; 3], 1.0);
+    s.add_node(slab, Mat4::IDENTITY, glass);
+    // Unit-radiance backdrop behind the slab; front sky is dark so only
+    // transmitted rays contribute.
+    let wall = s.add_mesh(Mesh::cuboid(Vec3::new(10.0, 10.0, 0.1)));
+    s.add_node(
+        wall,
+        Mat4::translation(Vec3::new(0.0, 0.0, -2.0)),
+        Material::unlit([1.0; 3]),
+    );
+    let mut trace = TraceScene::from_scene(&s);
+    trace.sky = [0.0; 3];
+    // Give the backdrop exact unit emission so transmittance == measured radiance.
+    trace.materials[1].emission = [1.0; 3];
+
+    let ray = Ray::new(Vec3::new(0.0, 0.0, 2.0), Vec3::new(0.0, 0.0, -1.0));
+    let spp = 16_384usize;
+    let mut rng = Rng::new(0x61A5_51AB);
+    let mut sum = 0.0;
+    for _ in 0..spp {
+        // 3 bounces: front face -> back face -> backdrop (two 4% interfaces).
+        sum += trace_radiance(&trace, ray, 3, &mut rng)[0];
+    }
+    let mean = sum / spp as f64;
+    assert!(
+        (mean - 0.9216).abs() <= 0.002,
+        "expected 0.9216 ± 0.002, got {mean:.5}"
+    );
+    // Analytic two-face Fresnel cross-check.
+    let r = fresnel_dielectric_exact(1.0, 1.0, 1.5);
+    assert!(((1.0 - r) * (1.0 - r) - 0.9216).abs() < 1e-12);
+}
+
+/// Rough dielectric white-furnace test: a clear rough glass sphere (`roughness =
+/// 0.5`, `ior = 1.5`, zero absorption) inside a uniform unit sky must conserve
+/// energy to `1.0 ± 0.02` via Heitz (2016) multiple-scattering microfacets.
+#[test]
+fn rough_dielectric_furnace_conserves_energy() {
+    let scene = furnace_sphere(
+        Bsdf::Dielectric {
+            ior: 1.5,
+            roughness: 0.5,
+            sigma_a: [0.0; 3],
+            dispersion: 0.0,
+        },
+        [1.0; 3],
+    );
+    let ray = Ray::new(Vec3::new(0.0, 0.0, 3.0), Vec3::new(0.0, 0.0, -1.0));
+    let mut rng = Rng::new(0xD1E1_EC70);
+    let spp = 4096usize;
+    let mut sum = [0.0; 3];
+    for _ in 0..spp {
+        let rad = trace_radiance(&scene, ray, 16, &mut rng);
+        for c in 0..3 {
+            sum[c] += rad[c];
+        }
+    }
+    for (c, total) in sum.iter().enumerate() {
+        let mean = total / spp as f64;
+        assert!(
+            (mean - 1.0).abs() <= 0.02,
+            "channel {c}: expected 1.0 ± 0.02, got {mean:.5}"
+        );
+    }
+}
+
+/// Advisory comparison (`≤ 5%` mean pixel difference): verifies that the live
+/// screen-space transmission model (exact Fresnel reflection + Snell-refracted
+/// Beer–Lambert attenuated background) agrees closely with the path-traced
+/// reference on a glass-of-water test slab viewed over a lit backdrop.
+#[test]
+fn live_refraction_matches_reference() {
+    let ior = 1.333;
+    let atten_color = [0.84, 0.94, 0.87];
+    let atten_dist = 0.15;
+    let thickness = 0.20;
+
+    let mut s = Scene::new();
+    s.ev100 = 4.0;
+    s.ambient_lux = 0.0;
+    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(4.0, 4.0, thickness)));
+    let water = Material::pbr([1.0; 3], 0.01, 0.0)
+        .with_transmission(1.0)
+        .with_ior(ior as f32)
+        .with_attenuation(atten_color, atten_dist as f32);
+    s.add_node(slab, Mat4::IDENTITY, water);
+    let wall = s.add_mesh(Mesh::cuboid(Vec3::new(12.0, 12.0, 0.1)));
+    s.add_node(
+        wall,
+        Mat4::translation(Vec3::new(0.0, 0.0, -2.0)),
+        Material::unlit([1.0; 3]),
+    );
+    let mut trace = TraceScene::from_scene(&s);
+    trace.sky = [0.4, 0.45, 0.5];
+    trace.materials[1].emission = [3.0, 2.4, 1.8];
+
+    // Path-traced reference image over a small central grid.
+    let camera = OrbitCamera {
+        target: Vec3::ZERO,
+        yaw: 0.0,
+        pitch: 0.0,
+        distance: 2.0,
+        ..OrbitCamera::default()
+    };
+    let mut photo = PhotoRenderer::new(trace.clone(), &camera, 16, 16);
+    for _ in 0..64 {
+        photo.step_tiles(photo.total_tiles());
+    }
+    let ref_px = photo.pixels();
+
+    // Live transmission model (mirrors `site/js/shaders/transmission.frag`):
+    // F * sky_reflect + (1 - F) * exp(-sigma_a * thickness) * bg_radiance.
+    let sigma_a = water.sigma_a();
+    let exp_factor = exposure(s.ev100);
+    let bg = trace.materials[1].emission;
+    let sky = trace.sky;
+    let mut abs_diff_sum = 0.0;
+    let mut count = 0usize;
+    for y in 4..12 {
+        for x in 4..12 {
+            // Compute view ray cosine for this pixel (near normal incidence).
+            let ndc_x = ((x as f64 + 0.5) / 16.0 - 0.5) * 0.6;
+            let ndc_y = ((y as f64 + 0.5) / 16.0 - 0.5) * 0.6;
+            let v = Vec3::new(-ndc_x, -ndc_y, 1.0).normalize().unwrap();
+            let n = Vec3::Z;
+            let cos_i = n.dot(v).clamp(0.0, 1.0);
+            let t_dir = refract(v, n, 1.0 / ior).unwrap();
+            let path_len = thickness / (-t_dir.z).max(0.1);
+            let f = fresnel_dielectric_exact(cos_i, 1.0, ior);
+            let absorb = beer_lambert(sigma_a, path_len);
+            let live_rad = [
+                (f * sky[0] + (1.0 - f) * absorb[0] * bg[0]) * exp_factor,
+                (f * sky[1] + (1.0 - f) * absorb[1] * bg[1]) * exp_factor,
+                (f * sky[2] + (1.0 - f) * absorb[2] * bg[2]) * exp_factor,
+            ];
+            let mapped = tonemap(live_rad);
+            let idx = (y * 16 + x) * 4;
+            for c in 0..3 {
+                let live_srgb = srgb_encode(mapped[c]).clamp(0.0, 1.0);
+                let ref_srgb = f64::from(ref_px[idx + c]) / 255.0;
+                abs_diff_sum += (live_srgb - ref_srgb).abs();
+                count += 1;
+            }
+        }
+    }
+    let mean_diff = abs_diff_sum / count as f64;
+    assert!(
+        mean_diff <= 0.05,
+        "live vs reference mean pixel difference {:.2}% exceeded 5%",
+        mean_diff * 100.0
+    );
+}
+
+/// Dielectric BSDF conversion, rough eval/pdf, sampling, Beer–Lambert interior
+/// attenuation, and Cauchy spectral wavelength weighting all behave consistently.
+#[test]
+fn dielectric_bsdf_absorption_and_dispersion_work() {
+    let mat = Material::pbr([0.9, 1.0, 0.9], 0.35, 0.0)
+        .with_transmission(1.0)
+        .with_ior(1.52)
+        .with_attenuation([0.2, 0.8, 0.2], 0.1)
+        .with_dispersion(0.015);
+    let bsdf = Bsdf::from_material(&mat);
+    assert!(matches!(bsdf, Bsdf::Dielectric { .. }));
+
+    let n = Vec3::Y;
+    let v = Vec3::new(0.25, 0.96, 0.0).normalize().unwrap();
+    let l_refl = Vec3::new(-0.25, 0.96, 0.0).normalize().unwrap();
+    let l_trans = refract(v, n, 1.0 / 1.52).unwrap();
+    assert!(bsdf.eval(n, v, l_refl)[0] > 0.0);
+    assert!(bsdf.eval(n, v, l_trans)[0] > 0.0);
+    assert!(bsdf.pdf(n, v, l_refl) > 0.0);
+    assert!(bsdf.pdf(n, v, l_trans) > 0.0);
+
+    let mut rng = Rng::new(0x5A11_E001);
+    let sample = bsdf.sample(n, v, &mut rng).expect("dielectric sample");
+    assert!(sample.dir.length() > 0.99);
+    let (dir, _) = sample_dielectric(n, v, 1.0, 1.52, 0.01, &mut rng).expect("smooth sample");
+    assert!(dir.length() > 0.99);
+
+    // Wavelength weighting spans 400..700 nm and averages close to neutral white.
+    let mut sum = [0.0; 3];
+    let steps = 600;
+    for i in 0..steps {
+        let u = (i as f64 + 0.5) / steps as f64;
+        let (lam, rgb) = wavelength_rgb(u);
+        assert!((400.0..=700.0).contains(&lam));
+        for c in 0..3 {
+            sum[c] += rgb[c];
+        }
+    }
+    for c in sum {
+        let mean = c / steps as f64;
+        assert!(
+            (mean - 1.0).abs() < 0.08,
+            "wavelength_rgb average should be ~1.0, got {mean:.4}"
+        );
+    }
+
+    // Stratified wavelength path tracing and spherical spotlight cone attenuation.
+    let mut disp_scene = furnace_sphere(
+        Bsdf::Dielectric {
+            ior: 1.65,
+            roughness: 0.01,
+            sigma_a: [0.0; 3],
+            dispersion: 0.05,
+        },
+        [1.0; 3],
+    );
+    disp_scene.sky = [1.0; 3];
+    let ray = Ray::new(Vec3::new(0.0, 0.0, 3.0), Vec3::new(0.0, 0.0, -1.0));
+    let rad_red = trace_radiance_stratified(&disp_scene, ray, 8, 0.9, &mut rng);
+    let rad_blue = trace_radiance_stratified(&disp_scene, ray, 8, 0.1, &mut rng);
+    assert!(rad_red[0] > rad_red[2] && rad_blue[2] > rad_blue[0]);
+
+    let spot = SphereLight::from_spot(
+        Vec3::new(0.0, 2.0, 0.0),
+        0.1,
+        -Vec3::Y,
+        1000.0,
+        20.0_f64.to_radians(),
+        35.0_f64.to_radians(),
+        [1.0; 3],
+        f64::INFINITY,
+    );
+    assert!(spot.radiance_toward(-Vec3::Y)[0] > 0.0);
+    assert_eq!(spot.radiance_toward(Vec3::Y), [0.0; 3]);
 }

@@ -9,6 +9,7 @@ catalog.rs: pub fn all() -> &'static [Material]
 catalog.rs: pub fn find(id: &str) -> Result<&'static Material, MaterialError>
 catalog.rs: pub const MATERIALS: &[Material] = &[
 derived.rs: pub fn fresnel_f0(ior: f64) -> Result<f64, MaterialError>
+derived.rs: pub fn attenuation_coefficients(t: &Transmission) -> Result<[f64; 3], MaterialError>
 derived.rs: pub fn thermal_diffusivity(m: &Material) -> f64
 derived.rs: pub fn mass(m: &Material, volume_m3: f64) -> Result<f64, MaterialError>
 derived.rs: pub fn absorption_area(m: &Material, surface_m2: f64) -> Result<[f64; 6], MaterialError>
@@ -18,7 +19,7 @@ lib.rs: pub mod catalog
 lib.rs: pub mod derived
 lib.rs: pub mod modifiers
 lib.rs: pub use catalog::{all, find, source, ESTIMATE, SOURCES}
-lib.rs: pub use derived::{absorption_area, fresnel_f0, mass, reverberation_time, thermal_diffusivity, transmission_loss_db}
+lib.rs: pub use derived::{absorption_area, attenuation_coefficients, fresnel_f0, mass, reverberation_time, thermal_diffusivity, transmission_loss_db}
 lib.rs: pub use modifiers::{friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish, FrictionPair, Surface, DEFAULT_KINETIC_RATIO, MEASURED_PAIRS}
 lib.rs: pub const OCTAVE_BANDS_HZ: [f64; 6] = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0]
 lib.rs: pub enum MaterialError
@@ -36,11 +37,17 @@ lib.rs: pub enum Phase
 lib.rs: Phase :: Solid
 lib.rs: Phase :: Liquid
 lib.rs: Phase :: Gas
+lib.rs: pub struct Transmission
+lib.rs: struct Transmission :: pub factor: Cited<f64>
+lib.rs: struct Transmission :: pub attenuation_color: Cited<[f64; 3]>
+lib.rs: struct Transmission :: pub attenuation_distance: Cited<f64>
+lib.rs: struct Transmission :: pub dispersion: Option<Cited<f64>>
 lib.rs: pub struct Look
 lib.rs: struct Look :: pub albedo: Cited<[f64; 3]>
 lib.rs: struct Look :: pub roughness: Cited<f64>
 lib.rs: struct Look :: pub ior: Option<Cited<f64>>
 lib.rs: struct Look :: pub texture: Option<&'static str>
+lib.rs: struct Look :: pub transmission: Option<Transmission>
 lib.rs: pub const DEFAULT_DIELECTRIC_IOR: f64 = 1.5
 lib.rs: pub struct Mechanics
 lib.rs: struct Mechanics :: pub density: Cited<f64>

@@ -272,6 +272,86 @@ impl Accessor {
     }
 }
 
+/// Parsed optical transmission, IOR, and Beer–Lambert volume attenuation from
+/// a glTF material's `KHR_materials_transmission`, `KHR_materials_ior`, and
+/// `KHR_materials_volume` extensions.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MaterialTransmission {
+    /// Transmission factor in `0..=1` (`KHR_materials_transmission`).
+    pub transmission: f32,
+    /// Index of refraction, `≥ 1.0` (`KHR_materials_ior`, default `1.5`).
+    pub ior: f32,
+    /// Linear RGB volumetric transmittance at `attenuation_distance`
+    /// (`KHR_materials_volume.attenuationColor`, default `[1, 1, 1]`).
+    pub attenuation_color: [f32; 3],
+    /// Reference distance in metres (`KHR_materials_volume.attenuationDistance`,
+    /// default `f32::INFINITY`).
+    pub attenuation_distance: f32,
+}
+
+impl Default for MaterialTransmission {
+    fn default() -> MaterialTransmission {
+        MaterialTransmission {
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
+        }
+    }
+}
+
+/// Maps glTF `KHR_materials_transmission`, `KHR_materials_ior`, and
+/// `KHR_materials_volume` on a material JSON object into [`MaterialTransmission`].
+/// Any unsupported textures (`transmissionTexture`, `thicknessTexture`) are
+/// reported into `warnings` while scalar factors are preserved.
+pub fn parse_material_transmission(
+    material: &Json,
+    name: &str,
+    warnings: &mut Vec<String>,
+) -> MaterialTransmission {
+    let mut out = MaterialTransmission::default();
+    let Some(ext) = material.get("extensions") else {
+        return out;
+    };
+    if let Some(tx) = ext.get("KHR_materials_transmission") {
+        if let Some(f) = tx.get("transmissionFactor").and_then(Json::as_f64) {
+            out.transmission = (f as f32).clamp(0.0, 1.0);
+        }
+        if tx.get("transmissionTexture").is_some() {
+            warnings.push(format!(
+                "material \"{name}\": transmissionTexture ignored, transmissionFactor kept"
+            ));
+        }
+    }
+    if let Some(ior_ext) = ext.get("KHR_materials_ior") {
+        if let Some(n) = ior_ext.get("ior").and_then(Json::as_f64) {
+            if n.is_finite() && n >= 1.0 {
+                out.ior = n as f32;
+            }
+        }
+    }
+    if let Some(vol) = ext.get("KHR_materials_volume") {
+        if let Some(c) = vol.get("attenuationColor").and_then(Json::floats::<3>) {
+            out.attenuation_color = [
+                (c[0] as f32).clamp(0.0, 1.0),
+                (c[1] as f32).clamp(0.0, 1.0),
+                (c[2] as f32).clamp(0.0, 1.0),
+            ];
+        }
+        if let Some(d) = vol.get("attenuationDistance").and_then(Json::as_f64) {
+            if d.is_finite() && d > 0.0 {
+                out.attenuation_distance = d as f32;
+            }
+        }
+        if vol.get("thicknessTexture").is_some() {
+            warnings.push(format!(
+                "material \"{name}\": thicknessTexture ignored, attenuation factors kept"
+            ));
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 #[path = "gltf_tests.rs"]
 mod tests;

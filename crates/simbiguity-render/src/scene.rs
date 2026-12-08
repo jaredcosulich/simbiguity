@@ -60,6 +60,24 @@ pub struct Material {
     pub metallic: f32,
     /// Textures for [`Shading::Pbr`] (none by default).
     pub maps: Maps,
+    /// Physically based optical transmission (`0..=1`) for [`Shading::Pbr`]:
+    /// `0` is opaque, `1` is clear or frosted glass/water/crystal refracting
+    /// what lies behind it (glTF `KHR_materials_transmission`).
+    pub transmission: f32,
+    /// Index of refraction (`n ≥ 1`, default `1.5` for ordinary glass/plastic,
+    /// `1.333` for water, `2.417` for diamond; glTF `KHR_materials_ior`).
+    pub ior: f32,
+    /// Linear RGB transmittance remaining after travelling
+    /// [`Self::attenuation_distance`] metres through a transmissive volume
+    /// (glTF `KHR_materials_volume` `attenuationColor`).
+    pub attenuation_color: [f32; 3],
+    /// Reference distance in metres at which [`Self::attenuation_color`] is
+    /// measured; `f32::INFINITY` means no volumetric absorption
+    /// (glTF `KHR_materials_volume` `attenuationDistance`).
+    pub attenuation_distance: f32,
+    /// Cauchy dispersion coefficient `B` in square micrometres (`µm²`), for
+    /// wavelength-dependent refraction in crystals and prisms (`0` = none).
+    pub dispersion: f32,
 }
 
 /// A texture registered with a [`Scene`]. Backends upload textures once, by id.
@@ -140,6 +158,11 @@ impl Material {
             roughness: 0.5,
             metallic: 0.0,
             maps: Maps::NONE,
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
+            dispersion: 0.0,
         }
     }
 
@@ -153,6 +176,11 @@ impl Material {
             roughness: 0.5,
             metallic: 0.0,
             maps: Maps::NONE,
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
+            dispersion: 0.0,
         }
     }
 
@@ -166,6 +194,11 @@ impl Material {
             roughness: 0.5,
             metallic: 0.0,
             maps: Maps::NONE,
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
+            dispersion: 0.0,
         }
     }
 
@@ -183,6 +216,11 @@ impl Material {
             roughness: roughness.clamp(0.0, 1.0),
             metallic: metallic.clamp(0.0, 1.0),
             maps: Maps::NONE,
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
+            dispersion: 0.0,
         }
     }
 
@@ -202,6 +240,55 @@ impl Material {
     pub const fn with_emissive(mut self, emissive: f32) -> Material {
         self.emissive = emissive;
         self
+    }
+
+    /// The same material with optical transmission factor `transmission` (`0..=1`).
+    pub fn with_transmission(mut self, transmission: f32) -> Material {
+        self.transmission = transmission.clamp(0.0, 1.0);
+        self
+    }
+
+    /// The same material with index of refraction `ior` (clamped to `≥ 1.0`).
+    pub fn with_ior(mut self, ior: f32) -> Material {
+        self.ior = if ior.is_finite() { ior.max(1.0) } else { 1.5 };
+        self
+    }
+
+    /// The same material with volumetric Beer–Lambert attenuation `color`
+    /// measured at `distance` metres.
+    pub fn with_attenuation(mut self, color: [f32; 3], distance: f32) -> Material {
+        self.attenuation_color = color.map(|c| c.clamp(0.0, 1.0));
+        self.attenuation_distance = if distance.is_finite() && distance > 0.0 {
+            distance
+        } else {
+            f32::INFINITY
+        };
+        self
+    }
+
+    /// The same material with Cauchy dispersion coefficient `dispersion` (`µm²`).
+    pub fn with_dispersion(mut self, dispersion: f32) -> Material {
+        self.dispersion = if dispersion.is_finite() {
+            dispersion.max(0.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// Beer–Lambert absorption coefficients `σ_a` (`m⁻¹`) derived from
+    /// [`Self::attenuation_color`] and [`Self::attenuation_distance`].
+    pub fn sigma_a(&self) -> [f64; 3] {
+        crate::brdf::attenuation_to_sigma_a(
+            self.attenuation_color.map(f64::from),
+            f64::from(self.attenuation_distance),
+        )
+    }
+
+    /// `true` when this material uses physically based transmission
+    /// (screen-space refraction live, dielectric BSDF in path tracing).
+    pub fn is_transmissive(&self) -> bool {
+        self.shading == Shading::Pbr && self.transmission > 0.0
     }
 
     /// `true` when this material needs blending (translucent or halo).
@@ -1098,5 +1185,27 @@ mod tests {
         assert_eq!(p[11], 0.0, "infinite range packs as 0");
         assert_eq!((p[12], p[13]), (0.5, 0.25), "half-angle tangents");
         assert_eq!(p[15], 0.002, "blur");
+    }
+
+    /// Transmissive material builders clamp bounds, report `is_transmissive`,
+    /// and derive Beer–Lambert `sigma_a` from glTF attenuation colour and distance.
+    #[test]
+    fn material_transmission_builders_and_sigma_a() {
+        let opaque = Material::pbr([0.8; 3], 0.5, 0.0);
+        assert!(!opaque.is_transmissive());
+        assert_eq!(opaque.sigma_a(), [0.0; 3]);
+
+        let glass = Material::pbr([0.95; 3], 0.05, 0.0)
+            .with_transmission(1.0)
+            .with_ior(1.52)
+            .with_attenuation([0.5, 1.0, 0.25], 0.1)
+            .with_dispersion(0.015);
+        assert!(glass.is_transmissive());
+        assert!((glass.ior - 1.52).abs() < 1e-6);
+        assert!((glass.dispersion - 0.015).abs() < 1e-6);
+        let sigma = glass.sigma_a();
+        assert!((sigma[0] - (-(0.5_f64).ln() / 0.1)).abs() < 1e-4);
+        assert_eq!(sigma[1], 0.0);
+        assert!(sigma[2] > sigma[0]);
     }
 }

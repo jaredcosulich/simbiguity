@@ -38,7 +38,19 @@ export function luxAt(lumens, metres) {
 }
 
 /** Allowed scene presets for the materials + reference photo demo. */
-export const PHOTO_SCENES = Object.freeze(["materials", "mis", "sky"]);
+export const PHOTO_SCENES = Object.freeze([
+  "materials",
+  "mis",
+  "sky",
+  "glass",
+  "bottle",
+  "frosted",
+  "prism",
+  "underwater",
+]);
+
+/** Default interactive glass-of-water parameters (pure water). */
+export const DEFAULT_GLASS = Object.freeze({ ior: 1.333, roughness: 0.02, tint: 0.15 });
 
 /** Default interactive convergence target in samples per pixel. */
 export const DEFAULT_MAX_SPP = 32;
@@ -48,7 +60,7 @@ export const DEFAULT_MAX_SPP = 32;
  *   #photo            enable progressive path-traced photo mode
  *   #split=0.5        live-vs-photo divider fraction (`0..=1`, default `0.5`)
  *   #spp=16           optional sample-count cap for reproducible captures
- *   #scene=mis|sky    scene preset (`"materials"` by default)
+ *   #scene=<name>     scene preset (`"materials"` by default)
  * @param {string} hash
  * @returns {{ photo: boolean, split: number, spp: number | null, scene: string }}
  */
@@ -69,13 +81,44 @@ export function photoStateFromHash(hash) {
 }
 
 /**
- * Builds the full URL hash combining lighting state and photo-mode state
- * (omitting defaults).
+ * Reads the interactive glass-of-water sliders from the URL hash. Pure: no DOM.
+ *   #ior=1.52         index of refraction (`1.0..=2.42`, default `1.333`)
+ *   #rough=0.45       surface roughness (`0.0..=0.80`, default `0.02`)
+ *   #tint=0.8         Beer–Lambert absorption tint (`0.0..=1.0`, default `0.15`)
+ * @param {string} hash
+ * @returns {{ ior: number, roughness: number, tint: number }}
  */
-export function hashWithPhoto(state, photoState = {}) {
+export function glassStateFromHash(hash) {
+  const p = new URLSearchParams(String(hash).replace(/^#/, ""));
+  const rawIor = p.has("ior") ? Number(p.get("ior")) : DEFAULT_GLASS.ior;
+  const rawRough = p.has("rough") ? Number(p.get("rough")) : DEFAULT_GLASS.roughness;
+  const rawTint = p.has("tint") ? Number(p.get("tint")) : DEFAULT_GLASS.tint;
+  return {
+    ior: Number.isFinite(rawIor) ? Math.min(2.42, Math.max(1.0, rawIor)) : DEFAULT_GLASS.ior,
+    roughness: Number.isFinite(rawRough) ? Math.min(0.8, Math.max(0.0, rawRough)) : DEFAULT_GLASS.roughness,
+    tint: Number.isFinite(rawTint) ? Math.min(1.0, Math.max(0.0, rawTint)) : DEFAULT_GLASS.tint,
+  };
+}
+
+/**
+ * Builds the full URL hash combining lighting state, photo-mode state, and
+ * glass-of-water slider state (omitting defaults).
+ */
+export function hashWithPhoto(state, photoState = {}, glassState = null) {
   const base = hashFromState(state).replace(/^#/, "");
   const parts = base ? [base] : [];
   if (photoState.scene && photoState.scene !== "materials") parts.push(`scene=${photoState.scene}`);
+  if (photoState.scene === "glass" && glassState) {
+    if (Math.abs(glassState.ior - DEFAULT_GLASS.ior) > 1e-3) {
+      parts.push(`ior=${glassState.ior.toFixed(3).replace(/\.?0+$/, "")}`);
+    }
+    if (Math.abs(glassState.roughness - DEFAULT_GLASS.roughness) > 1e-3) {
+      parts.push(`rough=${glassState.roughness.toFixed(2).replace(/\.?0+$/, "")}`);
+    }
+    if (Math.abs(glassState.tint - DEFAULT_GLASS.tint) > 1e-3) {
+      parts.push(`tint=${glassState.tint.toFixed(2).replace(/\.?0+$/, "")}`);
+    }
+  }
   if (photoState.photo) {
     parts.push("photo");
     const split = typeof photoState.split === "number" ? photoState.split : 0.5;
@@ -87,7 +130,6 @@ export function hashWithPhoto(state, photoState = {}) {
 
 /** Maps a scene preset name to the bridge's `render_photo_scene` integer id. */
 export function scenePresetId(scene) {
-  if (scene === "mis") return 1;
-  if (scene === "sky") return 2;
-  return 0;
+  const idx = PHOTO_SCENES.indexOf(scene);
+  return idx >= 0 ? idx : 0;
 }

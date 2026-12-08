@@ -15,9 +15,11 @@
       "importedBy": [],
       "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/materials/glass-controls.js::createGlassControls",
+        "site/demos/materials/panel-controls.js::bindPanelControls",
+        "site/demos/materials/panel-controls.js::syncPanelControls",
         "site/demos/materials/photo-controller.js::createPhotoController",
-        "site/demos/materials/readouts.js::ninthVerdict",
-        "site/demos/materials/readouts.js::readoutText",
+        "site/demos/materials/state.js::glassStateFromHash",
         "site/demos/materials/state.js::hashWithPhoto",
         "site/demos/materials/state.js::photoStateFromHash",
         "site/demos/materials/state.js::scenePresetId",
@@ -28,11 +30,70 @@
       ],
       "name": "main"
     },
+    "site/demos/materials/glass-controls.js::createGlassControls": {
+      "filePath": "site/demos/materials/glass-controls.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main",
+        "site/demos/materials/glass-controls.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/glass-controls.js::formatGlassReadouts"
+      ],
+      "name": "createGlassControls"
+    },
+    "site/demos/materials/glass-controls.js::formatGlassReadouts": {
+      "filePath": "site/demos/materials/glass-controls.js",
+      "importedBy": [
+        "site/demos/materials/glass-controls.js::createGlassControls",
+        "site/demos/materials/glass-controls.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatGlassReadouts"
+    },
+    "site/demos/materials/glass-controls.test.js::__file_root__": {
+      "filePath": "site/demos/materials/glass-controls.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/materials/glass-controls.js::createGlassControls",
+        "site/demos/materials/glass-controls.js::formatGlassReadouts"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/materials/index.html::__file_root__": {
       "filePath": "site/demos/materials/index.html",
       "importedBy": [],
       "imports": [
         "site/demos/materials/demo.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/materials/panel-controls.js::bindPanelControls": {
+      "filePath": "site/demos/materials/panel-controls.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main",
+        "site/demos/materials/panel-controls.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "bindPanelControls"
+    },
+    "site/demos/materials/panel-controls.js::syncPanelControls": {
+      "filePath": "site/demos/materials/panel-controls.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main",
+        "site/demos/materials/panel-controls.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/readouts.js::ninthVerdict",
+        "site/demos/materials/readouts.js::readoutText"
+      ],
+      "name": "syncPanelControls"
+    },
+    "site/demos/materials/panel-controls.test.js::__file_root__": {
+      "filePath": "site/demos/materials/panel-controls.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/materials/panel-controls.js::bindPanelControls",
+        "site/demos/materials/panel-controls.js::syncPanelControls"
       ],
       "name": "__file_root__"
     },
@@ -89,7 +150,7 @@
     "site/demos/materials/readouts.js::ninthVerdict": {
       "filePath": "site/demos/materials/readouts.js",
       "importedBy": [
-        "site/demos/materials/demo.js::main",
+        "site/demos/materials/panel-controls.js::syncPanelControls",
         "site/demos/materials/readouts.test.js::__file_root__"
       ],
       "imports": [],
@@ -109,7 +170,7 @@
     "site/demos/materials/readouts.js::readoutText": {
       "filePath": "site/demos/materials/readouts.js",
       "importedBy": [
-        "site/demos/materials/demo.js::main",
+        "site/demos/materials/panel-controls.js::syncPanelControls",
         "site/demos/materials/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -128,6 +189,16 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/materials/state.js::DEFAULT_GLASS": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/state.js::glassStateFromHash",
+        "site/demos/materials/state.js::hashWithPhoto",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEFAULT_GLASS"
+    },
     "site/demos/materials/state.js::DISTANCES": {
       "filePath": "site/demos/materials/state.js",
       "importedBy": [
@@ -140,6 +211,7 @@
       "filePath": "site/demos/materials/state.js",
       "importedBy": [
         "site/demos/materials/state.js::photoStateFromHash",
+        "site/demos/materials/state.js::scenePresetId",
         "site/demos/materials/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -153,6 +225,17 @@
       ],
       "imports": [],
       "name": "__file_root__"
+    },
+    "site/demos/materials/state.js::glassStateFromHash": {
+      "filePath": "site/demos/materials/state.js",
+      "importedBy": [
+        "site/demos/materials/demo.js::main",
+        "site/demos/materials/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/state.js::DEFAULT_GLASS"
+      ],
+      "name": "glassStateFromHash"
     },
     "site/demos/materials/state.js::hashFromState": {
       "filePath": "site/demos/materials/state.js",
@@ -170,6 +253,7 @@
         "site/demos/materials/state.test.js::__file_root__"
       ],
       "imports": [
+        "site/demos/materials/state.js::DEFAULT_GLASS",
         "site/demos/materials/state.js::hashFromState"
       ],
       "name": "hashWithPhoto"
@@ -199,7 +283,9 @@
         "site/demos/materials/demo.js::main",
         "site/demos/materials/state.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/materials/state.js::PHOTO_SCENES"
+      ],
       "name": "scenePresetId"
     },
     "site/demos/materials/state.js::stateFromHash": {
@@ -215,9 +301,11 @@
       "filePath": "site/demos/materials/state.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/materials/state.js::DEFAULT_GLASS",
         "site/demos/materials/state.js::DISTANCES",
         "site/demos/materials/state.js::PHOTO_SCENES",
         "site/demos/materials/state.js::__file_root__",
+        "site/demos/materials/state.js::glassStateFromHash",
         "site/demos/materials/state.js::hashFromState",
         "site/demos/materials/state.js::hashWithPhoto",
         "site/demos/materials/state.js::luxAt",
@@ -239,15 +327,44 @@
         "site/js/simbiguity-render.js",
         "site/js/webgl2-executor.js",
         "site/demos/circuit-3d/pointer.js",
-        "site/demos/materials/readouts.js",
+        "site/demos/materials/glass-controls.js",
+        "site/demos/materials/panel-controls.js",
         "site/demos/materials/photo-controller.js",
         "site/demos/materials/state.js"
+      ]
+    },
+    "site/demos/materials/glass-controls.js": {
+      "importedBy": [
+        "site/demos/materials/demo.js",
+        "site/demos/materials/glass-controls.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/materials/glass-controls.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/materials/glass-controls.js"
       ]
     },
     "site/demos/materials/index.html": {
       "importedBy": [],
       "imports": [
         "site/demos/materials/demo.js"
+      ]
+    },
+    "site/demos/materials/panel-controls.js": {
+      "importedBy": [
+        "site/demos/materials/demo.js",
+        "site/demos/materials/panel-controls.test.js"
+      ],
+      "imports": [
+        "site/demos/materials/readouts.js"
+      ]
+    },
+    "site/demos/materials/panel-controls.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/materials/panel-controls.js"
       ]
     },
     "site/demos/materials/photo-controller.js": {
@@ -268,7 +385,7 @@
     },
     "site/demos/materials/readouts.js": {
       "importedBy": [
-        "site/demos/materials/demo.js",
+        "site/demos/materials/panel-controls.js",
         "site/demos/materials/photo-controller.js",
         "site/demos/materials/readouts.test.js"
       ],

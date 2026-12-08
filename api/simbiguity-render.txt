@@ -35,6 +35,15 @@ brdf.rs: pub fn range_window(distance: f64, range: f64) -> f64
 brdf.rs: pub fn spot_cone(cos_angle: f64, inner: f64, outer: f64) -> f64
 brdf.rs: pub fn illuminance(light: &LightSource, point: Vec3, normal: Vec3) -> f64
 brdf.rs: pub fn exposure(ev100: f64) -> f64
+brdf.rs: pub const FRAUNHOFER_D_UM: f64 = 0.5893
+brdf.rs: pub fn refract(v: Vec3, n: Vec3, eta: f64) -> Option<Vec3>
+brdf.rs: pub fn critical_angle(n_from: f64, n_to: f64) -> Option<f64>
+brdf.rs: pub fn fresnel_dielectric_exact(cos_i: f64, eta_i: f64, eta_t: f64) -> f64
+brdf.rs: pub fn ggx_transmission(n: Vec3, v: Vec3, l: Vec3, eta_i: f64, eta_t: f64, a: f64) -> f64
+brdf.rs: pub fn beer_lambert(sigma_a: [f64; 3], distance: f64) -> [f64; 3]
+brdf.rs: pub fn attenuation_to_sigma_a(attenuation_color: [f64; 3], attenuation_distance: f64) -> [f64; 3]
+brdf.rs: pub fn cauchy_ior(a: f64, b_um2: f64, wavelength_nm: f64) -> f64
+brdf.rs: pub fn dispersed_ior(ior_d: f64, b_um2: f64, wavelength_nm: f64) -> f64
 camera.rs: pub trait Camera
 camera.rs: Camera :: fn eye(&self) -> Vec3
 camera.rs: Camera :: fn view_projection(&self, aspect: f64) -> Mat4
@@ -103,6 +112,7 @@ commands.rs: Program :: Motes = 12
 commands.rs: Program :: Volume = 13
 commands.rs: Program :: Gtao = 14
 commands.rs: Program :: Ssr = 15
+commands.rs: Program :: Transmission = 16
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -141,7 +151,8 @@ commands.rs: Uniform :: ProbeOrigin = 32
 commands.rs: Uniform :: ProbeSpacing = 33
 commands.rs: Uniform :: ProbeCounts = 34
 commands.rs: Uniform :: Gi = 35
-commands.rs: impl Uniform :: pub const COUNT: u32 = 36
+commands.rs: Uniform :: Volume = 36
+commands.rs: impl Uniform :: pub const COUNT: u32 = 37
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
 commands.rs: impl Uniform :: pub fn shadow_mat(s: usize) -> Uniform
 commands.rs: impl Uniform :: pub fn shadow_params(s: usize) -> Uniform
@@ -157,6 +168,10 @@ commands.rs: pub enum Blend
 commands.rs: Blend :: Off = 0
 commands.rs: Blend :: Alpha = 1
 commands.rs: Blend :: Additive = 2
+commands.rs: pub enum Cull
+commands.rs: Cull :: Back = 0
+commands.rs: Cull :: Front = 1
+commands.rs: Cull :: Off = 2
 commands.rs: pub enum Command
 commands.rs: Command :: Clear([f32; 4])
 commands.rs: Command :: Viewport(u32, u32)
@@ -181,6 +196,7 @@ commands.rs: Command :: UpdateMesh
 commands.rs: Command :: BindVolume(u32)
 commands.rs: Command :: BindProjector(u32)
 commands.rs: Command :: UploadProbes
+commands.rs: Command :: SetCull(Cull)
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -233,6 +249,7 @@ eye.rs: impl Eye :: pub fn exposure(&self) -> f64
 eye.rs: impl Eye :: pub fn ev100(&self) -> f64
 frame.rs: pub struct FrameBuf
 frame.rs: struct FrameBuf :: pub opaque: Vec<usize>
+frame.rs: struct FrameBuf :: pub transmissive: Vec<usize>
 frame.rs: struct FrameBuf :: pub glass: Vec<usize>
 frame.rs: struct FrameBuf :: pub glows: Vec<usize>
 frame.rs: struct FrameBuf :: pub offsets: Vec<[f32; 3]>
@@ -277,7 +294,7 @@ lib.rs: pub mod tonemap
 lib.rs: pub mod trace
 lib.rs: pub mod vision
 lib.rs: pub use camera::{Camera, FirstPersonCamera, OrbitCamera}
-lib.rs: pub use commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform}
+lib.rs: pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform}
 lib.rs: pub use cull::{Frustum, Plane}
 lib.rs: pub use decode::DecodeError
 lib.rs: pub use eye::Eye
@@ -400,6 +417,8 @@ pipeline.rs: pub const AIR_TARGET: u32 = 24
 pipeline.rs: pub const AIR_LIT_TARGET: u32 = 25
 pipeline.rs: pub const AO_TARGET: u32 = 26
 pipeline.rs: pub const GI_LIT_TARGET: u32 = 27
+pipeline.rs: pub const OPAQUE_BG_TARGET: u32 = 28
+pipeline.rs: pub const THICKNESS_TARGET: u32 = 29
 pipeline.rs: pub const SURFACE_ATTACHMENT: u32 = 3
 pipeline.rs: pub const INDIRECT_ATTACHMENT: u32 = 4
 pipeline.rs: pub fn down_target(level: usize) -> u32
@@ -431,6 +450,8 @@ pipeline.rs: impl HdrPipeline :: pub fn air_passes(&self, source: u32, out: &mut
 pipeline.rs: impl HdrPipeline :: pub fn gi_begin(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn gtao_pass(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn gi_passes(&self, out: &mut CommandBuffer) -> u32
+pipeline.rs: impl HdrPipeline :: pub fn prepare_transmission(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn begin_transmission_draw(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_from(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_seen(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], out: &mut CommandBuffer)
 portals.rs: pub struct CellId(pub usize)
@@ -575,13 +596,17 @@ rain.rs: impl RainOnGlass :: pub fn mesh(&self) -> Mesh
 rain.rs: impl RainOnGlass :: pub fn update(&self, mesh: &mut Mesh, rain_mm_per_h: f64, time_s: f64, drift: f64)
 rain.rs: impl Scene :: pub fn mark_outdoor(&mut self, id: NodeId)
 rain.rs: impl Scene :: pub fn set_rain(&mut self, rain_mm_per_h: f64)
-sbmesh.rs: pub use simbiguity_geometry::sbmesh::{SbmeshError, FLAG_SURFACE, FLAG_U16, HEADER_BYTES, MAGIC, MATERIAL_FLOATS, VERSION}
+sbmesh.rs: pub use simbiguity_geometry::sbmesh::{SbmeshError, FLAG_SURFACE, FLAG_TRANSMISSION, FLAG_U16, HEADER_BYTES, MAGIC, MATERIAL_FLOATS, TRANSMISSION_FLOATS, VERSION}
 sbmesh.rs: pub struct PartMaterial
 sbmesh.rs: struct PartMaterial :: pub color: [f32; 3]
 sbmesh.rs: struct PartMaterial :: pub alpha: f32
 sbmesh.rs: struct PartMaterial :: pub roughness: f32
 sbmesh.rs: struct PartMaterial :: pub metallic: f32
 sbmesh.rs: struct PartMaterial :: pub emissive: f32
+sbmesh.rs: struct PartMaterial :: pub transmission: f32
+sbmesh.rs: struct PartMaterial :: pub ior: f32
+sbmesh.rs: struct PartMaterial :: pub attenuation_color: [f32; 3]
+sbmesh.rs: struct PartMaterial :: pub attenuation_distance: f32
 sbmesh.rs: impl PartMaterial :: pub fn to_material(&self) -> Material
 sbmesh.rs: impl PartMaterial :: pub fn to_factors(&self) -> format::PbrFactors
 sbmesh.rs: pub struct Part
@@ -611,6 +636,11 @@ scene.rs: struct Material :: pub shading: Shading
 scene.rs: struct Material :: pub roughness: f32
 scene.rs: struct Material :: pub metallic: f32
 scene.rs: struct Material :: pub maps: Maps
+scene.rs: struct Material :: pub transmission: f32
+scene.rs: struct Material :: pub ior: f32
+scene.rs: struct Material :: pub attenuation_color: [f32; 3]
+scene.rs: struct Material :: pub attenuation_distance: f32
+scene.rs: struct Material :: pub dispersion: f32
 scene.rs: pub struct TextureId(pub u32)
 scene.rs: pub struct Texture
 scene.rs: struct Texture :: pub width: u32
@@ -633,6 +663,12 @@ scene.rs: impl Material :: pub fn pbr(color: [f32; 3], roughness: f32, metallic:
 scene.rs: impl Material :: pub const fn with_maps(mut self, maps: Maps) -> Material
 scene.rs: impl Material :: pub const fn with_alpha(mut self, alpha: f32) -> Material
 scene.rs: impl Material :: pub const fn with_emissive(mut self, emissive: f32) -> Material
+scene.rs: impl Material :: pub fn with_transmission(mut self, transmission: f32) -> Material
+scene.rs: impl Material :: pub fn with_ior(mut self, ior: f32) -> Material
+scene.rs: impl Material :: pub fn with_attenuation(mut self, color: [f32; 3], distance: f32) -> Material
+scene.rs: impl Material :: pub fn with_dispersion(mut self, dispersion: f32) -> Material
+scene.rs: impl Material :: pub fn sigma_a(&self) -> [f64; 3]
+scene.rs: impl Material :: pub fn is_transmissive(&self) -> bool
 scene.rs: impl Material :: pub fn is_blended(&self) -> bool
 scene.rs: pub struct Node
 scene.rs: struct Node :: pub mesh: MeshId
@@ -805,30 +841,34 @@ trace/bsdf.rs: struct BsdfSample :: pub pdf: f64
 trace/bsdf.rs: pub enum Bsdf
 trace/bsdf.rs: Bsdf :: Lambert
 trace/bsdf.rs: Bsdf :: Ggx
+trace/bsdf.rs: Bsdf :: Dielectric
 trace/bsdf.rs: pub fn smith_g1(n_dot_v: f64, a: f64) -> f64
 trace/bsdf.rs: pub fn sample_ggx_vndf(n: Vec3, v: Vec3, a: f64, u1: f64, u2: f64) -> Vec3
 trace/bsdf.rs: pub fn ggx_vndf_pdf(n: Vec3, v: Vec3, l: Vec3, a: f64) -> f64
+trace/bsdf.rs: pub fn sample_dielectric(n: Vec3, v: Vec3, eta_i: f64, eta_t: f64, roughness: f64, rng: &mut Rng) -> Option<(Vec3, bool)>
 trace/bsdf.rs: impl Bsdf :: pub fn from_material(material: &Material) -> Bsdf
 trace/bsdf.rs: impl Bsdf :: pub fn eval(&self, n: Vec3, v: Vec3, l: Vec3) -> [f64; 3]
 trace/bsdf.rs: impl Bsdf :: pub fn pdf(&self, n: Vec3, v: Vec3, l: Vec3) -> f64
 trace/bsdf.rs: impl Bsdf :: pub fn sample(&self, n: Vec3, v: Vec3, rng: &mut Rng) -> Option<BsdfSample>
+trace/integrator.rs: pub fn wavelength_rgb(u: f64) -> (f64, [f64; 3])
 trace/integrator.rs: pub fn balance_heuristic(pdf_a: f64, pdf_b: f64) -> f64
 trace/integrator.rs: pub fn power_heuristic(pdf_a: f64, pdf_b: f64) -> f64
 trace/integrator.rs: pub enum DirectStrategy
 trace/integrator.rs: DirectStrategy :: Mis
 trace/integrator.rs: DirectStrategy :: LightSamplingOnly
 trace/integrator.rs: pub fn trace_radiance(scene: &TraceScene, ray: Ray, max_bounces: usize, rng: &mut Rng) -> [f64; 3]
-trace/integrator.rs: pub fn trace_radiance_with(scene: &TraceScene, mut ray: Ray, max_bounces: usize, strategy: DirectStrategy, rng: &mut Rng) -> [f64; 3]
+trace/integrator.rs: pub fn trace_radiance_stratified(scene: &TraceScene, ray: Ray, max_bounces: usize, wave_u: f64, rng: &mut Rng) -> [f64; 3]
+trace/integrator.rs: pub fn trace_radiance_with(scene: &TraceScene, ray: Ray, max_bounces: usize, strategy: DirectStrategy, rng: &mut Rng) -> [f64; 3]
 trace/mod.rs: pub mod bsdf
 trace/mod.rs: pub mod integrator
 trace/mod.rs: pub mod photo
 trace/mod.rs: pub mod scene
-trace/mod.rs: pub use bsdf::{ggx_vndf_pdf, sample_ggx_vndf, smith_g1, Bsdf, BsdfSample}
-trace/mod.rs: pub use integrator::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, DirectStrategy}
+trace/mod.rs: pub use bsdf::{ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, smith_g1, Bsdf, BsdfSample}
+trace/mod.rs: pub use integrator::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb, DirectStrategy}
 trace/mod.rs: pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE}
 trace/mod.rs: pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
 trace/photo.rs: pub const PHOTO_TILE_SIZE: u32 = 8
-trace/photo.rs: pub const PHOTO_MAX_BOUNCES: usize = 8
+trace/photo.rs: pub const PHOTO_MAX_BOUNCES: usize = 12
 trace/photo.rs: pub struct PhotoRenderer
 trace/photo.rs: impl PhotoRenderer :: pub fn new(scene: TraceScene, camera: &impl Camera, width: u32, height: u32) -> PhotoRenderer
 trace/photo.rs: impl PhotoRenderer :: pub fn width(&self) -> u32
@@ -854,7 +894,10 @@ trace/scene.rs: struct SphereLight :: pub center: Vec3
 trace/scene.rs: struct SphereLight :: pub radius: f64
 trace/scene.rs: struct SphereLight :: pub radiance: [f64; 3]
 trace/scene.rs: struct SphereLight :: pub range: f64
+trace/scene.rs: struct SphereLight :: pub spot: Option<(Vec3, f64, f64)>
 trace/scene.rs: impl SphereLight :: pub fn from_point(center: Vec3, radius: f64, lumens: f64, color: [f32; 3], range: f64) -> SphereLight
+trace/scene.rs: impl SphereLight :: pub fn from_spot(center: Vec3, radius: f64, direction: Vec3, lumens: f64, inner: f64, outer: f64, color: [f32; 3], range: f64) -> SphereLight
+trace/scene.rs: impl SphereLight :: pub fn radiance_toward(&self, dir_from_light: Vec3) -> [f64; 3]
 trace/scene.rs: impl SphereLight :: pub fn intersect(&self, ray: &Ray) -> Option<f64>
 trace/scene.rs: impl SphereLight :: pub fn solid_angle(&self, point: Vec3) -> f64
 trace/scene.rs: impl SphereLight :: pub fn pdf(&self, point: Vec3, dir: Vec3) -> f64
@@ -864,6 +907,7 @@ trace/scene.rs: struct TraceHit :: pub distance: f64
 trace/scene.rs: struct TraceHit :: pub point: Vec3
 trace/scene.rs: struct TraceHit :: pub normal: Vec3
 trace/scene.rs: struct TraceHit :: pub geo_normal: Vec3
+trace/scene.rs: struct TraceHit :: pub front_face: bool
 trace/scene.rs: struct TraceHit :: pub triangle: usize
 trace/scene.rs: struct TraceHit :: pub material: usize
 trace/scene.rs: pub struct TraceScene

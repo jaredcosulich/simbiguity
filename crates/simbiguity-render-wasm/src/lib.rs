@@ -42,6 +42,7 @@ pub mod camera;
 pub mod camera_scene;
 pub mod gallery;
 pub mod gallery_scene;
+pub mod glass_scenes;
 pub mod indirect;
 pub mod indirect_scene;
 pub mod materials;
@@ -62,8 +63,8 @@ pub mod weather;
 pub mod weather_scene;
 
 pub use materials::{
-    render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress,
-    render_photo_scene, render_photo_step,
+    render_materials_set_glass, render_photo_begin, render_photo_pixels_len,
+    render_photo_pixels_ptr, render_photo_progress, render_photo_scene, render_photo_step,
 };
 pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
 

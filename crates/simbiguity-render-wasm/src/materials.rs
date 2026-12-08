@@ -10,7 +10,7 @@ use std::string::String;
 use std::vec::Vec;
 
 use simbiguity_math::Vec3;
-use simbiguity_render::brdf::{illuminance, point_candela};
+use simbiguity_render::brdf::{illuminance, point_candela, spot_candela};
 use simbiguity_render::commands::LIGHT_STRIDE;
 use simbiguity_render::{
     encode_frame, Command, CommandBuffer, DecodeError, FrameBuf, LightSource, Mesh, OrbitCamera,
@@ -18,8 +18,9 @@ use simbiguity_render::{
 };
 
 pub use crate::materials_scene::{
-    materials_scene, mis_scene, photo_preset_scene, sky_scene, PRESET_MATERIALS, PRESET_MIS,
-    PRESET_SKY,
+    materials_scene, mis_scene, photo_preset_scene, photo_preset_scene_with_glass, sky_scene,
+    DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_BOTTLE, PRESET_FROSTED,
+    PRESET_GLASS, PRESET_MATERIALS, PRESET_MIS, PRESET_PRISM, PRESET_SKY, PRESET_UNDERWATER,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -40,11 +41,78 @@ pub struct MaterialsView {
     pub distance: f64,
     /// Number of lights requested when built.
     pub lights: u32,
-    /// Active scene preset (`0` = materials, `1` = glossy MIS, `2` = sky).
+    /// Active scene preset (`0` = materials, `1` = glossy MIS, `2` = sky,
+    /// `3` = glass of water, `4` = green bottle, `5` = frosted vs clear,
+    /// `6` = prism, `7` = underwater).
     pub preset: u32,
+    /// Glass-of-water index of refraction slider (`1.0..=2.5`).
+    pub glass_ior: f64,
+    /// Glass-of-water roughness slider (`0.0..=1.0`).
+    pub glass_roughness: f64,
+    /// Glass-of-water absorption tint slider (`0.0..=1.0`).
+    pub glass_tint: f64,
     buf: FrameBuf,
     out: CommandBuffer,
     photo: Option<PhotoRenderer>,
+}
+
+fn camera_for_preset(preset: u32) -> OrbitCamera {
+    match preset {
+        PRESET_GLASS => OrbitCamera {
+            target: Vec3::new(0.0, 0.24, 0.0),
+            yaw: 8f64.to_radians(),
+            pitch: 16f64.to_radians(),
+            distance: 1.45,
+            min_distance: 0.7,
+            max_distance: 5.0,
+            ..OrbitCamera::default()
+        },
+        PRESET_BOTTLE => OrbitCamera {
+            target: Vec3::new(0.0, 0.30, 0.0),
+            yaw: 6f64.to_radians(),
+            pitch: 12f64.to_radians(),
+            distance: 1.48,
+            min_distance: 0.7,
+            max_distance: 5.0,
+            ..OrbitCamera::default()
+        },
+        PRESET_FROSTED => OrbitCamera {
+            target: Vec3::new(0.0, 0.32, 0.0),
+            yaw: 0.0,
+            pitch: 8f64.to_radians(),
+            distance: 1.55,
+            min_distance: 0.8,
+            max_distance: 5.0,
+            ..OrbitCamera::default()
+        },
+        PRESET_PRISM => OrbitCamera {
+            target: Vec3::new(0.14, 0.14, 0.0),
+            yaw: 12f64.to_radians(),
+            pitch: 28f64.to_radians(),
+            distance: 1.55,
+            min_distance: 0.7,
+            max_distance: 5.0,
+            ..OrbitCamera::default()
+        },
+        PRESET_UNDERWATER => OrbitCamera {
+            target: Vec3::new(0.0, 0.22, -0.35),
+            yaw: 0.0,
+            pitch: -40f64.to_radians(),
+            distance: 1.25,
+            min_distance: 0.5,
+            max_distance: 2.2,
+            ..OrbitCamera::default()
+        },
+        _ => OrbitCamera {
+            target: Vec3::new(0.0, 0.35, 0.0),
+            yaw: 0.0,
+            pitch: 18f64.to_radians(),
+            distance: 3.2,
+            min_distance: 1.5,
+            max_distance: 8.0,
+            ..OrbitCamera::default()
+        },
+    }
 }
 
 impl MaterialsView {
@@ -52,30 +120,51 @@ impl MaterialsView {
     pub fn new(distance: f64, lights: u32) -> MaterialsView {
         MaterialsView {
             scene: materials_scene(distance, lights),
-            camera: OrbitCamera {
-                target: Vec3::new(0.0, 0.35, 0.0),
-                yaw: 0.0,
-                pitch: 18f64.to_radians(),
-                distance: 3.2,
-                min_distance: 1.5,
-                max_distance: 8.0,
-                ..OrbitCamera::default()
-            },
+            camera: camera_for_preset(PRESET_MATERIALS),
             distance,
             lights,
             preset: PRESET_MATERIALS,
+            glass_ior: DEFAULT_GLASS_IOR,
+            glass_roughness: DEFAULT_GLASS_ROUGHNESS,
+            glass_tint: DEFAULT_GLASS_TINT,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
             photo: None,
         }
     }
 
-    /// Switches the active scene preset (`0` = materials, `1` = glossy MIS, `2` = sky)
-    /// and clears any in-progress reference photo.
+    /// Switches the active scene preset and clears any in-progress reference photo.
     pub fn set_preset(&mut self, preset: u32) {
         self.preset = preset;
-        self.scene = photo_preset_scene(preset, self.distance, self.lights);
+        self.camera = camera_for_preset(preset);
+        self.scene = photo_preset_scene_with_glass(
+            preset,
+            self.distance,
+            self.lights,
+            self.glass_ior,
+            self.glass_roughness,
+            self.glass_tint,
+        );
         self.photo = None;
+    }
+
+    /// Updates the interactive glass-of-water parameters `(ior, roughness, tint)`
+    /// and rebuilds the scene when [`PRESET_GLASS`] is active.
+    pub fn set_glass(&mut self, ior: f64, roughness: f64, tint: f64) {
+        self.glass_ior = ior.clamp(1.0, 2.5);
+        self.glass_roughness = roughness.clamp(0.0, 1.0);
+        self.glass_tint = tint.clamp(0.0, 1.0);
+        if self.preset == PRESET_GLASS {
+            self.scene = photo_preset_scene_with_glass(
+                PRESET_GLASS,
+                self.distance,
+                self.lights,
+                self.glass_ior,
+                self.glass_roughness,
+                self.glass_tint,
+            );
+            self.photo = None;
+        }
     }
 
     /// Starts (or restarts) a progressive reference photo of the current view
@@ -130,21 +219,41 @@ impl MaterialsView {
     /// away, EV₁₀₀]`.
     pub fn readouts(&self) -> [f64; MAT_READOUT_COUNT] {
         let first = self.scene.lights.first().copied();
-        let (lumens, lux) = match first {
+        let (lumens, candela, lux) = match first {
             Some(
                 l @ LightSource::Point {
                     position, lumens, ..
                 },
             ) => {
                 let below = position - Vec3::new(0.0, self.distance, 0.0);
-                (lumens, illuminance(&l, below, Vec3::Y))
+                (
+                    lumens,
+                    point_candela(lumens),
+                    illuminance(&l, below, Vec3::Y),
+                )
             }
-            _ => (0.0, 0.0),
+            Some(
+                l @ LightSource::Spot {
+                    position,
+                    direction,
+                    lumens,
+                    outer,
+                    ..
+                },
+            ) => {
+                let target = position + direction * self.distance;
+                (
+                    lumens,
+                    spot_candela(lumens, outer),
+                    illuminance(&l, target, -direction),
+                )
+            }
+            _ => (0.0, 0.0, 0.0),
         };
         [
             self.scene.lights.len() as f64,
             lumens,
-            point_candela(lumens),
+            candela,
             lux,
             self.scene.ev100,
         ]
@@ -346,11 +455,23 @@ pub extern "C" fn render_materials_mesh_indices_len(h: u32, i: u32) -> i32 {
 }
 
 /// Switches materials view `h` to scene preset `preset` (`0` = materials,
-/// `1` = glossy metal + small lamp MIS showcase, `2` = empty sky-only scene).
+/// `1` = glossy metal + small lamp MIS showcase, `2` = empty sky-only scene,
+/// `3` = glass of water, `4` = green bottle, `5` = frosted vs clear,
+/// `6` = crystal prism, `7` = underwater TIR).
 #[no_mangle]
 pub extern "C" fn render_photo_scene(h: u32, preset: u32) -> i32 {
     with(h, |v, _| {
         v.set_preset(preset);
+        OK
+    })
+}
+
+/// Updates the interactive glass-of-water parameters `(ior, roughness, tint)`
+/// on materials view `h`.
+#[no_mangle]
+pub extern "C" fn render_materials_set_glass(h: u32, ior: f64, roughness: f64, tint: f64) -> i32 {
+    with(h, |v, _| {
+        v.set_glass(ior, roughness, tint);
         OK
     })
 }
@@ -649,5 +770,50 @@ mod tests {
         v.set_preset(PRESET_MIS);
         assert!(v.photo_progress().is_none());
         assert!(v.photo_pixels().is_none());
+    }
+
+    /// All five glass & water presets encode valid command buffers with the
+    /// transmission program, and `render_materials_set_glass` updates the live
+    /// glass-of-water material parameters in place.
+    #[test]
+    fn glass_presets_and_set_glass_export_encode_transmission() {
+        let h = render_materials_new(1.0, 1);
+        for preset in [
+            PRESET_GLASS,
+            PRESET_BOTTLE,
+            PRESET_FROSTED,
+            PRESET_PRISM,
+            PRESET_UNDERWATER,
+        ] {
+            assert_eq!(render_photo_scene(h, preset), OK);
+            let len = render_materials_encode(h, 320, 200);
+            assert!(len > 2, "preset {preset} encoded empty buffer");
+            let words = unsafe {
+                core::slice::from_raw_parts(render_materials_commands_ptr(h), len as usize)
+            };
+            let cmds = CommandBuffer::decode(words).expect("valid command buffer");
+            assert!(
+                cmds.contains(&Command::SetProgram(
+                    simbiguity_render::Program::Transmission
+                )),
+                "preset {preset} did not emit Transmission program"
+            );
+        }
+        assert_eq!(render_photo_scene(h, PRESET_GLASS), OK);
+        assert_eq!(render_materials_set_glass(h, 1.52, 0.35, 0.7), OK);
+        let len = render_materials_encode(h, 320, 200);
+        assert!(len > 2);
+        assert_eq!(render_materials_free(h), OK);
+        assert_eq!(render_materials_set_glass(h, 1.5, 0.1, 0.2), ERR_HANDLE);
+
+        // Direct Rust view methods and scene builder.
+        let mut direct = MaterialsView::new(1.0, 1);
+        direct.set_preset(PRESET_GLASS);
+        direct.set_glass(1.62, 0.25, 0.6);
+        let built = photo_preset_scene_with_glass(PRESET_GLASS, 1.0, 1, 1.62, 0.25, 0.6);
+        assert!(built
+            .nodes
+            .iter()
+            .any(|n| (n.material.ior - 1.62).abs() < 1e-5));
     }
 }

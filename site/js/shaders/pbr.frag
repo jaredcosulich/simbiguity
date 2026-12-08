@@ -17,7 +17,7 @@ const float MIN_ROUGHNESS = 0.045;
 const int MAX_LIGHTS = 8;
 
 uniform vec4 u_color;       // rgb albedo / metal reflectance, a = alpha
-uniform vec4 u_surface;     // x roughness, y metallic
+uniform vec4 u_surface;     // x roughness, y metallic, z transmission, w ior
 uniform vec4 u_eye;
 uniform float u_emissive;
 uniform float u_exposure;   // nits -> pixel value
@@ -234,17 +234,24 @@ vec3 projected(vec3 lp, vec3 axis, float tw, float th, float blur, vec3 x) {
   return sum / 13.0;
 }
 
-vec3 brdf(vec3 n, vec3 v, vec3 l, vec3 color, float a, float metallic) {
+float dielectric_f0(float ior) {
+  float n = ior > 1.0 ? ior : 1.5;
+  float r = (n - 1.0) / (n + 1.0);
+  return r * r;
+}
+
+vec3 brdf(vec3 n, vec3 v, vec3 l, vec3 color, float a, float metallic, float ior, float transmission) {
   float nv = dot(n, v);
   float nl = dot(n, l);
   if (nv <= 0.0 || nl <= 0.0) return vec3(0.0);
   vec3 h = normalize(v + l);
   float nh = clamp(dot(n, h), 0.0, 1.0);
   float vh = clamp(dot(v, h), 0.0, 1.0);
-  vec3 f0 = DIELECTRIC_F0 * (1.0 - metallic) + color * metallic;
+  float df0 = dielectric_f0(ior);
+  vec3 f0 = df0 * (1.0 - metallic) + color * metallic;
   vec3 F = schlick_f(f0, vh);
   float dv = ggx_d(nh, a) * visibility(nv, nl, a);
-  vec3 diffuse = color * (1.0 - metallic) / PI;
+  vec3 diffuse = color * (1.0 - metallic) * (1.0 - transmission) / PI;
   return (1.0 - F) * diffuse + dv * F;
 }
 
@@ -368,19 +375,22 @@ void main() {
   float r = clamp(u_surface.x * mr.g, MIN_ROUGHNESS, 1.0);
   float a = r * r;
   float metallic = clamp(u_surface.y * mr.b, 0.0, 1.0);
+  float transmission = clamp(u_surface.z, 0.0, 1.0);
+  float ior = u_surface.w > 0.0 ? u_surface.w : 1.5;
 
   // Indirect light. Without probes (brdf.rs `ambient`): an even glow of
   // radiance u_ambient / PI, returned diffusely and, through Fresnel at the
   // view angle, as a mirror. Inside a probe grid the probes give the light
   // arriving around the normal instead, and the mirror part uses the
   // split-sum reflectance (screen_gi.rs `env_brdf`).
-  vec3 f0 = DIELECTRIC_F0 * (1.0 - metallic) + color * metallic;
+  float df0 = dielectric_f0(ior);
+  vec3 f0 = df0 * (1.0 - metallic) + color * metallic;
   float nv = clamp(dot(n, v), 0.0, 1.0);
   vec3 fv = schlick_f(f0, nv);
   bool probed = probe_covers(v_world);
   vec3 irradiance = probed ? probe_irradiance(v_world, n) : vec3(u_ambient);
   vec3 spec = probed ? env_brdf(f0, r, nv) : fv;
-  vec3 diffuseIndirect = (1.0 - fv) * color * (1.0 - metallic) * irradiance / PI;
+  vec3 diffuseIndirect = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance / PI;
   // With the screen-space passes the indirect light is put on later (the
   // diffuse part darkened by ambient occlusion, the mirror part replaced by
   // reflections where they find something); glass, which they cannot see
@@ -411,7 +421,7 @@ void main() {
     }
     int slot = int(k.z + 0.5) - 1;
     if (slot >= 0 && e > 0.0) e *= shadow_factor(slot, v_world, n, l, p.xyz);
-    nits += brdf(n, v, l, color, a, metallic) * e * tint;
+    nits += brdf(n, v, l, color, a, metallic, ior, transmission) * e * tint;
   }
 
   vec3 glow = color * u_emissive;

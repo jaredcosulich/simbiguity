@@ -3,9 +3,11 @@ import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadCircuit3D } from "../../js/simbiguity-render.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
-import { ninthVerdict, readoutText } from "./readouts.js";
+import { createGlassControls } from "./glass-controls.js";
+import { bindPanelControls, syncPanelControls } from "./panel-controls.js";
 import { createPhotoController } from "./photo-controller.js";
 import {
+  glassStateFromHash,
   hashWithPhoto,
   photoStateFromHash,
   scenePresetId,
@@ -20,9 +22,11 @@ async function main() {
   const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const { Materials } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   const exec = await WebGL2Executor.create(gl);
+  await new Promise((resolve) => requestAnimationFrame(resolve));
 
   let state = stateFromHash(location.hash);
   let photoState = photoStateFromHash(location.hash);
+  let glassState = glassStateFromHash(location.hash);
   let view = null;
 
   const photo = createPhotoController(
@@ -43,20 +47,12 @@ async function main() {
     () => photoState,
   );
 
-  function rebuild({ waitForPhoto = false } = {}) {
-    photo.stop();
-    view?.free();
-    view = new Materials({ distance: state.distance, lights: state.lights });
-    const preset = scenePresetId(photoState.scene);
-    if (preset !== 0) view.setPhotoScene(preset);
-    for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
-    render();
-    photo.updateChrome();
-    if (photoState.photo) {
-      photo.start(waitForPhoto);
-    } else {
-      document.body.dataset.ready = "true";
-    }
+  function syncUrl() {
+    history.replaceState(
+      null,
+      "",
+      hashWithPhoto(state, photoState, glassState) || location.pathname + location.search,
+    );
   }
 
   function draw() {
@@ -68,33 +64,49 @@ async function main() {
     exec.execute(view.frame(w, h));
   }
 
+  const glass = createGlassControls(document, {
+    getScene: () => photoState.scene,
+    getState: () => glassState,
+    onChange: (next) => {
+      glassState = next;
+      syncUrl();
+      if (view && photoState.scene === "glass") {
+        photo.stop();
+        view.setGlass(glassState.ior, glassState.roughness, glassState.tint);
+        draw();
+        if (photoState.photo) photo.start(false);
+      }
+    },
+  });
+
   function render() {
     draw();
-    for (const [key, text] of Object.entries(readoutText(view.readouts(), state))) {
-      document.getElementById(`r-${key}`).textContent = text;
-    }
-    for (const b of document.querySelectorAll("[data-distance]")) {
-      b.setAttribute("aria-pressed", String(photoState.scene === "materials" && Number(b.dataset.distance) === state.distance && state.lights === 1));
-    }
-    for (const b of document.querySelectorAll("[data-lights]")) {
-      b.setAttribute("aria-pressed", String(photoState.scene === "materials" && Number(b.dataset.lights) === state.lights));
-    }
-    for (const b of document.querySelectorAll("[data-scene]")) {
-      b.setAttribute("aria-pressed", String(b.dataset.scene === photoState.scene));
-    }
-    const verdict = document.getElementById("ninth-verdict");
-    if (state.ninth) {
-      const { text, error } = ninthVerdict(Materials.checkLights(9));
-      verdict.hidden = false;
-      verdict.textContent = text;
-      verdict.classList.toggle("error", error);
-    } else {
-      verdict.hidden = true;
-    }
+    syncPanelControls(document, {
+      readouts: view.readouts(),
+      state,
+      photoState,
+      checkLights: Materials.checkLights,
+    });
   }
 
-  function syncUrl() {
-    history.replaceState(null, "", hashWithPhoto(state, photoState) || location.pathname + location.search);
+  function rebuild({ waitForPhoto = false } = {}) {
+    photo.stop();
+    view?.free();
+    view = new Materials({ distance: state.distance, lights: state.lights });
+    const preset = scenePresetId(photoState.scene);
+    if (preset !== 0) view.setPhotoScene(preset);
+    if (photoState.scene === "glass") {
+      view.setGlass(glassState.ior, glassState.roughness, glassState.tint);
+    }
+    for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
+    glass.sync();
+    render();
+    photo.updateChrome();
+    if (photoState.photo) {
+      photo.start(waitForPhoto);
+    } else {
+      document.body.dataset.ready = "true";
+    }
   }
 
   function go(next, nextPhoto = {}) {
@@ -104,16 +116,7 @@ async function main() {
     rebuild();
   }
 
-  for (const b of document.querySelectorAll("[data-distance]")) {
-    b.addEventListener("click", () => go({ distance: Number(b.dataset.distance), lights: 1 }, { scene: "materials" }));
-  }
-  for (const b of document.querySelectorAll("[data-lights]")) {
-    b.addEventListener("click", () => go({ lights: Number(b.dataset.lights) }, { scene: "materials" }));
-  }
-  for (const b of document.querySelectorAll("[data-scene]")) {
-    b.addEventListener("click", () => go({}, { scene: b.dataset.scene }));
-  }
-  document.getElementById("ninth").addEventListener("click", () => go({ ninth: true }));
+  bindPanelControls(document, go);
 
   photoToggle.addEventListener("click", () => {
     photoState = { ...photoState, photo: !photoState.photo, spp: null };
@@ -130,10 +133,14 @@ async function main() {
 
   const frozenCamera = { orbit() {}, zoom() {} };
   bindOrbitZoom(canvas, () => (photoState.photo ? frozenCamera : view), draw);
-  new ResizeObserver(draw).observe(canvas);
+  new ResizeObserver(() => {
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+    if (canvas.width !== w || canvas.height !== h) draw();
+  }).observe(canvas);
   window.addEventListener("hashchange", () => {
     state = stateFromHash(location.hash);
     photoState = photoStateFromHash(location.hash);
+    glassState = glassStateFromHash(location.hash);
     rebuild({ waitForPhoto: photoState.photo && photoState.spp !== null });
   });
 

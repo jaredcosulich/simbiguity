@@ -2,15 +2,16 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  createMesh, createMeshVao, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults, updateMeshVertices,
-  uploadVolumeTexture,
+  createMesh, createMeshVao, createTexture, drawInstanced, setBlend, setCull, setDepth, setSurfaceDefaults,
+  updateMeshVertices, uploadVolumeTexture,
 } from "./gl-ops.js";
 
 /** A fake WebGL2 context that records every call as [name, ...args]. */
 function recordingGl() {
   const calls = [];
   const consts = {
-    BLEND: "BLEND", DEPTH_TEST: "DEPTH_TEST", SRC_ALPHA: "SRC_ALPHA", ONE_MINUS_SRC_ALPHA: "1-SRC_ALPHA", ONE: "ONE",
+    BLEND: "BLEND", DEPTH_TEST: "DEPTH_TEST", CULL_FACE: "CULL_FACE", BACK: "BACK", FRONT: "FRONT",
+    SRC_ALPHA: "SRC_ALPHA", ONE_MINUS_SRC_ALPHA: "1-SRC_ALPHA", ONE: "ONE",
     ARRAY_BUFFER: "ARRAY", ELEMENT_ARRAY_BUFFER: "ELEMENTS", STATIC_DRAW: "STATIC", DYNAMIC_DRAW: "DYNAMIC",
     FLOAT: "FLOAT", TRIANGLES: "TRIANGLES", UNSIGNED_INT: "U32",
     TEXTURE_2D: "TEXTURE_2D", SRGB8_ALPHA8: "SRGB8_ALPHA8", RGBA8: "RGBA8", RGBA: "RGBA", UNSIGNED_BYTE: "U8",
@@ -214,5 +215,20 @@ describe("uploadVolumeTexture", () => {
     assert.equal(uploadVolumeTexture(gl, 2, 2, 2, new Uint8Array(8), tex), tex);
     assert.ok(calls.some((c) => c[0] === "texSubImage3D"));
     assert.ok(!calls.some((c) => c[0] === "texImage3D" || c[0] === "createTexture"));
+  });
+});
+
+describe("setCull", () => {
+  // Mode 0 culls back faces, mode 1 culls front faces (thickness pass), and mode 2 disables culling.
+  it("switches between back front and disabled face culling", () => {
+    const { gl, calls } = recordingGl();
+    setCull(gl, 0);
+    setCull(gl, 1);
+    setCull(gl, 2);
+    assert.deepEqual(calls, [
+      ["enable", "CULL_FACE"], ["cullFace", "BACK"],
+      ["enable", "CULL_FACE"], ["cullFace", "FRONT"],
+      ["disable", "CULL_FACE"],
+    ]);
   });
 });

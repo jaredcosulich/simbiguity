@@ -86,8 +86,8 @@ pub mod modifiers;
 
 pub use catalog::{all, find, source, ESTIMATE, SOURCES};
 pub use derived::{
-    absorption_area, fresnel_f0, mass, reverberation_time, thermal_diffusivity,
-    transmission_loss_db,
+    absorption_area, attenuation_coefficients, fresnel_f0, mass, reverberation_time,
+    thermal_diffusivity, transmission_loss_db,
 };
 pub use modifiers::{
     friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish,
@@ -180,6 +180,24 @@ pub enum Phase {
     Gas,
 }
 
+/// Optical transmission, volumetric Beer–Lambert absorption and dispersion
+/// for see-through dielectrics (glass, water, ice, gems).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Transmission {
+    /// Fraction of refracted light transmitted through the surface (`0..=1`).
+    pub factor: Cited<f64>,
+    /// Linear RGB transmittance remaining after travelling
+    /// [`Self::attenuation_distance`] metres through the bulk (glTF
+    /// `KHR_materials_volume` `attenuationColor`).
+    pub attenuation_color: Cited<[f64; 3]>,
+    /// Reference path length in metres at which [`Self::attenuation_color`] is
+    /// measured (glTF `KHR_materials_volume` `attenuationDistance`).
+    pub attenuation_distance: Cited<f64>,
+    /// Cauchy dispersion coefficient `B` in square micrometres (`µm²`,
+    /// `n(λ) = A + B / λ²`), if tabulated.
+    pub dispersion: Option<Cited<f64>>,
+}
+
 /// How a material looks to a renderer.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Look {
@@ -194,6 +212,9 @@ pub struct Look {
     /// The procedural texture recipe in `simbiguity-texture` that paints
     /// this material (its `Preset` name, such as `"oak"`), if one exists.
     pub texture: Option<&'static str>,
+    /// Optical transmission and volumetric absorption for see-through
+    /// dielectrics; `None` for opaque materials.
+    pub transmission: Option<Transmission>,
 }
 
 /// The index of refraction renderers assume for a non-metal with no
@@ -299,6 +320,14 @@ impl Material {
             f("roughness", look.roughness.source);
             if let Some(ior) = &look.ior {
                 f("ior", ior.source);
+            }
+            if let Some(tr) = &look.transmission {
+                f("transmission", tr.factor.source);
+                f("attenuation_color", tr.attenuation_color.source);
+                f("attenuation_distance", tr.attenuation_distance.source);
+                if let Some(disp) = &tr.dispersion {
+                    f("dispersion", disp.source);
+                }
             }
         }
         f("density", self.mechanics.density.source);

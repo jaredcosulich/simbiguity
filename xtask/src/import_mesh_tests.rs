@@ -353,3 +353,46 @@ fn a_node_matrix_is_column_major() {
         "invalid glTF: node 5 has a bad translation"
     );
 }
+
+/// Transmission, IOR, and volume extensions are recognised in `extensionsUsed`
+/// without ignored-extension warnings, and `part_material` copies them onto
+/// `PartMaterial`.
+#[test]
+fn transmission_khr_extensions_are_accepted_and_mapped_to_part_material() {
+    let used = crate::json::parse(
+        r#"{"extensionsUsed":["KHR_materials_transmission","KHR_materials_ior","KHR_materials_volume"]}"#,
+    )
+    .unwrap();
+    let mut w = Vec::new();
+    check_extensions(&used, &mut w).unwrap();
+    assert!(w.is_empty(), "unexpected warnings: {w:?}");
+
+    let json = r#"{
+        "materials": [{
+            "name": "GreenGlass",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [0.9, 1.0, 0.9, 1.0],
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.05
+            },
+            "extensions": {
+                "KHR_materials_transmission": { "transmissionFactor": 1.0 },
+                "KHR_materials_ior": { "ior": 1.52 },
+                "KHR_materials_volume": {
+                    "attenuationColor": [0.18, 0.65, 0.16],
+                    "attenuationDistance": 0.05
+                }
+            }
+        }]
+    }"#;
+    let glb = Glb {
+        json: crate::json::parse(json).unwrap(),
+        bin: Vec::new(),
+    };
+    let mat = part_material(&glb, Some(0), &mut w).unwrap();
+    assert!(w.is_empty());
+    assert_eq!(mat.transmission, 1.0);
+    assert!((mat.ior - 1.52).abs() < 1e-6);
+    assert_eq!(mat.attenuation_color, [0.18, 0.65, 0.16]);
+    assert!((mat.attenuation_distance - 0.05).abs() < 1e-6);
+}

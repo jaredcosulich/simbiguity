@@ -31,7 +31,10 @@
     .view-tag-left { left: 0.6rem; }
     .view-tag-right { right: 0.6rem; }
     .photo-controls { margin-top: 0.65rem; display: flex; flex-direction: column; gap: 0.35rem; }
-    .photo-controls[hidden] { display: none; }
+    .photo-controls[hidden], .glass-controls[hidden] { display: none; }
+    .glass-controls { margin-top: 0.65rem; display: flex; flex-direction: column; gap: 0.45rem; }
+    .glass-controls input[type="range"] { width: 100%; margin: 0; }
+    .row + .row { margin-top: 0.4rem; }
     .split-label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); }
     .photo-controls input[type="range"] { width: 100%; margin: 0; }
     .photo-status { margin: 0.1rem 0 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -117,6 +120,39 @@
           <button type="button" data-scene="mis" aria-pressed="false">Glossy</button>
           <button type="button" data-scene="sky" aria-pressed="false">Sky</button>
         </div>
+        <h2>Glass &amp; water</h2>
+        <div class="row">
+          <button type="button" data-scene="glass" aria-pressed="false">Glass</button>
+          <button type="button" data-scene="bottle" aria-pressed="false">Bottle</button>
+          <button type="button" data-scene="frosted" aria-pressed="false">Frosted</button>
+        </div>
+        <div class="row">
+          <button type="button" data-scene="prism" aria-pressed="false">Prism</button>
+          <button type="button" data-scene="underwater" aria-pressed="false">Underwater</button>
+        </div>
+        <div class="glass-controls" id="glass-controls" hidden>
+          <div>
+            <label class="split-label" for="glass-ior">
+              <span>Refractive index (IOR)</span>
+              <span id="glass-ior-value">1.33</span>
+            </label>
+            <input type="range" id="glass-ior" min="1.00" max="2.42" step="0.01" value="1.33">
+          </div>
+          <div>
+            <label class="split-label" for="glass-rough">
+              <span>Roughness (frost)</span>
+              <span id="glass-rough-value">0.02</span>
+            </label>
+            <input type="range" id="glass-rough" min="0.00" max="0.80" step="0.01" value="0.02">
+          </div>
+          <div>
+            <label class="split-label" for="glass-tint">
+              <span>Absorption tint</span>
+              <span id="glass-tint-value">15%</span>
+            </label>
+            <input type="range" id="glass-tint" min="0.00" max="1.00" step="0.01" value="0.15">
+          </div>
+        </div>
         <button type="button" id="ninth">Try a ninth light</button>
         <p class="verdict" id="ninth-verdict" hidden></p>
       </div>
@@ -139,6 +175,14 @@
       masking, Schlick Fresnel) is written in Rust and tested there. In the tests, a white surface never reflects
       more light than it receives, and swapping the light and the eye gives the same answer. The GPU shader is a
       line-for-line port of that code.
+    </p>
+    <h2>Glass, refraction and absorption</h2>
+    <p>
+      See-through dielectrics bend light by <strong>Snell's law</strong>, reflect more at grazing angles via
+      exact <strong>Fresnel</strong> equations (reaching 100&nbsp;% beyond the critical angle as total internal
+      reflection), blur through rough microfacets (frosted glass), and deepen in colour with path length by
+      <strong>Beer–Lambert</strong> absorption. Live mode uses screen-space refraction with back-face thickness;
+      Photo mode traces the full dielectric BSDF with caustics and Cauchy dispersion.
     </p>
     <h2>Why only eight?</h2>
     <p>

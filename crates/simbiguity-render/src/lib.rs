@@ -118,7 +118,7 @@ pub mod trace;
 pub mod vision;
 
 pub use camera::{Camera, FirstPersonCamera, OrbitCamera};
-pub use commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
+pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform};
 pub use cull::{Frustum, Plane};
 pub use decode::DecodeError;
 pub use eye::Eye;

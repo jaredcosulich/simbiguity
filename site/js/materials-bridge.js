@@ -71,8 +71,11 @@ export function materialsClass(w, check) {
       );
     }
 
-    /** Switches the scene preset: 0 = materials, 1 = glossy MIS, 2 = empty sky. */
+    /** Switches the scene preset (0..=7: materials, mis, sky, glass, bottle, frosted, prism, underwater). */
     setPhotoScene(preset) { check(w.render_photo_scene(this.handle, preset)); }
+
+    /** Updates interactive glass-of-water parameters `(ior, roughness, tint)`. */
+    setGlass(ior, roughness, tint) { check(w.render_materials_set_glass(this.handle, ior, roughness, tint)); }
 
     /** Starts (or restarts) progressive path tracing of the current view. */
     photoBegin(width, height) { check(w.render_photo_begin(this.handle, width, height)); }

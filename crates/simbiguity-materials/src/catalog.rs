@@ -6,6 +6,7 @@
 
 use crate::{
     cite, Cited, Elastic, Heat, Look, Material, MaterialError, Mechanics, Phase, Sound, Source,
+    Transmission,
 };
 
 /// The source key for numbers that are judged rather than measured. They
@@ -102,6 +103,11 @@ pub const SOURCES: &[Source] = &[
         locator: "ISBN 978-3-540-22696-3",
     },
     Source {
+        key: "pope-fry",
+        title: "Pope & Fry, Absorption spectrum (380-700 nm) of pure water. II. Integrating cavity measurements, Applied Optics 36(33), pp. 8710-8723 (1997)",
+        locator: "https://doi.org/10.1364/AO.36.008710",
+    },
+    Source {
         key: ESTIMATE,
         title: "Estimate: judged against reference photographs and the ranges in the handbooks above, not measured",
         locator: "https://github.com/jaredcosulich/simbiguity/tree/main/crates/simbiguity-materials",
@@ -156,6 +162,7 @@ const fn look(
         roughness: cite(roughness, ESTIMATE),
         ior: None,
         texture,
+        transmission: None,
     })
 }
 
@@ -166,6 +173,36 @@ const fn look_ior(albedo: [f64; 3], roughness: f64, ior: f64) -> Option<Look> {
         roughness: cite(roughness, ESTIMATE),
         ior: Some(cite(ior, "refractiveindex")),
         texture: None,
+        transmission: None,
+    })
+}
+
+/// A see-through dielectric's look with measured index of refraction,
+/// volumetric Beer–Lambert attenuation and optional Cauchy dispersion `B` (µm²).
+#[allow(clippy::too_many_arguments)]
+const fn look_transmissive(
+    albedo: [f64; 3],
+    roughness: f64,
+    ior: f64,
+    attenuation_color: [f64; 3],
+    attenuation_src: &'static str,
+    attenuation_distance: f64,
+    dispersion: Option<f64>,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, ESTIMATE),
+        roughness: cite(roughness, ESTIMATE),
+        ior: Some(cite(ior, "refractiveindex")),
+        texture: None,
+        transmission: Some(Transmission {
+            factor: cite(1.0, ESTIMATE),
+            attenuation_color: cite(attenuation_color, attenuation_src),
+            attenuation_distance: cite(attenuation_distance, attenuation_src),
+            dispersion: match dispersion {
+                Some(b) => Some(cite(b, "refractiveindex")),
+                None => None,
+            },
+        }),
     })
 }
 
@@ -422,7 +459,15 @@ pub const MATERIALS: &[Material] = &[
         name: "Window glass",
         phase: Phase::Solid,
         metal: false,
-        look: look_ior([0.90, 0.93, 0.91], 0.02, 1.52),
+        look: look_transmissive(
+            [0.90, 0.93, 0.91],
+            0.02,
+            1.52,
+            [0.92, 0.98, 0.94],
+            ESTIMATE,
+            0.05,
+            Some(0.0042),
+        ),
         mechanics: Mechanics {
             density: cite(2500.0, "incropera"),
             friction: Some(cite(0.94, "serway")),
@@ -444,6 +489,177 @@ pub const MATERIALS: &[Material] = &[
         sound: Sound {
             absorption: Some(ABS_GLASS),
             barrier_thickness: Some(cite(0.004, ESTIMATE)),
+        },
+    },
+    Material {
+        id: "frosted-glass",
+        name: "Frosted glass",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_transmissive(
+            [0.90, 0.93, 0.91],
+            0.45,
+            1.52,
+            [0.92, 0.98, 0.94],
+            ESTIMATE,
+            0.05,
+            Some(0.0042),
+        ),
+        mechanics: Mechanics {
+            density: cite(2500.0, "incropera"),
+            friction: Some(cite(0.94, "serway")),
+            friction_kinetic: Some(cite(0.40, "serway")),
+            elastic: elastic(
+                70.0e9,
+                "et-youngs-modulus",
+                0.22,
+                "et-poisson",
+                0.001,
+                "cremer-heckl",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(1.4, "incropera"),
+            specific_heat: cite(750.0, "incropera"),
+            emissivity: Some(cite(0.92, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_GLASS),
+            barrier_thickness: Some(cite(0.004, ESTIMATE)),
+        },
+    },
+    Material {
+        id: "bottle-glass",
+        name: "Green bottle glass",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_transmissive(
+            [0.88, 0.94, 0.88],
+            0.03,
+            1.52,
+            [0.18, 0.65, 0.16],
+            ESTIMATE,
+            0.05,
+            Some(0.0042),
+        ),
+        mechanics: Mechanics {
+            density: cite(2520.0, "et-density"),
+            friction: Some(cite(0.94, "serway")),
+            friction_kinetic: Some(cite(0.40, "serway")),
+            elastic: elastic(
+                70.0e9,
+                "et-youngs-modulus",
+                0.22,
+                "et-poisson",
+                0.001,
+                "cremer-heckl",
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(1.1, "et-conductivity"),
+            specific_heat: cite(750.0, "incropera"),
+            emissivity: Some(cite(0.92, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_GLASS),
+            barrier_thickness: Some(cite(0.005, ESTIMATE)),
+        },
+    },
+    Material {
+        id: "crystal",
+        name: "Lead crystal glass",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_transmissive(
+            [0.95, 0.95, 0.95],
+            0.01,
+            1.70,
+            [0.99, 0.99, 0.99],
+            ESTIMATE,
+            0.10,
+            Some(0.0145),
+        ),
+        mechanics: Mechanics {
+            density: cite(3100.0, "et-density"),
+            friction: Some(cite(0.90, ESTIMATE)),
+            friction_kinetic: Some(cite(0.40, ESTIMATE)),
+            elastic: elastic(62.0e9, ESTIMATE, 0.23, ESTIMATE, 0.0005, "cremer-heckl"),
+        },
+        heat: Heat {
+            conductivity: cite(0.85, "et-conductivity"),
+            specific_heat: cite(650.0, ESTIMATE),
+            emissivity: Some(cite(0.92, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "ice",
+        name: "Ice",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_transmissive(
+            [0.92, 0.94, 0.95],
+            0.08,
+            1.309,
+            [0.78, 0.94, 0.98],
+            ESTIMATE,
+            0.50,
+            Some(0.0028),
+        ),
+        mechanics: Mechanics {
+            density: cite(917.0, "serway-density"),
+            friction: Some(cite(0.10, "serway")),
+            friction_kinetic: Some(cite(0.03, "serway")),
+            elastic: elastic(9.3e9, ESTIMATE, 0.33, ESTIMATE, 0.01, ESTIMATE),
+        },
+        heat: Heat {
+            conductivity: cite(2.22, "incropera"),
+            specific_heat: cite(2040.0, "incropera"),
+            emissivity: Some(cite(0.97, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+    },
+    Material {
+        id: "diamond",
+        name: "Diamond",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_transmissive(
+            [0.95, 0.95, 0.95],
+            0.01,
+            2.417,
+            [0.995, 0.995, 0.995],
+            ESTIMATE,
+            0.10,
+            Some(0.0142),
+        ),
+        mechanics: Mechanics {
+            density: cite(3515.0, "et-density"),
+            friction: Some(cite(0.10, ESTIMATE)),
+            friction_kinetic: Some(cite(0.05, ESTIMATE)),
+            elastic: elastic(
+                1050.0e9,
+                "et-youngs-modulus",
+                0.20,
+                ESTIMATE,
+                0.0001,
+                ESTIMATE,
+            ),
+        },
+        heat: Heat {
+            conductivity: cite(2200.0, "incropera"),
+            specific_heat: cite(509.0, "incropera"),
+            emissivity: Some(cite(0.05, ESTIMATE)),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
         },
     },
     Material {
@@ -793,6 +1009,12 @@ pub const MATERIALS: &[Material] = &[
             roughness: cite(0.05, ESTIMATE),
             ior: Some(cite(1.333, "refractiveindex")),
             texture: None,
+            transmission: Some(Transmission {
+                factor: cite(1.0, ESTIMATE),
+                attenuation_color: cite([0.65, 0.93, 0.96], "pope-fry"),
+                attenuation_distance: cite(1.0, "pope-fry"),
+                dispersion: Some(cite(0.0031, "refractiveindex")),
+            }),
         }),
         mechanics: Mechanics {
             // The textbook round value: a litre of water is a kilogram.
@@ -891,6 +1113,11 @@ mod tests {
                 "granite",
                 "slate",
                 "glass",
+                "frosted-glass",
+                "bottle-glass",
+                "crystal",
+                "ice",
+                "diamond",
                 "porcelain",
                 "brass",
                 "copper",
@@ -1055,7 +1282,65 @@ mod tests {
         assert_eq!(look.albedo, cite([0.90, 0.93, 0.91], ESTIMATE));
         assert_eq!(look.roughness, cite(0.02, ESTIMATE));
         assert_eq!(look.texture, None);
-        assert_eq!(find("glass").unwrap().look, Some(look));
+        let glass = find("glass").unwrap().look.unwrap();
+        assert_eq!(glass.ior, look.ior);
+        assert_eq!(glass.albedo, look.albedo);
+        assert_eq!(glass.roughness, look.roughness);
+        assert_eq!(
+            find("glass").unwrap().look,
+            look_transmissive(
+                [0.90, 0.93, 0.91],
+                0.02,
+                1.52,
+                [0.92, 0.98, 0.94],
+                ESTIMATE,
+                0.05,
+                Some(0.0042),
+            )
+        );
+    }
+
+    /// Transmissive catalog materials (glass, frosted glass, bottle glass,
+    /// crystal, ice, diamond, water) all carry cited attenuation and positive
+    /// refractive index, and dispersive gems/crystals carry Cauchy B > 0.
+    #[test]
+    fn transmissive_materials_carry_attenuation_and_dispersion() {
+        for id in [
+            "glass",
+            "frosted-glass",
+            "bottle-glass",
+            "crystal",
+            "ice",
+            "diamond",
+            "water",
+        ] {
+            let look = find(id).unwrap().look.unwrap();
+            assert!(look.ior.unwrap().value > 1.3, "{id}");
+            let tx = look.transmission.expect(id);
+            assert!(tx.factor.value > 0.9, "{id}");
+            assert!(tx.attenuation_distance.value > 0.0, "{id}");
+            assert!(
+                tx.attenuation_color
+                    .value
+                    .iter()
+                    .all(|&c| c > 0.0 && c <= 1.0),
+                "{id}"
+            );
+        }
+        assert!(find("frosted-glass").unwrap().look.unwrap().roughness.value >= 0.4);
+        assert!(
+            find("crystal")
+                .unwrap()
+                .look
+                .unwrap()
+                .transmission
+                .unwrap()
+                .dispersion
+                .unwrap()
+                .value
+                > 0.01
+        );
+        assert!(find("diamond").unwrap().look.unwrap().ior.unwrap().value > 2.4);
     }
 
     /// Kinetic friction can never exceed static friction: breaking free

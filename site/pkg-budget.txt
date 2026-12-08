@@ -21,9 +21,10 @@ simbiguity_circuits_wasm.simd.wasm 170200
 # reason: the projected-image light (picture coordinates, its shadow cone and the BindProjector command) in the shared frame encoder (measured 315140 bytes), +0.8 KB
 # reason: indirect light in the shared frame encoder (the probe atlas upload, the GTAO and indirect-light passes, the GI scene target) (measured 317915 bytes), +2.8 KB (0.9%)
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 318573 bytes), +0.7 KB (+0.2%)
-simbiguity_circuits_view_wasm.wasm 320500
-# reason: WebAssembly SIMD (simd128) build of the circuits-view bridge (measured 316272 bytes)
-simbiguity_circuits_view_wasm.simd.wasm 318200
+# reason: optical transmission pass (Program::Transmission, SetCull, Uniform::Volume, back-face thickness) in the shared frame encoder (measured 328574 bytes), +10.0 KB
+simbiguity_circuits_view_wasm.wasm 333000
+# reason: WebAssembly SIMD (simd128) build of the circuits-view bridge (measured 326188 bytes)
+simbiguity_circuits_view_wasm.simd.wasm 330500
 
 # Transistors, op-amps, puzzle goals and the Sandbox exports;
 # then the materials demo (mat_* exports, real-unit lights, PBR frames);
@@ -49,9 +50,10 @@ simbiguity_circuits_view_wasm.simd.wasm 318200
 # reason: indirect light: the probe atlas upload, GTAO and indirect-light passes in the shared frame encoder (+4 KB), and the render_indirect_* demo: irradiance probes (BVH ray casts, the ray-hit cache, octahedral maps, Chebyshev visibility, wall-to-wall placement), the Foyer and its chandelier (+44 KB); the size was approved by the user (measured 359287 bytes), +48.5 KB (+16%)
 # reason: reference mesh path tracer (TraceScene over shared BVH, pluggable Bsdf enum with Lambert + GGX VNDF importance sampling, Veach MIS, progressive PhotoRenderer) and render_photo_* bridge exports for the materials demo photo mode (measured 386213 bytes), +26.9 KB (+7.5%)
 # reason: deterministic SIMD noise/wood texture kernels and graph-coloured XPBD cloth batches linked via simbiguity-texture and simbiguity-physics (+18.8 KB over pre-photo baseline)
-simbiguity_render_wasm.wasm 408000
-# reason: WebAssembly SIMD (simd128) build of the render bridge
-simbiguity_render_wasm.simd.wasm 405000
+# reason: optical transmission, rough microfacet refraction, Beer-Lambert absorption, Cauchy dispersion, Bsdf::Dielectric path tracing, and 5 glass/water/bottle/frosted/prism/underwater presets (measured 437287 bytes), +32.8 KB
+simbiguity_render_wasm.wasm 444000
+# reason: WebAssembly SIMD (simd128) build of the render bridge (measured 432954 bytes)
+simbiguity_render_wasm.simd.wasm 440000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -70,9 +72,10 @@ simbiguity_render_wasm.simd.wasm 405000
 # reason: indirect light in the shared frame encoder it links (probe atlas upload, GTAO and indirect-light passes) (measured 333694 bytes), +2.8 KB (0.9%)
 # reason: static and kinetic friction (μs/μk) in simbiguity-materials and stick-slip contact/torsional friction in simbiguity-physics (measured 334531 bytes), +0.8 KB (0.2%)
 # reason: SIMD XPBD graph-coloured batch projection and SIMD GJK support search in simbiguity-physics (measured 349269 bytes), +14.7 KB (+4.4%)
-simbiguity_physics_wasm.wasm 352000
-# reason: WebAssembly SIMD (simd128) build of the physics bridge (measured 342712 bytes)
-simbiguity_physics_wasm.simd.wasm 345500
+# reason: shared frame encoder transmission pass and 5 new transmissive catalog materials in simbiguity-materials (measured 360931 bytes), +11.6 KB
+simbiguity_physics_wasm.wasm 366000
+# reason: WebAssembly SIMD (simd128) build of the physics bridge (measured 354301 bytes)
+simbiguity_physics_wasm.simd.wasm 359500
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
 simbiguity_waves_wasm.wasm 84000
@@ -83,17 +86,19 @@ simbiguity_waves_wasm.simd.wasm 83500
 # reason: contact sounds: modal synthesis (bars, plates, rings), Hertz impacts, rolling and scraping, and the tap-the-table scenes, split into small tested helpers (measured 109387 bytes), +31.6 KB
 # reason: the material catalog it links now carries cited kinetic friction (friction_kinetic) for every solid (measured 110187 bytes), +0.8 KB (0.7%)
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 110690 bytes), +0.5 KB (+0.5%)
-simbiguity_audio_wasm.wasm 111800
-# reason: WebAssembly SIMD (simd128) build of the audio bridge (measured 109328 bytes)
-simbiguity_audio_wasm.simd.wasm 110500
+# reason: 5 new transmissive dielectric materials and transmission citations in simbiguity-materials catalog (measured 118857 bytes), +8.1 KB
+simbiguity_audio_wasm.wasm 121000
+# reason: WebAssembly SIMD (simd128) build of the audio bridge (measured 117473 bytes)
+simbiguity_audio_wasm.simd.wasm 119500
 
 # reason: new heat bridge: thermal networks, three scenes, the plot chart and readout text (measured 100.9 KB)
 # reason: the browser API's thermal_* error/memory export names and thermal_abi_version (measured 102740 bytes), +0.4 KB
 # reason: reconcile budget after enforcing thermal bridge in check-budgets.sh (shared render/encoder updates, measured 104807 bytes), +2.1 KB
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 105187 bytes), +0.4 KB (+0.4%)
-simbiguity_thermal_wasm.wasm 106300
-# reason: WebAssembly SIMD (simd128) build of the thermal bridge (measured 104173 bytes)
-simbiguity_thermal_wasm.simd.wasm 105300
+# reason: 5 new transmissive dielectric materials in simbiguity-materials catalog (measured 109307 bytes), +4.1 KB
+simbiguity_thermal_wasm.wasm 111000
+# reason: WebAssembly SIMD (simd128) build of the thermal bridge (measured 108271 bytes)
+simbiguity_thermal_wasm.simd.wasm 110000
 
 # The walkable house gets its own bridge so it never weighs down the other 3D demos.
 # First-person camera, frustum and portal culling, per-room lights, LOD (measured 121.9 KB);
@@ -106,9 +111,10 @@ simbiguity_thermal_wasm.simd.wasm 105300
 # reason: the projected-image light in the shared frame encoder (measured 142391 bytes), +0.4 KB
 # reason: indirect light in the shared frame encoder (probe atlas upload, GTAO and indirect-light passes) (measured 145685 bytes), +3.3 KB (2.3%)
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 146065 bytes), +0.4 KB (+0.3%)
-simbiguity_house_wasm.wasm 147500
-# reason: WebAssembly SIMD (simd128) build of the house bridge (measured 144531 bytes)
-simbiguity_house_wasm.simd.wasm 146000
+# reason: shared frame encoder transmission pass (Program::Transmission, SetCull, Uniform::Volume) (measured 155942 bytes), +9.9 KB
+simbiguity_house_wasm.wasm 158500
+# reason: WebAssembly SIMD (simd128) build of the house bridge (measured 154323 bytes)
+simbiguity_house_wasm.simd.wasm 157000
 
 # The walk demo gets its own bridge: added to the physics bridge it measured
 # 221.7 KB against that bridge's 176 KB budget (+26%), far past the 5% cap.
@@ -123,9 +129,10 @@ simbiguity_house_wasm.simd.wasm 146000
 # reason: indirect light in the shared frame encoder it links (probe atlas upload, GTAO and indirect-light passes) (measured 312507 bytes), +2.8 KB (0.9%)
 # reason: static and kinetic friction (μs/μk) in simbiguity-materials and stick-slip contact/torsional friction in simbiguity-physics (measured 313990 bytes), +1.5 KB (0.5%)
 # reason: SIMD XPBD graph-coloured batch projection and SIMD GJK support search linked via simbiguity-physics (measured 327854 bytes), +13.9 KB (+4.4%)
-simbiguity_walk_wasm.wasm 330500
-# reason: WebAssembly SIMD (simd128) build of the walk bridge (measured 322654 bytes)
-simbiguity_walk_wasm.simd.wasm 325500
+# reason: shared frame encoder transmission pass and 5 new transmissive catalog materials in simbiguity-materials (measured 340906 bytes), +12.9 KB
+simbiguity_walk_wasm.wasm 346000
+# reason: WebAssembly SIMD (simd128) build of the walk bridge (measured 335621 bytes)
+simbiguity_walk_wasm.simd.wasm 340500
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)
@@ -133,9 +140,10 @@ simbiguity_walk_wasm.simd.wasm 325500
 # reason: the projected-image light in the shared frame encoder (measured 216451 bytes), +0.5 KB
 # reason: indirect light in the shared frame encoder (probe atlas upload, GTAO and indirect-light passes) (measured 219346 bytes), +2.9 KB (1.3%)
 # reason: SIMD Poisson Laplacian/CG/divergence/gradient kernels and row-vectorised semi-Lagrangian advection in simbiguity-fluids (measured 246364 bytes), +27.0 KB (+12.3%)
-simbiguity_fluids_wasm.wasm 249000
-# reason: WebAssembly SIMD (simd128) build of the fluids bridge (measured 246744 bytes)
-simbiguity_fluids_wasm.simd.wasm 249500
+# reason: shared frame encoder transmission pass (Program::Transmission, SetCull, Uniform::Volume) (measured 256656 bytes), +9.0 KB
+simbiguity_fluids_wasm.wasm 260500
+# reason: WebAssembly SIMD (simd128) build of the fluids bridge (measured 256962 bytes)
+simbiguity_fluids_wasm.simd.wasm 260500
 
 # reason: new chemistry bridge: reaction rates (first order, Arrhenius, light dose), three scenes, two plot charts and readout text (measured 83271 bytes)
 # reason: reconcile budget after enforcing chemistry bridge in check-budgets.sh (flames, colour/plume temperature and radiant heat flux readouts, measured 108118 bytes), +24.8 KB

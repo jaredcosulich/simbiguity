@@ -23,7 +23,7 @@
 //! frame and nothing else costs anything.
 
 use crate::bloom::{half, LEVELS};
-use crate::commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
+use crate::commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform};
 use crate::taa::{TaaFrame, HISTORY_TARGETS};
 
 /// The target the scene is drawn into.
@@ -46,6 +46,15 @@ pub const AO_TARGET: u32 = 26;
 /// The full-resolution target holding the scene with its indirect light
 /// (occluded diffuse, reflections) added by [`Program::Ssr`].
 pub const GI_LIT_TARGET: u32 = 27;
+
+/// Full-resolution snapshot of the opaque scene's colour, read by
+/// [`Program::Transmission`] so refraction never samples the target it writes.
+pub const OPAQUE_BG_TARGET: u32 = 28;
+
+/// Full-resolution back-face depth target written by [`Program::Depth`] with
+/// front-face culling so [`Program::Transmission`] measures Beer–Lambert path
+/// thickness `d = back_dist − front_dist` per pixel.
+pub const THICKNESS_TARGET: u32 = 29;
 
 /// A [`TargetFormat::GiScene`] target's specular reflectance (rgb) and
 /// roughness (a) image.
@@ -337,6 +346,91 @@ impl HdrPipeline {
         out.push(&self.params(0, [0.0, 0.0]));
         out.push(&Command::FullscreenPass(Program::Ssr));
         GI_LIT_TARGET
+    }
+
+    /// Prepares the screen-space transmission inputs after opaque nodes have
+    /// been drawn into [`SCENE_TARGET`]:
+    ///
+    /// 1. downsamples the opaque scene into `down_target(1..=3)` (reusing the
+    ///    bloom mip chain for frosted-glass roughness blur);
+    /// 2. copies full-resolution opaque colour into [`OPAQUE_BG_TARGET`];
+    /// 3. creates and binds [`THICKNESS_TARGET`] cleared to zero with front
+    ///    faces culled, ready for the back-face depth pre-pass.
+    pub fn prepare_transmission(&self, out: &mut CommandBuffer) {
+        let (w, h) = self.level_size(0);
+        out.push(&Command::CreateTarget {
+            id: OPAQUE_BG_TARGET,
+            width: w,
+            height: h,
+            format: TargetFormat::Color,
+        });
+        out.push(&Command::CreateTarget {
+            id: THICKNESS_TARGET,
+            width: w,
+            height: h,
+            format: TargetFormat::Scene,
+        });
+        out.push(&Command::SetDepth {
+            test: false,
+            write: false,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+
+        // Downsample opaque colour through levels 1..=3 for roughness blur.
+        out.push(&Command::SetProgram(Program::BloomDown));
+        for level in 1..=3 {
+            let src = if level == 1 {
+                SCENE_TARGET
+            } else {
+                down_target(level - 1)
+            };
+            self.pass_into(Some(down_target(level)), level, out);
+            out.push(&texture(0, src, 0));
+            out.push(&texture(1, src, 0));
+            out.push(&self.params(level, [1.0, 0.0]));
+            out.push(&Command::FullscreenPass(Program::BloomDown));
+        }
+
+        // Exact full-res copy of opaque colour into OPAQUE_BG_TARGET via BloomUp
+        // with spread = 0 so Program::Transmission can read it while writing SCENE_TARGET.
+        out.push(&Command::SetProgram(Program::BloomUp));
+        self.pass_into(Some(OPAQUE_BG_TARGET), 0, out);
+        out.push(&texture(0, SCENE_TARGET, 0));
+        out.push(&texture(1, down_target(1), 0));
+        out.push(&self.params(0, [0.0, 0.0]));
+        out.push(&Command::FullscreenPass(Program::BloomUp));
+
+        // Point drawing at THICKNESS_TARGET for the back-face depth pre-pass.
+        out.push(&Command::BindTarget(Some(THICKNESS_TARGET)));
+        out.push(&Command::Viewport(w, h));
+        out.push(&Command::Clear([0.0, 0.0, 0.0, 0.0]));
+        out.push(&Command::SetDepth {
+            test: true,
+            write: true,
+        });
+        out.push(&Command::SetCull(Cull::Front));
+    }
+
+    /// Binds [`SCENE_TARGET`] and the five transmission textures for
+    /// [`Program::Transmission`]: full-res opaque colour (`u_src0`), half/quarter/
+    /// eighth blurred colour (`u_src1`, `u_src2`, `u_src4`), and back-face eye
+    /// distance (`u_src3`).
+    pub fn begin_transmission_draw(&self, out: &mut CommandBuffer) {
+        let (w, h) = self.level_size(0);
+        out.push(&Command::SetCull(Cull::Back));
+        out.push(&Command::BindTarget(Some(SCENE_TARGET)));
+        out.push(&Command::Viewport(w, h));
+        out.push(&Command::SetDepth {
+            test: true,
+            write: true,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+        out.push(&texture(0, OPAQUE_BG_TARGET, 0));
+        out.push(&texture(1, down_target(1), 0));
+        out.push(&texture(2, down_target(2), 0));
+        out.push(&texture(3, THICKNESS_TARGET, 0));
+        out.push(&texture(4, down_target(3), 0));
+        out.push(&self.params(0, [0.0, 0.0]));
     }
 
     /// [`Self::finish_with`] reading the scene's light from target `source`
@@ -967,6 +1061,30 @@ mod tests {
         assert!(cmds.contains(&Command::BindTexture {
             unit: 0,
             target: GI_LIT_TARGET,
+            attachment: 0,
+        }));
+    }
+
+    /// `prepare_transmission` builds the opaque copy, mip chain, and front-culled
+    /// thickness target; `begin_transmission_draw` restores back-culling and binds
+    /// all five transmission textures back onto `SCENE_TARGET`.
+    #[test]
+    fn transmission_passes_create_targets_and_bind_textures() {
+        let pipe = HdrPipeline::new(64, 40);
+        let prep = commands(|o| pipe.prepare_transmission(o));
+        assert!(prep.contains(&Command::BindTarget(Some(THICKNESS_TARGET))));
+        assert!(prep.contains(&Command::SetCull(Cull::Front)));
+        let draw = commands(|o| pipe.begin_transmission_draw(o));
+        assert!(draw.contains(&Command::SetCull(Cull::Back)));
+        assert!(draw.contains(&Command::BindTarget(Some(SCENE_TARGET))));
+        assert!(draw.contains(&Command::BindTexture {
+            unit: 0,
+            target: OPAQUE_BG_TARGET,
+            attachment: 0,
+        }));
+        assert!(draw.contains(&Command::BindTexture {
+            unit: 3,
+            target: THICKNESS_TARGET,
             attachment: 0,
         }));
     }

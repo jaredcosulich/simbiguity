@@ -19,7 +19,7 @@ use simbiguity_math::{Mat4, Vec3};
 
 use crate::brdf::exposure;
 use crate::camera::Camera;
-use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform};
+use crate::commands::{Blend, Command, CommandBuffer, Cull, Program, Uniform};
 use crate::media::Froxels;
 use crate::pipeline::{HdrPipeline, Tone};
 use crate::portals::Visibility;
@@ -36,6 +36,8 @@ mod gi;
 pub struct FrameBuf {
     /// Opaque nodes.
     pub opaque: Vec<usize>,
+    /// Physically transmissive nodes (refraction + Beer–Lambert pass).
+    pub transmissive: Vec<usize>,
     /// Translucent nodes.
     pub glass: Vec<usize>,
     /// Glow nodes.
@@ -59,6 +61,7 @@ impl FrameBuf {
     /// Clears the buffer.
     pub fn clear(&mut self) {
         self.opaque.clear();
+        self.transmissive.clear();
         self.glass.clear();
         self.glows.clear();
         self.offsets.clear();
@@ -66,6 +69,7 @@ impl FrameBuf {
     /// Total capacity.
     pub fn capacity(&self) -> usize {
         self.opaque.capacity()
+            + self.transmissive.capacity()
             + self.glass.capacity()
             + self.glows.capacity()
             + self.offsets.capacity()
@@ -149,15 +153,15 @@ fn encode(
     };
     let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
     let glows = !buf.glows.is_empty() || has_particles;
+    let has_transmission = !buf.transmissive.is_empty();
     // Light in the air needs real units, so only the physical camera
     // draws a medium; clear air draws nothing extra.
     let air = scene.post.tone == Tone::Filmic && scene.medium.is_active();
     // A physical camera always needs the HDR pipeline; the display look
-    // only when something glows, so a frame without glows draws straight
-    // to the screen and pays nothing.
-    // TAA blends frames in an off-screen history, so it needs the pipeline too.
-    let hdr =
-        (scene.post.tone == Tone::Filmic || glows || taa.is_some()).then(|| HdrPipeline::new(w, h));
+    // only when something glows, uses transmission, or TAA, so a plain frame
+    // draws straight to the screen and pays nothing.
+    let hdr = (scene.post.tone == Tone::Filmic || glows || taa.is_some() || has_transmission)
+        .then(|| HdrPipeline::new(w, h));
     let drawn_vp = taa.as_ref().map_or(&camera_vp, |t| &t.view_proj);
     let inv_view_proj = drawn_vp.inverse().map(|m| mat(&m));
     // Screen-space indirect light, like the air, needs real units.
@@ -181,6 +185,46 @@ fn encode(
 
     for &i in &buf.opaque {
         enc.draw(NodeId(i));
+    }
+
+    if let (true, Some(p)) = (has_transmission, &hdr) {
+        p.prepare_transmission(enc.out);
+        enc.program = None;
+        enc.use_program(Program::Depth);
+        enc.out.push(&Command::SetUniformVec4(
+            Uniform::ShadowLight,
+            [eye.x as f32, eye.y as f32, eye.z as f32, 1.0],
+        ));
+        for &i in &buf.transmissive {
+            let mesh = enc.lod_mesh(NodeId(i));
+            let n = &scene.nodes[i];
+            let count = scene.meshes[mesh.0 as usize].indices.len() as u32;
+            enc.out
+                .push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
+            enc.out.push(&Command::BindMesh(mesh.0));
+            enc.out.push(&Command::DrawIndexed { count, first: 0 });
+        }
+        enc.use_program(Program::Transmission);
+        p.begin_transmission_draw(enc.out);
+        let mut current_cull = Cull::Back;
+        for &i in &buf.transmissive {
+            let b = scene.world_bounds(NodeId(i));
+            let inside = eye.x > b.min.x
+                && eye.x < b.max.x
+                && eye.y > b.min.y
+                && eye.y < b.max.y
+                && eye.z > b.min.z
+                && eye.z < b.max.z;
+            let want_cull = if inside { Cull::Front } else { Cull::Back };
+            if want_cull != current_cull {
+                enc.out.push(&Command::SetCull(want_cull));
+                current_cull = want_cull;
+            }
+            enc.draw_transmissive(NodeId(i));
+        }
+        if current_cull != Cull::Back {
+            enc.out.push(&Command::SetCull(Cull::Back));
+        }
     }
 
     if !buf.glass.is_empty() {
@@ -306,7 +350,9 @@ pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mu
             n.visible && keep.map_or(true, |k| k.get(*i).copied().unwrap_or(false))
         });
     for (i, n) in visible {
-        if !n.material.is_blended() {
+        if n.material.is_transmissive() {
+            buf.transmissive.push(i);
+        } else if !n.material.is_blended() {
             buf.opaque.push(i);
         } else if n.material.shading != Shading::Glow {
             buf.glass.push(i);
@@ -318,6 +364,8 @@ pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mu
         let n = &scene.nodes[i];
         (program_of(n.material.shading) as u32, n.mesh.0)
     });
+    buf.transmissive
+        .sort_by(|&a, &b| depth(&scene.nodes[b], eye).total_cmp(&depth(&scene.nodes[a], eye)));
     buf.glass
         .sort_by(|&a, &b| depth(&scene.nodes[b], eye).total_cmp(&depth(&scene.nodes[a], eye)));
 }
@@ -366,7 +414,7 @@ impl Encoder<'_> {
             Uniform::Eye,
             [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
         ));
-        if matches!(p, Program::Pbr | Program::Ssr) {
+        if matches!(p, Program::Pbr | Program::Ssr | Program::Transmission) {
             self.push_probe_uniforms();
         }
         let o = &mut *self.out;
@@ -374,7 +422,7 @@ impl Encoder<'_> {
         // same shadow maps, as the surfaces.
         if matches!(
             p,
-            Program::Pbr | Program::Air | Program::Motes | Program::Ssr
+            Program::Pbr | Program::Air | Program::Motes | Program::Ssr | Program::Transmission
         ) {
             let s = self.scene;
             o.push(&Command::SetUniformF32(
@@ -463,7 +511,7 @@ impl Encoder<'_> {
         if m.shading == Shading::Pbr {
             o.push(&Command::SetUniformVec4(
                 Uniform::Surface,
-                [m.roughness, m.metallic, 0.0, 0.0],
+                [m.roughness, m.metallic, m.transmission, m.ior],
             ));
             let t = &m.maps;
             o.push(&Command::SetUniformVec4(
@@ -472,6 +520,41 @@ impl Encoder<'_> {
             ));
             o.push(&Command::BindTextures(t.words()));
         }
+        o.push(&Command::BindMesh(mesh.0));
+        o.push(&Command::DrawIndexed { count, first: 0 });
+    }
+
+    fn draw_transmissive(&mut self, id: NodeId) {
+        let mesh = self.lod_mesh(id);
+        let n = &self.scene.nodes[id.0];
+        let m = &n.material;
+        let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
+        let sigma = m.sigma_a();
+        let emissive = if self.scene.post.tone == Tone::Filmic {
+            m.emissive * exposure(self.scene.ev100) as f32
+        } else {
+            m.emissive
+        };
+        let o = &mut *self.out;
+        o.push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Color,
+            [m.color[0], m.color[1], m.color[2], m.alpha],
+        ));
+        o.push(&Command::SetUniformF32(Uniform::Emissive, emissive));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Surface,
+            [m.roughness, m.metallic, m.transmission, m.ior],
+        ));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Volume,
+            [
+                sigma[0] as f32,
+                sigma[1] as f32,
+                sigma[2] as f32,
+                m.dispersion,
+            ],
+        ));
         o.push(&Command::BindMesh(mesh.0));
         o.push(&Command::DrawIndexed { count, first: 0 });
     }
@@ -842,11 +925,11 @@ mod tests {
         assert_eq!(surfaces.len(), 2);
         assert!(cs.contains(&Command::SetUniformVec4(
             Uniform::Surface,
-            [0.8, 0.0, 0.0, 0.0]
+            [0.8, 0.0, 0.0, 1.5]
         )));
         assert!(cs.contains(&Command::SetUniformVec4(
             Uniform::Surface,
-            [0.2, 1.0, 0.0, 0.0]
+            [0.2, 1.0, 0.0, 1.5]
         )));
     }
 
@@ -1277,5 +1360,32 @@ mod tests {
             _ => None,
         });
         assert_eq!(offsets, Some(5));
+    }
+
+    /// Transmissive PBR nodes trigger the back-face thickness pre-pass
+    /// (`SetCull(Cull::Front)` + `Program::Depth`) followed by the refraction
+    /// pass (`Program::Transmission` + `Uniform::Volume`) and restore back culling.
+    #[test]
+    fn transmissive_nodes_emit_thickness_and_transmission_passes() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        let glass = Material::pbr([0.96, 0.99, 0.97], 0.04, 0.0)
+            .with_transmission(1.0)
+            .with_ior(1.52)
+            .with_attenuation([0.2, 0.8, 0.2], 0.1);
+        let sphere = s.add_mesh(Mesh::sphere(0.3, 8, 12));
+        s.add_node(sphere, Mat4::translation(Vec3::new(0.0, 0.5, 0.0)), glass);
+        let cs = encode(&s);
+        assert!(cs.contains(&Command::SetProgram(Program::Transmission)));
+        assert!(cs.contains(&Command::SetCull(Cull::Front)));
+        assert!(cs.contains(&Command::SetCull(Cull::Back)));
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::Volume, _))));
+        // Transmission nodes are not placed in the alpha-blended `glass` bucket.
+        let mut buf = FrameBuf::new();
+        draw_order(&s, eye(), &mut buf);
+        assert_eq!(buf.transmissive.len(), 1);
+        assert!(buf.glass.is_empty());
     }
 }

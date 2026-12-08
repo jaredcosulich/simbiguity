@@ -18,8 +18,8 @@ import {
   CommandBufferError, NO_TEXTURE, TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, decodeCommands,
 } from "./command-decode.js";
 import {
-  createMesh, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults, updateMeshVertices,
-  uploadVolumeTexture,
+  createMesh, createTexture, drawInstanced, setBlend, setCull, setDepth, setSurfaceDefaults,
+  updateMeshVertices, uploadVolumeTexture,
 } from "./gl-ops.js";
 import {
   HdrUnsupportedError, colorImages, createTarget, deleteTarget, linkProgram, uploadProbeTexture,
@@ -111,6 +111,7 @@ export const PROGRAMS = Object.freeze([
   ["mesh.vert", "volume.frag"],
   ["fullscreen.vert", "gtao.frag"],
   ["fullscreen.vert", "ssr.frag"],
+  ["mesh.vert", "transmission.frag"],
 ]);
 
 /**
@@ -258,6 +259,7 @@ export class WebGL2Executor {
     gl.bindTexture(gl.TEXTURE_2D, this.neutral[0]);
     gl.activeTexture(gl.TEXTURE0);
     gl.depthMask(true);
+    setCull(gl, 0);
 
     for (const c of cmds) {
       switch (c.op) {
@@ -316,6 +318,7 @@ export class WebGL2Executor {
         case "instanced": drawInstanced(gl, this.instanceBuffer, c); break;
         case "blend": setBlend(gl, c.mode); break;
         case "depth": setDepth(gl, c.test, c.write); break;
+        case "cull": setCull(gl, c.mode); break;
         case "target": this.#ensureTarget(c); break;
         case "bindTarget": this.#bindTarget(c.id === null ? null : this.#target(c.id)); break;
         case "bindTexture": {

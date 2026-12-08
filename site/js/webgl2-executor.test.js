@@ -88,11 +88,12 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the thirty-six slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 36);
+  it("lists the thirty-seven slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 37);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
+    assert.equal(UNIFORMS[36], "u_attenuation");
     assert.equal(UNIFORMS[24], "u_invViewProj");
     assert.equal(UNIFORMS[30], "u_airVolume1Max");
     assert.equal(UNIFORMS[14], "u_shadowMat[0]");
@@ -607,10 +608,11 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   // over the picture, 12 the instanced dust motes, 13 the smoke volume
   // ray-marcher, and 14 and 15 the indirect light's ambient occlusion and
   // reflection passes.
-  it("puts the TAA resolve at program 9 and the air after it", () => {
-    assert.equal(PROGRAMS.length, 16);
+  it("puts the TAA resolve at program 9 and transmission at 16", () => {
+    assert.equal(PROGRAMS.length, 17);
     assert.deepEqual(PROGRAMS[14], ["fullscreen.vert", "gtao.frag"]);
     assert.deepEqual(PROGRAMS[15], ["fullscreen.vert", "ssr.frag"]);
+    assert.deepEqual(PROGRAMS[16], ["mesh.vert", "transmission.frag"]);
     assert.deepEqual(PROGRAMS[9], ["fullscreen.vert", "taa.frag"]);
     assert.deepEqual(PROGRAMS[10], ["fullscreen.vert", "air.frag"]);
     assert.deepEqual(PROGRAMS[11], ["fullscreen.vert", "air_apply.frag"]);
@@ -856,4 +858,35 @@ describe("WebGL2Executor indirect light", () => {
       /no pass texture unit 5/,
     );
   }));
+});
+
+describe("WebGL2Executor face culling", () => {
+  // SetCull opcode 25 switches between back culling, front culling (thickness pass), and two-sided rendering.
+  it("applies back front and disabled face culling commands", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const events = [];
+      const noop = () => {};
+      const gl = new Proxy({
+        CULL_FACE: "CULL_FACE", BACK: "BACK", FRONT: "FRONT",
+        enable: (cap) => { if (cap === "CULL_FACE") events.push("enable"); },
+        disable: (cap) => { if (cap === "CULL_FACE") events.push("disable"); },
+        cullFace: (face) => { events.push(`cull:${face}`); },
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      events.length = 0;
+      exec.execute(words([head(25, 1), 1], [head(25, 1), 2], [head(25, 1), 0]));
+      assert.deepEqual(events, [
+        "enable", "cull:BACK",
+        "enable", "cull:FRONT",
+        "disable",
+        "enable", "cull:BACK",
+      ]);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
 });

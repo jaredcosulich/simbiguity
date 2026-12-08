@@ -153,3 +153,13 @@ export function setDepth(gl, test, write) {
   if (test) gl.enable(gl.DEPTH_TEST); else gl.disable(gl.DEPTH_TEST);
   gl.depthMask(write);
 }
+
+/** Sets face culling: 0 = back (default), 1 = front, 2 = off (two-sided). */
+export function setCull(gl, mode) {
+  if (mode === 2) {
+    gl.disable(gl.CULL_FACE);
+    return;
+  }
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(mode === 1 ? gl.FRONT : gl.BACK);
+}

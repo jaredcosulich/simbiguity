@@ -2,7 +2,7 @@
 //! how fast heat spreads, mass, how much a room soaks up sound, how long it
 //! rings, and how much a wall blocks.
 
-use crate::{in_range, Material, MaterialError, OCTAVE_BANDS_HZ};
+use crate::{in_range, Material, MaterialError, Transmission, OCTAVE_BANDS_HZ};
 use simbiguity_math::float::ln;
 
 /// The fraction of light a smooth surface reflects when seen straight on,
@@ -17,6 +17,28 @@ pub fn fresnel_f0(ior: f64) -> Result<f64, MaterialError> {
     let n = in_range(ior, 1.0, 10.0, "index of refraction")?;
     let r = (n - 1.0) / (n + 1.0);
     Ok(r * r)
+}
+
+/// Converts a transmissive material's glTF-style attenuation colour and
+/// reference distance into Beer–Lambert absorption coefficients `σ_a` (`m⁻¹`)
+/// per linear RGB channel: `σ_a = −ln(color) / distance`.
+pub fn attenuation_coefficients(t: &Transmission) -> Result<[f64; 3], MaterialError> {
+    let d = in_range(
+        t.attenuation_distance.value,
+        f64::MIN_POSITIVE,
+        f64::MAX,
+        "attenuation distance",
+    )?;
+    let mut out = [0.0; 3];
+    for (o, c) in out.iter_mut().zip(t.attenuation_color.value) {
+        let clamped = in_range(c, 0.0, 1.0, "attenuation color")?;
+        *o = if clamped >= 1.0 {
+            0.0
+        } else {
+            -ln(clamped.max(1e-6)) / d
+        };
+    }
+    Ok(out)
 }
 
 /// Thermal diffusivity `α = k / (ρ·c)` in m²/s: how fast a temperature
@@ -176,5 +198,30 @@ mod tests {
         for x in [1.0, 10.0, 1000.0, 5000.0, 0.01, 2.0] {
             assert!((log10(x) - x.log10()).abs() < 1e-12, "{x}");
         }
+    }
+
+    /// Beer–Lambert absorption coefficients `σ_a = -ln(c) / d` are higher in
+    /// red and blue than green for bottle glass, positive for water, and reject
+    /// invalid non-positive attenuation distances.
+    #[test]
+    fn attenuation_coefficients_match_beer_lambert_definition() {
+        let bottle_tx = find("bottle-glass")
+            .unwrap()
+            .look
+            .unwrap()
+            .transmission
+            .unwrap();
+        let bottle = attenuation_coefficients(&bottle_tx).unwrap();
+        assert!(bottle[0] > bottle[1] && bottle[2] > bottle[1]);
+        let water_tx = find("water").unwrap().look.unwrap().transmission.unwrap();
+        let water = attenuation_coefficients(&water_tx).unwrap();
+        // Water absorbs red much faster than blue.
+        assert!(water[0] > water[2] && water[2] > 0.0);
+        let mut bad = water_tx;
+        bad.attenuation_distance.value = 0.0;
+        assert_eq!(
+            attenuation_coefficients(&bad),
+            Err(MaterialError::InvalidParameter("attenuation distance"))
+        );
     }
 }

@@ -11,9 +11,10 @@ pub mod integrator;
 pub mod photo;
 pub mod scene;
 
-pub use bsdf::{ggx_vndf_pdf, sample_ggx_vndf, smith_g1, Bsdf, BsdfSample};
+pub use bsdf::{ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, smith_g1, Bsdf, BsdfSample};
 pub use integrator::{
-    balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, DirectStrategy,
+    balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb,
+    DirectStrategy,
 };
 pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE};
 pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle};

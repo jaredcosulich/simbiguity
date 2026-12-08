@@ -1338,10 +1338,46 @@
       "runner": "cargo"
     },
     {
+      "description": "Beer–Lambert absorption over 1 cm with σ = 10 /m gives exp(−0.1) = 0.9048374..., matching 0.9048 ± 1e-4, and `attenuation_to_sigma_a` inverts it cleanly.",
+      "file": "crates/simbiguity-render/src/brdf.rs",
+      "format": "cargo",
+      "key": "brdf::tests::beer_lambert_one_centimetre",
+      "line": 875,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Helmholtz reciprocity: light bouncing from l to v follows the same path backwards from v to l, so a physical BRDF must give f(l, v) = f(v, l). Checked for rough and smooth, metal and non-metal, at many pairs of directions.",
       "format": "cargo",
       "key": "brdf::tests::brdf_is_reciprocal",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Critical angle for glass (n = 1.5) to air (n = 1.0): arcsin(1/1.5) = 41.8103°, matching 41.81° ± 0.01°.",
+      "file": "crates/simbiguity-render/src/brdf.rs",
+      "format": "cargo",
+      "key": "brdf::tests::critical_angle_glass",
+      "line": 860,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Critical angle for water-to-air total internal reflection: arcsin(1/1.33) = 48.7535° (48.75° ± 0.01°), and at the standard sodium-D index n = 1.333, arcsin(1/1.333) = 48.6066° (48.61° ± 0.01°). Beyond the critical angle, `refract` returns `None` and Fresnel returns `1.0`.",
+      "file": "crates/simbiguity-render/src/brdf.rs",
+      "format": "cargo",
+      "key": "brdf::tests::critical_angle_water",
+      "line": 835,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Exact dielectric Fresnel, rough microfacet transmission BTDF, and Cauchy dispersion satisfy their physical bounds and monotonicities.",
+      "file": "crates/simbiguity-render/src/brdf.rs",
+      "format": "cargo",
+      "key": "brdf::tests::dielectric_fresnel_transmission_and_cauchy_dispersion",
+      "line": 900,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
     {
@@ -1419,7 +1455,7 @@
       "file": "crates/simbiguity-render/src/brdf.rs",
       "format": "cargo",
       "key": "brdf::tests::smith_g_hand_values",
-      "line": 639,
+      "line": 783,
       "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
       "runner": "cargo"
     },
@@ -1428,8 +1464,17 @@
       "file": "crates/simbiguity-render/src/brdf.rs",
       "format": "cargo",
       "key": "brdf::tests::smith_lambda_hand_values",
-      "line": 629,
+      "line": 773,
       "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Snell's law: a ray entering glass (n = 1.5) from air (n = 1.0) at 45° refracts to arcsin(sin(45°)/1.5) = 28.1255°, matching 28.13° ± 0.01°.",
+      "file": "crates/simbiguity-render/src/brdf.rs",
+      "format": "cargo",
+      "key": "brdf::tests::snell_45_degrees_into_glass",
+      "line": 815,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
     {
@@ -1437,7 +1482,7 @@
       "file": "crates/simbiguity-render/src/brdf.rs",
       "format": "cargo",
       "key": "brdf::tests::spot_candela_concentrates_flux",
-      "line": 660,
+      "line": 804,
       "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
       "runner": "cargo"
     },
@@ -1467,7 +1512,7 @@
       "file": "crates/simbiguity-render/src/brdf.rs",
       "format": "cargo",
       "key": "brdf::tests::visibility_matches_smith_g_over_four_cosines",
-      "line": 648,
+      "line": 792,
       "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
       "runner": "cargo"
     },
@@ -2184,7 +2229,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::albedos_are_physically_plausible",
-      "line": 918,
+      "line": 1145,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -2220,7 +2265,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::elastic_constants_are_cited",
-      "line": 992,
+      "line": 1219,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -2229,7 +2274,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::elastic_constants_are_in_their_physical_range",
-      "line": 958,
+      "line": 1185,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -2247,7 +2292,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::every_number_has_a_source",
-      "line": 848,
+      "line": 1070,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -2256,7 +2301,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::every_value_is_in_its_physical_range",
-      "line": 932,
+      "line": 1159,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -2265,7 +2310,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::find_by_id",
-      "line": 1005,
+      "line": 1232,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -2292,7 +2337,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::ids_are_unique_and_stable",
-      "line": 868,
+      "line": 1090,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -2310,7 +2355,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::kinetic_never_exceeds_static_in_the_catalog",
-      "line": 1067,
+      "line": 1352,
       "registeredAt": "2026-12-07T20:12:11.866976460+00:00",
       "runner": "cargo"
     },
@@ -2319,7 +2364,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::look_ior_cites_the_measured_index_of_refraction",
-      "line": 1052,
+      "line": 1279,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -2364,7 +2409,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::sources_are_unique_and_used",
-      "line": 1014,
+      "line": 1241,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -2373,7 +2418,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::steel_is_stiffer_and_rings_longer_than_oak",
-      "line": 981,
+      "line": 1208,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -2382,7 +2427,7 @@
       "file": "crates/simbiguity-materials/src/catalog.rs",
       "format": "cargo",
       "key": "catalog::tests::texture_recipes_name_real_presets",
-      "line": 1036,
+      "line": 1263,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -2393,6 +2438,15 @@
       "key": "catalog::tests::threshold_is_found_by_name",
       "line": 414,
       "registeredAt": "2026-12-07T02:55:18.054933132+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Transmissive catalog materials (glass, frosted glass, bottle glass, crystal, ice, diamond, water) all carry cited attenuation and positive refractive index, and dispersive gems/crystals carry Cauchy B > 0.",
+      "file": "crates/simbiguity-materials/src/catalog.rs",
+      "format": "cargo",
+      "key": "catalog::tests::transmissive_materials_carry_attenuation_and_dispersion",
+      "line": 1307,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
     {
@@ -3174,7 +3228,7 @@
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_enforces_arbitrary_budget_entry",
-      "line": 251,
+      "line": 263,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -3183,7 +3237,7 @@
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_fails_on_invalid_inputs",
-      "line": 323,
+      "line": 335,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -3192,7 +3246,7 @@
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_fails_when_built_bridge_lacks_budget_entry",
-      "line": 274,
+      "line": 286,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -3201,7 +3255,7 @@
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_fails_when_newly_covered_bridges_exceed_budget",
-      "line": 218,
+      "line": 230,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -3210,7 +3264,7 @@
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_fails_when_wasm_artifact_is_missing",
-      "line": 300,
+      "line": 312,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -3219,7 +3273,7 @@
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_passes_for_all_build_site_bridges_with_comments",
-      "line": 197,
+      "line": 209,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -3228,7 +3282,7 @@
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_propagates_bench_check_failure",
-      "line": 496,
+      "line": 508,
       "platformGate": "unix",
       "registeredAt": "2026-12-08T12:21:19.901761764+00:00",
       "runner": "cargo"
@@ -3238,7 +3292,7 @@
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_requires_simd_budget_entry_when_build_script_emits_simd",
-      "line": 364,
+      "line": 543,
       "registeredAt": "2026-12-08T13:39:59.517978379+00:00",
       "runner": "cargo"
     },
@@ -3247,7 +3301,7 @@
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_script_is_valid_posix_sh",
-      "line": 180,
+      "line": 192,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -3256,7 +3310,7 @@
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_skips_bench_when_budget_file_absent",
-      "line": 463,
+      "line": 475,
       "platformGate": "unix",
       "registeredAt": "2026-12-08T12:21:19.901761764+00:00",
       "runner": "cargo"
@@ -3266,7 +3320,7 @@
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_writes_bench_timings_to_status_bench_json",
-      "line": 411,
+      "line": 423,
       "platformGate": "unix",
       "registeredAt": "2026-12-08T12:21:19.901761764+00:00",
       "runner": "cargo"
@@ -4113,7 +4167,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::binding_the_screen_uses_the_reserved_word",
-      "line": 687,
+      "line": 716,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -4122,7 +4176,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::clear_keeps_only_the_header",
-      "line": 724,
+      "line": 753,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -4131,7 +4185,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::floats_are_stored_as_bits",
-      "line": 712,
+      "line": 741,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -4140,7 +4194,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::fullscreen_programs_are_the_post_passes",
-      "line": 704,
+      "line": 733,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -4149,7 +4203,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::gi_programs_are_fullscreen",
-      "line": 801,
+      "line": 831,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -4158,7 +4212,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::headers_pack_opcode_and_length",
-      "line": 674,
+      "line": 703,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -4167,7 +4221,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_draw_instanced_matches_enum",
-      "line": 751,
+      "line": 781,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
       "runner": "cargo"
     },
@@ -4176,7 +4230,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_lights_matches_set_lights",
-      "line": 769,
+      "line": 799,
       "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
       "runner": "cargo"
     },
@@ -4185,7 +4239,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_upload_probes_matches_enum",
-      "line": 784,
+      "line": 814,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -4194,7 +4248,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::shadow_uniforms_are_numbered_by_slot",
-      "line": 740,
+      "line": 770,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -5131,7 +5185,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::air_uniforms_are_twenty_four_to_thirty",
-      "line": 763,
+      "line": 773,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -5140,7 +5194,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bad_headers_are_rejected",
-      "line": 555,
+      "line": 566,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5149,7 +5203,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bind_textures_carries_three_ids",
-      "line": 649,
+      "line": 659,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -5158,7 +5212,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::create_target_checks_format_and_length",
-      "line": 685,
+      "line": 695,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -5167,7 +5221,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::cube_faces_and_shadow_slots_are_range_checked",
-      "line": 796,
+      "line": 805,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -5176,7 +5230,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::decode_rejects_unknown_op_bad_target_format_and_bad_probe_length",
-      "line": 852,
+      "line": 861,
       "registeredAt": "2026-12-08T12:00:31.414982773+00:00",
       "runner": "cargo"
     },
@@ -5185,7 +5239,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::depth_flags_treat_nonzero_as_true",
-      "line": 634,
+      "line": 644,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5201,7 +5255,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::every_command_round_trips",
-      "line": 540,
+      "line": 551,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5210,7 +5264,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::fullscreen_pass_refuses_mesh_programs",
-      "line": 727,
+      "line": 737,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -5219,7 +5273,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::gi_uniforms_are_thirty_two_to_thirty_five",
-      "line": 783,
+      "line": 791,
       "registeredAt": "2026-12-07T11:47:26.012094259+00:00",
       "runner": "cargo"
     },
@@ -5228,7 +5282,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::header_is_magic_then_version",
-      "line": 547,
+      "line": 558,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5237,7 +5291,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::out_of_range_enum_values_are_rejected",
-      "line": 612,
+      "line": 622,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5253,7 +5307,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::pass_and_linear_out_are_uniforms_twelve_and_thirteen",
-      "line": 741,
+      "line": 751,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -5262,7 +5316,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::retired_bloom_opcode_is_unknown",
-      "line": 673,
+      "line": 683,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -5271,8 +5325,17 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::shadow_uniforms_are_fourteen_to_twenty_two",
-      "line": 750,
+      "line": 760,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Transmission program (16), volume/attenuation uniform (36), and SetCull (opcode 25) round-trip cleanly; invalid cull modes and wrong lengths fail.",
+      "file": "crates/simbiguity-render/src/decode.rs",
+      "format": "cargo",
+      "key": "decode::tests::transmission_program_uniform_and_cull_round_trip",
+      "line": 905,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
     {
@@ -5280,7 +5343,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::truncated_payload_is_rejected",
-      "line": 600,
+      "line": 611,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5289,7 +5352,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::unknown_opcode_is_rejected",
-      "line": 572,
+      "line": 583,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5298,7 +5361,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::update_mesh_round_trips_from_either_encoder",
-      "line": 816,
+      "line": 825,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -5307,7 +5370,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::update_mesh_with_partial_vertex_is_a_length_error",
-      "line": 835,
+      "line": 844,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -5316,7 +5379,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::upload_probes_needs_every_texel",
-      "line": 473,
+      "line": 484,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -5325,7 +5388,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::uv_scale_is_uniform_eleven",
-      "line": 664,
+      "line": 674,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -5334,7 +5397,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::vision_uniform_is_slot_thirty_one",
-      "line": 774,
+      "line": 784,
       "registeredAt": "2026-12-07T11:47:26.012094259+00:00",
       "runner": "cargo"
     },
@@ -5343,8 +5406,17 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::wrong_payload_length_is_rejected",
-      "line": 581,
+      "line": 592,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Beer–Lambert absorption coefficients `σ_a = -ln(c) / d` are higher in red and blue than green for bottle glass, positive for water, and reject invalid non-positive attenuation distances.",
+      "file": "crates/simbiguity-materials/src/derived.rs",
+      "format": "cargo",
+      "key": "derived::tests::attenuation_coefficients_match_beer_lambert_definition",
+      "line": 207,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
     {
@@ -5352,7 +5424,7 @@
       "file": "crates/simbiguity-materials/src/derived.rs",
       "format": "cargo",
       "key": "derived::tests::carpet_absorption_and_sabine_reverberation",
-      "line": 147,
+      "line": 169,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -5370,7 +5442,7 @@
       "file": "crates/simbiguity-materials/src/derived.rs",
       "format": "cargo",
       "key": "derived::tests::copper_spreads_heat_far_faster_than_oak",
-      "line": 137,
+      "line": 159,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -5379,7 +5451,7 @@
       "file": "crates/simbiguity-materials/src/derived.rs",
       "format": "cargo",
       "key": "derived::tests::cubic_metre_of_water_has_a_mass_of_a_tonne",
-      "line": 125,
+      "line": 147,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -5406,7 +5478,7 @@
       "file": "crates/simbiguity-materials/src/derived.rs",
       "format": "cargo",
       "key": "derived::tests::fresnel_edges",
-      "line": 116,
+      "line": 138,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -5415,7 +5487,7 @@
       "file": "crates/simbiguity-materials/src/derived.rs",
       "format": "cargo",
       "key": "derived::tests::glass_reflects_four_percent_head_on",
-      "line": 102,
+      "line": 124,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -5433,7 +5505,7 @@
       "file": "crates/simbiguity-materials/src/derived.rs",
       "format": "cargo",
       "key": "derived::tests::log10_matches_std",
-      "line": 175,
+      "line": 197,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -5442,7 +5514,7 @@
       "file": "crates/simbiguity-materials/src/derived.rs",
       "format": "cargo",
       "key": "derived::tests::mass_law_for_a_window_pane",
-      "line": 162,
+      "line": 184,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -5505,7 +5577,7 @@
       "file": "crates/simbiguity-materials/src/derived.rs",
       "format": "cargo",
       "key": "derived::tests::water_reflects_two_percent_head_on",
-      "line": 109,
+      "line": 131,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -7646,7 +7718,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::air_passes_run_only_for_filmic_frames_with_a_medium",
-      "line": 1216,
+      "line": 1299,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -7655,7 +7727,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::air_program_is_sent_the_lights",
-      "line": 1235,
+      "line": 1318,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -7664,7 +7736,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::bloom_is_requested_only_when_something_glows",
-      "line": 677,
+      "line": 760,
       "registeredAt": "2026-12-05T21:12:07.618376+00:00",
       "runner": "cargo"
     },
@@ -7673,7 +7745,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_behind_camera_is_culled",
-      "line": 947,
+      "line": 1030,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -7682,7 +7754,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_in_front_of_camera_is_drawn",
-      "line": 955,
+      "line": 1038,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -7691,7 +7763,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::culled_frames_send_only_the_picked_lights",
-      "line": 1024,
+      "line": 1107,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -7700,7 +7772,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::culled_lights_keep_their_shadow_slot",
-      "line": 1051,
+      "line": 1134,
       "registeredAt": "2026-12-06T17:40:46.143099707+00:00",
       "runner": "cargo"
     },
@@ -7709,7 +7781,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::draw_order_kept_applies_the_mask",
-      "line": 964,
+      "line": 1047,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -7718,7 +7790,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::dynamic_meshes_are_updated_before_any_drawing",
-      "line": 1178,
+      "line": 1261,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -7734,7 +7806,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::far_nodes_draw_their_coarse_mesh",
-      "line": 997,
+      "line": 1080,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -7743,7 +7815,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_brackets_its_passes",
-      "line": 595,
+      "line": 678,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7752,7 +7824,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_buf_reuses_allocations",
-      "line": 728,
+      "line": 811,
       "registeredAt": "2026-11-26T20:57:55.560044318+00:00",
       "runner": "cargo"
     },
@@ -7761,7 +7833,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frames_without_taa_are_unjittered_and_reset_history",
-      "line": 1158,
+      "line": 1241,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -7770,7 +7842,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::glass_is_sorted_back_to_front",
-      "line": 562,
+      "line": 645,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7779,7 +7851,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::instances_draw_in_one_call",
-      "line": 643,
+      "line": 726,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7802,7 +7874,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::motes_draw_additively_in_one_call",
-      "line": 1257,
+      "line": 1340,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -7811,7 +7883,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::no_shadows_no_depth_program",
-      "line": 1119,
+      "line": 1202,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -7820,7 +7892,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::opaque_nodes_group_by_program",
-      "line": 548,
+      "line": 631,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7836,7 +7908,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::pbr_nodes_bind_their_textures",
-      "line": 882,
+      "line": 965,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -7845,7 +7917,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::programs_are_bound_only_on_change",
-      "line": 628,
+      "line": 711,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7854,7 +7926,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::screen_pixels_by_size_over_distance",
-      "line": 981,
+      "line": 1064,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -7863,7 +7935,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::shadow_maps_come_first_and_lights_name_their_slot",
-      "line": 1089,
+      "line": 1172,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -7872,8 +7944,17 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::taa_frames_jitter_the_camera_and_run_the_taa_pass",
-      "line": 1139,
+      "line": 1222,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Transmissive PBR nodes trigger the back-face thickness pre-pass (`SetCull(Cull::Front)` + `Program::Depth`) followed by the refraction pass (`Program::Transmission` + `Uniform::Volume`) and restore back culling.",
+      "file": "crates/simbiguity-render/src/frame.rs",
+      "format": "cargo",
+      "key": "frame::tests::transmissive_nodes_emit_thickness_and_transmission_passes",
+      "line": 1369,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
     {
@@ -7881,7 +7962,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::unlit_glows_are_skipped",
-      "line": 576,
+      "line": 659,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -7890,7 +7971,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::zero_viewport_is_clamped",
-      "line": 709,
+      "line": 792,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8147,6 +8228,33 @@
       "runner": "cargo"
     },
     {
+      "description": "All five optical transmission scenes include at least one transmissive node with physical IOR and lighting configured.",
+      "file": "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+      "format": "cargo",
+      "key": "glass_scenes::tests::all_five_glass_scenes_contain_transmissive_materials",
+      "line": 536,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Procedural bottle and triangular prism meshes have valid triangle indices and non-empty vertex buffers.",
+      "file": "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+      "format": "cargo",
+      "key": "glass_scenes::tests::procedural_glass_meshes_are_well_formed",
+      "line": 516,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Tint slider maps 0 to near-clear water and 1 to saturated green, clamping out-of-range inputs.",
+      "file": "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+      "format": "cargo",
+      "key": "glass_scenes::tests::tint_attenuation_color_clamps_and_interpolates",
+      "line": 504,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A missing item names its array and index, so the error points at the broken reference.",
       "file": "xtask/src/gltf_tests.rs",
       "format": "cargo",
@@ -8207,6 +8315,15 @@
       "key": "gltf::tests::maps_normalized_integers_to_unit_range",
       "line": 120,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_material_transmission` extracts `KHR_materials_transmission`, `KHR_materials_ior`, and `KHR_materials_volume`, warns when unsupported transmission/thickness textures are present, and defaults cleanly when absent.",
+      "file": "xtask/src/gltf_tests.rs",
+      "format": "cargo",
+      "key": "gltf::tests::parse_material_transmission_reads_khr_extensions_and_warns_on_textures",
+      "line": 228,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
     {
@@ -9674,6 +9791,15 @@
       "key": "import_mesh::tests::translation_is_baked_in",
       "line": 121,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Transmission, IOR, and volume extensions are recognised in `extensionsUsed` without ignored-extension warnings, and `part_material` copies them onto `PartMaterial`.",
+      "file": "xtask/src/import_mesh_tests.rs",
+      "format": "cargo",
+      "key": "import_mesh::tests::transmission_khr_extensions_are_accepted_and_mapped_to_part_material",
+      "line": 361,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
     {
@@ -11662,6 +11788,15 @@
       "runner": "cargo"
     },
     {
+      "description": "All five glass & water presets encode valid command buffers with the transmission program, and `render_materials_set_glass` updates the live glass-of-water material parameters in place.",
+      "file": "crates/simbiguity-render-wasm/src/materials.rs",
+      "format": "cargo",
+      "key": "materials::tests::glass_presets_and_set_glass_export_encode_transmission",
+      "line": 779,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Heat capacity is mass × specific heat: a quarter litre of water (0.25 kg × 4182 J/(kg·K)) needs 1045.5 J to warm by one kelvin.",
       "file": "crates/simbiguity-thermal/src/materials.rs",
       "format": "cargo",
@@ -11693,7 +11828,7 @@
       "file": "crates/simbiguity-render-wasm/src/materials.rs",
       "format": "cargo",
       "key": "materials::tests::materials_view_photo_methods_work_directly",
-      "line": 635,
+      "line": 756,
       "registeredAt": "2026-12-08T13:33:14.298449245+00:00",
       "runner": "cargo"
     },
@@ -11711,7 +11846,7 @@
       "file": "crates/simbiguity-render-wasm/src/materials.rs",
       "format": "cargo",
       "key": "materials::tests::mesh_buffers_read_through_linear_memory_match_the_scene",
-      "line": 535,
+      "line": 656,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -11734,7 +11869,7 @@
       "file": "crates/simbiguity-render-wasm/src/materials.rs",
       "format": "cargo",
       "key": "materials::tests::photo_exports_round_trip_and_handle_errors",
-      "line": 572,
+      "line": 693,
       "registeredAt": "2026-12-08T13:21:48.427672199+00:00",
       "runner": "cargo"
     },
@@ -11743,7 +11878,7 @@
       "file": "crates/simbiguity-render-wasm/src/materials.rs",
       "format": "cargo",
       "key": "materials::tests::photo_presets_produce_expected_scenes_and_sky_pixels",
-      "line": 605,
+      "line": 726,
       "registeredAt": "2026-12-08T13:21:48.427672199+00:00",
       "runner": "cargo"
     },
@@ -11784,7 +11919,7 @@
       "file": "crates/simbiguity-render-wasm/src/materials.rs",
       "format": "cargo",
       "key": "materials::tests::the_light_check_export_accepts_up_to_eight",
-      "line": 511,
+      "line": 632,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -11834,7 +11969,7 @@
       "file": "crates/simbiguity-render-wasm/src/materials_scene.rs",
       "format": "cargo",
       "key": "materials_scene::tests::mis_and_sky_presets_build_expected_scenes",
-      "line": 257,
+      "line": 290,
       "registeredAt": "2026-12-08T13:33:15.326610842+00:00",
       "runner": "cargo"
     },
@@ -15650,7 +15785,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::air_applies_over_the_given_source",
-      "line": 963,
+      "line": 1057,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -15659,7 +15794,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::air_passes_read_without_feedback_and_feed_taa",
-      "line": 786,
+      "line": 880,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -15668,7 +15803,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::air_passes_run_half_size_then_full_before_taa",
-      "line": 762,
+      "line": 856,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -15677,7 +15812,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::begin_with_gi_makes_a_gi_scene_target",
-      "line": 891,
+      "line": 985,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -15686,7 +15821,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::bloom_weights_match_on_the_way_in_and_out",
-      "line": 601,
+      "line": 695,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -15695,7 +15830,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::finish_from_sends_no_vision",
-      "line": 876,
+      "line": 970,
       "registeredAt": "2026-12-07T02:23:33.197450415+00:00",
       "runner": "cargo"
     },
@@ -15704,7 +15839,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::finish_runs_down_up_then_tonemap",
-      "line": 561,
+      "line": 655,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -15713,7 +15848,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::finish_with_reads_the_bare_scene",
-      "line": 820,
+      "line": 914,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -15722,7 +15857,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::gi_passes_wire_their_inputs",
-      "line": 913,
+      "line": 1007,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -15731,7 +15866,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::levels_halve_the_viewport",
-      "line": 516,
+      "line": 610,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -15740,7 +15875,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::no_pass_reads_its_own_target",
-      "line": 585,
+      "line": 679,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -15749,7 +15884,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::pipeline_resizes_targets_with_viewport",
-      "line": 529,
+      "line": 623,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -15758,7 +15893,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::taa_pass_reads_scene_history_and_depth_without_feedback",
-      "line": 653,
+      "line": 747,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -15767,7 +15902,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::taa_pass_runs_before_bloom_and_tonemap",
-      "line": 636,
+      "line": 730,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -15776,7 +15911,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::taa_pass_sends_reprojection_and_blend",
-      "line": 716,
+      "line": 810,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -15785,7 +15920,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::taa_without_bloom_is_two_passes",
-      "line": 699,
+      "line": 793,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -15794,7 +15929,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::tonemap_sends_the_vision_uniform_when_on",
-      "line": 855,
+      "line": 949,
       "registeredAt": "2026-12-07T02:23:33.197450415+00:00",
       "runner": "cargo"
     },
@@ -15803,8 +15938,17 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::tonemap_sends_zeros_when_vision_is_off",
-      "line": 864,
+      "line": 958,
       "registeredAt": "2026-12-07T02:23:33.197450415+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies prepare_transmission creates opaque copy, mip chain, and front-culled thickness target, and begin_transmission_draw restores back culling and binds transmission textures.",
+      "file": "crates/simbiguity-render/src/pipeline.rs",
+      "format": "cargo",
+      "key": "pipeline::tests::transmission_passes_create_targets_and_bind_textures",
+      "line": 1072,
+      "registeredAt": "2026-12-08T16:21:27.633916787+00:00",
       "runner": "cargo"
     },
     {
@@ -15812,7 +15956,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::vision_is_off_by_default",
-      "line": 846,
+      "line": 940,
       "registeredAt": "2026-12-07T02:23:33.197450415+00:00",
       "runner": "cargo"
     },
@@ -15821,7 +15965,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::with_taa_switches_only_taa",
-      "line": 736,
+      "line": 830,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -18718,7 +18862,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::bad_magic_is_an_error",
-      "line": 276,
+      "line": 302,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18727,7 +18871,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::counts_and_bounds_cover_every_part",
-      "line": 395,
+      "line": 421,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18736,7 +18880,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::default_material_follows_gltf",
-      "line": 409,
+      "line": 435,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18745,7 +18889,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::every_truncation_is_reported_not_panicked",
-      "line": 309,
+      "line": 335,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18754,7 +18898,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::format_model_round_trips_the_drawable_model",
-      "line": 427,
+      "line": 453,
       "registeredAt": "2026-12-06T22:44:59.236101584+00:00",
       "runner": "cargo"
     },
@@ -18763,7 +18907,7 @@
       "file": "crates/simbiguity-geometry/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::header_is_checked_first",
-      "line": 595,
+      "line": 667,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -18772,7 +18916,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::huge_counts_are_truncated_not_allocated",
-      "line": 327,
+      "line": 353,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18781,7 +18925,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::index_count_must_be_whole_triangles",
-      "line": 349,
+      "line": 375,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18790,7 +18934,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::large_parts_use_u32_indices",
-      "line": 252,
+      "line": 278,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18799,7 +18943,7 @@
       "file": "crates/simbiguity-geometry/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::material_floats_round_trip",
-      "line": 548,
+      "line": 620,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -18808,7 +18952,7 @@
       "file": "crates/simbiguity-geometry/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::merged_puts_each_part_in_its_own_slot",
-      "line": 581,
+      "line": 653,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -18817,7 +18961,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::one_triangle_is_136_bytes",
-      "line": 240,
+      "line": 266,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18826,7 +18970,7 @@
       "file": "crates/simbiguity-geometry/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::out_of_range_index_is_named",
-      "line": 608,
+      "line": 680,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -18835,7 +18979,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::out_of_range_index_is_refused",
-      "line": 364,
+      "line": 390,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18844,7 +18988,7 @@
       "file": "crates/simbiguity-geometry/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::part_body_bytes_worked_example",
-      "line": 572,
+      "line": 644,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -18853,7 +18997,7 @@
       "file": "crates/simbiguity-geometry/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::part_flags_say_what_is_stored",
-      "line": 557,
+      "line": 629,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -18862,7 +19006,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::sbmesh_round_trips",
-      "line": 225,
+      "line": 251,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18871,7 +19015,7 @@
       "file": "crates/simbiguity-geometry/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::sbmesh_round_trips_a_trimesh",
-      "line": 536,
+      "line": 608,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -18880,7 +19024,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::short_header_is_missing_header",
-      "line": 290,
+      "line": 316,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18889,8 +19033,26 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::trailing_bytes_are_refused",
-      "line": 383,
+      "line": 409,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Transmissive `PbrFactors` set `FLAG_TRANSMISSION` and round-trip their 6 extra floats cleanly, while opaque parts omit the extra payload.",
+      "file": "crates/simbiguity-geometry/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::transmission_factors_round_trip_with_flag",
+      "line": 697,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Transmissive glass parts round-trip their transmission factor, IOR, and volume attenuation through `.sbmesh` encoding and convert into a transmissive renderer `Material`.",
+      "file": "crates/simbiguity-render/src/sbmesh.rs",
+      "format": "cargo",
+      "key": "sbmesh::tests::transmissive_part_round_trips_and_builds_material",
+      "line": 473,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
     {
@@ -18898,7 +19060,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::unknown_flags_are_refused",
-      "line": 339,
+      "line": 365,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18907,7 +19069,7 @@
       "file": "crates/simbiguity-render/src/sbmesh.rs",
       "format": "cargo",
       "key": "sbmesh::tests::unknown_version_is_refused",
-      "line": 297,
+      "line": 323,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
       "runner": "cargo"
     },
@@ -18925,7 +19087,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_miss_is_none",
-      "line": 788,
+      "line": 875,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -18960,7 +19122,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::default_light_is_unit_and_overhead",
-      "line": 825,
+      "line": 912,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -18987,7 +19149,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::hidden_and_untagged_nodes_are_not_picked",
-      "line": 778,
+      "line": 865,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -18996,7 +19158,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::ids_and_world_bounds",
-      "line": 798,
+      "line": 885,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -19005,8 +19167,17 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::maps_become_bind_words",
-      "line": 911,
+      "line": 998,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Transmissive material builders clamp bounds, report `is_transmissive`, and derive Beer–Lambert `sigma_a` from glTF attenuation colour and distance.",
+      "file": "crates/simbiguity-render/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::material_transmission_builders_and_sigma_a",
+      "line": 1193,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
     {
@@ -19014,7 +19185,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::materials_know_when_they_blend",
-      "line": 808,
+      "line": 895,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -19023,7 +19194,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_picks_the_level_by_pixels",
-      "line": 966,
+      "line": 1053,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -19032,7 +19203,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_without_levels_is_the_mesh",
-      "line": 977,
+      "line": 1064,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -19058,7 +19229,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pick_returns_the_nearest_hit",
-      "line": 770,
+      "line": 857,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -19092,7 +19263,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_adds_a_sun_when_there_is_none",
-      "line": 996,
+      "line": 1083,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -19101,7 +19272,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_replaces_the_existing_sun",
-      "line": 1020,
+      "line": 1107,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -19110,7 +19281,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_with_no_direction_points_up",
-      "line": 1039,
+      "line": 1126,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -19142,7 +19313,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::textures_are_numbered_in_order",
-      "line": 894,
+      "line": 981,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -19169,7 +19340,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::with_maps_keeps_the_material",
-      "line": 925,
+      "line": 1012,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -22340,6 +22511,15 @@
       "runner": "node"
     },
     {
+      "description": "SetCull opcode 25 switches between back culling, front culling for the thickness pass, and two-sided rendering.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › applies back front and disabled face culling commands",
+      "line": 865,
+      "registeredAt": "2026-12-08T16:12:24.974559401+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Auto-registered",
       "file": "site/demos/circuit-lab/scope.test.js",
       "format": "junit-xml",
@@ -23286,6 +23466,15 @@
       "runner": "node"
     },
     {
+      "description": "SetCull opcode 25 decodes mode 0 back, 1 front, and 2 disabled.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes back front and disabled culling modes",
+      "line": 168,
+      "registeredAt": "2026-12-08T16:12:24.974676784+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Eight lights, the most the PBR shader holds, decode in order.",
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
@@ -23412,6 +23601,15 @@
       "format": "junit-xml",
       "key": "test › defaults to one bulb at one metre",
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "Empty hash defaults glassStateFromHash to pure water IOR, smooth surface, and subtle tint.",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults to pure water parameters",
+      "line": 118,
+      "registeredAt": "2026-12-08T16:12:24.974746827+00:00",
       "runner": "node"
     },
     {
@@ -25882,12 +26080,12 @@
       "runner": "node"
     },
     {
-      "description": "The irradiance probes add four uniform slots after the night-vision stage's, in the order Rust numbers them (ProbeOrigin = 32 … Gi = 35 in commands.rs): where the probe grid starts, how far apart its probes are, how many there are per axis, and the screen-space passes' settings.",
+      "description": "UNIFORMS lists probe, GI, and u_attenuation slots at indices 32 through 36.",
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
-      "key": "test › lists the probe and GI slots at 32 to 35",
+      "key": "test › lists the probe GI and attenuation slots at 32 to 36",
       "line": 108,
-      "registeredAt": "2026-12-07T11:47:36.747848255+00:00",
+      "registeredAt": "2026-12-08T16:12:24.974805616+00:00",
       "runner": "node"
     },
     {
@@ -25900,12 +26098,12 @@
       "runner": "node"
     },
     {
-      "description": "Rust numbers the uniform slots in commands.rs and the executor looks names up by slot: the view, model and lighting slots, the shadow matrices and parameters, TAA's reprojection, the air's clip-to-world matrix, medium, froxel grid and two density boxes, the night-vision stage's parameters, then the indirect light's four: the probe grid's origin, spacing and counts, and the GI settings.",
+      "description": "UNIFORMS lists all 37 uniform slots in Rust Uniform enum order ending with u_attenuation.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
-      "key": "test › lists the thirty-six slots in Rust order",
+      "key": "test › lists the thirty-seven slots in Rust order",
       "line": 91,
-      "registeredAt": "2026-12-07T11:47:36.747805001+00:00",
+      "registeredAt": "2026-12-08T16:12:24.974871289+00:00",
       "runner": "node"
     },
     {
@@ -26050,6 +26248,15 @@
       "runner": "node"
     },
     {
+      "description": "scenePresetId maps materials, mis, sky, glass, bottle, frosted, prism, and underwater to bridge ids 0 through 7.",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › maps all materials and glass presets to integer ids",
+      "line": 168,
+      "registeredAt": "2026-12-08T16:12:24.974928598+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › maps client coordinates into the backing store",
       "file": "site/demos/circuit-3d/pointer.test.js",
       "format": "junit-xml",
@@ -26064,15 +26271,6 @@
       "key": "test › maps dial stops to kelvin",
       "line": 55,
       "registeredAt": "2026-12-07T04:45:23.433528536+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "Preset names map to the bridge integer ids 0, 1 and 2.",
-      "file": "site/demos/materials/state.test.js",
-      "format": "junit-xml",
-      "key": "test › maps materials mis and sky presets to integer ids",
-      "line": 124,
-      "registeredAt": "2026-12-08T13:22:54.968417105+00:00",
       "runner": "node"
     },
     {
@@ -26865,6 +27063,15 @@
       "runner": "node"
     },
     {
+      "description": "glassStateFromHash parses ior, rough, and tint hash fields and clamps out-of-range or non-finite values.",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parses and clamps glass parameters",
+      "line": 123,
+      "registeredAt": "2026-12-08T16:12:24.974987236+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A pipe's open/closed choice crosses the bridge as 1 for closed, 0 for open.",
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
@@ -27338,12 +27545,12 @@
       "runner": "node"
     },
     {
-      "description": "Program ids are positions in PROGRAMS, matching Rust's Program enum: the tenth, id 9, is the TAA resolve, a full-screen pass, after the shadow depth program at 8. After it, 10 and 11 are the air march and the pass that lays the air over the picture, 12 the instanced dust motes, 13 the smoke volume ray-marcher, and 14 and 15 the indirect light's ambient occlusion and reflection passes.",
+      "description": "PROGRAMS places TAA at 9 and transmission.frag at 16 matching Rust Program enum ids.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
-      "key": "test › puts the TAA resolve at program 9 and the air after it",
-      "line": 583,
-      "registeredAt": "2026-12-07T01:56:19.356122273+00:00",
+      "key": "test › puts the TAA resolve at program 9 and transmission at 16",
+      "line": 611,
+      "registeredAt": "2026-12-08T16:12:24.975044879+00:00",
       "runner": "node"
     },
     {
@@ -28478,6 +28685,15 @@
       "runner": "node"
     },
     {
+      "description": "decodeCommands rejects invalid SetCull mode values and wrong opcode 25 payload lengths.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects unknown cull mode and wrong payload length",
+      "line": 176,
+      "registeredAt": "2026-12-08T16:12:24.975096458+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A mesh keeps its vertex buffer and float count, so a deforming mesh can be rewritten later; createMeshVao still hands back just the VAO.",
       "file": "site/js/gl-ops.test.js",
       "format": "junit-xml",
@@ -29262,6 +29478,15 @@
       "key": "test › round-trips fluids views through the hash",
       "line": 82,
       "registeredAt": "2026-12-07T02:15:48.924311797+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "hashWithPhoto serializes non-default glass sliders only when scene is glass and round-trips through glassStateFromHash.",
+      "file": "site/demos/materials/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips interactive glass slider state",
+      "line": 155,
+      "registeredAt": "2026-12-08T16:12:24.975146943+00:00",
       "runner": "node"
     },
     {
@@ -30491,6 +30716,15 @@
       "key": "test › switches an effect that is off back on",
       "line": 82,
       "registeredAt": "2026-12-07T01:56:19.355816314+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "setCull applies WebGL2 CULL_FACE and cullFace calls for back, front, and disabled modes.",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › switches between back front and disabled face culling",
+      "line": 223,
+      "registeredAt": "2026-12-08T16:12:24.975200605+00:00",
       "runner": "node"
     },
     {
@@ -31913,7 +32147,7 @@
       "file": "crates/simbiguity-materials/src/lib.rs",
       "format": "cargo",
       "key": "tests::air_lists_only_the_numbers_it_has",
-      "line": 370,
+      "line": 399,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -32363,7 +32597,7 @@
       "file": "crates/simbiguity-materials/src/lib.rs",
       "format": "cargo",
       "key": "tests::errors_explain_themselves",
-      "line": 338,
+      "line": 367,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -32498,7 +32732,7 @@
       "file": "crates/simbiguity-materials/src/lib.rs",
       "format": "cargo",
       "key": "tests::in_range_accepts_the_ends_and_refuses_the_rest",
-      "line": 356,
+      "line": 385,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -33425,8 +33659,26 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::bsdf_sampling_and_heuristics_are_consistent",
-      "line": 308,
+      "line": 310,
       "registeredAt": "2026-12-08T13:21:48.427672199+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Clear glass slab (n = 1.5, zero absorption, two air-glass interfaces at 4% Fresnel each) transmits `(1 − 0.04)² = 0.9216 ± 0.002` at normal incidence.",
+      "file": "crates/simbiguity-render/src/trace/tests.rs",
+      "format": "cargo",
+      "key": "trace::tests::clear_glass_slab_transmits_92_percent",
+      "line": 459,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Dielectric BSDF conversion, rough eval/pdf, sampling, Beer–Lambert interior attenuation, and Cauchy spectral wavelength weighting all behave consistently.",
+      "file": "crates/simbiguity-render/src/trace/tests.rs",
+      "format": "cargo",
+      "key": "trace::tests::dielectric_bsdf_absorption_and_dispersion_work",
+      "line": 621,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
     {
@@ -33452,7 +33704,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::ggx_furnace_loses_energy_only_when_rough",
-      "line": 132,
+      "line": 133,
       "registeredAt": "2026-12-08T13:21:48.427672199+00:00",
       "runner": "cargo"
     },
@@ -33475,11 +33727,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Advisory comparison (`≤ 5%` mean pixel difference): verifies that the live screen-space transmission model (exact Fresnel reflection + Snell-refracted Beer–Lambert attenuated background) agrees closely with the path-traced reference on a glass-of-water test slab viewed over a lit backdrop.",
+      "file": "crates/simbiguity-render/src/trace/tests.rs",
+      "format": "cargo",
+      "key": "trace::tests::live_refraction_matches_reference",
+      "line": 536,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Multiple importance sampling (`DirectStrategy::Mis`) must be unbiased and agree with `DirectStrategy::LightSamplingOnly` within 1% relative difference on a glossy metal plane under a spherical lamp.",
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::mis_agrees_with_light_sampling_only",
-      "line": 178,
+      "line": 179,
       "registeredAt": "2026-12-08T13:21:48.427672199+00:00",
       "runner": "cargo"
     },
@@ -33488,7 +33749,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::photo_renderer_is_deterministic_and_empty_sky_matches_sky_colour",
-      "line": 394,
+      "line": 423,
       "registeredAt": "2026-12-08T13:21:48.427672199+00:00",
       "runner": "cargo"
     },
@@ -33497,7 +33758,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::photo_step_respects_time_budget",
-      "line": 250,
+      "line": 252,
       "registeredAt": "2026-12-08T13:21:48.427672199+00:00",
       "runner": "cargo"
     },
@@ -33511,11 +33772,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Rough dielectric white-furnace test: a clear rough glass sphere (`roughness = 0.5`, `ior = 1.5`, zero absorption) inside a uniform unit sky must conserve energy to `1.0 ± 0.02` via Heitz (2016) multiple-scattering microfacets.",
+      "file": "crates/simbiguity-render/src/trace/tests.rs",
+      "format": "cargo",
+      "key": "trace::tests::rough_dielectric_furnace_conserves_energy",
+      "line": 502,
+      "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Spherical area light solid angle, intersection, and sampling agree, and `TraceScene::from_scene` promotes paired point-light + unlit bulb nodes.",
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::sphere_light_and_scene_promotion_work_together",
-      "line": 350,
+      "line": 362,
       "registeredAt": "2026-12-08T13:21:48.427672199+00:00",
       "runner": "cargo"
     },

@@ -6,8 +6,8 @@
 use alloc::vec::Vec;
 
 use crate::commands::{
-    Blend, Command, CommandBuffer, Program, TargetFormat, Uniform, LIGHT_STRIDE, MAGIC, SCREEN,
-    VERSION,
+    Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, LIGHT_STRIDE, MAGIC,
+    SCREEN, VERSION,
 };
 use crate::scene::MAX_LIGHTS;
 
@@ -276,6 +276,15 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
             }
         }
+        25 => {
+            need(1)?;
+            Command::SetCull(match p[0] {
+                0 => Cull::Back,
+                1 => Cull::Front,
+                2 => Cull::Off,
+                _ => return Err(bad),
+            })
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -298,6 +307,7 @@ fn program(v: u32) -> Option<Program> {
         13 => Program::Volume,
         14 => Program::Gtao,
         15 => Program::Ssr,
+        16 => Program::Transmission,
         _ => return None,
     })
 }
@@ -341,6 +351,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         ProbeSpacing,
         ProbeCounts,
         Gi,
+        Volume,
     ]
     .get(v as usize)
     .copied()
@@ -606,17 +617,16 @@ mod tests {
     }
 
     /// Out-of-range program, uniform and blend values are rejected.
-    /// Program 15 is the screen-space reflections pass, the last one; 16
-    /// does not exist.
+    /// Program 16 is the transmission pass, the last one; 17 does not exist.
     #[test]
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 15]),
-            Ok(alloc::vec![Command::SetProgram(Program::Ssr)])
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 16]),
+            Ok(alloc::vec![Command::SetProgram(Program::Transmission)])
         );
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 16]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 17]),
             bad
         );
         assert_eq!(
@@ -775,18 +785,17 @@ mod tests {
         assert_eq!(uniform(31), Some(Uniform::Vision));
     }
 
-    /// The indirect light uniforms come last: where the probes start (32),
-    /// their spacing (33), their counts (34), and the screen-space switches
-    /// `u_gi` (35). Slot 36 does not exist, so the JS table must stop at 35
-    /// too.
+    /// The indirect light uniforms sit at 32..=35 and volumetric attenuation
+    /// sits at 36. Slot 37 does not exist, so the JS table must stop at 36 too.
     #[test]
     fn gi_uniforms_are_thirty_two_to_thirty_five() {
         assert_eq!(uniform(32), Some(Uniform::ProbeOrigin));
         assert_eq!(uniform(33), Some(Uniform::ProbeSpacing));
         assert_eq!(uniform(34), Some(Uniform::ProbeCounts));
         assert_eq!(uniform(35), Some(Uniform::Gi));
-        assert_eq!(uniform(36), None);
-        assert_eq!(Uniform::COUNT, 36);
+        assert_eq!(uniform(36), Some(Uniform::Volume));
+        assert_eq!(uniform(37), None);
+        assert_eq!(Uniform::COUNT, 37);
     }
 
     /// A cube map has six faces and a frame has four shadow slots: face 6
@@ -887,6 +896,35 @@ mod tests {
                 Command::BindVolume(7),
                 Command::BindProjector(11),
             ])
+        );
+    }
+
+    /// Transmission program (16), volume/attenuation uniform (36), and SetCull
+    /// (opcode 25) round-trip cleanly; invalid cull modes and wrong lengths fail.
+    #[test]
+    fn transmission_program_uniform_and_cull_round_trip() {
+        let cmds = vec![
+            Command::SetProgram(Program::Transmission),
+            Command::SetUniformVec4(Uniform::Volume, [1.0, 2.0, 3.0, 1.5]),
+            Command::SetCull(Cull::Back),
+            Command::SetCull(Cull::Front),
+            Command::SetCull(Cull::Off),
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+        assert!(!Program::Transmission.is_fullscreen());
+        // Bad cull mode 3 and wrong length 0 are rejected.
+        let header = |op: u32, n: u32| op | (n << 8);
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(25, 1), 3]),
+            Err(DecodeError::BadValue { at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(25, 0)]),
+            Err(DecodeError::BadLength { op: 25, at: 2 })
         );
     }
 }

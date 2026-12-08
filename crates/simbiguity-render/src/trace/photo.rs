@@ -17,15 +17,16 @@ use simbiguity_math::{Mat4, Vec3};
 use crate::brdf::exposure;
 use crate::camera::Camera;
 use crate::tonemap::{srgb_encode, tonemap};
-use crate::trace::integrator::trace_radiance;
+use crate::trace::integrator::trace_radiance_stratified;
 use crate::trace::scene::TraceScene;
 
 /// Tile edge in pixels (`8 × 8 = 64` pixels per tile) so incremental steps stay
 /// responsive even at `640 × 400`.
 pub const PHOTO_TILE_SIZE: u32 = 8;
 
-/// Default maximum bounce depth for interactive photo mode.
-pub const PHOTO_MAX_BOUNCES: usize = 8;
+/// Default maximum bounce depth for interactive photo mode (deep enough for
+/// rays to enter and exit glass/water and bounce off a table to a light).
+pub const PHOTO_MAX_BOUNCES: usize = 12;
 
 /// Progressive reference path tracer producing a tone-mapped RGBA8 image.
 #[derive(Debug, Clone)]
@@ -184,7 +185,9 @@ impl PhotoRenderer {
                 let jx = rng.next_f64();
                 let jy = rng.next_f64();
                 let ray = self.camera_ray(f64::from(x) + jx, f64::from(y) + jy, wf, hf);
-                let rad = trace_radiance(&self.scene, ray, self.max_bounces, &mut rng);
+                let wave_u = (f64::from(pass % 4) + rng.next_f64()) * 0.25;
+                let rad =
+                    trace_radiance_stratified(&self.scene, ray, self.max_bounces, wave_u, &mut rng);
 
                 let sum = &mut self.accum[idx];
                 sum[0] += rad[0];

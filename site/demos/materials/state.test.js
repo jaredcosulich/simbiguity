@@ -2,9 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  DEFAULT_GLASS,
   DEFAULT_MAX_SPP,
   DISTANCES,
   PHOTO_SCENES,
+  glassStateFromHash,
   hashFromState,
   hashWithPhoto,
   luxAt,
@@ -74,7 +76,16 @@ describe("photoStateFromHash", () => {
       spp: null,
       scene: "materials",
     });
-    assert.deepEqual([...PHOTO_SCENES], ["materials", "mis", "sky"]);
+    assert.deepEqual([...PHOTO_SCENES], [
+      "materials",
+      "mis",
+      "sky",
+      "glass",
+      "bottle",
+      "frosted",
+      "prism",
+      "underwater",
+    ]);
     assert.equal(DEFAULT_MAX_SPP, 32);
   });
 
@@ -102,6 +113,28 @@ describe("photoStateFromHash", () => {
   });
 });
 
+describe("glassStateFromHash", () => {
+  // Empty hash defaults to pure water IOR, smooth surface and subtle tint.
+  it("defaults to pure water parameters", () => {
+    assert.deepEqual(glassStateFromHash(""), { ...DEFAULT_GLASS });
+  });
+
+  // Explicit ior, rough and tint hash fields parse cleanly and clamp to slider limits.
+  it("parses and clamps glass parameters", () => {
+    assert.deepEqual(glassStateFromHash("#ior=1.52&rough=0.45&tint=0.8"), {
+      ior: 1.52,
+      roughness: 0.45,
+      tint: 0.8,
+    });
+    assert.deepEqual(glassStateFromHash("#ior=5&rough=-1&tint=2"), {
+      ior: 2.42,
+      roughness: 0,
+      tint: 1,
+    });
+    assert.deepEqual(glassStateFromHash("#ior=abc&rough=nan&tint=xyz"), { ...DEFAULT_GLASS });
+  });
+});
+
 describe("hashWithPhoto", () => {
   // Default lighting and live materials mode produce an empty hash.
   it("omits default lighting and photo values", () => {
@@ -117,14 +150,30 @@ describe("hashWithPhoto", () => {
     assert.deepEqual(stateFromHash(h), base);
     assert.deepEqual(photoStateFromHash(h), photo);
   });
+
+  // Glass sliders serialize only when scene is glass and non-default, round-tripping cleanly.
+  it("round-trips interactive glass slider state", () => {
+    const base = { distance: 1, lights: 1, ninth: false };
+    const photo = { photo: false, split: 0.5, spp: null, scene: "glass" };
+    const glass = { ior: 1.52, roughness: 0.45, tint: 0.8 };
+    const h = hashWithPhoto(base, photo, glass);
+    assert.equal(h, "#scene=glass&ior=1.52&rough=0.45&tint=0.8");
+    assert.deepEqual(glassStateFromHash(h), glass);
+    assert.equal(hashWithPhoto(base, { ...photo, scene: "bottle" }, glass), "#scene=bottle");
+  });
 });
 
 describe("scenePresetId", () => {
-  // Preset names map to the bridge integer ids 0, 1 and 2.
-  it("maps materials mis and sky presets to integer ids", () => {
+  // Preset names map to the bridge integer ids 0 through 7.
+  it("maps all materials and glass presets to integer ids", () => {
     assert.equal(scenePresetId("materials"), 0);
     assert.equal(scenePresetId("mis"), 1);
     assert.equal(scenePresetId("sky"), 2);
+    assert.equal(scenePresetId("glass"), 3);
+    assert.equal(scenePresetId("bottle"), 4);
+    assert.equal(scenePresetId("frosted"), 5);
+    assert.equal(scenePresetId("prism"), 6);
+    assert.equal(scenePresetId("underwater"), 7);
     assert.equal(scenePresetId("unknown"), 0);
   });
 });

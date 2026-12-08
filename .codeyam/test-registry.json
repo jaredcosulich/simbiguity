@@ -3116,12 +3116,66 @@
       "runner": "cargo"
     },
     {
-      "description": "Verifies the budget check script correctly fails builds that exceed limits and parses correctly.",
+      "description": "Verifies `scripts/check-budgets.sh` enforces any entry present in the budget file rather than relying on a hardcoded bridge list.",
       "file": "xtask/src/check_budgets_tests.rs",
       "format": "cargo",
-      "key": "check_budgets_tests::tests::test_check_budgets_script",
-      "line": 8,
-      "registeredAt": "2026-11-27T20:08:35.586379983+00:00",
+      "key": "check_budgets_tests::tests::test_check_budgets_enforces_arbitrary_budget_entry",
+      "line": 194,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `scripts/check-budgets.sh` rejects missing files, malformed lines, non-numeric budgets, and comment-only budget files.",
+      "file": "xtask/src/check_budgets_tests.rs",
+      "format": "cargo",
+      "key": "check_budgets_tests::tests::test_check_budgets_fails_on_invalid_inputs",
+      "line": 266,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `scripts/check-budgets.sh` fails if a bridge listed in `build-site.sh` has no corresponding entry in `pkg-budget.txt`.",
+      "file": "xtask/src/check_budgets_tests.rs",
+      "format": "cargo",
+      "key": "check_budgets_tests::tests::test_check_budgets_fails_when_built_bridge_lacks_budget_entry",
+      "line": 217,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies exceeding the budget on any of the three newly-enforced bridges (`thermal`, `chemistry`, `colour`) fails the check against the real `scripts/build-site.sh`.",
+      "file": "xtask/src/check_budgets_tests.rs",
+      "format": "cargo",
+      "key": "check_budgets_tests::tests::test_check_budgets_fails_when_newly_covered_bridges_exceed_budget",
+      "line": 161,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `scripts/check-budgets.sh` fails when a budgeted WASM artifact is missing from the output directory.",
+      "file": "xtask/src/check_budgets_tests.rs",
+      "format": "cargo",
+      "key": "check_budgets_tests::tests::test_check_budgets_fails_when_wasm_artifact_is_missing",
+      "line": 243,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `scripts/check-budgets.sh` passes when all 12 bridges built by the real `scripts/build-site.sh` have budgets, comments/blank lines are ignored, and every artifact fits within its limit.",
+      "file": "xtask/src/check_budgets_tests.rs",
+      "format": "cargo",
+      "key": "check_budgets_tests::tests::test_check_budgets_passes_for_all_build_site_bridges_with_comments",
+      "line": 140,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Ensures `scripts/check-budgets.sh` remains valid POSIX sh syntax so it runs reliably under dash and any POSIX shell.",
+      "file": "xtask/src/check_budgets_tests.rs",
+      "format": "cargo",
+      "key": "check_budgets_tests::tests::test_check_budgets_script_is_valid_posix_sh",
+      "line": 123,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
@@ -6546,7 +6600,7 @@
       "file": "crates/simbiguity-chemistry/src/flames.rs",
       "format": "cargo",
       "key": "flames::tests::candle_plume_excess_at_10_cm",
-      "line": 986,
+      "line": 983,
       "registeredAt": "2026-12-07T23:33:24.017741097+00:00",
       "runner": "cargo"
     },
@@ -6555,7 +6609,7 @@
       "file": "crates/simbiguity-chemistry/src/flames.rs",
       "format": "cargo",
       "key": "flames::tests::candle_plume_excess_at_20_cm",
-      "line": 997,
+      "line": 994,
       "registeredAt": "2026-12-07T23:33:24.017741097+00:00",
       "runner": "cargo"
     },
@@ -6564,7 +6618,7 @@
       "file": "crates/simbiguity-chemistry/src/flames.rs",
       "format": "cargo",
       "key": "flames::tests::candle_plume_excess_falls_with_height",
-      "line": 1007,
+      "line": 1004,
       "registeredAt": "2026-12-07T23:33:24.017741097+00:00",
       "runner": "cargo"
     },
@@ -6573,7 +6627,7 @@
       "file": "crates/simbiguity-chemistry/src/flames.rs",
       "format": "cargo",
       "key": "flames::tests::candle_radiant_flux_at_10_cm",
-      "line": 1037,
+      "line": 1035,
       "registeredAt": "2026-12-07T23:33:24.017741097+00:00",
       "runner": "cargo"
     },
@@ -6582,7 +6636,7 @@
       "file": "crates/simbiguity-chemistry/src/flames.rs",
       "format": "cargo",
       "key": "flames::tests::candle_virtual_origin",
-      "line": 972,
+      "line": 969,
       "registeredAt": "2026-12-07T23:33:24.017741097+00:00",
       "runner": "cargo"
     },
@@ -6609,7 +6663,7 @@
       "file": "crates/simbiguity-chemistry/src/flames.rs",
       "format": "cargo",
       "key": "flames::tests::doubling_convected_heat_multiplies_excess_by_2_to_the_2_3",
-      "line": 905,
+      "line": 906,
       "registeredAt": "2026-12-07T23:33:24.017741097+00:00",
       "runner": "cargo"
     },
@@ -6654,7 +6708,7 @@
       "file": "crates/simbiguity-chemistry/src/flames.rs",
       "format": "cargo",
       "key": "flames::tests::inside_the_flame_excess_is_capped",
-      "line": 947,
+      "line": 949,
       "registeredAt": "2026-12-07T23:33:24.017741097+00:00",
       "runner": "cargo"
     },
@@ -6681,7 +6735,7 @@
       "file": "crates/simbiguity-chemistry/src/flames.rs",
       "format": "cargo",
       "key": "flames::tests::negative_height_is_refused",
-      "line": 1050,
+      "line": 1048,
       "registeredAt": "2026-12-07T23:33:24.017741097+00:00",
       "runner": "cargo"
     },
@@ -6735,7 +6789,7 @@
       "file": "crates/simbiguity-chemistry/src/flames.rs",
       "format": "cargo",
       "key": "flames::tests::unlit_flame_has_no_plume_excess",
-      "line": 930,
+      "line": 932,
       "registeredAt": "2026-12-07T23:33:24.017741097+00:00",
       "runner": "cargo"
     },
@@ -6744,7 +6798,7 @@
       "file": "crates/simbiguity-chemistry/src/flames.rs",
       "format": "cargo",
       "key": "flames::tests::warmer_room_gives_a_hotter_plume",
-      "line": 1025,
+      "line": 1023,
       "registeredAt": "2026-12-07T23:33:24.017741097+00:00",
       "runner": "cargo"
     },
@@ -15553,11 +15607,65 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `check_wasm_size` passes when the artifact fits on or within budget and the budget stays within the 5% slack limit.",
+      "file": "xtask/src/pkg_budget_tests.rs",
+      "format": "cargo",
+      "key": "pkg_budget_tests::tests::test_check_wasm_size_accepts_within_budget_and_slack",
+      "line": 198,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `check_wasm_size` rejects any artifact whose actual size exceeds its budget, ensuring size regressions never pass silently.",
+      "file": "xtask/src/pkg_budget_tests.rs",
+      "format": "cargo",
+      "key": "pkg_budget_tests::tests::test_check_wasm_size_rejects_actual_exceeding_budget",
+      "line": 207,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `check_wasm_size` rejects budgets more than 5% above the measured artifact size so slack cannot accumulate unnoticed.",
+      "file": "xtask/src/pkg_budget_tests.rs",
+      "format": "cargo",
+      "key": "pkg_budget_tests::tests::test_check_wasm_size_rejects_loose_budget_over_five_percent",
+      "line": 224,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `parse_pkg_budget` accepts valid entries preceded by `# reason:` comments while ignoring blank lines and other commentary.",
+      "file": "xtask/src/pkg_budget_tests.rs",
+      "format": "cargo",
+      "key": "pkg_budget_tests::tests::test_parse_pkg_budget_accepts_valid_entries_and_ignores_comments",
+      "line": 111,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `parse_pkg_budget` rejects lines with wrong column counts or non-numeric budgets instead of silently skipping or panicking.",
+      "file": "xtask/src/pkg_budget_tests.rs",
+      "format": "cargo",
+      "key": "pkg_budget_tests::tests::test_parse_pkg_budget_rejects_malformed_and_non_numeric_lines",
+      "line": 169,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `parse_pkg_budget` rejects entries without an immediately preceding `# reason:` line, including top-of-file entries and separated reason comments.",
+      "file": "xtask/src/pkg_budget_tests.rs",
+      "format": "cargo",
+      "key": "pkg_budget_tests::tests::test_parse_pkg_budget_rejects_missing_reason_comment",
+      "line": 140,
+      "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Ensures package budgets are documented and tight",
       "file": "xtask/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_pkg_budget_reasons_and_limits",
-      "line": 19,
+      "line": 87,
       "registeredAt": "2026-11-28T17:20:23.885923564+00:00",
       "runner": "cargo"
     },

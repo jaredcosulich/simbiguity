@@ -1,64 +1,348 @@
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::process::Command;
+    use std::path::{Path, PathBuf};
+    use std::process::{Command, Output};
 
-    /// Verifies the budget check script correctly fails builds that exceed limits and parses correctly.
-    #[test]
-    fn test_check_budgets_script() {
-        let dir = std::env::temp_dir().join(format!("check-budgets-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
+    const ALL_SITE_BRIDGES: &[&str] = &[
+        "simbiguity_circuits_wasm.wasm",
+        "simbiguity_circuits_view_wasm.wasm",
+        "simbiguity_render_wasm.wasm",
+        "simbiguity_physics_wasm.wasm",
+        "simbiguity_waves_wasm.wasm",
+        "simbiguity_house_wasm.wasm",
+        "simbiguity_audio_wasm.wasm",
+        "simbiguity_thermal_wasm.wasm",
+        "simbiguity_walk_wasm.wasm",
+        "simbiguity_fluids_wasm.wasm",
+        "simbiguity_chemistry_wasm.wasm",
+        "simbiguity_colour_wasm.wasm",
+    ];
 
-        let budget_path = dir.join("pkg-budget.txt");
-        fs::write(&budget_path, "simbiguity_circuits_wasm.wasm 10\nsimbiguity_circuits_view_wasm.wasm 20\nsimbiguity_render_wasm.wasm 20\nsimbiguity_physics_wasm.wasm 30\nsimbiguity_waves_wasm.wasm 40\nsimbiguity_house_wasm.wasm 40\nsimbiguity_audio_wasm.wasm 40\nsimbiguity_walk_wasm.wasm 40\nsimbiguity_fluids_wasm.wasm 40\n").unwrap();
-
-        fs::write(dir.join("simbiguity_circuits_wasm.wasm"), "12345").unwrap();
-        fs::write(dir.join("simbiguity_circuits_view_wasm.wasm"), "1234567890").unwrap();
-        fs::write(dir.join("simbiguity_render_wasm.wasm"), "123456789012345").unwrap();
-        fs::write(dir.join("simbiguity_physics_wasm.wasm"), "1").unwrap();
-        fs::write(dir.join("simbiguity_waves_wasm.wasm"), "12").unwrap();
-        fs::write(dir.join("simbiguity_house_wasm.wasm"), "1").unwrap();
-        fs::write(dir.join("simbiguity_audio_wasm.wasm"), "1").unwrap();
-        fs::write(dir.join("simbiguity_walk_wasm.wasm"), "1").unwrap();
-        fs::write(dir.join("simbiguity_fluids_wasm.wasm"), "1").unwrap();
-
-        let script = std::env::current_dir()
-            .unwrap()
+    fn repo_root() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .unwrap()
-            .join("scripts/check-budgets.sh");
+            .to_path_buf()
+    }
 
-        let output = Command::new("sh")
-            .arg(&script)
-            .arg(&budget_path)
-            .arg(&dir)
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "should succeed when under budget: stdout: {}, stderr: {}",
+    fn check_budgets_script() -> PathBuf {
+        repo_root().join("scripts/check-budgets.sh")
+    }
+
+    struct BudgetFixture {
+        dir: PathBuf,
+        budget_path: PathBuf,
+        build_script_path: Option<PathBuf>,
+    }
+
+    impl BudgetFixture {
+        fn new(
+            tag: &str,
+            bridges_crates: Option<&[&str]>,
+            budget_content: &str,
+            artifacts: &[(&str, usize)],
+        ) -> Self {
+            let dir =
+                std::env::temp_dir().join(format!("check-budgets-{}-{}", std::process::id(), tag));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).unwrap();
+
+            let budget_path = dir.join("pkg-budget.txt");
+            fs::write(&budget_path, budget_content).unwrap();
+
+            for (name, size) in artifacts {
+                fs::write(dir.join(name), vec![b'a'; *size]).unwrap();
+            }
+
+            let build_script_path = bridges_crates.map(|crates| {
+                let path = dir.join("build-site.sh");
+                let content = format!("#!/usr/bin/env sh\nbridges=\"{}\"\n", crates.join(" "));
+                fs::write(&path, content).unwrap();
+                path
+            });
+
+            Self {
+                dir,
+                budget_path,
+                build_script_path,
+            }
+        }
+
+        fn run(&self) -> Output {
+            run_check_budgets(
+                &self.budget_path,
+                &self.dir,
+                self.build_script_path.as_deref(),
+            )
+        }
+    }
+
+    impl Drop for BudgetFixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    fn run_check_budgets(
+        budget_path: &Path,
+        pkg_dir: &Path,
+        build_script: Option<&Path>,
+    ) -> Output {
+        let mut cmd = Command::new("sh");
+        cmd.arg(check_budgets_script())
+            .arg(budget_path)
+            .arg(pkg_dir);
+        if let Some(script) = build_script {
+            cmd.arg(script);
+        }
+        cmd.output().unwrap()
+    }
+
+    fn all_bridges_budget_content(limit: usize) -> String {
+        let mut out = String::from("# Leading comment\n\n");
+        for name in ALL_SITE_BRIDGES {
+            out.push_str(&format!(
+                "# reason: test fixture for {name}\n{name} {limit}\n\n"
+            ));
+        }
+        out
+    }
+
+    fn combined_output(output: &Output) -> String {
+        format!(
+            "{}{}",
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
+        )
+    }
+
+    /// Ensures `scripts/check-budgets.sh` remains valid POSIX sh syntax so it
+    /// runs reliably under dash and any POSIX shell.
+    #[test]
+    fn test_check_budgets_script_is_valid_posix_sh() {
+        let output = Command::new("sh")
+            .arg("-n")
+            .arg(check_budgets_script())
+            .output()
+            .expect("sh -n should execute");
+        assert!(
+            output.status.success(),
+            "scripts/check-budgets.sh failed sh -n: {}",
+            combined_output(&output)
+        );
+    }
+
+    /// Verifies `scripts/check-budgets.sh` passes when all 12 bridges built by
+    /// the real `scripts/build-site.sh` have budgets, comments/blank lines are
+    /// ignored, and every artifact fits within its limit.
+    #[test]
+    fn test_check_budgets_passes_for_all_build_site_bridges_with_comments() {
+        let artifacts: Vec<(&str, usize)> = ALL_SITE_BRIDGES.iter().map(|n| (*n, 20)).collect();
+        let fixture = BudgetFixture::new(
+            "all-pass",
+            None,
+            &all_bridges_budget_content(40),
+            &artifacts,
         );
 
-        fs::write(dir.join("simbiguity_circuits_wasm.wasm"), "123456789012345").unwrap();
-        let status = Command::new("sh")
-            .arg(&script)
-            .arg(&budget_path)
-            .arg(&dir)
-            .status()
-            .unwrap();
-        assert!(!status.success(), "should fail when budget exceeded");
+        let output = fixture.run();
+        assert!(
+            output.status.success(),
+            "should succeed when all 12 bridges are under budget: {}",
+            combined_output(&output)
+        );
+    }
 
-        let status = Command::new("sh")
-            .arg(&script)
-            .arg(dir.join("missing.txt"))
-            .arg(&dir)
-            .status()
-            .unwrap();
-        assert!(!status.success(), "should fail when budget file missing");
+    /// Verifies exceeding the budget on any of the three newly-enforced bridges
+    /// (`thermal`, `chemistry`, `colour`) fails the check against the real
+    /// `scripts/build-site.sh`.
+    #[test]
+    fn test_check_budgets_fails_when_newly_covered_bridges_exceed_budget() {
+        for target in [
+            "simbiguity_thermal_wasm.wasm",
+            "simbiguity_chemistry_wasm.wasm",
+            "simbiguity_colour_wasm.wasm",
+        ] {
+            let artifacts: Vec<(&str, usize)> = ALL_SITE_BRIDGES
+                .iter()
+                .map(|n| (*n, if *n == target { 41 } else { 20 }))
+                .collect();
+            let fixture = BudgetFixture::new(
+                &format!("over-{target}"),
+                None,
+                &all_bridges_budget_content(40),
+                &artifacts,
+            );
 
-        let _ = fs::remove_dir_all(&dir);
+            let output = fixture.run();
+            assert!(
+                !output.status.success(),
+                "should fail when {target} exceeds budget"
+            );
+            let msg = combined_output(&output);
+            assert!(
+                msg.contains(target) && msg.contains("exceeds budget"),
+                "error output should name {target} and exceed message, got: {msg}"
+            );
+        }
+    }
+
+    /// Verifies `scripts/check-budgets.sh` enforces any entry present in the
+    /// budget file rather than relying on a hardcoded bridge list.
+    #[test]
+    fn test_check_budgets_enforces_arbitrary_budget_entry() {
+        let fixture = BudgetFixture::new(
+            "arbitrary-over",
+            Some(&["simbiguity-future-wasm"]),
+            "# reason: future bridge\nsimbiguity_future_wasm.wasm 10\n",
+            &[("simbiguity_future_wasm.wasm", 11)],
+        );
+
+        let output = fixture.run();
+        assert!(
+            !output.status.success(),
+            "should fail when an arbitrary budgeted bridge exceeds its limit"
+        );
+        let msg = combined_output(&output);
+        assert!(
+            msg.contains("simbiguity_future_wasm.wasm") && msg.contains("exceeds budget"),
+            "expected arbitrary bridge error, got: {msg}"
+        );
+    }
+
+    /// Verifies `scripts/check-budgets.sh` fails if a bridge listed in
+    /// `build-site.sh` has no corresponding entry in `pkg-budget.txt`.
+    #[test]
+    fn test_check_budgets_fails_when_built_bridge_lacks_budget_entry() {
+        let fixture = BudgetFixture::new(
+            "missing-bridge-entry",
+            Some(&["simbiguity-alpha-wasm", "simbiguity-beta-wasm"]),
+            "# reason: alpha only\nsimbiguity_alpha_wasm.wasm 20\n",
+            &[
+                ("simbiguity_alpha_wasm.wasm", 10),
+                ("simbiguity_beta_wasm.wasm", 10),
+            ],
+        );
+
+        let output = fixture.run();
+        assert!(
+            !output.status.success(),
+            "should fail when a built bridge lacks a budget entry"
+        );
+        let msg = combined_output(&output);
+        assert!(
+            msg.contains("Missing budget entry") && msg.contains("simbiguity_beta_wasm.wasm"),
+            "expected missing budget entry message for beta bridge, got: {msg}"
+        );
+    }
+
+    /// Verifies `scripts/check-budgets.sh` fails when a budgeted WASM artifact
+    /// is missing from the output directory.
+    #[test]
+    fn test_check_budgets_fails_when_wasm_artifact_is_missing() {
+        let fixture = BudgetFixture::new(
+            "missing-artifact",
+            Some(&["simbiguity-alpha-wasm"]),
+            "# reason: alpha\nsimbiguity_alpha_wasm.wasm 20\n",
+            &[],
+        );
+
+        let output = fixture.run();
+        assert!(
+            !output.status.success(),
+            "should fail when budgeted WASM artifact is missing"
+        );
+        let msg = combined_output(&output);
+        assert!(
+            msg.contains("Missing WASM artifact") && msg.contains("simbiguity_alpha_wasm.wasm"),
+            "expected missing artifact message, got: {msg}"
+        );
+    }
+
+    /// Verifies `scripts/check-budgets.sh` rejects missing files, malformed
+    /// lines, non-numeric budgets, and comment-only budget files.
+    #[test]
+    fn test_check_budgets_fails_on_invalid_inputs() {
+        let valid_fixture = BudgetFixture::new(
+            "invalid-inputs",
+            Some(&["simbiguity-alpha-wasm"]),
+            "# reason: alpha\nsimbiguity_alpha_wasm.wasm 20\n",
+            &[("simbiguity_alpha_wasm.wasm", 10)],
+        );
+
+        let missing_budget = run_check_budgets(
+            &valid_fixture.dir.join("missing.txt"),
+            &valid_fixture.dir,
+            valid_fixture.build_script_path.as_deref(),
+        );
+        assert!(
+            !missing_budget.status.success(),
+            "should fail when budget file is missing"
+        );
+
+        let missing_build = run_check_budgets(
+            &valid_fixture.budget_path,
+            &valid_fixture.dir,
+            Some(&valid_fixture.dir.join("missing-build-site.sh")),
+        );
+        assert!(
+            !missing_build.status.success(),
+            "should fail when build-site.sh is missing"
+        );
+
+        let malformed = BudgetFixture::new(
+            "malformed-line",
+            Some(&["simbiguity-alpha-wasm"]),
+            "simbiguity_alpha_wasm.wasm 20 extra\n",
+            &[("simbiguity_alpha_wasm.wasm", 10)],
+        );
+        let malformed_out = malformed.run();
+        assert!(
+            !malformed_out.status.success()
+                && combined_output(&malformed_out).contains("Malformed"),
+            "should fail on malformed line, got: {}",
+            combined_output(&malformed_out)
+        );
+
+        let non_numeric = BudgetFixture::new(
+            "non-numeric",
+            Some(&["simbiguity-alpha-wasm"]),
+            "simbiguity_alpha_wasm.wasm 20KB\n",
+            &[("simbiguity_alpha_wasm.wasm", 10)],
+        );
+        let non_numeric_out = non_numeric.run();
+        assert!(
+            !non_numeric_out.status.success()
+                && combined_output(&non_numeric_out).contains("Non-numeric"),
+            "should fail on non-numeric budget, got: {}",
+            combined_output(&non_numeric_out)
+        );
+
+        let comment_only = BudgetFixture::new(
+            "comment-only",
+            Some(&["simbiguity-alpha-wasm"]),
+            "# only comments\n\n",
+            &[("simbiguity_alpha_wasm.wasm", 10)],
+        );
+        let comment_only_out = comment_only.run();
+        assert!(
+            !comment_only_out.status.success(),
+            "should fail on comment-only budget file"
+        );
+
+        let no_bridges_script = valid_fixture.dir.join("no-bridges.sh");
+        fs::write(&no_bridges_script, "#!/usr/bin/env sh\necho hi\n").unwrap();
+        let no_bridges_out = run_check_budgets(
+            &valid_fixture.budget_path,
+            &valid_fixture.dir,
+            Some(&no_bridges_script),
+        );
+        assert!(
+            !no_bridges_out.status.success()
+                && combined_output(&no_bridges_out).contains("Could not find bridges list"),
+            "should fail when build script lacks bridges list, got: {}",
+            combined_output(&no_bridges_out)
+        );
     }
 }

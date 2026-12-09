@@ -121,6 +121,55 @@ pub struct Material {
     /// `"copper"`, `"iron"`, `"brass"`) for direct spectral Fresnel evaluation
     /// in the CPU BRDF and reference path tracer.
     pub optical_metal: Option<&'static str>,
+    /// Measured subsurface scattering parameters (diffusion mean free path per
+    /// RGB channel, scale, single-scattering albedo, phase asymmetry `g`).
+    /// Disabled by default (`Subsurface::NONE`).
+    pub subsurface: Subsurface,
+    /// Constant optical thickness in metres for thin-object back-lit
+    /// transmission (`0.0` = compute per pixel from back-face depth pass,
+    /// `> 0.0` = explicit constant thickness override).
+    pub thickness: f32,
+}
+
+/// Measured subsurface scattering parameters for translucent dielectrics
+/// (marble, candle wax, skin, milk, jade, porcelain, soap).
+///
+/// Stores physical diffusion mean free paths (`mfp`, metres) and reduced
+/// single-scattering albedos (`single_scatter_albedo`, `0..=1`) per RGB
+/// channel plus Henyey–Greenstein phase asymmetry `g`. Artistic "SSS radius"
+/// and Burley profile shape `d` are derived via [`crate::subsurface`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Subsurface {
+    /// Diffusion mean free path `ℓ_d = 1 / σ_tr` per linear RGB channel,
+    /// metres (`[0; 3]` = off).
+    pub mfp: [f32; 3],
+    /// Scale multiplier applied to [`Self::mfp`] (`0.0` = disabled, `1.0` =
+    /// physical scale).
+    pub scale: f32,
+    /// Reduced single-scattering albedo `α' = σ_s' / (σ_s' + σ_a)` per linear
+    /// RGB channel (`[0; 3]` = derive from `Material::color` via
+    /// [`crate::subsurface::single_scatter_from_albedo`]).
+    pub single_scatter_albedo: [f32; 3],
+    /// Henyey–Greenstein phase asymmetry `g ∈ (-1, 1)`.
+    pub g: f32,
+}
+
+impl Subsurface {
+    /// Subsurface scattering disabled.
+    pub const NONE: Subsurface = Subsurface {
+        mfp: [0.0; 3],
+        scale: 0.0,
+        single_scatter_albedo: [0.0; 3],
+        g: 0.0,
+    };
+
+    /// `true` when subsurface scattering is enabled with positive scale and
+    /// at least one positive mean free path channel.
+    pub fn is_active(&self) -> bool {
+        self.scale > 0.0
+            && self.scale.is_finite()
+            && self.mfp.iter().any(|&m| m.is_finite() && m > 0.0)
+    }
 }
 
 /// A texture registered with a [`Scene`]. Backends upload textures once, by id.
@@ -219,6 +268,8 @@ impl Material {
             film_variation_nm: 0.0,
             film_ior: 1.5,
             optical_metal: None,
+            subsurface: Subsurface::NONE,
+            thickness: 0.0,
         }
     }
 
@@ -250,6 +301,8 @@ impl Material {
             film_variation_nm: 0.0,
             film_ior: 1.5,
             optical_metal: None,
+            subsurface: Subsurface::NONE,
+            thickness: 0.0,
         }
     }
 
@@ -281,6 +334,8 @@ impl Material {
             film_variation_nm: 0.0,
             film_ior: 1.5,
             optical_metal: None,
+            subsurface: Subsurface::NONE,
+            thickness: 0.0,
         }
     }
 
@@ -316,6 +371,8 @@ impl Material {
             film_variation_nm: 0.0,
             film_ior: 1.5,
             optical_metal: None,
+            subsurface: Subsurface::NONE,
+            thickness: 0.0,
         }
     }
 
@@ -469,6 +526,78 @@ impl Material {
     /// (screen-space refraction live, dielectric BSDF in path tracing).
     pub fn is_transmissive(&self) -> bool {
         self.shading == Shading::Pbr && self.transmission > 0.0
+    }
+
+    /// The same material with subsurface scattering diffusion mean free path
+    /// `mfp` (metres per RGB channel) and `scale` multiplier.
+    pub fn with_subsurface(mut self, mfp: [f32; 3], scale: f32) -> Material {
+        self.subsurface.mfp = mfp.map(|m| if m.is_finite() { m.max(0.0) } else { 0.0 });
+        self.subsurface.scale = if scale.is_finite() {
+            scale.max(0.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// The same material with full measured subsurface scattering parameters:
+    /// diffusion mean free path `mfp` (m), reduced single-scattering albedo
+    /// `single_scatter_albedo` (`0..=1`), Henyey–Greenstein asymmetry `g`,
+    /// and `scale`.
+    pub fn with_subsurface_params(
+        mut self,
+        mfp: [f32; 3],
+        single_scatter_albedo: [f32; 3],
+        g: f32,
+        scale: f32,
+    ) -> Material {
+        self = self.with_subsurface(mfp, scale);
+        self.subsurface.single_scatter_albedo = single_scatter_albedo.map(|a| a.clamp(0.0, 1.0));
+        self.subsurface.g = if g.is_finite() {
+            g.clamp(-0.999, 0.999)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// The same material with an explicit constant optical `thickness` (metres)
+    /// for thin-object back-lit transmission (`0.0` = derive from back-face
+    /// depth pass).
+    pub fn with_thickness(mut self, thickness: f32) -> Material {
+        self.thickness = if thickness.is_finite() {
+            thickness.max(0.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// `true` when this material uses subsurface scattering (screen-space
+    /// Burley diffusion live, volumetric random walk in path tracing).
+    pub fn has_subsurface(&self) -> bool {
+        self.shading == Shading::Pbr && !self.is_transmissive() && self.subsurface.is_active()
+    }
+
+    /// Effective Burley diffusion shape parameters `d` (metres per RGB channel)
+    /// converted from [`Self::subsurface`] using Christensen & Burley's fit.
+    pub fn burley_d_rgb(&self) -> [f32; 3] {
+        let mut d = [0.0f32; 3];
+        if !self.has_subsurface() {
+            return d;
+        }
+        for (c, out_d) in d.iter_mut().enumerate() {
+            let mfp = f64::from(self.subsurface.mfp[c]) * f64::from(self.subsurface.scale);
+            let a = if self.subsurface.single_scatter_albedo[c] > 0.0 {
+                crate::subsurface::albedo_from_single_scatter(f64::from(
+                    self.subsurface.single_scatter_albedo[c],
+                ))
+            } else {
+                f64::from(self.color[c]).clamp(0.0, 1.0)
+            };
+            *out_d = crate::subsurface::burley_d(a, mfp) as f32;
+        }
+        d
     }
 
     /// `true` when this material needs blending (translucent or halo).
@@ -1405,5 +1534,36 @@ mod tests {
         assert!((sigma[0] - (-(0.5_f64).ln() / 0.1)).abs() < 1e-4);
         assert_eq!(sigma[1], 0.0);
         assert!(sigma[2] > sigma[0]);
+    }
+
+    /// Subsurface material builders clamp non-finite / negative values, report
+    /// `has_subsurface`, and compute positive per-channel Burley `d` shape
+    /// parameters while remaining disabled on transmissive or unlit materials.
+    #[test]
+    fn material_subsurface_builders_and_burley_d() {
+        let plain = Material::pbr([0.8; 3], 0.3, 0.0);
+        assert!(!plain.has_subsurface());
+        assert_eq!(plain.burley_d_rgb(), [0.0; 3]);
+
+        let wax = plain
+            .with_subsurface_params([0.014, 0.007, 0.003], [0.997, 0.992, 0.962], 0.65, 1.5)
+            .with_thickness(0.012);
+        assert!(wax.has_subsurface());
+        assert!((wax.thickness - 0.012).abs() < 1e-6);
+        let d = wax.burley_d_rgb();
+        assert!(d[0] > d[1] && d[1] > d[2] && d[2] > 0.0);
+
+        // Simple `with_subsurface` falls back to material base colour albedo.
+        let simple = Material::pbr([0.8, 0.5, 0.3], 0.2, 0.0).with_subsurface([0.01; 3], 1.0);
+        assert!(simple.has_subsurface());
+        assert!(simple.burley_d_rgb().iter().all(|&x| x > 0.0));
+
+        // Non-finite inputs are sanitised to zero and transmissive materials disable SSS.
+        let bad = Material::pbr([0.8; 3], 0.2, 0.0)
+            .with_subsurface([f32::NAN, -1.0, 0.0], f32::INFINITY)
+            .with_thickness(-2.0);
+        assert!(!bad.has_subsurface());
+        assert_eq!(bad.thickness, 0.0);
+        assert!(!wax.with_transmission(1.0).has_subsurface());
     }
 }

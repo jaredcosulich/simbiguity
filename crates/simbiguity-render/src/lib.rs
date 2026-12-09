@@ -114,6 +114,7 @@ pub mod screen_gi;
 pub mod shadow;
 pub mod shadow_pass;
 pub mod spectral;
+pub mod subsurface;
 pub mod taa;
 pub mod tonemap;
 pub mod trace;
@@ -135,7 +136,7 @@ pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes};
 pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
 pub use scene::{
     Daylight, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene,
-    Shading, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
+    Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
 };
 pub use screen_gi::ScreenGi;
 pub use shadow::{Shadow, MAX_SHADOWS};

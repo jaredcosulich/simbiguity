@@ -316,6 +316,7 @@ fn program(v: u32) -> Option<Program> {
         14 => Program::Gtao,
         15 => Program::Ssr,
         16 => Program::Transmission,
+        17 => Program::Sss,
         _ => return None,
     })
 }
@@ -363,6 +364,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         Coat,
         Sheen,
         Film,
+        Subsurface,
     ]
     .get(v as usize)
     .copied()
@@ -487,6 +489,9 @@ mod tests {
             },
             Command::SetUniformVec4(Uniform::Coat, [1.0, 0.1, 0.7, 0.5]),
             Command::SetUniformVec4(Uniform::Sheen, [0.9, 0.3, 0.4, 0.35]),
+            Command::SetUniformVec4(Uniform::Subsurface, [0.008, 0.005, 0.003, -1.0]),
+            Command::SetProgram(Program::Sss),
+            Command::FullscreenPass(Program::Sss),
             Command::BindLut(4),
         ]
     }
@@ -631,7 +636,7 @@ mod tests {
     }
 
     /// Out-of-range program, uniform and blend values are rejected.
-    /// Program 16 is the transmission pass, the last one; 17 does not exist.
+    /// Program 17 is the subsurface scattering pass, the last one; 18 does not exist.
     #[test]
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
@@ -641,6 +646,10 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 17]),
+            Ok(alloc::vec![Command::SetProgram(Program::Sss)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 18]),
             bad
         );
         assert_eq!(
@@ -801,8 +810,9 @@ mod tests {
 
     /// The indirect light uniforms sit at 32..=35, volumetric attenuation sits
     /// at 36, layered surface uniforms `u_coat` (37) and `u_sheen` (38) follow,
-    /// and spectral Fresnel / thin-film control `u_film` sits at 39.
-    /// Slot 40 does not exist, so the JS table must stop at 39 too.
+    /// spectral Fresnel / thin-film control `u_film` sits at 39, and
+    /// subsurface scattering `u_subsurface` sits at 40.
+    /// Slot 41 does not exist, so the JS table must stop at 40 too.
     #[test]
     fn gi_uniforms_are_thirty_two_to_thirty_five() {
         assert_eq!(uniform(32), Some(Uniform::ProbeOrigin));
@@ -813,8 +823,9 @@ mod tests {
         assert_eq!(uniform(37), Some(Uniform::Coat));
         assert_eq!(uniform(38), Some(Uniform::Sheen));
         assert_eq!(uniform(39), Some(Uniform::Film));
-        assert_eq!(uniform(40), None);
-        assert_eq!(Uniform::COUNT, 40);
+        assert_eq!(uniform(40), Some(Uniform::Subsurface));
+        assert_eq!(uniform(41), None);
+        assert_eq!(Uniform::COUNT, 41);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

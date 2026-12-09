@@ -118,6 +118,11 @@ pub enum Program {
     /// from the back-face depth pass, and adds exact dielectric Fresnel
     /// reflection.
     Transmission = 16,
+    /// Full-screen separable screen-space subsurface scattering pass
+    /// ([`crate::subsurface`], `site/js/shaders/sss.frag`): blurs the diffuse
+    /// buffer of SSS materials using Burley's normalised diffusion profile per
+    /// RGB channel, then adds sharp specular lighting back on the vertical pass.
+    Sss = 17,
 }
 
 impl Program {
@@ -134,6 +139,7 @@ impl Program {
                 | Program::AirApply
                 | Program::Gtao
                 | Program::Ssr
+                | Program::Sss
         )
     }
 }
@@ -251,11 +257,17 @@ pub enum Uniform {
     /// (`1` / `0`), `y` = `film_thickness_nm`, `z` = `film_max_thickness_nm`,
     /// `w` = `film_variation_nm`.
     Film = 39,
+    /// `vec4 u_subsurface`: during [`Program::Pbr`], Burley diffusion shape
+    /// `d.rgb` (metres) in `xyz` and thickness/enable in `w` (`0` = off,
+    /// `< 0` = measure from back-face depth, `> 0` = constant thickness in m);
+    /// during [`Program::Sss`], `x` = vertical focal length in pixels,
+    /// `y` = combine flag (`0` = horizontal blur, `1` = vertical + add specular).
+    Subsurface = 40,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 40;
+    pub const COUNT: u32 = 41;
 
     /// The medium's uniform slots, in [`crate::media::Medium::uniforms`]
     /// order.
@@ -774,16 +786,17 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_film`, 39, which
-    /// follows `u_sheen` at 38, `u_coat` at 37 and `u_attenuation` at 36
-    /// after `u_gi` at 35).
+    /// new. Uniform::COUNT is one past the last slot (`u_subsurface`, 40,
+    /// which follows `u_film` at 39, `u_sheen` at 38, `u_coat` at 37 and
+    /// `u_attenuation` at 36 after `u_gi` at 35).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Film as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Subsurface as u32 + 1);
+        assert_eq!(Uniform::Subsurface as u32, Uniform::Film as u32 + 1);
         assert_eq!(Uniform::Film as u32, Uniform::Sheen as u32 + 1);
         assert_eq!(Uniform::Volume as u32, Uniform::Gi as u32 + 1);
         assert_eq!(Uniform::Coat as u32, Uniform::Volume as u32 + 1);

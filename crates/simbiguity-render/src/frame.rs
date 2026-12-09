@@ -150,31 +150,42 @@ fn encode(
         lod_scale: f64::from(h) / simbiguity_math::float::tan(camera.fov_y() * 0.5),
         shadows: &shadows,
         gi: false,
+        sss: false,
     };
     let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
     let glows = !buf.glows.is_empty() || has_particles;
     let has_transmission = !buf.transmissive.is_empty();
+    let has_sss = buf
+        .opaque
+        .iter()
+        .any(|&i| scene.nodes[i].material.has_subsurface());
     // Light in the air needs real units, so only the physical camera
     // draws a medium; clear air draws nothing extra.
     let air = scene.post.tone == Tone::Filmic && scene.medium.is_active();
     // A physical camera always needs the HDR pipeline; the display look
-    // only when something glows, uses transmission, or TAA, so a plain frame
-    // draws straight to the screen and pays nothing.
-    let hdr = (scene.post.tone == Tone::Filmic || glows || taa.is_some() || has_transmission)
-        .then(|| HdrPipeline::new(w, h));
+    // only when something glows, uses transmission, subsurface scattering,
+    // or TAA, so a plain frame draws straight to the screen and pays nothing.
+    let hdr =
+        (scene.post.tone == Tone::Filmic || glows || taa.is_some() || has_transmission || has_sss)
+            .then(|| HdrPipeline::new(w, h));
     let drawn_vp = taa.as_ref().map_or(&camera_vp, |t| &t.view_proj);
     let inv_view_proj = drawn_vp.inverse().map(|m| mat(&m));
     // Screen-space indirect light, like the air, needs real units.
     let gi = scene.post.tone == Tone::Filmic
         && scene.screen_gi.active()
         && hdr.is_some()
-        && inv_view_proj.is_some();
+        && inv_view_proj.is_some()
+        && !has_sss;
     // Set before anything is drawn: it tells the PBR shader where to put
-    // its indirect light.
+    // its indirect light or subsurface diffuse buffer.
     enc.gi = gi;
+    enc.sss = has_sss;
     match &hdr {
-        Some(p) => p.begin_with(gi, enc.out),
+        Some(p) => p.begin_with(gi || has_sss, enc.out),
         None => enc.out.push(&Command::Viewport(w, h)),
+    }
+    if let (true, Some(p)) = (has_sss, &hdr) {
+        enc.encode_sss_thickness_pass(p, &buf.opaque);
     }
     enc.out.push(&Command::Clear(scene.clear));
     enc.out.push(&Command::SetDepth {
@@ -187,8 +198,27 @@ fn encode(
         enc.draw(NodeId(i));
     }
 
+    let mut pre_sss_source: Option<u32> = None;
+    if let (true, Some(p)) = (has_sss, &hdr) {
+        if enc.program == Some(Program::Pbr) {
+            enc.out
+                .push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
+        }
+        if has_transmission {
+            pre_sss_source = Some(p.sss_passes(
+                (enc.lod_scale * 0.5) as f32,
+                scene.post.tone == Tone::Filmic,
+                enc.out,
+            ));
+            enc.program = None;
+        }
+    }
+
     if let (true, Some(p)) = (has_transmission, &hdr) {
-        p.prepare_transmission(enc.out);
+        match pre_sss_source {
+            Some(sss_src) => p.prepare_transmission_from(sss_src, enc.out),
+            None => p.prepare_transmission(enc.out),
+        }
         enc.program = None;
         enc.use_program(Program::Depth);
         enc.out.push(&Command::SetUniformVec4(
@@ -301,7 +331,15 @@ fn encode(
     match &hdr {
         Some(p) => {
             let bloom = scene.post.tone == Tone::Filmic || glows;
-            let mut source = crate::pipeline::SCENE_TARGET;
+            let mut source = if has_sss {
+                p.sss_passes(
+                    (enc.lod_scale * 0.5) as f32,
+                    scene.post.tone == Tone::Filmic,
+                    enc.out,
+                )
+            } else {
+                crate::pipeline::SCENE_TARGET
+            };
             if let (true, Some(inv)) = (gi, inv_view_proj) {
                 source = enc.gi_passes(p, inv);
             }
@@ -384,6 +422,8 @@ struct Encoder<'a> {
     shadows: &'a Shadows,
     /// The frame runs the screen-space indirect light passes.
     gi: bool,
+    /// The frame has at least one visible subsurface-scattering node.
+    sss: bool,
 }
 
 impl Encoder<'_> {
@@ -480,6 +520,33 @@ impl Encoder<'_> {
         }
     }
 
+    /// Encodes the back-face depth pre-pass for visible subsurface-scattering
+    /// nodes so the PBR shader can compute optical thickness for thin-object
+    /// back-lit transmission, then switches back to the main scene target.
+    fn encode_sss_thickness_pass(&mut self, p: &HdrPipeline, opaque: &[usize]) {
+        p.prepare_sss_thickness(self.out);
+        self.program = None;
+        self.use_program(Program::Depth);
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::ShadowLight,
+            [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
+        ));
+        for &i in opaque {
+            if !self.scene.nodes[i].material.has_subsurface() {
+                continue;
+            }
+            let mesh = self.lod_mesh(NodeId(i));
+            let n = &self.scene.nodes[i];
+            let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
+            self.out
+                .push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
+            self.out.push(&Command::BindMesh(mesh.0));
+            self.out.push(&Command::DrawIndexed { count, first: 0 });
+        }
+        p.begin_sss_scene(self.out);
+        self.program = None;
+    }
+
     /// The mesh to draw for node `id` this frame, by its size on screen.
     fn lod_mesh(&self, id: NodeId) -> MeshId {
         let n = &self.scene.nodes[id.0];
@@ -557,6 +624,23 @@ impl Encoder<'_> {
             ));
             if let Some(lut) = m.fresnel_lut {
                 o.push(&Command::BindFresnelLut(lut.0));
+            }
+            if self.sss {
+                if m.has_subsurface() {
+                    let d = m.burley_d_rgb();
+                    let thick = if m.thickness > 0.0 { m.thickness } else { -1.0 };
+                    o.push(&Command::SetUniformVec4(
+                        Uniform::Subsurface,
+                        [d[0], d[1], d[2], thick],
+                    ));
+                    o.push(&Command::BindTexture {
+                        unit: 4,
+                        target: crate::pipeline::THICKNESS_TARGET,
+                        attachment: 0,
+                    });
+                } else {
+                    o.push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
+                }
             }
             o.push(&Command::BindTextures(t.words()));
         }
@@ -1427,5 +1511,60 @@ mod tests {
         draw_order(&s, eye(), &mut buf);
         assert_eq!(buf.transmissive.len(), 1);
         assert!(buf.glass.is_empty());
+    }
+
+    /// A scene with no visible subsurface-scattering nodes must emit zero SSS
+    /// commands (no `Program::Sss` pass, no `Uniform::Subsurface` upload, and
+    /// no SSS blur/lit render targets), paying zero cost.
+    #[test]
+    fn sss_pass_cost_zero_without_sss_nodes() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        let cs = encode(&s);
+        let sss_commands = cs
+            .iter()
+            .filter(|c| {
+                matches!(
+                    c,
+                    Command::SetProgram(Program::Sss)
+                        | Command::FullscreenPass(Program::Sss)
+                        | Command::SetUniformVec4(Uniform::Subsurface, _)
+                        | Command::CreateTarget {
+                            id: crate::pipeline::SSS_BLUR_TARGET | crate::pipeline::SSS_LIT_TARGET,
+                            ..
+                        }
+                )
+            })
+            .count();
+        assert_eq!(sss_commands, 0);
+    }
+
+    /// When at least one visible PBR node carries subsurface scattering, the
+    /// encoder emits the back-face thickness depth pass, uploads
+    /// `Uniform::Subsurface`, and runs the two separable `Program::Sss`
+    /// fullscreen passes.
+    #[test]
+    fn sss_nodes_emit_thickness_uniform_and_separable_passes() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        let marble = Material::pbr([0.80, 0.77, 0.73], 0.24, 0.0).with_subsurface_params(
+            [0.00851, 0.00556, 0.00395],
+            [0.99904, 0.99844, 0.99764],
+            0.0,
+            1.6,
+        );
+        let sphere = s.add_mesh(Mesh::sphere(0.3, 8, 12));
+        s.add_node(sphere, Mat4::translation(Vec3::new(0.0, 0.5, 0.0)), marble);
+        let cs = encode(&s);
+        let sss_passes = cs
+            .iter()
+            .filter(|c| matches!(c, Command::FullscreenPass(Program::Sss)))
+            .count();
+        assert_eq!(sss_passes, 2);
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::Subsurface, _))));
+        assert!(cs.contains(&Command::SetCull(Cull::Front)));
+        assert!(cs.contains(&Command::SetCull(Cull::Back)));
     }
 }

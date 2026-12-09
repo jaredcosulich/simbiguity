@@ -19,13 +19,15 @@ use simbiguity_render::{
 
 use crate::materials_camera::camera_for_preset;
 pub use crate::materials_scene::{
-    aniso_scene, brass_tarnish_scene, clearcoat_scene, materials_scene, metal_temper_scene,
-    metals_scene, mis_scene, multiscatter_scene, photo_preset_scene, photo_preset_scene_with_glass,
-    sheen_scene, sky_scene, thin_film_scene, DEFAULT_FILM_THICKNESS_NM, DEFAULT_GLASS_IOR,
-    DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, DEFAULT_METAL_INDEX, PRESET_ANISO, PRESET_BOTTLE,
-    PRESET_CLEARCOAT, PRESET_FROSTED, PRESET_GLASS, PRESET_MATERIALS, PRESET_METALS, PRESET_MIS,
-    PRESET_MULTISCATTER, PRESET_PRISM, PRESET_SHEEN, PRESET_SKY, PRESET_TARNISH, PRESET_TEMPER,
-    PRESET_THINFILM, PRESET_UNDERWATER, TEMPER_MAX_THICKNESS_NM,
+    aniso_scene, backlit_skin_scene, brass_tarnish_scene, candle_scene, clearcoat_scene,
+    marble_bust_scene, materials_scene, metal_temper_scene, metals_scene, milk_vs_water_scene,
+    mis_scene, multiscatter_scene, photo_preset_scene, photo_preset_scene_with_glass, sheen_scene,
+    sky_scene, thin_film_scene, DEFAULT_FILM_THICKNESS_NM, DEFAULT_GLASS_IOR,
+    DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, DEFAULT_METAL_INDEX, PRESET_ANISO, PRESET_BACKLIT,
+    PRESET_BOTTLE, PRESET_CANDLE, PRESET_CLEARCOAT, PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE,
+    PRESET_MATERIALS, PRESET_METALS, PRESET_MILK, PRESET_MIS, PRESET_MULTISCATTER, PRESET_PRISM,
+    PRESET_SHEEN, PRESET_SKY, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, PRESET_UNDERWATER,
+    TEMPER_MAX_THICKNESS_NM,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 

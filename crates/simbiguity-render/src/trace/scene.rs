@@ -421,13 +421,18 @@ impl TraceScene {
 
     /// Nearest triangle hit along `ray` strictly between `EPSILON` and `max_t`.
     pub fn intersect(&self, ray: &Ray, max_t: f64) -> Option<TraceHit> {
+        self.intersect_from(ray, EPSILON, max_t)
+    }
+
+    /// Nearest triangle hit along `ray` strictly between `min_t` and `max_t`.
+    pub(crate) fn intersect_from(&self, ray: &Ray, min_t: f64, max_t: f64) -> Option<TraceHit> {
         let mut best_uv = (0.0, 0.0);
         let mut best_tri = usize::MAX;
         let mut best_t = max_t;
         let (triangle, distance) = self.bvh.nearest(ray, |i| {
             let tri = &self.triangles[i];
             let h = ray.intersect_triangle(tri.p[0], tri.p[1], tri.p[2])?;
-            if h.t > EPSILON && h.t < max_t {
+            if h.t > min_t && h.t < max_t {
                 if h.t < best_t || (h.t == best_t && i < best_tri) {
                     best_t = h.t;
                     best_tri = i;

@@ -105,10 +105,10 @@ describe("UNIFORMS indirect light slots", () => {
   // commands.rs): where the probe grid starts, how far apart its probes
   // are, how many there are per axis, and the screen-space passes'
   // settings.
-  it("lists the probe GI attenuation coat sheen and film slots at 32 to 39", () => {
-    assert.equal(UNIFORMS.length, 40);
+  it("lists the probe GI attenuation coat sheen film and subsurface slots at 32 to 40", () => {
+    assert.equal(UNIFORMS.length, 41);
     assert.deepEqual(UNIFORMS.slice(32), [
-      "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film",
+      "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface",
     ]);
   });
 });

@@ -88,8 +88,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the forty slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 40);
+  it("lists the forty-one slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 41);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -97,6 +97,7 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[37], "u_coat");
     assert.equal(UNIFORMS[38], "u_sheen");
     assert.equal(UNIFORMS[39], "u_film");
+    assert.equal(UNIFORMS[40], "u_subsurface");
     assert.equal(FRESNEL_LUT_UNIT, 14);
     assert.equal(UNIFORMS[24], "u_invViewProj");
     assert.equal(UNIFORMS[30], "u_airVolume1Max");
@@ -635,11 +636,12 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   // over the picture, 12 the instanced dust motes, 13 the smoke volume
   // ray-marcher, and 14 and 15 the indirect light's ambient occlusion and
   // reflection passes.
-  it("puts the TAA resolve at program 9 and transmission at 16", () => {
-    assert.equal(PROGRAMS.length, 17);
+  it("puts the TAA resolve at program 9 transmission at 16 and sss at 17", () => {
+    assert.equal(PROGRAMS.length, 18);
     assert.deepEqual(PROGRAMS[14], ["fullscreen.vert", "gtao.frag"]);
     assert.deepEqual(PROGRAMS[15], ["fullscreen.vert", "ssr.frag"]);
     assert.deepEqual(PROGRAMS[16], ["mesh.vert", "transmission.frag"]);
+    assert.deepEqual(PROGRAMS[17], ["fullscreen.vert", "sss.frag"]);
     assert.deepEqual(PROGRAMS[9], ["fullscreen.vert", "taa.frag"]);
     assert.deepEqual(PROGRAMS[10], ["fullscreen.vert", "air.frag"]);
     assert.deepEqual(PROGRAMS[11], ["fullscreen.vert", "air_apply.frag"]);
@@ -648,11 +650,11 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   });
 
   // Full-screen passes are the programs drawn with fullscreen.vert: bloom
-  // down and up, the tone map, TAA, the two air passes and the two
-  // indirect light passes. The depth program and the motes draw meshes,
-  // so a pass of either is refused.
+  // down and up, the tone map, TAA, the two air passes, the two indirect
+  // light passes, and subsurface scattering. The depth program and the motes
+  // draw meshes, so a pass of either is refused.
   it("treats exactly the fullscreen.vert programs as passes", () => {
-    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9, 10, 11, 14, 15]);
+    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9, 10, 11, 14, 15, 17]);
   });
 
   // A full-screen pass can read five images: TAA needs the scene, last

@@ -62,6 +62,7 @@ export const PROGRAMS = Object.freeze([
   ["fullscreen.vert", "gtao.frag"],
   ["fullscreen.vert", "ssr.frag"],
   ["mesh.vert", "transmission.frag"],
+  ["fullscreen.vert", "sss.frag"],
 ]);
 
 /**

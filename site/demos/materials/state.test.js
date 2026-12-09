@@ -98,6 +98,10 @@ describe("photoStateFromHash", () => {
       "temper",
       "thinfilm",
       "tarnish",
+      "marble",
+      "candle",
+      "backlit",
+      "milk",
     ]);
     assert.equal(DEFAULT_MAX_SPP, 32);
   });
@@ -177,8 +181,8 @@ describe("hashWithPhoto", () => {
 });
 
 describe("scenePresetId", () => {
-  // Preset names map to the bridge integer ids 0 through 15 and unknown names default to 0.
-  it("maps all materials glass layered and metal presets to integer ids", () => {
+  // Preset names map to the bridge integer ids 0 through 19 and unknown names default to 0.
+  it("maps all materials glass layered metal and subsurface presets to integer ids", () => {
     assert.equal(scenePresetId("materials"), 0);
     assert.equal(scenePresetId("mis"), 1);
     assert.equal(scenePresetId("sky"), 2);
@@ -195,6 +199,10 @@ describe("scenePresetId", () => {
     assert.equal(scenePresetId("temper"), 13);
     assert.equal(scenePresetId("thinfilm"), 14);
     assert.equal(scenePresetId("tarnish"), 15);
+    assert.equal(scenePresetId("marble"), 16);
+    assert.equal(scenePresetId("candle"), 17);
+    assert.equal(scenePresetId("backlit"), 18);
+    assert.equal(scenePresetId("milk"), 19);
     assert.equal(scenePresetId("unknown"), 0);
   });
 });

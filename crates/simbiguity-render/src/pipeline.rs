@@ -56,6 +56,15 @@ pub const OPAQUE_BG_TARGET: u32 = 28;
 /// thickness `d = back_dist − front_dist` per pixel.
 pub const THICKNESS_TARGET: u32 = 29;
 
+/// Full-resolution intermediate target holding the horizontally blurred
+/// diffuse lighting for [`Program::Sss`].
+pub const SSS_BLUR_TARGET: u32 = 30;
+
+/// Full-resolution target holding the final subsurface-scattered scene
+/// (blurred diffuse + crisp specular + untouched non-SSS pixels) written by
+/// the vertical [`Program::Sss`] pass.
+pub const SSS_LIT_TARGET: u32 = 31;
+
 /// A [`TargetFormat::GiScene`] target's specular reflectance (rgb) and
 /// roughness (a) image.
 pub const SURFACE_ATTACHMENT: u32 = 3;
@@ -357,6 +366,13 @@ impl HdrPipeline {
     /// 3. creates and binds [`THICKNESS_TARGET`] cleared to zero with front
     ///    faces culled, ready for the back-face depth pre-pass.
     pub fn prepare_transmission(&self, out: &mut CommandBuffer) {
+        self.prepare_transmission_from(SCENE_TARGET, out);
+    }
+
+    /// Like [`Self::prepare_transmission`], reading the opaque background
+    /// colour from `opaque_src` (either [`SCENE_TARGET`] or [`SSS_LIT_TARGET`]
+    /// when opaque subsurface scattering ran before transmission).
+    pub fn prepare_transmission_from(&self, opaque_src: u32, out: &mut CommandBuffer) {
         let (w, h) = self.level_size(0);
         out.push(&Command::CreateTarget {
             id: OPAQUE_BG_TARGET,
@@ -380,7 +396,7 @@ impl HdrPipeline {
         out.push(&Command::SetProgram(Program::BloomDown));
         for level in 1..=3 {
             let src = if level == 1 {
-                SCENE_TARGET
+                opaque_src
             } else {
                 down_target(level - 1)
             };
@@ -395,7 +411,7 @@ impl HdrPipeline {
         // with spread = 0 so Program::Transmission can read it while writing SCENE_TARGET.
         out.push(&Command::SetProgram(Program::BloomUp));
         self.pass_into(Some(OPAQUE_BG_TARGET), 0, out);
-        out.push(&texture(0, SCENE_TARGET, 0));
+        out.push(&texture(0, opaque_src, 0));
         out.push(&texture(1, down_target(1), 0));
         out.push(&self.params(0, [0.0, 0.0]));
         out.push(&Command::FullscreenPass(Program::BloomUp));
@@ -431,6 +447,84 @@ impl HdrPipeline {
         out.push(&texture(3, THICKNESS_TARGET, 0));
         out.push(&texture(4, down_target(3), 0));
         out.push(&self.params(0, [0.0, 0.0]));
+    }
+
+    /// Creates and binds [`THICKNESS_TARGET`] cleared to zero with front-face
+    /// culling so the back-face depth pre-pass records eye distances for
+    /// thin-object subsurface transmission.
+    pub fn prepare_sss_thickness(&self, out: &mut CommandBuffer) {
+        let (w, h) = self.level_size(0);
+        out.push(&Command::CreateTarget {
+            id: THICKNESS_TARGET,
+            width: w,
+            height: h,
+            format: TargetFormat::Scene,
+        });
+        out.push(&Command::BindTarget(Some(THICKNESS_TARGET)));
+        out.push(&Command::Viewport(w, h));
+        out.push(&Command::Clear([0.0, 0.0, 0.0, 0.0]));
+        out.push(&Command::SetDepth {
+            test: true,
+            write: true,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+        out.push(&Command::SetCull(Cull::Front));
+    }
+
+    /// Rebinds [`SCENE_TARGET`] with back-face culling after the SSS thickness
+    /// pre-pass.
+    pub fn begin_sss_scene(&self, out: &mut CommandBuffer) {
+        out.push(&Command::SetCull(Cull::Back));
+        out.push(&Command::BindTarget(Some(SCENE_TARGET)));
+        out.push(&Command::Viewport(self.width, self.height));
+    }
+
+    /// Runs the two separable [`Program::Sss`] Burley diffusion passes:
+    /// horizontal blur into [`SSS_BLUR_TARGET`], then vertical blur + specular
+    /// combine into [`SSS_LIT_TARGET`]. Returns [`SSS_LIT_TARGET`].
+    pub fn sss_passes(&self, focal_px: f32, linear: bool, out: &mut CommandBuffer) -> u32 {
+        let (w, h) = self.level_size(0);
+        for id in [SSS_BLUR_TARGET, SSS_LIT_TARGET] {
+            out.push(&Command::CreateTarget {
+                id,
+                width: w,
+                height: h,
+                format: TargetFormat::Color,
+            });
+        }
+        out.push(&Command::SetDepth {
+            test: false,
+            write: false,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+        out.push(&Command::SetProgram(Program::Sss));
+
+        let lin = if linear { 1.0 } else { 0.0 };
+        // Pass 1: horizontal Burley blur of diffuse buffer (attachment 3).
+        self.pass_into(Some(SSS_BLUR_TARGET), 0, out);
+        out.push(&texture(0, SCENE_TARGET, SURFACE_ATTACHMENT));
+        out.push(&texture(1, SCENE_TARGET, INDIRECT_ATTACHMENT));
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push(&self.params(0, [1.0, 0.0]));
+        out.push(&Command::SetUniformVec4(
+            Uniform::Subsurface,
+            [focal_px, 0.0, lin, 0.0],
+        ));
+        out.push(&Command::FullscreenPass(Program::Sss));
+
+        // Pass 2: vertical Burley blur + recombine with sharp specular (att 0).
+        self.pass_into(Some(SSS_LIT_TARGET), 0, out);
+        out.push(&texture(0, SSS_BLUR_TARGET, 0));
+        out.push(&texture(1, SCENE_TARGET, INDIRECT_ATTACHMENT));
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push(&texture(3, SCENE_TARGET, 0));
+        out.push(&self.params(0, [0.0, 1.0]));
+        out.push(&Command::SetUniformVec4(
+            Uniform::Subsurface,
+            [focal_px, 1.0, lin, 0.0],
+        ));
+        out.push(&Command::FullscreenPass(Program::Sss));
+        SSS_LIT_TARGET
     }
 
     /// [`Self::finish_with`] reading the scene's light from target `source`
@@ -1087,5 +1181,39 @@ mod tests {
             target: THICKNESS_TARGET,
             attachment: 0,
         }));
+    }
+
+    /// `prepare_sss_thickness` creates and binds the front-culled back-face
+    /// depth target, `begin_sss_scene` restores back-culling onto `SCENE_TARGET`
+    /// with the thickness texture bound on unit 4, `sss_passes` runs the two
+    /// separable `Program::Sss` passes returning `SSS_LIT_TARGET`, and
+    /// `prepare_transmission_from` copies from that SSS-lit target into the
+    /// transmission background pyramid.
+    #[test]
+    fn sss_pipeline_helpers_bind_thickness_scene_and_transmission_source() {
+        let pipe = HdrPipeline::new(64, 40);
+        let thick = commands(|o| pipe.prepare_sss_thickness(o));
+        assert!(thick.contains(&Command::BindTarget(Some(THICKNESS_TARGET))));
+        assert!(thick.contains(&Command::SetCull(Cull::Front)));
+
+        let scene_cmds = commands(|o| pipe.begin_sss_scene(o));
+        assert!(scene_cmds.contains(&Command::SetCull(Cull::Back)));
+        assert!(scene_cmds.contains(&Command::BindTarget(Some(SCENE_TARGET))));
+        assert!(scene_cmds.contains(&Command::Viewport(64, 40)));
+
+        let mut sss_target = 0;
+        let sss_cmds = commands(|o| {
+            sss_target = pipe.sss_passes(320.0, true, o);
+        });
+        assert_eq!(sss_target, SSS_LIT_TARGET);
+        assert_eq!(passes(&sss_cmds), alloc::vec![Program::Sss, Program::Sss]);
+
+        let tx_from = commands(|o| pipe.prepare_transmission_from(sss_target, o));
+        assert!(tx_from.contains(&Command::BindTexture {
+            unit: 0,
+            target: SSS_LIT_TARGET,
+            attachment: 0,
+        }));
+        assert!(tx_from.contains(&Command::BindTarget(Some(THICKNESS_TARGET))));
     }
 }

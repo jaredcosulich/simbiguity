@@ -53,9 +53,10 @@ simbiguity_circuits_view_wasm.simd.wasm 330500
 # reason: optical transmission, rough microfacet refraction, Beer-Lambert absorption, Cauchy dispersion, Bsdf::Dielectric path tracing, and 5 glass/water/bottle/frosted/prism/underwater presets (measured 437287 bytes), +32.8 KB
 # reason: layered surfaces (clearcoat, Charlie/Neubelt sheen, Burley anisotropic GGX + VNDF, Kulla–Conty multiscatter LUT + BindLut, tangent interpolation in TraceScene, four layered demo scenes, and materials mesh surface/texture exports), +28.1 KB (+6.4%)
 # reason: measured metal optical constants (7 metals), exact Born & Wolf conductor Fresnel, Airy thin-film interference LUTs + BindFresnelLut/Uniform::Film, Bsdf::Spectral, four metal/thin-film demo scenes, and render_materials_set_metal_film (measured 484302 bytes), +12.3 KB (+2.6%)
-simbiguity_render_wasm.wasm 490000
-# reason: WebAssembly SIMD (simd128) build of the render bridge with metal Fresnel & thin-film interference (measured 479418 bytes)
-simbiguity_render_wasm.simd.wasm 485000
+# reason: measured subsurface scattering (Burley diffusion profile, Henyey-Greenstein phase sampling, volumetric random walk Bsdf::Subsurface, Program::Sss + Uniform::Subsurface live separable blur pass, and 4 SSS demo scenes: marble, candle, backlit, milk) (measured 509364 bytes), +25.1 KB (+5.2%)
+simbiguity_render_wasm.wasm 516000
+# reason: WebAssembly SIMD (simd128) build of the render bridge with measured subsurface scattering (measured 504055 bytes)
+simbiguity_render_wasm.simd.wasm 511000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -76,9 +77,10 @@ simbiguity_render_wasm.simd.wasm 485000
 # reason: SIMD XPBD graph-coloured batch projection and SIMD GJK support search in simbiguity-physics (measured 349269 bytes), +14.7 KB (+4.4%)
 # reason: shared frame encoder transmission pass and 5 new transmissive catalog materials in simbiguity-materials (measured 360931 bytes), +11.6 KB
 # reason: brittle fracture: shared Hertz contact + Griffith/Irwin math and cited Strength catalog in simbiguity-materials, 3D Voronoi convex polyhedron clipping & fracture solver in simbiguity-physics, and the 5-scene Breakage view/WASM demo (measured 498762 bytes), +76.4 KB
-simbiguity_physics_wasm.wasm 505000
-# reason: WebAssembly SIMD (simd128) build of the physics bridge with brittle fracture (measured 490309 bytes)
-simbiguity_physics_wasm.simd.wasm 496500
+# reason: shared frame encoder SSS pass + 5 new translucent catalog materials (candle-wax, skin, milk, jade, soap) and subsurface citations in simbiguity-materials (measured 507042 bytes), +8.3 KB (+1.6%)
+simbiguity_physics_wasm.wasm 512000
+# reason: WebAssembly SIMD (simd128) build of the physics bridge with updated material catalog and shared encoder SSS pass (measured 498597 bytes)
+simbiguity_physics_wasm.simd.wasm 504000
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
 simbiguity_waves_wasm.wasm 84000
@@ -94,9 +96,10 @@ simbiguity_waves_wasm.simd.wasm 83500
 # reason: the material catalog it links now carries cited yield_strength plus aluminium and lead entries (measured 126728 bytes)
 # reason: Porous fields and 3 moisture handbook citations in simbiguity-materials catalog (+2.9 KB), plus cited fracture-mechanics Strength blocks and shared Hertz contact math (+3.5 KB)
 # reason: optical_constants keys plus gold and chromium entries in simbiguity-materials catalog (+0.8 KB)
-simbiguity_audio_wasm.wasm 137500
-# reason: WebAssembly SIMD (simd128) build of the audio bridge with updated material catalog (Porous + Strength + optical_constants)
-simbiguity_audio_wasm.simd.wasm 136000
+# reason: 5 new subsurface-scattering materials (candle-wax, skin, milk, jade, soap) and Jensen/Donner/Christensen-Burley citations in simbiguity-materials catalog (measured 141866 bytes), +5.6 KB
+simbiguity_audio_wasm.wasm 144500
+# reason: WebAssembly SIMD (simd128) build of the audio bridge with updated material catalog (measured 140482 bytes)
+simbiguity_audio_wasm.simd.wasm 143000
 
 # reason: new heat bridge: thermal networks, three scenes, the plot chart and readout text (measured 100.9 KB)
 # reason: the browser API's thermal_* error/memory export names and thermal_abi_version (measured 102740 bytes), +0.4 KB
@@ -107,9 +110,10 @@ simbiguity_audio_wasm.simd.wasm 136000
 # reason: the material catalog it links now carries cited yield_strength plus aluminium and lead entries (measured 113750 bytes)
 # reason: the material catalog it links now carries cited fracture-mechanics Strength blocks and Porous fields (measured 117486 bytes), +3.7 KB
 # reason: optical_constants keys plus gold and chromium entries in simbiguity-materials catalog (+1.0 KB)
-simbiguity_thermal_wasm.wasm 121000
-# reason: WebAssembly SIMD (simd128) build of the thermal bridge with updated material catalog (Porous + Strength + optical_constants)
-simbiguity_thermal_wasm.simd.wasm 120000
+# reason: 5 new subsurface-scattering materials and citations in simbiguity-materials catalog (measured 122086 bytes), +3.1 KB
+simbiguity_thermal_wasm.wasm 124500
+# reason: WebAssembly SIMD (simd128) build of the thermal bridge with updated material catalog (measured 121050 bytes)
+simbiguity_thermal_wasm.simd.wasm 123500
 
 # The walkable house gets its own bridge so it never weighs down the other 3D demos.
 # First-person camera, frustum and portal culling, per-room lights, LOD (measured 121.9 KB);
@@ -124,9 +128,10 @@ simbiguity_thermal_wasm.simd.wasm 120000
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 146065 bytes), +0.4 KB (+0.3%)
 # reason: shared frame encoder transmission pass (Program::Transmission, SetCull, Uniform::Volume) (measured 155942 bytes), +9.9 KB
 # reason: layered-surface uniforms (u_coat, u_sheen) and BindLut in the shared frame encoder, +0.3 KB (+0.2%)
-simbiguity_house_wasm.wasm 159000
-# reason: WebAssembly SIMD (simd128) build of the house bridge
-simbiguity_house_wasm.simd.wasm 157500
+# reason: shared frame encoder SSS pass (Program::Sss, Uniform::Subsurface, thickness pre-pass) (measured 160836 bytes), +1.8 KB (+1.1%)
+simbiguity_house_wasm.wasm 163000
+# reason: WebAssembly SIMD (simd128) build of the house bridge (measured 159219 bytes)
+simbiguity_house_wasm.simd.wasm 161500
 
 # The walk demo gets its own bridge: added to the physics bridge it measured
 # 221.7 KB against that bridge's 176 KB budget (+26%), far past the 5% cap.
@@ -144,9 +149,10 @@ simbiguity_house_wasm.simd.wasm 157500
 # reason: shared frame encoder transmission pass and 5 new transmissive catalog materials in simbiguity-materials (measured 340906 bytes), +12.9 KB
 # reason: layered-surface catalog entries/Layers in simbiguity-materials and u_coat/u_sheen/BindLut in the shared frame encoder, +4.0 KB (+1.2%)
 # reason: the physics world it links now evaluates brittle fracture (Hertzian impact stress + 3D Voronoi fragmentation) in World::step and carries Strength + Porous citations in simbiguity-materials (measured 410366 bytes), +49.5 KB
-simbiguity_walk_wasm.wasm 416500
-# reason: WebAssembly SIMD (simd128) build of the walk bridge with brittle fracture and updated material catalog (measured 403658 bytes)
-simbiguity_walk_wasm.simd.wasm 410000
+# reason: shared frame encoder SSS pass + 5 new translucent catalog materials in simbiguity-materials (measured 419060 bytes), +8.7 KB (+2.1%)
+simbiguity_walk_wasm.wasm 424000
+# reason: WebAssembly SIMD (simd128) build of the walk bridge with updated material catalog and shared encoder SSS pass (measured 412351 bytes)
+simbiguity_walk_wasm.simd.wasm 417500
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)
@@ -175,6 +181,7 @@ simbiguity_colour_wasm.wasm 112000
 simbiguity_colour_wasm.simd.wasm 110500
 
 # reason: new moisture bridge: Kirchhoff-Richards capillary solver (opt-level 3), Magnus evaporation, solute coffee-ring staining and 3D PBR wet_material textures with layered-surfaces catalog (measured 175692 bytes)
-simbiguity_moisture_wasm.wasm 179500
-# reason: WebAssembly SIMD (simd128) build of the moisture bridge (measured 178164 bytes)
-simbiguity_moisture_wasm.simd.wasm 182000
+# reason: shared frame encoder SSS pass + 5 new translucent catalog materials in simbiguity-materials (measured 186151 bytes), +6.7 KB
+simbiguity_moisture_wasm.wasm 189000
+# reason: WebAssembly SIMD (simd128) build of the moisture bridge with updated material catalog and shared encoder SSS pass (measured 188622 bytes)
+simbiguity_moisture_wasm.simd.wasm 191500

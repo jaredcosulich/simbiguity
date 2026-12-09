@@ -22,6 +22,10 @@ pub use crate::metal_scenes::{
     DEFAULT_FILM_THICKNESS_NM, DEFAULT_METAL_INDEX, PRESET_METALS, PRESET_TARNISH, PRESET_TEMPER,
     PRESET_THINFILM, TEMPER_MAX_THICKNESS_NM,
 };
+pub use crate::sss_scenes::{
+    backlit_skin_scene, candle_scene, marble_bust_scene, milk_vs_water_scene, PRESET_BACKLIT,
+    PRESET_CANDLE, PRESET_MARBLE, PRESET_MILK,
+};
 
 /// Preset `0`: the standard materials scene (oak, brass, plaster, bulbs).
 pub const PRESET_MATERIALS: u32 = 0;
@@ -236,6 +240,10 @@ pub fn photo_preset_scene_with_glass(
         PRESET_TEMPER => metal_temper_scene(DEFAULT_METAL_INDEX, DEFAULT_FILM_THICKNESS_NM),
         PRESET_THINFILM => thin_film_scene(),
         PRESET_TARNISH => brass_tarnish_scene(),
+        PRESET_MARBLE => marble_bust_scene(),
+        PRESET_CANDLE => candle_scene(),
+        PRESET_BACKLIT => backlit_skin_scene(),
+        PRESET_MILK => milk_vs_water_scene(),
         _ => materials_scene(distance, lights),
     }
 }

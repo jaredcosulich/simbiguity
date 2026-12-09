@@ -10,6 +10,7 @@ pub mod bsdf;
 pub mod integrator;
 pub mod photo;
 pub mod scene;
+pub(crate) mod subsurface;
 pub(crate) mod vndf;
 
 pub use bsdf::{

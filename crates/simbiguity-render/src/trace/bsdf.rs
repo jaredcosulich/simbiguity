@@ -162,6 +162,22 @@ pub enum Bsdf {
         /// Enables Kulla–Conty multiple-scattering energy compensation.
         multiscatter: bool,
     },
+    /// Volumetric subsurface scattering (marble, wax, skin, milk, jade, soap)
+    /// simulated by an unbiased free-flight random walk inside closed meshes
+    /// with the Henyey–Greenstein phase function (Chiang, Kutz & Burley 2016).
+    Subsurface {
+        /// Scattering coefficient `σ_s` per linear RGB channel (`m⁻¹`).
+        sigma_s: [f64; 3],
+        /// Absorption coefficient `σ_a` per linear RGB channel (`m⁻¹`).
+        sigma_a: [f64; 3],
+        /// Henyey–Greenstein phase asymmetry `g ∈ (-1, 1)`.
+        g: f64,
+        /// Boundary index of refraction (`1.0` = index-matched, `> 1.0` =
+        /// dielectric Fresnel reflection + refraction).
+        ior: f64,
+        /// Surface perceptual roughness (`0..=1`) for the boundary specular lobe.
+        roughness: f64,
+    },
 }
 
 /// Reflects unit direction `v` across unit normal `h` (`2 (v·h) h − v`).
@@ -284,6 +300,29 @@ impl Bsdf {
                 sigma_a: material.sigma_a(),
                 dispersion: f64::from(material.dispersion).max(0.0),
             },
+            Shading::Pbr if material.has_subsurface() => {
+                let sss = &material.subsurface;
+                let scale = f64::from(sss.scale).max(0.0);
+                let mfp = sss.mfp.map(|m| f64::from(m).max(0.0) * scale);
+                let mut alpha = [0.0; 3];
+                for c in 0..3 {
+                    alpha[c] = if sss.single_scatter_albedo[c] > 0.0 {
+                        f64::from(sss.single_scatter_albedo[c]).clamp(0.0, 1.0)
+                    } else {
+                        crate::subsurface::single_scatter_from_albedo(color[c])
+                    };
+                }
+                let g = f64::from(sss.g).clamp(-0.999, 0.999);
+                let (sigma_s, sigma_a) =
+                    crate::subsurface::coefficients_from_mfp_albedo(mfp, alpha, g);
+                Bsdf::Subsurface {
+                    sigma_s,
+                    sigma_a,
+                    g,
+                    ior: f64::from(material.ior).max(1.0),
+                    roughness: f64::from(material.roughness).clamp(0.0, 1.0),
+                }
+            }
             Shading::Pbr => {
                 let roughness = f64::from(material.roughness).clamp(0.0, 1.0);
                 let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
@@ -443,6 +482,9 @@ impl Bsdf {
                 m.film_ior = film_ior as f32;
                 m
             }
+            Bsdf::Subsurface { ior, roughness, .. } => {
+                Material::pbr([1.0; 3], roughness as f32, 0.0).with_ior(ior as f32)
+            }
         }
     }
 
@@ -527,6 +569,24 @@ impl Bsdf {
                     [0.0; 3]
                 }
             }
+            Bsdf::Subsurface { ior, roughness, .. } => {
+                if n_dot_l <= 0.0 || ior <= 1.0 + 1e-6 {
+                    return [0.0; 3];
+                }
+                let r = roughness.clamp(0.0, 1.0);
+                if r <= SMOOTH_DIELECTRIC {
+                    return [0.0; 3];
+                }
+                let a = (r * r).max(1e-6);
+                let Some(h) = (v + l).normalize() else {
+                    return [0.0; 3];
+                };
+                let n_dot_h = n.dot(h).clamp(0.0, 1.0);
+                let v_dot_h = v.dot(h).clamp(0.0, 1.0);
+                let f = fresnel_dielectric_exact(v_dot_h, 1.0, ior);
+                let val = ggx_d(n_dot_h, a) * visibility(n_dot_v, n_dot_l, a) * f;
+                [val; 3]
+            }
             Bsdf::Clearcoat { .. }
             | Bsdf::Sheen { .. }
             | Bsdf::AnisoGgx { .. }
@@ -603,6 +663,21 @@ impl Bsdf {
                     0.0
                 }
             }
+            Bsdf::Subsurface { ior, roughness, .. } => {
+                if n_dot_l <= 0.0 || ior <= 1.0 + 1e-6 {
+                    return 0.0;
+                }
+                let r = roughness.clamp(0.0, 1.0);
+                if r <= SMOOTH_DIELECTRIC {
+                    return 0.0;
+                }
+                let a = (r * r).max(1e-6);
+                let Some(h) = (v + l).normalize() else {
+                    return 0.0;
+                };
+                let f = fresnel_dielectric_exact(v.dot(h), 1.0, ior);
+                f * ggx_vndf_pdf(n, v, l, a)
+            }
             _ => {
                 if n_dot_l <= 0.0 {
                     return 0.0;
@@ -670,6 +745,15 @@ impl Bsdf {
             return None;
         }
         if let Bsdf::Dielectric { ior, roughness, .. } = *self {
+            let (dir, _) = sample_dielectric(n, v, 1.0, ior, roughness, rng)?;
+            let cos_l = float::abs(n.dot(dir)).max(1e-6);
+            return Some(BsdfSample {
+                dir,
+                f: [1.0 / cos_l; 3],
+                pdf: 1.0,
+            });
+        }
+        if let Bsdf::Subsurface { ior, roughness, .. } = *self {
             let (dir, _) = sample_dielectric(n, v, 1.0, ior, roughness, rng)?;
             let cos_l = float::abs(n.dot(dir)).max(1e-6);
             return Some(BsdfSample {

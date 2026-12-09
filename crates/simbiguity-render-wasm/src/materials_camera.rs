@@ -4,8 +4,9 @@ use simbiguity_math::Vec3;
 use simbiguity_render::OrbitCamera;
 
 use crate::materials_scene::{
-    PRESET_BOTTLE, PRESET_FROSTED, PRESET_GLASS, PRESET_METALS, PRESET_PRISM, PRESET_TARNISH,
-    PRESET_TEMPER, PRESET_THINFILM, PRESET_UNDERWATER,
+    PRESET_BACKLIT, PRESET_BOTTLE, PRESET_CANDLE, PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE,
+    PRESET_METALS, PRESET_MILK, PRESET_PRISM, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM,
+    PRESET_UNDERWATER,
 };
 
 /// Returns the initial orbit camera framing for `preset`.
@@ -90,6 +91,42 @@ pub(crate) fn camera_for_preset(preset: u32) -> OrbitCamera {
             distance: 2.15,
             min_distance: 1.0,
             max_distance: 5.5,
+            ..OrbitCamera::default()
+        },
+        PRESET_MARBLE => OrbitCamera {
+            target: Vec3::new(0.0, 0.36, 0.0),
+            yaw: -6f64.to_radians(),
+            pitch: 10f64.to_radians(),
+            distance: 1.85,
+            min_distance: 0.8,
+            max_distance: 5.0,
+            ..OrbitCamera::default()
+        },
+        PRESET_CANDLE => OrbitCamera {
+            target: Vec3::new(0.0, 0.24, 0.02),
+            yaw: 12f64.to_radians(),
+            pitch: 16f64.to_radians(),
+            distance: 1.35,
+            min_distance: 0.6,
+            max_distance: 4.5,
+            ..OrbitCamera::default()
+        },
+        PRESET_BACKLIT => OrbitCamera {
+            target: Vec3::new(0.05, 0.30, 0.0),
+            yaw: 4f64.to_radians(),
+            pitch: 6f64.to_radians(),
+            distance: 1.35,
+            min_distance: 0.6,
+            max_distance: 4.5,
+            ..OrbitCamera::default()
+        },
+        PRESET_MILK => OrbitCamera {
+            target: Vec3::new(0.0, 0.20, 0.0),
+            yaw: 6f64.to_radians(),
+            pitch: 15f64.to_radians(),
+            distance: 1.38,
+            min_distance: 0.6,
+            max_distance: 4.5,
             ..OrbitCamera::default()
         },
         _ => OrbitCamera {

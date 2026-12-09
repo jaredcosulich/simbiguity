@@ -14,6 +14,7 @@ use crate::probes::EPSILON;
 use crate::scene::LightSource;
 use crate::trace::bsdf::{sample_dielectric, Bsdf};
 use crate::trace::scene::{TraceMaterial, TraceScene};
+use crate::trace::subsurface::{trace_subsurface_walk, SubsurfaceMedium, SubsurfaceWalkOutcome};
 
 /// Maps a uniform random number `u ∈ [0, 1)` to a visible wavelength in
 /// nanometres (`420..=680 nm`) and energy-neutral linear RGB spectral weights
@@ -252,6 +253,48 @@ fn trace_radiance_inner(
             continue;
         }
 
+        if let Bsdf::Subsurface {
+            sigma_s,
+            sigma_a,
+            g,
+            ior,
+            roughness,
+        } = mat.bsdf
+        {
+            let medium = SubsurfaceMedium {
+                sigma_s,
+                sigma_a,
+                g,
+                ior,
+                roughness,
+            };
+            match trace_subsurface_walk(
+                scene,
+                mat,
+                medium,
+                &hit,
+                ray.dir,
+                origin,
+                p_select,
+                strategy,
+                &mut weight,
+                &mut total,
+                rng,
+            ) {
+                SubsurfaceWalkOutcome::Absorbed => break,
+                SubsurfaceWalkOutcome::Continue {
+                    ray: next_ray,
+                    prev_bsdf_pdf: next_pdf,
+                    prev_specular: next_spec,
+                } => {
+                    ray = next_ray;
+                    prev_bsdf_pdf = next_pdf;
+                    prev_specular = next_spec;
+                    continue;
+                }
+            }
+        }
+
         let analytic = direct_analytic(scene, mat, hit.point, origin, n, t, b, v);
         let area = direct_area(scene, mat, origin, n, t, b, v, p_select, strategy, rng);
         for c in 0..3 {
@@ -291,7 +334,7 @@ fn trace_radiance_inner(
 
 /// Direct radiance from analytic (delta) lights via next-event estimation.
 #[allow(clippy::too_many_arguments)]
-fn direct_analytic(
+pub(super) fn direct_analytic(
     scene: &TraceScene,
     mat: &TraceMaterial,
     hit_point: Vec3,
@@ -321,7 +364,7 @@ fn direct_analytic(
 
 /// Direct radiance from one randomly chosen spherical area light with MIS.
 #[allow(clippy::too_many_arguments)]
-fn direct_area(
+pub(super) fn direct_area(
     scene: &TraceScene,
     mat: &TraceMaterial,
     origin: Vec3,

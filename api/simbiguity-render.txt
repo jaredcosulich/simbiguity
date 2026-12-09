@@ -151,6 +151,7 @@ commands.rs: Program :: Volume = 13
 commands.rs: Program :: Gtao = 14
 commands.rs: Program :: Ssr = 15
 commands.rs: Program :: Transmission = 16
+commands.rs: Program :: Sss = 17
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -193,7 +194,8 @@ commands.rs: Uniform :: Volume = 36
 commands.rs: Uniform :: Coat = 37
 commands.rs: Uniform :: Sheen = 38
 commands.rs: Uniform :: Film = 39
-commands.rs: impl Uniform :: pub const COUNT: u32 = 40
+commands.rs: Uniform :: Subsurface = 40
+commands.rs: impl Uniform :: pub const COUNT: u32 = 41
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
 commands.rs: impl Uniform :: pub fn shadow_mat(s: usize) -> Uniform
 commands.rs: impl Uniform :: pub fn shadow_params(s: usize) -> Uniform
@@ -332,6 +334,7 @@ lib.rs: pub mod screen_gi
 lib.rs: pub mod shadow
 lib.rs: pub mod shadow_pass
 lib.rs: pub mod spectral
+lib.rs: pub mod subsurface
 lib.rs: pub mod taa
 lib.rs: pub mod tonemap
 lib.rs: pub mod trace
@@ -350,7 +353,7 @@ lib.rs: pub use pipeline::{HdrPipeline, Post, Tone}
 lib.rs: pub use portals::{Cell, CellId, Level, Portal, Visibility}
 lib.rs: pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes}
 lib.rs: pub use sbmesh::{Model, Part, PartMaterial, SbmeshError}
-lib.rs: pub use scene::{Daylight, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
+lib.rs: pub use scene::{Daylight, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
 lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 lib.rs: pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene}
@@ -462,6 +465,8 @@ pipeline.rs: pub const AO_TARGET: u32 = 26
 pipeline.rs: pub const GI_LIT_TARGET: u32 = 27
 pipeline.rs: pub const OPAQUE_BG_TARGET: u32 = 28
 pipeline.rs: pub const THICKNESS_TARGET: u32 = 29
+pipeline.rs: pub const SSS_BLUR_TARGET: u32 = 30
+pipeline.rs: pub const SSS_LIT_TARGET: u32 = 31
 pipeline.rs: pub const SURFACE_ATTACHMENT: u32 = 3
 pipeline.rs: pub const INDIRECT_ATTACHMENT: u32 = 4
 pipeline.rs: pub fn down_target(level: usize) -> u32
@@ -494,7 +499,11 @@ pipeline.rs: impl HdrPipeline :: pub fn gi_begin(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn gtao_pass(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn gi_passes(&self, out: &mut CommandBuffer) -> u32
 pipeline.rs: impl HdrPipeline :: pub fn prepare_transmission(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn prepare_transmission_from(&self, opaque_src: u32, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn begin_transmission_draw(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn prepare_sss_thickness(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn begin_sss_scene(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn sss_passes(&self, focal_px: f32, linear: bool, out: &mut CommandBuffer) -> u32
 pipeline.rs: impl HdrPipeline :: pub fn finish_from(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_seen(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], out: &mut CommandBuffer)
 portals.rs: pub struct CellId(pub usize)
@@ -697,6 +706,15 @@ scene.rs: struct Material :: pub film_max_thickness_nm: f32
 scene.rs: struct Material :: pub film_variation_nm: f32
 scene.rs: struct Material :: pub film_ior: f32
 scene.rs: struct Material :: pub optical_metal: Option<&'static str>
+scene.rs: struct Material :: pub subsurface: Subsurface
+scene.rs: struct Material :: pub thickness: f32
+scene.rs: pub struct Subsurface
+scene.rs: struct Subsurface :: pub mfp: [f32; 3]
+scene.rs: struct Subsurface :: pub scale: f32
+scene.rs: struct Subsurface :: pub single_scatter_albedo: [f32; 3]
+scene.rs: struct Subsurface :: pub g: f32
+scene.rs: impl Subsurface :: pub const NONE: Subsurface = Subsurface
+scene.rs: impl Subsurface :: pub fn is_active(&self) -> bool
 scene.rs: pub struct TextureId(pub u32)
 scene.rs: pub struct Texture
 scene.rs: struct Texture :: pub width: u32
@@ -733,6 +751,11 @@ scene.rs: impl Material :: pub fn with_attenuation(mut self, color: [f32; 3], di
 scene.rs: impl Material :: pub fn with_dispersion(mut self, dispersion: f32) -> Material
 scene.rs: impl Material :: pub fn sigma_a(&self) -> [f64; 3]
 scene.rs: impl Material :: pub fn is_transmissive(&self) -> bool
+scene.rs: impl Material :: pub fn with_subsurface(mut self, mfp: [f32; 3], scale: f32) -> Material
+scene.rs: impl Material :: pub fn with_subsurface_params(mut self, mfp: [f32; 3], single_scatter_albedo: [f32; 3], g: f32, scale: f32) -> Material
+scene.rs: impl Material :: pub fn with_thickness(mut self, thickness: f32) -> Material
+scene.rs: impl Material :: pub fn has_subsurface(&self) -> bool
+scene.rs: impl Material :: pub fn burley_d_rgb(&self) -> [f32; 3]
 scene.rs: impl Material :: pub fn is_blended(&self) -> bool
 scene.rs: pub struct Node
 scene.rs: struct Node :: pub mesh: MeshId
@@ -871,6 +894,21 @@ spectral.rs: impl Scene :: pub fn set_light_spectrum(&mut self, index: usize, li
 spectral.rs: impl Scene :: pub fn set_surface_reflectance(&mut self, node: NodeId, reflectance: &Spectrum)
 spectral.rs: impl Scene :: pub fn spectral_albedo(&self, node: NodeId) -> Option<[f32; 3]>
 spectral.rs: impl Scene :: pub fn shade_spectral(&mut self) -> usize
+subsurface.rs: pub fn burley_profile(r: f64, d: f64) -> f64
+subsurface.rs: pub fn burley_cdf(r: f64, d: f64) -> f64
+subsurface.rs: pub fn burley_cdf_inverse(u: f64, d: f64) -> f64
+subsurface.rs: pub fn burley_scaling(albedo: f64) -> f64
+subsurface.rs: pub fn burley_d(albedo: f64, mfp: f64) -> f64
+subsurface.rs: pub fn albedo_from_single_scatter(alpha: f64) -> f64
+subsurface.rs: pub fn single_scatter_from_albedo(albedo: f64) -> f64
+subsurface.rs: pub fn albedo_from_mfp(mfp: f64, sigma_a: f64) -> f64
+subsurface.rs: pub fn albedo_from_coefficients(sigma_s: f64, sigma_a: f64, g: f64) -> f64
+subsurface.rs: pub fn coefficients_from_mfp_albedo(mfp: [f64; 3], single_scatter_albedo: [f64; 3], g: f64) -> ([f64; 3], [f64; 3])
+subsurface.rs: pub fn hg_phase(cos_theta: f64, g: f64) -> f64
+subsurface.rs: pub fn hg_sample_cos_theta(g: f64, u: f64) -> f64
+subsurface.rs: pub fn hg_sample(g: f64, dir: Vec3, rng: &mut Rng) -> Vec3
+subsurface.rs: pub fn burley_separable_kernel(x: f64, d: f64) -> f64
+subsurface.rs: pub fn thin_transmittance(thickness: f64, d: [f64; 3]) -> [f64; 3]
 taa.rs: pub const JITTER_PERIOD: u64 = 16
 taa.rs: pub const MIN_BLEND: f32 = 1.0 / 16.0
 taa.rs: pub const MOVING_BLEND: f32 = 0.1
@@ -915,6 +953,7 @@ trace/bsdf.rs: Bsdf :: Sheen
 trace/bsdf.rs: Bsdf :: AnisoGgx
 trace/bsdf.rs: Bsdf :: Layered
 trace/bsdf.rs: Bsdf :: Spectral
+trace/bsdf.rs: Bsdf :: Subsurface
 trace/bsdf.rs: pub fn sample_dielectric(n: Vec3, v: Vec3, eta_i: f64, eta_t: f64, roughness: f64, rng: &mut Rng) -> Option<(Vec3, bool)>
 trace/bsdf.rs: impl Bsdf :: pub fn from_material(material: &Material) -> Bsdf
 trace/bsdf.rs: impl Bsdf :: pub fn eval(&self, n: Vec3, v: Vec3, l: Vec3) -> [f64; 3]

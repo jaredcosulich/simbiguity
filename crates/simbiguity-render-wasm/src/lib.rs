@@ -58,6 +58,7 @@ pub mod obscura_scene;
 pub mod room_heat;
 pub mod shadows;
 pub mod shadows_scene;
+pub mod sss_scenes;
 pub mod status;
 pub mod sun;
 pub mod sun_scene;

@@ -83,6 +83,7 @@ extern crate std;
 pub mod catalog;
 mod catalog_layers;
 mod catalog_strength;
+mod catalog_subsurface;
 pub mod derived;
 pub mod modifiers;
 
@@ -246,6 +247,23 @@ pub struct Layers {
     pub anisotropy: Option<AnisotropyLayer>,
 }
 
+/// Measured subsurface scattering data for translucent dielectrics (marble,
+/// porcelain, candle wax, skin, milk, jade, soap).
+///
+/// Stores physical diffusion mean free path `ℓ_d = 1 / σ_tr` (metres) and
+/// reduced single-scattering albedo `α' = σ_s' / (σ_s' + σ_a)` per linear RGB
+/// channel plus Henyey–Greenstein phase asymmetry `g`. Artistic "SSS radius"
+/// and Burley profile parameters are derived from these, never stored.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Subsurface {
+    /// Diffusion mean free path `ℓ_d = 1 / σ_tr` per linear RGB channel, metres.
+    pub mean_free_path: Cited<[f64; 3]>,
+    /// Reduced single-scattering albedo `α' = σ_s' / (σ_s' + σ_a)` per channel (`0..=1`).
+    pub single_scatter_albedo: Cited<[f64; 3]>,
+    /// Henyey–Greenstein phase asymmetry `g ∈ (-1, 1)`.
+    pub g: Cited<f64>,
+}
+
 /// How a material looks to a renderer.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Look {
@@ -269,6 +287,9 @@ pub struct Look {
     /// `"copper"`, `"iron"`) naming the measured complex refractive index table
     /// `n + i·k` for exact conductor Fresnel shading.
     pub optical_constants: Option<&'static str>,
+    /// Optional measured subsurface scattering parameters (marble, wax, skin,
+    /// milk, jade, porcelain, soap).
+    pub subsurface: Option<&'static Subsurface>,
 }
 
 /// The index of refraction renderers assume for a non-metal with no
@@ -446,6 +467,11 @@ impl Material {
                     f("anisotropy_strength", aniso.strength.source);
                     f("anisotropy_direction", aniso.direction.source);
                 }
+            }
+            if let Some(sss) = look.subsurface {
+                f("subsurface_mfp", sss.mean_free_path.source);
+                f("subsurface_albedo", sss.single_scatter_albedo.source);
+                f("subsurface_g", sss.g.source);
             }
         }
         f("density", self.mechanics.density.source);

@@ -19,7 +19,7 @@ export const UNIFORMS = Object.freeze([
   "u_vision",
   "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi",
   "u_attenuation",
-  "u_coat", "u_sheen", "u_film",
+  "u_coat", "u_sheen", "u_film", "u_subsurface",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */

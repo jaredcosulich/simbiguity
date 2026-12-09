@@ -5,8 +5,9 @@
 //! cite a [`Source`] (adding one to [`SOURCES`] if needed) for every number.
 
 use crate::{
-    catalog_layers as layers, catalog_strength as strength, cite, Cited, Elastic, Heat, Layers,
-    Look, Material, MaterialError, Mechanics, Phase, Porous, Sound, Source, Transmission,
+    catalog_layers as layers, catalog_strength as strength, catalog_subsurface as sss, cite, Cited,
+    Elastic, Heat, Layers, Look, Material, MaterialError, Mechanics, Phase, Porous, Sound, Source,
+    Subsurface, Transmission,
 };
 
 /// The source key for numbers that are judged rather than measured. They
@@ -158,6 +159,16 @@ pub const SOURCES: &[Source] = &[
         locator: "https://doi.org/10.1103/PhysRevB.6.4370",
     },
     Source {
+        key: "jensen-2001",
+        title: "Jensen, Marschner, Levoy & Hanrahan, A Practical Model for Subsurface Light Transport, SIGGRAPH 2001, Table 1 (measured σ_s' and σ_a)",
+        locator: "https://doi.org/10.1145/383259.383319",
+    },
+    Source {
+        key: "donner-jensen",
+        title: "Donner & Jensen, Light Diffusion in Multi-Layered Translucent Materials, SIGGRAPH 2005 / A Spectral BSSRDF for Shading Human Skin, EGSR 2006",
+        locator: "https://doi.org/10.1145/1073204.1073308",
+    },
+    Source {
         key: ESTIMATE,
         title: "Estimate: judged against reference photographs and the ranges in the handbooks above, not measured",
         locator: "https://github.com/jaredcosulich/simbiguity/tree/main/crates/simbiguity-materials",
@@ -215,6 +226,7 @@ const fn look(
         transmission: None,
         layers: None,
         optical_constants: None,
+        subsurface: None,
     })
 }
 
@@ -235,6 +247,7 @@ const fn look_metal(
         transmission: None,
         layers: None,
         optical_constants: Some(optical_constants),
+        subsurface: None,
     })
 }
 
@@ -254,6 +267,7 @@ const fn look_layered(
         transmission: None,
         layers: Some(layers),
         optical_constants: None,
+        subsurface: None,
     })
 }
 
@@ -274,6 +288,7 @@ const fn look_metal_layered(
         transmission: None,
         layers: Some(layers),
         optical_constants: Some(optical_constants),
+        subsurface: None,
     })
 }
 
@@ -287,6 +302,27 @@ const fn look_ior(albedo: [f64; 3], roughness: f64, ior: f64) -> Option<Look> {
         transmission: None,
         layers: None,
         optical_constants: None,
+        subsurface: None,
+    })
+}
+
+/// A translucent dielectric's look with a measured index of refraction and
+/// measured subsurface scattering parameters.
+const fn look_subsurface(
+    albedo: [f64; 3],
+    roughness: f64,
+    ior: f64,
+    subsurface: &'static Subsurface,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, ESTIMATE),
+        roughness: cite(roughness, ESTIMATE),
+        ior: Some(cite(ior, "refractiveindex")),
+        texture: None,
+        transmission: None,
+        layers: None,
+        optical_constants: None,
+        subsurface: Some(subsurface),
     })
 }
 
@@ -318,6 +354,7 @@ const fn look_transmissive(
         }),
         layers: None,
         optical_constants: None,
+        subsurface: None,
     })
 }
 
@@ -577,7 +614,7 @@ pub const MATERIALS: &[Material] = &[
         name: "Marble",
         phase: Phase::Solid,
         metal: false,
-        look: look_ior([0.80, 0.78, 0.74], 0.3, 1.572),
+        look: look_subsurface([0.80, 0.78, 0.74], 0.3, 1.572, &sss::MARBLE),
         mechanics: Mechanics {
             density: cite(2680.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
@@ -877,7 +914,7 @@ pub const MATERIALS: &[Material] = &[
         name: "Glazed porcelain",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.85, 0.85, 0.83], ESTIMATE, 0.1, None),
+        look: look_subsurface([0.85, 0.85, 0.83], 0.1, 1.50, &sss::PORCELAIN),
         mechanics: Mechanics {
             density: cite(2400.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
@@ -1574,6 +1611,7 @@ pub const MATERIALS: &[Material] = &[
             }),
             layers: None,
             optical_constants: None,
+            subsurface: None,
         }),
         mechanics: Mechanics {
             // The textbook round value: a litre of water is a kilogram.
@@ -1591,6 +1629,127 @@ pub const MATERIALS: &[Material] = &[
         },
         sound: Sound {
             absorption: Some(ABS_WATER),
+            barrier_thickness: None,
+        },
+        porous: None,
+    },
+    // ── Translucent organic & subsurface-scattering materials ────────────
+    Material {
+        id: "candle-wax",
+        name: "Candle wax",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_subsurface([0.86, 0.74, 0.54], 0.32, 1.44, &sss::CANDLE_WAX),
+        mechanics: Mechanics {
+            density: cite(900.0, "et-density"),
+            friction: Some(cite(0.35, ESTIMATE)),
+            friction_kinetic: Some(cite(0.25, ESTIMATE)),
+            elastic: elastic(0.25e9, ESTIMATE, 0.40, ESTIMATE, 0.08, ESTIMATE),
+            strength: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.25, "et-conductivity"),
+            specific_heat: cite(2500.0, "et-specific-heat"),
+            emissivity: Some(cite(0.92, ESTIMATE)),
+        },
+        sound: Sound {
+            absorption: Some(ABS_RUBBER_TILE),
+            barrier_thickness: None,
+        },
+        porous: None,
+    },
+    Material {
+        id: "skin",
+        name: "Human skin",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_subsurface([0.74, 0.49, 0.38], 0.38, 1.40, &sss::SKIN),
+        mechanics: Mechanics {
+            density: cite(1100.0, ESTIMATE),
+            friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
+            elastic: elastic(0.02e9, ESTIMATE, 0.48, ESTIMATE, 0.15, ESTIMATE),
+            strength: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.37, "incropera"),
+            specific_heat: cite(3390.0, "incropera"),
+            emissivity: Some(cite(0.98, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_RUBBER_TILE),
+            barrier_thickness: None,
+        },
+        porous: None,
+    },
+    Material {
+        id: "milk",
+        name: "Whole milk",
+        phase: Phase::Liquid,
+        metal: false,
+        look: look_subsurface([0.94, 0.91, 0.84], 0.06, 1.35, &sss::MILK),
+        mechanics: Mechanics {
+            density: cite(1030.0, "et-density"),
+            friction: None,
+            friction_kinetic: None,
+            elastic: None,
+            strength: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.55, "et-water"),
+            specific_heat: cite(3930.0, "et-water"),
+            emissivity: Some(cite(0.96, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_WATER),
+            barrier_thickness: None,
+        },
+        porous: None,
+    },
+    Material {
+        id: "jade",
+        name: "Jade",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_subsurface([0.36, 0.64, 0.40], 0.16, 1.61, &sss::JADE),
+        mechanics: Mechanics {
+            density: cite(3000.0, "et-density"),
+            friction: Some(cite(0.45, ESTIMATE)),
+            friction_kinetic: Some(cite(0.35, ESTIMATE)),
+            elastic: elastic(120.0e9, ESTIMATE, 0.24, ESTIMATE, 0.002, ESTIMATE),
+            strength: None,
+        },
+        heat: Heat {
+            conductivity: cite(3.0, ESTIMATE),
+            specific_heat: cite(820.0, ESTIMATE),
+            emissivity: Some(cite(0.88, ESTIMATE)),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+    },
+    Material {
+        id: "soap",
+        name: "Translucent soap",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_subsurface([0.88, 0.84, 0.76], 0.26, 1.45, &sss::SOAP),
+        mechanics: Mechanics {
+            density: cite(1050.0, ESTIMATE),
+            friction: Some(cite(0.25, ESTIMATE)),
+            friction_kinetic: Some(cite(0.18, ESTIMATE)),
+            elastic: elastic(0.15e9, ESTIMATE, 0.42, ESTIMATE, 0.10, ESTIMATE),
+            strength: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.22, ESTIMATE),
+            specific_heat: cite(1900.0, ESTIMATE),
+            emissivity: Some(cite(0.92, ESTIMATE)),
+        },
+        sound: Sound {
+            absorption: Some(ABS_RUBBER_TILE),
             barrier_thickness: None,
         },
         porous: None,
@@ -1703,6 +1862,11 @@ mod tests {
                 "lacquer",
                 "soil",
                 "water",
+                "candle-wax",
+                "skin",
+                "milk",
+                "jade",
+                "soap",
                 "air",
             ]
         );
@@ -1757,7 +1921,7 @@ mod tests {
         for m in all() {
             let floppy = matches!(
                 m.id,
-                "water" | "air" | "cotton" | "linen" | "velvet" | "satin"
+                "water" | "milk" | "air" | "cotton" | "linen" | "velvet" | "satin"
             );
             match m.mechanics.elastic {
                 Some(el) => {
@@ -1958,5 +2122,72 @@ mod tests {
         assert!(brushed.anisotropy.is_some());
         let lacquer = find("lacquer").unwrap().look.unwrap().layers.unwrap();
         assert!(lacquer.clearcoat.is_some());
+    }
+
+    /// Subsurface-scattering catalog entries (marble, porcelain, candle-wax,
+    /// skin, milk, jade, soap) all carry cited positive RGB mean free paths,
+    /// single-scattering albedos in (0, 1], and Henyey–Greenstein `g` in (-1, 1).
+    #[test]
+    fn subsurface_catalog_entries_carry_measured_parameters_and_citations() {
+        for id in [
+            "marble",
+            "porcelain",
+            "candle-wax",
+            "skin",
+            "milk",
+            "jade",
+            "soap",
+        ] {
+            let look = find(id).unwrap().look.unwrap();
+            let sss = look.subsurface.expect(id);
+            assert!(
+                sss.mean_free_path.value.iter().all(|&m| m > 0.0 && m < 0.1),
+                "{id}: mfp = {:?}",
+                sss.mean_free_path.value
+            );
+            assert!(
+                sss.single_scatter_albedo
+                    .value
+                    .iter()
+                    .all(|&a| a > 0.0 && a <= 1.0),
+                "{id}: albedo = {:?}",
+                sss.single_scatter_albedo.value
+            );
+            assert!(sss.g.value.abs() < 1.0, "{id}: g = {}", sss.g.value);
+        }
+        // Marble, skin and milk cite Jensen et al. (2001) measured scattering data.
+        assert_eq!(
+            find("marble")
+                .unwrap()
+                .look
+                .unwrap()
+                .subsurface
+                .unwrap()
+                .mean_free_path
+                .source,
+            "jensen-2001"
+        );
+        assert_eq!(
+            find("skin")
+                .unwrap()
+                .look
+                .unwrap()
+                .subsurface
+                .unwrap()
+                .g
+                .source,
+            "donner-jensen"
+        );
+        assert_eq!(
+            find("milk")
+                .unwrap()
+                .look
+                .unwrap()
+                .subsurface
+                .unwrap()
+                .mean_free_path
+                .source,
+            "jensen-2001"
+        );
     }
 }

@@ -66,9 +66,6 @@
         "crates/simbiguity-render/src/probes/grid.rs::ProbeGrid::spanning",
         "crates/simbiguity-render/src/sbmesh.rs::Model",
         "crates/simbiguity-render/src/sbmesh.rs::Model::bounds",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::pick",
-        "crates/simbiguity-render/src/scene.rs::Scene::world_bounds",
         "crates/simbiguity-render/src/shadow.rs::far_from",
         "crates/simbiguity-render/src/shadow.rs::in_shadow",
         "crates/simbiguity-render/src/shadow.rs::plan",
@@ -78,8 +75,11 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
         "crates/simbiguity-render/src/trace/scene.rs::append_node_triangles",
-        "crates/simbiguity-render-wasm/src/indirect_scene.rs::FOYER",
-        "crates/simbiguity-render/src/lib.rs::__file_root__"
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Scene::pick",
+        "crates/simbiguity-render/src/scene.rs::Scene::world_bounds",
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs::FOYER"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb::around",
@@ -440,13 +440,13 @@
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene::bvh",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene::new",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::pick",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Scene::pick"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
@@ -1538,15 +1538,11 @@
         "crates/simbiguity-physics/src/rigid.rs::RigidBody",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::ray_cast",
         "crates/simbiguity-physics/src/rigid_tests.rs::ray_cast_hits_the_near_surface",
-        "crates/simbiguity-physics-view/src/hands.rs::Hands",
-        "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_movable",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::ray",
         "crates/simbiguity-render/src/pick.rs::__file_root__",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene::cast",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::pick",
         "crates/simbiguity-render/src/shadow.rs::in_shadow",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance_inner",
@@ -1561,7 +1557,11 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/subsurface.rs::SubsurfaceWalkOutcome",
+        "crates/simbiguity-render/src/trace/subsurface.rs::SubsurfaceWalkOutcome::Continue",
+        "crates/simbiguity-render/src/trace/subsurface.rs::trace_subsurface_walk",
         "crates/simbiguity-render/src/trace/tests.rs::clear_glass_slab_transmits_92_percent",
         "crates/simbiguity-render/src/trace/tests.rs::dielectric_bsdf_absorption_and_dispersion_work",
         "crates/simbiguity-render/src/trace/tests.rs::ggx_furnace_loses_energy_only_when_rough",
@@ -1574,7 +1574,11 @@
         "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::aim",
-        "crates/simbiguity-render/src/lib.rs::__file_root__"
+        "crates/simbiguity-physics-view/src/hands.rs::Hands",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_movable",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Scene::pick"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/ray.rs::Ray::at",
@@ -4003,6 +4007,10 @@
         "crates/simbiguity-geometry/src/tetmesh.rs::SurfaceEmbedding",
         "crates/simbiguity-geometry/src/tetmesh.rs::SurfaceEmbedding::embed",
         "crates/simbiguity-geometry/src/tetmesh.rs::barycentric_weights",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_ball_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::current_volume",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::new",
         "crates/simbiguity-physics/src/softbody_tests.rs::below_yield_returns_to_rest",
@@ -4013,11 +4021,7 @@
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_volume_preserved_when_squashed",
         "crates/simbiguity-physics/src/softbody_tests.rs::softbody_deterministic",
         "crates/simbiguity-physics/src/softbody_tests.rs::uniaxial_stretch_recovers_youngs_modulus",
-        "crates/simbiguity-physics/src/softbody_tests.rs::world_contacts_energy_and_surface_embedding",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_ball_scene",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene"
+        "crates/simbiguity-physics/src/softbody_tests.rs::world_contacts_energy_and_surface_embedding"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
@@ -4873,7 +4877,6 @@
         "crates/simbiguity-physics/src/mesh_collider_tests.rs::floor",
         "crates/simbiguity-physics/src/mesh_collider_tests.rs::mesh",
         "crates/simbiguity-physics/src/mesh_collider_tests.rs::wall_quad",
-        "crates/simbiguity-physics/src/softbody_tests.rs::world_contacts_energy_and_surface_embedding",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/mesh.rs::Mesh::capsule",
         "crates/simbiguity-render/src/mesh.rs::Mesh::cuboid",
@@ -4887,7 +4890,8 @@
         "crates/simbiguity-walk-wasm/src/walk_level.rs::block",
         "crates/simbiguity-walk-wasm/src/walk_level.rs::face",
         "crates/simbiguity-walk-wasm/src/walk_level.rs::level",
-        "crates/simbiguity-walk-wasm/src/walk_level.rs::wedge"
+        "crates/simbiguity-walk-wasm/src/walk_level.rs::wedge",
+        "crates/simbiguity-physics/src/softbody_tests.rs::world_contacts_energy_and_surface_embedding"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
@@ -5406,7 +5410,6 @@
         "crates/simbiguity-physics/src/pairs.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-render/src/cull.rs",
-        "crates/simbiguity-render/src/frame/gi.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/pick.rs",
         "crates/simbiguity-render/src/portals.rs",
@@ -5416,12 +5419,13 @@
         "crates/simbiguity-render/src/probes/lookup.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/sbmesh.rs",
-        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow_pass.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
-        "crates/simbiguity-render-wasm/src/indirect_scene.rs",
-        "crates/simbiguity-render/src/lib.rs"
+        "crates/simbiguity-render/src/frame/gi.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs",
@@ -5450,8 +5454,8 @@
         "crates/simbiguity-physics/src/pairs.rs",
         "crates/simbiguity-render/src/pick.rs",
         "crates/simbiguity-render/src/probes/gi_scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/trace/scene.rs"
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",
@@ -5565,18 +5569,19 @@
         "crates/simbiguity-physics/src/mesh_collider_tests.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid_tests.rs",
-        "crates/simbiguity-physics-view/src/hands.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/pick.rs",
         "crates/simbiguity-render/src/probes/gi_scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/photo.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/trace/subsurface.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
-        "crates/simbiguity-render/src/lib.rs"
+        "crates/simbiguity-physics-view/src/hands.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/scene.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs"
@@ -5641,23 +5646,19 @@
     },
     "crates/simbiguity-geometry/src/tetmesh.rs": {
       "declaredBy": [
-        "crates/simbiguity-geometry/src/lib.rs",
         "crates/simbiguity-geometry/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-geometry/src/lib.rs",
         "crates/simbiguity-geometry/src/lib.rs",
         "crates/simbiguity-geometry/src/lib.rs",
-        "crates/simbiguity-geometry/src/lib.rs",
-        "crates/simbiguity-geometry/src/lib.rs",
-        "crates/simbiguity-geometry/src/lib.rs",
-        "crates/simbiguity-physics/src/softbody.rs",
-        "crates/simbiguity-physics/src/softbody.rs",
-        "crates/simbiguity-physics/src/softbody.rs",
-        "crates/simbiguity-physics/src/softbody_tests.rs",
-        "crates/simbiguity-physics/src/softbody_tests.rs",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs",
-        "crates/simbiguity-physics-view/src/softbody.rs"
+        "crates/simbiguity-physics-view/src/softbody.rs",
+        "crates/simbiguity-physics/src/softbody.rs",
+        "crates/simbiguity-physics/src/softbody.rs",
+        "crates/simbiguity-physics/src/softbody.rs",
+        "crates/simbiguity-physics/src/softbody_tests.rs",
+        "crates/simbiguity-physics/src/softbody_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -5714,9 +5715,9 @@
         "crates/simbiguity-physics/src/hands/pick.rs",
         "crates/simbiguity-physics/src/mesh_collider.rs",
         "crates/simbiguity-physics/src/mesh_collider_tests.rs",
-        "crates/simbiguity-physics/src/softbody_tests.rs",
         "crates/simbiguity-render/src/mesh.rs",
-        "crates/simbiguity-walk-wasm/src/walk_level.rs"
+        "crates/simbiguity-walk-wasm/src/walk_level.rs",
+        "crates/simbiguity-physics/src/softbody_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",

@@ -1513,6 +1513,9 @@
     "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue": {
       "filePath": "crates/simbiguity-circuits/src/diagnostics.rs",
       "importedBy": [
+        "crates/simbiguity-circuits/tests/nonlinear.rs::led_direct_blows",
+        "crates/simbiguity-circuits-wasm/src/issues.rs::issue_kind_code",
+        "crates/simbiguity-circuits-wasm/src/issues.rs::issue_part_index",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::fmt",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::is_fatal",
         "crates/simbiguity-circuits/src/lib.rs::__file_root__",
@@ -1537,13 +1540,10 @@
         "crates/simbiguity-circuits/tests/analysis.rs::parallel_ideal_batteries_are_a_voltage_source_loop",
         "crates/simbiguity-circuits/tests/analysis.rs::real_battery_short_reports_emf_over_r",
         "crates/simbiguity-circuits/tests/analysis.rs::switch_input_takes_effect_on_step",
-        "crates/simbiguity-circuits/tests/nonlinear.rs::led_direct_blows",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::IssueKind",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::IssueKind::matches",
         "crates/simbiguity-circuits-view-wasm/src/puzzle.rs::circuits_view_puzzle_issue_text",
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs::circuits_view_sandbox_issue_text",
-        "crates/simbiguity-circuits-wasm/src/issues.rs::issue_kind_code",
-        "crates/simbiguity-circuits-wasm/src/issues.rs::issue_part_index",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::issue"
       ],
@@ -1791,8 +1791,8 @@
     "crates/simbiguity-circuits/src/error.rs::CircuitError": {
       "filePath": "crates/simbiguity-circuits/src/error.rs",
       "importedBy": [
-        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/error.rs::CircuitError::fmt",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit",
         "crates/simbiguity-circuits/src/netlist.rs::Circuit::try_add",
@@ -3835,6 +3835,12 @@
     "crates/simbiguity-circuits/src/netlist.rs::Circuit": {
       "filePath": "crates/simbiguity-circuits/src/netlist.rs",
       "importedBy": [
+        "crates/simbiguity-circuits/tests/nonlinear.rs::diode_reversed",
+        "crates/simbiguity-circuits/tests/nonlinear.rs::diode_with_1k_from_5v_drops_0_6925_volts",
+        "crates/simbiguity-circuits/tests/nonlinear.rs::led_direct_blows",
+        "crates/simbiguity-circuits/tests/nonlinear.rs::led_with_160_ohm",
+        "crates/simbiguity-circuits/tests/nonlinear.rs::led_with_330_ohm",
+        "crates/simbiguity-circuits/tests/nonlinear.rs::two_diodes_in_series",
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/mna.rs::Topology",
@@ -3917,12 +3923,6 @@
         "crates/simbiguity-circuits/tests/large.rs::lc_chain_200_section_delay",
         "crates/simbiguity-circuits/tests/large.rs::mesh_32x32_kcl_and_symmetry",
         "crates/simbiguity-circuits/tests/large.rs::thousand_rung_ladder_draws_one_over_phi_amps",
-        "crates/simbiguity-circuits/tests/nonlinear.rs::diode_reversed",
-        "crates/simbiguity-circuits/tests/nonlinear.rs::diode_with_1k_from_5v_drops_0_6925_volts",
-        "crates/simbiguity-circuits/tests/nonlinear.rs::led_direct_blows",
-        "crates/simbiguity-circuits/tests/nonlinear.rs::led_with_160_ohm",
-        "crates/simbiguity-circuits/tests/nonlinear.rs::led_with_330_ohm",
-        "crates/simbiguity-circuits/tests/nonlinear.rs::two_diodes_in_series",
         "crates/simbiguity-circuits/tests/opamp.rs::active_low_pass",
         "crates/simbiguity-circuits/tests/opamp.rs::comparator_open_loop",
         "crates/simbiguity-circuits/tests/opamp.rs::integrator_ramp",
@@ -4695,6 +4695,8 @@
     "crates/simbiguity-circuits/src/netlist.rs::ComponentId": {
       "filePath": "crates/simbiguity-circuits/src/netlist.rs",
       "importedBy": [
+        "crates/simbiguity-circuits/src/error.rs::CircuitError",
+        "crates/simbiguity-circuits/src/error.rs::CircuitError::UnknownComponent",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::BatteryDrained",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::BulbBlown",
@@ -4704,8 +4706,6 @@
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::OpenCircuit",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::ShortCircuit",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::VoltageSourceLoop",
-        "crates/simbiguity-circuits/src/error.rs::CircuitError",
-        "crates/simbiguity-circuits/src/error.rs::CircuitError::UnknownComponent",
         "crates/simbiguity-circuits/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/mna.rs::blown_bulb_issues",
         "crates/simbiguity-circuits/src/mna.rs::cell_issue",
@@ -4829,10 +4829,10 @@
     "crates/simbiguity-circuits/src/netlist.rs::NodeId": {
       "filePath": "crates/simbiguity-circuits/src/netlist.rs",
       "importedBy": [
-        "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue",
-        "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::FloatingNode",
         "crates/simbiguity-circuits/src/error.rs::CircuitError",
         "crates/simbiguity-circuits/src/error.rs::CircuitError::UnknownNode",
+        "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue",
+        "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue::FloatingNode",
         "crates/simbiguity-circuits/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits/src/mna.rs::floating_islands",
         "crates/simbiguity-circuits/src/mna.rs::issue_for_pivot",
@@ -6712,12 +6712,14 @@
         "crates/simbiguity-circuits/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-circuits/tests/nonlinear.rs",
+        "crates/simbiguity-circuits-wasm/src/issues.rs",
+        "crates/simbiguity-circuits-wasm/src/issues.rs",
         "crates/simbiguity-circuits/src/lib.rs",
         "crates/simbiguity-circuits/src/lib.rs",
         "crates/simbiguity-circuits/src/mna.rs",
         "crates/simbiguity-circuits/src/solution.rs",
         "crates/simbiguity-circuits/tests/analysis.rs",
-        "crates/simbiguity-circuits/tests/nonlinear.rs",
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
         "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
@@ -6728,8 +6730,6 @@
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
-        "crates/simbiguity-circuits-wasm/src/issues.rs",
-        "crates/simbiguity-circuits-wasm/src/issues.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs"
       ],
       "imports": [
@@ -7037,11 +7037,13 @@
         "crates/simbiguity-circuits/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-circuits/src/error.rs",
+        "crates/simbiguity-circuits/src/error.rs",
+        "crates/simbiguity-circuits/tests/nonlinear.rs",
+        "crates/simbiguity-circuits-wasm/src/issues.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-circuits/src/diagnostics.rs",
         "crates/simbiguity-circuits/src/diagnostics.rs",
-        "crates/simbiguity-circuits/src/error.rs",
-        "crates/simbiguity-circuits/src/error.rs",
         "crates/simbiguity-circuits/src/invariants_tests.rs",
         "crates/simbiguity-circuits/src/invariants_tests.rs",
         "crates/simbiguity-circuits/src/invariants_tests.rs",
@@ -7076,7 +7078,6 @@
         "crates/simbiguity-circuits/tests/bjt.rs",
         "crates/simbiguity-circuits/tests/large.rs",
         "crates/simbiguity-circuits/tests/large.rs",
-        "crates/simbiguity-circuits/tests/nonlinear.rs",
         "crates/simbiguity-circuits/tests/opamp.rs",
         "crates/simbiguity-circuits/tests/tungsten.rs",
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
@@ -7106,7 +7107,6 @@
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
-        "crates/simbiguity-circuits-wasm/src/issues.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",

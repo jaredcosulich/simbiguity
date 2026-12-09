@@ -21,6 +21,7 @@ uniform vec4 u_surface;     // x roughness, y metallic, z transmission, w ior
 uniform vec4 u_coat;        // x clearcoat, y clearcoat_roughness, z anisotropy, w anisotropy_rotation
 uniform vec4 u_sheen;       // rgb sheen_color, w sheen_roughness
 uniform vec4 u_film;        // x has_fresnel_lut, y film_thickness_nm, z film_max_thickness_nm, w film_variation_nm
+uniform vec4 u_subsurface;  // xyz Burley d (m), w thickness/enable (0=off, <0=back-face depth, >0=constant m)
 uniform vec4 u_eye;
 uniform float u_emissive;
 uniform float u_exposure;   // nits -> pixel value
@@ -44,6 +45,9 @@ uniform sampler2D u_essLut;
 // lookup texture generated in Rust (`metal_fresnel_lut` / `thin_film_lut`,
 // Command::BindFresnelLut).
 uniform sampler2D u_fresnelLut;
+// Back-face eye-distance target for thin-object subsurface transmission
+// (unit 14, bound only when u_subsurface.w < 0).
+uniform sampler2D u_src4;
 // Textures (Command::BindTextures; an empty slot is a neutral 1x1):
 // colour (sRGB, decoded to linear by the GPU), metal/rough (G roughness,
 // B metalness, glTF layout) and a tangent-space normal map. Each multiplies
@@ -371,11 +375,19 @@ vec3 eval_fresnel(vec3 f0, float cosTheta, float filmV) {
   return schlick_f(f0, cosTheta);
 }
 
-// brdf.rs `brdf_in_frame`.
-vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, float metallic, float ior, float transmission, vec3 ms, float filmV) {
+// brdf.rs `brdf_in_frame`, split into diffuse and specular+coat+sheen lobes
+// so subsurface scattering can blur only the diffuse lighting while keeping
+// surface specular highlights crisp (Jimenez et al. 2015).
+void brdf_split(
+  vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a,
+  float metallic, float ior, float transmission, vec3 ms, float filmV,
+  out vec3 outDiff, out vec3 outSpec
+) {
+  outDiff = vec3(0.0);
+  outSpec = vec3(0.0);
   float nv = dot(n, v);
   float nl = dot(n, l);
-  if (nv <= 0.0 || nl <= 0.0) return vec3(0.0);
+  if (nv <= 0.0 || nl <= 0.0) return;
   vec3 h = normalize(v + l);
   float nh = clamp(dot(n, h), 0.0, 1.0);
   float vh = clamp(dot(v, h), 0.0, 1.0);
@@ -391,7 +403,8 @@ vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, 
     dv = ggx_d(nh, a) * visibility(nv, nl, a);
   }
   vec3 diffuse = color * (1.0 - metallic) * (1.0 - transmission) / PI;
-  vec3 outColor = (1.0 - F) * diffuse + dv * F * ms;
+  outDiff = (1.0 - F) * diffuse;
+  outSpec = dv * F * ms;
 
   vec3 sheen = clamp(u_sheen.rgb, 0.0, 1.0);
   float sheenMax = max(sheen.r, max(sheen.g, sheen.b));
@@ -399,14 +412,24 @@ vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, 
     float sr = clamp(u_sheen.w, MIN_ROUGHNESS, 1.0);
     float sv = charlie_d(nh, sr) * neubelt_v(nv, nl);
     float eS = max(sheen_albedo_approx(nv, sr), sheen_albedo_approx(nl, sr));
-    outColor = outColor * clamp(1.0 - sheenMax * eS, 0.0, 1.0) + sheen * sv;
+    float atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
+    outDiff *= atten;
+    outSpec = outSpec * atten + sheen * sv;
   }
 
   if (u_coat.x > 0.0) {
     vec2 cc = clearcoat_lobe(nv, nl, nh, vh, u_coat.x, u_coat.y);
-    outColor = outColor * (1.0 - cc.y) + vec3(cc.x);
+    outDiff *= (1.0 - cc.y);
+    outSpec = outSpec * (1.0 - cc.y) + vec3(cc.x);
   }
-  return outColor;
+}
+
+// brdf.rs `brdf_in_frame`.
+vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, float metallic, float ior, float transmission, vec3 ms, float filmV) {
+  vec3 diff;
+  vec3 spec;
+  brdf_split(n, t, b, v, l, color, r, a, metallic, ior, transmission, ms, filmV, diff, spec);
+  return diff + spec;
 }
 
 vec3 srgb(vec3 c) {
@@ -593,8 +616,25 @@ void main() {
   // diffuse part darkened by ambient occlusion, the mirror part replaced by
   // reflections where they find something); glass, which they cannot see
   // through, keeps it here.
-  bool split = u_gi.x > 0.5 && u_color.a >= 1.0;
-  vec3 nits = split ? vec3(0.0) : diffuseIndirect + spec * irradiance / PI;
+  bool isSss = u_subsurface.w != 0.0 && u_color.a >= 1.0;
+  bool split = !isSss && u_gi.x > 0.5 && u_color.a >= 1.0;
+  vec3 specIndirect = spec * irradiance / PI;
+  vec3 nits = split ? vec3(0.0) : (isSss ? specIndirect : diffuseIndirect + specIndirect);
+  vec3 sssDiffNits = isSss ? diffuseIndirect : vec3(0.0);
+
+  // Thin-object back-lit transmittance (subsurface.rs `thin_transmittance`).
+  float frontDist = length(v_world - u_eye.xyz);
+  vec3 thinT = vec3(0.0);
+  if (isSss) {
+    float thick = u_subsurface.w > 0.0
+      ? u_subsurface.w
+      : max(texelFetch(u_src4, ivec2(gl_FragCoord.xy), 0).r - frontDist, 0.002);
+    if (u_subsurface.w < 0.0 && texelFetch(u_src4, ivec2(gl_FragCoord.xy), 0).r <= frontDist) {
+      thick = 0.05;
+    }
+    vec3 sssD = max(u_subsurface.xyz, vec3(1e-5));
+    thinT = 0.25 * exp(-thick / sssD) + 0.75 * exp(-thick / (3.0 * sssD));
+  }
 
   for (int i = 0; i < MAX_LIGHTS; i++) {
     if (i >= u_lightCount) break;
@@ -604,28 +644,52 @@ void main() {
     vec4 k = u_lights[i * 4 + 3];
     vec3 l;
     float e;
+    float eBack;
     vec3 tint = c.rgb;
     if (p.w < 0.5) {
       l = normalize(p.xyz);
-      e = c.w * max(dot(n, l), 0.0);
+      eBack = c.w;
+      e = eBack * max(dot(n, l), 0.0);
     } else {
       vec3 toLight = p.xyz - v_world;
       float d2 = max(dot(toLight, toLight), 1e-8);
       float d = sqrt(d2);
       l = toLight / d;
-      e = c.w * max(dot(n, l), 0.0) / d2 * range_window(d, s.w);
+      eBack = c.w / d2 * range_window(d, s.w);
       if (p.w > 2.5) tint *= projected(p.xyz, s.xyz, k.x, k.y, k.w, v_world);
-      else if (p.w > 1.5) e *= spot_cone(dot(-l, s.xyz), k.x, k.y);
+      else if (p.w > 1.5) eBack *= spot_cone(dot(-l, s.xyz), k.x, k.y);
+      e = eBack * max(dot(n, l), 0.0);
     }
     int slot = int(k.z + 0.5) - 1;
     if (slot >= 0 && e > 0.0) e *= shadow_factor(slot, v_world, n, l, p.xyz);
-    nits += brdf(n, t, b, v, l, color, r, a, metallic, ior, transmission, ms, filmV) * e * tint;
+    if (isSss) {
+      vec3 dLobe;
+      vec3 sLobe;
+      brdf_split(n, t, b, v, l, color, r, a, metallic, ior, transmission, ms, filmV, dLobe, sLobe);
+      sssDiffNits += dLobe * e * tint;
+      nits += sLobe * e * tint;
+      // Thin-object back-lit transmission (Barre-Brisebois & Bouchard 2011).
+      vec3 backH = normalize(l + n * 0.35);
+      float viewBack = pow(clamp(dot(v, -backH), 0.0, 1.0), 3.0);
+      float wrapBack = clamp(dot(-n, l) * 0.5 + 0.5, 0.0, 1.0);
+      float transTerm = 0.55 * viewBack + 0.35 * wrapBack;
+      sssDiffNits += color * (1.0 - metallic) * thinT * transTerm * eBack * tint / PI;
+    } else {
+      nits += brdf(n, t, b, v, l, color, r, a, metallic, ior, transmission, ms, filmV) * e * tint;
+    }
   }
 
   vec3 glow = color * u_emissive;
   vec3 light = nits * u_exposure + glow;
-  o_color = vec4(u_linearOut > 0.5 ? light : srgb(light), u_color.a);
-  o_emissive = vec4(glow, 1.0);
-  o_surface = split ? vec4(spec, r) : vec4(0.0);
-  o_indirect = split ? vec4(diffuseIndirect * u_exposure, 1.0) : vec4(0.0);
+  if (isSss) {
+    o_color = vec4(light, u_color.a);
+    o_emissive = vec4(glow, 1.0);
+    o_surface = vec4(sssDiffNits * u_exposure, 1.0);
+    o_indirect = vec4(u_subsurface.xyz, frontDist);
+  } else {
+    o_color = vec4(u_linearOut > 0.5 ? light : srgb(light), u_color.a);
+    o_emissive = vec4(glow, 1.0);
+    o_surface = split ? vec4(spec, r) : vec4(0.0);
+    o_indirect = split ? vec4(diffuseIndirect * u_exposure, 1.0) : vec4(0.0);
+  }
 }

@@ -18,7 +18,11 @@ panic = "abort"
 strip = true
 
 # The wave engine's tests step large grids (a two-slit tank is ~10⁸ cell
-# updates); optimise just this crate in test/dev builds so they stay quick.
+# updates, and a three-cascade 256² FFT ocean transforms millions of complex
+# butterflies); optimise math and waves in dev builds so tests stay quick.
+[profile.dev.package.simbiguity-math]
+opt-level = 3
+
 [profile.dev.package.simbiguity-waves]
 opt-level = 3
 

@@ -377,6 +377,7 @@ fn program(v: u32) -> Option<Program> {
         22 => Program::InstancedXform,
         23 => Program::Impostor,
         24 => Program::Grass,
+        25 => Program::Ocean,
         _ => return None,
     })
 }
@@ -446,6 +447,9 @@ fn uniform(v: u32) -> Option<Uniform> {
         GrassBounds,
         GrassParams,
         Snow,
+        OceanCascade,
+        OceanScale,
+        OceanWater,
     ]
     .get(v as usize)
     .copied()
@@ -805,6 +809,10 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 25]),
+            Ok(alloc::vec![Command::SetProgram(Program::Ocean)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 26]),
             bad
         );
         assert_eq!(
@@ -1001,8 +1009,11 @@ mod tests {
         assert_eq!(uniform(59), Some(Uniform::GrassBounds));
         assert_eq!(uniform(60), Some(Uniform::GrassParams));
         assert_eq!(uniform(61), Some(Uniform::Snow));
-        assert_eq!(uniform(62), None);
-        assert_eq!(Uniform::COUNT, 62);
+        assert_eq!(uniform(62), Some(Uniform::OceanCascade));
+        assert_eq!(uniform(63), Some(Uniform::OceanScale));
+        assert_eq!(uniform(64), Some(Uniform::OceanWater));
+        assert_eq!(uniform(65), None);
+        assert_eq!(Uniform::COUNT, 65);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

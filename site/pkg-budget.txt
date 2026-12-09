@@ -86,15 +86,16 @@ simbiguity_render_wasm.simd.wasm 676000
 # reason: brittle fracture: shared Hertz contact + Griffith/Irwin math and cited Strength catalog in simbiguity-materials, 3D Voronoi convex polyhedron clipping & fracture solver in simbiguity-physics, and the 5-scene Breakage view/WASM demo (measured 498762 bytes), +76.4 KB
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials (candle-wax, skin, milk, jade, soap) and subsurface citations in simbiguity-materials (measured 507042 bytes), +8.3 KB (+1.6%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 520052 bytes), +9.9 KB
-# reason: Look::realistic() default look (shadows, auto probes, GTAO/SSR, TAA, auto-exposure, dynamic resolution) in physics views plus Uniform::Snow and snow catalog entries/citations in simbiguity-materials (measured 564192 bytes)
+# reason: Look::realistic() default look (shadows, auto probes, GTAO/SSR, TAA, auto-exposure, dynamic resolution) in physics views plus Uniform::Snow, snow catalog updates, and shared Program::Ocean pass (measured 564192 bytes)
 simbiguity_physics_wasm.wasm 572000
-# reason: WebAssembly SIMD (simd128) build of physics bridge with Look::realistic() default look, Uniform::Snow, and snow catalog updates (measured 554838 bytes)
+# reason: WebAssembly SIMD (simd128) build of physics bridge with Look::realistic() default look, Uniform::Snow, snow catalog updates, and shared Program::Ocean pass (measured 554838 bytes)
 simbiguity_physics_wasm.simd.wasm 563000
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
-simbiguity_waves_wasm.wasm 84000
-# reason: WebAssembly SIMD (simd128) build of the waves bridge (measured 81221 bytes)
-simbiguity_waves_wasm.simd.wasm 83500
+# reason: spectral ocean and lakes: deterministic radix-2 FFT, JONSWAP/Pierson-Moskowitz spectra, finite-depth dispersion, 3-cascade ocean renderer with clipmap rings, floating buoy, WeatherSim wind, simbiguity-sky lighting, and Look::realistic() default look (measured 270415 bytes)
+simbiguity_waves_wasm.wasm 275000
+# reason: WebAssembly SIMD (simd128) build of the waves bridge with spectral ocean, floating buoy, sky-lit 3D renderer, and Look::realistic() default look (measured 267471 bytes)
+simbiguity_waves_wasm.simd.wasm 272000
 
 # reason: new audio bridge: two-room acoustics, doorway transmission, impulse responses, impact clicks, Rust-side raster (measured 74.9 KB)
 # reason: contact sounds: modal synthesis (bars, plates, rings), Hertz impacts, rolling and scraping, and the tap-the-table scenes, split into small tested helpers (measured 109387 bytes), +31.6 KB
@@ -143,9 +144,9 @@ simbiguity_thermal_wasm.simd.wasm 126500
 # reason: shared frame encoder SSS pass (Program::Sss, Uniform::Subsurface, thickness pre-pass) (measured 160836 bytes), +1.8 KB (+1.1%)
 # reason: shared frame encoder volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, BindCloudShadow) (measured 164892 bytes), +4.1 KB (+2.5%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 174036 bytes), +9.1 KB
-# reason: Look::realistic() default look (ranked shadows, portal-room auto probes, GTAO/SSR, TAA, auto-exposure) in house demo (measured 223265 bytes)
+# reason: Look::realistic() default look (ranked shadows, portal-room auto probes, GTAO/SSR, TAA, auto-exposure) in house demo plus shared Program::Ocean pass (measured 223265 bytes)
 simbiguity_house_wasm.wasm 228000
-# reason: WebAssembly SIMD (simd128) build of house bridge with Look::realistic() default look (measured 220654 bytes)
+# reason: WebAssembly SIMD (simd128) build of house bridge with Look::realistic() default look and shared Program::Ocean pass (measured 220654 bytes)
 simbiguity_house_wasm.simd.wasm 225500
 
 # The walk demo gets its own bridge: added to the physics bridge it measured
@@ -166,9 +167,9 @@ simbiguity_house_wasm.simd.wasm 225500
 # reason: the physics world it links now evaluates brittle fracture (Hertzian impact stress + 3D Voronoi fragmentation) in World::step and carries Strength + Porous citations in simbiguity-materials (measured 410366 bytes), +49.5 KB
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials in simbiguity-materials (measured 419060 bytes), +8.7 KB (+2.1%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 431782 bytes), +9.1 KB
-# reason: Look::realistic() default look (PBR materials, shadows, auto probes, GTAO/SSR, TAA, auto-exposure) in walk demo plus Uniform::Snow and snow catalog entries/citations in simbiguity-materials (measured 484392 bytes)
+# reason: Look::realistic() default look (PBR materials, shadows, auto probes, GTAO/SSR, TAA, auto-exposure) in walk demo plus Uniform::Snow, snow catalog updates, and shared Program::Ocean pass (measured 484392 bytes)
 simbiguity_walk_wasm.wasm 492000
-# reason: WebAssembly SIMD (simd128) build of walk bridge with Look::realistic() default look, Uniform::Snow, and snow catalog updates (measured 476797 bytes)
+# reason: WebAssembly SIMD (simd128) build of walk bridge with Look::realistic() default look, Uniform::Snow, snow catalog updates, and shared Program::Ocean pass (measured 476797 bytes)
 simbiguity_walk_wasm.simd.wasm 484000
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);

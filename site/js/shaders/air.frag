@@ -233,7 +233,7 @@ void main() {
   // dome directly (T_media = 0 so it replaces the background cleanly).
   if (atmosActive && depth >= 1.0) {
     vec3 sky = render_sky_dome(eye, dir);
-    o_color = vec4(sky * u_exposure, 0.0);
+    o_color = vec4(min(sky * u_exposure, vec3(60000.0)), 0.0);
     return;
   }
 

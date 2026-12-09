@@ -3,9 +3,14 @@
 # `public_api_listing_matches`. A change here is a change outside
 # programs can see: note it in CHANGELOG.md.
 lib.rs: pub mod measure
+lib.rs: pub mod ocean_bridge
+lib.rs: pub mod ocean_buoy
+lib.rs: pub mod ocean_lighting
+lib.rs: pub mod ocean_scene
 lib.rs: pub mod raster
 lib.rs: pub mod render
 lib.rs: pub mod status
+lib.rs: pub use ocean_bridge::*
 lib.rs: pub extern "C" fn waves_string_new(length: f64, wave_speed: f64, damping: f64, stiffness: f64) -> u32
 lib.rs: pub extern "C" fn waves_pipe_new(length: f64, radius: f64, closed_left: u32, damping: f64) -> u32
 lib.rs: pub extern "C" fn waves_excite(h: u32, position: f64, amplitude: f64) -> i32
@@ -35,6 +40,81 @@ measure.rs: pub fn measured_fundamental(recorded: &[f64], expected: f64) -> Opti
 measure.rs: pub fn spectrum_window(recorded: &[f64]) -> &[f64]
 measure.rs: pub fn fade_out(samples: &mut [f32])
 measure.rs: pub fn measured_spacing(tank: &Tank, setup: &DoubleSlit, settled: bool) -> Option<f64>
+ocean_bridge.rs: pub extern "C" fn waves_ocean_new(wind_speed: f64, depth: f64, fetch: f64, hour: f64, seed: u32) -> u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_free(h: u32) -> i32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_set_params(h: u32, wind_speed: f64, depth: f64, fetch: f64, hour: f64) -> i32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_set_weather_wind(h: u32, enabled: u32) -> i32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_set_camera(h: u32, yaw: f64, pitch: f64, distance: f64, target_y: f64) -> i32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_step(h: u32, dt: f64) -> i32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_mesh_count(h: u32) -> u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_mesh_vertices_ptr(h: u32, i: u32) -> *const f32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_mesh_vertices_len(h: u32, i: u32) -> u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_mesh_indices_ptr(h: u32, i: u32) -> *const u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_mesh_indices_len(h: u32, i: u32) -> u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_atlas_ptr(h: u32) -> *const u8
+ocean_bridge.rs: pub extern "C" fn waves_ocean_atlas_width(h: u32) -> u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_atlas_height(h: u32) -> u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_atlas_tex_id(h: u32) -> u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_normal_tex_id(h: u32) -> u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_roughness_tex_id(h: u32) -> u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_normal_map_ptr(h: u32) -> *const u8
+ocean_bridge.rs: pub extern "C" fn waves_ocean_roughness_map_ptr(h: u32) -> *const u8
+ocean_bridge.rs: pub extern "C" fn waves_ocean_detail_size(h: u32) -> u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_encode(h: u32, width: u32, height: u32) -> i32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_cmd_ptr(h: u32) -> *const u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_height_at(h: u32, x: f64, z: f64) -> f64
+ocean_bridge.rs: pub extern "C" fn waves_ocean_velocity_y_at(h: u32, x: f64, z: f64) -> f64
+ocean_bridge.rs: pub extern "C" fn waves_ocean_significant_height(h: u32) -> f64
+ocean_bridge.rs: pub extern "C" fn waves_ocean_dominant_wavelength(h: u32) -> f64
+ocean_bridge.rs: pub extern "C" fn waves_ocean_phase_speed(h: u32) -> f64
+ocean_bridge.rs: pub extern "C" fn waves_ocean_buoy_height(h: u32) -> f64
+ocean_bridge.rs: pub extern "C" fn waves_ocean_buoy_tilt_deg(h: u32) -> f64
+ocean_bridge.rs: pub extern "C" fn waves_ocean_foam_coverage(h: u32) -> f64
+ocean_bridge.rs: pub extern "C" fn waves_ocean_wind_speed(h: u32) -> f64
+ocean_buoy.rs: pub struct FloatingBuoy
+ocean_buoy.rs: struct FloatingBuoy :: pub pos: Vec3
+ocean_buoy.rs: struct FloatingBuoy :: pub vel: Vec3
+ocean_buoy.rs: struct FloatingBuoy :: pub roll: f64
+ocean_buoy.rs: struct FloatingBuoy :: pub pitch: f64
+ocean_buoy.rs: struct FloatingBuoy :: pub ang_vel: [f64; 2]
+ocean_buoy.rs: struct FloatingBuoy :: pub radius: f64
+ocean_buoy.rs: struct FloatingBuoy :: pub draft: f64
+ocean_buoy.rs: impl FloatingBuoy :: pub fn new(h0: f64) -> FloatingBuoy
+ocean_buoy.rs: impl FloatingBuoy :: pub fn step(&mut self, ocean: &OceanCascades, dt: f64)
+ocean_buoy.rs: impl FloatingBuoy :: pub fn orientation(&self) -> Quat
+ocean_buoy.rs: impl FloatingBuoy :: pub fn tilt_deg(&self) -> f64
+ocean_lighting.rs: pub fn water_body_color(depth: f64) -> [f32; 3]
+ocean_scene.rs: pub use crate::ocean_buoy::FloatingBuoy
+ocean_scene.rs: pub use crate::ocean_lighting::water_body_color
+ocean_scene.rs: pub const LIVE_OCEAN_RES: usize = 64
+ocean_scene.rs: pub struct OceanWorld
+ocean_scene.rs: impl OceanWorld :: pub fn new(wind_speed: f64, depth: f64, fetch: f64, hour: f64, seed: u64) -> Result<OceanWorld, WaveError>
+ocean_scene.rs: impl OceanWorld :: pub fn set_params(&mut self, wind_speed: f64, depth: f64, fetch: f64, hour: f64) -> Result<(), WaveError>
+ocean_scene.rs: impl OceanWorld :: pub fn set_weather_wind(&mut self, enabled: bool)
+ocean_scene.rs: impl OceanWorld :: pub fn set_camera(&mut self, yaw: f64, pitch: f64, distance: f64, target_y: f64)
+ocean_scene.rs: impl OceanWorld :: pub fn step(&mut self, dt: f64)
+ocean_scene.rs: impl OceanWorld :: pub fn encode(&mut self, width: u32, height: u32) -> usize
+ocean_scene.rs: impl OceanWorld :: pub fn cmd_ptr(&self) -> *const u32
+ocean_scene.rs: impl OceanWorld :: pub fn mesh_count(&self) -> usize
+ocean_scene.rs: impl OceanWorld :: pub fn mesh(&self, i: usize) -> Option<&Mesh>
+ocean_scene.rs: impl OceanWorld :: pub fn atlas_pixels(&self) -> &[u8]
+ocean_scene.rs: impl OceanWorld :: pub fn atlas_width(&self) -> u32
+ocean_scene.rs: impl OceanWorld :: pub fn atlas_height(&self) -> u32
+ocean_scene.rs: impl OceanWorld :: pub fn atlas_texture_id(&self) -> u32
+ocean_scene.rs: impl OceanWorld :: pub fn normal_texture_id(&self) -> u32
+ocean_scene.rs: impl OceanWorld :: pub fn mr_texture_id(&self) -> u32
+ocean_scene.rs: impl OceanWorld :: pub fn normal_pixels(&self) -> &[u8]
+ocean_scene.rs: impl OceanWorld :: pub fn mr_pixels(&self) -> &[u8]
+ocean_scene.rs: impl OceanWorld :: pub fn detail_size(&self) -> u32
+ocean_scene.rs: impl OceanWorld :: pub fn height_at(&self, x: f64, z: f64) -> f64
+ocean_scene.rs: impl OceanWorld :: pub fn velocity_y_at(&self, x: f64, z: f64) -> f64
+ocean_scene.rs: impl OceanWorld :: pub fn significant_height(&self) -> f64
+ocean_scene.rs: impl OceanWorld :: pub fn dominant_wavelength(&self) -> f64
+ocean_scene.rs: impl OceanWorld :: pub fn phase_speed(&self) -> f64
+ocean_scene.rs: impl OceanWorld :: pub fn buoy_height(&self) -> f64
+ocean_scene.rs: impl OceanWorld :: pub fn buoy_tilt_deg(&self) -> f64
+ocean_scene.rs: impl OceanWorld :: pub fn foam_coverage(&self) -> f64
+ocean_scene.rs: impl OceanWorld :: pub fn wind_speed(&self) -> f64
 raster.rs: pub type Rgb = [u8; 3]
 raster.rs: pub struct Canvas
 raster.rs: struct Canvas :: pub width: usize

@@ -705,6 +705,12 @@
     ]
   },
   {
+    "description": "A 3-cascade spectral ocean with floating buoy and sky-lit 3D rendering.",
+    "filePath": "site/js/simbiguity-waves.js",
+    "name": "Ocean",
+    "testFile": "site/js/simbiguity-waves.test.js"
+  },
+  {
     "description": "Inputs for simulation preset, integrator, and parameters",
     "filePath": "site/demos/physics/components/controls.js",
     "name": "PhysicsControls",
@@ -948,6 +954,25 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Interactive 3D Open Sea and Lakes demo page showcasing a three-cascade JONSWAP/Pierson-Moskowitz FFT ocean, finite-depth dispersion, Jacobian whitecap foam, Beer-Lambert depth absorption, WeatherSim wind gusts, and a floating navigation buoy.",
+    "filePath": "site/demos/sea/index.html",
+    "name": "SeaPage",
+    "scenarios": [
+      "sea-sunset-buoy",
+      "sea-calm-dawn",
+      "sea-force-7-gale",
+      "sea-shallow-lake",
+      "sea-no-float-render-targets"
+    ],
+    "tags": [
+      "waves",
+      "ocean",
+      "3d-rendering",
+      "demo"
+    ],
+    "testFile": "site/smoke.test.js"
   },
   {
     "description": "What rooms and tanks share: stepping, the time step, readouts and freeing.",
@@ -1375,6 +1400,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
+    "description": "Adds the five navigation-buoy meshes (hull, waterline stripe, steel mast, radar reflector collar, glowing amber beacon lantern) to `scene`.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
+    "name": "add_buoy_meshes",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs"
   },
   {
     "description": "Adds a classical sculpted bust (pedestal, shoulders, neck, head, nose ridge and ear rims) centred at `x` with `mat`.",
@@ -2373,6 +2404,12 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Attaches clipmap meshes, textures and [`OceanLayer`] to `scene`.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "attach_ocean_layer",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
     "description": "Converts a transmissive material's glTF-style attenuation color and reference distance into Beer-Lambert absorption coefficients sigma_a per RGB channel.",
     "filePath": "crates/simbiguity-materials/src/derived.rs",
     "name": "attenuation_coefficients",
@@ -3022,6 +3059,12 @@
     "testFile": "site/demos/sun/readouts.test.js"
   },
   {
+    "description": "Beaufort wind scale descriptor for a 10 m wind speed in m/s.",
+    "filePath": "site/demos/sea/state.js",
+    "name": "beaufortLabel",
+    "testFile": "site/demos/sea/state.test.js"
+  },
+  {
     "description": "Evaluates Beer-Lambert volumetric transmittance exp(-sigma_a * distance) per linear RGB channel.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "beer_lambert",
@@ -3111,6 +3154,36 @@
       "simd"
     ],
     "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
+    "description": "Computes periodic wrapped grid indices and fractional bilinear interpolation weights for world (x, z) coordinates.",
+    "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
+    "name": "bilerp_coords",
+    "tags": [
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
+  },
+  {
+    "description": "Performs periodic bilinear interpolation over a scalar f64 ocean patch grid such as foam or vertical velocity.",
+    "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
+    "name": "bilerp_f64",
+    "tags": [
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
+  },
+  {
+    "description": "Performs periodic bilinear interpolation over a Vec3 ocean patch grid such as 3D wave displacement or surface normals.",
+    "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
+    "name": "bilerp_vec3",
+    "tags": [
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
   },
   {
     "description": "Bilinear lookup of per-texel values at an octahedral point.",
@@ -3309,6 +3382,12 @@
       "obscura-demo"
     ],
     "testFile": "site/demos/obscura/controls.test.js"
+  },
+  {
+    "description": "Wires every slider, preset button, weather toggle and reset button in `doc`.",
+    "filePath": "site/demos/sea/controls.js",
+    "name": "bindControls",
+    "testFile": "site/demos/sea/controls.test.js"
   },
   {
     "description": "Turns clicks on the shadows demo buttons into room or size state changes.",
@@ -4291,6 +4370,17 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-terrain/tests/unit.rs"
+  },
+  {
+    "description": "Constructs a three-cascade JONSWAP OceanCascades with wind-scaled choppiness and Jacobian foam threshold.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
+    "name": "build_ocean_cascades",
+    "tags": [
+      "waves",
+      "ocean",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
   },
   {
     "description": "Builds the anisotropic paper sheet preset with a central fountain-pen ink drop.",
@@ -7740,6 +7830,12 @@
     "testFile": "crates/simbiguity-physics/src/world.rs"
   },
   {
+    "description": "Computes upward unit surface normals and horizontal-Jacobian whitecap foam across a periodic `n × n` displacement grid with side length `patch_size`.",
+    "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
+    "name": "compute_normals_and_foam",
+    "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
+  },
+  {
     "description": "Computes the Vicsek polarization order parameter phi across 2D heading angles.",
     "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
     "name": "compute_order_parameter",
@@ -7758,6 +7854,12 @@
       "hydrology"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes `simbiguity-sky` daylight, exponential atmosphere, camera exposure `ev100` and clear sky colour for `hour` (0..24) and `wind_speed` (m/s).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
+    "name": "compute_sea_lighting",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
   },
   {
     "description": "Evaluates simbiguity-sky solar position, daylight, exposure and Rayleigh/aerosol aerial perspective atmosphere for an hour and turbidity.",
@@ -7924,6 +8026,12 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/impact.rs"
+  },
+  {
+    "description": "Computes formatted control input values and ARIA pressed states from `state`. Pure.",
+    "filePath": "site/demos/sea/controls.js",
+    "name": "controlDisplays",
+    "testFile": "site/demos/sea/controls.test.js"
   },
   {
     "description": "Computes pure pressed/selected states, visibility flags and labels for the flocks control panel.",
@@ -8186,6 +8294,12 @@
       "browser-api"
     ],
     "testFile": "site/test/ac.test.js"
+  },
+  {
+    "description": "Creates the sea demo controller managing the WASM ocean handle, camera, readouts, parameter updates and live frame loop.",
+    "filePath": "site/demos/sea/controller.js",
+    "name": "createSeaController",
+    "testFile": "site/demos/sea/controller.test.js"
   },
   {
     "description": "Allocates a shadow-map render target, or a point light's cube of them, with a float distance image and a depth buffer.",
@@ -9022,6 +9136,12 @@
     "testFile": "crates/simbiguity-render/src/brdf_layers.rs"
   },
   {
+    "description": "Normalised directional spreading function `D(θ)` (`∫_{-π}^{π} D(θ) dθ = 1`). Combines a wind-aligned `cos²` lobe `(2/π) cos²(θ − θ_w)` for waves travelling with the wind and an isotropic swell floor `swell / (2π)`.",
+    "filePath": "crates/simbiguity-waves/src/spectrum.rs",
+    "name": "directional_spread",
+    "testFile": "crates/simbiguity-waves/src/spectrum.rs"
+  },
+  {
     "description": "Computes wavelength-dependent index of refraction anchored to ior_d at the 589.3 nm sodium D line using Cauchy dispersion slope b.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "dispersed_ior",
@@ -9031,6 +9151,12 @@
       "transmission"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Angular frequency `ω(k, h) = √(g · k · tanh(k·h))` in rad/s for wavenumber `k` (rad/m) and water depth `h` (m).",
+    "filePath": "crates/simbiguity-waves/src/spectrum.rs",
+    "name": "dispersion_omega",
+    "testFile": "crates/simbiguity-waves/src/spectrum.rs"
   },
   {
     "description": "Minimum squared distance from point `(px, py)` to line segment `a..b`.",
@@ -9668,6 +9794,17 @@
     "testFile": "crates/simbiguity-texture/src/maps.rs"
   },
   {
+    "description": "Encodes a tangent-space normal component in [-1, 1] into an RGBA8 normal-map channel centered at 128.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "encode_normal_byte",
+    "tags": [
+      "waves",
+      "ocean",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
     "description": "Packs unit normals into an RGBA normal-map image.",
     "filePath": "crates/simbiguity-texture/src/normal.rs",
     "name": "encode_normals",
@@ -9675,6 +9812,12 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/normal.rs"
+  },
+  {
+    "description": "Pushes ocean uniforms, atlas binding, and concentric clipmap draw calls onto `out`. Caller must already have bound [`crate::Program::Ocean`] and the water PBR material.",
+    "filePath": "crates/simbiguity-render/src/ocean.rs",
+    "name": "encode_ocean_draws",
+    "testFile": "crates/simbiguity-render/src/ocean.rs"
   },
   {
     "description": "Appends one .sbmesh part: counts, flags, material floats, vertices, surface and indices.",
@@ -9695,6 +9838,17 @@
     }
   },
   {
+    "description": "Quantizes a normalized signed displacement or normal component in [-1, 1] into an unsigned RGBA8 byte.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "encode_signed",
+    "tags": [
+      "waves",
+      "ocean",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
     "description": "Encode solution to shareable string",
     "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
     "name": "encode_solution",
@@ -9708,6 +9862,17 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/cie.rs"
+  },
+  {
+    "description": "Quantizes a normalized unit scalar in [0, 1] such as foam or roughness into an unsigned RGBA8 byte.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "encode_unit",
+    "tags": [
+      "waves",
+      "ocean",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
     "description": "Lazily loads the base render WASM bridge and constructs the procedural Landscape hills view on first use.",
@@ -10852,6 +11017,18 @@
     ]
   },
   {
+    "description": "Forward 2D radix-2 FFT in place over a row-major `width × height` buffer. Both `width` and `height` must be powers of two, and `data.len()` must equal `width * height`.",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "fft2d",
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "Forward 1D radix-2 Cooley–Tukey FFT in place. `data.len()` must be a power of two.",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "fft_in_place",
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
     "description": "Direction k of n on the spherical Fibonacci lattice: evenly spread probe ray directions.",
     "filePath": "crates/simbiguity-render/src/probes/octahedral.rs",
     "name": "fibonacci_direction",
@@ -11111,6 +11288,17 @@
       "walkable-worlds"
     ],
     "testFile": "site/demos/walk/state.test.js"
+  },
+  {
+    "description": "Parses an optional hash parameter as a finite number clamped to [min, max], returning the preset fallback otherwise.",
+    "filePath": "site/demos/sea/state.js",
+    "name": "finiteOr",
+    "tags": [
+      "waves",
+      "ocean",
+      "demo"
+    ],
+    "testFile": "site/demos/sea/state.test.js"
   },
   {
     "description": "Ready-made scene: a cold room warmed by a 1.5 kW fire, losing heat through a brick wall, a window and draughts.",
@@ -12240,6 +12428,12 @@
     "testFile": "site/demos/landscape/readouts.test.js"
   },
   {
+    "description": "Formats decimal solar hours as `HH:MM`.",
+    "filePath": "site/demos/sea/state.js",
+    "name": "formatHour",
+    "testFile": "site/demos/sea/state.test.js"
+  },
+  {
     "description": "Produces clamped, formatted input values and display labels for the metal substrate picker and thin-film thickness slider.",
     "filePath": "site/demos/materials/metal-controls.js",
     "name": "formatMetalFilmReadouts",
@@ -13053,6 +13247,12 @@
       "3d-rendering"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Group velocity `c_g = dω/dk` in m/s for wavenumber `k` (rad/m) and depth `h` (m). Equals `½ c_p` in deep water and `c_p = √(g·h)` in shallow water.",
+    "filePath": "crates/simbiguity-waves/src/spectrum.rs",
+    "name": "group_velocity",
+    "testFile": "crates/simbiguity-waves/src/spectrum.rs"
   },
   {
     "description": "Computes the smooth grout mask (`0` = stone face, `1` = recessed grout) for a `TILES_PER_SIDE × TILES_PER_SIDE` grid on `[0, 1]²`.",
@@ -14153,6 +14353,18 @@
     "testFile": "xtask/src/public_api_tests.rs"
   },
   {
+    "description": "Inverse 2D radix-2 FFT in place over a row-major `width × height` buffer (divides by `width * height`). Both `width` and `height` must be powers of two, and `data.len()` must equal `width * height`.",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "ifft2d",
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "Inverse 1D radix-2 Cooley–Tukey FFT in place (divides by `data.len()`). `data.len()` must be a power of two.",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "ifft_in_place",
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
     "description": "Illuminance in lux a light source puts on a surface point with a given normal: I cos theta / d squared.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "illuminance",
@@ -14551,6 +14763,17 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "Stores an OceanWorld instance in the thread-local WASM handle table, reusing any freed slot and returning a 1-based handle.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "insert_ocean",
+    "tags": [
+      "waves",
+      "ocean",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
     "description": "Maintains a deterministic sorted top-k neighbour list breaking distance ties by smaller index.",
     "filePath": "crates/simbiguity-flocks/src/neighbours.rs",
     "name": "insert_sorted",
@@ -14720,6 +14943,12 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/spatial.rs"
+  },
+  {
+    "description": "Inverts horizontal chop displacement `p = g + D(g)` via two fixed-point steps.",
+    "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
+    "name": "invert_chop",
+    "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
   },
   {
     "description": "Reference irradiance at a surface point: exact direct lamp light plus pi times the mean radiance of cosine-sampled paths.",
@@ -14971,6 +15200,18 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
+  },
+  {
+    "description": "JONSWAP (Hasselmann et al., 1973) 1D angular frequency variance spectrum `S(ω)` in `m²·s/rad` for `wind_speed` (m/s) and `fetch` (m).",
+    "filePath": "crates/simbiguity-waves/src/spectrum.rs",
+    "name": "jonswap",
+    "testFile": "crates/simbiguity-waves/src/spectrum.rs"
+  },
+  {
+    "description": "Returns `(alpha, omega_p, gamma)` for the JONSWAP spectrum at `wind_speed` (m/s) and `fetch` (m), smoothly saturating to the Pierson–Moskowitz limit `(0.0081, 0.8772·g/U, 1.0)` at very long or infinite fetch.",
+    "filePath": "crates/simbiguity-waves/src/spectrum.rs",
+    "name": "jonswap_parameters",
+    "testFile": "crates/simbiguity-waves/src/spectrum.rs"
   },
   {
     "description": "The flame scene readouts JSON the page shows: time, chart captions, door, wick, lit, colour, table rows and the fuel source.",
@@ -17216,6 +17457,21 @@
     }
   },
   {
+    "description": "Bootstraps the Open Sea and Lakes WebGL2 canvas, loads simbiguity_waves_wasm.wasm, wires controls and orbit zoom, and starts the sea controller.",
+    "filePath": "site/demos/sea/demo.js",
+    "name": "main",
+    "tags": [
+      "waves",
+      "ocean",
+      "3d-rendering",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "DOM and WebGL2 canvas bootstrapper for site/demos/sea/index.html; all state, control, readout and lifecycle logic is extracted and unit-tested in state.js, readouts.js, controls.js and controller.js.",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Boots the shadows demo page: loads the render bridge and executor, builds the room from the URL hash and composes the controls and readouts.",
     "filePath": "site/demos/shadows/demo.js",
     "name": "main",
@@ -19318,6 +19574,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Converts outdoor scene illuminance in lux into a clamped camera exposure value EV100 for filmic tone mapping.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
+    "name": "outdoor_ev100",
+    "tags": [
+      "waves",
+      "ocean",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
+  },
+  {
     "description": "Works out the weather and the room for `settings` by running the day from midnight to the chosen hour, five minutes at a time. The sun's height from the sky model drives the weather's temperature, and the weather's cloud dims the sun on the room.",
     "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
     "name": "outdoors",
@@ -19362,6 +19629,12 @@
       "smoothness"
     ],
     "testFile": "xtask/src/walk_path.rs"
+  },
+  {
+    "description": "Packs all three cascades into `atlas_pixels` (`3N × 2N` RGBA8) and cascade 2 into `normal_pixels` + `mr_pixels` (`N × N` RGBA8), updating quantization scales on `scene.ocean`.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "pack_ocean_textures",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
     "description": "Packs a view readouts, camera angles in degrees and animation time into the flat buffer JS reads.",
@@ -20004,6 +20277,12 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "Phase speed `c_p = ω / k` in m/s for wavenumber `k` (rad/m) and depth `h` (m). In the shallow long-wave limit (`k·h → 0`), returns `√(g·h)`.",
+    "filePath": "crates/simbiguity-waves/src/spectrum.rs",
+    "name": "phase_speed",
+    "testFile": "crates/simbiguity-waves/src/spectrum.rs"
   },
   {
     "description": "Evaluates a normalised two-lobe Henyey-Greenstein phase function approximating forward silver-lining and backward Mie scattering by cloud droplets.",
@@ -21263,6 +21542,12 @@
       "realistic-look"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Pierson–Moskowitz (1964) 1D angular frequency variance spectrum `S(ω)` in `m²·s/rad` for a fully developed sea at `wind_speed` (m/s).",
+    "filePath": "crates/simbiguity-waves/src/spectrum.rs",
+    "name": "pierson_moskowitz",
+    "testFile": "crates/simbiguity-waves/src/spectrum.rs"
   },
   {
     "description": "Const constructor for one PIGMENTS row: pairs an id, name, source label, scattering estimate and note with its measured reflectance row.",
@@ -23587,6 +23872,12 @@
       "obscura-demo"
     ],
     "testFile": "site/demos/obscura/readouts.test.js"
+  },
+  {
+    "description": "Formats an ocean readout snapshot into element-id -> text pairs. Pure. @param {{ windSpeed: () => number, significantHeight: () => number, dominantWavelength: () => number, phaseSpeed: () => number, foamCoverage: () => number, buoyHeight: () => number, buoyTiltDeg: () => number, }} ocean",
+    "filePath": "site/demos/sea/readouts.js",
+    "name": "readoutText",
+    "testFile": "site/demos/sea/readouts.test.js"
   },
   {
     "description": "The shadows demo readout lines: which light, its size, and the seat penumbra under the bulb.",
@@ -29998,6 +30289,12 @@
     }
   },
   {
+    "description": "Parses URL hash parameters (`#preset=gale&wind=16&depth=2&t=6.0`) into a complete demo state object.",
+    "filePath": "site/demos/sea/state.js",
+    "name": "stateFromHash",
+    "testFile": "site/demos/sea/state.test.js"
+  },
+  {
     "description": "Reads the shadows demo state (room, light size, no-float) from the URL hash, falling back to defaults.",
     "filePath": "site/demos/shadows/state.js",
     "name": "stateFromHash",
@@ -30232,6 +30529,12 @@
     "filePath": "crates/simbiguity-physics/src/integrate.rs",
     "name": "step_rigid_bodies",
     "testFile": "crates/simbiguity-physics/src/integrate.rs"
+  },
+  {
+    "description": "Advances living spray droplets, emits new droplets off foamy crests in gale winds (`≥ 10 m/s`), and writes instance offsets into `scene`.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "step_spray",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
     "description": "Advances bedrock heights by one O(n) Braun-Willett implicit stream-power incision and tectonic uplift step.",
@@ -30994,6 +31297,12 @@
     "testFile": "site/demos/obscura/controls.test.js"
   },
   {
+    "description": "Syncs all sea-demo sliders, outputs and toggle buttons in `doc` to `state`.",
+    "filePath": "site/demos/sea/controls.js",
+    "name": "syncControls",
+    "testFile": "site/demos/sea/controls.test.js"
+  },
+  {
     "description": "Sets aria-pressed on every shadows demo room and size button.",
     "filePath": "site/demos/shadows/controls.js",
     "name": "syncControls",
@@ -31092,6 +31401,12 @@
       "snow"
     ],
     "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
+    "description": "Updates the five buoy scene-node transforms from `buoy`'s pose.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
+    "name": "sync_buoy_nodes",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs"
   },
   {
     "description": "Time for a mode to fade 60 dB from its frequency and loss factor, T60 = 6.908/(pi f eta).",
@@ -31822,6 +32137,12 @@
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
+    "description": "TMA finite-depth spectral attenuation factor `Φ(ω, h) ∈ [0, 1]` (Bouws et al., 1985), limiting long-wave energy in shallow water while returning `1.0` in deep water (`ω·√(h/g) ≥ 2`).",
+    "filePath": "crates/simbiguity-waves/src/spectrum.rs",
+    "name": "tma_depth_factor",
+    "testFile": "crates/simbiguity-waves/src/spectrum.rs"
+  },
+  {
     "description": "Helper for toPixels",
     "filePath": "site/demos/circuit-lab/scope.js",
     "name": "toPixels",
@@ -32104,6 +32425,17 @@
     "testFile": "crates/simbiguity-optics/src/trace.rs"
   },
   {
+    "description": "Applies a separable 2D radix-2 forward or inverse FFT over a row-major buffer by transforming rows, transposing, transforming columns, and transposing back.",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "transform_2d",
+    "tags": [
+      "math",
+      "fft",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
     "description": "Computes the border morph factor ramping linearly across the outer 25 percent of a clipmap ring.",
     "filePath": "crates/simbiguity-render/src/clipmap.rs",
     "name": "transition_alpha",
@@ -32141,6 +32473,12 @@
       "air"
     ],
     "testFile": "crates/simbiguity-render/src/media.rs"
+  },
+  {
+    "description": "Cache-blocked square transpose (`dst[c * n + r] = src[r * n + c]`).",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "transpose_square",
+    "testFile": "crates/simbiguity-math/src/fft.rs"
   },
   {
     "description": "How far any point of a body can move in a step: linear speed plus its fastest core corner's spin speed |w x p|, times dt.",
@@ -33270,6 +33608,12 @@
     "testFile": "crates/simbiguity-physics/src/mechanisms.rs"
   },
   {
+    "description": "Beer–Lambert water body colour (linear RGB) computed from Pope & Fry (1997) water absorption coefficients `σ_a` and water depth `depth` (m).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
+    "name": "water_body_color",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
+  },
+  {
     "description": "Colour of the water at a given height: light at crests, dark in troughs, saturating at plus or minus 0.4.",
     "filePath": "crates/simbiguity-waves-wasm/src/render.rs",
     "name": "water_colour",
@@ -33277,6 +33621,18 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
+  },
+  {
+    "description": "2D wavevector variance density `Ψ(kx, kz)` in `m⁴` such that `∬ Ψ(k) dk_x dk_z = ∫ S(ω) dω = m_0`.",
+    "filePath": "crates/simbiguity-waves/src/spectrum.rs",
+    "name": "wave_spectrum_2d",
+    "testFile": "crates/simbiguity-waves/src/spectrum.rs"
+  },
+  {
+    "description": "Wavelength `λ` (m) of a linear gravity wave with period `period` (s) in water of depth `depth` (m). Solves `ω(2π/λ, h) = 2π/T` via deterministic Newton iteration. In deep water this matches `λ = g·T² / (2π)`.",
+    "filePath": "crates/simbiguity-waves/src/spectrum.rs",
+    "name": "wavelength",
+    "testFile": "crates/simbiguity-waves/src/spectrum.rs"
   },
   {
     "description": "Maps a uniform sample in 0..1 to a visible vacuum wavelength in 400..700 nm and its energy-balanced linear RGB weight.",
@@ -33405,6 +33761,192 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Height of the ocean cascade atlas in texels (`2N`).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_atlas_height",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Pointer to the packed `3N × 2N` RGBA8 displacement/normal/foam atlas.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_atlas_ptr",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Scene texture id for the ocean cascade atlas.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_atlas_tex_id",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Width of the ocean cascade atlas in texels (`3N`).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_atlas_width",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Floating buoy elevation (m).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_buoy_height",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Floating buoy tilt from vertical (degrees).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_buoy_tilt_deg",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Pointer to the last encoded draw-command buffer words.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_cmd_ptr",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Side length `N` of the square detail maps.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_detail_size",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Dominant spectral peak wavelength (m).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_dominant_wavelength",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Encodes one 3D frame into the draw-command buffer; returns word count.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_encode",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Fraction of ocean surface currently covered by whitecap foam (`0..1`).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_foam_coverage",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Releases an ocean handle.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_free",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Water surface elevation (m) at world `(x, z)` at the current time.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_height_at",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Number of uploaded 3D meshes in the ocean scene.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_mesh_count",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Number of `u32` indices in mesh `i`.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_mesh_indices_len",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Pointer to `u32` triangle indices of mesh `i`.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_mesh_indices_ptr",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Number of `f32` floats in mesh `i`'s vertex buffer.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_mesh_vertices_len",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Pointer to interleaved position + normal `f32` vertices of mesh `i`.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_mesh_vertices_ptr",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Creates a 3-cascade spectral ocean with floating buoy and sky lighting. Returns a handle (`> 0`), or `0` on invalid parameters.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_new",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Pointer to the `N × N` RGBA8 detail normal map.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_normal_map_ptr",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Scene texture id for the detail normal map.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_normal_tex_id",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Dominant spectral peak phase speed (m/s).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_phase_speed",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Pointer to the `N × N` RGBA8 detail foam-roughness ORM map.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_roughness_map_ptr",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Scene texture id for the detail foam-roughness ORM map.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_roughness_tex_id",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Sets the orbit camera around the floating buoy.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_set_camera",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Updates wind speed (m/s), depth (m), fetch (m) and solar time (hours).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_set_params",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Enables (`1`) or disables (`0`) live `WeatherSim` wind coupling.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_set_weather_wind",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Measured significant wave height `H_s` (m).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_significant_height",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Steps the ocean waves, floating buoy and spray forward by `dt` seconds.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_step",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Vertical water surface velocity (m/s) at world `(x, z)`.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_velocity_y_at",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Active wind speed (m/s).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_wind_speed",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
   },
   {
     "description": "Builds an organ pipe of a given length and radius, open or stopped at the left end, stepped at 44.1 kHz.",
@@ -34120,6 +34662,28 @@
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
+    "description": "Looks up a live OceanWorld by 1-based handle in the thread-local slot table and invokes a closure or fallback on missing handles.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "with_ocean",
+    "tags": [
+      "waves",
+      "ocean",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Dispatches a status-returning closure against an OceanWorld handle, recording ERR_HANDLE if the handle is invalid or freed.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "with_ocean_status",
+    "tags": [
+      "waves",
+      "ocean",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
     "description": "Runs a closure on the RGBA picture of a tank or pool session with its width and height; a room has no picture.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "with_picture",
@@ -34582,6 +35146,12 @@
     "testFile": "site/demos/obscura/readouts.test.js"
   },
   {
+    "description": "Writes formatted readout strings into matching DOM elements by id.",
+    "filePath": "site/demos/sea/readouts.js",
+    "name": "writeReadouts",
+    "testFile": "site/demos/sea/readouts.test.js"
+  },
+  {
     "description": "Writes each shadows readout line into its r-key element.",
     "filePath": "site/demos/shadows/readouts.js",
     "name": "writeReadouts",
@@ -34740,6 +35310,12 @@
       "justification": "One-line setTimeout(r, 0) macrotask yield helper used during browser startup",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Yields once to the macrotask queue so the browser stays responsive during settle.",
+    "filePath": "site/demos/sea/controller.js",
+    "name": "yieldTask",
+    "testFile": "site/demos/sea/controller.test.js"
   },
   {
     "description": "Preetham's zenith chromaticity polynomial in turbidity and sun zenith angle.",

@@ -1137,6 +1137,8 @@ pub struct GrassLayer {
     pub transforms: Vec<InstanceTransform>,
 }
 
+pub use crate::ocean::OceanLayer;
+
 /// One directional light plus ambient.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Light {
@@ -1409,6 +1411,8 @@ pub struct Scene {
     pub terrain: Option<Terrain>,
     /// Optional instanced wind-bent grass meadow drawn with [`Program::Grass`].
     pub grass: Option<GrassLayer>,
+    /// Optional three-cascade spectral ocean drawn with [`Program::Ocean`].
+    pub ocean: Option<OceanLayer>,
     /// Optional exponential-atmosphere aerial perspective (Rayleigh + aerosol
     /// extinction and sky in-scattering combined into the froxel air pass).
     pub atmosphere: Option<Atmosphere>,
@@ -1497,6 +1501,7 @@ impl Default for Scene {
             instance_sets: Vec::new(),
             terrain: None,
             grass: None,
+            ocean: None,
             atmosphere: None,
             floating_origin: Vec3::ZERO,
             light: Light::default(),

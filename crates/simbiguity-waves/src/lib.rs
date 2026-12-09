@@ -41,14 +41,26 @@ extern crate alloc;
 extern crate std;
 
 pub mod audio;
+pub mod cascades;
 pub mod error;
 pub mod line;
+pub mod ocean;
+mod ocean_grid;
+pub mod ocean_params;
 pub mod pipe;
+pub mod spectrum;
 pub mod string;
 pub mod tank;
 
+pub use cascades::{OceanCascades, DEFAULT_CASCADE_SIZES};
 pub use error::WaveError;
 pub use line::{End, Line, LineInput, LineParams};
+pub use ocean::Ocean;
+pub use ocean_params::{OceanParams, OceanSnapshot};
 pub use pipe::{Pipe, PipeEnd, PipeParams, END_CORRECTION, SPEED_OF_SOUND};
+pub use spectrum::{
+    dispersion_omega, group_velocity, jonswap, phase_speed, pierson_moskowitz, wavelength,
+    SpectrumKind, GRAVITY,
+};
 pub use string::{StringParams, WaveString};
 pub use tank::{fringe_spacing, DoubleSlit, Source, Tank, TankInput, TankParams, TANK_CFL_LIMIT};

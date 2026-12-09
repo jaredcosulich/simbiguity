@@ -69,3 +69,21 @@ references = [
     { title = "Courant, Friedrichs & Lewy, On the Partial Difference Equations of Mathematical Physics, IBM J. Res. Dev. 11, 215 (1967; English translation of the 1928 paper)", url = "https://doi.org/10.1147/rd.112.0215" },
 ]
 proves = ["tank::tests::cfl_violation_is_an_error", "line::tests", "error::tests"]
+
+[[capability]]
+name = "Open sea and lakes: spectral FFT waves, foam and buoyancy"
+description = "A three-cascade Tessendorf FFT sea driven by the JONSWAP / Pierson–Moskowitz wave spectrum and exact finite-depth dispersion (ω² = g·k·tanh(k·h)), matching deep-water wavelength (99.9 m at 8 s), shallow-water speed (4.43 m/s at 2 m depth) and Pierson–Moskowitz significant height (2.14 m at 10 m/s), with Jacobian whitecap foam and floating buoy dynamics."
+demo = "demos/sea/"
+model = "Linear gravity wave superposition evaluated via a deterministic radix-2 Cooley–Tukey 2D inverse FFT over three disjoint wavenumber cascades (250 m, 67 m, 17 m), horizontal choppiness displacement, Jacobian crest folding for whitecap foam, and Beer–Lambert depth-dependent water absorption."
+assumptions = [
+    "Uniform water depth across each periodic FFT patch; nearshore bathymetry maps are out of scope.",
+    "Linear Airy dispersion with horizontal Gerstner/Tessendorf choppiness; plunging wave overturning is represented by Jacobian foam rather than a 3D free-surface Navier–Stokes splash.",
+    "Buoyancy samples the combined three-cascade surface height and orbital velocity at the hull centre and four float-collar quadrants.",
+]
+valid_range = "Wind speeds 1–20 m/s, water depths 1–500 m, fetches 500 m to fully developed open ocean, power-of-two FFT resolutions ≥ 4."
+references = [
+    { title = "Tessendorf, Simulating Ocean Water (SIGGRAPH Course Notes, 2001)", url = "https://people.computing.clemson.edu/~jtessen/reports/papers_files/coursenotes2004.pdf" },
+    { title = "Hasselmann et al., Measurements of Wind-Wave Growth and Swell Decay during the Joint North Sea Wave Project (JONSWAP, 1973)", url = "https://repository.tudelft.nl/islandora/object/uuid:f204e188-13b9-49d8-a6dc-4fb7c20562fc" },
+    { title = "Pierson & Moskowitz, A Proposed Spectral Form for Fully Developed Wind Seas, J. Geophys. Res. 69, 5181 (1964)", url = "https://doi.org/10.1029/JZ069i024p05181" },
+]
+proves = ["spectrum::tests", "ocean::tests", "cascades::tests", "ocean_grid::tests", "ocean_params::tests"]

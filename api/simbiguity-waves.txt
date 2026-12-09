@@ -7,20 +7,39 @@ audio.rs: pub fn amplitude_at(samples: &[f64], sample_rate: f64, frequency: f64)
 audio.rs: pub fn peak_frequency(samples: &[f64], sample_rate: f64, low: f64, high: f64) -> Option<f64>
 audio.rs: pub fn spectrum(samples: &[f64], sample_rate: f64, max_frequency: f64, bins: usize) -> Vec<f64>
 audio.rs: pub fn normalized(samples: &[f64], peak: f64) -> Vec<f32>
+cascades.rs: pub const DEFAULT_CASCADE_SIZES: [f64; 3] = [250.0, 67.0, 17.0]
+cascades.rs: pub struct OceanCascades
+cascades.rs: impl OceanCascades :: pub fn new(params: OceanParams, patch_sizes: [f64; 3]) -> Result<OceanCascades, WaveError>
+cascades.rs: impl OceanCascades :: pub fn step(&mut self, t: f64)
+cascades.rs: impl OceanCascades :: pub fn cascades(&self) -> &[Ocean; 3]
+cascades.rs: impl OceanCascades :: pub fn height_at(&self, x: f64, z: f64) -> f64
+cascades.rs: impl OceanCascades :: pub fn velocity_at(&self, x: f64, z: f64) -> Vec3
+cascades.rs: impl OceanCascades :: pub fn significant_wave_height(&self) -> f64
+cascades.rs: impl OceanCascades :: pub fn dominant_wavelength(&self) -> f64
+cascades.rs: impl OceanCascades :: pub fn dominant_phase_speed(&self) -> f64
+cascades.rs: impl OceanCascades :: pub fn foam_coverage(&self) -> f64
 error.rs: pub enum WaveError
 error.rs: WaveError :: InvalidParameter(&'static str)
 error.rs: WaveError :: CflViolated
 error.rs: WaveError :: StiffnessNeedsFixedEnds
 error.rs: WaveError :: OutOfBounds
 lib.rs: pub mod audio
+lib.rs: pub mod cascades
 lib.rs: pub mod error
 lib.rs: pub mod line
+lib.rs: pub mod ocean
+lib.rs: pub mod ocean_params
 lib.rs: pub mod pipe
+lib.rs: pub mod spectrum
 lib.rs: pub mod string
 lib.rs: pub mod tank
+lib.rs: pub use cascades::{OceanCascades, DEFAULT_CASCADE_SIZES}
 lib.rs: pub use error::WaveError
 lib.rs: pub use line::{End, Line, LineInput, LineParams}
+lib.rs: pub use ocean::Ocean
+lib.rs: pub use ocean_params::{OceanParams, OceanSnapshot}
 lib.rs: pub use pipe::{Pipe, PipeEnd, PipeParams, END_CORRECTION, SPEED_OF_SOUND}
+lib.rs: pub use spectrum::{dispersion_omega, group_velocity, jonswap, phase_speed, pierson_moskowitz, wavelength, SpectrumKind, GRAVITY}
 lib.rs: pub use string::{StringParams, WaveString}
 lib.rs: pub use tank::{fringe_spacing, DoubleSlit, Source, Tank, TankInput, TankParams, TANK_CFL_LIMIT}
 line.rs: pub enum End
@@ -51,6 +70,41 @@ line.rs: impl Line :: pub fn time(&self) -> f64
 line.rs: impl Line :: pub fn sample(&self, x: f64) -> Result<f64, WaveError>
 line.rs: impl Line :: pub fn advance(&mut self)
 line.rs: impl Line :: pub fn energy(&self) -> f64
+ocean.rs: pub use crate::ocean_params::{OceanParams, OceanSnapshot}
+ocean.rs: pub struct Ocean
+ocean.rs: impl Ocean :: pub fn new(params: OceanParams) -> Result<Ocean, WaveError>
+ocean.rs: impl Ocean :: pub fn step(&mut self, t: f64)
+ocean.rs: impl Ocean :: pub fn params(&self) -> &OceanParams
+ocean.rs: impl Ocean :: pub fn time(&self) -> f64
+ocean.rs: impl Ocean :: pub fn displacement(&self) -> &[Vec3]
+ocean.rs: impl Ocean :: pub fn normals(&self) -> &[Vec3]
+ocean.rs: impl Ocean :: pub fn foam(&self) -> &[f64]
+ocean.rs: impl Ocean :: pub fn sample_displacement(&self, x: f64, z: f64) -> Vec3
+ocean.rs: impl Ocean :: pub fn height_at(&self, x: f64, z: f64) -> f64
+ocean.rs: impl Ocean :: pub fn normal_at(&self, x: f64, z: f64) -> Vec3
+ocean.rs: impl Ocean :: pub fn foam_at(&self, x: f64, z: f64) -> f64
+ocean.rs: impl Ocean :: pub fn velocity_at(&self, x: f64, z: f64) -> Vec3
+ocean.rs: impl Ocean :: pub fn significant_wave_height(&self) -> f64
+ocean.rs: impl Ocean :: pub fn foam_coverage(&self) -> f64
+ocean.rs: pub use crate::cascades::{OceanCascades, DEFAULT_CASCADE_SIZES}
+ocean_params.rs: pub struct OceanParams
+ocean_params.rs: struct OceanParams :: pub wind_speed: f64
+ocean_params.rs: struct OceanParams :: pub wind_dir: f64
+ocean_params.rs: struct OceanParams :: pub fetch: f64
+ocean_params.rs: struct OceanParams :: pub depth: f64
+ocean_params.rs: struct OceanParams :: pub patch_size: f64
+ocean_params.rs: struct OceanParams :: pub resolution: usize
+ocean_params.rs: struct OceanParams :: pub seed: u64
+ocean_params.rs: struct OceanParams :: pub choppiness: f64
+ocean_params.rs: struct OceanParams :: pub foam_threshold: f64
+ocean_params.rs: struct OceanParams :: pub swell: f64
+ocean_params.rs: struct OceanParams :: pub spectrum: SpectrumKind
+ocean_params.rs: struct OceanParams :: pub k_min: f64
+ocean_params.rs: struct OceanParams :: pub k_max: f64
+ocean_params.rs: impl OceanParams :: pub fn open_sea(wind_speed: f64, depth: f64, patch_size: f64, resolution: usize, seed: u64) -> OceanParams
+ocean_params.rs: pub struct OceanSnapshot
+ocean_params.rs: struct OceanSnapshot :: pub params: OceanParams
+ocean_params.rs: struct OceanSnapshot :: pub time: f64
 pipe.rs: pub const SPEED_OF_SOUND: f64 = 343.0
 pipe.rs: pub const END_CORRECTION: f64 = 0.61
 pipe.rs: pub enum PipeEnd
@@ -78,6 +132,22 @@ pipe.rs: impl Pipe :: pub fn blow(&mut self, amplitude: f64)
 pipe.rs: impl Pipe :: pub const MICROPHONE: f64 = 0.07
 pipe.rs: impl Pipe :: pub fn listen(&self) -> f64
 pipe.rs: impl Pipe :: pub fn advance(&mut self)
+spectrum.rs: pub const GRAVITY: f64 = 9.806_65
+spectrum.rs: pub const PM_ALPHA: f64 = 0.0081
+spectrum.rs: pub const PM_BETA: f64 = 0.74
+spectrum.rs: pub enum SpectrumKind
+spectrum.rs: SpectrumKind :: Jonswap
+spectrum.rs: SpectrumKind :: PiersonMoskowitz
+spectrum.rs: pub fn dispersion_omega(k: f64, depth: f64) -> f64
+spectrum.rs: pub fn phase_speed(k: f64, depth: f64) -> f64
+spectrum.rs: pub fn group_velocity(k: f64, depth: f64) -> f64
+spectrum.rs: pub fn wavelength(period: f64, depth: f64) -> f64
+spectrum.rs: pub fn pierson_moskowitz(omega: f64, wind_speed: f64) -> f64
+spectrum.rs: pub fn jonswap_parameters(wind_speed: f64, fetch: f64) -> (f64, f64, f64)
+spectrum.rs: pub fn jonswap(omega: f64, wind_speed: f64, fetch: f64) -> f64
+spectrum.rs: pub fn tma_depth_factor(omega: f64, depth: f64) -> f64
+spectrum.rs: pub fn directional_spread(wave_angle: f64, wind_angle: f64, swell: f64) -> f64
+spectrum.rs: pub fn wave_spectrum_2d(kx: f64, kz: f64, wind_speed: f64, wind_dir: f64, fetch: f64, depth: f64, kind: SpectrumKind, swell: f64) -> f64
 string.rs: pub struct StringParams
 string.rs: struct StringParams :: pub length: f64
 string.rs: struct StringParams :: pub wave_speed: f64

@@ -77,12 +77,15 @@
         "site/demos/circuit-puzzles/game.js::__file_root__",
         "site/demos/colour/demo.js::__file_root__",
         "site/demos/flames/demo.js::__file_root__",
+        "site/demos/flocks/demo.js::__file_root__",
         "site/demos/fluids/demo.js::__file_root__",
+        "site/demos/garden/demo.js::__file_root__",
         "site/demos/hands/demo.js::__file_root__",
         "site/demos/hello-circuit/demo.js::__file_root__",
         "site/demos/house/demo.js::__file_root__",
         "site/demos/imported-model/demo.js::__file_root__",
         "site/demos/indirect/demo.js::__file_root__",
+        "site/demos/landscape/demo.js::__file_root__",
         "site/demos/material-library/demo.js::__file_root__",
         "site/demos/materials/demo.js::__file_root__",
         "site/demos/mechanisms/demo.js::__file_root__",
@@ -92,14 +95,14 @@
         "site/demos/physics/demo.js::__file_root__",
         "site/demos/rc-charging/demo.js::__file_root__",
         "site/demos/sandbox/sandbox.js::__file_root__",
+        "site/demos/sea/demo.js::__file_root__",
         "site/demos/shadows/demo.js::__file_root__",
         "site/demos/smoothness/demo.js::__file_root__",
         "site/demos/softbodies/demo.js::__file_root__",
         "site/demos/sun/demo.js::__file_root__",
         "site/demos/thermal/demo.js::__file_root__",
         "site/demos/walk/demo.js::__file_root__",
-        "site/demos/weather/demo.js::__file_root__",
-        "site/demos/winter/demo.js::__file_root__"
+        "site/demos/weather/demo.js::__file_root__"
       ],
       "imports": [],
       "name": "boot"
@@ -148,6 +151,8 @@
       "importedBy": [
         "site/demos/chemistry/demo.js::main",
         "site/demos/flames/demo.js::main",
+        "site/demos/flocks/demo.js::main",
+        "site/demos/garden/demo.js::main",
         "site/demos/thermal/demo.js::main",
         "site/js/chart-canvas.test.js::__file_root__"
       ],
@@ -171,6 +176,8 @@
       "importedBy": [
         "site/demos/chemistry/demo.js::main",
         "site/demos/flames/demo.js::main",
+        "site/demos/flocks/demo.js::main",
+        "site/demos/garden/demo.js::main",
         "site/demos/thermal/demo.js::main",
         "site/js/chart-canvas.test.js::__file_root__"
       ],
@@ -623,7 +630,7 @@
     "site/js/gl-bindings.js::PASS_SLOTS": {
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
-        "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.js::bindOneProgramSamplers",
         "site/js/gl-bindings.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
@@ -633,8 +640,8 @@
     "site/js/gl-bindings.js::PASS_UNITS": {
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
+        "site/js/gl-bindings.js::bindOneProgramSamplers",
         "site/js/gl-bindings.js::bindPassTexture",
-        "site/js/gl-bindings.js::bindProgramSamplers",
         "site/js/gl-bindings.js::resetFrameTextures",
         "site/js/gl-bindings.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -645,7 +652,7 @@
     "site/js/gl-bindings.js::SHADOW_CUBE_SLOTS": {
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
-        "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.js::bindOneProgramSamplers",
         "site/js/gl-bindings.test.js::__file_root__"
       ],
       "imports": [],
@@ -654,7 +661,7 @@
     "site/js/gl-bindings.js::SHADOW_SLOTS": {
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
-        "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.js::bindOneProgramSamplers",
         "site/js/gl-bindings.js::resetFrameTextures",
         "site/js/gl-bindings.test.js::__file_root__"
       ],
@@ -664,7 +671,7 @@
     "site/js/gl-bindings.js::TEXTURE_SLOTS": {
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
-        "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.js::bindOneProgramSamplers",
         "site/js/gl-bindings.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
@@ -680,6 +687,8 @@
       ],
       "imports": [
         "site/js/gl-ops.js::updateMeshVertices",
+        "site/js/gl-ops.js::uploadGrassTexture",
+        "site/js/gl-ops.js::uploadTerrainTexture",
         "site/js/gl-setup.js::uploadProbeTexture"
       ],
       "name": "__file_root__"
@@ -748,11 +757,7 @@
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "imports": [
-        "site/js/gl-bindings.js::PASS_SLOTS",
-        "site/js/gl-bindings.js::PASS_UNITS",
-        "site/js/gl-bindings.js::SHADOW_CUBE_SLOTS",
-        "site/js/gl-bindings.js::SHADOW_SLOTS",
-        "site/js/gl-bindings.js::TEXTURE_SLOTS"
+        "site/js/gl-bindings.js::bindOneProgramSamplers"
       ],
       "name": "bindProgramSamplers"
     },
@@ -924,9 +929,13 @@
         "site/js/gl-bindings.js::TEXTURE_SLOTS",
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-bindings.js::attachCubeFace",
+        "site/js/gl-bindings.js::bindCloudShadowTarget",
+        "site/js/gl-bindings.js::bindGrassBendAtlas",
+        "site/js/gl-bindings.js::bindOneProgramSamplers",
         "site/js/gl-bindings.js::bindPassTexture",
         "site/js/gl-bindings.js::bindProgramSamplers",
         "site/js/gl-bindings.js::bindShadowTarget",
+        "site/js/gl-bindings.js::bindTerrainAtlas",
         "site/js/gl-bindings.js::bindTexturesSlot",
         "site/js/gl-bindings.js::bindUploadedMesh",
         "site/js/gl-bindings.js::bindUploadedTexture",
@@ -936,7 +945,9 @@
         "site/js/gl-bindings.js::resetFrameTextures",
         "site/js/gl-bindings.js::setLightsUniform",
         "site/js/gl-bindings.js::updateUploadedMesh",
+        "site/js/gl-bindings.js::uploadGrassBendAtlas",
         "site/js/gl-bindings.js::uploadProbesAtlas",
+        "site/js/gl-bindings.js::uploadTerrainAtlas",
         "site/js/gl-bindings.js::upsertVolume"
       ],
       "name": "__file_root__"
@@ -964,6 +975,8 @@
     "site/js/gl-ops.js::createTexture": {
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
+        "site/js/gl-ops.js::uploadGrassTexture",
+        "site/js/gl-ops.js::uploadTerrainTexture",
         "site/js/gl-ops.js::uploadVolumeTexture",
         "site/js/gl-ops.test.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor"
@@ -1075,11 +1088,14 @@
         "site/js/gl-ops.js::createMeshVao",
         "site/js/gl-ops.js::createTexture",
         "site/js/gl-ops.js::drawInstanced",
+        "site/js/gl-ops.js::drawInstancedTransforms",
         "site/js/gl-ops.js::setBlend",
         "site/js/gl-ops.js::setCull",
         "site/js/gl-ops.js::setDepth",
         "site/js/gl-ops.js::setSurfaceDefaults",
         "site/js/gl-ops.js::updateMeshVertices",
+        "site/js/gl-ops.js::uploadGrassTexture",
+        "site/js/gl-ops.js::uploadTerrainTexture",
         "site/js/gl-ops.js::uploadVolumeTexture"
       ],
       "name": "__file_root__"
@@ -1618,16 +1634,17 @@
         "site/demos/air/demo.js::main",
         "site/demos/camera/demo.js::main",
         "site/demos/fluids/demo.js::main",
+        "site/demos/garden/demo.js::main",
         "site/demos/imported-model/demo.js::main",
         "site/demos/indirect/demo.js::main",
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
         "site/demos/night/demo.js::main",
         "site/demos/obscura/demo.js::main",
+        "site/demos/sea/demo.js::main",
         "site/demos/shadows/demo.js::main",
         "site/demos/sun/demo.js::main",
         "site/demos/weather/demo.js::main",
-        "site/demos/winter/demo.js::main",
         "site/js/orbit-input.test.js::__file_root__"
       ],
       "imports": [
@@ -2089,6 +2106,7 @@
         "site/demos/circuit-puzzles/game.js::main",
         "site/demos/imported-model/demo.js::main",
         "site/demos/indirect/demo.js::main",
+        "site/demos/landscape/demo.js::main",
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
         "site/demos/night/demo.js::main",
@@ -2127,6 +2145,7 @@
         "site/js/camera-bridge.js::cameraClass",
         "site/js/gallery-bridge.js::galleryClass",
         "site/js/indirect-bridge.js::indirectClass",
+        "site/js/landscape-bridge.js::landscapeClass",
         "site/js/materials-bridge.js::materialsClass",
         "site/js/model-bridge.js::modelClass",
         "site/js/night-bridge.js::nightClass",
@@ -2158,6 +2177,14 @@
       "imports": [],
       "name": "Instrument"
     },
+    "site/js/simbiguity-waves.js::Ocean": {
+      "filePath": "site/js/simbiguity-waves.js",
+      "importedBy": [
+        "site/js/simbiguity-waves.js::Waves"
+      ],
+      "imports": [],
+      "name": "Ocean"
+    },
     "site/js/simbiguity-waves.js::Tank": {
       "filePath": "site/js/simbiguity-waves.js",
       "importedBy": [
@@ -2176,6 +2203,7 @@
       ],
       "imports": [
         "site/js/simbiguity-waves.js::Instrument",
+        "site/js/simbiguity-waves.js::Ocean",
         "site/js/simbiguity-waves.js::Tank",
         "site/js/simbiguity-waves.js::WavesError"
       ],
@@ -2626,7 +2654,6 @@
     "site/js/weather-bridge.js::weatherArgs": {
       "filePath": "site/js/weather-bridge.js",
       "importedBy": [
-        "site/js/weather-bridge.js::weatherClass",
         "site/js/weather-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -2644,16 +2671,12 @@
         "site/js/simbiguity-render.js::viewClasses",
         "site/js/weather-bridge.test.js::__file_root__"
       ],
-      "imports": [
-        "site/js/weather-bridge.js::weatherArgs",
-        "site/js/weather-bridge.js::weatherReadoutsFromArray"
-      ],
+      "imports": [],
       "name": "weatherClass"
     },
     "site/js/weather-bridge.js::weatherReadoutsFromArray": {
       "filePath": "site/js/weather-bridge.js",
       "importedBy": [
-        "site/js/weather-bridge.js::weatherClass",
         "site/js/weather-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -2663,8 +2686,11 @@
       "filePath": "site/js/weather-bridge.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/weather-bridge.js::CLOUD_TYPES",
         "site/js/weather-bridge.js::SKIES",
+        "site/js/weather-bridge.js::WEATHER_VIEWS",
         "site/js/weather-bridge.js::__file_root__",
+        "site/js/weather-bridge.js::cloudInfoFromArray",
         "site/js/weather-bridge.js::weatherArgs",
         "site/js/weather-bridge.js::weatherClass",
         "site/js/weather-bridge.js::weatherReadoutsFromArray"
@@ -2703,11 +2729,16 @@
         "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/circuit-puzzles/game.js::main",
+        "site/demos/flocks/demo.js::__file_root__",
+        "site/demos/flocks/demo.js::main",
         "site/demos/fluids/demo.js::main",
+        "site/demos/garden/demo.js::__file_root__",
+        "site/demos/garden/demo.js::main",
         "site/demos/hands/demo.js::main",
         "site/demos/house/demo.js::main",
         "site/demos/imported-model/demo.js::main",
         "site/demos/indirect/demo.js::main",
+        "site/demos/landscape/demo.js::main",
         "site/demos/material-library/demo.js::main",
         "site/demos/materials/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
@@ -2718,14 +2749,13 @@
         "site/demos/physics/ui-controller.js::setupUI",
         "site/demos/rc-charging/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
+        "site/demos/sea/demo.js::main",
         "site/demos/shadows/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/demos/softbodies/demo.js::main",
         "site/demos/sun/demo.js::main",
         "site/demos/walk/demo.js::main",
         "site/demos/weather/demo.js::main",
-        "site/demos/winter/demo.js::__file_root__",
-        "site/demos/winter/demo.js::main",
         "site/examples/box-drop/main.js::main",
         "site/js/chart-canvas.js::makeChart",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -2736,9 +2766,13 @@
         "site/js/gl-bindings.js::NEUTRAL",
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-bindings.js::attachCubeFace",
+        "site/js/gl-bindings.js::bindCloudShadowTarget",
+        "site/js/gl-bindings.js::bindGrassBendAtlas",
+        "site/js/gl-bindings.js::bindOneProgramSamplers",
         "site/js/gl-bindings.js::bindPassTexture",
         "site/js/gl-bindings.js::bindProgramSamplers",
         "site/js/gl-bindings.js::bindShadowTarget",
+        "site/js/gl-bindings.js::bindTerrainAtlas",
         "site/js/gl-bindings.js::bindTexturesSlot",
         "site/js/gl-bindings.js::bindUploadedMesh",
         "site/js/gl-bindings.js::bindUploadedTexture",
@@ -2748,11 +2782,14 @@
         "site/js/gl-bindings.js::resetFrameTextures",
         "site/js/gl-bindings.js::setLightsUniform",
         "site/js/gl-bindings.js::updateUploadedMesh",
+        "site/js/gl-bindings.js::uploadGrassBendAtlas",
         "site/js/gl-bindings.js::uploadProbesAtlas",
+        "site/js/gl-bindings.js::uploadTerrainAtlas",
         "site/js/gl-bindings.js::upsertVolume",
         "site/js/gl-ops.js::createMesh",
         "site/js/gl-ops.js::createTexture",
         "site/js/gl-ops.js::drawInstanced",
+        "site/js/gl-ops.js::drawInstancedTransforms",
         "site/js/gl-ops.js::setBlend",
         "site/js/gl-ops.js::setCull",
         "site/js/gl-ops.js::setDepth",
@@ -2842,12 +2879,15 @@
         "site/demos/circuit-puzzles/game.js",
         "site/demos/colour/demo.js",
         "site/demos/flames/demo.js",
+        "site/demos/flocks/demo.js",
         "site/demos/fluids/demo.js",
+        "site/demos/garden/demo.js",
         "site/demos/hands/demo.js",
         "site/demos/hello-circuit/demo.js",
         "site/demos/house/demo.js",
         "site/demos/imported-model/demo.js",
         "site/demos/indirect/demo.js",
+        "site/demos/landscape/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/mechanisms/demo.js",
@@ -2857,14 +2897,14 @@
         "site/demos/physics/demo.js",
         "site/demos/rc-charging/demo.js",
         "site/demos/sandbox/sandbox.js",
+        "site/demos/sea/demo.js",
         "site/demos/shadows/demo.js",
         "site/demos/smoothness/demo.js",
         "site/demos/softbodies/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/thermal/demo.js",
         "site/demos/walk/demo.js",
-        "site/demos/weather/demo.js",
-        "site/demos/winter/demo.js"
+        "site/demos/weather/demo.js"
       ],
       "imports": []
     },
@@ -2886,6 +2926,8 @@
       "importedBy": [
         "site/demos/chemistry/demo.js",
         "site/demos/flames/demo.js",
+        "site/demos/flocks/demo.js",
+        "site/demos/garden/demo.js",
         "site/demos/thermal/demo.js",
         "site/js/chart-canvas.test.js"
       ],
@@ -3205,16 +3247,17 @@
         "site/demos/air/demo.js",
         "site/demos/camera/demo.js",
         "site/demos/fluids/demo.js",
+        "site/demos/garden/demo.js",
         "site/demos/imported-model/demo.js",
         "site/demos/indirect/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/night/demo.js",
         "site/demos/obscura/demo.js",
+        "site/demos/sea/demo.js",
         "site/demos/shadows/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/weather/demo.js",
-        "site/demos/winter/demo.js",
         "site/js/orbit-input.test.js"
       ],
       "imports": []
@@ -3324,6 +3367,7 @@
         "site/demos/circuit-puzzles/game.js",
         "site/demos/imported-model/demo.js",
         "site/demos/indirect/demo.js",
+        "site/demos/landscape/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/night/demo.js",
@@ -3343,6 +3387,7 @@
         "site/js/camera-bridge.js",
         "site/js/gallery-bridge.js",
         "site/js/indirect-bridge.js",
+        "site/js/landscape-bridge.js",
         "site/js/materials-bridge.js",
         "site/js/model-bridge.js",
         "site/js/night-bridge.js",
@@ -3519,11 +3564,14 @@
         "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-lab/components/board-view.js",
         "site/demos/circuit-puzzles/game.js",
+        "site/demos/flocks/demo.js",
         "site/demos/fluids/demo.js",
+        "site/demos/garden/demo.js",
         "site/demos/hands/demo.js",
         "site/demos/house/demo.js",
         "site/demos/imported-model/demo.js",
         "site/demos/indirect/demo.js",
+        "site/demos/landscape/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/mechanisms/demo.js",
@@ -3533,13 +3581,13 @@
         "site/demos/physics/ui-controller.js",
         "site/demos/rc-charging/demo.js",
         "site/demos/sandbox/components/board-area.js",
+        "site/demos/sea/demo.js",
         "site/demos/shadows/demo.js",
         "site/demos/smoothness/demo.js",
         "site/demos/softbodies/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/walk/demo.js",
         "site/demos/weather/demo.js",
-        "site/demos/winter/demo.js",
         "site/examples/box-drop/main.js",
         "site/js/chart-canvas.js",
         "site/js/webgl2-executor.test.js"

@@ -73,6 +73,7 @@ export const PROGRAMS = Object.freeze([
   ["instanced_xform.vert", "pbr.frag"],
   ["impostor.vert", "impostor.frag"],
   ["grass.vert", "grass.frag"],
+  ["ocean.vert", "pbr.frag"],
 ]);
 
 /**

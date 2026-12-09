@@ -404,7 +404,10 @@ void brdf_split(
   float nv = dot(n, v);
   float nl = dot(n, l);
   if (nv <= 0.0 || nl <= 0.0) return;
-  vec3 h = normalize(v + l);
+  vec3 vl = v + l;
+  float vl2 = dot(vl, vl);
+  if (vl2 < 1e-10) return;
+  vec3 h = vl * inversesqrt(vl2);
   float nh = clamp(dot(n, h), 0.0, 1.0);
   float vh = clamp(dot(v, h), 0.0, 1.0);
   float df0 = dielectric_f0(ior);
@@ -804,8 +807,9 @@ void main() {
     o_surface = vec4(sssDiffNits * u_exposure, 1.0);
     o_indirect = vec4(u_subsurface.xyz, frontDist);
   } else {
-    o_color = vec4(u_linearOut > 0.5 ? light : srgb(light), u_color.a);
-    o_emissive = vec4(glow, 1.0);
+    vec3 hdrOut = min(light, vec3(60000.0));
+    o_color = vec4(u_linearOut > 0.5 ? hdrOut : srgb(light), u_color.a);
+    o_emissive = vec4(min(glow, vec3(60000.0)), 1.0);
     o_surface = split ? vec4(spec, r) : vec4(0.0);
     o_indirect = split ? vec4(diffuseIndirect * u_exposure, 1.0) : vec4(0.0);
   }

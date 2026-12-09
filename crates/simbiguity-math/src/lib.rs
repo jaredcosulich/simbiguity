@@ -34,6 +34,7 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+pub mod fft;
 pub mod float;
 pub mod linsolve;
 pub mod mat;
@@ -42,6 +43,7 @@ pub mod simd;
 pub mod sparse;
 pub mod vec;
 
+pub use fft::{fft2d, fft_in_place, ifft2d, ifft_in_place, Complex, FftError, FftPlan};
 pub use linsolve::{lu_solve, Lu, SolveError};
 pub use mat::{DenseMatrix, Mat4};
 pub use quat::Quat;

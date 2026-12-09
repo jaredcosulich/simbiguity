@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 
 import { Waves, WavesError, loadWaves, play } from "./simbiguity-waves.js";
 
@@ -127,5 +128,121 @@ describe("play", () => {
     };
     play(context, new Float32Array(3), 44100);
     assert.deepEqual(log, [["buffer", 1, 3, 44100], ["copy", 3, 0], ["connect", "speakers"], ["start"]]);
+  });
+});
+
+describe("Ocean", () => {
+  // Wraps waves_ocean_* exports, uploads meshes and textures, encodes commands, and exposes readouts.
+  it("wraps ocean exports and uploads meshes, textures and encoded commands", () => {
+    const memory = new WebAssembly.Memory({ initial: 4 });
+    new Float32Array(memory.buffer, 2048, 6).set([0, 0, 0, 0, 1, 0]);
+    new Uint32Array(memory.buffer, 2100, 3).set([0, 1, 2]);
+    new Uint32Array(memory.buffer, 2200, 2).set([0x53424443, 1]);
+    const calls = [];
+    const w = {
+      memory,
+      waves_last_error_ptr: () => 0,
+      waves_last_error_len: () => 0,
+      waves_ocean_new: (...a) => { calls.push(["new", ...a]); return 7; },
+      waves_ocean_set_params: (...a) => { calls.push(["params", ...a]); return 0; },
+      waves_ocean_set_weather_wind: (...a) => { calls.push(["weather", ...a]); return 0; },
+      waves_ocean_set_camera: (...a) => { calls.push(["camera", ...a]); return 0; },
+      waves_ocean_step: (...a) => { calls.push(["step", ...a]); return 0; },
+      waves_ocean_mesh_count: () => 1,
+      waves_ocean_mesh_vertices_ptr: () => 2048,
+      waves_ocean_mesh_vertices_len: () => 6,
+      waves_ocean_mesh_indices_ptr: () => 2100,
+      waves_ocean_mesh_indices_len: () => 3,
+      waves_ocean_atlas_width: () => 6,
+      waves_ocean_atlas_height: () => 4,
+      waves_ocean_atlas_ptr: () => 4096,
+      waves_ocean_atlas_tex_id: () => 0,
+      waves_ocean_detail_size: () => 2,
+      waves_ocean_normal_map_ptr: () => 4200,
+      waves_ocean_normal_tex_id: () => 1,
+      waves_ocean_roughness_map_ptr: () => 4300,
+      waves_ocean_roughness_tex_id: () => 2,
+      waves_ocean_encode: () => 2,
+      waves_ocean_cmd_ptr: () => 2200,
+      waves_ocean_height_at: () => 0.42,
+      waves_ocean_velocity_y_at: () => -0.15,
+      waves_ocean_significant_height: () => 2.14,
+      waves_ocean_dominant_wavelength: () => 99.9,
+      waves_ocean_phase_speed: () => 12.4,
+      waves_ocean_buoy_height: () => 0.35,
+      waves_ocean_buoy_tilt_deg: () => 6.2,
+      waves_ocean_foam_coverage: () => 0.08,
+      waves_ocean_wind_speed: () => 9.0,
+      waves_ocean_free: (h) => { calls.push(["free", h]); return 0; },
+    };
+    const ocean = new Waves(w).ocean({ windSpeed: 9, depth: 80, fetch: 250000, hour: 18.85, seed: 42 });
+    ocean.setParams({ windSpeed: 12, depth: 40, fetch: 100000, hour: 12 });
+    ocean.setWeatherWind(true);
+    ocean.setCamera({ yaw: 0.5, pitch: 0.2, distance: 15, targetY: 1 });
+    ocean.step(0.25);
+
+    const uploadedMeshes = [];
+    const uploadedTex = [];
+    const exec = {
+      hasMesh: () => false,
+      uploadMesh: (id, v, idx) => uploadedMeshes.push([id, v.length, idx.length]),
+      uploadTexture: (id, tw, th, px) => uploadedTex.push([id, tw, th, px.length]),
+    };
+    ocean.uploadMeshes(exec);
+    ocean.uploadTextures(exec);
+    const words = ocean.encode(320, 200);
+    assert.deepEqual(uploadedMeshes, [[0, 6, 3]]);
+    assert.deepEqual(uploadedTex, [[0, 6, 4, 96], [1, 2, 2, 16], [2, 2, 2, 16]]);
+    assert.deepEqual(Array.from(words), [0x53424443, 1]);
+    assert.equal(ocean.heightAt(0, 0), 0.42);
+    assert.equal(ocean.velocityYAt(0, 0), -0.15);
+    assert.equal(ocean.significantHeight(), 2.14);
+    assert.equal(ocean.dominantWavelength(), 99.9);
+    assert.equal(ocean.phaseSpeed(), 12.4);
+    assert.equal(ocean.buoyHeight(), 0.35);
+    assert.equal(ocean.buoyTiltDeg(), 6.2);
+    assert.equal(ocean.foamCoverage(), 0.08);
+    assert.equal(ocean.windSpeed(), 9.0);
+    ocean.free();
+    assert.deepEqual(calls.at(-1), ["free", 7]);
+  });
+
+  // Plan acceptance test: compiled WASM ocean produces the exact bit-identical
+  // FNV-1a sample hash as the native Rust ocean_deterministic test.
+  it("ocean_deterministic matches native Rust bit-for-bit in WASM", async () => {
+    const wasmBytes = fs.readFileSync(new URL("../pkg/simbiguity_waves_wasm.wasm", import.meta.url));
+    const { instance } = await WebAssembly.instantiate(wasmBytes, {});
+    const ocean = new Waves(instance.exports).ocean({
+      windSpeed: 9.0,
+      depth: 80.0,
+      fetch: 250000.0,
+      hour: 18.85,
+      seed: 42,
+    });
+    for (let i = 0; i < 8; i++) ocean.step(0.25);
+    const samples = [
+      ocean.heightAt(0.0, 0.0),
+      ocean.heightAt(7.5, -13.25),
+      ocean.velocityYAt(7.5, -13.25),
+      ocean.significantHeight(),
+      ocean.dominantWavelength(),
+      ocean.phaseSpeed(),
+      ocean.buoyHeight(),
+      ocean.buoyTiltDeg(),
+      ocean.foamCoverage(),
+    ];
+    ocean.free();
+    let hash = 0xcbf29ce484222325n;
+    const buf = new ArrayBuffer(8);
+    const f64 = new Float64Array(buf);
+    const u8 = new Uint8Array(buf);
+    for (const v of samples) {
+      f64[0] = v;
+      for (let i = 0; i < 8; i++) {
+        hash ^= BigInt(u8[i]);
+        hash = BigInt.asUintN(64, hash * 0x100000001b3n);
+      }
+    }
+    assert.equal(hash.toString(), "14987182507389406488");
   });
 });

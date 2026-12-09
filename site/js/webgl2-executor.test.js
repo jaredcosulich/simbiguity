@@ -88,8 +88,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the sixty-two slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 62);
+  it("lists the sixty-five slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 65);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -108,6 +108,9 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[59], "u_grassBounds");
     assert.equal(UNIFORMS[60], "u_grassParams");
     assert.equal(UNIFORMS[61], "u_snow");
+    assert.equal(UNIFORMS[62], "u_oceanCascade");
+    assert.equal(UNIFORMS[63], "u_oceanScale");
+    assert.equal(UNIFORMS[64], "u_oceanWater");
     assert.equal(HEIGHT_UNIT, 11);
     assert.equal(GRASS_BEND_UNIT, 11);
     assert.equal(FRESNEL_LUT_UNIT, 14);
@@ -668,8 +671,8 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   // over the picture, 12 the instanced dust motes, 13 the smoke volume
   // ray-marcher, and 14 and 15 the indirect light's ambient occlusion and
   // reflection passes.
-  it("puts TAA at 9 transmission at 16 sss at 17 clouds at 18 to 20 outdoor at 21 to 23 and grass at 24", () => {
-    assert.equal(PROGRAMS.length, 25);
+  it("puts TAA at 9 transmission at 16 sss at 17 clouds at 18 to 20 outdoor at 21 to 23 grass at 24 and ocean at 25", () => {
+    assert.equal(PROGRAMS.length, 26);
     assert.deepEqual(PROGRAMS[14], ["fullscreen.vert", "gtao.frag"]);
     assert.deepEqual(PROGRAMS[15], ["fullscreen.vert", "ssr.frag"]);
     assert.deepEqual(PROGRAMS[16], ["mesh.vert", "transmission.frag"]);
@@ -681,6 +684,7 @@ describe("PROGRAMS and PASS_SLOTS", () => {
     assert.deepEqual(PROGRAMS[22], ["instanced_xform.vert", "pbr.frag"]);
     assert.deepEqual(PROGRAMS[23], ["impostor.vert", "impostor.frag"]);
     assert.deepEqual(PROGRAMS[24], ["grass.vert", "grass.frag"]);
+    assert.deepEqual(PROGRAMS[25], ["ocean.vert", "pbr.frag"]);
     assert.deepEqual(PROGRAMS[9], ["fullscreen.vert", "taa.frag"]);
     assert.deepEqual(PROGRAMS[10], ["fullscreen.vert", "air.frag"]);
     assert.deepEqual(PROGRAMS[11], ["fullscreen.vert", "air_apply.frag"]);

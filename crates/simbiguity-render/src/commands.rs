@@ -152,6 +152,10 @@ pub enum Program {
     /// Instanced wind-bent grass (`site/js/shaders/grass.vert` + `grass.frag`):
     /// bends blades by the per-tile RGBA8 bend texture uploaded by Rust.
     Grass = 24,
+    /// Three-cascade FFT ocean (`site/js/shaders/ocean.vert` + `pbr.frag`):
+    /// displaces clipmap rings by three spectral cascades and shades water
+    /// with Fresnel, absorption and Jacobian whitecap foam.
+    Ocean = 25,
 }
 
 impl Program {
@@ -343,11 +347,18 @@ pub enum Uniform {
     /// glint sparkle strength (`0..=1`), `w` = `1` to modulate coverage by the
     /// Rust-uploaded mask in `u_metalRoughMap.r` (`0` = uniform coverage).
     Snow = 61,
+    /// `vec4 u_oceanCascade`: `xyz` = `1 / patch_size` for the 3 cascades, `w` = atlas tile resolution `N`.
+    OceanCascade = 62,
+    /// `vec4 u_oceanScale`: `x` = max horizontal displacement (m), `y` = max height (m),
+    /// `z` = choppiness, `w` = foam strength.
+    OceanScale = 63,
+    /// `vec4 u_oceanWater`: `rgb` = Beer–Lambert water body colour, `a` = water depth (m).
+    OceanWater = 64,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 62;
+    pub const COUNT: u32 = 65;
 
     /// The aerial-perspective uniform slots, in [`crate::media::Atmosphere::uniforms`]
     /// order.
@@ -1016,14 +1027,17 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_snow`, 61).
+    /// new. Uniform::COUNT is one past the last slot (`u_oceanWater`, 64).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Snow as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::OceanWater as u32 + 1);
+        assert_eq!(Uniform::OceanWater as u32, Uniform::OceanScale as u32 + 1);
+        assert_eq!(Uniform::OceanScale as u32, Uniform::OceanCascade as u32 + 1);
+        assert_eq!(Uniform::OceanCascade as u32, Uniform::Snow as u32 + 1);
         assert_eq!(Uniform::Snow as u32, Uniform::GrassParams as u32 + 1);
         assert_eq!(Uniform::GrassParams as u32, Uniform::GrassBounds as u32 + 1);
         assert_eq!(

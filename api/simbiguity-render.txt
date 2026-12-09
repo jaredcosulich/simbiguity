@@ -288,6 +288,7 @@ commands.rs: Program :: Terrain = 21
 commands.rs: Program :: InstancedXform = 22
 commands.rs: Program :: Impostor = 23
 commands.rs: Program :: Grass = 24
+commands.rs: Program :: Ocean = 25
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -352,7 +353,10 @@ commands.rs: Uniform :: TransmissionDiffuse = 58
 commands.rs: Uniform :: GrassBounds = 59
 commands.rs: Uniform :: GrassParams = 60
 commands.rs: Uniform :: Snow = 61
-commands.rs: impl Uniform :: pub const COUNT: u32 = 62
+commands.rs: Uniform :: OceanCascade = 62
+commands.rs: Uniform :: OceanScale = 63
+commands.rs: Uniform :: OceanWater = 64
+commands.rs: impl Uniform :: pub const COUNT: u32 = 65
 commands.rs: impl Uniform :: pub const ATMOS: [Uniform; crate::media::ATMOS_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const CLOUDS: [Uniform; crate::clouds::CLOUD_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
@@ -534,6 +538,7 @@ lib.rs: pub mod look
 lib.rs: pub mod media
 lib.rs: pub mod mesh
 lib.rs: pub mod motes
+lib.rs: pub mod ocean
 lib.rs: pub mod path
 lib.rs: pub mod pathtrace
 lib.rs: pub mod pick
@@ -565,6 +570,7 @@ lib.rs: pub use look::{Look, LookFlags}
 lib.rs: pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb}
 lib.rs: pub use mesh::Mesh
 lib.rs: pub use motes::Motes
+lib.rs: pub use ocean::OceanLayer
 lib.rs: pub use pick::{Aabb, Hit, Ray}
 lib.rs: pub use pipeline::{HdrPipeline, Post, Tone}
 lib.rs: pub use portals::{Cell, CellId, Level, Portal, Visibility}
@@ -740,6 +746,21 @@ motes.rs: impl Motes :: pub fn steps(&self) -> u64
 motes.rs: impl Motes :: pub fn snapshot(&self) -> MotesState
 motes.rs: impl Motes :: pub fn restore(&mut self, snapshot: &MotesState)
 motes.rs: impl Motes :: pub fn step(&mut self, dt: f64)
+ocean.rs: pub struct OceanLayer
+ocean.rs: struct OceanLayer :: pub clipmap: crate::clipmap::Clipmap
+ocean.rs: struct OceanLayer :: pub center_mesh: MeshId
+ocean.rs: struct OceanLayer :: pub ring_mesh: MeshId
+ocean.rs: struct OceanLayer :: pub material: Material
+ocean.rs: struct OceanLayer :: pub atlas_texture: TextureId
+ocean.rs: struct OceanLayer :: pub cascade_sizes: [f32; 3]
+ocean.rs: struct OceanLayer :: pub atlas_res: u32
+ocean.rs: struct OceanLayer :: pub max_disp_xz: f32
+ocean.rs: struct OceanLayer :: pub max_height: f32
+ocean.rs: struct OceanLayer :: pub choppiness: f32
+ocean.rs: struct OceanLayer :: pub foam_strength: f32
+ocean.rs: struct OceanLayer :: pub water_color: [f32; 3]
+ocean.rs: struct OceanLayer :: pub depth: f32
+ocean.rs: struct OceanLayer :: pub visible: bool
 path.rs: pub fn path_length(path: &[Vec3]) -> f64
 path.rs: pub fn point_along(path: &[Vec3], distance: f64) -> Vec3
 pathtrace.rs: pub use crate::trace::{balance_heuristic, ggx_vndf_aniso_pdf, power_heuristic, sample_ggx_vndf_aniso, smith_g1_aniso, trace_radiance, trace_radiance_with, Bsdf, BsdfSample, DirectStrategy, PhotoRenderer, SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
@@ -1132,6 +1153,7 @@ scene.rs: struct GrassLayer :: pub grid_width: u32
 scene.rs: struct GrassLayer :: pub grid_height: u32
 scene.rs: struct GrassLayer :: pub bend_texels: Vec<u32>
 scene.rs: struct GrassLayer :: pub transforms: Vec<InstanceTransform>
+scene.rs: pub use crate::ocean::OceanLayer
 scene.rs: pub struct Light
 scene.rs: struct Light :: pub direction: Vec3
 scene.rs: struct Light :: pub color: [f32; 3]
@@ -1154,6 +1176,7 @@ scene.rs: struct Scene :: pub instances: Vec<Instances>
 scene.rs: struct Scene :: pub instance_sets: Vec<InstanceSet>
 scene.rs: struct Scene :: pub terrain: Option<Terrain>
 scene.rs: struct Scene :: pub grass: Option<GrassLayer>
+scene.rs: struct Scene :: pub ocean: Option<OceanLayer>
 scene.rs: struct Scene :: pub atmosphere: Option<Atmosphere>
 scene.rs: struct Scene :: pub floating_origin: Vec3
 scene.rs: struct Scene :: pub light: Light

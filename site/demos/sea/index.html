@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open sea and lakes — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 25%, Canvas);
+      --line-strong: color-mix(in srgb, CanvasText 65%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+      --active: color-mix(in srgb, CanvasText 15%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 74rem; margin: 1.75rem auto; padding: 0 1.5rem; line-height: 1.55; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 56rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 56rem) { .stage { grid-template-columns: 1fr; } }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #071321; cursor: grab; touch-action: none; outline: none; }
+    canvas:active { cursor: grabbing; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.45rem 0 0; }
+    .unsupported { margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.5rem; border: 1px solid var(--line-strong); background: var(--panel); }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.2rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.75rem; margin: 0; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+    .controls h2 { font-size: 0.9rem; margin: 0.75rem 0 0.3rem; }
+    .controls h2:first-child { margin-top: 0; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 0.88rem; margin-top: 0.5rem; font-variant-numeric: tabular-nums; }
+    .controls input[type="range"] { width: 100%; margin: 0.2rem 0 0.35rem; }
+    .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem; margin-top: 0.3rem; }
+    .controls button { font: inherit; font-size: 0.86rem; padding: 0.38rem 0.5rem; border-radius: 0.45rem; border: 1px solid var(--line-strong); background: Canvas; color: inherit; cursor: pointer; }
+    .controls button[aria-pressed="true"] { background: var(--active); font-weight: 600; }
+    .controls button.full { width: 100%; margin-top: 0.5rem; }
+    .explain { margin-top: 1.5rem; max-width: 56rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 1.75rem; font-size: 0.88rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Open sea and lakes</h1>
+  <p class="lede">
+    A three-cascade spectral ocean driven by the <strong>JONSWAP / Pierson–Moskowitz</strong> wave
+    spectrum and exact finite-depth dispersion (<code>ω² = g·k·tanh(k·h)</code>), evaluated by a
+    deterministic radix-2 FFT in Rust. Horizontal choppiness sharpens crests into breaking
+    <strong>whitecap foam</strong> where the surface Jacobian folds, Beer–Lambert water absorption
+    shifts a 2&nbsp;m lake to turquoise and deep sea to sapphire, and a moored navigation buoy bobs
+    and tilts on the swell.
+  </p>
+
+  <div class="stage">
+    <div>
+      <canvas id="view" tabindex="0" aria-label="An interactive 3D ocean surface with wind-driven waves, whitecap foam, sunset reflections, and a floating navigation buoy."></canvas>
+      <div id="unsupported" class="unsupported" hidden><p></p></div>
+      <p class="hint">Drag on the canvas to orbit around the buoy; scroll to zoom.</p>
+    </div>
+
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Wind</dt><dd id="r-wind">–</dd>
+        <dt>Significant height Hₛ</dt><dd id="r-hs">–</dd>
+        <dt>Peak wavelength λₚ</dt><dd id="r-lambda">–</dd>
+        <dt>Phase speed cₚ</dt><dd id="r-speed">–</dd>
+        <dt>Whitecap foam</dt><dd id="r-foam">–</dd>
+        <dt>Buoy heave &amp; tilt</dt><dd id="r-buoy">–</dd>
+      </dl>
+
+      <div class="controls">
+        <h2>Sea states</h2>
+        <div class="btn-row">
+          <button type="button" data-preset="buoy" aria-pressed="true">Sunset buoy</button>
+          <button type="button" data-preset="dawn" aria-pressed="false">Calm dawn</button>
+          <button type="button" data-preset="gale" aria-pressed="false">Force-7 gale</button>
+          <button type="button" data-preset="lake" aria-pressed="false">Shallow lake</button>
+        </div>
+
+        <h2>Wind &amp; water</h2>
+        <div class="slider-head">
+          <label for="wind">Wind speed (10 m)</label>
+          <output id="wind-out">9.0 m/s</output>
+        </div>
+        <input type="range" id="wind" min="1.0" max="20.0" step="0.2" value="9.0">
+
+        <div class="slider-head">
+          <label for="depth">Water depth</label>
+          <output id="depth-out">80 m</output>
+        </div>
+        <input type="range" id="depth" min="1.0" max="150.0" step="0.5" value="80.0">
+
+        <div class="slider-head">
+          <label for="fetch">Fetch</label>
+          <output id="fetch-out">250 km</output>
+        </div>
+        <input type="range" id="fetch" min="1" max="300" step="1" value="250">
+
+        <div class="slider-head">
+          <label for="hour">Solar time</label>
+          <output id="hour-out">18:51</output>
+        </div>
+        <input type="range" id="hour" min="5.0" max="19.5" step="0.05" value="18.85">
+
+        <button type="button" id="weather-toggle" class="full" aria-pressed="false">Couple WeatherSim wind gusts</button>
+        <button type="button" id="reset" class="full">Reset sunset view</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>JONSWAP spectrum &amp; three-cascade FFT</h2>
+    <p>
+      Each Fourier wavevector receives a deterministic complex Gaussian amplitude weighted by the
+      JONSWAP variance density for the chosen wind speed and fetch (approaching Pierson–Moskowitz's
+      <code>Hₛ ≈ 0.21·U²/g</code> in a fully developed sea). Three non-repeating patch scales
+      (250&nbsp;m swell, 67&nbsp;m wind sea, 17&nbsp;m chop) split the wavenumber band with zero
+      double-counting and displace concentric clipmap rings out to the horizon.
+    </p>
+    <h2>Dispersion, whitecaps &amp; buoyancy</h2>
+    <p>
+      Deep-water waves disperse with <code>λ = g·T² / 2π</code> (an 8&nbsp;s swell is 99.9&nbsp;m
+      long), while a 2&nbsp;m shallow lake caps long-wave phase speed at <code>c = √(g·h) ≈
+      4.43&nbsp;m/s</code> and attenuates long swells via the TMA finite-depth factor. Steep crests
+      fold horizontally until the displacement Jacobian drops below the breaking threshold, raising
+      whitecaps and wind-blown spray while multi-point buoyancy heaves and tilts the floating buoy.
+    </p>
+  </section>
+
+  <p class="source">
+    Source: <code>crates/simbiguity-math/src/fft.rs</code>,
+    <code>crates/simbiguity-waves/src/spectrum.rs</code>,
+    <code>crates/simbiguity-waves/src/ocean.rs</code>,
+    <code>crates/simbiguity-waves-wasm/src/ocean_scene.rs</code>,
+    <code>site/js/shaders/ocean.vert</code>,
+    <code>site/js/shaders/pbr.frag</code>.
+  </p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

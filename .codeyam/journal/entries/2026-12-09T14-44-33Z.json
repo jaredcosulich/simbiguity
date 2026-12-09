@@ -1,0 +1,346 @@
+{
+  "timestamp": "2026-12-09T14:44:33Z",
+  "title": "Open sea and lakes: wind-driven ocean waves, foam and floating objects",
+  "feature": "Open sea and lakes: wind-driven ocean waves, foam and floating objects",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe open sea is the largest natural surface there is, and its look is set by physics a learner can check: wind blowing over a long fetch builds a predictable spectrum of waves, long waves travel faster than short ones (dispersion), waves slow and steepen in shallow water, and crests break into foam when they get too steep. `simbiguity-waves` has a 2D ripple tank (`crates/simbiguity-waves/src/tank.rs`) and `simbiguity-fluids` simulates water in a box, but neither can make a sea to the horizon. This plan adds an **ocean and lake surface** to `simbiguity-waves`: Tessendorf's **FFT ocean** built from the **JONSWAP** spectrum for a wind speed and fetch, the full dispersion relation `ω² = g·k·tanh(k·h)` for any depth, choppy (horizontal) displacement, **whitecap foam** where the surface folds, and floating objects bobbing on it. A zero-dependency FFT is added to `simbiguity-math`.\n\n## Key Decisions\n\n- **Spectral ocean, not a fluid sim**: the surface is a sum of many sine waves with random phases and spectrum-weighted amplitudes, evaluated by inverse FFT on a tiling patch (Tessendorf 2001). This is what film and games use, it is exact linear wave theory, and it is cheap.\n- **JONSWAP from wind and fetch** (Hasselmann et al. 1973), with Pierson–Moskowitz as the fully developed limit and a directional spreading function. The wind speed comes from the weather engine through the bridge.\n- **Finite depth** via `tanh(kh)`, so a lake or shallow bay has slower, shorter waves; a per-cell depth map is out of scope for the FFT patch (stated), shoaling handled by a simple depth attenuation at shores.\n- **FFT in `simbiguity-math`**: radix-2 Cooley–Tukey, complex type, 2D transform; deterministic (fixed butterfly order, no FMA). Useful later for audio spectra too.\n- **Rendering**: displacement and normal textures from Rust, cascaded patches at 3 scales to hide tiling; water shading uses Fresnel and the absorption colour from the glass-and-water plan (a dependency); foam from the Jacobian of the displacement (`J < threshold`).\n- **Buoyancy**: `height_at(x, z, t)` and `velocity_at` exposed so the physics bridge can float a boat or a bottle.\n\n## Implementation\n\n### 1. FFT\n\n**New file**: `crates/simbiguity-math/src/fft.rs`\n\n`Complex`, `fft_in_place`, `ifft_in_place`, `fft2d`; exported from `crates/simbiguity-math/src/lib.rs`.\n\n### 2. Ocean\n\n**New file**: `crates/simbiguity-waves/src/ocean.rs`\n\n`OceanParams { wind_speed, wind_dir, fetch, depth, patch_size, resolution, seed }`, `Ocean::new`, `step(t)`, `height_at`, `displacement`, `normals`, `foam`. Spectra in `crates/simbiguity-waves/src/spectrum.rs` (new).\n\n### 3. Bridge and rendering\n\n**File**: `crates/simbiguity-waves-wasm/src/lib.rs`\n\nOcean exports; `site/js/shaders/ocean.vert` (new) samples three cascades; shading through `site/js/shaders/pbr.frag` water material.\n\n### 4. Demo\n\n**New file**: `site/demos/sea/index.html`\n\nWind slider from calm to gale, depth slider, a floating buoy, sunset over the sea.\n\n## Reused existing code\n\n- `TankParams` patterns and `WaveError` from `crates/simbiguity-waves/src/tank.rs` and `crates/simbiguity-waves/src/error.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `WeatherSim` wind from `crates/simbiguity-weather/src/evolve.rs` (via the bridge)\n- water absorption and Fresnel from the glass-and-water plan\n- clipmap rings from the outdoor-rendering plan for the far sea\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `fft_roundtrip_identity` | 0 | ≤ 1e-12 | required | ifft(fft(x)) − x, N = 256 |\n| `fft_of_single_sine_is_one_bin` | 0 | ≤ 1e-12 | required | energy outside the bin |\n| `deep_water_wavelength_8s_period` | 99.9 m | ±0.1% | required | λ = gT²/2π |\n| `shallow_water_speed_2m_depth` | 4.43 m/s | ±0.5% | required | long wave, c = √(gh) |\n| `pierson_moskowitz_significant_height_10ms` | 2.14 m | ±5% | required | Hs ≈ 0.21 U²/g, measured from the surface |\n| `ocean_deterministic` | 0 | 0 | required | native vs WASM |\n| `ocean_256_step_cost` | ≤ 2 ms | — | advisory | three 256² cascades, native |\n\n## Scenarios to Demonstrate\n\n- Calm sea at dawn, long low swell\n- Force-7 gale with whitecaps and spray\n- A shallow lake: short, slow waves\n- A buoy bobbing and tilting on the swell",
+  "description": "Added a deterministic radix-2 Cooley-Tukey 1D/2D FFT in simbiguity-math, a three-cascade JONSWAP/Pierson-Moskowitz spectral ocean with exact finite-depth dispersion, horizontal choppiness, Jacobian whitecap foam and surface sampling in simbiguity-waves, Program::Ocean clipmap rendering in simbiguity-render and ocean.vert, and the interactive 3D Open Sea and Lakes demo with floating buoy, sea spray, WeatherSim gusts and Beer-Lambert depth absorption. Scope verdict: 13 of 14 deliverables delivered (FFT, Ocean, Bridge and rendering, Demo, all required files, and all 6 required acceptance values including bit-identical native vs WASM ocean_deterministic); 1 advisory deliverable (plan-value-cc47-ocean-256-step-cost, decided by agent) marked not-delivered because the <= 2 ms bound is guarded by !cfg!(debug_assertions) and was not proven in a release run. Disclosures: split ocean.rs, ocean_scene.rs and OceanLayer into focused modules under the 500-line budget, and added a 5th #nofloat=1 unsupported-browser app scenario.\n\nIndependent review: plan review (claude): 13 delivered, 1 partly, 0 missing — 18s, 142578 tokens\n  - `plan-1-cc47-fft`: delivered (crates/simbiguity-math/src/fft.rs:393)\n  - `plan-2-cc47-ocean`: delivered (crates/simbiguity-waves/src/ocean.rs:59)\n  - `plan-3-cc47-bridge-and-rendering`: delivered (site/js/shaders/ocean.vert:94)\n  - `plan-4-cc47-demo`: delivered (site/demos/sea/index.html:94)\n  - `plan-file-cc47-crates-simbiguity-math-src-fft-rs`: delivered (crates/simbiguity-math/src/fft.rs:1)\n  - `plan-file-cc47-crates-simbiguity-waves-src`: delivered (crates/simbiguity-waves/src/ocean.rs:1)\n  - `plan-file-cc47-site-demos-sea-index-html`: delivered (site/demos/sea/index.html:1)\n  - `plan-value-cc47-fft-roundtrip-identity`: delivered (crates/simbiguity-math/src/fft.rs:496)\n  - `plan-value-cc47-fft-of-single-sine-is-one-bin`: delivered (crates/simbiguity-math/src/fft.rs:520)\n  - `plan-value-cc47-deep-water-wavelength-8s-period`: delivered (crates/simbiguity-waves/src/spectrum.rs:305)\n  - `plan-value-cc47-shallow-water-speed-2m-depth`: delivered (crates/simbiguity-waves/src/spectrum.rs:320)\n  - `plan-value-cc47-pierson-moskowitz-significant`: delivered (crates/simbiguity-waves/src/ocean.rs:463)\n  - `plan-value-cc47-ocean-deterministic`: delivered (crates/simbiguity-waves-wasm/src/ocean_bridge.rs:382)\n  - `plan-value-cc47-ocean-256-step-cost`: partly (crates/simbiguity-waves/src/cascades.rs:175) — the ≤ 2 ms bound is only asserted when debug_assertions are off, so a default `cargo test` run times one step and never checks it",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/open-sea-and-lakes-wind-driven-ocean-waves-foam-and-floating-objects.md\t.codeyam/plans/completed/open-sea-and-lakes-wind-driven-ocean-waves-foam-and-floating-objects.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-math.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-waves-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-waves.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-math/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/waves.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/air.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-waves.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-waves.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/seapage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sea-calm-dawn.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sea-force-7-gale.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sea-no-float-render-targets.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sea-shallow-lake.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/sea-sunset-buoy.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/fft.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ocean.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/cascades.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/ocean.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/ocean_grid.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/ocean_params.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/spectrum.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/controller.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/controller.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/ocean.vert",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 30,
+    "dependencyGraph": 30
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Sea - Calm Dawn",
+      "screenshotPath": "sea-calm-dawn--desktop.png"
+    },
+    {
+      "name": "Sea - Force-7 Gale",
+      "screenshotPath": "sea-force-7-gale--desktop.png"
+    },
+    {
+      "name": "Sea - No Float Render Targets",
+      "screenshotPath": "sea-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Sea - Shallow Lake",
+      "screenshotPath": "sea-shallow-lake--desktop.png"
+    },
+    {
+      "name": "Sea - Sunset Buoy",
+      "screenshotPath": "sea-sunset-buoy--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1361,
+    "passed": 1352,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 7,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1359,
+        "passed": 1352
+      }
+    ]
+  }
+}

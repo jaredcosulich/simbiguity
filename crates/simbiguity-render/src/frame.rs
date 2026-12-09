@@ -319,6 +319,10 @@ fn encode(
         }
     }
 
+    if let Some(ocean) = scene.ocean.as_ref().filter(|o| o.visible) {
+        enc.draw_ocean(ocean);
+    }
+
     let mut pre_sss_source: Option<u32> = None;
     if let (true, Some(p)) = (has_sss, &hdr) {
         if enc.program == Some(Program::Pbr) {
@@ -627,6 +631,7 @@ impl Encoder<'_> {
                 | Program::Terrain
                 | Program::InstancedXform
                 | Program::Grass
+                | Program::Ocean
                 | Program::Ssr
                 | Program::Transmission
         ) {
@@ -647,6 +652,7 @@ impl Encoder<'_> {
                 | Program::Terrain
                 | Program::InstancedXform
                 | Program::Grass
+                | Program::Ocean
                 | Program::Impostor
                 | Program::Air
                 | Program::Motes
@@ -708,7 +714,11 @@ impl Encoder<'_> {
             }
             if matches!(
                 p,
-                Program::Pbr | Program::Terrain | Program::InstancedXform | Program::Grass
+                Program::Pbr
+                    | Program::Terrain
+                    | Program::InstancedXform
+                    | Program::Grass
+                    | Program::Ocean
             ) {
                 if let Some(lut) = s.energy_lut {
                     o.push(&Command::BindLut(lut.0));
@@ -1177,6 +1187,12 @@ impl Encoder<'_> {
         self.out.push(&Command::BindMesh(grass.mesh.0));
         self.out.push_draw_instanced_transforms(count, packed);
         self.out.push(&Command::SetCull(Cull::Back));
+    }
+
+    fn draw_ocean(&mut self, ocean: &crate::ocean::OceanLayer) {
+        self.use_program(Program::Ocean);
+        self.push_pbr_material(&ocean.material);
+        crate::ocean::encode_ocean_draws(self.out, self.scene, self.origin, ocean);
     }
 
     fn draw_transmissive(&mut self, id: NodeId) {

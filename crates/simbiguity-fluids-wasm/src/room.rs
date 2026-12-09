@@ -131,11 +131,12 @@ impl RoomView {
             range: 6.0,
             color: [1.0, 0.94, 0.85],
         });
-        let table = scene.add_mesh(Mesh::cuboid(Vec3::new(1.1, 0.04, 0.8)));
+        let table = scene.add_mesh(Mesh::rounded_cuboid(Vec3::new(1.1, 0.04, 0.8), 0.004, 2));
         scene.add_node(
             table,
             Mat4::translation(Vec3::new(0.0, -0.02, 0.0)),
-            Material::pbr([0.42, 0.28, 0.17], 0.65, 0.0),
+            simbiguity_render::catalog_material("oak", simbiguity_render::Finish::Raw, 0.0, 1)
+                .with_roughness(0.65),
         );
         let emitter = match kind {
             RoomKind::Candle | RoomKind::Draught => {
@@ -144,11 +145,17 @@ impl RoomView {
                 }
                 params.smoke_decay = 0.25;
                 params.smoke_weight = 0.0;
-                let wax = scene.add_mesh(Mesh::cylinder(0.018, 0.1, 20));
+                let wax = scene.add_mesh(Mesh::bevelled_cylinder(0.018, 0.1, 0.003, 20, 2));
                 scene.add_node(
                     wax,
                     Mat4::translation(Vec3::new(0.0, 0.05, 0.0)),
-                    Material::pbr([0.93, 0.9, 0.82], 0.45, 0.0),
+                    simbiguity_render::catalog_material(
+                        "candle-wax",
+                        simbiguity_render::Finish::Raw,
+                        0.0,
+                        2,
+                    )
+                    .with_roughness(0.45),
                 );
                 let flame = scene.add_mesh(Mesh::sphere(0.008, 8, 12));
                 scene.add_node(
@@ -176,14 +183,27 @@ impl RoomView {
                 params.smoke_decay = 0.7;
                 // Water vapour is lighter than air as well as hot.
                 params.smoke_weight = -0.4;
-                let body = scene.add_mesh(Mesh::cylinder(0.08, 0.13, 28));
-                let steel = Material::pbr([0.72, 0.74, 0.77], 0.3, 1.0);
+                let body = scene.add_mesh(Mesh::bevelled_cylinder(0.08, 0.13, 0.004, 28, 2));
+                let steel = simbiguity_render::catalog_material(
+                    "steel",
+                    simbiguity_render::Finish::Polished,
+                    0.0,
+                    3,
+                )
+                .with_roughness(0.3);
                 scene.add_node(body, Mat4::translation(Vec3::new(-0.1, 0.065, 0.0)), steel);
-                let lid = scene.add_mesh(Mesh::cylinder(0.05, 0.02, 24));
+                let lid = scene.add_mesh(Mesh::bevelled_cylinder(0.05, 0.02, 0.003, 24, 2));
                 scene.add_node(
                     lid,
                     Mat4::translation(Vec3::new(-0.1, 0.14, 0.0)),
-                    Material::pbr([0.2, 0.2, 0.22], 0.5, 0.2),
+                    simbiguity_render::catalog_material(
+                        "cast-iron",
+                        simbiguity_render::Finish::Raw,
+                        0.0,
+                        4,
+                    )
+                    .with_roughness(0.5)
+                    .with_metallic(0.2),
                 );
                 let spout = scene.add_mesh(Mesh::cuboid(Vec3::new(0.09, 0.022, 0.022)));
                 scene.add_node(

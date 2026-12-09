@@ -76,6 +76,7 @@ uniform sampler2D u_albedoMap;
 uniform sampler2D u_metalRoughMap;
 uniform sampler2D u_normalMap;
 uniform vec4 u_uvScale;     // xy repeats, z normal-map strength, w multiscatter (1 = on)
+uniform vec4 u_triplanar;   // xy uv_offset, z world-space scale (repeats/m), w triplanar (>0.5)
 // Shadows (crates/simbiguity-render/src/shadow.rs). A light whose packed
 // word [3].z is s + 1 reads shadow slot s: a flat map of distances
 // (u_shadowS, through u_shadowMat[s]) for the sun and spot lamps, or a cube
@@ -739,6 +740,16 @@ float snow_glint(vec3 worldPos, vec3 n, vec3 v, vec3 l, float strength) {
   return sparkle * sparkle * sparse * strength;
 }
 
+// catalog_material.rs `triplanar_weights`: normalised normal-blending weights
+// for XY / YZ / XZ world-space projections. Always sums to 1.
+vec3 triplanar_weights(vec3 n) {
+  vec3 a = abs(n);
+  vec3 w = a * a;
+  w = w * w;
+  float s = w.x + w.y + w.z;
+  return s > 1e-12 ? w / s : vec3(0.0, 1.0, 0.0);
+}
+
 // Tilts the geometric normal n by the normal map at uv. The map stores a
 // direction in tangent space (x along u, y along v, z out of the surface),
 // byte b meaning (b - 128) / 127; the TBN frame turns it into world space.
@@ -861,8 +872,48 @@ void main() {
   vec3 v = normalize(u_eye.xyz - v_world);
   // A face seen from behind (thin wall) shades as its front.
   if (dot(n, v) < 0.0) n = -n;
-  vec2 uv = parallax_uv(v_uv * u_uvScale.xy, n, v);
-  n = mapped_normal(n, uv);
+  vec3 texAlb;
+  vec4 mr;
+  if (u_triplanar.w > 0.5) {
+    float ts = u_triplanar.z > 0.0 ? u_triplanar.z : 1.0;
+    vec2 off = u_triplanar.xy;
+    vec3 tw = triplanar_weights(n);
+    texAlb = vec3(0.0);
+    mr = vec4(0.0);
+    vec3 triN = vec3(0.0);
+    if (tw.x > 0.005) {
+      vec2 uvX = v_world.zy * ts + off;
+      texAlb += texture(u_albedoMap, uvX).rgb * tw.x;
+      mr += texture(u_metalRoughMap, uvX) * tw.x;
+      vec3 nx = (texture(u_normalMap, uvX).xyz * 255.0 - 128.0) / 127.0;
+      nx.xy *= u_uvScale.z;
+      triN += normalize(vec3(n.x, n.y + nx.y, n.z + nx.x)) * tw.x;
+    }
+    if (tw.y > 0.005) {
+      vec2 uvY = v_world.xz * ts + off;
+      texAlb += texture(u_albedoMap, uvY).rgb * tw.y;
+      mr += texture(u_metalRoughMap, uvY) * tw.y;
+      vec3 ny = (texture(u_normalMap, uvY).xyz * 255.0 - 128.0) / 127.0;
+      ny.xy *= u_uvScale.z;
+      triN += normalize(vec3(n.x + ny.x, n.y, n.z + ny.y)) * tw.y;
+    }
+    if (tw.z > 0.005) {
+      vec2 uvZ = v_world.xy * ts + off;
+      texAlb += texture(u_albedoMap, uvZ).rgb * tw.z;
+      mr += texture(u_metalRoughMap, uvZ) * tw.z;
+      vec3 nz = (texture(u_normalMap, uvZ).xyz * 255.0 - 128.0) / 127.0;
+      nz.xy *= u_uvScale.z;
+      triN += normalize(vec3(n.x + nz.x, n.y + nz.y, n.z)) * tw.z;
+    }
+    if (dot(triN, triN) > 1e-12) {
+      n = normalize(triN);
+    }
+  } else {
+    vec2 uv = parallax_uv(v_uv * u_uvScale.xy + u_triplanar.xy, n, v);
+    n = mapped_normal(n, uv);
+    texAlb = texture(u_albedoMap, uv).rgb;
+    mr = texture(u_metalRoughMap, uv);
+  }
   // Orthonormal tangent frame for directional anisotropy (rotated by u_coat.w).
   vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
   if (dot(t, t) < 1e-12) {
@@ -880,8 +931,7 @@ void main() {
     t = tr;
   }
 
-  vec3 color = u_color.rgb * v_tint.rgb * texture(u_albedoMap, uv).rgb;
-  vec4 mr = texture(u_metalRoughMap, uv);
+  vec3 color = u_color.rgb * v_tint.rgb * texAlb;
   float ao = (u_snow.x > 0.0 && u_snow.w > 0.5) ? 1.0 : mr.r;
   float r = clamp(u_surface.x * mr.g, MIN_ROUGHNESS, 1.0);
   float a = r * r;

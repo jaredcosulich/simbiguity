@@ -61,6 +61,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod aabb;
+pub mod bevel;
 pub mod bvh;
 pub mod error;
 pub mod measure;

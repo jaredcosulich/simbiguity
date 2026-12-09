@@ -151,8 +151,8 @@ fn build_paper(
         sheet,
         [0.0, 0.0],
         [0.34, 0.34],
-        [0.88, 0.86, 0.81],
-        0.85,
+        simbiguity_render::catalog_material("paper", simbiguity_render::Finish::Raw, 0.0, 1)
+            .with_roughness(0.85),
         LiquidKind::Ink.tint_rgb(),
         11,
     );
@@ -180,8 +180,8 @@ fn build_cloth(
         sheet,
         [0.0, 0.0],
         [0.34, 0.34],
-        [0.84, 0.82, 0.77],
-        0.95,
+        simbiguity_render::catalog_material("cotton", simbiguity_render::Finish::Raw, 0.0, 2)
+            .with_roughness(0.95),
         LiquidKind::Tea.tint_rgb(),
         23,
     );
@@ -214,8 +214,10 @@ fn build_glass(
         sheet,
         [0.0, 0.0],
         [0.34, 0.34],
-        [0.38, 0.48, 0.49],
-        0.08,
+        simbiguity_render::catalog_material("glass", simbiguity_render::Finish::Raw, 0.0, 3)
+            .with_transmission(0.0)
+            .with_tint([0.38, 0.48, 0.49])
+            .with_roughness(0.08),
         LiquidKind::Tea.tint_rgb(),
         37,
     );
@@ -240,8 +242,8 @@ fn build_plaster(
         warm,
         [-0.175, 0.0],
         [0.30, 0.30],
-        [0.82, 0.78, 0.70],
-        0.92,
+        simbiguity_render::catalog_material("linen", simbiguity_render::Finish::Raw, 0.0, 4)
+            .with_roughness(0.92),
         LiquidKind::Water.tint_rgb(),
         51,
     );
@@ -251,8 +253,8 @@ fn build_plaster(
         cold,
         [0.175, 0.0],
         [0.30, 0.30],
-        [0.82, 0.78, 0.70],
-        0.92,
+        simbiguity_render::catalog_material("linen", simbiguity_render::Finish::Raw, 0.0, 5)
+            .with_roughness(0.92),
         LiquidKind::Water.tint_rgb(),
         51,
     );
@@ -266,8 +268,7 @@ fn add_panel(
     sheet: Sheet,
     center_xz: [f64; 2],
     size_xz: [f64; 2],
-    dry_albedo: [f32; 3],
-    dry_roughness: f32,
+    dry_material: Material,
     tint_rgb: [f64; 3],
     seed: u32,
 ) -> Panel {
@@ -285,15 +286,18 @@ fn add_panel(
         srgb: false,
     });
 
-    let mut mat = Material::pbr([1.0, 1.0, 1.0], 1.0, 0.0);
-    mat.maps = Maps {
-        albedo: Some(albedo_tex),
-        metal_rough: Some(rough_tex),
-        normal: None,
-        uv_scale: [1.0, 1.0],
-        normal_strength: 1.0,
-        ..Maps::NONE
-    };
+    let mat = Material::textured(
+        Maps {
+            albedo: Some(albedo_tex),
+            metal_rough: Some(rough_tex),
+            normal: None,
+            uv_scale: [1.0, 1.0],
+            normal_strength: 1.0,
+            ..Maps::NONE
+        },
+        1.0,
+        0.0,
+    );
 
     let transform = Mat4::translation(Vec3::new(center_xz[0], 0.0, center_xz[1]))
         * Mat4::scale(Vec3::new(size_xz[0], 1.0, size_xz[1]));
@@ -314,8 +318,7 @@ fn add_panel(
         size_xz,
         albedo_tex,
         rough_tex,
-        dry_albedo,
-        dry_roughness,
+        dry_material,
         tint_rgb,
         grain,
     }

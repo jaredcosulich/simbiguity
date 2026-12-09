@@ -14,35 +14,36 @@ use super::SoftBodyPreset;
 
 /// Returns the PBR material for rigid body `body_index` in `preset`.
 pub(crate) fn rigid_material_for(preset: SoftBodyPreset, body_index: usize) -> Material {
+    use simbiguity_render::{catalog_material, Finish};
     match preset {
         SoftBodyPreset::CushionDented | SoftBodyPreset::CushionRecover => {
             if body_index == 0 {
                 // Wooden table top.
-                Material::pbr([0.46, 0.30, 0.17], 0.62, 0.0)
+                catalog_material("oak", Finish::Raw, 0.0, 1).with_roughness(0.62)
             } else {
                 // Hand-held smooth sphere presser.
-                Material::pbr([0.86, 0.72, 0.58], 0.45, 0.0)
+                catalog_material("skin", Finish::Raw, 0.0, 2).with_roughness(0.45)
             }
         }
         SoftBodyPreset::WireBent => {
             if body_index == 0 {
                 // Cast-iron clamp vice.
-                Material::pbr([0.28, 0.29, 0.32], 0.55, 1.0)
+                catalog_material("cast-iron", Finish::Raw, 0.0, 3).with_roughness(0.55)
             } else {
                 // Brass bending lever bar.
-                Material::pbr([0.91, 0.78, 0.42], 0.28, 1.0)
+                catalog_material("brass", Finish::Polished, 0.0, 4).with_roughness(0.28)
             }
         }
         SoftBodyPreset::Shelf => {
             if body_index == 0 {
                 // Oak shelf.
-                Material::pbr([0.48, 0.32, 0.18], 0.60, 0.0)
+                catalog_material("oak", Finish::Raw, 0.0, 5).with_roughness(0.60)
             } else {
                 // Rigid wooden crate beside the soft block.
-                Material::pbr([0.74, 0.50, 0.24], 0.55, 0.0)
+                catalog_material("pine", Finish::Raw, 0.0, 6).with_roughness(0.55)
             }
         }
-        _ => Material::pbr([0.5, 0.5, 0.5], 0.6, 0.0),
+        _ => catalog_material("concrete", Finish::Raw, 0.0, 7).with_roughness(0.6),
     }
 }
 
@@ -77,7 +78,10 @@ pub(crate) fn build_ball_scene(
         distance: 1.55,
         ..OrbitCamera::default()
     };
-    let ball_mat = Material::pbr([0.80, 0.14, 0.12], 0.42, 0.0);
+    let ball_mat =
+        simbiguity_render::catalog_material("lacquer", simbiguity_render::Finish::Raw, 0.0, 8)
+            .with_tint([0.95, 0.18, 0.15])
+            .with_roughness(0.42);
     Ok((world, alloc::vec![ball_mat], cam, radius * 2.0, 0.0))
 }
 
@@ -143,7 +147,10 @@ pub(crate) fn build_cushion_scene(
         distance: 1.15,
         ..OrbitCamera::default()
     };
-    let cushion_mat = Material::pbr([0.20, 0.44, 0.68], 0.85, 0.0);
+    let cushion_mat =
+        simbiguity_render::catalog_material("cotton", simbiguity_render::Finish::Raw, 0.0, 9)
+            .with_tint([0.25, 0.55, 0.85])
+            .with_roughness(0.85);
     Ok((world, alloc::vec![cushion_mat], cam, baseline_top, 0.0))
 }
 
@@ -226,8 +233,12 @@ pub(crate) fn build_wire_scene(
         distance: 0.85,
         ..OrbitCamera::default()
     };
-    let copper_look = Material::pbr([0.926, 0.721, 0.504], 0.28, 1.0);
-    let steel_look = Material::pbr([0.56, 0.58, 0.61], 0.32, 1.0);
+    let copper_look =
+        simbiguity_render::catalog_material("copper", simbiguity_render::Finish::Polished, 0.0, 10)
+            .with_roughness(0.28);
+    let steel_look =
+        simbiguity_render::catalog_material("steel", simbiguity_render::Finish::Polished, 0.0, 11)
+            .with_roughness(0.32);
     Ok((
         world,
         alloc::vec![copper_look, steel_look],
@@ -281,6 +292,9 @@ pub(crate) fn build_shelf_scene(
         distance: 1.15,
         ..OrbitCamera::default()
     };
-    let soft_mat = Material::pbr([0.78, 0.22, 0.26], 0.55, 0.0);
+    let soft_mat =
+        simbiguity_render::catalog_material("lacquer", simbiguity_render::Finish::Raw, 0.0, 12)
+            .with_tint([0.92, 0.28, 0.32])
+            .with_roughness(0.55);
     Ok((world, alloc::vec![soft_mat], cam, half.y * 2.0, 0.0))
 }

@@ -18,8 +18,7 @@ pub(crate) struct Panel {
     pub(crate) size_xz: [f64; 2],
     pub(crate) albedo_tex: TextureId,
     pub(crate) rough_tex: TextureId,
-    pub(crate) dry_albedo: [f32; 3],
-    pub(crate) dry_roughness: f32,
+    pub(crate) dry_material: Material,
     /// Per-cell stain colour tint accumulated from drips (`[r, g, b]` linear).
     pub(crate) tint_rgb: [f64; 3],
     /// Deterministic micro-grain pattern (`width * height`) in `-1..=1`.
@@ -43,7 +42,7 @@ pub(crate) fn rebake_panels(scene: &mut Scene, panels: &[Panel], is_glass: bool)
 
 fn bake_panel_pixels(panel: &Panel, is_glass: bool) -> (Vec<u8>, Vec<u8>) {
     let (w, h) = panel.sheet.dimensions();
-    let dry_mat = Material::pbr(panel.dry_albedo, panel.dry_roughness, 0.0);
+    let dry_mat = panel.dry_material;
     let tint = panel.tint_rgb;
 
     let moisture = panel.sheet.moisture_grid();

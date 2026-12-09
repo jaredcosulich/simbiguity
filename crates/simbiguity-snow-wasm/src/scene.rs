@@ -318,7 +318,7 @@ impl WinterView {
         };
 
         // Ground
-        let soil_mat = wet_material(Material::pbr(self.base_colors.soil, 0.92, 0.0), wetness)
+        let soil_mat = wet_material(self.base_colors.soil, wetness)
             .with_maps(Maps {
                 metal_rough: Some(self.masks.ground_mr),
                 ..Maps::NONE
@@ -332,7 +332,7 @@ impl WinterView {
         self.scene.nodes[self.nodes.ground.0].material = soil_mat;
 
         // South & north cottage roofs (30° pitch)
-        let slate_base = wet_material(Material::pbr(self.base_colors.slate, 0.62, 0.0), wetness);
+        let slate_base = wet_material(self.base_colors.slate, wetness);
         self.scene.nodes[self.nodes.roof_south.0].material = slate_base
             .with_maps(Maps {
                 metal_rough: Some(self.masks.roof_south_mr),
@@ -357,12 +357,12 @@ impl WinterView {
             );
 
         // Vertical brick cottage walls & gable: always bare (n.y = 0 -> 0 snow!)
-        let brick_mat = wet_material(Material::pbr(self.base_colors.brick, 0.85, 0.0), wetness);
+        let brick_mat = wet_material(self.base_colors.brick, wetness);
         self.scene.nodes[self.nodes.wall_cottage.0].material = brick_mat;
         self.scene.nodes[self.nodes.gable_cottage.0].material = brick_mat;
 
         // Wooden fence: vertical posts stay bare; horizontal top rail catches snow!
-        let pine_mat = wet_material(Material::pbr(self.base_colors.pine, 0.65, 0.0), wetness);
+        let pine_mat = wet_material(self.base_colors.pine, wetness);
         for &p in &self.nodes.fence_posts {
             self.scene.nodes[p.0].material = pine_mat;
         }
@@ -406,7 +406,14 @@ impl WinterView {
                 Mat4::translation(Vec3::new(2.9, drift_h * 0.5, -0.22))
                     * Mat4::scale(Vec3::new(2.6, drift_h, 0.72));
             self.scene.nodes[self.nodes.eave_drift.0].material =
-                Material::pbr([0.84, 0.87, 0.91], 0.82, 0.0).with_snow(1.0, 0.85, 0.7, false);
+                simbiguity_render::catalog_material(
+                    "fresh-snow",
+                    simbiguity_render::Finish::Raw,
+                    0.0,
+                    0,
+                )
+                .with_roughness(0.82)
+                .with_snow(1.0, 0.85, 0.7, false);
         } else {
             self.scene.nodes[self.nodes.eave_drift.0].transform =
                 Mat4::translation(Vec3::new(2.9, -1.5, -0.22))
@@ -422,19 +429,22 @@ impl WinterView {
             0.0
         };
         bake_pond_textures(&mut self.scene, &self.masks, ice_frac, pond_snow_cov);
-        let pond_mat = Material::pbr([1.0, 1.0, 1.0], 1.0, 0.0)
-            .with_ior(if ice_frac > 0.1 { 1.309 } else { 1.333 })
-            .with_maps(Maps {
+        let pond_mat = Material::textured(
+            Maps {
                 albedo: Some(self.masks.pond_albedo),
                 metal_rough: Some(self.masks.pond_mr),
                 ..Maps::NONE
-            })
-            .with_snow(
-                if pond_snow_cov > 0.02 { 1.0 } else { 0.0 },
-                els[ELEM_POND_TOP].albedo() as f32,
-                0.65,
-                true,
-            );
+            },
+            1.0,
+            0.0,
+        )
+        .with_ior(if ice_frac > 0.1 { 1.309 } else { 1.333 })
+        .with_snow(
+            if pond_snow_cov > 0.02 { 1.0 } else { 0.0 },
+            els[ELEM_POND_TOP].albedo() as f32,
+            0.65,
+            true,
+        );
         self.scene.nodes[self.nodes.pond_surface.0].material = pond_mat;
         // Rise ice indicator bar on the pond edge proportional to Stefan ice thickness (up to 30 cm).
         let bar_h = (ice_cm * 0.025).clamp(0.01, 0.75);

@@ -31,7 +31,8 @@ import {
   setSurfaceDefaults, uploadVolumeTexture,
 } from "./gl-ops.js";
 import {
-  HdrUnsupportedError, createTarget, deleteTarget, linkProgram, uploadProbeTexture,
+  HdrUnsupportedError, checkShader, createTarget, deleteTarget, finishProgram, getOrStartShader,
+  linkProgram, startProgram, uploadProbeTexture,
 } from "./gl-setup.js";
 import { flushAndAwaitFence, isPaceFlushTarget } from "./gl-pace.js";
 import { GpuTimer } from "./frame-pacer.js";
@@ -112,22 +113,37 @@ export class WebGL2Executor {
     // Pre-compile the shared core PBR + HDR/GI programs one per event-loop
     // turn so software WebGL2 backends never block the main thread, and compile
     // specialized scene programs (terrain, ocean, clouds, SSS, camera passes) lazily.
-    const yieldTask = () => new Promise((r) => setTimeout(r, 0));
+    const EAGER_PROGRAMS = [4, 5, 6, 7, 8, 9, 14, 15];
+    const yieldTask = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+    const parallel = gl.getExtension("KHR_parallel_shader_compile");
+    const shaders = new Map();
     const programs = new Array(PROGRAMS.length).fill(null);
-    for (const id of [4, 5, 6, 7, 8, 9, 14, 15]) {
-      const [vs, fs] = PROGRAMS[id];
-      const entry = linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`);
+    for (const i of EAGER_PROGRAMS) {
+      const [vs, fs] = PROGRAMS[i];
+      const label = `${vs}+${fs}`;
+      const vsShader = getOrStartShader(gl, shaders, gl.VERTEX_SHADER, vs, sources);
+      const fsShader = getOrStartShader(gl, shaders, gl.FRAGMENT_SHADER, fs, sources);
+      const prog = startProgram(gl, vsShader, fsShader);
+      if (parallel) {
+        while (!gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) {
+          await yieldTask(16);
+        }
+      }
+      checkShader(gl, vsShader, label);
+      checkShader(gl, fsShader, label);
+      const entry = finishProgram(gl, prog, label);
       bindOneProgramSamplers(gl, entry.prog);
-      programs[id] = entry;
-      await yieldTask();
+      programs[i] = entry;
+      await yieldTask(0);
     }
     gl.useProgram(null);
-    return new WebGL2Executor(gl, sources, { ...options, programs, samplersBound: true });
+    return new WebGL2Executor(gl, sources, { ...options, programs, shaders, samplersBound: true });
   }
 
   constructor(gl, sources, options = {}) {
     this.gl = gl;
     this.sources = sources;
+    this.shaders = options.shaders ?? new Map();
     this.programs = options.lazyPrograms
       ? new Array(PROGRAMS.length).fill(null)
       : (options.programs ?? PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`)));
@@ -339,12 +355,19 @@ export class WebGL2Executor {
   }
 
   #program(id) {
-    if (id < 0 || id >= PROGRAMS.length) throw new CommandBufferError(`unknown program ${id}`);
+    if (id < 0 || id >= PROGRAMS.length) {
+      throw new CommandBufferError(`unknown program ${id}`);
+    }
     let entry = this.programs[id];
     if (!entry) {
       const [vs, fs] = PROGRAMS[id];
-      entry = linkProgram(this.gl, this.sources[vs], this.sources[fs], `${vs}+${fs}`);
-      bindOneProgramSamplers(this.gl, entry.prog);
+      const label = `${vs}+${fs}`;
+      const gl = this.gl;
+      const vsShader = checkShader(gl, getOrStartShader(gl, this.shaders, gl.VERTEX_SHADER, vs, this.sources), label);
+      const fsShader = checkShader(gl, getOrStartShader(gl, this.shaders, gl.FRAGMENT_SHADER, fs, this.sources), label);
+      const prog = startProgram(gl, vsShader, fsShader);
+      entry = finishProgram(gl, prog, label);
+      bindOneProgramSamplers(gl, entry.prog);
       this.programs[id] = entry;
     }
     return entry;

@@ -41,11 +41,16 @@ impl PhysicsView {
     /// Draws every volumetric [`SoftBody`] in `world` as a dynamic deforming
     /// mesh, reusing one GPU mesh slot per soft body across frames.
     pub(crate) fn draw_soft_bodies(&mut self, world: &World) {
+        use simbiguity_render::{catalog_material, Finish};
         let soft_mats = [
-            Material::pbr([0.85, 0.22, 0.20], 0.55, 0.0),
-            Material::pbr([0.88, 0.56, 0.34], 0.72, 0.0),
-            Material::pbr([0.55, 0.58, 0.62], 0.35, 0.9),
-            Material::pbr([0.28, 0.56, 0.78], 0.55, 0.0),
+            catalog_material("rubber", Finish::Raw, 0.0, 1)
+                .with_tint([1.0, 0.26, 0.24])
+                .with_roughness(0.55),
+            catalog_material("leather", Finish::Raw, 0.0, 2).with_roughness(0.72),
+            catalog_material("steel", Finish::Raw, 0.0, 3).with_roughness(0.35),
+            catalog_material("cotton", Finish::Raw, 0.0, 4)
+                .with_tint([0.35, 0.70, 0.98])
+                .with_roughness(0.55),
         ];
         for (k, sb) in world.soft_bodies.iter().enumerate() {
             if self.soft_body_meshes.len() <= k {
@@ -220,7 +225,9 @@ impl SoftBodies {
         self.cylinder_mesh = scene.add_mesh(Mesh::cylinder(1.0, 1.0, 24));
 
         // Floor slab for visual grounding.
-        let floor_mat = Material::pbr([0.34, 0.25, 0.17], 0.68, 0.0);
+        let floor_mat =
+            simbiguity_render::catalog_material("oak", simbiguity_render::Finish::Raw, 0.0, 1)
+                .with_roughness(0.68);
         scene.add_node(
             self.cuboid_mesh,
             Mat4::translation(Vec3::new(0.0, -0.025, 0.0)) * Mat4::scale(Vec3::new(6.0, 0.05, 6.0)),
@@ -418,11 +425,15 @@ impl SoftBodies {
                 let mesh = &mut self.scene.meshes[mesh_id.0 as usize];
                 mesh.vertices.clear();
                 mesh.vertices.extend_from_slice(&self.vertex_buf);
-                let mat = self
-                    .soft_materials
-                    .get(k)
-                    .copied()
-                    .unwrap_or_else(|| Material::pbr([0.85, 0.25, 0.22], 0.55, 0.0));
+                let mat = self.soft_materials.get(k).copied().unwrap_or_else(|| {
+                    simbiguity_render::catalog_material(
+                        "rubber",
+                        simbiguity_render::Finish::Raw,
+                        0.0,
+                        0,
+                    )
+                    .with_roughness(0.55)
+                });
                 self.scene.add_node(mesh_id, Mat4::IDENTITY, mat);
             }
         }

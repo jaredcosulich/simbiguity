@@ -19,7 +19,7 @@ use simbiguity_moisture::{
     saturation_vapour_pressure_kpa, vapour_pressure_deficit_kpa, AmbientAir, MoistureError,
 };
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Material, Mesh, OrbitCamera, Scene,
+    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Mesh, OrbitCamera, Scene,
 };
 
 use crate::bake::{rebake_panels, sheet_diagnostics, Panel};
@@ -54,20 +54,11 @@ impl MoistureView {
         let desk_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
         let sheet_mesh = scene.add_mesh(unit_top_quad());
 
-        let desk_albedo = simbiguity_materials::find("walnut")
-            .ok()
-            .and_then(|m| m.look)
-            .map_or([0.16, 0.09, 0.05], |l| {
-                [
-                    l.albedo.value[0] as f32,
-                    l.albedo.value[1] as f32,
-                    l.albedo.value[2] as f32,
-                ]
-            });
         scene.add_node(
             desk_mesh,
             Mat4::translation(Vec3::new(0.0, -0.025, 0.0)) * Mat4::scale(Vec3::new(1.6, 0.04, 1.2)),
-            Material::pbr(desk_albedo, 0.65, 0.0),
+            simbiguity_render::catalog_material("walnut", simbiguity_render::Finish::Raw, 0.0, 0)
+                .with_roughness(0.65),
         );
 
         let (panels, camera) = build_preset(kind, &mut scene, sheet_mesh)?;

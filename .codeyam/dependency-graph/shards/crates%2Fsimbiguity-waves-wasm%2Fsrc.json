@@ -1856,12 +1856,15 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-materials/src/modifiers.rs::Finish::Raw",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::NodeId",
@@ -1872,11 +1875,15 @@
       "namedMethods": [
         "add_mesh",
         "add_node",
-        "cuboid",
+        "bevelled_cylinder",
+        "catalog_material",
         "cylinder",
+        "emissive",
         "new",
-        "pbr",
-        "sphere"
+        "rounded_cuboid",
+        "sphere",
+        "with_roughness",
+        "with_tint"
       ]
     },
     "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::sync_buoy_nodes": {
@@ -2219,9 +2226,10 @@
         "clone",
         "default",
         "new",
-        "pbr",
+        "textured",
         "update",
-        "validated_grid_size"
+        "validated_grid_size",
+        "with_ior"
       ]
     },
     "crates/simbiguity-waves-wasm/src/ocean_pack.rs::encode_normal_byte": {
@@ -3760,16 +3768,16 @@
     "crates/simbiguity-waves-wasm/src/raster.rs::Canvas": {
       "filePath": "crates/simbiguity-waves-wasm/src/raster.rs",
       "importedBy": [
+        "crates/simbiguity-waves-wasm/src/render.rs::draw_line",
+        "crates/simbiguity-waves-wasm/src/render.rs::draw_spectrum",
+        "crates/simbiguity-waves-wasm/src/render.rs::draw_tank",
         "crates/simbiguity-waves-wasm/src/lib.rs::LineSession",
         "crates/simbiguity-waves-wasm/src/lib.rs::LineSession::image",
         "crates/simbiguity-waves-wasm/src/lib.rs::TankSession",
         "crates/simbiguity-waves-wasm/src/lib.rs::TankSession::image",
         "crates/simbiguity-waves-wasm/src/lib.rs::image_of",
         "crates/simbiguity-waves-wasm/src/lib.rs::new_line",
-        "crates/simbiguity-waves-wasm/src/lib.rs::waves_tank_double_slit",
-        "crates/simbiguity-waves-wasm/src/render.rs::draw_line",
-        "crates/simbiguity-waves-wasm/src/render.rs::draw_spectrum",
-        "crates/simbiguity-waves-wasm/src/render.rs::draw_tank"
+        "crates/simbiguity-waves-wasm/src/lib.rs::waves_tank_double_slit"
       ],
       "imports": [
         "crates/simbiguity-waves-wasm/src/raster.rs::Canvas::clear",
@@ -3968,8 +3976,8 @@
     "crates/simbiguity-waves-wasm/src/render.rs::Frame": {
       "filePath": "crates/simbiguity-waves-wasm/src/render.rs",
       "importedBy": [
-        "crates/simbiguity-waves-wasm/src/lib.rs::waves_render_line",
-        "crates/simbiguity-waves-wasm/src/render.rs::draw_line"
+        "crates/simbiguity-waves-wasm/src/render.rs::draw_line",
+        "crates/simbiguity-waves-wasm/src/lib.rs::waves_render_line"
       ],
       "imports": [
         "crates/simbiguity-waves-wasm/src/render.rs::Frame::Pipe",
@@ -4196,12 +4204,12 @@
     "crates/simbiguity-waves-wasm/src/status.rs::ERR_HANDLE": {
       "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
       "importedBy": [
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_free",
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::with_ocean_status",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_free",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_resonance",
         "crates/simbiguity-waves-wasm/src/lib.rs::with_line",
-        "crates/simbiguity-waves-wasm/src/lib.rs::with_tank",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_free",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::with_ocean_status"
+        "crates/simbiguity-waves-wasm/src/lib.rs::with_tank"
       ],
       "imports": [],
       "name": "ERR_HANDLE"
@@ -4209,12 +4217,12 @@
     "crates/simbiguity-waves-wasm/src/status.rs::ERR_PARAM": {
       "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
       "importedBy": [
-        "crates/simbiguity-waves-wasm/src/lib.rs::refuse",
-        "crates/simbiguity-waves-wasm/src/lib.rs::waves_excite",
-        "crates/simbiguity-waves-wasm/src/lib.rs::waves_spectrum",
         "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_new",
         "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_set_params",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_step"
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_step",
+        "crates/simbiguity-waves-wasm/src/lib.rs::refuse",
+        "crates/simbiguity-waves-wasm/src/lib.rs::waves_excite",
+        "crates/simbiguity-waves-wasm/src/lib.rs::waves_spectrum"
       ],
       "imports": [],
       "name": "ERR_PARAM"
@@ -4222,6 +4230,11 @@
     "crates/simbiguity-waves-wasm/src/status.rs::OK": {
       "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
       "importedBy": [
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_free",
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_set_camera",
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_set_params",
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_set_weather_wind",
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_step",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_advance",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_audio_ptr",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_excite",
@@ -4233,12 +4246,7 @@
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_tank_predicted_spacing",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_tank_reset_intensity",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_tank_settle_time",
-        "crates/simbiguity-waves-wasm/src/lib.rs::waves_tank_time",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_free",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_set_camera",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_set_params",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_set_weather_wind",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_step"
+        "crates/simbiguity-waves-wasm/src/lib.rs::waves_tank_time"
       ],
       "imports": [],
       "name": "OK"
@@ -4246,17 +4254,17 @@
     "crates/simbiguity-waves-wasm/src/status.rs::fail": {
       "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
       "importedBy": [
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_free",
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_new",
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_set_params",
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_step",
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::with_ocean_status",
         "crates/simbiguity-waves-wasm/src/lib.rs::refuse",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_excite",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_free",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_spectrum",
         "crates/simbiguity-waves-wasm/src/lib.rs::with_line",
-        "crates/simbiguity-waves-wasm/src/lib.rs::with_tank",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_free",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_new",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_set_params",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_step",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::with_ocean_status"
+        "crates/simbiguity-waves-wasm/src/lib.rs::with_tank"
       ],
       "imports": [],
       "name": "fail",
@@ -4395,6 +4403,14 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/spectrum.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-waves/src/ocean_params.rs",
         "crates/simbiguity-waves/src/cascades.rs"
       ]
@@ -4469,8 +4485,8 @@
         "crates/simbiguity-waves-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-waves-wasm/src/lib.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+        "crates/simbiguity-waves-wasm/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -4513,11 +4529,11 @@
         "crates/simbiguity-waves-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-waves-wasm/src/lib.rs",
-        "crates/simbiguity-waves-wasm/src/lib.rs",
         "crates/simbiguity-waves-wasm/src/render.rs",
         "crates/simbiguity-waves-wasm/src/render.rs",
-        "crates/simbiguity-waves-wasm/src/render.rs"
+        "crates/simbiguity-waves-wasm/src/render.rs",
+        "crates/simbiguity-waves-wasm/src/lib.rs",
+        "crates/simbiguity-waves-wasm/src/lib.rs"
       ],
       "imports": []
     },
@@ -4548,16 +4564,16 @@
         "crates/simbiguity-waves-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-waves-wasm/src/lib.rs",
-        "crates/simbiguity-waves-wasm/src/lib.rs",
-        "crates/simbiguity-waves-wasm/src/lib.rs",
-        "crates/simbiguity-waves-wasm/src/lib.rs",
-        "crates/simbiguity-waves-wasm/src/lib.rs",
-        "crates/simbiguity-waves-wasm/src/lib.rs",
         "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
         "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
         "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+        "crates/simbiguity-waves-wasm/src/lib.rs",
+        "crates/simbiguity-waves-wasm/src/lib.rs",
+        "crates/simbiguity-waves-wasm/src/lib.rs",
+        "crates/simbiguity-waves-wasm/src/lib.rs",
+        "crates/simbiguity-waves-wasm/src/lib.rs",
+        "crates/simbiguity-waves-wasm/src/lib.rs"
       ],
       "imports": [],
       "namedMethods": [

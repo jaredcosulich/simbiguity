@@ -14,9 +14,11 @@
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::vision::{mesopic, photopic_luminance, scotopic_luminance};
-use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
+use simbiguity_render::{
+    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene,
+};
 
-use crate::camera_scene::{bulb_nits, OAK, PLASTER, TUNGSTEN};
+use crate::camera_scene::{bulb_nits, TUNGSTEN};
 
 /// Which view of the room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,8 +138,8 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
     // Light bounced around the room fills the shadows.
     s.ambient_lux = 0.25 * lux;
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let plaster = Material::pbr(PLASTER, 0.9, 0.0);
-    let oak = Material::pbr(OAK, 0.55, 0.0);
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
+    let oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55);
     let (r, h) = (2.2, 2.6);
     block(
         &mut s,
@@ -169,7 +171,9 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
     );
 
     // The chart: a dark board and 6 × 4 patches.
-    let board = Material::pbr([0.02, 0.02, 0.02], 0.8, 0.0);
+    let board = catalog_material("slate", Finish::Raw, 0.0, 0)
+        .with_tint([0.2, 0.2, 0.2])
+        .with_roughness(0.8);
     block(
         &mut s,
         slab,
@@ -187,12 +191,15 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
             slab,
             Vec3::new(x, y, -1.935),
             Vec3::new(patch, patch, 0.01),
-            Material::pbr(*c, 0.85, 0.0),
+            // Calibration target: Macbeth ColorChecker swatch.
+            Material::debug_pbr(*c, 0.85, 0.0),
         );
     }
 
     // A red armchair, a blue rug and a green plant in a pot.
-    let red = Material::pbr(CHART[RED_PATCH], 0.7, 0.0);
+    let red = catalog_material("velvet", Finish::Raw, 0.0, 1)
+        .with_tint(CHART[RED_PATCH])
+        .with_roughness(0.7);
     block(
         &mut s,
         slab,
@@ -207,7 +214,9 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
         Vec3::new(0.8, 0.5, 0.14),
         red,
     );
-    let blue = Material::pbr(CHART[12], 0.95, 0.0);
+    let blue = catalog_material("wool-carpet", Finish::Raw, 0.0, 2)
+        .with_tint(CHART[12])
+        .with_roughness(0.95);
     block(
         &mut s,
         slab,
@@ -215,7 +224,7 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
         Vec3::new(1.6, 0.01, 1.1),
         blue,
     );
-    let pot = Material::pbr([0.5, 0.22, 0.12], 0.6, 0.0);
+    let pot = catalog_material("brick", Finish::Raw, 0.0, 0).with_roughness(0.6);
     block(
         &mut s,
         slab,
@@ -223,7 +232,9 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
         Vec3::new(0.35, 0.4, 0.35),
         pot,
     );
-    let leaf = Material::pbr(CHART[13], 0.6, 0.0);
+    let leaf = catalog_material("linen", Finish::Raw, 0.0, 3)
+        .with_tint(CHART[13])
+        .with_roughness(0.6);
     let bush = s.add_mesh(Mesh::sphere(0.35, 10, 14));
     s.add_node(bush, Mat4::translation(Vec3::new(-1.5, 0.75, -1.4)), leaf);
 
@@ -233,8 +244,7 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
         color: MOON,
     });
     if lamp {
-        let mut glass = Material::pbr(TUNGSTEN, 1.0, 0.0);
-        glass.emissive = bulb_nits(LAMP_LUMENS, 0.03) as f32;
+        let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(LAMP_LUMENS, 0.03) as f32);
         let ball = s.add_mesh(Mesh::sphere(0.03, 10, 14));
         s.add_node(ball, Mat4::translation(LAMP_AT), glass);
         s.lights.push(LightSource::Point {

@@ -8,7 +8,7 @@
 //! shimmer without temporal anti-aliasing.
 
 use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::{Material, Scene};
+use simbiguity_render::Scene;
 
 use super::{Meshes, BALUSTER_RADIUS, PIVOT};
 
@@ -47,11 +47,12 @@ pub(super) fn line(a: Vec3, b: Vec3, r: f64) -> Mat4 {
 
 /// The floor, ten oak steps, a handrail and two thin balusters per step.
 pub(super) fn build_staircase(scene: &mut Scene, m: &Meshes) {
+    use simbiguity_render::{catalog_material, Finish};
     let box_at = |centre: Vec3, size: Vec3| Mat4::translation(centre) * Mat4::scale(size);
-    let floor = Material::pbr([0.35, 0.33, 0.3], 0.85, 0.0);
-    let oak = Material::pbr([0.45, 0.3, 0.18], 0.6, 0.0);
-    let plaster = Material::pbr([0.8, 0.78, 0.74], 0.9, 0.0);
-    let paint = Material::pbr([0.92, 0.92, 0.9], 0.45, 0.0);
+    let floor = catalog_material("concrete", Finish::Raw, 0.0, 1).with_roughness(0.85);
+    let oak = catalog_material("oak", Finish::Raw, 0.0, 2).with_roughness(0.6);
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 3).with_roughness(0.9);
+    let paint = catalog_material("porcelain", Finish::Raw, 0.0, 4).with_roughness(0.45);
     scene.add_node(
         m.cuboid,
         box_at(Vec3::new(1.0, -0.05, 1.0), Vec3::new(12.0, 0.1, 10.0)),

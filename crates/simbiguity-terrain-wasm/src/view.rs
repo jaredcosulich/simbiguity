@@ -122,7 +122,7 @@ impl TerrainView {
 
         let mut scene = Scene::new();
         scene.clear = [0.02, 0.04, 0.08, 1.0];
-        let terrain_mat = Material::pbr([1.0, 1.0, 1.0], 0.90, 0.0);
+        let terrain_mat = Material::textured(simbiguity_render::Maps::NONE, 0.90, 0.0);
         {
             let world_span = sim.state().cell_size * (clamped - 1) as f64;
             let terrain = scene.add_terrain(cfg, terrain_mat);

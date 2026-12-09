@@ -220,7 +220,9 @@ pub(crate) fn add_preset_scenery(
     preset: BreakagePreset,
     drop_height: f64,
 ) {
-    let oak_mat = Material::pbr([0.44, 0.28, 0.15], 0.58, 0.0);
+    let oak_mat =
+        simbiguity_render::catalog_material("oak", simbiguity_render::Finish::Raw, 0.0, 1)
+            .with_roughness(0.58);
     match preset {
         BreakagePreset::GlassOnStone | BreakagePreset::GlassOnCarpet => {
             // Four oak table legs under the kinematic tabletop at x=-0.45, y=0..0.72.
@@ -252,7 +254,13 @@ pub(crate) fn add_preset_scenery(
         }
         BreakagePreset::PorcelainHeights => {
             // Visual height gauge posts behind each drop column.
-            let post_mat = Material::pbr([0.28, 0.30, 0.34], 0.6, 0.0);
+            let post_mat = simbiguity_render::catalog_material(
+                "slate",
+                simbiguity_render::Finish::Raw,
+                0.0,
+                2,
+            )
+            .with_roughness(0.6);
             for &(x, h) in &[(-0.42, 0.14), (0.0, 0.65), (0.42, 1.90)] {
                 scene.add_node(
                     cuboid_mesh,
@@ -264,7 +272,13 @@ pub(crate) fn add_preset_scenery(
         }
         BreakagePreset::DropBench => {
             // Height marker rod behind the three drop columns.
-            let post_mat = Material::pbr([0.28, 0.30, 0.34], 0.6, 0.0);
+            let post_mat = simbiguity_render::catalog_material(
+                "slate",
+                simbiguity_render::Finish::Raw,
+                0.0,
+                3,
+            )
+            .with_roughness(0.6);
             let h = drop_height;
             scene.add_node(
                 cuboid_mesh,
@@ -284,12 +298,19 @@ pub(crate) fn add_preset_scenery(
 
 /// PBR render look for a body's catalog material id.
 pub(crate) fn body_render_material(id: Option<&str>) -> Material {
+    use simbiguity_render::{catalog_material, Finish};
     match id {
-        Some("glass") => Material::pbr([0.66, 0.88, 0.92], 0.08, 0.0),
-        Some("porcelain") => Material::pbr([0.93, 0.92, 0.88], 0.14, 0.0),
-        Some("brass") => Material::pbr([0.91, 0.78, 0.42], 0.22, 1.0),
-        Some("steel") => Material::pbr([0.58, 0.60, 0.64], 0.28, 1.0),
-        Some("oak") => Material::pbr([0.46, 0.30, 0.16], 0.56, 0.0),
-        _ => Material::pbr([0.60, 0.60, 0.62], 0.50, 0.0),
+        Some("glass") => catalog_material("glass", Finish::Raw, 0.0, 0)
+            .with_transmission(0.0)
+            .with_tint([0.70, 0.92, 0.96])
+            .with_roughness(0.08),
+        Some("porcelain") => {
+            catalog_material("porcelain", Finish::Raw, 0.0, 0).with_roughness(0.14)
+        }
+        Some("brass") => catalog_material("brass", Finish::Polished, 0.0, 0).with_roughness(0.22),
+        Some("steel") => catalog_material("steel", Finish::Raw, 0.0, 0).with_roughness(0.28),
+        Some("oak") => catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.56),
+        Some(other) => catalog_material(other, Finish::Raw, 0.0, 0),
+        None => catalog_material("concrete", Finish::Raw, 0.0, 0).with_roughness(0.50),
     }
 }

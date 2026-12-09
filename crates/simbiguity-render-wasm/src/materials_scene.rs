@@ -10,7 +10,9 @@
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::brdf::{exposure, PI};
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
-use simbiguity_render::{LightSource, Look, Material, Mesh, Scene, MAX_LIGHTS};
+use simbiguity_render::{
+    catalog_material, Finish, LightSource, Look, Material, Mesh, Scene, MAX_LIGHTS,
+};
 
 pub use crate::glass_scenes::{
     bottle_scene, frosted_window_scene, glass_of_water_scene, prism_scene, underwater_scene,
@@ -78,7 +80,7 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let ball = s.add_mesh(Mesh::sphere(SPHERE_Y, 32, 48));
     let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
-    let plaster = Material::pbr(PLASTER, 0.9, 0.0);
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
     let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
     s.add_node(
         slab,
@@ -93,12 +95,12 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
     s.add_node(
         ball,
         Mat4::translation(Vec3::new(-0.6, SPHERE_Y, 0.0)),
-        Material::pbr(WOOD, 0.75, 0.0),
+        catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.75),
     );
     s.add_node(
         ball,
         Mat4::translation(Vec3::new(0.6, SPHERE_Y, 0.0)),
-        Material::pbr(BRASS, 0.2, 1.0),
+        catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.2),
     );
 
     let n = lights.clamp(1, MAX_LIGHTS as u32);
@@ -170,7 +172,7 @@ pub fn mis_scene() -> Scene {
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let ball = s.add_mesh(Mesh::sphere(0.36, 32, 48));
     let bulb = s.add_mesh(Mesh::sphere(0.025, 12, 16));
-    let plaster = Material::pbr(PLASTER, 0.9, 0.0);
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
     let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
     s.add_node(
         slab,
@@ -185,7 +187,7 @@ pub fn mis_scene() -> Scene {
     s.add_node(
         ball,
         Mat4::translation(Vec3::new(0.0, 0.36, 0.0)),
-        Material::pbr([0.92, 0.93, 0.95], 0.14, 1.0),
+        catalog_material("silver", Finish::Raw, 0.0, 0).with_roughness(0.14),
     );
     let lamp_pos = Vec3::new(-0.42, 0.72, 0.38);
     s.lights.push(LightSource::Point {
@@ -275,7 +277,7 @@ fn studio_room(ev100: f64, ambient_lux: f64) -> Scene {
     s.ambient_lux = ambient_lux;
     s.clear = [0.02, 0.02, 0.025, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let plaster = Material::pbr(PLASTER, 0.9, 0.0);
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
     let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
     s.add_node(
         slab,
@@ -296,7 +298,7 @@ pub fn clearcoat_scene() -> Scene {
     let mut s = studio_room(EV100, AMBIENT_LUX);
     let ball = s.add_mesh(Mesh::sphere(0.32, 32, 48));
     let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
-    let raw_oak = Material::pbr([0.42, 0.26, 0.13], 0.65, 0.0);
+    let raw_oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.65);
     let varnished_oak = raw_oak.with_clearcoat(1.0, 0.11);
     s.add_node(
         ball,
@@ -332,7 +334,7 @@ pub fn sheen_scene() -> Scene {
     s.ambient_lux = 10.0;
     s.clear = [0.02, 0.02, 0.025, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let backdrop = Material::pbr([0.24, 0.24, 0.26], 0.92, 0.0);
+    let backdrop = catalog_material("slate", Finish::Raw, 0.0, 0).with_roughness(0.92);
     let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
     s.add_node(
         slab,
@@ -346,8 +348,11 @@ pub fn sheen_scene() -> Scene {
     );
     let cushion = s.add_mesh(Mesh::sphere(0.38, 32, 48));
     let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
-    let velvet = Material::pbr([0.22, 0.03, 0.05], 0.90, 0.0).with_sheen([0.92, 0.34, 0.40], 0.35);
-    let satin = Material::pbr([0.14, 0.22, 0.48], 0.42, 0.0)
+    let velvet = catalog_material("velvet", Finish::Raw, 0.0, 0)
+        .with_roughness(0.90)
+        .with_sheen([0.92, 0.34, 0.40], 0.35);
+    let satin = catalog_material("satin", Finish::Raw, 0.0, 0)
+        .with_roughness(0.42)
         .with_sheen([0.65, 0.78, 1.0], 0.30)
         .with_anisotropy(0.60, 0.0);
     let squash = Vec3::new(1.15, 0.68, 0.95);
@@ -414,13 +419,15 @@ pub fn aniso_scene() -> Scene {
     ));
     let bulb = s.add_mesh(Mesh::sphere(0.032, 12, 16));
 
-    let brushed_h = Material::pbr([0.72, 0.74, 0.77], 0.36, 1.0)
+    let brushed_h = catalog_material("brushed-steel", Finish::Raw, 0.0, 0)
+        .with_roughness(0.36)
         .with_anisotropy(0.85, 0.0)
         .with_multiscatter(true);
-    let brushed_v = Material::pbr([0.72, 0.74, 0.77], 0.36, 1.0)
+    let brushed_v = catalog_material("brushed-steel", Finish::Raw, 0.0, 0)
+        .with_roughness(0.36)
         .with_anisotropy(0.85, core::f32::consts::FRAC_PI_2)
         .with_multiscatter(true);
-    let grip = Material::pbr([0.07, 0.07, 0.08], 0.55, 0.0);
+    let grip = catalog_material("rubber", Finish::Raw, 0.0, 0).with_roughness(0.55);
 
     // Kettle on the left (horizontal brushed streaks).
     let kx = -0.52;
@@ -467,8 +474,9 @@ pub fn multiscatter_scene() -> Scene {
     s.enable_energy_lut();
     let ball = s.add_mesh(Mesh::sphere(0.34, 32, 48));
     let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
-    let gold = [1.0, 0.766, 0.336];
-    let single = Material::pbr(gold, 0.95, 1.0);
+    let single = catalog_material("gold", Finish::Raw, 0.0, 0)
+        .with_roughness(0.95)
+        .with_multiscatter(false);
     let multi = single.with_multiscatter(true);
     s.add_node(ball, Mat4::translation(Vec3::new(-0.56, 0.34, 0.0)), single);
     s.add_node(ball, Mat4::translation(Vec3::new(0.56, 0.34, 0.0)), multi);

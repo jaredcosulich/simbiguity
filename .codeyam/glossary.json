@@ -3267,6 +3267,17 @@
     "testFile": "xtask/src/bench_fixtures.rs"
   },
   {
+    "description": "Returns the recommended physical edge-bevel radius in metres for a catalog material id (1.5 mm optical glass/porcelain, 2 mm metals/stone, 3 mm timber/default, 4 mm plaster/cloth/leather).",
+    "filePath": "crates/simbiguity-render/src/catalog_material.rs",
+    "name": "bevel_radius_for",
+    "tags": [
+      "3d-rendering",
+      "catalog-materials",
+      "bevels"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
     "description": "Beverloo's law mass discharge rate `W` (kg/s) for dry grains flowing out of a circular horizontal orifice of diameter `orifice_diameter` (`D`, metres): `W = C · ρ_b · √g · (D − k·d)^(5/2)` when `D > k·d`, and `0` when the opening is narrower than the empty annulus `k·d` (arching / jamming). Independent of the fill height above the opening (Janssen stress saturation): an hourglass runs at a steady rate from full to nearly empty.",
     "filePath": "crates/simbiguity-materials/src/derived.rs",
     "name": "beverloo_mass_flow_rate",
@@ -5245,6 +5256,16 @@
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
+    "description": "Convenience wrapper over render_material for built-in catalog material ids, falling back cleanly to raw concrete if an id is unknown.",
+    "filePath": "crates/simbiguity-render/src/catalog_material.rs",
+    "name": "catalog_material",
+    "tags": [
+      "3d-rendering",
+      "catalog-materials"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
     "description": "The post-step safety net: sweeps every body that needs continuous collision from its start pose to its end pose and puts back any that went through a surface; returns how many it caught.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "catch_tunnelling",
@@ -5500,6 +5521,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/bridge.test.js"
+  },
+  {
+    "description": "Verifies COMPILE_STATUS for an already-started WebGL2 shader stage, throwing the driver's info log on failure.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "checkShader",
+    "tags": [
+      "3d-rendering",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
   },
   {
     "description": "Decodes WASM bridge error bytes and throws SimbiguityError when a bridge status code is negative",
@@ -11843,6 +11874,16 @@
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
+    "description": "Checks LINK_STATUS on a linked WebGL2 program and looks up every uniform slot plus the PBR light array locations.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "finishProgram",
+    "tags": [
+      "3d-rendering",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
+  },
+  {
     "description": "Assemble finished TextureMaps from baked albedo, roughness, metallic, and height buffers and derive the normal map",
     "filePath": "crates/simbiguity-texture/src/maps.rs",
     "name": "finish_maps",
@@ -13662,6 +13703,16 @@
     }
   },
   {
+    "description": "Returns the cached compiled or in-flight WebGL2 shader handle for a stage and filename, starting compilation on a cache miss.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "getOrStartShader",
+    "tags": [
+      "3d-rendering",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
+  },
+  {
     "description": "Computes physics params from state",
     "filePath": "site/demos/analogies/mapping.js",
     "name": "getPhysicsParams",
@@ -15037,6 +15088,26 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "WASM export returning the number of f32 surface floats for mesh i in the house scene.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_mesh_surface_len",
+    "tags": [
+      "house-culling",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to mesh i's interleaved UV and tangent surface floats in the house scene.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_mesh_surface_ptr",
+    "tags": [
+      "house-culling",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
     "description": "Bridge export: number of f32 values in mesh i's vertex array.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "house_mesh_vertices_len",
@@ -15143,6 +15214,66 @@
     "name": "house_set_view",
     "tags": [
       "house-culling"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "WASM export returning the number of cached procedural textures on the house scene.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_texture_count",
+    "tags": [
+      "house-culling",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "WASM export returning the height in texels of procedural texture i in the house scene.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_texture_height",
+    "tags": [
+      "house-culling",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "WASM export returning the RGBA8 pixel byte length of texture i in the house scene.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_texture_pixels_len",
+    "tags": [
+      "house-culling",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to RGBA8 pixels of texture i in the house scene.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_texture_pixels_ptr",
+    "tags": [
+      "house-culling",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "WASM export returning 1 when house scene texture i is sRGB-encoded colour or 0 for linear data maps.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_texture_srgb",
+    "tags": [
+      "house-culling",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "WASM export returning the width in texels of procedural texture i in the house scene.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_texture_width",
+    "tags": [
+      "house-culling",
+      "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
@@ -15488,6 +15619,17 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render/src/pathtrace.rs"
+  },
+  {
+    "description": "Infers a matching catalog material id from an imported part's PBR metallic, albedo and roughness factors so UV-less models receive realistic triplanar textures.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "infer_catalog_id",
+    "tags": [
+      "model-import",
+      "catalog-materials",
+      "triplanar"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
   },
   {
     "description": "Chooses initial view mode from URL hash and state (`fly` default for erosion).",
@@ -22214,6 +22356,26 @@
     }
   },
   {
+    "description": "WASM export returning the number of f32 surface floats for mesh i in a physics scene.",
+    "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+    "name": "physics_mesh_surface_len",
+    "tags": [
+      "physics",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to mesh i's interleaved UV and tangent surface floats in a physics scene.",
+    "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+    "name": "physics_mesh_surface_ptr",
+    "tags": [
+      "physics",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
     "description": "Helper for phys_mesh_vertices_len",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "physics_mesh_vertices_len",
@@ -22733,6 +22895,66 @@
     }
   },
   {
+    "description": "WASM export returning the number of cached procedural textures on a physics scene.",
+    "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+    "name": "physics_texture_count",
+    "tags": [
+      "physics",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning the height in texels of procedural texture i in a physics scene.",
+    "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+    "name": "physics_texture_height",
+    "tags": [
+      "physics",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning the RGBA8 pixel byte length of texture i in a physics scene.",
+    "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+    "name": "physics_texture_pixels_len",
+    "tags": [
+      "physics",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to RGBA8 pixels of texture i in a physics scene.",
+    "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+    "name": "physics_texture_pixels_ptr",
+    "tags": [
+      "physics",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning 1 when physics scene texture i is sRGB-encoded colour or 0 for linear data maps.",
+    "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+    "name": "physics_texture_srgb",
+    "tags": [
+      "physics",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning the width in texels of procedural texture i in a physics scene.",
+    "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+    "name": "physics_texture_width",
+    "tags": [
+      "physics",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
     "description": "Helper for phys_time",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "physics_time",
@@ -22800,6 +23022,17 @@
     "testFile": "crates/simbiguity-render/src/projector.rs"
   },
   {
+    "description": "Builds a cached, world-space triplanar catalog material (worn oak floorboards for Floor, or the piece's mapped catalog material) for a static level piece in the walk demo.",
+    "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+    "name": "piece_catalog_material",
+    "tags": [
+      "walkable-worlds",
+      "3d-rendering",
+      "catalog-materials"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
     "description": "Which catalog material each level piece is surfaced in (by its label's first word).",
     "filePath": "crates/simbiguity-walk-wasm/src/props.rs",
     "name": "piece_material",
@@ -22807,17 +23040,6 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
-  },
-  {
-    "description": "Maps a walkable room piece to its physically based material colour and roughness.",
-    "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
-    "name": "piece_pbr",
-    "tags": [
-      "walkable-worlds",
-      "3d-rendering",
-      "realistic-look"
-    ],
-    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
     "description": "Pierson–Moskowitz (1964) 1D angular frequency variance spectrum `S(ω)` in `m²·s/rad` for a fully developed sea at `wind_speed` (m/s).",
@@ -24304,6 +24526,17 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Builds a cached procedural catalog material with per-instance seed variation and optional book cover tint for a dynamic rigid-body prop in the walk demo.",
+    "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+    "name": "prop_catalog_material",
+    "tags": [
+      "walkable-worlds",
+      "3d-rendering",
+      "catalog-materials"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
   },
   {
     "description": "Every loose object, in a fixed order. The ramp crate is last.",
@@ -27095,6 +27328,16 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Converts a simbiguity-materials catalog id, finish, wetness and seed into a full physically based renderer Material (albedo, roughness, IOR, coat, sheen, anisotropy, transmission, SSS, wet clearcoat).",
+    "filePath": "crates/simbiguity-render/src/catalog_material.rs",
+    "name": "render_material",
+    "tags": [
+      "3d-rendering",
+      "catalog-materials"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
     "description": "WASM export: Bridge export of check_lights for the page ninth-light test.",
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "render_materials_check_lights",
@@ -27416,6 +27659,26 @@
     "testFile": "crates/simbiguity-render-wasm/src/models.rs"
   },
   {
+    "description": "WASM export returning the number of f32 surface floats for mesh i in the imported-model scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "render_model_mesh_surface_len",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to mesh i's interleaved UV and tangent surface floats in the imported-model scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "render_model_mesh_surface_ptr",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
     "description": "WASM export: number of vertex floats of mesh i; an index past the end is ERR_INDEX.",
     "filePath": "crates/simbiguity-render-wasm/src/models.rs",
     "name": "render_model_mesh_vertices_len",
@@ -27469,6 +27732,66 @@
     "description": "WASM export: address of the readouts buffer mdl_readouts filled.",
     "filePath": "crates/simbiguity-render-wasm/src/models.rs",
     "name": "render_model_readouts_ptr",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export returning the number of cached procedural textures on the imported-model scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "render_model_texture_count",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export returning the height in texels of procedural texture i in the imported-model scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "render_model_texture_height",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export returning the RGBA8 pixel byte length of texture i in the imported-model scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "render_model_texture_pixels_len",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to RGBA8 pixels of texture i in the imported-model scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "render_model_texture_pixels_ptr",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export returning 1 when imported-model texture i is sRGB-encoded colour or 0 for linear data maps.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "render_model_texture_srgb",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "WASM export returning the width in texels of procedural texture i in the imported-model scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "render_model_texture_width",
     "tags": [
       "model-import",
       "wasm-bridge"
@@ -29534,6 +29857,26 @@
     "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
     "name": "seed_cell_particles",
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
+    "description": "Derives a deterministic [du, dv] texture phase offset in [0, 1)^2 from an object seed (seed 0 yields [0, 0]) so neighbouring objects sharing one cached texture show distinct grain.",
+    "filePath": "crates/simbiguity-render/src/catalog_material.rs",
+    "name": "seed_uv_offset",
+    "tags": [
+      "3d-rendering",
+      "catalog-materials"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
+    "description": "Derives subtle deterministic per-instance colour and roughness multipliers from an object seed (seed 0 is neutral) so repeated catalog props vary naturally without leaving physical bounds.",
+    "filePath": "crates/simbiguity-render/src/catalog_material.rs",
+    "name": "seed_variation",
+    "tags": [
+      "3d-rendering",
+      "catalog-materials"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
   },
   {
     "description": "What a person would see of a reaction now: its furthest visible change, or no visible change.",
@@ -31680,6 +32023,26 @@
     "scenarios": [
       "physics-engine-demo"
     ]
+  },
+  {
+    "description": "Attaches vertex and fragment shader handles to a WebGL2 program and starts linking without blocking on LINK_STATUS.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "startProgram",
+    "tags": [
+      "3d-rendering",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Starts compiling one WebGL2 shader stage without blocking on COMPILE_STATUS so drivers can compile stages in parallel.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "startShader",
+    "tags": [
+      "3d-rendering",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-setup.test.js"
   },
   {
     "description": "Whether a line starts an item whose signature may continue onto later lines.",
@@ -33837,6 +34200,17 @@
     "testFile": "crates/simbiguity-core/src/clock.rs"
   },
   {
+    "description": "Converts a baked simbiguity-texture RGBA8 Image into a renderer Scene Texture tagged with sRGB or linear colour space.",
+    "filePath": "crates/simbiguity-render/src/catalog_material.rs",
+    "name": "to_scene_texture",
+    "tags": [
+      "3d-rendering",
+      "catalog-materials",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
     "description": "A linear sRGB colour as the three 8-bit numbers a web page or image file stores: clipped to the screen's range, sRGB-encoded and rounded.",
     "filePath": "crates/simbiguity-colour/src/cie.rs",
     "name": "to_srgb8",
@@ -34166,6 +34540,17 @@
       "transmission"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/glass_scenes.rs"
+  },
+  {
+    "description": "Computes normalised quartic world-space triplanar blend weights [wx, wy, wz] summing to 1.0 for any surface normal, with a safe +Y fallback for zero or non-finite normals.",
+    "filePath": "crates/simbiguity-render/src/catalog_material.rs",
+    "name": "triplanar_weights",
+    "tags": [
+      "3d-rendering",
+      "catalog-materials",
+      "triplanar"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
   },
   {
     "description": "Rounds toward zero exactly; large and non-finite values pass through.",
@@ -35199,6 +35584,26 @@
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
+    "description": "WASM export returning the number of f32 surface floats for mesh i in the walk scene.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_mesh_surface_len",
+    "tags": [
+      "walkable-worlds",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to mesh i's interleaved UV and tangent surface floats in the walk scene.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_mesh_surface_ptr",
+    "tags": [
+      "walkable-worlds",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
     "description": "Bridge export: number of floats in level mesh i's interleaved vertices.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
     "name": "walk_mesh_vertices_len",
@@ -35305,6 +35710,66 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning the number of cached procedural textures on the walk scene.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_texture_count",
+    "tags": [
+      "walkable-worlds",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
+    "description": "WASM export returning the height in texels of procedural texture i in the walk scene.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_texture_height",
+    "tags": [
+      "walkable-worlds",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
+    "description": "WASM export returning the RGBA8 pixel byte length of texture i in the walk scene.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_texture_pixels_len",
+    "tags": [
+      "walkable-worlds",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to RGBA8 pixels of texture i in the walk scene.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_texture_pixels_ptr",
+    "tags": [
+      "walkable-worlds",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
+    "description": "WASM export returning 1 when walk scene texture i is sRGB-encoded colour or 0 for linear data maps.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_texture_srgb",
+    "tags": [
+      "walkable-worlds",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
+    "description": "WASM export returning the width in texels of procedural texture i in the walk scene.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_texture_width",
+    "tags": [
+      "walkable-worlds",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
   },
   {
     "description": "A slab of a catalog material as a conduction link, G = k·A/L with k from the catalog.",
@@ -36555,6 +37020,16 @@
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
   {
+    "description": "Internal helper running a closure on texture i of a house scene or recording ERR_INDEX when out of range.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "with_texture",
+    "tags": [
+      "house-culling",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
     "description": "Runs a closure on texture i of a gallery view, failing with ERR_INDEX when there is no such texture.",
     "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
     "name": "with_texture",
@@ -36575,6 +37050,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
+    "description": "Internal helper running a closure on texture i of an imported-model scene or recording ERR_INDEX when out of range.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "with_texture",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
     "description": "Runs a closure on one texture of a camera obscura view, returning the index error status for a texture that does not exist.",
     "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
     "name": "with_texture",
@@ -36583,6 +37068,16 @@
       "obscura-demo"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
+  },
+  {
+    "description": "Internal helper running a closure on texture i of a walk scene or recording ERR_INDEX when out of range.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "with_texture",
+    "tags": [
+      "walkable-worlds",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
   },
   {
     "description": "Runs a closure on the chemistry scene behind a handle, or reports the handle error.",

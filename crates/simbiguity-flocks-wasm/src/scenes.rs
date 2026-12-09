@@ -94,7 +94,9 @@ pub(crate) fn setup_dusk_scene(
     scene.add_node(
         ground_mesh,
         Mat4::IDENTITY,
-        Material::pbr([0.04, 0.06, 0.03], 0.96, 0.0),
+        simbiguity_render::catalog_material("soil", simbiguity_render::Finish::Raw, 0.5, 1)
+            .with_tint([0.35, 0.55, 0.35])
+            .with_roughness(0.96),
     );
 
     let low_band = scene.add_mesh(meshes::horizon_band_mesh(210.0, -4.0, 44.0, 40));
@@ -113,7 +115,14 @@ pub(crate) fn setup_dusk_scene(
     let bird_mesh = scene.add_mesh(meshes::bird_mesh());
     scene.add_instance_set(InstanceSet {
         mesh: bird_mesh,
-        material: Material::pbr([0.85, 0.82, 0.88], 0.45, 0.12),
+        material: simbiguity_render::catalog_material(
+            "linen",
+            simbiguity_render::Finish::Raw,
+            0.0,
+            2,
+        )
+        .with_roughness(0.45)
+        .with_metallic(0.12),
         transforms: Vec::new(),
         lods: Vec::new(),
         impostor: None,
@@ -121,11 +130,21 @@ pub(crate) fn setup_dusk_scene(
 
     let pred_node = if with_falcon {
         let falcon_mesh = scene.add_mesh(meshes::falcon_mesh());
-        Some(scene.add_node(
-            falcon_mesh,
-            Mat4::IDENTITY,
-            Material::pbr([0.96, 0.28, 0.10], 0.35, 0.10),
-        ))
+        Some(
+            scene.add_node(
+                falcon_mesh,
+                Mat4::IDENTITY,
+                simbiguity_render::catalog_material(
+                    "lacquer",
+                    simbiguity_render::Finish::Raw,
+                    0.0,
+                    3,
+                )
+                .with_tint([1.0, 0.32, 0.12])
+                .with_roughness(0.35)
+                .with_metallic(0.10),
+            ),
+        )
     } else {
         None
     };
@@ -161,36 +180,60 @@ pub(crate) fn setup_underwater_scene(scene: &mut Scene) -> (Option<NodeId>, Orbi
     scene.add_node(
         seabed,
         Mat4::IDENTITY,
-        Material::pbr([0.07, 0.14, 0.18], 0.92, 0.0),
+        simbiguity_render::catalog_material("wet-sand", simbiguity_render::Finish::Raw, 1.0, 4)
+            .with_tint([0.30, 0.65, 0.85])
+            .with_roughness(0.92),
     );
 
     let rock = scene.add_mesh(meshes::boulder_mesh());
-    for (pos, rad) in [
+    for (idx, (pos, rad)) in [
         (Vec3::new(-6.0, -6.2, -3.0), 2.6),
         (Vec3::new(7.5, -6.5, 4.0), 2.3),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         scene.add_node(
             rock,
             Mat4::translation(pos) * Mat4::scale(Vec3::new(rad, rad, rad)),
-            Material::pbr([0.10, 0.22, 0.26], 0.85, 0.0),
+            simbiguity_render::catalog_material(
+                "slate",
+                simbiguity_render::Finish::Raw,
+                1.0,
+                5 + idx as u64,
+            )
+            .with_roughness(0.85),
         );
     }
 
     let fish_mesh = scene.add_mesh(meshes::fish_mesh());
     scene.add_instance_set(InstanceSet {
         mesh: fish_mesh,
-        material: Material::pbr([0.82, 0.92, 1.0], 0.22, 0.55),
+        material: simbiguity_render::catalog_material(
+            "silver",
+            simbiguity_render::Finish::Polished,
+            0.0,
+            7,
+        )
+        .with_tint([0.84, 0.94, 1.0])
+        .with_roughness(0.22)
+        .with_metallic(0.55),
         transforms: Vec::new(),
         lods: Vec::new(),
         impostor: None,
     });
 
     let shark_mesh = scene.add_mesh(meshes::shark_mesh());
-    let pred_node = Some(scene.add_node(
-        shark_mesh,
-        Mat4::IDENTITY,
-        Material::pbr([0.94, 0.28, 0.18], 0.28, 0.20),
-    ));
+    let pred_node = Some(
+        scene.add_node(
+            shark_mesh,
+            Mat4::IDENTITY,
+            simbiguity_render::catalog_material("lacquer", simbiguity_render::Finish::Raw, 0.0, 8)
+                .with_tint([1.0, 0.32, 0.22])
+                .with_roughness(0.28)
+                .with_metallic(0.20),
+        ),
+    );
 
     let camera = OrbitCamera {
         target: Vec3::new(0.0, -1.0, 0.0),
@@ -223,7 +266,8 @@ pub(crate) fn setup_vicsek_scene(scene: &mut Scene) -> OrbitCamera {
     scene.add_node(
         floor,
         Mat4::IDENTITY,
-        Material::pbr([0.07, 0.10, 0.15], 0.95, 0.0),
+        simbiguity_render::catalog_material("slate", simbiguity_render::Finish::Raw, 0.0, 9)
+            .with_roughness(0.95),
     );
 
     let border = scene.add_mesh(meshes::arena_border_mesh(VICSEK_ARENA_HALF, 0.25));
@@ -232,7 +276,7 @@ pub(crate) fn setup_vicsek_scene(scene: &mut Scene) -> OrbitCamera {
     let arrow = scene.add_mesh(meshes::chevron_mesh());
     scene.add_instance_set(InstanceSet {
         mesh: arrow,
-        material: Material::pbr([0.95, 0.95, 0.95], 0.4, 0.0),
+        material: Material::textured(simbiguity_render::Maps::NONE, 0.4, 0.0),
         transforms: Vec::new(),
         lods: Vec::new(),
         impostor: None,

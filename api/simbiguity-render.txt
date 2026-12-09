@@ -137,6 +137,47 @@ camera.rs: impl OrbitCamera :: pub fn orbit(&mut self, d_yaw: f64, d_pitch: f64)
 camera.rs: impl OrbitCamera :: pub fn zoom(&mut self, factor: f64)
 camera.rs: impl OrbitCamera :: pub fn project(&self, p: Vec3, width: f64, height: f64) -> Option<(f64, f64)>
 camera.rs: impl OrbitCamera :: pub fn ray(&self, px: f64, py: f64, width: f64, height: f64) -> Ray
+catalog_material.rs: pub use simbiguity_materials::{Finish, MaterialError}
+catalog_material.rs: pub const DEFAULT_BEVEL_RADIUS: f64 = 0.003
+catalog_material.rs: pub const DEFAULT_TEXTURE_SIZE: u32 = 64
+catalog_material.rs: pub fn bevel_radius_for(material_id: &str) -> f64
+catalog_material.rs: pub fn triplanar_weights(normal: Vec3) -> [f64; 3]
+catalog_material.rs: pub fn seed_uv_offset(seed: u64) -> [f32; 2]
+catalog_material.rs: pub fn seed_variation(seed: u64) -> ([f32; 3], f32)
+catalog_material.rs: pub enum TextureRecipe
+catalog_material.rs: TextureRecipe :: Oak
+catalog_material.rs: TextureRecipe :: Pine
+catalog_material.rs: TextureRecipe :: Walnut
+catalog_material.rs: TextureRecipe :: Floorboards
+catalog_material.rs: TextureRecipe :: Plaster
+catalog_material.rs: TextureRecipe :: Damask
+catalog_material.rs: TextureRecipe :: Brass
+catalog_material.rs: TextureRecipe :: TarnishedBrass
+catalog_material.rs: TextureRecipe :: Marble
+catalog_material.rs: TextureRecipe :: Granite
+catalog_material.rs: TextureRecipe :: Slate
+catalog_material.rs: TextureRecipe :: Leather
+catalog_material.rs: TextureRecipe :: Linen
+catalog_material.rs: TextureRecipe :: BrushedSteel
+catalog_material.rs: TextureRecipe :: Rust
+catalog_material.rs: impl TextureRecipe :: pub fn from_catalog_id(id: &str) -> Option<TextureRecipe>
+catalog_material.rs: impl TextureRecipe :: pub fn from_key(key: &str) -> Option<TextureRecipe>
+catalog_material.rs: impl TextureRecipe :: pub fn bake(self, seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
+catalog_material.rs: pub fn render_material(id: &str, finish: Finish, wetness: f64, seed: u64) -> Result<Material, MaterialError>
+catalog_material.rs: pub fn catalog_material(id: &str, finish: Finish, wetness: f64, seed: u64) -> Material
+catalog_material.rs: pub struct CachedMaps
+catalog_material.rs: struct CachedMaps :: pub maps: Maps
+catalog_material.rs: struct CachedMaps :: pub tile_metres: f64
+catalog_material.rs: pub struct MaterialCache
+catalog_material.rs: impl MaterialCache :: pub fn new(size: u32) -> Self
+catalog_material.rs: impl MaterialCache :: pub const fn with_base_seed(mut self, base_seed: u64) -> Self
+catalog_material.rs: impl MaterialCache :: pub fn generations(&self) -> usize
+catalog_material.rs: impl MaterialCache :: pub fn len(&self) -> usize
+catalog_material.rs: impl MaterialCache :: pub fn is_empty(&self) -> bool
+catalog_material.rs: impl MaterialCache :: pub fn get_or_bake(&mut self, scene: &mut Scene, recipe: TextureRecipe, seed: u64, size: u32) -> Result<CachedMaps, TextureError>
+catalog_material.rs: impl MaterialCache :: pub fn material(&mut self, scene: &mut Scene, id: &str, finish: Finish, wetness: f64, seed: u64) -> Result<Material, MaterialError>
+catalog_material.rs: impl MaterialCache :: pub fn material_triplanar(&mut self, scene: &mut Scene, id: &str, finish: Finish, wetness: f64, seed: u64) -> Result<Material, MaterialError>
+catalog_material.rs: impl MaterialCache :: pub fn floorboards(&mut self, scene: &mut Scene, finish: Finish, wetness: f64, seed: u64, triplanar: bool) -> Result<Material, MaterialError>
 clipmap.rs: pub trait Heightfield
 clipmap.rs: Heightfield :: fn height_at(&self, x: f64, z: f64) -> f64
 clipmap.rs: Heightfield :: fn surface_at(&self, _x: f64, _z: f64) -> (u8, u8)
@@ -378,7 +419,8 @@ commands.rs: Uniform :: CameraDof = 75
 commands.rs: Uniform :: CameraMotion = 76
 commands.rs: Uniform :: CameraLens = 77
 commands.rs: Uniform :: CameraGrade = 78
-commands.rs: impl Uniform :: pub const COUNT: u32 = 79
+commands.rs: Uniform :: Triplanar = 79
+commands.rs: impl Uniform :: pub const COUNT: u32 = 80
 commands.rs: impl Uniform :: pub const SKY_SH: [Uniform; 7] = [
 commands.rs: impl Uniform :: pub const ATMOS: [Uniform; crate::media::ATMOS_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const CLOUDS: [Uniform; crate::clouds::CLOUD_UNIFORM_COUNT] = [
@@ -590,6 +632,7 @@ lib.rs: pub use simbiguity_colour::blackbody
 lib.rs: pub mod bloom
 lib.rs: pub mod brdf
 lib.rs: pub mod camera
+lib.rs: pub mod catalog_material
 lib.rs: pub mod clipmap
 lib.rs: pub mod clouds
 lib.rs: pub mod commands
@@ -626,6 +669,7 @@ lib.rs: pub mod tonemap
 lib.rs: pub mod trace
 lib.rs: pub mod vision
 lib.rs: pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera}
+lib.rs: pub use catalog_material::{bevel_radius_for, catalog_material, render_material, seed_uv_offset, seed_variation, triplanar_weights, CachedMaps, Finish, MaterialCache, MaterialError, TextureRecipe, DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE}
 lib.rs: pub use clipmap::{Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield, Heightfield, ProceduralTerrain, RingIndexSlices, Terrain}
 lib.rs: pub use clouds::{CloudLayer, CloudNoiseVolume, CloudType}
 lib.rs: pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE}
@@ -816,7 +860,9 @@ mesh.rs: impl Mesh :: pub fn bounds(&self) -> Aabb
 mesh.rs: impl Mesh :: pub fn from_trimesh(t: &TriMesh) -> Mesh
 mesh.rs: impl Mesh :: pub fn to_trimesh(&self) -> TriMesh
 mesh.rs: impl Mesh :: pub fn cuboid(size: Vec3) -> Mesh
+mesh.rs: impl Mesh :: pub fn rounded_cuboid(size: Vec3, radius: f64, segments: u32) -> Mesh
 mesh.rs: impl Mesh :: pub fn cylinder(radius: f64, height: f64, segments: u32) -> Mesh
+mesh.rs: impl Mesh :: pub fn bevelled_cylinder(radius: f64, height: f64, bevel: f64, segments: u32, bevel_segments: u32) -> Mesh
 mesh.rs: impl Mesh :: pub fn sphere(radius: f64, rings: u32, segments: u32) -> Mesh
 mesh.rs: impl Mesh :: pub fn capsule(radius: f64, length: f64, rings: u32, segments: u32) -> Mesh
 mesh.rs: impl Mesh :: pub fn tube(path: &[Vec3], radius: f64, segments: u32) -> Mesh
@@ -1235,8 +1281,11 @@ scene.rs: struct Maps :: pub metal_rough: Option<TextureId>
 scene.rs: struct Maps :: pub normal: Option<TextureId>
 scene.rs: struct Maps :: pub height: Option<TextureId>
 scene.rs: struct Maps :: pub uv_scale: [f32; 2]
+scene.rs: struct Maps :: pub uv_offset: [f32; 2]
 scene.rs: struct Maps :: pub normal_strength: f32
 scene.rs: struct Maps :: pub parallax_scale: f32
+scene.rs: struct Maps :: pub triplanar: bool
+scene.rs: struct Maps :: pub triplanar_scale: f32
 scene.rs: impl Maps :: pub const NONE: Maps = Maps
 scene.rs: impl Maps :: pub fn words(&self) -> [u32; 3]
 scene.rs: pub const NO_TEXTURE: u32 = u32::MAX
@@ -1253,7 +1302,16 @@ scene.rs: impl Material :: pub const fn with_optical_metal(mut self, metal_id: &
 scene.rs: impl Material :: pub fn with_thin_film(mut self, lut: TextureId, thickness_nm: f32, film_ior: f32, max_thickness_nm: f32) -> Material
 scene.rs: impl Material :: pub fn with_film_variation(mut self, variation_nm: f32) -> Material
 scene.rs: impl Material :: pub fn with_snow(mut self, coverage: f32, albedo: f32, glint: f32, use_mask: bool) -> Material
+scene.rs: impl Material :: pub fn emissive(color: [f32; 3], roughness: f32, strength: f32) -> Material
+scene.rs: impl Material :: pub fn debug_pbr(color: [f32; 3], roughness: f32, metallic: f32) -> Material
+scene.rs: impl Material :: pub fn textured(maps: Maps, roughness: f32, metallic: f32) -> Material
 scene.rs: impl Material :: pub fn has_snow(&self) -> bool
+scene.rs: impl Material :: pub fn has_triplanar(&self) -> bool
+scene.rs: impl Material :: pub fn with_roughness(mut self, roughness: f32) -> Material
+scene.rs: impl Material :: pub fn with_metallic(mut self, metallic: f32) -> Material
+scene.rs: impl Material :: pub fn with_tint(mut self, tint: [f32; 3]) -> Material
+scene.rs: impl Material :: pub fn with_triplanar(mut self, repeats_per_metre: f32) -> Material
+scene.rs: impl Material :: pub const fn with_uv_offset(mut self, uv_offset: [f32; 2]) -> Material
 scene.rs: impl Material :: pub const fn with_maps(mut self, maps: Maps) -> Material
 scene.rs: impl Material :: pub const fn with_alpha(mut self, alpha: f32) -> Material
 scene.rs: impl Material :: pub const fn with_emissive(mut self, emissive: f32) -> Material

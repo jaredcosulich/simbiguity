@@ -22,8 +22,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    Aabb, LightSource, Look, Material, Mesh, MeshId, NodeId, ProbeGrid, ProbeSettings, Probes,
-    Scene, Shadow,
+    catalog_material, Aabb, Finish, LightSource, Look, Material, Mesh, MeshId, NodeId, ProbeGrid,
+    ProbeSettings, Probes, Scene, Shadow,
 };
 
 /// The Foyer's inside: 6 m square, 3.2 m to the ceiling.
@@ -142,13 +142,21 @@ pub fn foyer() -> Foyer {
     let bulb = s.add_mesh(Mesh::sphere(0.035, 6, 8));
     let mut b = Builder { s, cube };
 
-    let wallpaper = Material::pbr([0.55, 0.07, 0.06], 0.85, 0.0);
-    let plaster = Material::pbr([0.85, 0.84, 0.80], 0.9, 0.0);
-    let floor = Material::pbr([0.20, 0.11, 0.055], 0.12, 0.0);
-    let skirting = Material::pbr([0.80, 0.78, 0.72], 0.5, 0.0);
-    let hall_paint = Material::pbr([0.78, 0.72, 0.60], 0.85, 0.0);
-    let oak = Material::pbr([0.30, 0.18, 0.09], 0.4, 0.0);
-    let brass = Material::pbr([0.91, 0.78, 0.42], 0.25, 1.0);
+    let wallpaper = catalog_material("paper", Finish::Raw, 0.0, 0)
+        .with_tint([0.64, 0.08, 0.07])
+        .with_roughness(0.85);
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
+    let floor = catalog_material("walnut", Finish::Raw, 0.0, 0)
+        .with_roughness(0.12)
+        .with_clearcoat(0.0, 0.0);
+    let skirting = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.5);
+    let hall_paint = catalog_material("lime-plaster", Finish::Raw, 0.0, 0)
+        .with_tint([1.0, 0.96, 0.88])
+        .with_roughness(0.85);
+    let oak = catalog_material("walnut", Finish::Raw, 0.0, 0)
+        .with_roughness(0.4)
+        .with_clearcoat(0.0, 0.0);
+    let brass = catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.25);
 
     let (x0, x1) = (FOYER.min.x, FOYER.max.x);
     let (z0, z1) = (FOYER.min.z, FOYER.max.z);

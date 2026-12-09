@@ -644,8 +644,9 @@ impl CircuitView {
                 .and_then(|sol| sol.brightness(cid))
                 .unwrap_or(0.0);
             let rgb = s.node(glass).material.color;
-            s.node_mut(glass).material = simbiguity_render::Material::pbr(rgb, 0.15, 0.0)
-                .with_alpha(0.8 + 0.2 * (brightness as f32).min(1.0));
+            s.node_mut(glass).material =
+                simbiguity_render::Material::emissive(rgb, 0.15, (brightness as f32).max(0.05))
+                    .with_alpha(0.8 + 0.2 * (brightness as f32).min(1.0));
             s.node_mut(halo).material = simbiguity_render::Material::glow(rgb, brightness as f32);
         }
 

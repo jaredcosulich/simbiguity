@@ -43,28 +43,52 @@ export class HdrUnsupportedError extends Error {
   }
 }
 
-/** Compiles one shader stage, throwing the driver's log on failure. */
-function compileShader(gl, type, src, label) {
+/** Starts compiling one shader stage without blocking on `COMPILE_STATUS`. */
+export function startShader(gl, type, src) {
   const s = gl.createShader(type);
   gl.shaderSource(s, src);
   gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-    throw new Error(`shader ${label} failed to compile: ${gl.getShaderInfoLog(s)}`);
-  }
   return s;
 }
 
 /**
- * Compiles and links a vertex + fragment pair and looks up every uniform
- * slot Rust can name, plus the PBR light array (absent in other programs,
- * where the lookups return `null` and GL ignores writes to them).
- * @returns {{ prog: WebGLProgram, loc: Array<WebGLUniformLocation|null>, lights: WebGLUniformLocation|null, lightCount: WebGLUniformLocation|null }}
+ * Returns the cached compiled/in-flight shader handle for `(type, name)`,
+ * starting compilation from `sources[name]` on a cache miss.
  */
-export function linkProgram(gl, vs, fs, label) {
+export function getOrStartShader(gl, cache, type, name, sources) {
+  const key = `${type}:${name}`;
+  let s = cache.get(key);
+  if (!s) {
+    s = startShader(gl, type, sources[name]);
+    cache.set(key, s);
+  }
+  return s;
+}
+
+/** Verifies a compiled shader stage, throwing the driver's log on failure. */
+export function checkShader(gl, shader, label) {
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    throw new Error(`shader ${label} failed to compile: ${gl.getShaderInfoLog(shader)}`);
+  }
+  return shader;
+}
+
+/** Compiles one shader stage, throwing the driver's log on failure. */
+function compileShader(gl, type, src, label) {
+  return checkShader(gl, startShader(gl, type, src), label);
+}
+
+/** Starts linking a program from already-compiled shader handles. */
+export function startProgram(gl, vsShader, fsShader) {
   const prog = gl.createProgram();
-  gl.attachShader(prog, compileShader(gl, gl.VERTEX_SHADER, vs, label));
-  gl.attachShader(prog, compileShader(gl, gl.FRAGMENT_SHADER, fs, label));
+  gl.attachShader(prog, vsShader);
+  gl.attachShader(prog, fsShader);
   gl.linkProgram(prog);
+  return prog;
+}
+
+/** Checks link status and looks up all uniform locations for a linked program. */
+export function finishProgram(gl, prog, label) {
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
     throw new Error(`program ${label} failed to link: ${gl.getProgramInfoLog(prog)}`);
   }
@@ -74,6 +98,18 @@ export function linkProgram(gl, vs, fs, label) {
     lights: gl.getUniformLocation(prog, "u_lights[0]"),
     lightCount: gl.getUniformLocation(prog, "u_lightCount"),
   };
+}
+
+/**
+ * Compiles and links a vertex + fragment pair and looks up every uniform
+ * slot Rust can name, plus the PBR light array (absent in other programs,
+ * where the lookups return `null` and GL ignores writes to them).
+ * @returns {{ prog: WebGLProgram, loc: Array<WebGLUniformLocation|null>, lights: WebGLUniformLocation|null, lightCount: WebGLUniformLocation|null }}
+ */
+export function linkProgram(gl, vs, fs, label) {
+  const vsShader = compileShader(gl, gl.VERTEX_SHADER, vs, label);
+  const fsShader = compileShader(gl, gl.FRAGMENT_SHADER, fs, label);
+  return finishProgram(gl, startProgram(gl, vsShader, fsShader), label);
 }
 
 /** One half-float RGBA texture, linearly filtered and clamped at the edges. */

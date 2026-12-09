@@ -515,6 +515,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         CameraMotion,
         CameraLens,
         CameraGrade,
+        Triplanar,
     ]
     .get(v as usize)
     .copied()
@@ -641,6 +642,7 @@ mod tests {
             Command::SetUniformVec4(Uniform::Sheen, [0.9, 0.3, 0.4, 0.35]),
             Command::SetUniformVec4(Uniform::Subsurface, [0.008, 0.005, 0.003, -1.0]),
             Command::SetUniformVec4(Uniform::Snow, [0.85, 0.85, 0.6, 1.0]),
+            Command::SetUniformVec4(Uniform::Triplanar, [0.25, 0.5, 2.0, 1.0]),
             Command::SetProgram(Program::Sss),
             Command::FullscreenPass(Program::Sss),
             Command::BindLut(4),
@@ -1116,8 +1118,9 @@ mod tests {
         assert_eq!(uniform(76), Some(Uniform::CameraMotion));
         assert_eq!(uniform(77), Some(Uniform::CameraLens));
         assert_eq!(uniform(78), Some(Uniform::CameraGrade));
-        assert_eq!(uniform(79), None);
-        assert_eq!(Uniform::COUNT, 79);
+        assert_eq!(uniform(79), Some(Uniform::Triplanar));
+        assert_eq!(uniform(80), None);
+        assert_eq!(Uniform::COUNT, 80);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

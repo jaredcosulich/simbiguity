@@ -50,8 +50,9 @@ export const EXPORTS = Object.freeze([
   "physics_mech_mesh_indices_len", "physics_mech_mesh_indices_ptr",
   "physics_mech_mesh_vertices_len", "physics_mech_mesh_vertices_ptr", "physics_mech_new",
   "physics_mech_pause", "physics_mech_preset", "physics_mech_readout", "physics_mesh_count",
-  "physics_mesh_indices_len", "physics_mesh_indices_ptr", "physics_mesh_vertices_len",
-  "physics_mesh_vertices_ptr", "physics_momentum", "physics_new_ball_pit", "physics_new_binary",
+  "physics_mesh_indices_len", "physics_mesh_indices_ptr", "physics_mesh_surface_len",
+  "physics_mesh_surface_ptr", "physics_mesh_vertices_len", "physics_mesh_vertices_ptr",
+  "physics_momentum", "physics_new_ball_pit", "physics_new_binary",
   "physics_new_box_drop", "physics_new_chain", "physics_new_cloth", "physics_new_cloth_scene",
   "physics_new_cradle", "physics_new_double_pendulum", "physics_new_driven_oscillator",
   "physics_new_figure_eight", "physics_new_orbit", "physics_new_pendulum",
@@ -72,7 +73,9 @@ export const EXPORTS = Object.freeze([
   "physics_softbody_mesh_vertices_len", "physics_softbody_mesh_vertices_ptr",
   "physics_softbody_new", "physics_softbody_orbit", "physics_softbody_pause",
   "physics_softbody_preset", "physics_softbody_press", "physics_softbody_readout",
-  "physics_softbody_zoom", "physics_step_time_ms", "physics_time",
+  "physics_softbody_zoom", "physics_step_time_ms", "physics_texture_count",
+  "physics_texture_height", "physics_texture_pixels_len", "physics_texture_pixels_ptr",
+  "physics_texture_srgb", "physics_texture_width", "physics_time",
 ]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });

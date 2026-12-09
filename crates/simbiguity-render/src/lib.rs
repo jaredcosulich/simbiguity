@@ -92,6 +92,7 @@ pub mod brdf;
 mod brdf_fresnel;
 mod brdf_layers;
 pub mod camera;
+pub mod catalog_material;
 pub mod clipmap;
 pub mod clouds;
 pub mod commands;
@@ -129,6 +130,11 @@ pub mod trace;
 pub mod vision;
 
 pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera};
+pub use catalog_material::{
+    bevel_radius_for, catalog_material, render_material, seed_uv_offset, seed_variation,
+    triplanar_weights, CachedMaps, Finish, MaterialCache, MaterialError, TextureRecipe,
+    DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE,
+};
 pub use clipmap::{
     Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield,
     Heightfield, ProceduralTerrain, RingIndexSlices, Terrain,

@@ -22,7 +22,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Quat, Vec3};
 use simbiguity_render::{
-    LightSource, Look, Maps, Material, Mesh, MeshId, NodeId, Scene, Texture, TextureId,
+    catalog_material, Finish, LightSource, Look, Maps, Material, Mesh, MeshId, NodeId, Scene,
+    Texture, TextureId,
 };
 use simbiguity_texture::maps::{MaterialMaps, Sample};
 use simbiguity_texture::weathering::{
@@ -107,6 +108,7 @@ pub fn upload_maps_with_height(s: &mut Scene, m: &MaterialMaps, parallax_scale: 
         uv_scale: [1.0, 1.0],
         normal_strength: 1.0,
         parallax_scale,
+        ..Maps::NONE
     }
 }
 
@@ -544,15 +546,9 @@ fn build_aging_room_props(
         0.95,
         false,
     )?;
-    let frame_mat = Material::pbr([1.0; 3], 1.0, 0.0)
-        .with_clearcoat(frame_c, frame_cr)
-        .with_maps(frame_maps);
-    let seat_mat = Material::pbr([1.0; 3], 1.0, 0.0)
-        .with_clearcoat(seat_c, seat_cr)
-        .with_maps(seat_maps);
-    let arm_mat = Material::pbr([1.0; 3], 1.0, 0.0)
-        .with_clearcoat(arm_c, arm_cr)
-        .with_maps(arm_maps);
+    let frame_mat = Material::textured(frame_maps, 1.0, 0.0).with_clearcoat(frame_c, frame_cr);
+    let seat_mat = Material::textured(seat_maps, 1.0, 0.0).with_clearcoat(seat_c, seat_cr);
+    let arm_mat = Material::textured(arm_maps, 1.0, 0.0).with_clearcoat(arm_c, arm_cr);
 
     let (brass_h_maps, hash_brass) = bake_weathered_brass(
         s,
@@ -575,24 +571,33 @@ fn build_aging_room_props(
         0.4,
     )?;
     let linen_b = bake_with_height(s, Preset::Linen, seed, prop_size, 0.008)?;
-    let handled_brass = Material::pbr([1.0; 3], 1.0, 1.0)
-        .with_multiscatter(true)
-        .with_maps(Maps {
+    let handled_brass = Material::textured(
+        Maps {
             uv_scale: [2.0, 2.0],
             ..brass_h_maps
-        });
-    let crevice_brass = Material::pbr([1.0; 3], 1.0, 1.0)
-        .with_multiscatter(true)
-        .with_maps(Maps {
+        },
+        1.0,
+        1.0,
+    )
+    .with_multiscatter(true);
+    let crevice_brass = Material::textured(
+        Maps {
             uv_scale: [2.0, 2.0],
             ..brass_c_maps
-        });
-    let shade_mat = Material::pbr([1.0; 3], 1.0, 0.0)
-        .with_sheen([0.85, 0.80, 0.72], 0.45)
-        .with_maps(Maps {
+        },
+        1.0,
+        1.0,
+    )
+    .with_multiscatter(true);
+    let shade_mat = Material::textured(
+        Maps {
             uv_scale: [4.0, 2.0],
             ..linen_b.maps
-        });
+        },
+        1.0,
+        0.0,
+    )
+    .with_sheen([0.85, 0.80, 0.72], 0.45);
 
     let (iron_floor_maps, hash_iron) = bake_weathered_iron(
         s,
@@ -614,8 +619,8 @@ fn build_aging_room_props(
         -18.0,
         0.30,
     )?;
-    let iron_floor = Material::pbr([1.0; 3], 1.0, 1.0).with_maps(iron_floor_maps);
-    let iron_rim = Material::pbr([1.0; 3], 1.0, 1.0).with_maps(iron_rim_maps);
+    let iron_floor = Material::textured(iron_floor_maps, 1.0, 1.0);
+    let iron_rim = Material::textured(iron_rim_maps, 1.0, 1.0);
 
     // Side table holding the lamp and cast-iron skillet next to the chair.
     s.add_node(
@@ -741,10 +746,14 @@ fn build_aging_pan_comparison(
         0.30,
     )?;
     let slate_b = bake_with_height(s, Preset::Slate, seed, size, 0.015)?;
-    let bench_mat = Material::pbr([1.0; 3], 1.0, 0.0).with_maps(Maps {
-        uv_scale: [1.5, 0.8],
-        ..slate_b.maps
-    });
+    let bench_mat = Material::textured(
+        Maps {
+            uv_scale: [1.5, 0.8],
+            ..slate_b.maps
+        },
+        1.0,
+        0.0,
+    );
     s.add_node(
         slab,
         place(Vec3::new(0.0, 0.24, 0.0), Vec3::new(1.25, 0.06, 0.62)),
@@ -756,8 +765,8 @@ fn build_aging_pan_comparison(
         cyl,
         Vec3::new(-0.34, 0.30, 0.04),
         0.42,
-        Material::pbr([1.0; 3], 1.0, 1.0).with_maps(dry_floor),
-        Material::pbr([1.0; 3], 1.0, 1.0).with_maps(dry_rim),
+        Material::textured(dry_floor, 1.0, 1.0),
+        Material::textured(dry_rim, 1.0, 1.0),
     );
     add_pan(
         s,
@@ -765,8 +774,8 @@ fn build_aging_pan_comparison(
         cyl,
         Vec3::new(0.24, 0.30, 0.04),
         0.42,
-        Material::pbr([1.0; 3], 1.0, 1.0).with_maps(wet_floor),
-        Material::pbr([1.0; 3], 1.0, 1.0).with_maps(wet_rim),
+        Material::textured(wet_floor, 1.0, 1.0),
+        Material::textured(wet_rim, 1.0, 1.0),
     );
     baked.push(Baked {
         preset: Preset::Rust,
@@ -822,18 +831,24 @@ fn build_aging_shelf(
         0.0,
         false,
     )?;
-    let top_mat = Material::pbr([1.0; 3], 1.0, 0.0)
-        .with_clearcoat(top_c, top_cr)
-        .with_maps(Maps {
+    let top_mat = Material::textured(
+        Maps {
             uv_scale: [2.0, 0.7],
             ..top_maps
-        });
-    let side_mat = Material::pbr([1.0; 3], 1.0, 0.0)
-        .with_clearcoat(side_c, side_cr)
-        .with_maps(Maps {
+        },
+        1.0,
+        0.0,
+    )
+    .with_clearcoat(top_c, top_cr);
+    let side_mat = Material::textured(
+        Maps {
             uv_scale: [2.0, 0.3],
             ..side_maps
-        });
+        },
+        1.0,
+        0.0,
+    )
+    .with_clearcoat(side_c, side_cr);
 
     s.add_node(
         slab,
@@ -856,7 +871,7 @@ fn build_aging_shelf(
         side_mat,
     );
     let leather_b = bake_with_height(s, Preset::Leather, seed, size, 0.008)?;
-    let book_mat = Material::pbr([1.0; 3], 1.0, 0.0).with_maps(leather_b.maps);
+    let book_mat = Material::textured(leather_b.maps, 1.0, 0.0);
     s.add_node(
         slab,
         place(Vec3::new(-0.24, 0.77, -0.11), Vec3::new(0.05, 0.21, 0.16)),
@@ -881,7 +896,7 @@ fn build_aging_shelf(
         cyl,
         Mat4::translation(Vec3::new(0.22, 0.74, -0.09))
             * Mat4::scale(Vec3::new(0.055, 0.15, 0.055)),
-        Material::pbr([1.0; 3], 1.0, 1.0).with_maps(brass_maps),
+        Material::textured(brass_maps, 1.0, 1.0),
     );
     baked.push(Baked {
         preset: Preset::Walnut,
@@ -933,14 +948,23 @@ pub fn build_aging_scene(
     // Room floor (floorboards) and back wall (plaster) for grounded context.
     let floor_b = bake_with_height(&mut s, Preset::Floorboards, seed, prop_size, 0.0)?;
     let wall_b = bake_with_height(&mut s, Preset::Plaster, seed, prop_size, 0.0)?;
-    let floor_mat = Material::pbr([1.0; 3], 1.0, 0.0).with_maps(Maps {
-        uv_scale: [2.0, 2.0],
-        ..floor_b.maps
-    });
-    let wall_mat = Material::pbr([0.92, 0.90, 0.86], 1.0, 0.0).with_maps(Maps {
-        uv_scale: [3.0, 2.0],
-        ..wall_b.maps
-    });
+    let floor_mat = Material::textured(
+        Maps {
+            uv_scale: [2.0, 2.0],
+            ..floor_b.maps
+        },
+        1.0,
+        0.0,
+    );
+    let wall_mat = Material::textured(
+        Maps {
+            uv_scale: [3.0, 2.0],
+            ..wall_b.maps
+        },
+        1.0,
+        0.0,
+    )
+    .with_tint([0.92, 0.90, 0.86]);
     s.add_node(
         slab,
         place(Vec3::new(0.0, -0.025, 0.0), Vec3::new(4.4, 0.05, 4.4)),
@@ -1012,18 +1036,24 @@ pub fn build_parallax_scene(
     let marble = bake_with_height(&mut s, Preset::Marble, seed, size, 0.042)?;
     let granite = bake_with_height(&mut s, Preset::Granite, seed, size, 0.042)?;
 
-    let marble_mat = Material::pbr([1.0; 3], 1.0, 0.0)
-        .with_clearcoat(0.35, 0.09)
-        .with_maps(Maps {
+    let marble_mat = Material::textured(
+        Maps {
             uv_scale: [1.5, 1.5],
             ..marble.maps
-        });
-    let granite_mat = Material::pbr([1.0; 3], 1.0, 0.0)
-        .with_clearcoat(0.25, 0.14)
-        .with_maps(Maps {
+        },
+        1.0,
+        0.0,
+    )
+    .with_clearcoat(0.35, 0.09);
+    let granite_mat = Material::textured(
+        Maps {
             uv_scale: [1.5, 1.5],
             ..granite.maps
-        });
+        },
+        1.0,
+        0.0,
+    )
+    .with_clearcoat(0.25, 0.14);
 
     // Two large horizontal stone slabs viewed at a grazing oblique angle so
     // the parallax occlusion mapping clearly recesses every mortar joint.
@@ -1041,7 +1071,9 @@ pub fn build_parallax_scene(
     s.add_node(
         slab,
         Mat4::translation(Vec3::new(0.0, -0.05, 0.0)) * Mat4::scale(Vec3::new(2.6, 0.05, 1.8)),
-        Material::pbr([0.05, 0.05, 0.06], 0.9, 0.0),
+        catalog_material("slate", Finish::Raw, 0.0, 0)
+            .with_tint([0.35, 0.35, 0.40])
+            .with_roughness(0.9),
     );
 
     let mut baked = Vec::new();
@@ -1060,10 +1092,14 @@ pub fn build_parallax_scene(
     for (i, (preset, metallic, pom, aniso)) in extras.into_iter().enumerate() {
         let b = bake_with_height(&mut s, preset, seed, size, pom)?;
         let x = -0.68 + 0.34 * (i as f64);
-        let mut mat = Material::pbr([1.0; 3], 1.0, metallic).with_maps(Maps {
-            uv_scale: [2.5, 1.5],
-            ..b.maps
-        });
+        let mut mat = Material::textured(
+            Maps {
+                uv_scale: [2.5, 1.5],
+                ..b.maps
+            },
+            1.0,
+            metallic,
+        );
         if aniso > 0.0 {
             mat = mat.with_anisotropy(aniso, 0.0).with_multiscatter(true);
         }

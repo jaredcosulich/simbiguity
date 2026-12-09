@@ -73,6 +73,7 @@ pub fn render_live(
     let h = height.max(1);
     let trace_scene = TraceScene::from_scene(scene);
     let mat_to_node = build_material_to_node_map(scene);
+    let tex_means = compute_texture_means(scene);
 
     let shadowed_lights: HashSet<usize> = scene.shadows.iter().map(|s| s.light).collect();
     let aspect = f64::from(w) / f64::from(h);
@@ -131,7 +132,7 @@ pub fn render_live(
             let node_idx = mat_to_node.get(hit.material).copied();
             let material = node_idx
                 .and_then(|ni| scene.nodes.get(ni))
-                .map(|n| n.material)
+                .map(|n| resolve_material_maps(n.material, &tex_means))
                 .unwrap_or_else(|| Material::pbr([0.5; 3], 0.5, 0.0));
 
             let rad = shade_live_hit(
@@ -164,6 +165,61 @@ pub fn render_live(
             pixels: gbuf,
         },
     )
+}
+
+fn compute_texture_means(scene: &Scene) -> Vec<[f32; 3]> {
+    scene
+        .textures
+        .iter()
+        .map(|tex| {
+            let px_count = tex.pixels.len() / 4;
+            if px_count == 0 {
+                return [1.0, 1.0, 1.0];
+            }
+            let step = (px_count / 4096).max(1);
+            let mut sum = [0.0_f64; 3];
+            let mut n = 0usize;
+            let mut i = 0usize;
+            while i < px_count {
+                let base = i * 4;
+                for (c, dst) in sum.iter_mut().enumerate() {
+                    let s = f64::from(tex.pixels[base + c]) / 255.0;
+                    *dst += if tex.srgb {
+                        crate::realism::srgb_to_linear(s)
+                    } else {
+                        s
+                    };
+                }
+                n += 1;
+                i += step;
+            }
+            let inv = 1.0 / (n.max(1) as f64);
+            [
+                (sum[0] * inv) as f32,
+                (sum[1] * inv) as f32,
+                (sum[2] * inv) as f32,
+            ]
+        })
+        .collect()
+}
+
+fn resolve_material_maps(mut mat: Material, tex_means: &[[f32; 3]]) -> Material {
+    if let Some(id) = mat.maps.albedo {
+        if let Some(&mean) = tex_means.get(id.0 as usize) {
+            mat.color = [
+                (mat.color[0] * mean[0]).clamp(0.0, 1.0),
+                (mat.color[1] * mean[1]).clamp(0.0, 1.0),
+                (mat.color[2] * mean[2]).clamp(0.0, 1.0),
+            ];
+        }
+    }
+    if let Some(id) = mat.maps.metal_rough {
+        if let Some(&mean) = tex_means.get(id.0 as usize) {
+            mat.roughness = (mat.roughness * mean[1]).clamp(0.0, 1.0);
+            mat.metallic = (mat.metallic * mean[2]).clamp(0.0, 1.0);
+        }
+    }
+    mat
 }
 
 fn tone_and_encode(radiance: [f64; 3], exp: f64) -> [f64; 3] {
@@ -402,7 +458,7 @@ pub fn scene_cache_hash(
             h = h.wrapping_mul(0x0000_0100_0000_01b3);
         }
     };
-    mix(b"realism-ref-v1");
+    mix(b"realism-ref-v2");
     mix(&width.to_le_bytes());
     mix(&height.to_le_bytes());
     mix(&samples.to_le_bytes());
@@ -433,7 +489,20 @@ pub fn scene_cache_hash(
         mix(&node.material.roughness.to_bits().to_le_bytes());
         mix(&node.material.metallic.to_bits().to_le_bytes());
         mix(&node.material.emissive.to_bits().to_le_bytes());
+        mix(&node
+            .material
+            .maps
+            .albedo
+            .map_or(u32::MAX, |t| t.0)
+            .to_le_bytes());
+        mix(&node
+            .material
+            .maps
+            .metal_rough
+            .map_or(u32::MAX, |t| t.0)
+            .to_le_bytes());
     }
+    mix(&(scene.textures.len() as u64).to_le_bytes());
     mix(&(scene.meshes.len() as u64).to_le_bytes());
     for m in &scene.meshes {
         mix(&(m.vertices.len() as u64).to_le_bytes());

@@ -24,7 +24,7 @@ use simbiguity_math::float::{ln, sin_cos};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_physics::{Cloth, ClothMaterial, Collider};
 use simbiguity_render::rain::{Pane, RainOnGlass};
-use simbiguity_render::{Material, Mesh, MeshId, NodeId, Scene};
+use simbiguity_render::{catalog_material, Finish, Mesh, MeshId, NodeId, Scene};
 use simbiguity_sky::sun::solar_position_jd;
 use simbiguity_sky::{sunlight, Place, UtcDateTime};
 use simbiguity_weather::{
@@ -292,12 +292,10 @@ pub fn room_wind(wind: simbiguity_math::Vec2, facing: f64) -> Vec3 {
 }
 
 /// Fabric, sill, stone and outdoor meadow colours.
-const COTTON: [f32; 3] = [0.2, 0.36, 0.42];
-const SANDSTONE: [f32; 3] = [0.62, 0.55, 0.45];
-const MEADOW: [f32; 3] = [0.16, 0.27, 0.11];
-/// Drops on a bright window read as darker lines: each one bends the sky
-/// behind it and shows a dimmer, distorted patch of the ground instead.
-const STREAK: [f32; 3] = [0.3, 0.34, 0.38];
+const COTTON_TINT: [f32; 3] = [0.25, 0.45, 0.52];
+const MEADOW_TINT: [f32; 3] = [0.20, 0.34, 0.14];
+// Drops on a bright window read as darker lines: each one bends the sky
+// behind it and shows a dimmer, distorted patch of the ground instead.
 
 /// The room and what it adds to the sun demo's: the curtain, the
 /// outdoor stone that rain darkens, the rain on the glass, and an outdoor
@@ -328,7 +326,7 @@ impl WeatherRoom {
     pub fn new(seed: u32) -> Result<WeatherRoom, String> {
         let (mut scene, sky_node) = sun_room();
         let slab = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-        let stone = Material::pbr(SANDSTONE, 0.85, 0.0);
+        let stone = catalog_material("sandstone", Finish::Raw, 0.0, 1).with_roughness(0.85);
         let outdoor = |s: &mut Scene, c: Vec3, size: Vec3| {
             let id = s.add_node(slab, Mat4::translation(c) * Mat4::scale(size), stone);
             s.mark_outdoor(id);
@@ -363,7 +361,13 @@ impl WeatherRoom {
         }
         let cloth_mesh = scene.add_mesh(mesh);
         scene.dynamic_meshes.push(cloth_mesh);
-        scene.add_node(cloth_mesh, Mat4::IDENTITY, Material::pbr(COTTON, 0.95, 0.0));
+        scene.add_node(
+            cloth_mesh,
+            Mat4::IDENTITY,
+            catalog_material("cotton", Finish::Raw, 0.0, 2)
+                .with_tint(COTTON_TINT)
+                .with_roughness(0.95),
+        );
 
         let rain = RainOnGlass::new(
             Pane {
@@ -382,13 +386,19 @@ impl WeatherRoom {
         scene.add_node(
             rain_mesh,
             Mat4::IDENTITY,
-            Material::pbr(STREAK, 0.05, 0.0).with_alpha(0.7),
+            catalog_material("water", Finish::Raw, 0.0, 3)
+                .with_transmission(0.0)
+                .with_tint([0.3, 0.34, 0.38])
+                .with_roughness(0.05)
+                .with_alpha(0.7),
         );
 
         // Broad outdoor meadow shown in sky/cloud views so volumetric cloud
         // shadows sweep visibly across the land. Hidden in room view to keep
         // the room's shadow map tight.
-        let meadow = Material::pbr(MEADOW, 0.96, 0.0);
+        let meadow = catalog_material("linen", Finish::Raw, 0.0, 4)
+            .with_tint(MEADOW_TINT)
+            .with_roughness(0.96);
         let meadow_node = scene.add_node(
             slab,
             Mat4::translation(Vec3::new(1500.0, -0.3, 0.0))

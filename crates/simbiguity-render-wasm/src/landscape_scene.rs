@@ -10,8 +10,9 @@ use simbiguity_math::float::{sin_cos, sqrt};
 use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::MeshCollider;
 use simbiguity_render::{
-    Atmosphere, ClipmapConfig, Daylight, FlatHeightfield, Heightfield, Impostor, InstanceSet,
-    InstanceTransform, LodLevel, Look, Material, Mesh, ProceduralTerrain, Scene,
+    catalog_material, Atmosphere, ClipmapConfig, Daylight, Finish, FlatHeightfield, Heightfield,
+    Impostor, InstanceSet, InstanceTransform, LodLevel, Look, Material, Mesh, ProceduralTerrain,
+    Scene,
 };
 use simbiguity_sky::atmosphere::{
     aerosol_depth, luminance, rayleigh_depth, sunlight, twilight_fade, WAVELENGTHS,
@@ -415,7 +416,7 @@ pub fn build_landscape_scene(
         min_height: -20.0,
         max_height: 360.0,
     };
-    let terrain_mat = Material::pbr([1.0, 1.0, 1.0], 0.92, 0.0);
+    let terrain_mat = Material::textured(simbiguity_render::Maps::NONE, 0.92, 0.0);
     {
         let terrain = scene.add_terrain(cfg, terrain_mat);
         terrain.world_size = WORLD_HALF_EXTENT_M * 2.0;
@@ -427,7 +428,7 @@ pub fn build_landscape_scene(
     let rock_lod1 = rock_mesh(false);
     let rock_bounds = rock_lod0.bounds();
     let rock_radius = ((rock_bounds.max - rock_bounds.min).length() * 0.5).max(0.5);
-    let rock_mat = Material::pbr([0.34, 0.32, 0.29], 0.86, 0.0);
+    let rock_mat = catalog_material("granite", Finish::Raw, 0.0, 0).with_roughness(0.86);
     let impostor_tex = Impostor::bake_atlas_texture(&rock_lod1, &rock_mat, 8, 16);
     let atlas_id = scene.add_texture(impostor_tex);
     let lod0_id = scene.add_mesh(rock_lod0);

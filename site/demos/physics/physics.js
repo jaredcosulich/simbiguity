@@ -87,6 +87,21 @@ export async function loadPhysics(source) {
         const len = w.physics_mesh_indices_len(this.handle, i);
         return new Uint32Array(w.memory.buffer, w.physics_mesh_indices_ptr(this.handle, i), len);
     }
+    getMeshSurface(i) {
+        if (typeof w.physics_mesh_surface_len !== "function") return null;
+        const len = w.physics_mesh_surface_len(this.handle, i);
+        return len > 0 ? new Float32Array(w.memory.buffer, w.physics_mesh_surface_ptr(this.handle, i), len) : null;
+    }
+    getTextureCount() {
+        return typeof w.physics_texture_count === "function" ? w.physics_texture_count(this.handle) : 0;
+    }
+    getTexture(i) {
+        const width = w.physics_texture_width(this.handle, i);
+        const height = w.physics_texture_height(this.handle, i);
+        const srgb = w.physics_texture_srgb(this.handle, i) !== 0;
+        const len = w.physics_texture_pixels_len(this.handle, i);
+        return { id: i, width, height, srgb, pixels: new Uint8Array(w.memory.buffer, w.physics_texture_pixels_ptr(this.handle, i), len).slice() };
+    }
     encode(width, height) { 
         const len = check(w.physics_encode(this.handle, width, height)); 
         return u32s(w.physics_commands_ptr(this.handle), len);

@@ -15,7 +15,7 @@
 //!   comparing transparent Snell refraction against creamy subsurface glow.
 
 use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::{LightSource, Look, Material, Mesh, Scene};
+use simbiguity_render::{catalog_material, Finish, LightSource, Look, Material, Mesh, Scene};
 
 /// Preset `16`: Marble bust under a spotlight (diffuse chalky vs measured SSS).
 pub const PRESET_MARBLE: u32 = 16;
@@ -34,8 +34,12 @@ fn sss_studio(ev100: f64, ambient_lux: f64) -> Scene {
     s.ambient_lux = ambient_lux;
     s.clear = [0.012, 0.013, 0.016, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let floor = Material::pbr([0.10, 0.095, 0.09], 0.85, 0.0);
-    let wall = Material::pbr([0.07, 0.075, 0.085], 0.92, 0.0);
+    let floor = catalog_material("slate", Finish::Raw, 0.0, 0)
+        .with_tint([0.55, 0.52, 0.50])
+        .with_roughness(0.85);
+    let wall = catalog_material("slate", Finish::Raw, 0.0, 0)
+        .with_tint([0.40, 0.42, 0.48])
+        .with_roughness(0.92);
     let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
     s.add_node(
         slab,
@@ -52,7 +56,8 @@ fn sss_studio(ev100: f64, ambient_lux: f64) -> Scene {
 
 /// Measured Jensen et al. (2001) Carrara marble subsurface material.
 fn marble_sss() -> Material {
-    Material::pbr([0.80, 0.77, 0.73], 0.24, 0.0)
+    catalog_material("marble", Finish::Raw, 0.0, 0)
+        .with_roughness(0.24)
         .with_ior(1.572)
         .with_subsurface_params(
             [0.00851, 0.00556, 0.00395],
@@ -64,7 +69,8 @@ fn marble_sss() -> Material {
 
 /// Measured paraffin/beeswax candle subsurface material.
 fn wax_sss() -> Material {
-    Material::pbr([0.88, 0.76, 0.56], 0.30, 0.0)
+    catalog_material("candle-wax", Finish::Raw, 0.0, 0)
+        .with_roughness(0.30)
         .with_ior(1.44)
         .with_subsurface_params(
             [0.0140, 0.0072, 0.0028],
@@ -76,7 +82,8 @@ fn wax_sss() -> Material {
 
 /// Measured Jensen et al. (2001) / Donner & Jensen human skin material.
 fn skin_sss() -> Material {
-    Material::pbr([0.74, 0.49, 0.38], 0.38, 0.0)
+    catalog_material("skin", Finish::Raw, 0.0, 0)
+        .with_roughness(0.38)
         .with_ior(1.40)
         .with_subsurface_params(
             [0.00367, 0.00137, 0.00068],
@@ -88,7 +95,8 @@ fn skin_sss() -> Material {
 
 /// Measured Jensen et al. (2001) whole milk material.
 fn milk_sss() -> Material {
-    Material::pbr([0.94, 0.91, 0.84], 0.06, 0.0)
+    catalog_material("milk", Finish::Raw, 0.0, 0)
+        .with_roughness(0.06)
         .with_ior(1.35)
         .with_subsurface_params(
             [0.01090, 0.00658, 0.00251],
@@ -100,14 +108,16 @@ fn milk_sss() -> Material {
 
 /// Translucent nephrite jade material.
 fn jade_sss() -> Material {
-    Material::pbr([0.36, 0.64, 0.40], 0.16, 0.0)
+    catalog_material("jade", Finish::Raw, 0.0, 0)
+        .with_roughness(0.16)
         .with_ior(1.61)
         .with_subsurface_params([0.0032, 0.0095, 0.0024], [0.890, 0.991, 0.860], 0.30, 1.8)
 }
 
 /// Translucent castile / glycerine soap material.
 fn soap_sss() -> Material {
-    Material::pbr([0.88, 0.84, 0.76], 0.26, 0.0)
+    catalog_material("soap", Finish::Raw, 0.0, 0)
+        .with_roughness(0.26)
         .with_ior(1.45)
         .with_subsurface_params(
             [0.0092, 0.0074, 0.0052],
@@ -126,7 +136,7 @@ fn add_bust(s: &mut Scene, x: f64, mat: Material) {
     let head = s.add_mesh(Mesh::sphere(0.145, 32, 48));
     let nose = s.add_mesh(Mesh::capsule(0.022, 0.045, 12, 16));
     let ear = s.add_mesh(Mesh::sphere(0.036, 16, 24));
-    let dark_plinth = Material::pbr([0.16, 0.15, 0.14], 0.55, 0.0);
+    let dark_plinth = catalog_material("slate", Finish::Raw, 0.0, 0).with_roughness(0.55);
 
     // Stone plinth
     s.add_node(
@@ -171,7 +181,10 @@ fn add_bust(s: &mut Scene, x: f64, mat: Material) {
 /// warm, soft shadow terminator stands out immediately.
 pub fn marble_bust_scene() -> Scene {
     let mut s = sss_studio(4.7, 6.0);
-    let chalky = Material::pbr([0.80, 0.77, 0.73], 0.24, 0.0).with_ior(1.572);
+    let mut chalky = catalog_material("marble", Finish::Raw, 0.0, 0)
+        .with_roughness(0.24)
+        .with_ior(1.572);
+    chalky.subsurface = simbiguity_render::Subsurface::NONE;
     let marble = marble_sss();
 
     add_bust(&mut s, -0.44, chalky);
@@ -231,7 +244,7 @@ pub fn candle_scene() -> Scene {
     s.add_node(
         holder,
         Mat4::translation(Vec3::new(0.0, 0.0125, 0.0)),
-        Material::pbr([0.82, 0.66, 0.32], 0.24, 1.0),
+        catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.24),
     );
     // Main beeswax cylinder with explicit thin-wall feel near top cup
     s.add_node(
@@ -249,19 +262,21 @@ pub fn candle_scene() -> Scene {
     s.add_node(
         wick,
         Mat4::translation(Vec3::new(0.0, 0.405, 0.0)),
-        Material::pbr([0.04, 0.035, 0.03], 0.95, 0.0),
+        catalog_material("cotton", Finish::Raw, 0.0, 0)
+            .with_tint([0.08, 0.07, 0.06])
+            .with_roughness(0.95),
     );
     // Flame teardrop (emissive outer amber + bright core, coupled to the flame point light)
     let flame_pos = Vec3::new(0.0, 0.445, 0.0);
     s.add_node(
         flame_outer,
         Mat4::translation(flame_pos) * Mat4::scale(Vec3::new(0.72, 1.85, 0.72)),
-        Material::pbr([1.0, 0.52, 0.10], 0.5, 0.0).with_emissive(1400.0),
+        Material::emissive([1.0, 0.52, 0.10], 0.5, 1400.0),
     );
     s.add_node(
         flame_core,
         Mat4::translation(Vec3::new(0.0, 0.436, 0.0)) * Mat4::scale(Vec3::new(0.65, 1.4, 0.65)),
-        Material::pbr([1.0, 0.92, 0.68], 0.5, 0.0).with_emissive(3200.0),
+        Material::emissive([1.0, 0.92, 0.68], 0.5, 3200.0),
     );
     // Warm glow halo around the flame
     s.add_node(
@@ -403,7 +418,7 @@ pub fn backlit_skin_scene() -> Scene {
     s.add_node(
         bulb,
         Mat4::translation(lamp_pos),
-        Material::pbr([1.0, 0.90, 0.72], 0.2, 0.0).with_emissive(2200.0),
+        Material::emissive([1.0, 0.90, 0.72], 0.2, 2200.0),
     );
     Look::realistic().apply_to_scene(&mut s);
     s
@@ -420,8 +435,12 @@ pub fn milk_vs_water_scene() -> Scene {
 
     // Striped back reference rod behind each glass so water's refraction stands
     // out starkly against milk's opaque creamy glow.
-    let stripe_a = Material::pbr([0.86, 0.24, 0.16], 0.55, 0.0);
-    let stripe_b = Material::pbr([0.16, 0.48, 0.82], 0.55, 0.0);
+    let stripe_a = catalog_material("porcelain", Finish::Raw, 0.0, 0)
+        .with_tint([1.0, 0.28, 0.19])
+        .with_roughness(0.55);
+    let stripe_b = catalog_material("porcelain", Finish::Raw, 0.0, 0)
+        .with_tint([0.19, 0.56, 0.96])
+        .with_roughness(0.55);
     for (x, mat) in [
         (-0.34, stripe_a),
         (-0.22, stripe_b),
@@ -436,13 +455,15 @@ pub fn milk_vs_water_scene() -> Scene {
     }
 
     // Glass tumbler material (clear crown glass, IOR 1.52)
-    let tumbler_glass = Material::pbr([0.96, 0.98, 0.97], 0.02, 0.0)
+    let tumbler_glass = catalog_material("glass", Finish::Raw, 0.0, 0)
+        .with_roughness(0.02)
         .with_transmission(1.0)
         .with_ior(1.52)
         .with_attenuation([0.94, 0.99, 0.96], 0.20);
 
     // Clear water inside the left glass (IOR 1.333, Pope & Fry absorption)
-    let water = Material::pbr([0.95, 0.98, 0.99], 0.02, 0.0)
+    let water = catalog_material("water", Finish::Raw, 0.0, 0)
+        .with_roughness(0.02)
         .with_transmission(1.0)
         .with_ior(1.333)
         .with_attenuation([0.65, 0.93, 0.96], 1.0);

@@ -407,11 +407,14 @@ pub enum Uniform {
     /// grain amplitude (`0` = off), `z` = deterministic frame index seed,
     /// `w` = reserved (`0`).
     CameraGrade = 78,
+    /// `vec4 u_triplanar`: `xy` = UV offset `(du, dv)`, `z` = world-space
+    /// repeats per metre, `w` = `1` when triplanar projection is active (`0` = UV).
+    Triplanar = 79,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 79;
+    pub const COUNT: u32 = 80;
 
     /// The seven spherical-harmonic sky-IBL uniform slots in [`crate::Sh9::pack_uniforms`] order.
     pub const SKY_SH: [Uniform; 7] = [
@@ -1212,21 +1215,19 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_cameraGrade`, 78).
+    /// new. Uniform::COUNT is one past the last slot (`u_triplanar`, 79).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::CameraGrade as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Triplanar as u32 + 1);
+        assert_eq!(Uniform::Triplanar as u32, Uniform::CameraGrade as u32 + 1);
         assert_eq!(Uniform::CameraGrade as u32, Uniform::CameraLens as u32 + 1);
         assert_eq!(Uniform::CameraLens as u32, Uniform::CameraMotion as u32 + 1);
         assert_eq!(Uniform::CameraMotion as u32, Uniform::CameraDof as u32 + 1);
-        assert_eq!(
-            Uniform::CameraDof as u32,
-            Uniform::ContactShadow as u32 + 1
-        );
+        assert_eq!(Uniform::CameraDof as u32, Uniform::ContactShadow as u32 + 1);
         assert_eq!(
             Uniform::ContactShadow as u32,
             Uniform::LightLutParams as u32 + 1

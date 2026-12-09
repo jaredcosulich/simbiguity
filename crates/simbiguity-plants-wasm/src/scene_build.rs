@@ -50,7 +50,9 @@ pub(crate) fn build_full_scene(
     // Node 0: Meadow ground.
     scene.add_node(ground_mesh, Mat4::IDENTITY, ground_material(day_of_year));
     // Node 1: Focal tree woody skeleton.
-    let bark = Material::pbr(plant.species().bark_color, 0.88, 0.0);
+    let bark = simbiguity_render::catalog_material("oak", simbiguity_render::Finish::Raw, 0.0, 1)
+        .with_tint(plant.species().bark_color)
+        .with_roughness(0.88);
     scene.add_node(focal_wood, Mat4::translation(focal_offset), bark);
     // Node 2: Sun disc marker in the sky for clear lighting orientation.
     scene.add_node(
@@ -66,14 +68,15 @@ pub(crate) fn build_full_scene(
         let sap_id = scene.add_mesh(sap_mesh);
         sap.wood_mesh = sap_id;
         scene.dynamic_meshes.push(sap_id);
-        let sap_bark = Material::pbr(
-            sap.plant
-                .species()
-                .bark_color
-                .map(|c| (c * 1.25).clamp(0.0, 1.0)),
-            0.85,
-            0.0,
-        );
+        let sap_bark =
+            simbiguity_render::catalog_material("oak", simbiguity_render::Finish::Raw, 0.0, 2)
+                .with_tint(
+                    sap.plant
+                        .species()
+                        .bark_color
+                        .map(|c| (c * 1.25).clamp(0.0, 1.0)),
+                )
+                .with_roughness(0.85);
         scene.add_node(sap_id, Mat4::translation(sap.offset), sap_bark);
         Some(sap)
     } else {
@@ -82,14 +85,15 @@ pub(crate) fn build_full_scene(
 
     // Competitor woody trunks/branches (reuse one mesh rotated per stand slot).
     if let Some((_, first_comp)) = competitors.first() {
-        let comp_bark = Material::pbr(
-            plant
-                .species()
-                .bark_color
-                .map(|c| (c * 0.82).clamp(0.0, 1.0)),
-            0.90,
-            0.0,
-        );
+        let comp_bark =
+            simbiguity_render::catalog_material("oak", simbiguity_render::Finish::Raw, 0.0, 3)
+                .with_tint(
+                    plant
+                        .species()
+                        .bark_color
+                        .map(|c| (c * 0.82).clamp(0.0, 1.0)),
+                )
+                .with_roughness(0.90);
         let comp_mesh = scene.add_mesh(build_tree_wood_mesh(first_comp.branches()));
         for (idx, (pos, _)) in competitors.iter().enumerate() {
             let yaw = (idx as f64) * core::f64::consts::FRAC_PI_2;
@@ -120,7 +124,8 @@ pub(crate) fn build_full_scene(
     let cfg = wind.grass_field.config();
     scene.grass = Some(GrassLayer {
         mesh: grass_mesh,
-        material: Material::pbr([1.0, 1.0, 1.0], 0.62, 0.0).with_transmission_diffuse(0.32),
+        material: Material::textured(simbiguity_render::Maps::NONE, 0.62, 0.0)
+            .with_transmission_diffuse(0.32),
         origin_xz: [cfg.origin_xz.x, cfg.origin_xz.y],
         span_xz: [cfg.span_xz.x, cfg.span_xz.y],
         max_bend: 0.92,
@@ -145,12 +150,14 @@ pub(crate) fn ground_material(day_of_year: f64) -> Material {
     } else {
         [0.14, 0.27, 0.10]
     };
-    Material::pbr(grass, 0.92, 0.0)
+    simbiguity_render::catalog_material("linen", simbiguity_render::Finish::Raw, 0.0, 4)
+        .with_tint(grass)
+        .with_roughness(0.92)
 }
 
 pub(crate) fn leaf_material(plant: &Plant) -> Material {
     let td = plant.leaf_optics().transmission_diffuse.clamp(0.28, 0.68);
-    Material::pbr([1.0, 1.0, 1.0], 0.56, 0.0).with_transmission_diffuse(td)
+    Material::textured(simbiguity_render::Maps::NONE, 0.56, 0.0).with_transmission_diffuse(td)
 }
 
 pub(crate) fn collect_leaf_instances(

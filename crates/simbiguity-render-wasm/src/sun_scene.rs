@@ -15,7 +15,7 @@ use simbiguity_math::float::{asin, atan2, ln};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::ibl::cube_texel_direction_and_dw;
 use simbiguity_render::{
-    Daylight, LightSource, Look, Material, Mesh, NodeId, Scene, Shadow, SkyIbl,
+    catalog_material, Daylight, Finish, LightSource, Look, Mesh, NodeId, Scene, Shadow, SkyIbl,
 };
 use simbiguity_sky::atmosphere::{luminance, twilight_fade};
 use simbiguity_sky::moon::moon_times_jd;
@@ -24,7 +24,6 @@ use simbiguity_sky::sun::{solar_position_jd, GEOMETRIC_HORIZON};
 use simbiguity_sky::{day_times, sunlight, DayTimes, Place, PreethamSky, SkyError, SolarPosition};
 use simbiguity_sky::{MoonTimes, NightSky, Sunlight, UtcDateTime};
 
-use crate::camera_scene::{OAK, PLASTER};
 use crate::shadows_scene::window_room;
 
 /// The places the page offers: name, latitude °N, longitude °E.
@@ -373,8 +372,8 @@ pub fn sun_room() -> (Scene, Option<NodeId>) {
     let mut s = Scene::new();
     s.clear = [0.0, 0.0, 0.0, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let plaster = Material::pbr(PLASTER, 0.9, 0.0);
-    let oak = Material::pbr(OAK, 0.55, 0.0);
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
+    let oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55);
     window_room(&mut s, slab, plaster, oak);
     // The fourth wall, behind the camera, so only the window lets sun in.
     s.add_node(

@@ -88,8 +88,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the seventy-nine slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 79);
+  it("lists the eighty slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 80);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -120,6 +120,7 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[76], "u_cameraMotion");
     assert.equal(UNIFORMS[77], "u_cameraLens");
     assert.equal(UNIFORMS[78], "u_cameraGrade");
+    assert.equal(UNIFORMS[79], "u_triplanar");
     assert.equal(SKY_IBL_UNIT, 3);
     assert.equal(HEIGHT_UNIT, 11);
     assert.equal(GRASS_BEND_UNIT, 11);
@@ -1142,6 +1143,33 @@ describe("WebGL2Executor face culling", () => {
       releaseFirst = true;
       const p2 = exec.executePaced(frame);
       assert.deepEqual(await Promise.all([p1, p2]), [false, true]);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Specialised programs like ocean and transmission stay unlinked until first use,
+  // then compile and cache once without recompiling on subsequent frames.
+  it("links specialised programs lazily on first use and caches them", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      let linked = 0;
+      const noop = () => {};
+      const gl = new Proxy({
+        VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+        linkProgram: () => { linked += 1; },
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      assert.equal(exec.programs[25], null);
+      const eagerLinks = linked;
+      exec.execute(words([head(3, 1), 25]));
+      assert.notEqual(exec.programs[25], null);
+      assert.equal(linked, eagerLinks + 1);
+      exec.execute(words([head(3, 1), 25]));
+      assert.equal(linked, eagerLinks + 1);
     } finally {
       global.fetch = originalFetch;
     }

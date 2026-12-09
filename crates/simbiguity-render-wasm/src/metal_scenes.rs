@@ -17,7 +17,7 @@ use simbiguity_colour::metals::{
 };
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::brdf::{metal_fresnel_lut, thin_film_lut, ThinFilm};
-use simbiguity_render::{LightSource, Look, Material, Mesh, Scene};
+use simbiguity_render::{catalog_material, Finish, LightSource, Look, Material, Mesh, Scene};
 
 /// Preset `12`: Gold, copper, silver and aluminium spheres with exact spectral
 /// conductor Fresnel LUTs.
@@ -43,8 +43,12 @@ fn dark_studio_room(ev100: f64, ambient_lux: f64) -> Scene {
     s.ambient_lux = ambient_lux;
     s.clear = [0.015, 0.016, 0.02, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let floor = Material::pbr([0.14, 0.14, 0.15], 0.85, 0.0);
-    let wall = Material::pbr([0.10, 0.10, 0.12], 0.92, 0.0);
+    let floor = catalog_material("slate", Finish::Raw, 0.0, 0)
+        .with_tint([0.75, 0.75, 0.80])
+        .with_roughness(0.85);
+    let wall = catalog_material("slate", Finish::Raw, 0.0, 0)
+        .with_tint([0.55, 0.55, 0.65])
+        .with_roughness(0.92);
     let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
     s.add_node(
         slab,
@@ -77,8 +81,14 @@ pub fn metals_scene() -> Scene {
 
     for (metal, x) in quartet {
         let lut = s.add_texture(metal_fresnel_lut(metal));
-        let f0 = metal.fresnel_linear_srgb(1.0).map(|c| c as f32);
-        let mat = Material::pbr(f0, 0.14, 1.0).with_optical_metal(metal.id, lut);
+        let catalog_id = if metal.id == "iron" {
+            "steel"
+        } else {
+            metal.id
+        };
+        let mat = catalog_material(catalog_id, Finish::Polished, 0.0, 0)
+            .with_roughness(0.14)
+            .with_optical_metal(metal.id, lut);
         s.add_node(ball, Mat4::translation(Vec3::new(x, 0.27, 0.0)), mat);
     }
 
@@ -119,19 +129,25 @@ pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
     let film = ThinFilm::over_metal(IRON_OXIDE_IOR, metal, TEMPER_MAX_THICKNESS_NM);
     let film_lut = s.add_texture(thin_film_lut(&film));
     let bare_lut = s.add_texture(metal_fresnel_lut(metal));
-    let f0 = metal.fresnel_linear_srgb(1.0).map(|c| c as f32);
+    let catalog_id = if metal.id == "iron" {
+        "steel"
+    } else {
+        metal.id
+    };
 
     let main_ball = s.add_mesh(Mesh::sphere(0.36, 36, 56));
     let ref_ball = s.add_mesh(Mesh::sphere(0.20, 28, 40));
     let bulb = s.add_mesh(Mesh::sphere(0.032, 12, 16));
 
     // Main sphere: coated with the interactive thin film (node index 2).
-    let mut coated = Material::pbr(f0, 0.14, 1.0).with_thin_film(
-        film_lut,
-        d as f32,
-        IRON_OXIDE_IOR as f32,
-        TEMPER_MAX_THICKNESS_NM as f32,
-    );
+    let mut coated = catalog_material(catalog_id, Finish::Polished, 0.0, 0)
+        .with_roughness(0.14)
+        .with_thin_film(
+            film_lut,
+            d as f32,
+            IRON_OXIDE_IOR as f32,
+            TEMPER_MAX_THICKNESS_NM as f32,
+        );
     coated.optical_metal = Some(metal.id);
     s.add_node(
         main_ball,
@@ -140,7 +156,9 @@ pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
     );
 
     // Smaller bare reference sphere on the right (0 nm oxide).
-    let bare = Material::pbr(f0, 0.14, 1.0).with_optical_metal(metal.id, bare_lut);
+    let bare = catalog_material(catalog_id, Finish::Polished, 0.0, 0)
+        .with_roughness(0.14)
+        .with_optical_metal(metal.id, bare_lut);
     s.add_node(
         ref_ball,
         Mat4::translation(Vec3::new(0.56, 0.20, 0.12)),
@@ -183,7 +201,11 @@ pub fn thin_film_scene() -> Scene {
     let oil_lut = s.add_texture(thin_film_lut(&oil));
 
     // Oil-on-water pool on the floor.
-    let oil_mat = Material::pbr([0.02, 0.02, 0.03], 0.06, 1.0)
+    let oil_mat = catalog_material("water", Finish::Raw, 0.0, 1)
+        .with_transmission(0.0)
+        .with_tint([0.02, 0.02, 0.03])
+        .with_roughness(0.06)
+        .with_metallic(1.0)
         .with_ior(1.333)
         .with_thin_film(
             oil_lut,
@@ -199,7 +221,10 @@ pub fn thin_film_scene() -> Scene {
     );
 
     // Translucent iridescent soap bubble hovering above the pool.
-    let soap_mat = Material::pbr([0.0, 0.0, 0.0], 0.05, 1.0)
+    let soap_mat = catalog_material("soap", Finish::Raw, 0.0, 2)
+        .with_tint([0.0, 0.0, 0.0])
+        .with_roughness(0.05)
+        .with_metallic(1.0)
         .with_ior(1.0)
         .with_alpha(0.74)
         .with_thin_film(
@@ -248,15 +273,18 @@ pub fn brass_tarnish_scene() -> Scene {
     let bare_lut = s.add_texture(metal_fresnel_lut(brass));
     let tarnish = ThinFilm::brass_tarnish();
     let tarnish_lut = s.add_texture(thin_film_lut(&tarnish));
-    let f0 = brass.fresnel_linear_srgb(1.0).map(|c| c as f32);
 
-    let polished = Material::pbr(f0, 0.14, 1.0).with_optical_metal("brass", bare_lut);
-    let mut old_brass = Material::pbr(f0, 0.24, 1.0).with_thin_film(
-        tarnish_lut,
-        34.0,
-        BRASS_OXIDE_IOR as f32,
-        tarnish.max_thickness_nm as f32,
-    );
+    let polished = catalog_material("brass", Finish::Polished, 0.0, 0)
+        .with_roughness(0.14)
+        .with_optical_metal("brass", bare_lut);
+    let mut old_brass = catalog_material("brass", Finish::Raw, 0.0, 0)
+        .with_roughness(0.24)
+        .with_thin_film(
+            tarnish_lut,
+            34.0,
+            BRASS_OXIDE_IOR as f32,
+            tarnish.max_thickness_nm as f32,
+        );
     old_brass.optical_metal = Some("brass");
 
     s.add_node(

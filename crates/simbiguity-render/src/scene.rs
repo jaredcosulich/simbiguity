@@ -207,6 +207,76 @@ pub struct Texture {
     pub srgb: bool,
 }
 
+fn srgb_u8_to_linear(v: u8) -> f64 {
+    let s = f64::from(v) / 255.0;
+    if s <= 0.040_45 {
+        s / 12.92
+    } else {
+        simbiguity_math::float::powf((s + 0.055) / 1.055, 2.4)
+    }
+}
+
+/// Computes the mean linear RGB channel value for each texture in `textures`,
+/// decoding sRGB texels when `tex.srgb` is set.
+pub(crate) fn texture_means(textures: &[Texture]) -> Vec<[f32; 3]> {
+    textures
+        .iter()
+        .map(|tex| {
+            let px_count = tex.pixels.len() / 4;
+            if px_count == 0 {
+                return [1.0, 1.0, 1.0];
+            }
+            let step = (px_count / 4096).max(1);
+            let mut sum = [0.0_f64; 3];
+            let mut n = 0usize;
+            let mut i = 0usize;
+            while i < px_count {
+                let base = i * 4;
+                if tex.srgb {
+                    sum[0] += srgb_u8_to_linear(tex.pixels[base]);
+                    sum[1] += srgb_u8_to_linear(tex.pixels[base + 1]);
+                    sum[2] += srgb_u8_to_linear(tex.pixels[base + 2]);
+                } else {
+                    sum[0] += f64::from(tex.pixels[base]) / 255.0;
+                    sum[1] += f64::from(tex.pixels[base + 1]) / 255.0;
+                    sum[2] += f64::from(tex.pixels[base + 2]) / 255.0;
+                }
+                n += 1;
+                i += step;
+            }
+            let inv = 1.0 / (n.max(1) as f64);
+            [
+                (sum[0] * inv) as f32,
+                (sum[1] * inv) as f32,
+                (sum[2] * inv) as f32,
+            ]
+        })
+        .collect()
+}
+
+/// Folds a material's attached albedo and metallic-roughness texture means into
+/// its scalar `color`, `roughness`, and `metallic` fields so CPU light
+/// transport (`GiScene`, `TraceScene`) sees the textured surface's actual
+/// reflectance rather than the `[1, 1, 1]` tint multiplier.
+pub(crate) fn resolve_textured_material(mut mat: Material, means: &[[f32; 3]]) -> Material {
+    if let Some(id) = mat.maps.albedo {
+        if let Some(&mean) = means.get(id.0 as usize) {
+            mat.color = [
+                (mat.color[0] * mean[0]).clamp(0.0, 1.0),
+                (mat.color[1] * mean[1]).clamp(0.0, 1.0),
+                (mat.color[2] * mean[2]).clamp(0.0, 1.0),
+            ];
+        }
+    }
+    if let Some(id) = mat.maps.metal_rough {
+        if let Some(&mean) = means.get(id.0 as usize) {
+            mat.roughness = (mat.roughness * mean[1]).clamp(0.0, 1.0);
+            mat.metallic = (mat.metallic * mean[2]).clamp(0.0, 1.0);
+        }
+    }
+    mat
+}
+
 /// The textures a [`Shading::Pbr`] material samples, and how they repeat.
 ///
 /// Each map *multiplies* the material's own value, so a material with no
@@ -235,10 +305,20 @@ pub struct Maps {
     pub height: Option<TextureId>,
     /// Texture repeats per UV unit, along u and v.
     pub uv_scale: [f32; 2],
+    /// Texture coordinate offset `(du, dv)` applied after scaling, so
+    /// instances sharing one tile show distinct slices of the grain.
+    pub uv_offset: [f32; 2],
     /// How strongly the normal map tilts the surface.
     pub normal_strength: f32,
     /// Parallax occlusion mapping depth in UV units (`0` = disabled).
     pub parallax_scale: f32,
+    /// When `true`, sample the material's maps by world-space triplanar
+    /// projection (blended across XY, YZ and XZ by the surface normal)
+    /// instead of mesh UVs, scaled by [`Self::triplanar_scale`].
+    pub triplanar: bool,
+    /// World-space repeats per metre for triplanar projection (e.g. `2.0`
+    /// means one tile covers 0.5 m).
+    pub triplanar_scale: f32,
 }
 
 impl Maps {
@@ -249,8 +329,11 @@ impl Maps {
         normal: None,
         height: None,
         uv_scale: [1.0, 1.0],
+        uv_offset: [0.0, 0.0],
         normal_strength: 1.0,
         parallax_scale: 0.0,
+        triplanar: false,
+        triplanar_scale: 1.0,
     };
 
     /// The texture ids as the words of [`crate::Command::BindTextures`]:
@@ -523,9 +606,85 @@ impl Material {
         self
     }
 
+    /// An opaque PBR material explicitly tagged for debug, diagram, or
+    /// visual-aid geometry (axis markers, trails, gizmos, synthetic test
+    /// swatches) where no physical catalog material applies.
+    /// An emissive PBR material for self-luminous light-source geometry
+    /// (bulbs, candle flames, glowing LEDs, sky-lit window panes, indicator
+    /// markers). `strength` is clamped to a positive floor (`>= 0.01`) so this
+    /// constructor is reserved strictly for light-emitting surfaces.
+    pub fn emissive(color: [f32; 3], roughness: f32, strength: f32) -> Material {
+        Material::pbr(color, roughness, 0.0).with_emissive(strength.max(0.01))
+    }
+
+    /// A literal-colour PBR material reserved strictly for non-physical debug
+    /// overlays and colorimetric/radiometric calibration targets (e.g. a
+    /// Macbeth ColorChecker chart or neutral projection screen). Physical
+    /// scene surfaces must use [`crate::render_material`],
+    /// [`fn@crate::catalog_material`], or [`crate::MaterialCache`].
+    pub fn debug_pbr(color: [f32; 3], roughness: f32, metallic: f32) -> Material {
+        Material::pbr(color, roughness, metallic)
+    }
+
+    /// A neutral-albedo PBR material driven by its procedural or baked
+    /// texture `maps` (colour multiplier `[1, 1, 1]`).
+    pub fn textured(maps: Maps, roughness: f32, metallic: f32) -> Material {
+        Material::pbr([1.0, 1.0, 1.0], roughness, metallic).with_maps(maps)
+    }
+
     /// `true` when this material carries a snow-cover overlay.
     pub fn has_snow(&self) -> bool {
         self.shading == Shading::Pbr && self.snow[0] > 0.0
+    }
+
+    /// `true` when this material uses world-space triplanar mapping or a
+    /// non-zero UV offset (`Uniform::Triplanar`).
+    pub fn has_triplanar(&self) -> bool {
+        self.shading == Shading::Pbr
+            && (self.maps.triplanar
+                || self.maps.uv_offset[0] != 0.0
+                || self.maps.uv_offset[1] != 0.0)
+    }
+
+    /// The same material with its perceptual roughness replaced (clamped to `0..=1`).
+    pub fn with_roughness(mut self, roughness: f32) -> Material {
+        self.roughness = roughness.clamp(0.0, 1.0);
+        self
+    }
+
+    /// The same material with its metalness replaced (clamped to `0..=1`).
+    pub fn with_metallic(mut self, metallic: f32) -> Material {
+        self.metallic = metallic.clamp(0.0, 1.0);
+        self
+    }
+
+    /// The same material with its base colour multiplied channel-wise by
+    /// `tint` (useful for dyed fabric, painted plaster or tinted glass).
+    pub fn with_tint(mut self, tint: [f32; 3]) -> Material {
+        self.color = [
+            (self.color[0] * tint[0]).clamp(0.0, 1.0),
+            (self.color[1] * tint[1]).clamp(0.0, 1.0),
+            (self.color[2] * tint[2]).clamp(0.0, 1.0),
+        ];
+        self
+    }
+
+    /// The same material with world-space triplanar projection enabled at
+    /// `repeats_per_metre` texture repeats per metre.
+    pub fn with_triplanar(mut self, repeats_per_metre: f32) -> Material {
+        self.maps.triplanar = true;
+        self.maps.triplanar_scale = if repeats_per_metre.is_finite() && repeats_per_metre > 0.0 {
+            repeats_per_metre
+        } else {
+            1.0
+        };
+        self
+    }
+
+    /// The same material with texture coordinate offset `uv_offset`.
+    pub const fn with_uv_offset(mut self, uv_offset: [f32; 2]) -> Material {
+        self.maps.uv_offset = uv_offset;
+        self
     }
 
     /// The same material with textures `maps`.

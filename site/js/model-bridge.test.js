@@ -106,4 +106,23 @@ describe("modelClass", () => {
     m.free();
     assert.deepEqual(calls.slice(3), [["orbit", 1, 10, -5], ["zoom", 1, 1.1], ["free", 1]]);
   });
+
+  // Procedural textures are copied out of linear memory when exported, and empty otherwise.
+  it("copies procedural textures out", () => {
+    const { w } = fakeExports();
+    const m = modelClass(w, check).fromBytes([0]);
+    assert.deepEqual(m.textures(), []);
+    new Uint8Array(w.memory.buffer, 1200, 4).set([70, 80, 90, 255]);
+    w.render_model_texture_count = () => 1;
+    w.render_model_texture_width = () => 1;
+    w.render_model_texture_height = () => 1;
+    w.render_model_texture_srgb = () => 1;
+    w.render_model_texture_pixels_ptr = () => 1200;
+    w.render_model_texture_pixels_len = () => 4;
+    const [t] = m.textures();
+    assert.equal(t.id, 0);
+    assert.equal(t.srgb, true);
+    assert.deepEqual(Array.from(t.pixels), [70, 80, 90, 255]);
+    assert.notEqual(t.pixels.buffer, w.memory.buffer);
+  });
 });

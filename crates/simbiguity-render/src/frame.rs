@@ -220,6 +220,7 @@ fn encode(
         sss: false,
         has_snow: false,
         has_light_lut,
+        has_triplanar: false,
     };
     let is_opaque_inst = |i: &crate::scene::Instances| {
         !i.offsets.is_empty()
@@ -240,6 +241,20 @@ fn encode(
         .opaque
         .iter()
         .any(|&i| scene.nodes[i].material.has_snow());
+    let has_triplanar = buf
+        .opaque
+        .iter()
+        .chain(buf.glass.iter())
+        .chain(buf.transmissive.iter())
+        .any(|&i| scene.nodes[i].material.has_triplanar())
+        || scene
+            .terrain
+            .as_ref()
+            .is_some_and(|t| t.material.has_triplanar())
+        || scene
+            .instance_sets
+            .iter()
+            .any(|s| s.material.has_triplanar());
     // Light in the air and aerial perspective need real units, so only the
     // physical camera draws them; clear air with no atmosphere draws nothing.
     let active_atmos = (scene.post.tone == Tone::Filmic)
@@ -278,6 +293,7 @@ fn encode(
     enc.gi = gi;
     enc.sss = has_sss;
     enc.has_snow = has_snow;
+    enc.has_triplanar = has_triplanar;
     if let (Some(cloud), Some(p)) = (active_clouds, &hdr) {
         p.cloud_shadow_begin(enc.out);
         enc.use_program(Program::CloudShadow);
@@ -810,6 +826,9 @@ struct Encoder<'a> {
     has_snow: bool,
     /// The combined LTC + IES lighting LUT is uploaded and active on unit 13.
     has_light_lut: bool,
+    /// The frame has at least one visible PBR node using triplanar projection
+    /// or a non-zero UV offset.
+    has_triplanar: bool,
 }
 
 impl Encoder<'_> {
@@ -1111,6 +1130,17 @@ impl Encoder<'_> {
             if self.has_snow {
                 o.push(&Command::SetUniformVec4(Uniform::Snow, m.snow));
             }
+            if self.has_triplanar {
+                o.push(&Command::SetUniformVec4(
+                    Uniform::Triplanar,
+                    [
+                        t.uv_offset[0],
+                        t.uv_offset[1],
+                        t.triplanar_scale,
+                        if t.triplanar { 1.0 } else { 0.0 },
+                    ],
+                ));
+            }
             o.push(&Command::BindTextures(t.words()));
             if let Some(h) = t.height {
                 o.push(&Command::BindHeightMap(h.0));
@@ -1185,6 +1215,17 @@ impl Encoder<'_> {
         }
         if self.sss {
             o.push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
+        }
+        if self.has_triplanar {
+            o.push(&Command::SetUniformVec4(
+                Uniform::Triplanar,
+                [
+                    t.uv_offset[0],
+                    t.uv_offset[1],
+                    t.triplanar_scale,
+                    if t.triplanar { 1.0 } else { 0.0 },
+                ],
+            ));
         }
         o.push(&Command::BindTextures(t.words()));
         o.push(&Command::SetUniformF32(Uniform::Parallax, 0.0));

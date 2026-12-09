@@ -20,14 +20,19 @@ use simbiguity_physics::{PhysicsError, RigidBody};
 
 use crate::walk_level::{RAMP_DEGREES, SHELF, SHELF_DEPTH, SHELF_HEIGHTS};
 
-/// A loose object: what the crosshair calls it, its body and its colour.
+/// A loose object: what the crosshair calls it, its body, its catalog
+/// material id, its per-instance variation seed, and an optional dye tint.
 #[derive(Debug, Clone)]
 pub struct Prop {
     /// Label under the crosshair.
     pub label: &'static str,
     /// The rigid body.
     pub body: RigidBody,
-    /// Linear RGB.
+    /// Catalog material id for rendering (e.g. `"pine"`, `"oak"`, `"linen"`, `"leather"`).
+    pub material: &'static str,
+    /// Per-instance variation seed so copies never look identical.
+    pub seed: u64,
+    /// Optional linear RGB tint multiplier (`[1.0; 3]` for natural wood).
     pub color: [f32; 3],
 }
 
@@ -70,11 +75,12 @@ pub const RAMP_CRATE_X: f64 = 6.6;
 /// Every loose object, in a fixed order. The ramp crate is last.
 pub fn props() -> Result<Vec<Prop>, PhysicsError> {
     let mut out = Vec::new();
+    let mut seed: u64 = 1;
 
-    // Books standing on both shelves, spines facing +x.
+    // Books standing on both shelves, spines facing +x, bound in linen or leather.
     for (row, &top) in SHELF_HEIGHTS.iter().enumerate() {
         let mut z = SHELF.z - 0.52;
-        for &(half, color) in BOOKS.iter().cycle().skip(row * 3).take(9) {
+        for (idx, &(half, color)) in BOOKS.iter().cycle().skip(row * 3).take(9).enumerate() {
             let centre = Vec3::new(
                 SHELF.x + SHELF_DEPTH * 0.5 - half.x - 0.01,
                 top + half.y,
@@ -82,11 +88,19 @@ pub fn props() -> Result<Vec<Prop>, PhysicsError> {
             );
             z += 2.0 * half.z + 0.012;
             let body = RigidBody::new_box(1.0, half, centre)?.made_of("paper", Finish::Raw, 0.0)?;
+            let binding = if (row + idx) % 2 == 0 {
+                "linen"
+            } else {
+                "leather"
+            };
             out.push(Prop {
                 label: "Book (paper)",
                 body: with_bounce(body, 0.1),
+                material: binding,
+                seed,
                 color,
             });
+            seed += 1;
         }
     }
 
@@ -110,8 +124,11 @@ pub fn props() -> Result<Vec<Prop>, PhysicsError> {
             out.push(Prop {
                 label: "Crate (pine)",
                 body: with_bounce(body, 0.2),
-                color: [0.66, 0.50, 0.30],
+                material: "pine",
+                seed,
+                color: [1.0, 1.0, 1.0],
             });
+            seed += 1;
         }
     }
 
@@ -134,7 +151,9 @@ pub fn props() -> Result<Vec<Prop>, PhysicsError> {
     out.push(Prop {
         label: "Crate on the ramp (oak)",
         body: with_bounce(body, 0.1),
-        color: [0.48, 0.30, 0.16],
+        material: "oak",
+        seed,
+        color: [1.0, 1.0, 1.0],
     });
     Ok(out)
 }

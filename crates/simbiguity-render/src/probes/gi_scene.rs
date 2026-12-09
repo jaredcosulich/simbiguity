@@ -80,12 +80,13 @@ impl GiScene {
     /// (a metal scatters nothing diffusely) and glow, and the scene's
     /// lamps and ambient light.
     pub fn from_scene(scene: &Scene) -> GiScene {
+        let tex_means = crate::scene::texture_means(&scene.textures);
         let mut boxes = Vec::new();
         for (i, n) in scene.nodes.iter().enumerate() {
-            let m = &n.material;
-            if !n.visible || m.shading != Shading::Pbr || m.is_blended() {
+            if !n.visible || n.material.shading != Shading::Pbr || n.material.is_blended() {
                 continue;
             }
+            let m = crate::scene::resolve_textured_material(n.material, &tex_means);
             let diffuse = f64::from(1.0 - m.metallic.clamp(0.0, 1.0));
             let c = m.color.map(f64::from);
             boxes.push(GiBox {

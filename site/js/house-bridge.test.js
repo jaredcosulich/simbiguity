@@ -143,4 +143,23 @@ describe("houseClass", () => {
     const h = new (houseClass(w, check))();
     assert.throws(() => h.setDoor(99, true), /status -5/);
   });
+
+  // Procedural textures are copied out of linear memory when exported, and empty otherwise.
+  it("copies procedural textures out", () => {
+    const { w } = fakeExports();
+    const h = new (houseClass(w, check))();
+    assert.deepEqual(h.textures(), []);
+    new Uint8Array(w.memory.buffer, 1200, 4).set([40, 50, 60, 255]);
+    w.house_texture_count = () => 1;
+    w.house_texture_width = () => 1;
+    w.house_texture_height = () => 1;
+    w.house_texture_srgb = () => 0;
+    w.house_texture_pixels_ptr = () => 1200;
+    w.house_texture_pixels_len = () => 4;
+    const [t] = h.textures();
+    assert.equal(t.id, 0);
+    assert.equal(t.srgb, false);
+    assert.deepEqual(Array.from(t.pixels), [40, 50, 60, 255]);
+    assert.notEqual(t.pixels.buffer, w.memory.buffer);
+  });
 });

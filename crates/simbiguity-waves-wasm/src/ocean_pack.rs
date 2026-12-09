@@ -69,17 +69,21 @@ pub(crate) fn attach_ocean_layer(scene: &mut Scene, res: usize, depth: f64) -> O
         srgb: false,
     });
 
-    let mut water_mat = Material::pbr([1.0, 1.0, 1.0], 0.72, 0.0);
-    water_mat.ior = WATER_IOR;
-    water_mat.maps = Maps {
-        albedo: None,
-        metal_rough: Some(mr_tex_id),
-        normal: Some(normal_tex_id),
-        height: None,
-        uv_scale: [1.0, 1.0],
-        normal_strength: 0.75,
-        parallax_scale: 0.0,
-    };
+    let water_mat = Material::textured(
+        Maps {
+            albedo: None,
+            metal_rough: Some(mr_tex_id),
+            normal: Some(normal_tex_id),
+            height: None,
+            uv_scale: [1.0, 1.0],
+            normal_strength: 0.75,
+            parallax_scale: 0.0,
+            ..Maps::NONE
+        },
+        0.72,
+        0.0,
+    )
+    .with_ior(WATER_IOR);
 
     scene.ocean = Some(OceanLayer {
         clipmap,

@@ -6,6 +6,12 @@
 //!    or `Look::teaching` instead of hand-assembling a bare pipeline.
 //! 2. `no_lit_shading_in_3d_scenes` — `Material::lit` / `Shading::Lit` is
 //!    reserved for 2D/diagram views and renderer internals, never 3D scenes.
+//! 3. `no_literal_colours_in_3d_bridges` — 3D scenes/views/bridges must source
+//!    physical colours from `catalog_material` / `render_material` /
+//!    `MaterialCache` (or `Material::emissive` for self-luminous light sources
+//!    and `Material::debug_pbr` strictly for colorimetric/debug calibration
+//!    targets), never raw `Material::pbr(` calls (whether inline array,
+//!    variable, or constant).
 
 #[cfg(test)]
 mod tests {
@@ -130,6 +136,17 @@ mod tests {
         lines
     }
 
+    fn scan_literal_pbr_colours(src: &str) -> Vec<usize> {
+        let prod = production_code(src);
+        let mut lines = Vec::new();
+        for (idx, line) in prod.lines().enumerate() {
+            if line.contains("Material::pbr(") {
+                lines.push(idx + 1);
+            }
+        }
+        lines
+    }
+
     /// Every 3D demo, view, bridge and example that constructs a
     /// `simbiguity_render::Scene` must configure it through `Look::realistic`
     /// or `Look::teaching` (0 violations).
@@ -203,8 +220,44 @@ mod tests {
         );
     }
 
-    /// The floor scanners detect both a missing Look and legacy Lit shading
-    /// while ignoring comments and inline `#[cfg(test)]` modules.
+    /// No 3D bridge, view or example outside `simbiguity-render` and 2D plotting
+    /// may construct a PBR material directly via `Material::pbr(` (whether given
+    /// an inline array literal, a local variable, or a named constant); physical
+    /// surfaces use `catalog_material` / `render_material` / `MaterialCache`,
+    /// light sources use `Material::emissive`, and calibration/debug geometry
+    /// uses `Material::debug_pbr` (acceptance value: 0 violations).
+    #[test]
+    fn no_literal_colours_in_3d_bridges() {
+        let root = repo_root();
+        let consumers = render_consumer_crates(&root);
+        let mut violations = Vec::new();
+
+        for (_, dir) in &consumers {
+            for file in rust_files_under(dir) {
+                let src = fs::read_to_string(&file).expect("read rust source");
+                let hits = scan_literal_pbr_colours(&src);
+                if !hits.is_empty() {
+                    let rel = file.strip_prefix(&root).unwrap_or(&file);
+                    violations.push(format!(
+                        "{}: raw Material::pbr( at production line(s) {:?}",
+                        rel.display(),
+                        hits
+                    ));
+                }
+            }
+        }
+
+        assert_eq!(
+            violations.len(),
+            0,
+            "3D bridge(s) using raw Material::pbr( ({} violation(s)):\n  {}",
+            violations.len(),
+            violations.join("\n  ")
+        );
+    }
+
+    /// The floor scanners detect missing Look, legacy Lit shading, and literal
+    /// PBR colours while ignoring comments and inline `#[cfg(test)]` modules.
     #[test]
     fn floor_scanners_catch_regressions_and_ignore_tests() {
         let bare = "fn build() { let mut s = Scene::new(); }\n";
@@ -217,9 +270,21 @@ mod tests {
         let with_lit = "fn mat() { let _ = Material::lit([1.0; 3]); }\n";
         assert_eq!(scan_lit_shading(with_lit), vec![1]);
 
-        let only_in_tests =
-            "fn ok() {}\n#[cfg(test)]\nmod tests { fn t() { let _ = Shading::Lit; let _ = Scene::new(); } }\n";
+        let with_literal_pbr = "fn mat() { let _ = Material::pbr([0.5, 0.4, 0.3], 0.6, 0.0); }\n";
+        assert_eq!(scan_literal_pbr_colours(with_literal_pbr), vec![1]);
+        let with_var_pbr = "fn mat(c: [f32; 3]) { let _ = render::Material::pbr(c, 0.6, 0.0); }\n";
+        assert_eq!(scan_literal_pbr_colours(with_var_pbr), vec![1]);
+        let with_const_pbr = "fn mat() { let _ = Material::pbr(TUNGSTEN, 1.0, 0.0); }\n";
+        assert_eq!(scan_literal_pbr_colours(with_const_pbr), vec![1]);
+        let with_emissive = "fn mat() { let _ = Material::emissive(TUNGSTEN, 1.0, 50.0); }\n";
+        assert!(scan_literal_pbr_colours(with_emissive).is_empty());
+        let with_debug_pbr =
+            "fn mat() { let _ = Material::debug_pbr([0.5, 0.4, 0.3], 0.6, 0.0); }\n";
+        assert!(scan_literal_pbr_colours(with_debug_pbr).is_empty());
+
+        let only_in_tests = "fn ok() {}\n#[cfg(test)]\nmod tests { fn t() { let _ = Shading::Lit; let _ = Scene::new(); let _ = Material::pbr([0.1, 0.2, 0.3], 0.5, 0.0); } }\n";
         assert!(!scan_missing_look(only_in_tests));
         assert!(scan_lit_shading(only_in_tests).is_empty());
+        assert!(scan_literal_pbr_colours(only_in_tests).is_empty());
     }
 }

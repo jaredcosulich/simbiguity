@@ -57,6 +57,17 @@ impl Species {
         pores: 0.25,
         roughness: 0.45,
     };
+
+    /// Scots pine: warm pale yellow-tan earlywood, amber latewood rings,
+    /// few open pores (a softwood crate and joinery timber).
+    pub const PINE: Species = Species {
+        earlywood: [0.68, 0.50, 0.27],
+        latewood: [0.43, 0.27, 0.12],
+        rings: 8,
+        wander: 0.9,
+        pores: 0.15,
+        roughness: 0.60,
+    };
 }
 
 /// How one board was cut from its log: where its rings start and how

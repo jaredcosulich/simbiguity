@@ -11,9 +11,11 @@ use simbiguity_physics::granular::{GrainContainer, GrainSet, OrificeFlowMeter};
 use simbiguity_physics::ground_field::GroundField;
 use simbiguity_physics::rigid::RigidBody;
 use simbiguity_physics::World;
-use simbiguity_render::{Material, Mesh, MeshId, OrbitCamera, Scene};
+use simbiguity_render::{Mesh, MeshId, OrbitCamera, Scene};
 
-use super::{grain_material_color, write_ground_field_mesh, GranularMaterialKind, GranularPreset};
+use super::{
+    granular_catalog_material, write_ground_field_mesh, GranularMaterialKind, GranularPreset,
+};
 
 /// Result of constructing one preset world and its initial camera/walker state.
 pub(crate) struct BuiltPreset {
@@ -217,16 +219,17 @@ pub(crate) fn add_preset_scenery(
     let mut funnel_mesh = None;
     let mut ground_field_mesh = None;
 
+    use simbiguity_render::{catalog_material, Finish};
     match preset {
         GranularPreset::Hourglass => {
             scene.add_node(
                 cuboid_mesh,
                 Mat4::translation(Vec3::new(0.0, -0.02, 0.0))
                     * Mat4::scale(Vec3::new(2.0, 0.04, 2.0)),
-                Material::pbr([0.24, 0.17, 0.12], 0.62, 0.0),
+                catalog_material("walnut", Finish::Raw, 0.0, 1).with_roughness(0.62),
             );
-            let wood = Material::pbr([0.36, 0.21, 0.11], 0.48, 0.0);
-            let brass = Material::pbr([0.78, 0.62, 0.26], 0.28, 0.90);
+            let wood = catalog_material("oak", Finish::Varnished, 0.0, 2).with_roughness(0.48);
+            let brass = catalog_material("brass", Finish::Polished, 0.0, 3).with_roughness(0.28);
             scene.add_node(
                 cylinder_mesh,
                 Mat4::translation(Vec3::new(0.0, 0.022, 0.0))
@@ -260,10 +263,10 @@ pub(crate) fn add_preset_scenery(
             ];
             let glass_id = scene.add_mesh(lathe_mesh(&profile, 28));
             glass_mesh = Some(glass_id);
-            let glass = Material {
-                alpha: 0.22,
-                ..Material::pbr([0.82, 0.92, 0.98], 0.12, 0.0)
-            };
+            let glass = catalog_material("glass", Finish::Raw, 0.0, 4)
+                .with_transmission(0.0)
+                .with_roughness(0.12)
+                .with_alpha(0.22);
             scene.add_node(glass_id, Mat4::IDENTITY, glass);
         }
         GranularPreset::SandPile => {
@@ -271,7 +274,7 @@ pub(crate) fn add_preset_scenery(
                 cuboid_mesh,
                 Mat4::translation(Vec3::new(0.0, -0.02, 0.0))
                     * Mat4::scale(Vec3::new(2.2, 0.04, 2.2)),
-                Material::pbr([0.22, 0.24, 0.27], 0.58, 0.0),
+                catalog_material("slate", Finish::Raw, 0.0, 5).with_roughness(0.58),
             );
             let profile = [(0.145, 0.046), (0.36, 0.127)];
             let funnel_id = scene.add_mesh(lathe_mesh(&profile, 28));
@@ -279,7 +282,7 @@ pub(crate) fn add_preset_scenery(
             scene.add_node(
                 funnel_id,
                 Mat4::IDENTITY,
-                Material::pbr([0.74, 0.58, 0.26], 0.34, 0.85),
+                catalog_material("brass", Finish::Raw, 0.0, 6).with_roughness(0.34),
             );
         }
         GranularPreset::DampSand => {
@@ -287,13 +290,13 @@ pub(crate) fn add_preset_scenery(
                 cuboid_mesh,
                 Mat4::translation(Vec3::new(0.0, -0.02, 0.0))
                     * Mat4::scale(Vec3::new(2.4, 0.04, 1.8)),
-                Material::pbr([0.24, 0.25, 0.28], 0.55, 0.0),
+                catalog_material("slate", Finish::Raw, 0.0, 7).with_roughness(0.55),
             );
             scene.add_node(
                 cuboid_mesh,
                 Mat4::translation(Vec3::new(0.0, 0.002, 0.0))
                     * Mat4::scale(Vec3::new(0.008, 0.004, 0.45)),
-                Material::pbr([0.55, 0.56, 0.58], 0.4, 0.0),
+                catalog_material("concrete", Finish::Raw, 0.0, 8).with_roughness(0.4),
             );
         }
         GranularPreset::BeachWalk => {
@@ -301,7 +304,10 @@ pub(crate) fn add_preset_scenery(
                 cuboid_mesh,
                 Mat4::translation(Vec3::new(0.0, 0.02, -2.95))
                     * Mat4::scale(Vec3::new(6.0, 0.04, 2.2)),
-                Material::pbr([0.12, 0.42, 0.58], 0.14, 0.0),
+                catalog_material("water", Finish::Raw, 0.0, 9)
+                    .with_transmission(0.0)
+                    .with_tint([0.14, 0.48, 0.64])
+                    .with_roughness(0.14),
             );
             let mut m = Mesh::default();
             if let Some(gf) = world.ground_fields.first() {
@@ -310,17 +316,18 @@ pub(crate) fn add_preset_scenery(
             let gf_id = scene.add_mesh(m);
             scene.dynamic_meshes.push(gf_id);
             ground_field_mesh = Some(gf_id);
-            let beach_color = grain_material_color(Some(material.id()), moisture);
-            scene.add_node(gf_id, Mat4::IDENTITY, Material::pbr(beach_color, 0.90, 0.0));
+            let beach_mat =
+                granular_catalog_material(Some(material.id()), moisture, 1).with_roughness(0.90);
+            scene.add_node(gf_id, Mat4::IDENTITY, beach_mat);
         }
         GranularPreset::BallCrater => {
             scene.add_node(
                 cuboid_mesh,
                 Mat4::translation(Vec3::new(0.0, -0.02, 0.0))
                     * Mat4::scale(Vec3::new(2.2, 0.04, 2.2)),
-                Material::pbr([0.22, 0.23, 0.26], 0.58, 0.0),
+                catalog_material("slate", Finish::Raw, 0.0, 10).with_roughness(0.58),
             );
-            let oak = Material::pbr([0.46, 0.30, 0.16], 0.55, 0.0);
+            let oak = catalog_material("oak", Finish::Raw, 0.0, 11).with_roughness(0.55);
             let wall_h = 0.09;
             let wall_t = 0.018;
             let span = 0.476;

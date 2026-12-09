@@ -15,7 +15,8 @@ async function main() {
   const exec = await WebGL2Executor.create(gl);
 
   const walk = new Walk();
-  for (const m of walk.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
+  for (const m of walk.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+  for (const t of walk.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
 
   const wetInput = document.getElementById("wet");
   const wetOut = document.getElementById("wet-out");

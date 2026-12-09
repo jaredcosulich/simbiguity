@@ -14,10 +14,10 @@ use std::vec::Vec;
 use simbiguity_math::float::{asin, atan2, sin_cos};
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::ibl::cube_texel_direction_and_dw;
-use simbiguity_render::{IesProfile, LightSource, Look, Material, Mesh, Scene, Shadow, SkyIbl};
+use simbiguity_render::{
+    catalog_material, Finish, IesProfile, LightSource, Look, Material, Mesh, Scene, Shadow, SkyIbl,
+};
 use simbiguity_sky::{sunlight, PreethamSky};
-
-use crate::materials_scene::{BRASS, PLASTER};
 
 /// Preset `20`: polished brass sphere reflecting the sky outdoors (Sky IBL +
 /// direct sun + contact shadows).
@@ -95,11 +95,11 @@ pub fn sky_brass_scene() -> Scene {
     let main_ball = s.add_mesh(Mesh::sphere(0.36, 48, 72));
     let side_ball = s.add_mesh(Mesh::sphere(0.22, 36, 48));
 
-    let stone = Material::pbr([0.46, 0.44, 0.40], 0.86, 0.0);
-    let plinth = Material::pbr([0.34, 0.33, 0.31], 0.72, 0.0);
-    let polished_brass = Material::pbr(BRASS, 0.06, 1.0);
-    let brushed_brass = Material::pbr(BRASS, 0.30, 1.0);
-    let matte_plaster = Material::pbr(PLASTER, 0.88, 0.0);
+    let stone = catalog_material("limestone", Finish::Raw, 0.0, 1).with_roughness(0.86);
+    let plinth = catalog_material("granite", Finish::Raw, 0.0, 2).with_roughness(0.72);
+    let polished_brass = catalog_material("brass", Finish::Polished, 0.0, 3).with_roughness(0.06);
+    let brushed_brass = catalog_material("brass", Finish::Raw, 0.0, 4).with_roughness(0.30);
+    let matte_plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 5).with_roughness(0.88);
 
     // Wide sunlit terrace floor + low plinth under the centre sphere.
     s.add_node(
@@ -175,11 +175,11 @@ pub fn area_lights_scene() -> Scene {
     let tube_mesh = s.add_mesh(Mesh::cylinder(0.025, 0.85, 20));
     let shade_ies = s.add_ies_profile(IesProfile::drum_shade());
 
-    let floor_mat = Material::pbr([0.22, 0.20, 0.19], 0.28, 0.0);
-    let wall_mat = Material::pbr(PLASTER, 0.90, 0.0);
-    let brass = Material::pbr(BRASS, 0.22, 1.0);
-    let steel = Material::pbr([0.74, 0.76, 0.80], 0.18, 1.0);
-    let matte = Material::pbr(PLASTER, 0.88, 0.0);
+    let floor_mat = catalog_material("slate", Finish::Polished, 0.0, 6).with_roughness(0.28);
+    let wall_mat = catalog_material("lime-plaster", Finish::Raw, 0.0, 7).with_roughness(0.90);
+    let brass = catalog_material("brass", Finish::Polished, 0.0, 8).with_roughness(0.22);
+    let steel = catalog_material("steel", Finish::Polished, 0.0, 9).with_roughness(0.18);
+    let matte = catalog_material("lime-plaster", Finish::Raw, 0.0, 10).with_roughness(0.88);
 
     // Semi-glossy studio floor + matte plaster back wall + ceiling.
     s.add_node(
@@ -222,7 +222,7 @@ pub fn area_lights_scene() -> Scene {
     s.add_node(
         slab,
         Mat4::translation(rect_pos) * Mat4::scale(Vec3::new(0.02, 0.55, 0.75)),
-        Material::pbr(softbox_color, 1.0, 0.0).with_emissive(38.0),
+        Material::emissive(softbox_color, 1.0, 38.0),
     );
 
     // 2. Centre: shaded pendant lamp with IES drum-shade distribution.
@@ -239,7 +239,7 @@ pub fn area_lights_scene() -> Scene {
     s.add_node(
         shade,
         Mat4::translation(pendant_pos),
-        Material::pbr([0.96, 0.89, 0.75], 0.92, 0.0).with_emissive(20.0),
+        Material::emissive([0.96, 0.89, 0.75], 0.92, 20.0),
     );
 
     // 3. Right: horizontal glowing tube emitter.
@@ -258,7 +258,7 @@ pub fn area_lights_scene() -> Scene {
         tube_mesh,
         Mat4::translation(tube_pos)
             * Mat4::rotation(Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2)),
-        Material::pbr(tube_color, 1.0, 0.0).with_emissive(42.0),
+        Material::emissive(tube_color, 1.0, 42.0),
     );
 
     Look::realistic()

@@ -94,10 +94,13 @@ impl FloorKind {
 
     /// Floor PBR look.
     fn render_material(self) -> Material {
+        use simbiguity_render::{catalog_material, Finish};
         match self {
-            Self::Stone => Material::pbr([0.34, 0.35, 0.38], 0.45, 0.0),
-            Self::Oak => Material::pbr([0.46, 0.30, 0.16], 0.55, 0.0),
-            Self::Carpet => Material::pbr([0.42, 0.11, 0.10], 0.96, 0.0),
+            Self::Stone => catalog_material("granite", Finish::Raw, 0.0, 1).with_roughness(0.45),
+            Self::Oak => catalog_material("oak", Finish::Raw, 0.0, 2).with_roughness(0.55),
+            Self::Carpet => {
+                catalog_material("wool-carpet", Finish::Raw, 0.0, 3).with_roughness(0.96)
+            }
         }
     }
 }

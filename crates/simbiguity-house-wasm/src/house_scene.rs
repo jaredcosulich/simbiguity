@@ -21,7 +21,8 @@ use std::vec::Vec;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::portals::Level;
 use simbiguity_render::{
-    Aabb, CellId, IesProfile, LightSource, LodLevel, Look, Material, Mesh, MeshId, NodeId, Scene,
+    Aabb, CellId, Finish, IesProfile, LightSource, LodLevel, Look, Material, MaterialCache, Mesh,
+    MeshId, NodeId, Scene,
 };
 
 /// Rooms across (along +x).
@@ -119,16 +120,34 @@ struct Builder {
     s: Scene,
     level: Level,
     cube: MeshId,
+    bevel_cube: MeshId,
 }
 
 impl Builder {
     /// A box from `min` to `max` in the given rooms.
     #[inline(never)]
     fn slab(&mut self, min: Vec3, max: Vec3, material: Material, rooms: &[CellId]) -> NodeId {
+        self.box_with_mesh(self.cube, min, max, material, rooms)
+    }
+
+    /// A bevelled furniture/prop box from `min` to `max` in the given rooms.
+    #[inline(never)]
+    fn bevel_slab(&mut self, min: Vec3, max: Vec3, material: Material, rooms: &[CellId]) -> NodeId {
+        self.box_with_mesh(self.bevel_cube, min, max, material, rooms)
+    }
+
+    fn box_with_mesh(
+        &mut self,
+        mesh: MeshId,
+        min: Vec3,
+        max: Vec3,
+        material: Material,
+        rooms: &[CellId],
+    ) -> NodeId {
         let size = max - min;
         let centre = (min + max) * 0.5;
         let t = Mat4::translation(centre) * Mat4::scale(size);
-        let n = self.s.add_node(self.cube, t, material);
+        let n = self.s.add_node(mesh, t, material);
         for &r in rooms {
             self.level.place(r, n);
         }
@@ -234,6 +253,7 @@ pub fn house_scene() -> (Scene, HouseLayout) {
     s.ambient_lux = AMBIENT_LUX;
     s.clear = [0.02, 0.02, 0.03, 1.0];
     let cube = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let bevel_cube = s.add_mesh(Mesh::rounded_cuboid(Vec3::new(1.0, 1.0, 1.0), 0.015, 2));
     let ball_full = s.add_mesh(Mesh::sphere(0.18, 24, 32));
     let ball_mid = s.add_mesh(Mesh::sphere(0.18, 10, 14));
     let ball_low = s.add_mesh(Mesh::sphere(0.18, 4, 6));
@@ -244,6 +264,7 @@ pub fn house_scene() -> (Scene, HouseLayout) {
         s,
         level: Level::new(),
         cube,
+        bevel_cube,
     };
     for r in 0..ROWS {
         for c in 0..COLUMNS {
@@ -251,11 +272,19 @@ pub fn house_scene() -> (Scene, HouseLayout) {
         }
     }
 
-    let wood = Material::pbr([0.42, 0.27, 0.15], 0.7, 0.0);
-    let ceiling = Material::pbr([0.86, 0.85, 0.82], 0.9, 0.0);
-    let tabletop = Material::pbr([0.30, 0.19, 0.11], 0.45, 0.0);
-    let brass = Material::pbr([0.91, 0.78, 0.42], 0.3, 1.0);
-    let leaf = Material::pbr([0.35, 0.22, 0.12], 0.55, 0.0);
+    let mut materials = MaterialCache::default();
+    let fallback = |id: &str, finish: Finish, seed: u64| {
+        simbiguity_render::catalog_material(id, finish, 0.0, seed)
+    };
+    let ceiling = materials
+        .material_triplanar(&mut b.s, "lime-plaster", Finish::Raw, 0.0, 1)
+        .unwrap_or_else(|_| fallback("lime-plaster", Finish::Raw, 1));
+    let brass = materials
+        .material(&mut b.s, "brass", Finish::Polished, 0.0, 2)
+        .unwrap_or_else(|_| fallback("brass", Finish::Polished, 2));
+    let leaf = materials
+        .material_triplanar(&mut b.s, "walnut", Finish::Varnished, 0.0, 3)
+        .unwrap_or_else(|_| fallback("walnut", Finish::Varnished, 3));
     let mut ceilings = Vec::new();
     let mut tiles = Vec::new();
     let mut lod_nodes = Vec::new();
@@ -264,17 +293,18 @@ pub fn house_scene() -> (Scene, HouseLayout) {
         for c in 0..COLUMNS {
             let here = room(c, r);
             let bb = room_bounds(c, r);
-            let paint = Material::pbr(PAINT[here.0], 0.85, 0.0);
-            let floor_tint = 0.85 + 0.03 * (here.0 % 4) as f32;
-            let floor = Material::pbr(
-                [
-                    wood.color[0] * floor_tint,
-                    wood.color[1] * floor_tint,
-                    wood.color[2],
-                ],
-                0.7,
-                0.0,
-            );
+            let room_seed = (here.0 as u64) * 16 + 10;
+            // Lime plaster walls tinted softly per room so every room stays distinct.
+            let paint = materials
+                .material_triplanar(&mut b.s, "lime-plaster", Finish::Raw, 0.0, room_seed)
+                .unwrap_or_else(|_| fallback("lime-plaster", Finish::Raw, room_seed))
+                .with_tint(PAINT[here.0]);
+            let floor = materials
+                .floorboards(&mut b.s, Finish::Raw, 0.0, room_seed + 1, true)
+                .unwrap_or_else(|_| fallback("oak", Finish::Raw, room_seed + 1));
+            let tabletop = materials
+                .material_triplanar(&mut b.s, "oak", Finish::Varnished, 0.0, room_seed + 2)
+                .unwrap_or_else(|_| fallback("oak", Finish::Varnished, room_seed + 2));
             b.slab(
                 Vec3::new(bb.min.x, -0.05, bb.min.z),
                 Vec3::new(bb.max.x, 0.0, bb.max.z),
@@ -321,32 +351,48 @@ pub fn house_scene() -> (Scene, HouseLayout) {
             let south_door = (r + 1 < ROWS && CROSS_DOORS.contains(&c)).then_some(mid_x);
             b.wall_x(bb.min.z, bb.min.x, bb.max.x, south_door, paint, &south);
 
-            // A table, two stools, brass balls with levels of detail, and
-            // the lamp.
+            // A bevelled oak table, two pine stools, brass balls with levels of
+            // detail, and the lamp.
             let ctr = room_centre(c, r);
             let off = Vec3::new(0.6, 0.0, 0.9);
             let t = ctr + off;
-            b.slab(
+            b.bevel_slab(
                 t + Vec3::new(-0.6, 0.72, -0.4),
                 t + Vec3::new(0.6, 0.76, 0.4),
                 tabletop,
                 &[here],
             );
-            for (dx, dz) in [(-0.5, -0.3), (0.5, -0.3), (-0.5, 0.3), (0.5, 0.3)] {
+            for (leg_i, (dx, dz)) in [(-0.5, -0.3), (0.5, -0.3), (-0.5, 0.3), (0.5, 0.3)]
+                .into_iter()
+                .enumerate()
+            {
+                let leg_mat = materials
+                    .material_triplanar(
+                        &mut b.s,
+                        "oak",
+                        Finish::Varnished,
+                        0.0,
+                        room_seed + 3 + leg_i as u64,
+                    )
+                    .unwrap_or(tabletop);
                 let p = t + Vec3::new(dx, 0.0, dz);
-                b.slab(
+                b.bevel_slab(
                     p + Vec3::new(-0.03, 0.0, -0.03),
                     p + Vec3::new(0.03, 0.72, 0.03),
-                    tabletop,
+                    leg_mat,
                     &[here],
                 );
             }
-            for dx in [-0.9, 0.9] {
+            for (stool_i, dx) in [-0.9, 0.9].into_iter().enumerate() {
+                let stool_seed = room_seed + 8 + stool_i as u64;
+                let stool_mat = materials
+                    .material_triplanar(&mut b.s, "pine", Finish::Raw, 0.0, stool_seed)
+                    .unwrap_or_else(|_| fallback("pine", Finish::Raw, stool_seed));
                 let p = t + Vec3::new(dx, 0.0, 0.0);
-                b.slab(
+                b.bevel_slab(
                     p + Vec3::new(-0.2, 0.0, -0.2),
                     p + Vec3::new(0.2, 0.45, 0.2),
-                    wood,
+                    stool_mat,
                     &[here],
                 );
             }
@@ -373,7 +419,7 @@ pub fn house_scene() -> (Scene, HouseLayout) {
                 Material::unlit([1.0, 0.88, 0.68]).with_emissive(1.0),
             );
             b.level.place(here, n);
-            let shade_mat = Material::pbr([0.96, 0.86, 0.68], 0.92, 0.0).with_emissive(4.5);
+            let shade_mat = Material::emissive([0.96, 0.86, 0.68], 0.92, 4.5);
             let shade_node = b.s.add_node(shade, Mat4::translation(lamp), shade_mat);
             b.level.place(here, shade_node);
             b.slab(
@@ -394,7 +440,7 @@ pub fn house_scene() -> (Scene, HouseLayout) {
     let mut add_door =
         |b: &mut Builder, a: CellId, bb: CellId, poly: Vec<Vec3>, lo: Vec3, hi: Vec3| {
             let portal = b.level.add_portal(a, bb, poly);
-            let leaf = b.slab(lo, hi, leaf, &[a, bb]);
+            let leaf = b.bevel_slab(lo, hi, leaf, &[a, bb]);
             b.s.node_mut(leaf).visible = false;
             let marker = b.slab(
                 lo - Vec3::new(0.06, 0.0, 0.06),

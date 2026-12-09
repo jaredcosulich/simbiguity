@@ -246,25 +246,7 @@ fn run() -> Result<Outcome, WorldError> {
 /// roughness. The catalog stores albedo as linear RGB in `0..=1`, which is
 /// what the renderer wants.
 fn look(m: &Material) -> render::Material {
-    let (rgb, roughness) = m
-        .look
-        .as_ref()
-        .map(|l| (l.albedo.value, l.roughness.value as f32))
-        .unwrap_or(([0.5, 0.5, 0.5], 0.7));
-    let metallic = if m
-        .look
-        .as_ref()
-        .is_some_and(|l| l.optical_constants.is_some())
-    {
-        1.0
-    } else {
-        0.0
-    };
-    render::Material::pbr(
-        [rgb[0] as f32, rgb[1] as f32, rgb[2] as f32],
-        roughness,
-        metallic,
-    )
+    render::catalog_material(m.id, render::Finish::Raw, 0.0, 0)
 }
 
 #[cfg(test)]
@@ -309,9 +291,10 @@ mod tests {
         let oak_look = oak.look.as_ref().expect("oak has a look");
         let albedo = oak_look.albedo.value;
         let want = [albedo[0] as f32, albedo[1] as f32, albedo[2] as f32];
-        assert_eq!(
-            look(oak),
-            render::Material::pbr(want, oak_look.roughness.value as f32, 0.0)
-        );
+        let got = look(oak);
+        assert_eq!(got.color, want);
+        assert_eq!(got.roughness, oak_look.roughness.value as f32);
+        assert_eq!(got.metallic, 0.0);
+        assert_eq!(got.shading, render::Shading::Pbr);
     }
 }

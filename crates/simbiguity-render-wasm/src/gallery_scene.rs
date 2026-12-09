@@ -16,7 +16,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::{
-    LightSource, Look, Maps, Material, Mesh, MeshId, NodeId, Scene, Texture, TextureId,
+    catalog_material, Finish, LightSource, Look, Maps, Material, Mesh, MeshId, NodeId, Scene,
+    Texture, TextureId,
 };
 use simbiguity_texture::weathering::Environment;
 use simbiguity_texture::{MaterialMaps, Preset, TextureError};
@@ -156,10 +157,14 @@ pub fn textured(b: &Baked, w: f64, h: f64) -> Material {
         Preset::Brass | Preset::TarnishedBrass | Preset::BrushedSteel | Preset::Rust => 1.0,
         _ => 0.0,
     };
-    Material::pbr([1.0; 3], 1.0, metal).with_maps(Maps {
-        uv_scale: [(w / b.tile_metres) as f32, (h / b.tile_metres) as f32],
-        ..b.maps
-    })
+    Material::textured(
+        Maps {
+            uv_scale: [(w / b.tile_metres) as f32, (h / b.tile_metres) as f32],
+            ..b.maps
+        },
+        1.0,
+        metal,
+    )
 }
 
 /// Builds the scene for `mode`, baking textures at `size × size` from `seed`.
@@ -297,7 +302,9 @@ fn panels(s: &mut Scene, slab: MeshId, left: Material, right: Material) {
     s.add_node(
         slab,
         Mat4::translation(Vec3::new(0.0, 0.0, -0.05)) * Mat4::scale(Vec3::new(3.0, 2.0, 0.02)),
-        Material::pbr([0.05, 0.05, 0.055], 0.9, 0.0),
+        catalog_material("slate", Finish::Raw, 0.0, 0)
+            .with_tint([0.35, 0.35, 0.38])
+            .with_roughness(0.9),
     );
 }
 

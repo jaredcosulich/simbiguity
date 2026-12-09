@@ -6,7 +6,9 @@
 use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Vec3};
-use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
+use simbiguity_render::{
+    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene,
+};
 
 /// Preset `3`: glass of water on a striped tablecloth under a spotlight
 /// (live sliders control IOR, roughness and tint; photo mode shows the caustic).
@@ -33,7 +35,6 @@ const STRIPE_CREAM: [f32; 3] = [0.88, 0.85, 0.78];
 const STRIPE_RED: [f32; 3] = [0.68, 0.11, 0.11];
 const STRIPE_NAVY: [f32; 3] = [0.10, 0.19, 0.42];
 const WARM_SPOT: [f32; 3] = [1.0, 0.96, 0.88];
-const WOOD_FRAME: [f32; 3] = [0.30, 0.18, 0.09];
 
 /// Adds alternating striped tablecloth planks on the table (`y = 0`) and on a
 /// rising backdrop (`z = back_z`) so refraction bends high-contrast stripes in
@@ -50,7 +51,9 @@ fn add_striped_tablecloth(s: &mut Scene, slab: MeshId, back_z: f64, accent: [f32
         } else {
             accent
         };
-        let mat = Material::pbr(col, 0.85, 0.0);
+        let mat = catalog_material("linen", Finish::Raw, 0.0, 0)
+            .with_tint(col)
+            .with_roughness(0.85);
         // Table top strip.
         s.add_node(
             slab,
@@ -91,7 +94,8 @@ pub fn glass_of_water_scene(ior: f64, roughness: f64, tint: f64) -> Scene {
     add_striped_tablecloth(&mut s, slab, -0.58, STRIPE_RED);
 
     let atten = tint_attenuation_color(tint);
-    let mat = Material::pbr([0.98, 0.99, 0.99], roughness.clamp(0.0, 1.0) as f32, 0.0)
+    let mat = catalog_material("water", Finish::Raw, 0.0, 0)
+        .with_roughness(roughness.clamp(0.0, 1.0) as f32)
         .with_transmission(1.0)
         .with_ior(ior.clamp(1.0, 3.0) as f32)
         .with_attenuation(atten, 0.15);
@@ -207,7 +211,8 @@ pub fn bottle_scene() -> Scene {
 
     add_striped_tablecloth(&mut s, slab, -0.58, STRIPE_NAVY);
 
-    let mat = Material::pbr([0.92, 0.98, 0.92], 0.02, 0.0)
+    let mat = catalog_material("bottle-glass", Finish::Raw, 0.0, 0)
+        .with_roughness(0.02)
         .with_transmission(1.0)
         .with_ior(1.52)
         .with_attenuation([0.16, 0.72, 0.16], 0.04);
@@ -243,7 +248,7 @@ pub fn frosted_window_scene() -> Scene {
     add_striped_tablecloth(&mut s, slab, -0.52, STRIPE_RED);
 
     // Thin dark-wood mullion frames around both panes.
-    let frame_mat = Material::pbr(WOOD_FRAME, 0.65, 0.0);
+    let frame_mat = catalog_material("walnut", Finish::Raw, 0.0, 0).with_roughness(0.65);
     for &cx in &[-0.31, 0.31] {
         // Bottom & top rails
         s.add_node(
@@ -269,11 +274,13 @@ pub fn frosted_window_scene() -> Scene {
         );
     }
 
-    let clear_glass = Material::pbr([0.96, 0.99, 0.97], 0.02, 0.0)
+    let clear_glass = catalog_material("glass", Finish::Raw, 0.0, 0)
+        .with_roughness(0.02)
         .with_transmission(1.0)
         .with_ior(1.52)
         .with_attenuation([0.92, 0.98, 0.94], 0.05);
-    let frosted_glass = Material::pbr([0.96, 0.99, 0.97], 0.45, 0.0)
+    let frosted_glass = catalog_material("frosted-glass", Finish::Raw, 0.0, 0)
+        .with_roughness(0.45)
         .with_transmission(1.0)
         .with_ior(1.52)
         .with_attenuation([0.92, 0.98, 0.94], 0.05);
@@ -370,13 +377,15 @@ pub fn prism_scene() -> Scene {
     let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
 
     // Pale matte table & dark matte backdrop so the dispersed spectrum stands out.
-    let table_mat = Material::pbr([0.88, 0.88, 0.86], 0.92, 0.0);
+    let table_mat = catalog_material("porcelain", Finish::Raw, 0.0, 0).with_roughness(0.92);
     s.add_node(
         slab,
         place(Vec3::new(0.0, -0.01, 0.1), Vec3::new(4.0, 0.02, 3.0)),
         table_mat,
     );
-    let wall_mat = Material::pbr([0.11, 0.12, 0.15], 0.9, 0.0);
+    let wall_mat = catalog_material("slate", Finish::Raw, 0.0, 0)
+        .with_tint([0.65, 0.68, 0.78])
+        .with_roughness(0.9);
     s.add_node(
         slab,
         place(Vec3::new(0.0, 1.0, -0.9), Vec3::new(4.0, 2.2, 0.04)),
@@ -394,7 +403,8 @@ pub fn prism_scene() -> Scene {
 
     // Lead crystal prism with strong Cauchy dispersion (B = 0.065 um^2) so
     // photo mode separates red, yellow, green, cyan, blue and violet clearly.
-    let crystal = Material::pbr([0.99, 0.99, 0.99], 0.01, 0.0)
+    let crystal = catalog_material("crystal", Finish::Raw, 0.0, 0)
+        .with_roughness(0.01)
         .with_transmission(1.0)
         .with_ior(1.65)
         .with_attenuation([0.99, 0.99, 0.99], 0.25)
@@ -438,8 +448,12 @@ pub fn underwater_scene() -> Scene {
     let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
 
     // Sunlit tiled pool floor below the camera (y = -1.45), visible in TIR.
-    let tile_a = Material::pbr([0.12, 0.52, 0.64], 0.55, 0.0);
-    let tile_b = Material::pbr([0.82, 0.88, 0.90], 0.55, 0.0);
+    let tile_a = catalog_material("porcelain", Finish::Raw, 0.0, 0)
+        .with_tint([0.15, 0.62, 0.76])
+        .with_roughness(0.55);
+    let tile_b = catalog_material("porcelain", Finish::Raw, 0.0, 0)
+        .with_tint([0.96, 1.0, 1.0])
+        .with_roughness(0.55);
     for ix in -4i32..=4 {
         for iz in -4i32..=4 {
             let m = if (ix + iz).rem_euclid(2) == 0 {
@@ -459,7 +473,9 @@ pub fn underwater_scene() -> Scene {
     }
 
     // Overhead pergola beams in the air above the water (visible inside Snell's window).
-    let beam_mat = Material::pbr([0.72, 0.34, 0.14], 0.75, 0.0);
+    let beam_mat = catalog_material("oak", Finish::Raw, 0.0, 0)
+        .with_tint([1.2, 0.95, 0.75])
+        .with_roughness(0.75);
     for ix in -3..=3 {
         s.add_node(
             slab,
@@ -482,7 +498,8 @@ pub fn underwater_scene() -> Scene {
     // Closed water volume enclosing the camera (`y in [-1.42, 0.0]`). Because the
     // camera sits inside its AABB, the renderer culls front faces so the top
     // water surface renders from underneath with exact TIR beyond 48.61°.
-    let water = Material::pbr([0.96, 0.99, 1.0], 0.02, 0.0)
+    let water = catalog_material("water", Finish::Raw, 0.0, 0)
+        .with_roughness(0.02)
         .with_transmission(1.0)
         .with_ior(1.333)
         .with_attenuation([0.65, 0.93, 0.96], 1.0);

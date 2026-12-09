@@ -11,8 +11,8 @@
 
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::{
-    CameraPost, GradingPreset, LightSource, Look, LookFlags, Material, Mesh, NodeId,
-    PhysicalCamera, Scene,
+    catalog_material, CameraPost, Finish, GradingPreset, LightSource, Look, LookFlags, Material,
+    Mesh, NodeId, PhysicalCamera, Scene,
 };
 
 /// Flux of the bulb: about a 60 W tungsten lamp, lumens.
@@ -142,14 +142,14 @@ fn add_block(
 }
 
 fn add_room_shell(s: &mut Scene, slab: simbiguity_render::MeshId, daylight: bool) {
-    let plaster = Material::pbr(PLASTER, 0.9, 0.0);
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
     // Floor, back wall, and the left wall built around the window opening.
     add_block(
         s,
         slab,
         Vec3::new(0.0, -0.02, 0.0),
         Vec3::new(2.0 * ROOM, 0.04, 2.0 * ROOM),
-        Material::pbr(OAK, 0.55, 0.0),
+        catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55),
     );
     add_block(
         s,
@@ -177,8 +177,11 @@ fn add_room_shell(s: &mut Scene, slab: simbiguity_render::MeshId, daylight: bool
         plaster,
     );
     // Window pane glowing with sky or night luminance.
-    let mut pane = Material::pbr(if daylight { SKY } else { [0.02, 0.025, 0.04] }, 1.0, 0.0);
-    pane.emissive = (if daylight { SKY_NITS } else { NIGHT_NITS }) as f32;
+    let pane = Material::emissive(
+        if daylight { SKY } else { [0.02, 0.025, 0.04] },
+        1.0,
+        (if daylight { SKY_NITS } else { NIGHT_NITS }) as f32,
+    );
     add_block(
         s,
         slab,
@@ -199,12 +202,14 @@ fn add_depth_props(
         slab,
         Vec3::new(0.32, 0.44, 0.85),
         Vec3::new(0.32, 0.88, 0.32),
-        Material::pbr(OAK, 0.42, 0.0),
+        catalog_material("oak", Finish::Raw, 0.0, 1).with_roughness(0.42),
     );
     s.add_node(
         ball,
         Mat4::translation(Vec3::new(0.32, 1.02, 0.85)),
-        Material::pbr(CERAMIC_RED, 0.18, 0.0),
+        catalog_material("porcelain", Finish::Polished, 0.0, 2)
+            .with_tint(CERAMIC_RED)
+            .with_roughness(0.18),
     );
     // Midground oak cabinet (~3.7 m) with brass and plaster spheres.
     add_block(
@@ -212,17 +217,17 @@ fn add_depth_props(
         slab,
         Vec3::new(0.2, 0.4, -1.4),
         Vec3::new(1.1, 0.8, 0.5),
-        Material::pbr(OAK, 0.45, 0.0),
+        catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.45),
     );
     s.add_node(
         ball,
         Mat4::translation(Vec3::new(-0.05, 0.94, -1.4)),
-        Material::pbr(BRASS, 0.25, 1.0),
+        catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.25),
     );
     s.add_node(
         ball,
         Mat4::translation(Vec3::new(0.45, 0.94, -1.4)),
-        Material::pbr(PLASTER, 0.8, 0.0),
+        catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.8),
     );
     // Background shelf on the back wall (~4.3 m) with high-contrast books.
     add_block(
@@ -230,19 +235,24 @@ fn add_depth_props(
         slab,
         Vec3::new(-0.85, 1.48, -ROOM + 0.16),
         Vec3::new(0.85, 0.04, 0.24),
-        Material::pbr(OAK, 0.5, 0.0),
+        catalog_material("oak", Finish::Raw, 0.0, 3).with_roughness(0.5),
     );
-    for (x, h, color) in [
+    for (idx, (x, h, color)) in [
         (-1.12, 0.26, [0.18, 0.46, 0.32]),
         (-0.98, 0.22, [0.78, 0.55, 0.16]),
         (-0.84, 0.28, [0.22, 0.32, 0.62]),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         add_block(
             s,
             slab,
             Vec3::new(x, 1.50 + h * 0.5, -ROOM + 0.16),
             Vec3::new(0.085, h, 0.18),
-            Material::pbr(color, 0.65, 0.0),
+            catalog_material("linen", Finish::Raw, 0.0, 4 + idx as u64)
+                .with_tint(color)
+                .with_roughness(0.65),
         );
     }
 }
@@ -253,7 +263,9 @@ fn add_spinning_fan(
     ball: simbiguity_render::MeshId,
     fan_angle: f64,
 ) -> CameraRig {
-    let iron = Material::pbr(FAN_IRON, 0.32, 0.85);
+    let iron = catalog_material("cast-iron", Finish::Raw, 0.0, 7)
+        .with_roughness(0.32)
+        .with_metallic(0.85);
     add_block(
         s,
         slab,
@@ -279,11 +291,16 @@ fn add_spinning_fan(
     s.add_node(
         ball,
         Mat4::translation(FAN_HUB) * Mat4::scale(Vec3::new(0.42, 0.42, 0.42)),
-        Material::pbr(BRASS, 0.22, 1.0),
+        catalog_material("brass", Finish::Polished, 0.0, 8).with_roughness(0.22),
     );
     let mut rig = CameraRig::default();
-    let blade_mat = Material::pbr(FAN_BLADE, 0.35, 0.15);
-    let tip_mat = Material::pbr(FAN_TIP, 0.4, 0.0);
+    let blade_mat = catalog_material("lacquer", Finish::Raw, 0.0, 9)
+        .with_tint(FAN_BLADE)
+        .with_roughness(0.35)
+        .with_metallic(0.15);
+    let tip_mat = catalog_material("lacquer", Finish::Raw, 0.0, 10)
+        .with_tint(FAN_TIP)
+        .with_roughness(0.4);
     for idx in 0..FAN_BLADE_COUNT {
         let inner = s.add_node(slab, Mat4::IDENTITY, blade_mat);
         let tip = s.add_node(slab, Mat4::IDENTITY, tip_mat);
@@ -328,10 +345,11 @@ pub fn camera_scene_with_rig(
         slab,
         Vec3::new(BULB_AT.x, (HEIGHT + BULB_AT.y) / 2.0, BULB_AT.z),
         Vec3::new(0.008, HEIGHT - BULB_AT.y, 0.008),
-        Material::pbr([0.05; 3], 0.6, 0.0),
+        catalog_material("rubber", Finish::Raw, 0.0, 0)
+            .with_tint([0.5, 0.5, 0.5])
+            .with_roughness(0.6),
     );
-    let mut glass = Material::pbr(TUNGSTEN, 0.3, 0.0);
-    glass.emissive = bulb_nits(BULB_LUMENS, BULB_RADIUS) as f32;
+    let glass = Material::emissive(TUNGSTEN, 0.3, bulb_nits(BULB_LUMENS, BULB_RADIUS) as f32);
     s.add_node(bulb, Mat4::translation(BULB_AT), glass);
     s.lights.push(LightSource::Point {
         position: BULB_AT,

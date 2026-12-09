@@ -4,18 +4,35 @@
 use alloc::vec::Vec;
 
 use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::{Instances, Look, LookFlags, Material, Mesh, MeshId, NodeId, Scene};
+use simbiguity_render::{
+    catalog_material, Finish, Instances, Look, LookFlags, Material, Mesh, MeshId, NodeId, Scene,
+};
 
 use crate::layout::{
     knob_transform, lever_transform, BATTERY_Y, LEVER_LENGTH, WIRE_RADIUS, WIRE_Y,
 };
 
-const WOOD: [f32; 3] = [0.52, 0.37, 0.24];
-const COPPER: [f32; 3] = [0.86, 0.5, 0.26];
-const STEEL: [f32; 3] = [0.78, 0.79, 0.82];
-const BRASS: [f32; 3] = [0.78, 0.63, 0.32];
-const CHARCOAL: [f32; 3] = [0.13, 0.13, 0.15];
 const FILAMENT_RADIUS: f64 = 0.025;
+
+fn board_wood() -> Material {
+    catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.8)
+}
+
+fn body_charcoal() -> Material {
+    catalog_material("rubber", Finish::Raw, 0.0, 1).with_roughness(0.55)
+}
+
+fn wire_copper() -> Material {
+    catalog_material("copper", Finish::Polished, 0.0, 2).with_roughness(0.28)
+}
+
+fn part_steel() -> Material {
+    catalog_material("steel", Finish::Polished, 0.0, 3).with_roughness(0.30)
+}
+
+fn socket_brass() -> Material {
+    catalog_material("brass", Finish::Polished, 0.0, 4).with_roughness(0.28)
+}
 
 /// The nodes the view restyles every frame.
 #[allow(missing_docs)]
@@ -141,11 +158,7 @@ pub const ROOM_AMBIENT_LUX: f64 = 0.3;
 /// readable with the switch open.
 fn add_board(s: &mut Scene) {
     let board = s.add_mesh(Mesh::cuboid(Vec3::new(7.4, 0.2, 5.0)));
-    s.add_node(
-        board,
-        at(Vec3::new(0.0, -0.1, 0.0)),
-        Material::pbr(WOOD, 0.8, 0.0),
-    );
+    s.add_node(board, at(Vec3::new(0.0, -0.1, 0.0)), board_wood());
     s.ev100 = BOARD_EV100;
     s.ambient_lux = ROOM_AMBIENT_LUX;
     s.lights.push(simbiguity_render::LightSource::Sun {
@@ -174,38 +187,37 @@ fn add_battery(s: &mut Scene, p: &crate::board_layout::PartPlacement) {
     let nub = s.add_mesh(Mesh::cylinder(0.14, 0.14, 20));
     let base = base_transform(p, BATTERY_Y);
     let bx = |z: f64| base * Mat4::translation(Vec3::new(0.0, 0.0, z)) * along_z;
-    let n = s.add_node(body, bx(0.0), Material::pbr(CHARCOAL, 0.55, 0.0));
+    let n = s.add_node(body, bx(0.0), body_charcoal());
     pickable(s, n, p.component.index() as u32 + 1);
-    s.add_node(band, bx(-0.72), Material::pbr(COPPER, 0.28, 1.0));
-    s.add_node(nub, bx(-1.06), Material::pbr(STEEL, 0.30, 1.0));
+    s.add_node(band, bx(-0.72), wire_copper());
+    s.add_node(nub, bx(-1.06), part_steel());
 }
 
 /// The switch: base, two posts, a lever and its knob. Returns (lever, knob).
 fn add_switch(s: &mut Scene, p: &crate::board_layout::PartPlacement) -> (NodeId, NodeId, Mat4) {
-    let base = s.add_mesh(Mesh::cuboid(Vec3::new(1.4, 0.12, 0.6)));
+    let base = s.add_mesh(Mesh::rounded_cuboid(Vec3::new(1.4, 0.12, 0.6), 0.015, 2));
     let base_mat = base_transform(p, 0.06);
-    let n = s.add_node(base, base_mat, Material::pbr([0.2, 0.21, 0.25], 0.6, 0.0));
+    let n = s.add_node(
+        base,
+        base_mat,
+        simbiguity_render::catalog_material("rubber", simbiguity_render::Finish::Raw, 0.0, 1)
+            .with_roughness(0.6),
+    );
     pickable(s, n, p.component.index() as u32 + 1);
     let post = s.add_mesh(Mesh::cylinder(0.08, 0.28, 16));
     for x in [-0.45, 0.45] {
-        s.add_node(
-            post,
-            base_mat * at(Vec3::new(x, 0.2, 0.0)),
-            Material::pbr(STEEL, 0.30, 1.0),
-        );
+        s.add_node(post, base_mat * at(Vec3::new(x, 0.2, 0.0)), part_steel());
     }
     let lever_mesh = s.add_mesh(Mesh::cuboid(Vec3::new(LEVER_LENGTH, 0.06, 0.14)));
-    let lever = s.add_node(
-        lever_mesh,
-        lever_transform(base_mat, 0.0),
-        Material::pbr(STEEL, 0.30, 1.0),
-    );
+    let lever = s.add_node(lever_mesh, lever_transform(base_mat, 0.0), part_steel());
     pickable(s, lever, p.component.index() as u32 + 1);
     let knob_mesh = s.add_mesh(Mesh::sphere(0.1, 12, 16));
     let knob = s.add_node(
         knob_mesh,
         knob_transform(base_mat, 0.0),
-        Material::pbr([0.82, 0.16, 0.14], 0.35, 0.0),
+        simbiguity_render::catalog_material("lacquer", simbiguity_render::Finish::Raw, 0.0, 2)
+            .with_tint([0.95, 0.20, 0.16])
+            .with_roughness(0.35),
     );
     pickable(s, knob, p.component.index() as u32 + 1);
     (lever, knob, base_mat)
@@ -222,7 +234,7 @@ fn add_bulb(
     let n = s.add_node(
         socket,
         base_mat * at(Vec3::new(0.0, 0.25, 0.0)),
-        Material::pbr(BRASS, 0.28, 1.0),
+        socket_brass(),
     );
     pickable(s, n, p.component.index() as u32 + 1);
     let glass_mesh = s.add_mesh(Mesh::sphere(0.62, 24, 32));
@@ -230,7 +242,10 @@ fn add_bulb(
     let glass = s.add_node(
         glass_mesh,
         base_mat * at(bulb_centre),
-        Material::pbr([0.95, 0.96, 1.0], 0.1, 0.0).with_alpha(0.28),
+        simbiguity_render::catalog_material("glass", simbiguity_render::Finish::Raw, 0.0, 3)
+            .with_transmission(0.0)
+            .with_roughness(0.1)
+            .with_alpha(0.28),
     );
     pickable(s, glass, p.component.index() as u32 + 1);
     let (intact, broken_a, broken_b) = filament_paths();
@@ -238,7 +253,8 @@ fn add_bulb(
     let filament = s.add_node(
         filament_mesh,
         base_mat,
-        Material::pbr([0.42, 0.36, 0.3], 0.35, 1.0),
+        simbiguity_render::catalog_material("steel", simbiguity_render::Finish::Raw, 0.0, 4)
+            .with_roughness(0.35),
     );
     let mut broken = Mesh::tube(&broken_a, FILAMENT_RADIUS, 8);
     append(&mut broken, &Mesh::tube(&broken_b, FILAMENT_RADIUS, 8));
@@ -246,7 +262,9 @@ fn add_bulb(
     let filament_broken = s.add_node(
         broken_mesh,
         base_mat,
-        Material::pbr([0.2, 0.18, 0.17], 0.45, 0.8),
+        simbiguity_render::catalog_material("cast-iron", simbiguity_render::Finish::Raw, 0.0, 5)
+            .with_roughness(0.45)
+            .with_metallic(0.8),
     );
     s.node_mut(filament_broken).visible = false;
     let halo_mesh = s.add_mesh(Mesh::sphere(1.3, 20, 28));
@@ -267,7 +285,7 @@ fn add_wires(s: &mut Scene, layout: &crate::board_layout::BoardLayout) {
             .map(|&(x, z)| Vec3::new(x as f64 * 2.0, WIRE_Y, z as f64 * 2.0))
             .collect();
         let m = s.add_mesh(Mesh::tube(&pts, WIRE_RADIUS, 12));
-        s.add_node(m, Mat4::IDENTITY, Material::pbr(COPPER, 0.28, 1.0));
+        s.add_node(m, Mat4::IDENTITY, wire_copper());
     }
 }
 
@@ -295,11 +313,11 @@ fn add_diode(s: &mut Scene, p: &crate::board_layout::PartPlacement) {
     let base = base_transform(p, BATTERY_Y);
     let bx = |z: f64| base * Mat4::translation(Vec3::new(0.0, 0.0, z)) * along_z;
     let body = s.add_mesh(Mesh::cylinder(0.2, 1.2, 16));
-    let n = s.add_node(body, bx(0.0), Material::pbr(CHARCOAL, 0.55, 0.0));
+    let n = s.add_node(body, bx(0.0), body_charcoal());
     pickable(s, n, p.component.index() as u32 + 1);
 
     let band = s.add_mesh(Mesh::cylinder(0.21, 0.2, 16));
-    s.add_node(band, bx(-0.4), Material::pbr(STEEL, 0.30, 1.0)); // Cathode end
+    s.add_node(band, bx(-0.4), part_steel()); // Cathode end
 }
 
 fn add_led(s: &mut Scene, p: &crate::board_layout::PartPlacement, color: &str) -> (NodeId, NodeId) {
@@ -317,7 +335,7 @@ fn add_led(s: &mut Scene, p: &crate::board_layout::PartPlacement, color: &str) -
     let glass = s.add_node(
         glass_mesh,
         base_mat * at(bulb_centre),
-        Material::pbr(rgb, 0.15, 0.0).with_alpha(0.8),
+        Material::emissive(rgb, 0.15, 0.05).with_alpha(0.8),
     );
     pickable(s, glass, p.component.index() as u32 + 1);
 
@@ -334,19 +352,23 @@ fn add_led(s: &mut Scene, p: &crate::board_layout::PartPlacement, color: &str) -
 fn add_signal_source(s: &mut Scene, p: &crate::board_layout::PartPlacement) {
     let base_mat = base_transform(p, 0.1);
     let disc = s.add_mesh(Mesh::cylinder(0.8, 0.1, 32));
-    let n = s.add_node(disc, base_mat, Material::pbr(STEEL, 0.35, 0.9));
+    let n = s.add_node(
+        disc,
+        base_mat,
+        part_steel().with_roughness(0.35).with_metallic(0.9),
+    );
     pickable(s, n, p.component.index() as u32 + 1);
 }
 
 fn add_bjt(s: &mut Scene, p: &crate::board_layout::PartPlacement) {
     let base_mat = base_transform(p, 0.15);
     let body = s.add_mesh(Mesh::cuboid(Vec3::new(0.4, 0.4, 0.2)));
-    let n = s.add_node(body, base_mat, Material::pbr(CHARCOAL, 0.55, 0.0));
+    let n = s.add_node(body, base_mat, body_charcoal());
     pickable(s, n, p.component.index() as u32 + 1);
     for x in [-0.15, 0.0, 0.15] {
         let leg = s.add_mesh(Mesh::cylinder(0.02, 0.15, 8));
         let leg_mat = base_mat * at(Vec3::new(x, -0.075, 0.0));
-        s.add_node(leg, leg_mat, Material::pbr(STEEL, 0.30, 1.0));
+        s.add_node(leg, leg_mat, part_steel());
     }
 }
 
@@ -356,33 +378,36 @@ fn add_opamp(s: &mut Scene, p: &crate::board_layout::PartPlacement) {
     let n = s.add_node(
         body,
         base_mat * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, core::f64::consts::FRAC_PI_2)),
-        Material::pbr(CHARCOAL, 0.55, 0.0),
+        body_charcoal(),
     );
     pickable(s, n, p.component.index() as u32 + 1);
 
     let plus_h = s.add_mesh(Mesh::cuboid(Vec3::new(0.08, 0.02, 0.02)));
     let plus_v = s.add_mesh(Mesh::cuboid(Vec3::new(0.02, 0.02, 0.08)));
+    let silkscreen =
+        simbiguity_render::catalog_material("porcelain", simbiguity_render::Finish::Raw, 0.0, 6)
+            .with_roughness(0.5);
     s.add_node(
         plus_h,
         base_mat * at(Vec3::new(-0.2, 0.11, -0.15)),
-        Material::pbr([1.0, 1.0, 1.0], 0.5, 0.0),
+        silkscreen,
     );
     s.add_node(
         plus_v,
         base_mat * at(Vec3::new(-0.2, 0.11, -0.15)),
-        Material::pbr([1.0, 1.0, 1.0], 0.5, 0.0),
+        silkscreen,
     );
 
     s.add_node(
         plus_h,
         base_mat * at(Vec3::new(-0.2, 0.11, 0.15)),
-        Material::pbr([1.0, 1.0, 1.0], 0.5, 0.0),
+        silkscreen,
     );
 
     for (x, z) in [(-0.15, -0.2), (-0.15, 0.2), (0.15, 0.0)] {
         let leg = s.add_mesh(Mesh::cylinder(0.02, 0.15, 8));
         let leg_mat = base_mat * at(Vec3::new(x, -0.075, z));
-        s.add_node(leg, leg_mat, Material::pbr(STEEL, 0.30, 1.0));
+        s.add_node(leg, leg_mat, part_steel());
     }
 }
 

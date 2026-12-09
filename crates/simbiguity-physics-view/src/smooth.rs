@@ -32,8 +32,8 @@ use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::rigid::RigidBody;
 use simbiguity_physics::World;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, LookFlags, Material, Mesh, MeshId,
-    OrbitCamera, Scene,
+    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, LookFlags, Mesh, MeshId, OrbitCamera,
+    Scene,
 };
 
 /// Physics steps per second. Deliberately *not* a display rate: 60 Hz
@@ -357,12 +357,24 @@ impl Smooth {
         self.scene.nodes.truncate(self.statics);
         let pivot = self.world.particles[0].position;
         let bob = self.bob_at(alpha);
-        let brass = Material::pbr([0.91, 0.78, 0.42], 0.25, 1.0);
+        let brass = simbiguity_render::catalog_material(
+            "brass",
+            simbiguity_render::Finish::Polished,
+            0.0,
+            1,
+        )
+        .with_roughness(0.25);
         let rod = line(pivot, bob, 0.012);
         self.scene.add_node(
             self.meshes.rod,
             rod,
-            Material::pbr([0.2, 0.2, 0.22], 0.4, 1.0),
+            simbiguity_render::catalog_material(
+                "cast-iron",
+                simbiguity_render::Finish::Raw,
+                0.0,
+                2,
+            )
+            .with_roughness(0.4),
         );
         self.scene.add_node(
             self.meshes.bob,
@@ -385,7 +397,14 @@ impl Smooth {
             self.scene.add_node(
                 self.meshes.cuboid,
                 Mat4::translation(pos) * Mat4::rotation(rot) * Mat4::scale(size),
-                Material::pbr(covers[i % covers.len()], 0.7, 0.0),
+                simbiguity_render::catalog_material(
+                    if i % 2 == 0 { "linen" } else { "leather" },
+                    simbiguity_render::Finish::Raw,
+                    0.0,
+                    i as u64 + 1,
+                )
+                .with_tint(covers[i % covers.len()])
+                .with_roughness(0.7),
             );
         }
     }

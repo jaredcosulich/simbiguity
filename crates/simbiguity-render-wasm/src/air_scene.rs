@@ -14,9 +14,12 @@
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::media::DensityVolume;
-use simbiguity_render::{LightSource, Look, Material, Medium, Mesh, MeshId, Motes, Scene, Shadow};
+use simbiguity_render::{
+    catalog_material, Finish, LightSource, Look, Material, Medium, Mesh, MeshId, Motes, Scene,
+    Shadow,
+};
 
-use crate::camera_scene::{bulb_nits, OAK, PLASTER, SUN, TUNGSTEN};
+use crate::camera_scene::{bulb_nits, SUN, TUNGSTEN};
 use crate::shadows_scene::{window_room, SUN_TOWARD};
 
 /// Which room.
@@ -100,8 +103,8 @@ pub fn air_scene(room: AirRoom, air: bool) -> Scene {
     let mut s = Scene::new();
     s.clear = [0.0, 0.0, 0.0, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let plaster = Material::pbr(PLASTER, 0.9, 0.0);
-    let oak = Material::pbr(OAK, 0.55, 0.0);
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
+    let oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55);
     match room {
         AirRoom::Sunbeam => {
             s.ev100 = 11.5;
@@ -173,7 +176,7 @@ fn study(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
         block(s, slab, c, size, plaster);
     }
     // The desk: a top on four legs.
-    let wood = Material::pbr([0.36, 0.2, 0.1], 0.45, 0.0);
+    let wood = catalog_material("walnut", Finish::Raw, 0.0, 0).with_roughness(0.45);
     block(
         s,
         slab,
@@ -191,7 +194,9 @@ fn study(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
         );
     }
     // Books on the desk, and a bookcase against the left wall.
-    let leather = Material::pbr([0.45, 0.12, 0.08], 0.6, 0.0);
+    let leather = catalog_material("leather", Finish::Raw, 0.0, 0)
+        .with_tint([1.15, 0.70, 0.55])
+        .with_roughness(0.6);
     block(
         s,
         slab,
@@ -238,7 +243,7 @@ fn study(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
         );
     }
     // The lamp: a stand, an arm and a brass shade around its bulb.
-    let brass = Material::pbr(crate::camera_scene::BRASS, 0.35, 1.0);
+    let brass = catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.35);
     block(
         s,
         slab,
@@ -260,8 +265,7 @@ fn study(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
         Vec3::new(0.025, 0.025, 0.6),
         brass,
     );
-    let mut glass = Material::pbr(TUNGSTEN, 1.0, 0.0);
-    glass.emissive = bulb_nits(LAMP_LUMENS, 0.02) as f32;
+    let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(LAMP_LUMENS, 0.02) as f32);
     let ball = s.add_mesh(Mesh::sphere(0.02, 10, 14));
     s.add_node(ball, Mat4::translation(LAMP_AT), glass);
     let down = Vec3::new(0.05, -1.0, -0.25).normalize().unwrap_or(Vec3::Y);
@@ -309,7 +313,7 @@ fn hallway(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
         );
     }
     // Doors down the walls, so distance has landmarks to fade.
-    let door = Material::pbr([0.3, 0.18, 0.1], 0.5, 0.0);
+    let door = catalog_material("walnut", Finish::Raw, 0.0, 0).with_roughness(0.5);
     for k in 0..HALL_BULBS {
         let z = -1.5 - 3.5 * f64::from(k);
         let x = if k % 2 == 0 { -hw + 0.05 } else { hw - 0.05 };
@@ -323,8 +327,7 @@ fn hallway(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
     }
     // The far end: an overcast window, bright but not blinding, so the
     // fog can be seen to swallow it.
-    let mut sky = Material::pbr(crate::camera_scene::SKY, 1.0, 0.0);
-    sky.emissive = 150.0;
+    let sky = Material::emissive(crate::camera_scene::SKY, 1.0, 150.0);
     block(
         s,
         slab,
@@ -336,8 +339,7 @@ fn hallway(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
     let ball = s.add_mesh(Mesh::sphere(0.04, 10, 14));
     for k in 0..HALL_BULBS {
         let at = Vec3::new(0.0, h - 0.15, -1.0 - 3.5 * f64::from(k));
-        let mut glass = Material::pbr(TUNGSTEN, 1.0, 0.0);
-        glass.emissive = bulb_nits(600.0, 0.04) as f32;
+        let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(600.0, 0.04) as f32);
         s.add_node(ball, Mat4::translation(at), glass);
         s.lights.push(LightSource::Point {
             position: at,

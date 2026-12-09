@@ -183,10 +183,34 @@ impl Mesh {
         Mesh::from_trimesh(&TriMesh::cuboid(size))
     }
 
+    /// An axis-aligned box of `size` with every edge and corner rounded to
+    /// `radius`, centred on the origin (see [`TriMesh::rounded_cuboid`]).
+    pub fn rounded_cuboid(size: Vec3, radius: f64, segments: u32) -> Mesh {
+        Mesh::from_trimesh(&TriMesh::rounded_cuboid(size, radius, segments))
+    }
+
     /// A closed cylinder along +Y, centred on the origin (see
     /// [`TriMesh::cylinder`]).
     pub fn cylinder(radius: f64, height: f64, segments: u32) -> Mesh {
         Mesh::from_trimesh(&TriMesh::cylinder(radius, height, segments))
+    }
+
+    /// A closed cylinder along +Y with bevelled rims (see
+    /// [`TriMesh::bevelled_cylinder`]).
+    pub fn bevelled_cylinder(
+        radius: f64,
+        height: f64,
+        bevel: f64,
+        segments: u32,
+        bevel_segments: u32,
+    ) -> Mesh {
+        Mesh::from_trimesh(&TriMesh::bevelled_cylinder(
+            radius,
+            height,
+            bevel,
+            segments,
+            bevel_segments,
+        ))
     }
 
     /// A UV sphere centred on the origin (see [`TriMesh::sphere`]).

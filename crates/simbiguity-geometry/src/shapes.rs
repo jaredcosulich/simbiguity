@@ -25,7 +25,7 @@ const PI: f64 = core::f64::consts::PI;
 impl TriMesh {
     /// A grid of `rows × cols` vertices (already pushed from `base`, row by
     /// row) stitched into quads. `flip` reverses the winding.
-    fn stitch(&mut self, base: u32, rows: u32, cols: u32, flip: bool) {
+    pub(crate) fn stitch(&mut self, base: u32, rows: u32, cols: u32, flip: bool) {
         for r in 0..rows - 1 {
             for c in 0..cols - 1 {
                 let a = base + r * cols + c;
@@ -115,7 +115,7 @@ impl TriMesh {
 
     /// A flat disc of `radius` at height `y`, facing +Y (`up`) or −Y: a
     /// centre vertex and a ring of `segments`, fanned into triangles.
-    fn cap(&mut self, y: f64, up: bool, radius: f64, segments: u32) {
+    pub(crate) fn cap(&mut self, y: f64, up: bool, radius: f64, segments: u32) {
         let (n, vz) = if up { (Vec3::Y, -1.0) } else { (-Vec3::Y, 1.0) };
         let cap_uv = |x: f64, z: f64| [0.5 + 0.5 * x, 0.5 + 0.5 * vz * z];
         let centre = self.push(Vec3::new(0.0, y, 0.0), n, [0.5, 0.5], Vec3::X, 1.0);
@@ -401,7 +401,15 @@ mod tests {
     fn solids() -> Vec<(&'static str, TriMesh)> {
         vec![
             ("cuboid", TriMesh::cuboid(Vec3::new(2.0, 1.0, 3.0))),
+            (
+                "rounded_cuboid",
+                TriMesh::rounded_cuboid(Vec3::new(2.0, 1.0, 3.0), 0.05, 4),
+            ),
             ("cylinder", TriMesh::cylinder(0.5, 2.0, 16)),
+            (
+                "bevelled_cylinder",
+                TriMesh::bevelled_cylinder(0.5, 2.0, 0.04, 16, 4),
+            ),
             ("sphere", TriMesh::sphere(1.0, 8, 12)),
             ("capsule", TriMesh::capsule(0.5, 1.0, 4, 12)),
         ]

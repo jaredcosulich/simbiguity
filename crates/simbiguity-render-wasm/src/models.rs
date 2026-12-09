@@ -15,8 +15,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Material, Mesh, Model, OrbitCamera,
-    Scene,
+    encode_frame, CommandBuffer, Finish, FrameBuf, LightSource, Look, Material, MaterialCache,
+    Mesh, Model, OrbitCamera, PartMaterial, Scene, Texture,
 };
 
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
@@ -38,10 +38,36 @@ pub const AMBIENT_LUX: f64 = 18.0;
 /// Camera exposure, EV₁₀₀: a dim living room.
 pub const EV100: f64 = 4.0;
 
-/// Lime plaster for the floor and wall.
-const PLASTER: [f32; 3] = [0.82, 0.8, 0.75];
 /// Warm tungsten light.
 const TUNGSTEN: [f32; 3] = [1.0, 0.8, 0.58];
+
+/// Picks a catalog material id matching an imported part's PBR factors so
+/// UV-less models receive realistic procedural textures via triplanar mapping.
+fn infer_catalog_id(p: &PartMaterial) -> &'static str {
+    if p.metallic >= 0.5 {
+        if p.color[0] > p.color[2] * 1.25 {
+            "brass"
+        } else {
+            "brushed-steel"
+        }
+    } else if p.color[0] > 0.68 && p.color[1] > 0.65 && p.color[2] > 0.60 {
+        if p.roughness < 0.5 {
+            "marble"
+        } else {
+            "lime-plaster"
+        }
+    } else if p.color[0] > p.color[2] * 1.35 && p.color[1] >= p.color[2] {
+        if p.color[0] < 0.25 {
+            "walnut"
+        } else if p.color[0] > 0.52 {
+            "pine"
+        } else {
+            "oak"
+        }
+    } else {
+        "linen"
+    }
+}
 
 /// One imported model in a room, and its frame buffers.
 #[derive(Debug, Clone)]
@@ -71,13 +97,20 @@ impl ModelView {
         s.ambient_lux = AMBIENT_LUX;
         s.clear = [0.02, 0.02, 0.025, 1.0];
         let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-        let plaster = Material::pbr(PLASTER, 0.9, 0.0);
+        let mut materials = MaterialCache::default();
+        let fallback = |id: &str| simbiguity_render::catalog_material(id, Finish::Raw, 0.0, 0);
+        let floor_mat = materials
+            .floorboards(&mut s, Finish::Raw, 0.0, 1, true)
+            .unwrap_or_else(|_| fallback("oak"));
+        let plaster = materials
+            .material_triplanar(&mut s, "lime-plaster", Finish::Raw, 0.0, 2)
+            .unwrap_or_else(|_| fallback("lime-plaster"));
         let reach = size.x.max(size.z).max(size.y).max(0.1);
         s.add_node(
             slab,
             Mat4::translation(Vec3::new(0.0, -0.01, 0.0))
                 * Mat4::scale(Vec3::new(reach * 8.0, 0.02, reach * 8.0)),
-            plaster,
+            floor_mat,
         );
         s.add_node(
             slab,
@@ -93,9 +126,28 @@ impl ModelView {
                 * Mat4::scale(Vec3::new(0.04, reach * 3.0, reach * 8.0)),
             plaster,
         );
-        for part in &model.parts {
+        for (part_idx, part) in model.parts.iter().enumerate() {
             let id = s.add_mesh(part.mesh.clone());
-            s.add_node(id, place, part.material.to_material());
+            let mat = if !part.mesh.has_surface() && part.material.transmission <= 0.0 {
+                // Imported mesh without UVs: project a matching catalog material
+                // in world space via triplanar mapping so grain runs cleanly.
+                let cat_id = infer_catalog_id(&part.material);
+                let finish = if part.material.roughness < 0.35 {
+                    Finish::Polished
+                } else {
+                    Finish::Raw
+                };
+                materials
+                    .material_triplanar(&mut s, cat_id, finish, 0.0, part_idx as u64 + 10)
+                    .map(|m| {
+                        m.with_alpha(part.material.alpha)
+                            .with_emissive(part.material.emissive)
+                    })
+                    .unwrap_or_else(|_| part.material.to_material())
+            } else {
+                part.material.to_material()
+            };
+            s.add_node(id, place, mat);
         }
         let bulb_at = Vec3::new(0.3 * reach, size.y + 1.5 * reach.max(0.5), 0.4 * reach);
         s.lights.push(LightSource::Point {
@@ -339,6 +391,71 @@ pub extern "C" fn render_model_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
+/// Address of mesh `i`'s interleaved UV + tangent surface floats.
+#[no_mangle]
+pub extern "C" fn render_model_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
+    let mut ptr = core::ptr::null();
+    with_mesh(h, i, |m| {
+        ptr = m.surface.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Number of `f32`s at [`render_model_mesh_surface_ptr`] (`0` when the mesh has no UVs).
+#[no_mangle]
+pub extern "C" fn render_model_mesh_surface_len(h: u32, i: u32) -> i32 {
+    with_mesh(h, i, |m| m.surface.len() as i32)
+}
+
+fn with_texture(h: u32, i: u32, f: impl FnOnce(&Texture) -> i32) -> i32 {
+    with(h, |v, _| match v.scene.textures.get(i as usize) {
+        Some(t) => f(t),
+        None => fail(ERR_INDEX, std::format!("no texture {i}")),
+    })
+}
+
+/// Number of procedural textures registered on the model scene.
+#[no_mangle]
+pub extern "C" fn render_model_texture_count(h: u32) -> i32 {
+    with(h, |v, _| v.scene.textures.len() as i32)
+}
+
+/// Width of texture `i` in texels.
+#[no_mangle]
+pub extern "C" fn render_model_texture_width(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.width as i32)
+}
+
+/// Height of texture `i` in texels.
+#[no_mangle]
+pub extern "C" fn render_model_texture_height(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.height as i32)
+}
+
+/// `1` if texture `i` is sRGB-encoded colour, `0` for linear data maps.
+#[no_mangle]
+pub extern "C" fn render_model_texture_srgb(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| i32::from(t.srgb))
+}
+
+/// Address of texture `i`'s RGBA8 pixel bytes.
+#[no_mangle]
+pub extern "C" fn render_model_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
+    let mut ptr = core::ptr::null();
+    with_texture(h, i, |t| {
+        ptr = t.pixels.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Byte length at [`render_model_texture_pixels_ptr`].
+#[no_mangle]
+pub extern "C" fn render_model_texture_pixels_len(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.pixels.len() as i32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -347,6 +464,8 @@ mod tests {
 
     /// The demo's chair, as imported by `cargo run -p xtask -- import-mesh`.
     const CHAIR: &[u8] = include_bytes!("../../../site/models/chair.sbmesh");
+    /// The demo's UV-less crate, textured in world space via triplanar mapping.
+    const TRIPLANAR: &[u8] = include_bytes!("../../../site/models/triplanar.sbmesh");
     /// The demo's damaged file: the chair cut off after 4000 bytes.
     const CORRUPT: &[u8] = include_bytes!("../../../site/models/corrupt.sbmesh");
 
@@ -466,5 +585,26 @@ mod tests {
         assert_eq!(render_model_mesh_vertices_len(h, 99), ERR_INDEX);
         assert_eq!(render_model_encode(0, 10, 10), ERR_HANDLE);
         assert_eq!(render_model_free(h), OK);
+    }
+
+    /// A UV-less imported model (`triplanar.sbmesh`) loads cleanly and every
+    /// part without UVs receives a cached catalog material with world-space
+    /// triplanar mapping enabled.
+    #[test]
+    fn uvless_imported_model_gets_triplanar_catalog_material() {
+        let v = ModelView::from_bytes(TRIPLANAR).expect("triplanar.sbmesh loads");
+        assert!(!v.model.parts.is_empty());
+        assert!(v.model.parts.iter().all(|p| !p.mesh.has_surface()));
+        assert!(!v.scene.textures.is_empty());
+        // Nodes 0..=2 are floor + walls; nodes 3..3+parts are the imported parts.
+        for part_idx in 0..v.model.parts.len() {
+            let mat = v.scene.nodes[3 + part_idx].material;
+            assert!(
+                mat.maps.triplanar,
+                "UV-less part {part_idx} should enable triplanar projection"
+            );
+            assert!(mat.maps.albedo.is_some());
+            assert!(mat.maps.triplanar_scale > 0.0);
+        }
     }
 }

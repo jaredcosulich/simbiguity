@@ -16,7 +16,7 @@ use crate::brdf::{point_candela, spot_candela};
 use crate::commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
 use crate::frame::mat;
 use crate::pick::Aabb;
-use crate::scene::{LightShape, LightSource, Node, NodeId, Scene, MAX_LIGHTS};
+use crate::scene::{LightShape, LightSource, Node, Scene, MAX_LIGHTS};
 use crate::shadow::{self, MapKind, ShadowMap, CUBE_SIZE, MAP_SIZE, MAX_SHADOWS};
 
 /// Default shadow-atlas texel budget: one 2048 × 2048 atlas (4 194 304 texels).
@@ -425,10 +425,12 @@ impl Shadows {
 /// The box around every shadow caster among `opaque`: what the sun's map
 /// must cover and how far a lamp's camera must see.
 fn caster_bounds(scene: &Scene, opaque: &[usize]) -> Aabb {
+    let mesh_bounds: alloc::vec::Vec<Aabb> = scene.meshes.iter().map(|m| m.bounds()).collect();
     let mut bounds = Aabb::EMPTY;
     for &i in opaque {
-        if casts_shadow(&scene.nodes[i]) {
-            let b = scene.world_bounds(NodeId(i));
+        let n = &scene.nodes[i];
+        if casts_shadow(n) {
+            let b = mesh_bounds[n.mesh.0 as usize].transformed(&n.transform);
             bounds = bounds.including(b.min).including(b.max);
         }
     }

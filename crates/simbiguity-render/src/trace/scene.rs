@@ -333,6 +333,7 @@ impl TraceScene {
         let mut materials = Vec::new();
         let exp = exposure(scene.ev100).max(1e-12);
         let mut needs_lut = scene.energy_lut.is_some();
+        let tex_means = crate::scene::texture_means(&scene.textures);
 
         for (node_idx, node) in scene.nodes.iter().enumerate() {
             if !node.visible || promoted_nodes[node_idx] || node.material.shading == Shading::Glow {
@@ -341,20 +342,20 @@ impl TraceScene {
             let Some(mesh) = scene.meshes.get(node.mesh.0 as usize) else {
                 continue;
             };
+            let mat = crate::scene::resolve_textured_material(node.material, &tex_means);
             let mat_idx = materials.len();
-            let emission = match node.material.shading {
-                Shading::Unlit => node.material.color.map(|c| f64::from(c) / exp),
-                _ if node.material.emissive > 0.0 => node
-                    .material
+            let emission = match mat.shading {
+                Shading::Unlit => mat.color.map(|c| f64::from(c) / exp),
+                _ if mat.emissive > 0.0 => mat
                     .color
-                    .map(|c| f64::from(c) * f64::from(node.material.emissive) / exp),
+                    .map(|c| f64::from(c) * f64::from(mat.emissive) / exp),
                 _ => [0.0; 3],
             };
-            if node.material.multiscatter {
+            if mat.multiscatter {
                 needs_lut = true;
             }
             materials.push(TraceMaterial {
-                bsdf: Bsdf::from_material(&node.material),
+                bsdf: Bsdf::from_material(&mat),
                 emission,
             });
             append_node_triangles(

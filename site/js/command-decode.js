@@ -45,6 +45,7 @@ export const UNIFORMS = Object.freeze([
   "u_cameraMotion",
   "u_cameraLens",
   "u_cameraGrade",
+  "u_triplanar",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */

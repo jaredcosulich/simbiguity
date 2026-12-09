@@ -264,12 +264,14 @@
         "crates/simbiguity-snow-wasm/src/scene.rs::WinterView::new"
       ],
       "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::brick",
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::from_catalog",
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::pine",
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::slate",
-        "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::soil",
-        "crates/simbiguity-snow-wasm/src/layout.rs::mat_rgb"
+        "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::soil"
       ],
       "name": "BaseColors"
     },
@@ -280,7 +282,9 @@
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::from_catalog",
         "crates/simbiguity-snow-wasm/src/layout.rs::build_scene_geometry"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
       "name": "BaseColors::brick"
     },
     "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::from_catalog": {
@@ -289,14 +293,18 @@
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors"
       ],
       "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::brick",
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::pine",
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::slate",
-        "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::soil",
-        "crates/simbiguity-snow-wasm/src/layout.rs::mat_rgb"
+        "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::soil"
       ],
       "inherentMethod": true,
-      "name": "BaseColors::from_catalog"
+      "name": "BaseColors::from_catalog",
+      "namedMethods": [
+        "with_roughness"
+      ]
     },
     "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::pine": {
       "filePath": "crates/simbiguity-snow-wasm/src/layout.rs",
@@ -305,7 +313,9 @@
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::from_catalog",
         "crates/simbiguity-snow-wasm/src/layout.rs::build_scene_geometry"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
       "name": "BaseColors::pine"
     },
     "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::slate": {
@@ -315,7 +325,9 @@
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::from_catalog",
         "crates/simbiguity-snow-wasm/src/layout.rs::build_scene_geometry"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
       "name": "BaseColors::slate"
     },
     "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::soil": {
@@ -325,7 +337,9 @@
         "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::from_catalog",
         "crates/simbiguity-snow-wasm/src/layout.rs::build_scene_geometry"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
       "name": "BaseColors::soil"
     },
     "crates/simbiguity-snow-wasm/src/layout.rs::SceneNodes": {
@@ -503,6 +517,8 @@
         "crates/simbiguity-snow-wasm/src/scene.rs::WinterView::new"
       ],
       "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-materials/src/modifiers.rs::Finish::Raw",
         "crates/simbiguity-math/src/float.rs::sin_cos",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/quat.rs::Quat",
@@ -511,6 +527,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::Maps",
         "crates/simbiguity-render/src/scene.rs::Material",
@@ -545,35 +562,22 @@
       "namedMethods": [
         "add_mesh",
         "add_node",
+        "catalog_material",
         "cuboid",
+        "emissive",
         "from_axis_angle",
         "new",
-        "pbr",
         "push",
         "rotation",
         "scale",
         "sin_cos",
+        "textured",
         "to_radians",
         "translation",
-        "with_emissive",
-        "with_maps"
-      ]
-    },
-    "crates/simbiguity-snow-wasm/src/layout.rs::mat_rgb": {
-      "filePath": "crates/simbiguity-snow-wasm/src/layout.rs",
-      "importedBy": [
-        "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors",
-        "crates/simbiguity-snow-wasm/src/layout.rs::BaseColors::from_catalog"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/catalog.rs::find"
-      ],
-      "name": "mat_rgb",
-      "namedMethods": [
-        "and_then",
-        "find",
-        "map_or",
-        "ok"
+        "with_maps",
+        "with_roughness",
+        "with_tint",
+        "with_transmission"
       ]
     },
     "crates/simbiguity-snow-wasm/src/lib.rs::WinterView": {
@@ -1190,8 +1194,8 @@
     "crates/simbiguity-snow-wasm/src/presets.rs::GENTLE_ROOF_DEG": {
       "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-snow-wasm/src/layout.rs::build_scene_geometry",
-        "crates/simbiguity-snow-wasm/src/presets.rs::build_garden_cover"
+        "crates/simbiguity-snow-wasm/src/presets.rs::build_garden_cover",
+        "crates/simbiguity-snow-wasm/src/layout.rs::build_scene_geometry"
       ],
       "imports": [],
       "name": "GENTLE_ROOF_DEG"
@@ -1199,8 +1203,8 @@
     "crates/simbiguity-snow-wasm/src/presets.rs::STEEP_ROOF_DEG": {
       "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-snow-wasm/src/layout.rs::build_scene_geometry",
-        "crates/simbiguity-snow-wasm/src/presets.rs::build_garden_cover"
+        "crates/simbiguity-snow-wasm/src/presets.rs::build_garden_cover",
+        "crates/simbiguity-snow-wasm/src/layout.rs::build_scene_geometry"
       ],
       "imports": [],
       "name": "STEEP_ROOF_DEG"
@@ -2120,12 +2124,15 @@
         "crates/simbiguity-snow-wasm/src/scene.rs::WinterView::set_temp"
       ],
       "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-materials/src/modifiers.rs::Finish::Raw",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/look.rs::Look::apply",
         "crates/simbiguity-render/src/look.rs::Look::apply_core",
         "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
@@ -2177,6 +2184,7 @@
       "namedMethods": [
         "albedo",
         "apply_to_scene",
+        "catalog_material",
         "clamp",
         "clear",
         "coverage",
@@ -2185,16 +2193,17 @@
         "min",
         "new",
         "normalize",
-        "pbr",
         "push",
         "realistic",
         "scale",
         "state",
+        "textured",
         "thickness_cm",
         "translation",
         "unwrap_or",
         "with_ior",
         "with_maps",
+        "with_roughness",
         "with_snow"
       ]
     },
@@ -2530,8 +2539,8 @@
         "crates/simbiguity-snow-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-snow-wasm/src/layout.rs",
         "crates/simbiguity-snow-wasm/src/lib.rs",
+        "crates/simbiguity-snow-wasm/src/layout.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
@@ -2554,10 +2563,10 @@
         "crates/simbiguity-snow-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-snow-wasm/src/layout.rs",
-        "crates/simbiguity-snow-wasm/src/layout.rs",
-        "crates/simbiguity-snow-wasm/src/layout.rs",
         "crates/simbiguity-snow-wasm/src/lib.rs",
+        "crates/simbiguity-snow-wasm/src/layout.rs",
+        "crates/simbiguity-snow-wasm/src/layout.rs",
+        "crates/simbiguity-snow-wasm/src/layout.rs",
         "crates/simbiguity-snow-wasm/src/tests.rs",
         "crates/simbiguity-snow-wasm/src/tests.rs",
         "crates/simbiguity-snow-wasm/src/tests.rs"
@@ -2582,6 +2591,8 @@
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/mesh.rs",
@@ -2593,7 +2604,13 @@
         "crates/simbiguity-snow-wasm/src/geometry.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
-        "crates/simbiguity-materials/src/catalog.rs"
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-materials/src/modifiers.rs"
       ]
     },
     "crates/simbiguity-snow-wasm/src/lib.rs": {
@@ -2675,17 +2692,17 @@
         "crates/simbiguity-snow-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-snow-wasm/src/layout.rs",
-        "crates/simbiguity-snow-wasm/src/layout.rs",
+        "crates/simbiguity-snow-wasm/src/readouts.rs",
+        "crates/simbiguity-snow-wasm/src/readouts.rs",
+        "crates/simbiguity-snow-wasm/src/readouts.rs",
+        "crates/simbiguity-snow-wasm/src/readouts.rs",
+        "crates/simbiguity-snow-wasm/src/readouts.rs",
+        "crates/simbiguity-snow-wasm/src/readouts.rs",
+        "crates/simbiguity-snow-wasm/src/readouts.rs",
         "crates/simbiguity-snow-wasm/src/lib.rs",
         "crates/simbiguity-snow-wasm/src/lib.rs",
-        "crates/simbiguity-snow-wasm/src/readouts.rs",
-        "crates/simbiguity-snow-wasm/src/readouts.rs",
-        "crates/simbiguity-snow-wasm/src/readouts.rs",
-        "crates/simbiguity-snow-wasm/src/readouts.rs",
-        "crates/simbiguity-snow-wasm/src/readouts.rs",
-        "crates/simbiguity-snow-wasm/src/readouts.rs",
-        "crates/simbiguity-snow-wasm/src/readouts.rs",
+        "crates/simbiguity-snow-wasm/src/layout.rs",
+        "crates/simbiguity-snow-wasm/src/layout.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
@@ -2802,7 +2819,9 @@
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
-        "crates/simbiguity-snow-wasm/src/readouts.rs"
+        "crates/simbiguity-snow-wasm/src/readouts.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-materials/src/modifiers.rs"
       ]
     },
     "crates/simbiguity-snow-wasm/src/status.rs": {

@@ -24,10 +24,10 @@ simbiguity_circuits_wasm.simd.wasm 170200
 # reason: optical transmission pass (Program::Transmission, SetCull, Uniform::Volume, back-face thickness) in the shared frame encoder (measured 328574 bytes), +10.0 KB
 # reason: volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, Uniform::Cloud*, BindCloudShadow) in the shared frame encoder (measured 334409 bytes), +5.8 KB
 # reason: outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective atmosphere, floating origin) in the shared frame encoder (measured 343935 bytes), +9.5 KB
-# reason: area lights (LTC table generator, sphere/tube/rect), IES LM-63 photometry, Sky IBL (SH + GGX octahedral atlas), contact shadows, and physical camera post-processing (DOF, motion blur, velocity pass, vignetting, grain, 32³ 3D grading LUT) in the shared frame encoder
-simbiguity_circuits_view_wasm.wasm 426000
-# reason: WebAssembly SIMD (simd128) build of circuits-view bridge with area lights, IES photometry, Sky IBL, contact shadows and physical camera post-processing in shared frame encoder
-simbiguity_circuits_view_wasm.simd.wasm 422000
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, Uniform::Triplanar and bevelled primitives in shared frame encoder (measured 458851 bytes)
+simbiguity_circuits_view_wasm.wasm 466000
+# reason: WebAssembly SIMD (simd128) build of circuits-view bridge with area lights, camera post-processing, catalog materials and Uniform::Triplanar (measured 454702 bytes)
+simbiguity_circuits_view_wasm.simd.wasm 462000
 
 # Transistors, op-amps, puzzle goals and the Sandbox exports;
 # then the materials demo (mat_* exports, real-unit lights, PBR frames);
@@ -60,10 +60,10 @@ simbiguity_circuits_view_wasm.simd.wasm 422000
 # reason: procedural micro-detail and weathering: 7 new texture presets (marble SIMD, granite, slate, leather, linen, brushed steel, rust), height/AO ORM channels, BindHeightMap + Uniform::Parallax POM, TriMesh::vertex_curvature, ISO 9223 weathering masks, and aging/parallax gallery showcase scenes + render_gallery_new_weathered (measured 564291 bytes), +54.9 KB (+10.8%)
 # reason: volumetric clouds (clouds.rs LCL, Schneider–Vos profiles, Perlin–Worley 3D volume, Wrenninge multiple scattering, shared cloud shadow/march/composite passes, and render_weather_* cloud/view/altitude exports) (measured 579519 bytes), +15.2 KB (+2.7%)
 # reason: outdoor worlds to the horizon (clipmap terrain, toroidal height atlas, transform instancing + octahedral billboard impostors, aerial perspective atmosphere, floating origin, and render_landscape_* demo with 10k rocks + character controller) (measured 650950 bytes), +71.4 KB
-# reason: Look::realistic() default look, Uniform::Snow, UniformRun SIMD cloth batches, opaque lit Instances, 4 granular materials, area lights (LTC tables, sphere/tube/rect), IES LM-63 photometry, Sky IBL (SH + GGX octahedral atlas), contact shadows, plus physical camera footage pipeline (PhysicalCamera, DOF, motion blur, velocity pass, cos⁴ vignetting, ISO grain, 32³ grading LUT, spinning fan & autofocus in camera demo)
-simbiguity_render_wasm.wasm 770000
-# reason: WebAssembly SIMD (simd128) build of render bridge with Look::realistic(), granular catalog, area lights, IES photometry, Sky IBL, contact shadows and physical camera footage pipeline
-simbiguity_render_wasm.simd.wasm 762000
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera footage pipeline, catalog materials, MaterialCache procedural textures, Uniform::Triplanar and bevelled primitives (measured 795051 bytes)
+simbiguity_render_wasm.wasm 807000
+# reason: WebAssembly SIMD (simd128) build of render bridge with area lights, physical camera pipeline, catalog materials, MaterialCache, triplanar mapping and bevelled primitives (measured 786200 bytes)
+simbiguity_render_wasm.simd.wasm 798000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -86,16 +86,16 @@ simbiguity_render_wasm.simd.wasm 762000
 # reason: brittle fracture: shared Hertz contact + Griffith/Irwin math and cited Strength catalog in simbiguity-materials, 3D Voronoi convex polyhedron clipping & fracture solver in simbiguity-physics, and the 5-scene Breakage view/WASM demo (measured 498762 bytes), +76.4 KB
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials (candle-wax, skin, milk, jade, soap) and subsurface citations in simbiguity-materials (measured 507042 bytes), +8.3 KB (+1.6%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 520052 bytes), +9.9 KB
-# reason: Look::realistic() default look, Uniform::Snow, snow catalog updates, shared Program::Ocean pass, granular XPBD solver + GroundField + Granular demo, area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
-simbiguity_physics_wasm.wasm 726000
-# reason: WebAssembly SIMD (simd128) build of physics bridge with Look::realistic(), granular XPBD solver + GroundField, area lights, IES photometry, Sky IBL, contact shadows and physical camera post-processing in shared frame encoder
-simbiguity_physics_wasm.simd.wasm 714000
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled primitives and Uniform::Triplanar in physics-view (measured 746105 bytes)
+simbiguity_physics_wasm.wasm 757500
+# reason: WebAssembly SIMD (simd128) build of physics bridge with area lights, physical camera post-processing, catalog materials, MaterialCache, bevelled primitives and Uniform::Triplanar (measured 734450 bytes)
+simbiguity_physics_wasm.simd.wasm 745500
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
-# reason: area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
-simbiguity_waves_wasm.wasm 312000
-# reason: WebAssembly SIMD (simd128) build of waves bridge with area lights, IES photometry, Sky IBL, contact shadows and physical camera post-processing in shared frame encoder
-simbiguity_waves_wasm.simd.wasm 308000
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, bevelled buoy meshes and Uniform::Triplanar in waves ocean 3D bridge (measured 349164 bytes)
+simbiguity_waves_wasm.wasm 354500
+# reason: WebAssembly SIMD (simd128) build of waves bridge with area lights, physical camera post-processing, catalog materials, bevelled buoy meshes and Uniform::Triplanar (measured 345424 bytes)
+simbiguity_waves_wasm.simd.wasm 351000
 
 # reason: new audio bridge: two-room acoustics, doorway transmission, impulse responses, impact clicks, Rust-side raster (measured 74.9 KB)
 # reason: contact sounds: modal synthesis (bars, plates, rings), Hertz impacts, rolling and scraping, and the tap-the-table scenes, split into small tested helpers (measured 109387 bytes), +31.6 KB
@@ -145,10 +145,10 @@ simbiguity_thermal_wasm.simd.wasm 129000
 # reason: shared frame encoder SSS pass (Program::Sss, Uniform::Subsurface, thickness pre-pass) (measured 160836 bytes), +1.8 KB (+1.1%)
 # reason: shared frame encoder volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, BindCloudShadow) (measured 164892 bytes), +4.1 KB (+2.5%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 174036 bytes), +9.1 KB
-# reason: shaded pendant fixtures with IES drum-shade profiles, area lights, Sky IBL, contact shadows, normal-offset shadow bias, physical camera post-processing and crosshair autofocus in house demo
-simbiguity_house_wasm.wasm 278000
-# reason: WebAssembly SIMD (simd128) build of house bridge with IES shaded pendant fixtures, area lights, Sky IBL, contact shadows, physical camera post-processing and crosshair autofocus
-simbiguity_house_wasm.simd.wasm 275000
+# reason: IES shaded pendant fixtures, area lights, Sky IBL, contact shadows, physical camera post-processing, autofocus, catalog materials, MaterialCache procedural textures, bevelled furniture and triplanar mapping in house demo (measured 358712 bytes)
+simbiguity_house_wasm.wasm 364500
+# reason: WebAssembly SIMD (simd128) build of house bridge with IES shaded fixtures, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled furniture and triplanar mapping (measured 354426 bytes)
+simbiguity_house_wasm.simd.wasm 360000
 
 # The walk demo gets its own bridge: added to the physics bridge it measured
 # 221.7 KB against that bridge's 176 KB budget (+26%), far past the 5% cap.
@@ -168,10 +168,10 @@ simbiguity_house_wasm.simd.wasm 275000
 # reason: the physics world it links now evaluates brittle fracture (Hertzian impact stress + 3D Voronoi fragmentation) in World::step and carries Strength + Porous citations in simbiguity-materials (measured 410366 bytes), +49.5 KB
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials in simbiguity-materials (measured 419060 bytes), +8.7 KB (+2.1%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 431782 bytes), +9.1 KB
-# reason: Look::realistic() default look, Uniform::Snow, snow catalog updates, shared Program::Ocean pass, XPBD granular sets, deformable GroundFields, 4 granular materials, area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
-simbiguity_walk_wasm.wasm 598000
-# reason: WebAssembly SIMD (simd128) build of walk bridge with Look::realistic(), granular physics + catalog, area lights, IES photometry, Sky IBL, contact shadows and physical camera post-processing in shared frame encoder
-simbiguity_walk_wasm.simd.wasm 590000
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled crates/furniture and triplanar mapping in walk demo (measured 628787 bytes)
+simbiguity_walk_wasm.wasm 638500
+# reason: WebAssembly SIMD (simd128) build of walk bridge with area lights, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled crates and triplanar mapping (measured 619446 bytes)
+simbiguity_walk_wasm.simd.wasm 629000
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)
@@ -184,10 +184,10 @@ simbiguity_walk_wasm.simd.wasm 590000
 # reason: MGPCG geometric multigrid preconditioner, narrow-band FLIP with interior boundary flux conservation and sparse sub-grid pressure solve, and scaled/debug fluids WASM exports (measured 327708 bytes), +70.6 KB
 # reason: shared frame encoder volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, BindCloudShadow) (measured 335186 bytes), +7.5 KB
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 344543 bytes), +9.4 KB
-# reason: area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
-simbiguity_fluids_wasm.wasm 439000
-# reason: WebAssembly SIMD (simd128) build of fluids bridge with area lights, IES photometry, Sky IBL, contact shadows and physical camera post-processing in shared frame encoder
-simbiguity_fluids_wasm.simd.wasm 444000
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in 3D fluid rooms (measured 473060 bytes)
+simbiguity_fluids_wasm.wasm 480500
+# reason: WebAssembly SIMD (simd128) build of fluids bridge with area lights, physical camera post-processing, catalog materials and Uniform::Triplanar (measured 478014 bytes)
+simbiguity_fluids_wasm.simd.wasm 485500
 
 # reason: new chemistry bridge: reaction rates (first order, Arrhenius, light dose), three scenes, two plot charts and readout text (measured 83271 bytes)
 # reason: reconcile budget after enforcing chemistry bridge in check-budgets.sh (flames, colour/plume temperature and radiant heat flux readouts, measured 108118 bytes), +24.8 KB
@@ -207,16 +207,16 @@ simbiguity_colour_wasm.simd.wasm 110500
 # reason: shared frame encoder volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, BindCloudShadow) (measured 189605 bytes), +3.5 KB
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 199061 bytes), +9.5 KB
 # reason: shared frame encoder grass layer pass (Program::Grass, Command::UploadGrass, Uniform::GrassBounds/GrassParams) (measured 203204 bytes), +4.1 KB (+2.0%)
-# reason: area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
-simbiguity_moisture_wasm.wasm 295000
-# reason: WebAssembly SIMD (simd128) build of moisture bridge with area lights, IES photometry, Sky IBL, contact shadows and physical camera post-processing in shared frame encoder
-simbiguity_moisture_wasm.simd.wasm 296000
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in moisture 3D bridge (measured 298056 bytes)
+simbiguity_moisture_wasm.wasm 303000
+# reason: WebAssembly SIMD (simd128) build of moisture bridge with area lights, physical camera post-processing, catalog materials and Uniform::Triplanar (measured 298746 bytes)
+simbiguity_moisture_wasm.simd.wasm 303500
 
 # reason: new flocks bridge: topological boids murmuration (opt-level 3), predator evasion, Vicsek phase transition, WeatherSim wind, instanced 3D rendering and simbiguity-plot chart (measured 215102 bytes)
-# reason: area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
-simbiguity_flocks_wasm.wasm 306000
-# reason: WebAssembly SIMD (simd128) build of flocks bridge with area lights, IES photometry, Sky IBL, contact shadows and physical camera post-processing in shared frame encoder
-simbiguity_flocks_wasm.simd.wasm 303000
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in flocks 3D views (measured 338618 bytes)
+simbiguity_flocks_wasm.wasm 344000
+# reason: WebAssembly SIMD (simd128) build of flocks bridge with area lights, physical camera post-processing, catalog materials and Uniform::Triplanar (measured 335485 bytes)
+simbiguity_flocks_wasm.simd.wasm 341000
 
 # reason: new terrain bridge: Braun-Willett stream-power incision, Priority-Flood lakes, hillslope diffusion, talus slumping, layered rock catalog, shallow-water pipe storm gullies (opt-level 3), and clipmap 3D encoder (measured 249073 bytes)
 # reason: Look::realistic() default look, Uniform::Snow, opaque lit Instances, snow + granular materials catalog, area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
@@ -224,12 +224,12 @@ simbiguity_terrain_wasm.wasm 355000
 # reason: WebAssembly SIMD (simd128) build of terrain bridge with Look::realistic(), granular catalog, area lights, IES photometry, Sky IBL, contact shadows and physical camera post-processing in shared frame encoder
 simbiguity_terrain_wasm.simd.wasm 356000
 
-# reason: area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
-simbiguity_plants_wasm.wasm 394000
-# reason: WebAssembly SIMD (simd128) build of plants bridge with area lights, IES photometry, Sky IBL, contact shadows and physical camera post-processing in shared frame encoder
-simbiguity_plants_wasm.simd.wasm 390000
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in plants 3D bridge (measured 394249 bytes)
+simbiguity_plants_wasm.wasm 400500
+# reason: WebAssembly SIMD (simd128) build of plants bridge with area lights, physical camera post-processing, catalog materials and Uniform::Triplanar (measured 389427 bytes)
+simbiguity_plants_wasm.simd.wasm 395500
 
-# reason: area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
-simbiguity_snow_wasm.wasm 302000
-# reason: WebAssembly SIMD (simd128) build of snow bridge with area lights, IES photometry, Sky IBL, contact shadows and physical camera post-processing in shared frame encoder
-simbiguity_snow_wasm.simd.wasm 299000
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, bevelled cottage geometry and Uniform::Triplanar in snow 3D bridge (measured 304823 bytes)
+simbiguity_snow_wasm.wasm 309500
+# reason: WebAssembly SIMD (simd128) build of snow bridge with area lights, physical camera post-processing, catalog materials, bevelled geometry and Uniform::Triplanar (measured 301764 bytes)
+simbiguity_snow_wasm.simd.wasm 306500

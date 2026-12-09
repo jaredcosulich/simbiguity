@@ -487,17 +487,23 @@ impl GranularDemo {
                 continue;
             }
             let r = gs.radii[0];
-            let color = grain_material_color(gs.material, gs.moisture);
+            let mat = granular_catalog_material(gs.material, gs.moisture, 0).with_roughness(0.86);
             self.scene.instances.push(Instances {
                 mesh: self.grain_mesh,
-                material: Material::pbr(color, 0.86, 0.0),
+                material: mat,
                 scale: r * 1.08,
                 offsets: gs.positions.clone(),
             });
         }
 
         // Dynamic rigid bodies (e.g., brushed steel ball in BallCrater).
-        let steel = Material::pbr([0.62, 0.65, 0.70], 0.24, 0.92);
+        let steel = simbiguity_render::catalog_material(
+            "brushed-steel",
+            simbiguity_render::Finish::Polished,
+            0.0,
+            1,
+        )
+        .with_roughness(0.24);
         for b in &self.world.bodies {
             let t = Mat4::translation(b.position) * Mat4::rotation(b.orientation);
             match b.shape {
@@ -522,16 +528,22 @@ impl GranularDemo {
             write_ground_field_mesh(gf, &mut self.scene.meshes[gf_id.0 as usize]);
             // Update beach albedo for live moisture changes.
             if let Some(node) = self.scene.nodes.get_mut(1) {
-                let col = grain_material_color(Some(self.material.id()), self.moisture);
-                node.material = Material::pbr(col, 0.90 - 0.25 * (self.moisture as f32), 0.0);
+                node.material =
+                    granular_catalog_material(Some(self.material.id()), self.moisture, 1)
+                        .with_roughness(0.90 - 0.25 * (self.moisture as f32));
             }
         }
         if let Some(w) = &self.walker {
+            use simbiguity_render::{catalog_material, Finish};
             let foot = w.position;
-            let coat = Material::pbr([0.18, 0.34, 0.56], 0.68, 0.0);
-            let trousers = Material::pbr([0.22, 0.25, 0.30], 0.78, 0.0);
-            let skin = Material::pbr([0.76, 0.56, 0.44], 0.55, 0.0);
-            let boot = Material::pbr([0.22, 0.16, 0.12], 0.72, 0.0);
+            let coat = catalog_material("cotton", Finish::Raw, 0.0, 2)
+                .with_tint([0.22, 0.42, 0.70])
+                .with_roughness(0.68);
+            let trousers = catalog_material("cotton", Finish::Raw, 0.0, 3)
+                .with_tint([0.28, 0.31, 0.38])
+                .with_roughness(0.78);
+            let skin = catalog_material("skin", Finish::Raw, 0.0, 4).with_roughness(0.55);
+            let boot = catalog_material("leather", Finish::Raw, 0.0, 5).with_roughness(0.72);
             // Legs & boots
             let stride = sin(self.elapsed * 6.5) * 0.14;
             let heading = Vec3::new(w.velocity.x, 0.0, w.velocity.z)
@@ -635,19 +647,20 @@ pub(crate) fn write_ground_field_mesh(field: &GroundField, mesh: &mut Mesh) {
     }
 }
 
-/// Looks up a granular material's display RGB colour and darkens it naturally
-/// with `moisture` (`0..=1`).
-pub(crate) fn grain_material_color(material_id: Option<&str>, moisture: f64) -> [f32; 3] {
-    let base = material_id
-        .and_then(granular_material_info)
-        .map_or([0.72_f32, 0.59, 0.40], |(_, _, c)| c);
-    // Wet porous sand darkens due to total internal reflection in the water film.
-    let darken = if material_id == Some("wet-sand") {
-        1.0_f32
+/// Builds a catalog-backed PBR material for a granular bed/grain set,
+/// darkening naturally with `moisture` (`0..=1`).
+pub(crate) fn granular_catalog_material(
+    material_id: Option<&str>,
+    moisture: f64,
+    seed: u64,
+) -> Material {
+    let id = material_id.unwrap_or("dry-sand");
+    let wetness = if id == "wet-sand" {
+        0.0
     } else {
-        (1.0 - 0.42 * moisture.clamp(0.0, 1.0)) as f32
+        moisture.clamp(0.0, 1.0)
     };
-    [base[0] * darken, base[1] * darken, base[2] * darken]
+    simbiguity_render::catalog_material(id, simbiguity_render::Finish::Raw, wetness, seed)
 }
 
 #[cfg(test)]

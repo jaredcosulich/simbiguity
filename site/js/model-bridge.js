@@ -61,10 +61,38 @@ export function modelClass(w, check) {
       for (let i = 0; i < count; i++) {
         const vlen = check(w.render_model_mesh_vertices_len(h, i));
         const ilen = check(w.render_model_mesh_indices_len(h, i));
+        const slen = typeof w.render_model_mesh_surface_len === "function"
+          ? check(w.render_model_mesh_surface_len(h, i))
+          : 0;
         out.push({
           id: i,
           vertices: new Float32Array(w.memory.buffer, w.render_model_mesh_vertices_ptr(h, i), vlen).slice(),
           indices: new Uint32Array(w.memory.buffer, w.render_model_mesh_indices_ptr(h, i), ilen).slice(),
+          surface: slen > 0
+            ? new Float32Array(w.memory.buffer, w.render_model_mesh_surface_ptr(h, i), slen).slice()
+            : null,
+        });
+      }
+      return out;
+    }
+
+    /** Every procedural texture registered on the model scene, copied out for upload. */
+    textures() {
+      const h = this.handle;
+      if (typeof w.render_model_texture_count !== "function") return [];
+      const out = [];
+      const count = check(w.render_model_texture_count(h));
+      for (let i = 0; i < count; i++) {
+        const width = check(w.render_model_texture_width(h, i));
+        const height = check(w.render_model_texture_height(h, i));
+        const srgb = check(w.render_model_texture_srgb(h, i)) !== 0;
+        const plen = check(w.render_model_texture_pixels_len(h, i));
+        out.push({
+          id: i,
+          width,
+          height,
+          srgb,
+          pixels: new Uint8Array(w.memory.buffer, w.render_model_texture_pixels_ptr(h, i), plen).slice(),
         });
       }
       return out;

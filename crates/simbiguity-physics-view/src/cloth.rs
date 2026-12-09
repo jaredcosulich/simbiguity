@@ -6,7 +6,7 @@ use crate::PhysicsView;
 use simbiguity_math::mat::Mat4;
 use simbiguity_math::vec::Vec3;
 use simbiguity_physics::{Collider, World};
-use simbiguity_render::{Material, Mesh};
+use simbiguity_render::Mesh;
 
 impl PhysicsView {
     /// Draws every rope, sheet and the solids they collide with. A sheet
@@ -15,12 +15,17 @@ impl PhysicsView {
     /// second half of the mesh is the same surface with the normals
     /// flipped and the triangles wound the other way.
     pub(crate) fn draw_cloths(&mut self, world: &World) {
-        let rope_mat = Material::pbr([0.75, 0.6, 0.35], 0.85, 0.0);
-        let solid_mat = Material::pbr([0.45, 0.32, 0.22], 0.65, 0.0);
+        use simbiguity_render::{catalog_material, Finish};
+        let rope_mat = catalog_material("linen", Finish::Raw, 0.0, 1).with_roughness(0.85);
+        let solid_mat = catalog_material("oak", Finish::Raw, 0.0, 2).with_roughness(0.65);
         let cloth_mats = [
-            Material::pbr([0.75, 0.2, 0.25], 0.88, 0.0),
-            Material::pbr([0.9, 0.88, 0.8], 0.88, 0.0),
-            Material::pbr([0.2, 0.45, 0.8], 0.88, 0.0),
+            catalog_material("cotton", Finish::Raw, 0.0, 3)
+                .with_tint([0.94, 0.25, 0.31])
+                .with_roughness(0.88),
+            catalog_material("linen", Finish::Raw, 0.0, 4).with_roughness(0.88),
+            catalog_material("cotton", Finish::Raw, 0.0, 5)
+                .with_tint([0.25, 0.56, 1.0])
+                .with_roughness(0.88),
         ];
         for (k, cloth) in world.cloths.iter().enumerate() {
             for col in &cloth.colliders {

@@ -139,9 +139,14 @@ impl Visibility {
     /// Every node the camera's frustum alone keeps: the answer without
     /// portals, for scenes that have no level, or a camera outdoors.
     pub fn frustum_only(scene: &Scene, frustum: &Frustum) -> Visibility {
-        let nodes = (0..scene.nodes.len())
-            .map(|i| {
-                scene.nodes[i].visible && frustum.intersects_aabb(&scene.world_bounds(NodeId(i)))
+        let mesh_bounds: Vec<Aabb> = scene.meshes.iter().map(|m| m.bounds()).collect();
+        let nodes = scene
+            .nodes
+            .iter()
+            .map(|n| {
+                n.visible
+                    && frustum
+                        .intersects_aabb(&mesh_bounds[n.mesh.0 as usize].transformed(&n.transform))
             })
             .collect();
         Visibility {
@@ -212,6 +217,7 @@ impl Level {
         let mut path = vec![start];
         self.recurse(eye, start, view, &mut path, &mut visits);
 
+        let mesh_bounds: Vec<Aabb> = scene.meshes.iter().map(|m| m.bounds()).collect();
         let mut cells = vec![false; self.cells.len()];
         let mut nodes = vec![false; scene.nodes.len()];
         for v in &visits {
@@ -223,7 +229,8 @@ impl Level {
                 if nodes[n.0] || !node.visible {
                     continue;
                 }
-                if v.frustum.intersects_aabb(&scene.world_bounds(n)) {
+                let world = mesh_bounds[node.mesh.0 as usize].transformed(&node.transform);
+                if v.frustum.intersects_aabb(&world) {
                     nodes[n.0] = true;
                 }
             }

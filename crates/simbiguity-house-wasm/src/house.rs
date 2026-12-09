@@ -20,7 +20,7 @@ use simbiguity_render::frame::screen_pixels;
 use simbiguity_render::portals::view_frustum;
 use simbiguity_render::{
     encode_frame_culled, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, Look, Mesh,
-    NodeId, OrbitCamera, Ray, Scene, Visibility,
+    NodeId, OrbitCamera, Ray, Scene, Texture, Visibility,
 };
 
 pub use crate::house_scene::{house_scene, HouseLayout};
@@ -604,6 +604,71 @@ pub extern "C" fn house_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
 #[no_mangle]
 pub extern "C" fn house_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
+}
+
+/// Address of mesh `i`'s interleaved UV + tangent surface floats.
+#[no_mangle]
+pub extern "C" fn house_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
+    let mut ptr = core::ptr::null();
+    with_mesh(h, i, |m| {
+        ptr = m.surface.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Number of `f32`s at [`house_mesh_surface_ptr`] (`0` if the mesh has no UVs).
+#[no_mangle]
+pub extern "C" fn house_mesh_surface_len(h: u32, i: u32) -> i32 {
+    with_mesh(h, i, |m| m.surface.len() as i32)
+}
+
+fn with_texture(h: u32, i: u32, f: impl FnOnce(&Texture) -> i32) -> i32 {
+    with(h, |v, _| match v.scene.textures.get(i as usize) {
+        Some(t) => f(t),
+        None => fail(ERR_INDEX, std::format!("no texture {i}")),
+    })
+}
+
+/// Number of procedural textures registered on the house scene.
+#[no_mangle]
+pub extern "C" fn house_texture_count(h: u32) -> i32 {
+    with(h, |v, _| v.scene.textures.len() as i32)
+}
+
+/// Width of texture `i` in texels.
+#[no_mangle]
+pub extern "C" fn house_texture_width(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.width as i32)
+}
+
+/// Height of texture `i` in texels.
+#[no_mangle]
+pub extern "C" fn house_texture_height(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.height as i32)
+}
+
+/// `1` if texture `i` is sRGB-encoded colour, `0` for linear data maps.
+#[no_mangle]
+pub extern "C" fn house_texture_srgb(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| i32::from(t.srgb))
+}
+
+/// Address of texture `i`'s RGBA8 pixel bytes.
+#[no_mangle]
+pub extern "C" fn house_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
+    let mut ptr = core::ptr::null();
+    with_texture(h, i, |t| {
+        ptr = t.pixels.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Byte length at [`house_texture_pixels_ptr`].
+#[no_mangle]
+pub extern "C" fn house_texture_pixels_len(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.pixels.len() as i32)
 }
 
 #[cfg(test)]

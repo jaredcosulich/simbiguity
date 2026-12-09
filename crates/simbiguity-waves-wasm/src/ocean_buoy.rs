@@ -112,25 +112,34 @@ impl FloatingBuoy {
 /// radar reflector collar, glowing amber beacon lantern) to `scene`.
 pub(crate) fn add_buoy_meshes(scene: &mut Scene) -> [NodeId; 5] {
     let id = Mat4::IDENTITY;
-    let hull_mesh = scene.add_mesh(Mesh::cylinder(1.05, 1.4, 24));
-    let hull_mat = Material::pbr([0.74, 0.10, 0.08], 0.32, 0.05);
+    let hull_mesh = scene.add_mesh(Mesh::bevelled_cylinder(1.05, 1.4, 0.03, 24, 2));
+    let hull_mat =
+        simbiguity_render::catalog_material("lacquer", simbiguity_render::Finish::Raw, 0.0, 1)
+            .with_tint([0.85, 0.14, 0.11])
+            .with_roughness(0.32);
     let hull = scene.add_node(hull_mesh, id, hull_mat);
 
     let stripe_mesh = scene.add_mesh(Mesh::cylinder(1.09, 0.34, 24));
-    let stripe_mat = Material::pbr([0.92, 0.93, 0.94], 0.35, 0.0);
+    let stripe_mat =
+        simbiguity_render::catalog_material("porcelain", simbiguity_render::Finish::Raw, 0.0, 2)
+            .with_roughness(0.35);
     let stripe = scene.add_node(stripe_mesh, id, stripe_mat);
 
     let mast_mesh = scene.add_mesh(Mesh::cylinder(0.18, 2.2, 16));
-    let mast_mat = Material::pbr([0.70, 0.11, 0.08], 0.38, 0.25);
+    let mast_mat =
+        simbiguity_render::catalog_material("steel", simbiguity_render::Finish::Raw, 0.0, 3)
+            .with_tint([0.95, 0.22, 0.18])
+            .with_roughness(0.38);
     let mast = scene.add_node(mast_mesh, id, mast_mat);
 
-    let collar_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(0.72, 0.42, 0.72)));
-    let collar_mat = Material::pbr([0.92, 0.92, 0.92], 0.35, 0.1);
+    let collar_mesh = scene.add_mesh(Mesh::rounded_cuboid(Vec3::new(0.72, 0.42, 0.72), 0.015, 2));
+    let collar_mat =
+        simbiguity_render::catalog_material("aluminium", simbiguity_render::Finish::Raw, 0.0, 4)
+            .with_roughness(0.35);
     let collar = scene.add_node(collar_mesh, id, collar_mat);
 
     let lamp_mesh = scene.add_mesh(Mesh::sphere(0.24, 12, 16));
-    let mut lamp_mat = Material::pbr([1.0, 0.78, 0.22], 0.15, 0.0);
-    lamp_mat.emissive = 18.0;
+    let lamp_mat = Material::emissive([1.0, 0.78, 0.22], 0.15, 18.0);
     let lamp = scene.add_node(lamp_mesh, id, lamp_mat);
 
     [hull, stripe, mast, collar, lamp]

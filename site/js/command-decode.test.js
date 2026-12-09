@@ -101,10 +101,10 @@ describe("decodeCommands projector", () => {
 
 describe("UNIFORMS indirect light slots", () => {
   // The irradiance probes, surface, cloud, terrain, atmosphere, transmission,
-  // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow and camera slots
+  // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera and triplanar slots
   // follow the night-vision stage in the exact order Rust numbers them in commands.rs.
-  it("lists the probe GI surface cloud terrain atmosphere transmission grass snow ocean area light and camera slots at 32 to 78", () => {
-    assert.equal(UNIFORMS.length, 79);
+  it("lists the probe GI surface cloud terrain atmosphere transmission grass snow ocean area light camera and triplanar slots at 32 to 79", () => {
+    assert.equal(UNIFORMS.length, 80);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -117,6 +117,7 @@ describe("UNIFORMS indirect light slots", () => {
       "u_skySh0", "u_skySh1", "u_skySh2", "u_skySh3", "u_skySh4", "u_skySh5", "u_skySh6",
       "u_skyIblParams", "u_lightLutParams", "u_contactShadow",
       "u_cameraDof", "u_cameraMotion", "u_cameraLens", "u_cameraGrade",
+      "u_triplanar",
     ]);
   });
 });

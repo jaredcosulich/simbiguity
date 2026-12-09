@@ -137,4 +137,23 @@ describe("walkClass", () => {
     walk.setRampWetness(0.75);
     assert.deepEqual(calls.slice(1), [["push", 2], ["reset", 2], ["wet", 2, 0.75]]);
   });
+
+  // Procedural textures are copied out of linear memory when exported, and empty otherwise.
+  it("copies procedural textures out of linear memory", () => {
+    const { w } = fakeExports();
+    const walk = new (walkClass(w, check, new TextDecoder()))();
+    assert.deepEqual(walk.textures(), []);
+    new Uint8Array(w.memory.buffer, 1200, 4).set([10, 20, 30, 255]);
+    w.walk_texture_count = () => 1;
+    w.walk_texture_width = () => 1;
+    w.walk_texture_height = () => 1;
+    w.walk_texture_srgb = () => 1;
+    w.walk_texture_pixels_ptr = () => 1200;
+    w.walk_texture_pixels_len = () => 4;
+    const [t] = walk.textures();
+    assert.equal(t.id, 0);
+    assert.equal(t.srgb, true);
+    assert.deepEqual(Array.from(t.pixels), [10, 20, 30, 255]);
+    assert.notEqual(t.pixels.buffer, w.memory.buffer);
+  });
 });

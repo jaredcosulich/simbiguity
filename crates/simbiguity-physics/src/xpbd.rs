@@ -347,6 +347,7 @@ pub fn project_batch_simd(
 /// Projects an independent batch over structure-of-arrays `(px, py, pz)`
 /// positions, two constraints at a time using [`F64x2`]. Bit-identical to
 /// [`project_batch_scalar`].
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn project_batch_simd_soa(
     batch: &[DistanceConstraint],
@@ -429,6 +430,7 @@ pub(crate) fn project_batch_simd_soa(
     }
 }
 
+#[cfg(test)]
 #[inline]
 fn project_one_soa(
     c: &DistanceConstraint,

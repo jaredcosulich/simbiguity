@@ -1285,6 +1285,16 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Emits horizontal and vertical bend constraints into 4 vertex-disjoint grid batches.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
+    "name": "add_bend",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
+  },
+  {
     "description": "Helper for add_bjt",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_bjt",
@@ -1480,6 +1490,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Emits vertical stretch, diagonal shear, and horizontal stretch constraints into 8 vertex-disjoint grid batches.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
+    "name": "add_stretch_and_shear",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
     "description": "Adds alternating striped tablecloth and backdrop slabs to a scene so optical refraction visibly bends high-contrast stripes.",
@@ -4069,6 +4089,16 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds cloth grid stretch, shear, and bend constraints already partitioned into 12 contiguous SIMD colour batches.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
+    "name": "build_grid_batches",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
     "description": "Builds the meadow ground disc mesh beneath the botanical garden trees.",
@@ -6827,6 +6857,16 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-physics/src/xpbd.rs"
+  },
+  {
+    "description": "Clamps a 2-lane XPBD multiplier delta for tension-only constraints in packed SIMD stepping.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+    "name": "clamp_tension_dl_x2",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
     "description": "Clears color and depth on the bound framebuffer and zeros extra attachments on scene and GI targets.",
@@ -22095,6 +22135,16 @@
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
+    "description": "Projects contiguous (a0, a0+1) vs (b0, b0+1) XPBD constraint pairs via direct 2-lane F64x2 loads and stores.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+    "name": "project_contig",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
+  },
+  {
     "description": "Solves the coupled 2x2 zero-at-rest stable neo-Hookean deviatoric and hydrostatic XPBD projection for one tetrahedron.",
     "filePath": "crates/simbiguity-physics/src/softbody/kernel.rs",
     "name": "project_neo_hookean_tet",
@@ -22102,6 +22152,16 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
+  },
+  {
+    "description": "Scalar fallback projection for one precomputed XPBD constraint link over SoA buffers.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+    "name": "project_one_packed",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
     "description": "Project a single scalar tail XPBD distance constraint directly over SoA cloth position arrays",
@@ -22112,6 +22172,26 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-physics/src/xpbd.rs"
+  },
+  {
+    "description": "Projects non-contiguous precomputed XPBD constraint pairs in F64x2 over SoA position buffers.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+    "name": "project_scatter",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
+  },
+  {
+    "description": "Projects odd trailing or single-active precomputed XPBD links over SoA position buffers.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+    "name": "project_tail",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
     "description": "Like [`project_with_sources`], explicitly selecting which [`Preconditioner`] conjugate gradient uses.",
@@ -22280,6 +22360,16 @@
     "testFile": "crates/simbiguity-plot/src/json.rs"
   },
   {
+    "description": "Measures rest length between two grid vertices and appends a DistanceConstraint.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
+    "name": "push_link",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
+  },
+  {
     "description": "Adds a triangle wound anticlockwise seen from outside, flipping it to agree with its vertex normals; zero-area triangles are skipped.",
     "filePath": "crates/simbiguity-fluids/src/surface.rs",
     "name": "push_oriented",
@@ -22298,6 +22388,16 @@
       "clipmap"
     ],
     "testFile": "crates/simbiguity-render/src/clipmap.rs"
+  },
+  {
+    "description": "Records a non-empty (start, end) batch slice range.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
+    "name": "push_range",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
     "description": "Appends one flat-shaded triangle with computed outward normal to a mesh buffer.",
@@ -28325,6 +28425,16 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
+  },
+  {
+    "description": "Computes 2-lane F64x2 XPBD position deltas and multiplier updates for a precomputed constraint pair.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+    "name": "solve_pair_deltas",
+    "tags": [
+      "cloth",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
     "description": "Deterministic Jacobi-preconditioned conjugate gradient solver for the 2D SPD Kirchhoff-Richards Jacobian.",

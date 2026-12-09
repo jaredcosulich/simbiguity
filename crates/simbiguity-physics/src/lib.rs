@@ -60,6 +60,8 @@ pub mod world;
 mod world_hands;
 mod world_joints;
 pub mod xpbd;
+mod xpbd_grid;
+mod xpbd_packed;
 
 pub use character::{CharacterController, CharacterInput, CharacterSettings};
 pub use cloth::{Cloth, ClothMaterial, Collider};

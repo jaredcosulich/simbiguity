@@ -32,9 +32,9 @@
 pub use crate::cloth_collider::Collider;
 use crate::energy::Energy;
 use crate::error::PhysicsError;
-use crate::xpbd::{
-    color_constraints, project_batch_simd_soa, ConstraintKind, DistanceConstraint, Pin,
-};
+use crate::xpbd::{color_constraints, ConstraintKind, DistanceConstraint, Pin};
+use crate::xpbd_grid::build_grid_batches;
+use crate::xpbd_packed::PackedStepScratch;
 use alloc::vec::Vec;
 use simbiguity_math::float::{abs, sqrt};
 use simbiguity_math::vec::Vec3;
@@ -137,6 +137,11 @@ pub struct Cloth {
     soa_vx: Vec<f64>,
     soa_vy: Vec<f64>,
     soa_vz: Vec<f64>,
+    /// Precomputed per-step packed SIMD batch scratch.
+    packed: PackedStepScratch,
+    /// Bumped whenever `inv_mass` or `batch_ranges` changes so `packed` knows
+    /// when to refresh.
+    inv_mass_version: u64,
 }
 
 impl Cloth {
@@ -175,6 +180,8 @@ impl Cloth {
             soa_vx: Vec::new(),
             soa_vy: Vec::new(),
             soa_vz: Vec::new(),
+            packed: PackedStepScratch::default(),
+            inv_mass_version: 0,
         }
     }
 
@@ -275,64 +282,10 @@ impl Cloth {
                 c.push_particle(origin + du * i as f64 + dv * j as f64, masses[j * nx + i]);
             }
         }
-        let idx = |i: usize, j: usize| j * nx + i;
-        let mut link = |a: usize, b: usize, compliance: f64, kind| -> Result<(), PhysicsError> {
-            let rest = (c.positions[a] - c.positions[b]).length();
-            c.constraints
-                .push(DistanceConstraint::new(a, b, rest, compliance, kind)?);
-            Ok(())
-        };
-        for j in 0..ny {
-            for i in 0..nx {
-                if i + 1 < nx {
-                    link(
-                        idx(i, j),
-                        idx(i + 1, j),
-                        material.stretch,
-                        ConstraintKind::Stretch,
-                    )?;
-                }
-                if j + 1 < ny {
-                    link(
-                        idx(i, j),
-                        idx(i, j + 1),
-                        material.stretch,
-                        ConstraintKind::Stretch,
-                    )?;
-                }
-                if i + 1 < nx && j + 1 < ny {
-                    link(
-                        idx(i, j),
-                        idx(i + 1, j + 1),
-                        material.shear,
-                        ConstraintKind::Shear,
-                    )?;
-                    link(
-                        idx(i + 1, j),
-                        idx(i, j + 1),
-                        material.shear,
-                        ConstraintKind::Shear,
-                    )?;
-                }
-                if i + 2 < nx {
-                    link(
-                        idx(i, j),
-                        idx(i + 2, j),
-                        material.bend,
-                        ConstraintKind::Bend,
-                    )?;
-                }
-                if j + 2 < ny {
-                    link(
-                        idx(i, j),
-                        idx(i, j + 2),
-                        material.bend,
-                        ConstraintKind::Bend,
-                    )?;
-                }
-            }
-        }
-        c.rebuild_batches();
+        let batches = build_grid_batches(&c.positions, columns, rows, material)?;
+        c.constraints = batches.constraints;
+        c.batch_ranges = batches.ranges;
+        c.colored_len = c.constraints.len();
         Ok(c)
     }
 
@@ -348,6 +301,7 @@ impl Cloth {
         self.constraints = batches.constraints;
         self.batch_ranges = batches.ranges;
         self.colored_len = self.constraints.len();
+        self.inv_mass_version = self.inv_mass_version.wrapping_add(1);
     }
 
     fn push_particle(&mut self, p: Vec3, m: f64) {
@@ -379,6 +333,7 @@ impl Cloth {
             return Err(PhysicsError::IndexOutOfBounds);
         }
         self.inv_mass[i] = 0.0;
+        self.inv_mass_version = self.inv_mass_version.wrapping_add(1);
         if let Some(p) = self.pins.iter_mut().find(|p| p.particle == i) {
             p.target = target;
         } else {
@@ -397,6 +352,7 @@ impl Cloth {
         }
         self.pins.retain(|p| p.particle != i);
         self.inv_mass[i] = 1.0 / self.masses[i];
+        self.inv_mass_version = self.inv_mass_version.wrapping_add(1);
         Ok(())
     }
 
@@ -627,24 +583,21 @@ impl Cloth {
     /// without per-substep AoS/SoA copies.
     fn step_simd_soa(&mut self, n: u32, h: f64, inv_h: f64, keep: f64, gravity: Vec3) {
         self.sync_aos_to_soa();
+        self.packed.prepare(
+            &self.constraints,
+            &self.batch_ranges,
+            &self.inv_mass,
+            h,
+            self.inv_mass_version,
+        );
         let has_drag = self.drag_coefficient > 0.0 && self.air_density > 0.0;
         let has_colliders = !self.colliders.is_empty();
         for _ in 0..n {
             self.predict_soa(h, keep, gravity, has_drag);
-            self.lambdas.clear();
-            self.lambdas.resize(self.constraints.len(), 0.0);
+            self.packed.reset_lambdas();
             for _ in 0..self.iterations.max(1) {
-                for &(start, end) in &self.batch_ranges {
-                    project_batch_simd_soa(
-                        &self.constraints[start..end],
-                        &mut self.soa_px,
-                        &mut self.soa_py,
-                        &mut self.soa_pz,
-                        &self.inv_mass,
-                        h,
-                        &mut self.lambdas[start..end],
-                    );
-                }
+                self.packed
+                    .project_all(&mut self.soa_px, &mut self.soa_py, &mut self.soa_pz);
             }
             if has_colliders {
                 self.collide_soa();

@@ -339,6 +339,9 @@ pub struct Heat {
     /// Emissivity ε `0..=1` of its surface. `None` for air, which has no
     /// surface.
     pub emissivity: Option<Cited<f64>>,
+    /// Specific latent heat of fusion `L_f`, J/kg, for phase-changing materials
+    /// such as snow, ice and water (`334 kJ/kg`). `None` when not tabulated.
+    pub latent_heat_fusion: Option<Cited<f64>>,
 }
 
 /// How a material treats sound.
@@ -463,6 +466,9 @@ impl Material {
         f("specific_heat", self.heat.specific_heat.source);
         if let Some(e) = &self.heat.emissivity {
             f("emissivity", e.source);
+        }
+        if let Some(lf) = &self.heat.latent_heat_fusion {
+            f("latent_heat_fusion", lf.source);
         }
         if let Some(a) = &self.sound.absorption {
             f("absorption", a.source);
@@ -693,5 +699,39 @@ mod tests {
             .is_some());
         assert!(catalog::find("oak").unwrap().geology.is_none());
         assert!(catalog::find("water").unwrap().geology.is_none());
+    }
+
+    /// Fresh snow, old snow, ice and water carry cited latent heat of fusion
+    /// (`334 kJ/kg`) and snow entries carry cited albedo, density and
+    /// thermal conductivity.
+    #[test]
+    fn snow_and_ice_materials_carry_cited_latent_heat_and_snow_properties() {
+        for id in ["fresh-snow", "old-snow", "ice", "water"] {
+            let m = catalog::find(id).unwrap();
+            let lf = m
+                .heat
+                .latent_heat_fusion
+                .unwrap_or_else(|| panic!("{id} should carry latent_heat_fusion"));
+            assert_eq!(lf.value, 334_000.0);
+            assert!(catalog::source(lf.source).is_some());
+            let mut has_lf = false;
+            m.for_each_citation(|k, src| {
+                assert!(catalog::source(src).is_some(), "{id}.{k} unknown {src}");
+                if k == "latent_heat_fusion" {
+                    has_lf = true;
+                }
+            });
+            assert!(has_lf, "{id} missing latent_heat_fusion citation");
+        }
+        let fresh = catalog::find("fresh-snow").unwrap();
+        let old = catalog::find("old-snow").unwrap();
+        assert!(fresh.mechanics.density.value < old.mechanics.density.value);
+        assert!(fresh.heat.conductivity.value < old.heat.conductivity.value);
+        assert!(fresh.look.unwrap().albedo.value[0] > old.look.unwrap().albedo.value[0]);
+        assert!(catalog::find("oak")
+            .unwrap()
+            .heat
+            .latent_heat_fusion
+            .is_none());
     }
 }

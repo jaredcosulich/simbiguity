@@ -37,6 +37,8 @@ mod tests {
         "simbiguity_terrain_wasm.simd.wasm",
         "simbiguity_plants_wasm.wasm",
         "simbiguity_plants_wasm.simd.wasm",
+        "simbiguity_snow_wasm.wasm",
+        "simbiguity_snow_wasm.simd.wasm",
     ];
 
     fn repo_root() -> PathBuf {

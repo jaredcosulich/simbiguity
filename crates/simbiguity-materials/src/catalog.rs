@@ -184,6 +184,26 @@ pub const SOURCES: &[Source] = &[
         locator: "ISBN 978-0-19-874183-1",
     },
     Source {
+        key: "hedstrom-pomeroy",
+        title: "Hedstrom & Pomeroy, Measurements and modelling of snow interception in the boreal forest, Hydrological Processes 12(10-11), pp. 1611–1625 (1998) (fresh snow density by air temperature)",
+        locator: "https://doi.org/10.1002/(SICI)1099-1085(199808/09)12:10/11<1611::AID-HYP684>3.0.CO;2-4",
+    },
+    Source {
+        key: "sturm-1997",
+        title: "Sturm, Holmgren, König & Morris, The thermal conductivity of seasonal snow, Journal of Glaciology 43(143), pp. 26–41 (1997)",
+        locator: "https://doi.org/10.3189/S0022143000002781",
+    },
+    Source {
+        key: "warren-wiscombe",
+        title: "Warren & Wiscombe, A model for the spectral albedo of snow, Journal of the Atmospheric Sciences 37(12), pp. 2734–2745 (1980)",
+        locator: "https://doi.org/10.1175/1520-0469(1980)037<2734:AMFTSA>2.0.CO;2",
+    },
+    Source {
+        key: "usace-1956",
+        title: "U.S. Army Corps of Engineers, Snow Hydrology: Summary Report of the Snow Investigations (North Pacific Division, Portland, OR, 1956)",
+        locator: "https://usace.contentdm.oclc.org/digital/collection/p266001coll1/id/4172",
+    },
+    Source {
         key: ESTIMATE,
         title: "Estimate: judged against reference photographs and the ranges in the handbooks above, not measured",
         locator: "https://github.com/jaredcosulich/simbiguity/tree/main/crates/simbiguity-materials",
@@ -500,6 +520,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.17, "incropera"),
             specific_heat: cite(2385.0, "incropera"),
             emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_WOOD_FLOOR),
@@ -532,6 +553,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.15, "incropera"),
             specific_heat: cite(2805.0, "incropera"),
             emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_WOOD_FLOOR),
@@ -577,6 +599,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.15, ESTIMATE),
             specific_heat: cite(2385.0, ESTIMATE),
             emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_WOOD_FLOOR),
@@ -603,6 +626,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.72, "incropera"),
             specific_heat: cite(835.0, "incropera"),
             emissivity: Some(cite(0.93, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_BRICK),
@@ -628,6 +652,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.70, "et-conductivity"),
             specific_heat: cite(840.0, "incropera"),
             emissivity: Some(cite(0.91, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_PLASTER),
@@ -660,6 +685,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(1.4, "incropera"),
             specific_heat: cite(880.0, "incropera"),
             emissivity: Some(cite(0.94, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_CONCRETE),
@@ -698,6 +724,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(2.8, "incropera"),
             specific_heat: cite(830.0, "incropera"),
             emissivity: Some(cite(0.89, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -723,6 +750,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(2.79, "incropera"),
             specific_heat: cite(775.0, "incropera"),
             emissivity: Some(cite(0.45, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -748,6 +776,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(2.01, "et-conductivity"),
             specific_heat: cite(760.0, "et-specific-heat"),
             emissivity: Some(cite(0.70, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -773,6 +802,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(2.3, "et-conductivity"),
             specific_heat: cite(920.0, "et-specific-heat"),
             emissivity: Some(cite(0.88, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_BRICK),
@@ -798,6 +828,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(1.3, "incropera"),
             specific_heat: cite(840.0, "incropera"),
             emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_CONCRETE),
@@ -839,6 +870,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(1.4, "incropera"),
             specific_heat: cite(750.0, "incropera"),
             emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_GLASS),
@@ -879,6 +911,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(1.4, "incropera"),
             specific_heat: cite(750.0, "incropera"),
             emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_GLASS),
@@ -919,6 +952,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(1.1, "et-conductivity"),
             specific_heat: cite(750.0, "incropera"),
             emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_GLASS),
@@ -952,6 +986,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.85, "et-conductivity"),
             specific_heat: cite(650.0, ESTIMATE),
             emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -985,6 +1020,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(2.22, "incropera"),
             specific_heat: cite(2040.0, "incropera"),
             emissivity: Some(cite(0.97, "et-emissivity")),
+            latent_heat_fusion: Some(cite(334_000.0, "incropera")),
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1025,6 +1061,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(2200.0, "incropera"),
             specific_heat: cite(509.0, "incropera"),
             emissivity: Some(cite(0.05, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1050,6 +1087,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(1.5, "et-conductivity"),
             specific_heat: cite(1085.0, "et-specific-heat"),
             emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1091,6 +1129,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(109.0, "et-conductivity"),
             specific_heat: cite(380.0, "et-specific-heat"),
             emissivity: Some(cite(0.03, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1131,6 +1170,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(401.0, "incropera"),
             specific_heat: cite(385.0, "incropera"),
             emissivity: Some(cite(0.03, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1163,6 +1203,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(52.0, "et-conductivity"),
             specific_heat: cite(460.0, "et-specific-heat"),
             emissivity: Some(cite(0.64, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1204,6 +1245,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(60.5, "incropera"),
             specific_heat: cite(434.0, "incropera"),
             emissivity: Some(cite(0.07, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1243,6 +1285,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(60.5, "incropera"),
             specific_heat: cite(434.0, "incropera"),
             emissivity: Some(cite(0.15, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1283,6 +1326,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(429.0, "incropera"),
             specific_heat: cite(235.0, "incropera"),
             emissivity: Some(cite(0.02, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1323,6 +1367,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(237.0, "incropera"),
             specific_heat: cite(903.0, "incropera"),
             emissivity: Some(cite(0.09, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1357,6 +1402,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(35.3, "incropera"),
             specific_heat: cite(129.0, "incropera"),
             emissivity: Some(cite(0.28, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1391,6 +1437,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(317.0, "incropera"),
             specific_heat: cite(129.0, "incropera"),
             emissivity: Some(cite(0.02, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1429,6 +1476,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(93.7, "incropera"),
             specific_heat: cite(449.0, "incropera"),
             emissivity: Some(cite(0.08, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1462,6 +1510,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.06, "et-conductivity"),
             specific_heat: cite(1360.0, "et-specific-heat"),
             emissivity: Some(cite(0.95, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_CARPET),
@@ -1487,6 +1536,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.04, "et-conductivity"),
             specific_heat: cite(1340.0, "et-specific-heat"),
             emissivity: Some(cite(0.77, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_LIGHT_FABRIC),
@@ -1525,6 +1575,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.09, ESTIMATE),
             specific_heat: cite(1300.0, ESTIMATE),
             emissivity: Some(cite(0.88, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_LIGHT_FABRIC),
@@ -1557,6 +1608,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.05, ESTIMATE),
             specific_heat: cite(1350.0, ESTIMATE),
             emissivity: Some(cite(0.92, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_LIGHT_FABRIC),
@@ -1589,6 +1641,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.05, ESTIMATE),
             specific_heat: cite(1380.0, ESTIMATE),
             emissivity: Some(cite(0.85, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_LIGHT_FABRIC),
@@ -1627,6 +1680,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.14, "et-conductivity"),
             specific_heat: cite(1500.0, "et-specific-heat"),
             emissivity: Some(cite(0.95, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: None,
@@ -1652,6 +1706,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.18, "incropera"),
             specific_heat: cite(1340.0, "incropera"),
             emissivity: Some(cite(0.93, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: None,
@@ -1691,6 +1746,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.13, "incropera"),
             specific_heat: cite(2010.0, "incropera"),
             emissivity: Some(cite(0.94, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_RUBBER_TILE),
@@ -1716,6 +1772,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.20, ESTIMATE),
             specific_heat: cite(1400.0, ESTIMATE),
             emissivity: Some(cite(0.88, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1742,6 +1799,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.52, "incropera"),
             specific_heat: cite(1840.0, "incropera"),
             emissivity: Some(cite(0.94, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_SOIL),
@@ -1783,9 +1841,80 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.598, "et-water"),
             specific_heat: cite(4182.0, "et-water"),
             emissivity: Some(cite(0.96, "et-emissivity")),
+            latent_heat_fusion: Some(cite(334_000.0, "incropera")),
         },
         sound: Sound {
             absorption: Some(ABS_WATER),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "fresh-snow",
+        name: "Fresh snow",
+        phase: Phase::Solid,
+        metal: false,
+        look: Some(Look {
+            albedo: cite([0.85, 0.87, 0.90], "warren-wiscombe"),
+            roughness: cite(0.85, ESTIMATE),
+            ior: Some(cite(1.309, "refractiveindex")),
+            texture: None,
+            transmission: None,
+            layers: None,
+            optical_constants: None,
+            subsurface: None,
+        }),
+        mechanics: Mechanics {
+            density: cite(100.0, "hedstrom-pomeroy"),
+            friction: Some(cite(0.15, ESTIMATE)),
+            friction_kinetic: Some(cite(0.08, ESTIMATE)),
+            elastic: elastic(1.0e6, ESTIMATE, 0.25, ESTIMATE, 0.15, ESTIMATE),
+            strength: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.06, "sturm-1997"),
+            specific_heat: cite(2040.0, "incropera"),
+            emissivity: Some(cite(0.98, "warren-wiscombe")),
+            latent_heat_fusion: Some(cite(334_000.0, "incropera")),
+        },
+        sound: Sound {
+            absorption: Some(cite([0.15, 0.35, 0.60, 0.75, 0.85, 0.90], ESTIMATE)),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "old-snow",
+        name: "Old snow",
+        phase: Phase::Solid,
+        metal: false,
+        look: Some(Look {
+            albedo: cite([0.52, 0.55, 0.60], "warren-wiscombe"),
+            roughness: cite(0.72, ESTIMATE),
+            ior: Some(cite(1.309, "refractiveindex")),
+            texture: None,
+            transmission: None,
+            layers: None,
+            optical_constants: None,
+            subsurface: None,
+        }),
+        mechanics: Mechanics {
+            density: cite(400.0, "usace-1956"),
+            friction: Some(cite(0.12, ESTIMATE)),
+            friction_kinetic: Some(cite(0.05, ESTIMATE)),
+            elastic: elastic(1.0e8, ESTIMATE, 0.28, ESTIMATE, 0.08, ESTIMATE),
+            strength: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.35, "sturm-1997"),
+            specific_heat: cite(2040.0, "incropera"),
+            emissivity: Some(cite(0.97, "warren-wiscombe")),
+            latent_heat_fusion: Some(cite(334_000.0, "incropera")),
+        },
+        sound: Sound {
+            absorption: Some(cite([0.08, 0.15, 0.30, 0.45, 0.55, 0.60], ESTIMATE)),
             barrier_thickness: None,
         },
         porous: None,
@@ -1809,6 +1938,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.25, "et-conductivity"),
             specific_heat: cite(2500.0, "et-specific-heat"),
             emissivity: Some(cite(0.92, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_RUBBER_TILE),
@@ -1834,6 +1964,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.37, "incropera"),
             specific_heat: cite(3390.0, "incropera"),
             emissivity: Some(cite(0.98, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_RUBBER_TILE),
@@ -1859,6 +1990,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.55, "et-water"),
             specific_heat: cite(3930.0, "et-water"),
             emissivity: Some(cite(0.96, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_WATER),
@@ -1884,6 +2016,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(3.0, ESTIMATE),
             specific_heat: cite(820.0, ESTIMATE),
             emissivity: Some(cite(0.88, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
@@ -1909,6 +2042,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.22, ESTIMATE),
             specific_heat: cite(1900.0, ESTIMATE),
             emissivity: Some(cite(0.92, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_RUBBER_TILE),
@@ -1934,6 +2068,7 @@ pub const MATERIALS: &[Material] = &[
             conductivity: cite(0.0257, "et-air"),
             specific_heat: cite(1005.0, "et-air"),
             emissivity: None,
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: None,
@@ -2028,6 +2163,8 @@ mod tests {
                 "lacquer",
                 "soil",
                 "water",
+                "fresh-snow",
+                "old-snow",
                 "candle-wax",
                 "skin",
                 "milk",

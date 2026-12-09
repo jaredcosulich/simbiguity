@@ -27,6 +27,7 @@ export const UNIFORMS = Object.freeze([
   "u_transmissionDiffuse",
   "u_grassBounds",
   "u_grassParams",
+  "u_snow",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */

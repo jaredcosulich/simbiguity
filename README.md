@@ -202,6 +202,12 @@ double as the reference for how your own project can embed the engines.
   PROSPECT chlorophyll, carotenoid and anthocyanin spectra with back-lit PBR diffuse
   translucency and a live 380–780 nm `simbiguity-plot` reflectance curve (`simbiguity-plants`
   via [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)).
+- [Winter garden: snow & freezing ponds](site/demos/winter/) — a cottage, steep shed, fence
+  and garden pond through winter weather. [`crates/simbiguity-snow`](crates/simbiguity-snow)
+  accumulates snow by upward exposure `max(0, n·up)` below `+1 °C`, sheds slopes steeper
+  than `50°`, compacts snowpack while conserving SWE (Hedstrom–Pomeroy & Anderson), melts
+  south-facing roofs first by surface energy balance (`L_f = 334 kJ/kg`), and freezes the
+  pond by Stefan's law (bridge: [`crates/simbiguity-snow-wasm`](crates/simbiguity-snow-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

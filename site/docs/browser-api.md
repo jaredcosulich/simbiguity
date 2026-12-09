@@ -92,6 +92,7 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 | fluids (smoke rooms, stir tank, liquid pools) | `simbiguity_fluids_wasm.wasm` | `engines/fluids.js` |
 | chemistry (reaction rates: letter, painting, radium dial; flames: candle, door draught, oil lamp) | `simbiguity_chemistry_wasm.wasm` | `engines/chemistry.js` |
 | colour (spectra, historical pigments, paint mixing, metamerism) | `simbiguity_colour_wasm.wasm` | `engines/colour.js` |
+| snow (snowfall accumulation, compaction, energy-balance melt, Stefan lake ice) | `simbiguity_snow_wasm.wasm` | `engines/snow.js` |
 
 ## Versions
 
@@ -371,3 +372,11 @@ kelvin, or `0` for CIE daylight (D65).
 | simulation | `plants_free`, `plants_grow_year`, `plants_new`, `plants_orbit`, `plants_readouts`, `plants_set_age`, `plants_set_competition`, `plants_set_season`, `plants_set_species`, `plants_set_sun_hour`, `plants_set_wind`, `plants_step_wind`, `plants_text_ptr`, `plants_zoom` |
 | drawing | `plants_commands_ptr`, `plants_encode`, `plants_mesh_count`, `plants_mesh_indices_len`, `plants_mesh_indices_ptr`, `plants_mesh_version`, `plants_mesh_vertices_len`, `plants_mesh_vertices_ptr` |
 | plot | `plants_chart_commands_len`, `plants_chart_commands_ptr`, `plants_chart_draw`, `plants_chart_labels_len`, `plants_chart_labels_ptr`, `plants_chart_mesh_count`, `plants_chart_mesh_indices_len`, `plants_chart_mesh_indices_ptr`, `plants_chart_mesh_vertices_len`, `plants_chart_mesh_vertices_ptr` |
+
+### snow: `simbiguity_snow_wasm.wasm`, `engines/snow.js`
+
+| Group | Exports |
+|---|---|
+| status | `snow_abi_version`, `snow_last_error_len`, `snow_last_error_ptr` |
+| simulation | `snow_advance`, `snow_fingerprint`, `snow_free`, `snow_new`, `snow_orbit`, `snow_readouts`, `snow_set_precip`, `snow_set_temp`, `snow_text_ptr`, `snow_zoom` |
+| drawing | `snow_commands_ptr`, `snow_encode`, `snow_mesh_count`, `snow_mesh_indices_len`, `snow_mesh_indices_ptr`, `snow_mesh_surface_len`, `snow_mesh_surface_ptr`, `snow_mesh_vertices_len`, `snow_mesh_vertices_ptr`, `snow_texture_count`, `snow_texture_height`, `snow_texture_pixels_len`, `snow_texture_pixels_ptr`, `snow_texture_srgb`, `snow_texture_width` |

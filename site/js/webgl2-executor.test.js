@@ -88,8 +88,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the sixty-one slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 61);
+  it("lists the sixty-two slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 62);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -107,6 +107,7 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[58], "u_transmissionDiffuse");
     assert.equal(UNIFORMS[59], "u_grassBounds");
     assert.equal(UNIFORMS[60], "u_grassParams");
+    assert.equal(UNIFORMS[61], "u_snow");
     assert.equal(HEIGHT_UNIT, 11);
     assert.equal(GRASS_BEND_UNIT, 11);
     assert.equal(FRESNEL_LUT_UNIT, 14);

@@ -22,6 +22,7 @@ uniform vec4 u_coat;        // x clearcoat, y clearcoat_roughness, z anisotropy,
 uniform vec4 u_sheen;       // rgb sheen_color, w sheen_roughness
 uniform vec4 u_film;        // x has_fresnel_lut, y film_thickness_nm, z film_max_thickness_nm, w film_variation_nm
 uniform vec4 u_subsurface;  // xyz Burley d (m), w thickness/enable (0=off, <0=back-face depth, >0=constant m)
+uniform vec4 u_snow;        // x coverage (0=off), y snow_albedo, z glint_strength, w mask_from_mr_r
 uniform vec4 u_eye;
 uniform float u_emissive;
 uniform float u_exposure;   // nits -> pixel value
@@ -483,6 +484,28 @@ vec2 parallax_uv(vec2 uv, vec3 n, vec3 v) {
   return mix(curUv, prevUv, weight);
 }
 
+// Sparse ice-crystal facet sparkle for snow-covered surfaces: hashes a
+// world-space micro-grid cell to a jittered crystal normal and fires a crisp
+// specular glint when the half-vector h aligns with the facet.
+vec3 snow_hash3(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.xxy + p.yxx) * p.zyx);
+}
+
+float snow_glint(vec3 worldPos, vec3 n, vec3 v, vec3 l, float strength) {
+  if (strength <= 0.0) return 0.0;
+  if (dot(n, l) <= 0.0 || dot(n, v) <= 0.0) return 0.0;
+  vec3 h = normalize(v + l);
+  vec3 cell = floor(worldPos * 72.0);
+  vec3 rnd = snow_hash3(cell);
+  vec3 facet = normalize(n + (rnd - 0.5) * 0.72);
+  float align = max(dot(facet, h), 0.0);
+  float sparkle = smoothstep(0.9945, 0.9994, align);
+  float sparse = step(0.45, rnd.x);
+  return sparkle * sparkle * sparse * strength;
+}
+
 // Tilts the geometric normal n by the normal map at uv. The map stores a
 // direction in tangent space (x along u, y along v, z out of the surface),
 // byte b meaning (b - 128) / 127; the TBN frame turns it into world space.
@@ -612,12 +635,31 @@ void main() {
 
   vec3 color = u_color.rgb * v_tint.rgb * texture(u_albedoMap, uv).rgb;
   vec4 mr = texture(u_metalRoughMap, uv);
-  float ao = mr.r;
+  float ao = (u_snow.x > 0.0 && u_snow.w > 0.5) ? 1.0 : mr.r;
   float r = clamp(u_surface.x * mr.g, MIN_ROUGHNESS, 1.0);
   float a = r * r;
   float metallic = clamp(u_surface.y * mr.b, 0.0, 1.0);
   float transmission = clamp(u_surface.z, 0.0, 1.0);
   float ior = u_surface.w > 0.0 ? u_surface.w : 1.5;
+
+  // Coverage-blended snow layer (masks uploaded from Rust in u_metalRoughMap.r
+  // when u_snow.w > 0.5, or uniform coverage u_snow.x otherwise).
+  float snowCov = 0.0;
+  if (u_snow.x > 0.0) {
+    float mask = u_snow.w > 0.5 ? mr.r : 1.0;
+    snowCov = clamp(u_snow.x * mask, 0.0, 1.0);
+    if (snowCov > 0.0) {
+      float sAlb = clamp(u_snow.y, 0.45, 0.95);
+      vec3 snowColor = vec3(sAlb * 0.96, sAlb * 0.99, min(sAlb * 1.03, 0.97));
+      float snowRough = mix(0.68, 0.84, clamp((sAlb - 0.50) / 0.35, 0.0, 1.0));
+      color = mix(color, snowColor, snowCov);
+      r = mix(r, snowRough, snowCov);
+      a = r * r;
+      metallic = mix(metallic, 0.0, snowCov);
+      transmission = mix(transmission, 0.0, snowCov);
+      ior = mix(ior, 1.309, snowCov);
+    }
+  }
 
   // Indirect light. Without probes (brdf.rs `ambient`): an even glow of
   // radiance u_ambient / PI, returned diffusely and, through Fresnel at the
@@ -642,6 +684,10 @@ void main() {
     spec = fv;
   }
   vec3 diffuseIndirect = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance * ao / PI;
+  if (snowCov > 0.0) {
+    // Cool sky-scattered subsurface fill in snow shadows.
+    diffuseIndirect += vec3(0.07, 0.13, 0.22) * color * snowCov * irradiance * ao / PI;
+  }
   // Sheen and clearcoat indirect layers (brdf.rs `ambient`).
   vec3 sheenColor = clamp(u_sheen.rgb, 0.0, 1.0);
   float sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
@@ -714,7 +760,11 @@ void main() {
       e = eBack * max(dot(n, l), 0.0);
     }
     int slot = int(k.z + 0.5) - 1;
-    if (slot >= 0 && e > 0.0) e *= shadow_factor(slot, v_world, n, l, p.xyz);
+    float shadowVis = 1.0;
+    if (slot >= 0 && e > 0.0) {
+      shadowVis = shadow_factor(slot, v_world, n, l, p.xyz);
+      e *= shadowVis;
+    }
     if (isSss) {
       vec3 dLobe;
       vec3 sLobe;
@@ -733,6 +783,15 @@ void main() {
         float td = clamp(u_transmissionDiffuse, 0.0, 1.0);
         vec3 albedoT = color * (1.0 - metallic) * td;
         nits += diffuse_transmission(albedoT, dot(n, l)) * eBack * tint;
+      }
+    }
+    if (snowCov > 0.0) {
+      float nlRaw = dot(n, l);
+      float wrap = max(clamp((nlRaw + 0.35) / 1.35, 0.0, 1.0) - max(nlRaw, 0.0), 0.0);
+      nits += vec3(0.14, 0.22, 0.32) * color * snowCov * wrap * eBack * shadowVis * tint / PI;
+      float glint = snow_glint(v_world, n, v, l, snowCov * u_snow.z);
+      if (glint > 0.0) {
+        nits += vec3(1.0, 1.02, 1.08) * glint * 18.0 * e * tint;
       }
     }
   }

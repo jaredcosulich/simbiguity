@@ -351,7 +351,8 @@ commands.rs: Uniform :: Impostor = 57
 commands.rs: Uniform :: TransmissionDiffuse = 58
 commands.rs: Uniform :: GrassBounds = 59
 commands.rs: Uniform :: GrassParams = 60
-commands.rs: impl Uniform :: pub const COUNT: u32 = 61
+commands.rs: Uniform :: Snow = 61
+commands.rs: impl Uniform :: pub const COUNT: u32 = 62
 commands.rs: impl Uniform :: pub const ATMOS: [Uniform; crate::media::ATMOS_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const CLOUDS: [Uniform; crate::clouds::CLOUD_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
@@ -1024,6 +1025,7 @@ scene.rs: struct Material :: pub optical_metal: Option<&'static str>
 scene.rs: struct Material :: pub subsurface: Subsurface
 scene.rs: struct Material :: pub thickness: f32
 scene.rs: struct Material :: pub transmission_diffuse: f32
+scene.rs: struct Material :: pub snow: [f32; 4]
 scene.rs: pub struct Subsurface
 scene.rs: struct Subsurface :: pub mfp: [f32; 3]
 scene.rs: struct Subsurface :: pub scale: f32
@@ -1060,6 +1062,8 @@ scene.rs: impl Material :: pub const fn with_fresnel_lut(mut self, lut: TextureI
 scene.rs: impl Material :: pub const fn with_optical_metal(mut self, metal_id: &'static str, lut: TextureId) -> Material
 scene.rs: impl Material :: pub fn with_thin_film(mut self, lut: TextureId, thickness_nm: f32, film_ior: f32, max_thickness_nm: f32) -> Material
 scene.rs: impl Material :: pub fn with_film_variation(mut self, variation_nm: f32) -> Material
+scene.rs: impl Material :: pub fn with_snow(mut self, coverage: f32, albedo: f32, glint: f32, use_mask: bool) -> Material
+scene.rs: impl Material :: pub fn has_snow(&self) -> bool
 scene.rs: impl Material :: pub const fn with_maps(mut self, maps: Maps) -> Material
 scene.rs: impl Material :: pub const fn with_alpha(mut self, alpha: f32) -> Material
 scene.rs: impl Material :: pub const fn with_emissive(mut self, emissive: f32) -> Material

@@ -445,6 +445,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         TransmissionDiffuse,
         GrassBounds,
         GrassParams,
+        Snow,
     ]
     .get(v as usize)
     .copied()
@@ -570,6 +571,7 @@ mod tests {
             Command::SetUniformVec4(Uniform::Coat, [1.0, 0.1, 0.7, 0.5]),
             Command::SetUniformVec4(Uniform::Sheen, [0.9, 0.3, 0.4, 0.35]),
             Command::SetUniformVec4(Uniform::Subsurface, [0.008, 0.005, 0.003, -1.0]),
+            Command::SetUniformVec4(Uniform::Snow, [0.85, 0.85, 0.6, 1.0]),
             Command::SetProgram(Program::Sss),
             Command::FullscreenPass(Program::Sss),
             Command::BindLut(4),
@@ -998,8 +1000,9 @@ mod tests {
         assert_eq!(uniform(58), Some(Uniform::TransmissionDiffuse));
         assert_eq!(uniform(59), Some(Uniform::GrassBounds));
         assert_eq!(uniform(60), Some(Uniform::GrassParams));
-        assert_eq!(uniform(61), None);
-        assert_eq!(Uniform::COUNT, 61);
+        assert_eq!(uniform(61), Some(Uniform::Snow));
+        assert_eq!(uniform(62), None);
+        assert_eq!(Uniform::COUNT, 62);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

@@ -138,6 +138,11 @@ pub struct Material {
     /// fraction of non-metallic diffuse light transmitted through a thin sheet
     /// (leaves, petals, paper) when lit from behind ([`crate::brdf::diffuse_transmission`]).
     pub transmission_diffuse: f32,
+    /// Snow-cover overlay parameters for [`Shading::Pbr`] (`u_snow`):
+    /// `[coverage (0..=1), snow_albedo (0.5..=0.95), glint (0..=1), mask_mode (0/1)]`.
+    /// When `mask_mode > 0.5`, coverage is multiplied per texel by the
+    /// Rust-uploaded mask in `metal_rough.r`. Default `[0.0; 4]` (off).
+    pub snow: [f32; 4],
 }
 
 /// Measured subsurface scattering parameters for translucent dielectrics
@@ -289,6 +294,7 @@ impl Material {
             subsurface: Subsurface::NONE,
             thickness: 0.0,
             transmission_diffuse: 0.0,
+            snow: [0.0; 4],
         }
     }
 
@@ -323,6 +329,7 @@ impl Material {
             subsurface: Subsurface::NONE,
             thickness: 0.0,
             transmission_diffuse: 0.0,
+            snow: [0.0; 4],
         }
     }
 
@@ -357,6 +364,7 @@ impl Material {
             subsurface: Subsurface::NONE,
             thickness: 0.0,
             transmission_diffuse: 0.0,
+            snow: [0.0; 4],
         }
     }
 
@@ -395,6 +403,7 @@ impl Material {
             subsurface: Subsurface::NONE,
             thickness: 0.0,
             transmission_diffuse: 0.0,
+            snow: [0.0; 4],
         }
     }
 
@@ -481,6 +490,40 @@ impl Material {
             0.0
         };
         self
+    }
+
+    /// Adds a snow-cover overlay blended onto this PBR surface (`u_snow`).
+    ///
+    /// - `coverage`: `0..=1` overall snow blend (`0` disables the overlay).
+    /// - `albedo`: snow broadband albedo (`0.50..=0.95`, fresh `0.85` → old `0.50`).
+    /// - `glint`: sparse ice-crystal sparkle intensity (`0..=1`).
+    /// - `use_mask`: when `true`, multiplies `coverage` by the per-texel snow
+    ///   mask stored in `maps.metal_rough`'s red channel.
+    pub fn with_snow(mut self, coverage: f32, albedo: f32, glint: f32, use_mask: bool) -> Material {
+        self.snow = [
+            if coverage.is_finite() {
+                coverage.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
+            if albedo.is_finite() {
+                albedo.clamp(0.45, 0.95)
+            } else {
+                0.85
+            },
+            if glint.is_finite() {
+                glint.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
+            if use_mask { 1.0 } else { 0.0 },
+        ];
+        self
+    }
+
+    /// `true` when this material carries a snow-cover overlay.
+    pub fn has_snow(&self) -> bool {
+        self.shading == Shading::Pbr && self.snow[0] > 0.0
     }
 
     /// The same material with textures `maps`.

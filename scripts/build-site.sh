@@ -7,7 +7,7 @@ set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-bridges="simbiguity-circuits-wasm simbiguity-circuits-view-wasm simbiguity-render-wasm simbiguity-physics-wasm simbiguity-waves-wasm simbiguity-house-wasm simbiguity-audio-wasm simbiguity-thermal-wasm simbiguity-walk-wasm simbiguity-fluids-wasm simbiguity-chemistry-wasm simbiguity-colour-wasm simbiguity-moisture-wasm simbiguity-flocks-wasm simbiguity-terrain-wasm simbiguity-plants-wasm"
+bridges="simbiguity-circuits-wasm simbiguity-circuits-view-wasm simbiguity-render-wasm simbiguity-physics-wasm simbiguity-waves-wasm simbiguity-house-wasm simbiguity-audio-wasm simbiguity-thermal-wasm simbiguity-walk-wasm simbiguity-fluids-wasm simbiguity-chemistry-wasm simbiguity-colour-wasm simbiguity-moisture-wasm simbiguity-flocks-wasm simbiguity-terrain-wasm simbiguity-plants-wasm simbiguity-snow-wasm"
 
 # Respect CARGO_TARGET_DIR / .cargo/config instead of assuming ./target.
 target_dir="$(cargo metadata --format-version 1 --no-deps \

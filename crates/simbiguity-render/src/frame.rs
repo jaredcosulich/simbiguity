@@ -198,6 +198,7 @@ fn encode(
         shadows: &shadows,
         gi: false,
         sss: false,
+        has_snow: false,
     };
     let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
     let glows = !buf.glows.is_empty() || has_particles;
@@ -206,6 +207,10 @@ fn encode(
         .opaque
         .iter()
         .any(|&i| scene.nodes[i].material.has_subsurface());
+    let has_snow = buf
+        .opaque
+        .iter()
+        .any(|&i| scene.nodes[i].material.has_snow());
     // Light in the air and aerial perspective need real units, so only the
     // physical camera draws them; clear air with no atmosphere draws nothing.
     let active_atmos = (scene.post.tone == Tone::Filmic)
@@ -242,6 +247,7 @@ fn encode(
     // its indirect light or subsurface diffuse buffer.
     enc.gi = gi;
     enc.sss = has_sss;
+    enc.has_snow = has_snow;
     if let (Some(cloud), Some(p)) = (active_clouds, &hdr) {
         p.cloud_shadow_begin(enc.out);
         enc.use_program(Program::CloudShadow);
@@ -583,6 +589,8 @@ struct Encoder<'a> {
     gi: bool,
     /// The frame has at least one visible subsurface-scattering node.
     sss: bool,
+    /// The frame has at least one visible snow-covered PBR node.
+    has_snow: bool,
 }
 
 impl Encoder<'_> {
@@ -849,6 +857,9 @@ impl Encoder<'_> {
                 } else {
                     o.push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
                 }
+            }
+            if self.has_snow {
+                o.push(&Command::SetUniformVec4(Uniform::Snow, m.snow));
             }
             o.push(&Command::BindTextures(t.words()));
             if let Some(h) = t.height {
@@ -2382,5 +2393,34 @@ mod tests {
         assert!(cs
             .iter()
             .any(|c| matches!(c, Command::DrawInstancedTransforms { .. })));
+    }
+
+    /// `Uniform::Snow` is emitted only when a scene has at least one snow-covered
+    /// PBR material; scenes without snow emit zero `Uniform::Snow` commands.
+    #[test]
+    fn snow_uniform_is_emitted_only_when_a_scene_uses_snow() {
+        let bare = pbr_scene(1);
+        let bare_mat = Material::pbr([0.1, 0.1, 0.12], 0.6, 0.0);
+        assert!(!bare_mat.has_snow());
+        let bare_snow = encode(&bare)
+            .iter()
+            .filter(|c| matches!(c, Command::SetUniformVec4(Uniform::Snow, _)))
+            .count();
+        assert_eq!(bare_snow, 0);
+
+        let mut snowy = pbr_scene(1);
+        let roof = snowy.add_mesh(Mesh::cuboid(Vec3::new(2.0, 0.2, 2.0)));
+        let snow_mat = bare_mat.with_snow(0.9, 0.85, 0.7, true);
+        assert!(snow_mat.has_snow());
+        snowy.add_node(roof, Mat4::IDENTITY, snow_mat);
+        let cs = encode(&snowy);
+        assert!(cs.iter().any(|c| matches!(
+            c,
+            Command::SetUniformVec4(Uniform::Snow, [cov, alb, glint, mask])
+                if (*cov - 0.9).abs() < 1e-6
+                    && (*alb - 0.85).abs() < 1e-6
+                    && (*glint - 0.7).abs() < 1e-6
+                    && (*mask - 1.0).abs() < 1e-6
+        )));
     }
 }

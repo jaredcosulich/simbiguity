@@ -993,6 +993,16 @@
     ]
   },
   {
+    "description": "JavaScript handle wrapper around simbiguity-snow-wasm exports copying meshes, textures, command buffers, and JSON readouts out of linear memory.",
+    "filePath": "site/js/snow-bridge.js",
+    "name": "SnowScene",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "site/js/snow-bridge.test.js"
+  },
+  {
     "description": "The Soft Bodies demo page: interactive 3D stable neo-Hookean XPBD and von Mises plasticity demo with rubber ball bounce, hand-pressed cushion recovery, copper wire plastic yield vs spring steel, and soft-block-on-shelf coexistence.",
     "filePath": "site/demos/softbodies/index.html",
     "name": "SoftBodiesPage",
@@ -1192,6 +1202,22 @@
     }
   },
   {
+    "description": "Interactive 3D winter garden showcase demonstrating overnight snowfall, sunny south-slope thaw, five-night Stefan pond freezing, 60-degree steep roof shedding, and warm-day rain.",
+    "filePath": "site/demos/winter/index.html",
+    "name": "WinterPage",
+    "scenarios": [
+      "winter-overnight-snowfall",
+      "winter-sunny-roof-thaw",
+      "winter-pond-freezing-over-five-cold-nights",
+      "winter-steep-roof-shedding-snow",
+      "winter-warm-rainy-day"
+    ],
+    "tags": [
+      "3d-rendering",
+      "snow"
+    ]
+  },
+  {
     "description": "Deterministic absolute value by clearing the sign bit.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "abs",
@@ -1217,6 +1243,15 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Applies snowfall, steep-slope shedding, rain wetting, and clear-night hoarfrost deposition to a single SnowElement.",
+    "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+    "name": "accumulate_element",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
     "description": "Runs a bottom-up pass over branch segments and leaves to compute per-node cantilever reach and carried rod and foliage drag areas.",
@@ -2054,6 +2089,15 @@
     "testFile": "crates/simbiguity-physics/src/oscillator_tests.rs"
   },
   {
+    "description": "Applies net energy flux to warm or cool a snowpack, melt solid snow at 334 kJ/kg, refreeze held water, and drain excess runoff.",
+    "filePath": "crates/simbiguity-snow/src/melt.rs",
+    "name": "apply_energy_balance",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
     "description": "Applies a raw, polished or worn finish to a surface's roughness and friction.",
     "filePath": "crates/simbiguity-materials/src/modifiers.rs",
     "name": "apply_finish",
@@ -2799,6 +2843,26 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Bakes dynamic pond albedo and roughness/snow-mask textures transitioning from open water to frosty Stefan lake ice.",
+    "filePath": "crates/simbiguity-snow-wasm/src/bake.rs",
+    "name": "bake_pond_textures",
+    "tags": [
+      "snow",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes per-texel Rust snow-coverage masks into the R channel of linear metal_rough textures for pbr.frag.",
+    "filePath": "crates/simbiguity-snow-wasm/src/bake.rs",
+    "name": "bake_snow_mask_texture",
+    "tags": [
+      "snow",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "Bakes weathered brass with fingerprints on handled stems and dark oxide / verdigris tarnish concentrated in concave crevices.",
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "bake_weathered_brass",
@@ -3279,6 +3343,15 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/controls.test.js"
+  },
+  {
+    "description": "Binds scene tab, step, speed, pause, restart, and weather slider DOM events to demo handlers.",
+    "filePath": "site/demos/winter/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "site/demos/winter/controls.test.js"
   },
   {
     "description": "Binds pointer-drag look-around listeners on the landscape canvas.",
@@ -4102,6 +4175,15 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Builds the 11 surface SnowElements for the winter garden structures and seeds the Thaw preset snowpack.",
+    "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
+    "name": "build_garden_cover",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds the non-porous window glass scene preset with glossy surface beads.",
     "filePath": "crates/simbiguity-moisture-wasm/src/presets.rs",
     "name": "build_glass",
@@ -4355,6 +4437,16 @@
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
   },
   {
+    "description": "Populates the 3D winter garden Scene with ground, cottage, steep shed, fence, pond, and ice gauge nodes.",
+    "filePath": "crates/simbiguity-snow-wasm/src/layout.rs",
+    "name": "build_scene_geometry",
+    "tags": [
+      "snow",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "Allocates and populates a Palubicki 3D shadow-voxel grid with self-shading from existing nodes and neighbour canopies.",
     "filePath": "crates/simbiguity-plants/src/canopy.rs",
     "name": "build_shadow_grid",
@@ -4457,6 +4549,15 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Constructs the scripted WeatherSim schedule for each of the five winter showcase presets.",
+    "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
+    "name": "build_weather_sim",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
     "description": "Builds the plastic-yield comparison scene with a cantilevered copper wire beside an elastic spring-steel rod under a brass roller.",
@@ -5183,6 +5284,24 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/room.rs"
+  },
+  {
+    "description": "Validates that a snow or ice thermophysical parameter is finite and strictly positive.",
+    "filePath": "crates/simbiguity-snow/src/error.rs",
+    "name": "check_positive",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
+    "description": "Validates that a snow parameter is finite and lies within closed bounds [lo, hi].",
+    "filePath": "crates/simbiguity-snow/src/error.rs",
+    "name": "check_range",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
     "description": "Shared right-hand-side length check returning DimensionMismatch.",
@@ -6820,10 +6939,28 @@
     "testFile": "site/demos/landscape/state.test.js"
   },
   {
+    "description": "Clamps and snaps precipitation rate to 0.5 mm/h steps in [0, 8].",
+    "filePath": "site/demos/winter/controls.js",
+    "name": "clampPrecip",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
     "description": "Clamps storm duration seconds to `0..=600`.",
     "filePath": "site/demos/landscape/erosion.js",
     "name": "clampStorm",
     "testFile": "site/demos/landscape/erosion.test.js"
+  },
+  {
+    "description": "Clamps and rounds air temperature values to the winter demo slider range [-20, 12] C.",
+    "filePath": "site/demos/winter/controls.js",
+    "name": "clampTemp",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "site/demos/winter/controls.test.js"
   },
   {
     "description": "Clamps atmospheric turbidity to the physical alpine-to-hazy slider range.",
@@ -6901,6 +7038,15 @@
     "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
+    "description": "Classifies live weather inputs into a human-readable winter regime label.",
+    "filePath": "crates/simbiguity-snow-wasm/src/readouts.rs",
+    "name": "classify_phase",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "Clears color and depth on the bound framebuffer and zeros extra attachments on scene and GI targets.",
     "filePath": "site/js/gl-bindings.js",
     "name": "clearBoundTarget",
@@ -6908,6 +7054,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Clears the thread-local last error message in simbiguity-snow-wasm.",
+    "filePath": "crates/simbiguity-snow-wasm/src/status.rs",
+    "name": "clear_error",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
     "description": "Const constructor for a cited ClearcoatLayer block in the material catalog.",
@@ -7482,6 +7638,15 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Advances snowpack density under Anderson (1976) overburden and destructive metamorphism while strictly conserving SWE.",
+    "filePath": "crates/simbiguity-snow/src/pack.rs",
+    "name": "compact_snow",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
     "description": "Compiles one shader stage, throwing the driver log on failure.",
@@ -8142,6 +8307,16 @@
     }
   },
   {
+    "description": "Allocates blank dynamic snow-mask and pond-ice textures inside the 3D winter garden Scene.",
+    "filePath": "crates/simbiguity-snow-wasm/src/bake.rs",
+    "name": "create_mask_textures",
+    "tags": [
+      "snow",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "Helper for create_orbit",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "create_orbit",
@@ -8671,6 +8846,15 @@
       "engine-status"
     ],
     "testFile": "xtask/src/main_tests.rs"
+  },
+  {
+    "description": "Mixes newly fallen snow onto a SnowElement while conserving total SWE, updating bulk density, age, and temperature.",
+    "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+    "name": "deposit_fresh_snow",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
     "description": "Squared distance from the eye to a node origin, used to sort glass back to front.",
@@ -12076,6 +12260,15 @@
     "testFile": "site/demos/rc-charging/torch.test.js"
   },
   {
+    "description": "Formats precipitation rate slider labels in mm/h to one decimal place.",
+    "filePath": "site/demos/winter/controls.js",
+    "name": "formatPrecip",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
     "description": "Formats a reading with its unit, or an em dash when there is none.",
     "filePath": "site/demos/hello-circuit/readouts.js",
     "name": "formatReading",
@@ -12092,6 +12285,15 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/circuit-3d/readouts.test.js"
+  },
+  {
+    "description": "Formats raw SnowScene telemetry into element-id to formatted-text pairs for the readout sidebar.",
+    "filePath": "site/demos/winter/readouts.js",
+    "name": "formatReadouts",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "site/demos/winter/readouts.test.js"
   },
   {
     "description": "Formats state",
@@ -12118,6 +12320,15 @@
     "testFile": "site/demos/fluids/format.test.js"
   },
   {
+    "description": "Formats signed whole-degree Celsius slider labels for the winter demo.",
+    "filePath": "site/demos/winter/controls.js",
+    "name": "formatTemp",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
     "description": "Helper for format_goal",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
     "name": "format_goal",
@@ -12126,6 +12337,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Formats live snowpack, roof, wall, fence, and Stefan pond ice metrics into a JSON payload.",
+    "filePath": "crates/simbiguity-snow-wasm/src/readouts.rs",
+    "name": "format_readouts",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
     "description": "Solves L y = P b with the implied unit diagonal.",
@@ -12265,6 +12485,15 @@
     "testFile": "xtask/src/walk_path.rs"
   },
   {
+    "description": "Computes fresh snowfall density from air temperature using the Hedstrom and Pomeroy (1998) exponential relation.",
+    "filePath": "crates/simbiguity-snow/src/pack.rs",
+    "name": "fresh_snow_density",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
     "description": "Computes exact unpolarised dielectric Fresnel reflectance including total internal reflection beyond the critical angle.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "fresnel_dielectric_exact",
@@ -12340,6 +12569,16 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
+  },
+  {
+    "description": "Builds triangular vertical gable wall end-caps for the cottage and Alpine shed.",
+    "filePath": "crates/simbiguity-snow-wasm/src/geometry.rs",
+    "name": "gable_prism_mesh",
+    "tags": [
+      "snow",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
     "description": "Linear playback gain for a level in dB relative to full scale, capped at 2.",
@@ -13270,6 +13509,15 @@
       "weather"
     ],
     "testFile": "site/demos/weather/state.test.js"
+  },
+  {
+    "description": "Serializes non-default winter demo state back into a compact URL hash string.",
+    "filePath": "site/demos/winter/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "site/demos/winter/state.test.js"
   },
   {
     "description": "Formats the 64-bit state hash as 16 hex digits from its two exact 32-bit halves.",
@@ -14611,6 +14859,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "Returns true when air temperature is below the +1 C rain-snow threshold so precipitation falls as snow.",
+    "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+    "name": "is_snow_temperature",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
     "description": "Whether a path under src/ holds only test code (*_tests.rs or a tests.rs module), which the public listing skips.",
     "filePath": "xtask/src/public_api.rs",
     "name": "is_test_file",
@@ -15145,6 +15402,16 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Returns the byte length of the last UTF-8 error string in simbiguity-snow-wasm.",
+    "filePath": "crates/simbiguity-snow-wasm/src/status.rs",
+    "name": "last_error_len",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the byte length of the last recorded terrain bridge UTF-8 error message.",
     "filePath": "crates/simbiguity-terrain-wasm/src/status.rs",
     "name": "last_error_len",
@@ -15183,6 +15450,16 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the last UTF-8 error string in simbiguity-snow-wasm.",
+    "filePath": "crates/simbiguity-snow-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
     "description": "Returns a pointer to the last recorded terrain bridge UTF-8 error message.",
@@ -15976,6 +16253,16 @@
       "justification": "browser fetch boundary",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Fetches, instantiates, and ABI-validates simbiguity_snow_wasm.wasm and returns the snow browser API.",
+    "filePath": "site/js/engines/snow.js",
+    "name": "loadSnow",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "site/js/snow-bridge.test.js"
   },
   {
     "description": "Fetches, instantiates, and ABI-validates the simbiguity-terrain-wasm module and returns the terrain engine API.",
@@ -17033,6 +17320,16 @@
     ]
   },
   {
+    "description": "Bootstraps WebGL2Executor and simbiguity_snow_wasm for the interactive 3D winter garden page.",
+    "filePath": "site/demos/winter/demo.js",
+    "name": "main",
+    "tags": [
+      "snow",
+      "3d-rendering"
+    ],
+    "testFile": "site/smoke.test.js"
+  },
+  {
     "description": "Box-drop page entry point: loads the physics and render bridges, builds the world, wires Drop again and runs the fixed-step animation loop.",
     "filePath": "site/examples/box-drop/main.js",
     "name": "main",
@@ -17274,6 +17571,16 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "Reads a material's linear RGB albedo from simbiguity-materials with a fallback colour.",
+    "filePath": "crates/simbiguity-snow-wasm/src/layout.rs",
+    "name": "mat_rgb",
+    "tags": [
+      "snow",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "The proportions of `pigments` whose thick layer looks the same as a surface of reflectance `target` under `light` (ΔE₀₀ below 0.5). This is colour matching as a restorer or a paint shop does it, solved by the Gauss–Newton method on the logarithms of the weights (so they stay positive). Three numbers must match (L*, a*, b*) and one weight is fixed to set the scale, so use **four** pigments for an exact match in general. The returned weights sum to 1, in the order of `pigments`. Because the match is made under one light, the two surfaces may not match under another: that is metamerism. Fails with [`ColourError::NoMatch`] (the closest ΔE₀₀ found) when the pigments cannot reach the colour.",
     "filePath": "crates/simbiguity-colour/src/paint.rs",
     "name": "match_mix",
@@ -17308,6 +17615,15 @@
       "textures"
     ],
     "testFile": "site/demos/material-library/state.test.js"
+  },
+  {
+    "description": "Computes broadband linear luminance albedo for a material catalog entry.",
+    "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
+    "name": "material_albedo_lum",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
     "description": "The index of a catalog material id in the bridge's material list, 0 if missing.",
@@ -17488,6 +17804,15 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
+    "description": "Computes the exact joules needed to warm snow mass to 0 C and melt it at L_f = 334 kJ/kg.",
+    "filePath": "crates/simbiguity-snow/src/melt.rs",
+    "name": "melt_energy_joules",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
     "description": "Merges a weather control change into page state, clearing manual altitude override when switching viewpoints.",
@@ -21592,6 +21917,16 @@
     "testFile": "site/demos/colour/state.test.js"
   },
   {
+    "description": "Builds an elliptical horizontal disc mesh with radial UVs for the garden pond and stone rim.",
+    "filePath": "crates/simbiguity-snow-wasm/src/geometry.rs",
+    "name": "pond_disc_mesh",
+    "tags": [
+      "snow",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "A liquid view's readouts as labelled strings: time, litres, the level in centimetres (signed on the pond), the jet speed or a dash, Torricelli's speed and the fastest water.",
     "filePath": "site/demos/fluids/format.js",
     "name": "poolReadoutText",
@@ -21993,6 +22328,16 @@
     "testFile": "site/demos/rc-charging/torch.test.js"
   },
   {
+    "description": "Returns the initial OrbitCamera framing tailored to highlight each winter preset's signature physics.",
+    "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
+    "name": "preset_camera",
+    "tags": [
+      "snow",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "Maps a numeric bridge preset code 0 through 3 to the corresponding LandscapePreset variant.",
     "filePath": "crates/simbiguity-terrain-wasm/src/view.rs",
     "name": "preset_from_u32",
@@ -22374,6 +22719,26 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Validates and dereferences an opaque snow scene handle as a mutable reference.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "ptr_mut",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Validates and dereferences an opaque snow scene handle as a shared reference.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "ptr_ref",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
     "description": "The listing line for a source line inside a given block, if the item is public: pub items, enum variants and trait methods.",
@@ -23400,6 +23765,15 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry/src/catalog.rs"
+  },
+  {
+    "description": "Redistributes dry surface snow from windward to leeward slopes above 4 m/s wind speed while strictly conserving total SWE.",
+    "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+    "name": "redistribute_wind_drift",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
     "description": "Cuts `points` down to [`MAX_MANIFOLD_POINTS`]: the deepest, the one furthest from it, the one making the biggest triangle with those two, and the one furthest outside that triangle.",
@@ -26893,6 +27267,15 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Steps WeatherSim and queries simbiguity-sky solar position and sunlight to build WeatherInputs for SnowCover.",
+    "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
+    "name": "sample_forcing",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "Bilinearly samples a 1D conductor Fresnel or 2D thin-film LUT texture matching pbr.frag's sample_fresnel_lut.",
     "filePath": "crates/simbiguity-render/src/brdf_fresnel.rs",
     "name": "sample_fresnel_lut",
@@ -27443,6 +27826,16 @@
       "cloth-and-rope"
     ],
     "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
+  },
+  {
+    "description": "Stores a UTF-8 error message for retrieval across the snow WASM C-ABI.",
+    "filePath": "crates/simbiguity-snow-wasm/src/status.rs",
+    "name": "set_error",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
     "description": "Scene helper: replaces a joint's motor, refusing a joint that does not exist.",
@@ -28205,6 +28598,25 @@
     "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
+    "description": "Computes the fraction of falling snow retained by a slope, tapering from 1 below 35 degrees to 0 at or above snow's 50-degree critical angle.",
+    "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+    "name": "slope_retention",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
+    "description": "Builds a rectangular roof or ground slab mesh with UV and tangent buffers for per-texel snow masks.",
+    "filePath": "crates/simbiguity-snow-wasm/src/geometry.rs",
+    "name": "sloped_panel_mesh",
+    "tags": [
+      "snow",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "Height-correlated Smith masking-shadowing G for GGX.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "smith_g",
@@ -28352,6 +28764,324 @@
       "batteries"
     ],
     "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
+  },
+  {
+    "description": "Constructs the public snow engine API object over a validated Bridge instance.",
+    "filePath": "site/js/engines/snow.js",
+    "name": "snowApi",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "site/js/snow-bridge.test.js"
+  },
+  {
+    "description": "Wraps pre-instantiated simbiguity-snow-wasm exports into the snow browser API.",
+    "filePath": "site/js/engines/snow.js",
+    "name": "snowFromExports",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "site/js/snow-bridge.test.js"
+  },
+  {
+    "description": "WASM export returning the snow browser API version (1).",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_abi_version",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export advancing weather, snowpack, and Stefan pond ice by simulated seconds.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_advance",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes snowpack solar albedo decaying exponentially with snow age from 0.85 fresh toward 0.50 old snow.",
+    "filePath": "crates/simbiguity-snow/src/pack.rs",
+    "name": "snow_albedo",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to the encoded u32 draw-command buffer.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_commands_ptr",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes effective thermal conductivity of snow from bulk density using Sturm et al. (1997).",
+    "filePath": "crates/simbiguity-snow/src/pack.rs",
+    "name": "snow_conductivity",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
+    "description": "WASM export encoding one WebGL2 draw-command frame for the winter garden scene.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_encode",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning the deterministic 64-bit FNV-1a fingerprint of SnowCover state.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_fingerprint",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export freeing a WinterView handle created by snow_new.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_free",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning the byte length of the last snow bridge error string.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_last_error_len",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to the last snow bridge error string.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_last_error_ptr",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning the number of 3D meshes in the winter garden scene.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_mesh_count",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning the element count of a mesh's index buffer.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_mesh_indices_len",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to a mesh's u32 triangle index buffer.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_mesh_indices_ptr",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning the float count of a mesh's UV and tangent buffer.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_mesh_surface_len",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to a mesh's interleaved UV and tangent buffer.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_mesh_surface_ptr",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning the float count of a mesh's vertex buffer.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_mesh_vertices_len",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to a mesh's interleaved vertex buffer.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_mesh_vertices_ptr",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export allocating a WinterView preset by numeric scene code and returning its opaque handle.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_new",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export orbiting the winter garden camera by yaw and pitch radians.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_orbit",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export formatting live winter physics readouts as JSON and returning byte length.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_readouts",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export overriding precipitation rate in mm/h for a live snow scene.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_set_precip",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export overriding air temperature in degrees Celsius for a live snow scene.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_set_temp",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to the formatted JSON readout buffer.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_text_ptr",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning the number of dynamic snow-mask and pond textures.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_texture_count",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning the texel height of a dynamic texture.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_texture_height",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning the byte length of a dynamic texture's RGBA8 pixel buffer.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_texture_pixels_len",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to a dynamic texture's RGBA8 pixels.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_texture_pixels_ptr",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export reporting whether a dynamic texture is sRGB-encoded (1) or linear (0).",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_texture_srgb",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export returning the texel width of a dynamic texture.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_texture_width",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM export zooming the winter garden camera by a multiplicative factor.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_zoom",
+    "tags": [
+      "snow",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
     "description": "Translucent castile / glycerine soap material.",
@@ -29318,6 +30048,15 @@
     "testFile": "site/demos/weather/state.test.js"
   },
   {
+    "description": "Parses winter demo scene slug, speed, extra hours, and still mode from the URL hash.",
+    "filePath": "site/demos/winter/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "site/demos/winter/state.test.js"
+  },
+  {
     "description": "Formats state for slider",
     "filePath": "site/demos/analogies/mapping.js",
     "name": "stateToSlider",
@@ -29353,6 +30092,15 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "Computes closed-form bare lake-ice thickness in metres via Stefan's square-root conduction law.",
+    "filePath": "crates/simbiguity-snow/src/ice.rs",
+    "name": "stefan_thickness",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
     "description": "Advances the active TerrainWorld by a geological year or storm-second increment and refreshes the hash, UI, and frame.",
@@ -29971,6 +30719,15 @@
     "testFile": "crates/simbiguity-audio/src/contact.rs"
   },
   {
+    "description": "Computes shortwave, longwave, sensible, and net surface energy fluxes in W/m^2 on a snow element.",
+    "filePath": "crates/simbiguity-snow/src/melt.rs",
+    "name": "surface_energy_flux",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
     "description": "A catalog material's id, its dry friction, and the factor its `finish` and `wetness` put on that friction.",
     "filePath": "crates/simbiguity-physics/src/surface.rs",
     "name": "surface_of",
@@ -30024,6 +30781,15 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/readouts.test.js"
+  },
+  {
+    "description": "Converts snowpack depth and density into snow water equivalent in mm of liquid water (kg/m^2).",
+    "filePath": "crates/simbiguity-snow/src/pack.rs",
+    "name": "swe_mm",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
     "description": "The box a sweep can reach over its step: start box stretched by the move and grown by how far turning carries any point.",
@@ -30236,6 +31002,15 @@
     "testFile": "site/demos/sun/controls.test.js"
   },
   {
+    "description": "Syncs winter scene title, blurb, caption, tab selection, speed selector, and pause button label.",
+    "filePath": "site/demos/winter/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
     "description": "Syncs erosion preset buttons, years counter, and Erode button label.",
     "filePath": "site/demos/landscape/erosion.js",
     "name": "syncErosionControls",
@@ -30288,6 +31063,15 @@
       "joints"
     ],
     "testFile": "site/demos/mechanisms/controls.test.js"
+  },
+  {
+    "description": "Syncs the air temperature and precipitation sliders and labels from live telemetry.",
+    "filePath": "site/demos/winter/controls.js",
+    "name": "syncWeatherSliders",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "site/demos/winter/controls.test.js"
   },
   {
     "description": "Time for a mode to fade 60 dB from its frequency and loss factor, T60 = 6.908/(pi f eta).",
@@ -31073,6 +31857,16 @@
     "testFile": "crates/simbiguity-colour/src/cie.rs"
   },
   {
+    "description": "Converts a linear RGB intensity in [0, 1] into an 8-bit sRGB channel value.",
+    "filePath": "crates/simbiguity-snow-wasm/src/bake.rs",
+    "name": "to_srgb_u8",
+    "tags": [
+      "snow",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
     "description": "Converts a simbiguity-texture RGBA8 Image into a simbiguity-render Texture with its sRGB flag.",
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "to_texture",
@@ -31527,6 +32321,15 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Computes the cosine between two vectors safely, returning 0 if either vector has zero length.",
+    "filePath": "crates/simbiguity-snow/src/melt.rs",
+    "name": "unit_dot",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
     "description": "Splits a light into the same light at unit strength, its real strength and its colour.",
     "filePath": "crates/simbiguity-render/src/probes/gi_scene.rs",
     "name": "unit_light",
@@ -31573,6 +32376,15 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/image.rs"
+  },
+  {
+    "description": "Panic-free fallback constructing a default WeatherSim when Climate::default is known valid.",
+    "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
+    "name": "unreachable_fallback",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
     "description": "The overlay text for an error thrown while drawing: the explanation for HdrUnsupportedError, null for none; any other error is rethrown.",
@@ -31874,6 +32686,15 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Computes upward snowfall exposure max(0, n.up) from a surface normal, returning 0 on vertical walls and overhangs.",
+    "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+    "name": "upward_exposure",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
     "description": "Returns the padded bounding box `[lo, hi)` around all `valid` faces of component `a`, or `None` when no face is valid.",
@@ -33785,6 +34606,15 @@
       "weather"
     ],
     "testFile": "site/demos/weather/readouts.test.js"
+  },
+  {
+    "description": "Writes formatted winter physics readouts into matching sidebar DOM elements.",
+    "filePath": "site/demos/winter/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "snow"
+    ],
+    "testFile": "site/demos/winter/readouts.test.js"
   },
   {
     "description": "Helper for writeState",

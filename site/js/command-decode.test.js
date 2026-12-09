@@ -100,13 +100,11 @@ describe("decodeCommands projector", () => {
 });
 
 describe("UNIFORMS indirect light slots", () => {
-  // The irradiance probes add four uniform slots after the night-vision
-  // stage's, in the order Rust numbers them (ProbeOrigin = 32 … Gi = 35 in
-  // commands.rs): where the probe grid starts, how far apart its probes
-  // are, how many there are per axis, and the screen-space passes'
-  // settings.
-  it("lists the probe GI surface cloud terrain atmosphere transmission and grass slots at 32 to 60", () => {
-    assert.equal(UNIFORMS.length, 61);
+  // The irradiance probes, surface, cloud, terrain, atmosphere, transmission,
+  // grass and snow slots follow the night-vision stage in the exact order Rust
+  // numbers them in commands.rs.
+  it("lists the probe GI surface cloud terrain atmosphere transmission grass and snow slots at 32 to 61", () => {
+    assert.equal(UNIFORMS.length, 62);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -114,6 +112,7 @@ describe("UNIFORMS indirect light slots", () => {
       "u_atmosRayleigh", "u_atmosAerosol", "u_atmosScale", "u_atmosSun", "u_atmosSunColor", "u_atmosSkyColor",
       "u_impostor", "u_transmissionDiffuse",
       "u_grassBounds", "u_grassParams",
+      "u_snow",
     ]);
   });
 });

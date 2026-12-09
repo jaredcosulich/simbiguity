@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Winter garden: snow accumulation, thaw &amp; freezing ponds · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #505868; --ink: #18202c; --card: #fff; --bg: #f3f6fa; --border: #d7dfe9; }
+    html { background: var(--bg); }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1060px; margin: 1.4rem auto; padding: 0 1rem; line-height: 1.45; color: var(--ink); }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    .lede { color: var(--muted); margin: 0 0 0.9rem; max-width: 78ch; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.8rem 0 1rem; }
+    button, select { font: inherit; padding: 0.36rem 0.85rem; border-radius: 6px; border: 1px solid #c2ccd9; background: #fff; color: var(--ink); cursor: pointer; }
+    button:hover { background: #edf2f8; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] { background: #1d3557; color: #fff; border-color: #1d3557; }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+    section > p.blurb { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.94rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 305px; gap: 1.1rem; align-items: start; }
+    #view { display: block; width: 100%; aspect-ratio: 4 / 3; background: #263448; border-radius: 8px; touch-action: none; cursor: grab; }
+    #view:active { cursor: grabbing; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin-top: 0.75rem; }
+    .weather-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid #e5ebf3; font-size: 0.88rem; }
+    .weather-controls label { display: flex; flex-direction: column; gap: 0.2rem; }
+    .weather-controls input[type="range"] { width: 100%; }
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .readouts { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.88rem; font-variant-numeric: tabular-nums; background: #f8fafd; border: 1px solid #e1e8f0; border-radius: 8px; padding: 0.85rem 0.95rem; }
+    .readouts h3 { margin: 0.35rem 0 0.1rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .readouts h3:first-child { margin-top: 0; }
+    .row { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid #eaeff5; padding-bottom: 0.22rem; }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    @media (max-width: 800px) { .stage { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Snow that settles and melts, and ponds that freeze</h1>
+  <p class="lede">A winter garden driven by <code>simbiguity-snow</code>, <code>simbiguity-weather</code> and <code>simbiguity-sky</code>:
+    snowfall accumulation by upward exposure and 50° slope shedding, Hedstrom–Pomeroy density &amp; Anderson compaction,
+    energy-balance snowmelt (<code>L<sub>f</sub> = 334 kJ/kg</code>), glinting ice crystals, and Stefan's law pond ice.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Winter garden scenarios">
+    <button role="tab" data-scene="overnight">Overnight snowfall</button>
+    <button role="tab" data-scene="thaw">Sunny roof thaw</button>
+    <button role="tab" data-scene="pond">Pond freezing (5 nights)</button>
+    <button role="tab" data-scene="steep">Steep roof shedding</button>
+    <button role="tab" data-scene="warm">Warm rainy day</button>
+  </nav>
+
+  <section>
+    <h2 id="scene-title">Overnight snowfall — roofs and fence tops white, walls bare</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view"></canvas>
+        <p id="scene-caption" class="caption"></p>
+
+        <div class="controls">
+          <button id="step-day">+24 h</button>
+          <label>Speed
+            <select id="speed">
+              <option value="900">15 min/s</option>
+              <option value="1800">30 min/s</option>
+              <option value="3600">1 h/s</option>
+              <option value="14400">4 h/s</option>
+              <option value="43200">12 h/s</option>
+            </select>
+          </label>
+          <button id="pause">Pause</button>
+          <button id="restart">Restart</button>
+        </div>
+
+        <div class="weather-controls">
+          <label>
+            <span>Air temperature: <b id="temp-val">-4 °C</b></span>
+            <input id="temp-slider" type="range" min="-20" max="12" step="1" value="-4">
+          </label>
+          <label>
+            <span>Precipitation: <b id="precip-val">2.5 mm/h</b></span>
+            <input id="precip-slider" type="range" min="0" max="8" step="0.5" value="2.5">
+          </label>
+        </div>
+      </div>
+
+      <aside class="readouts" aria-label="Winter physics readouts">
+        <h3>Weather &amp; sky</h3>
+        <div class="row"><span>Elapsed</span><b id="r-time">0.0 h</b></div>
+        <div class="row"><span>Condition</span><b id="r-phase">–</b></div>
+        <div class="row"><span>Air temperature</span><b id="r-temp">–</b></div>
+        <div class="row"><span>Precipitation</span><b id="r-precip">–</b></div>
+        <div class="row"><span>Solar irradiance</span><b id="r-solar">–</b></div>
+
+        <h3>Snowpack (ground)</h3>
+        <div class="row"><span>Depth</span><b id="r-ground">–</b></div>
+        <div class="row"><span>Density (ρ)</span><b id="r-density">–</b></div>
+        <div class="row"><span>Water equiv (SWE)</span><b id="r-swe">–</b></div>
+        <div class="row"><span>Snow albedo (α)</span><b id="r-albedo">–</b></div>
+
+        <h3>Roofs, fence &amp; walls</h3>
+        <div class="row"><span>South roof (28°)</span><b id="r-south">–</b></div>
+        <div class="row"><span>North roof (28°)</span><b id="r-north">–</b></div>
+        <div class="row"><span>Steep roof (60°)</span><b id="r-steep">–</b></div>
+        <div class="row"><span>Fence top rail</span><b id="r-fence">–</b></div>
+        <div class="row"><span>Vertical brick wall</span><b id="r-wall">0.0 cm</b></div>
+
+        <h3>Garden pond (Stefan's law)</h3>
+        <div class="row"><span>Ice thickness</span><b id="r-ice">–</b></div>
+        <div class="row"><span>Freezing degree-days</span><b id="r-fdd">–</b></div>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

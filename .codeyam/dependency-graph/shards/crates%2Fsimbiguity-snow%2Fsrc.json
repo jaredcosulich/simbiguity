@@ -1,0 +1,2917 @@
+{
+  "entities": {
+    "crates/simbiguity-snow/src/accumulate.rs::CRITICAL_SLOPE_COS": {
+      "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs::slope_retention",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "CRITICAL_SLOPE_COS"
+    },
+    "crates/simbiguity-snow/src/accumulate.rs::CRITICAL_SLOPE_DEGREES": {
+      "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "CRITICAL_SLOPE_DEGREES"
+    },
+    "crates/simbiguity-snow/src/accumulate.rs::DRIFT_THRESHOLD_M_S": {
+      "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "DRIFT_THRESHOLD_M_S"
+    },
+    "crates/simbiguity-snow/src/accumulate.rs::RAIN_SNOW_THRESHOLD_C": {
+      "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs::is_snow_temperature",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "RAIN_SNOW_THRESHOLD_C"
+    },
+    "crates/simbiguity-snow/src/accumulate.rs::accumulate_element": {
+      "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/tests.rs::clear_night_frost_and_wind_drift_conserve_swe"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-snow/src/accumulate.rs::deposit_fresh_snow",
+        "crates/simbiguity-snow/src/accumulate.rs::is_snow_temperature",
+        "crates/simbiguity-snow/src/accumulate.rs::slope_retention",
+        "crates/simbiguity-snow/src/accumulate.rs::upward_exposure",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/pack.rs::fresh_snow_density"
+      ],
+      "name": "accumulate_element",
+      "namedMethods": [
+        "clamp",
+        "clear_snow",
+        "max",
+        "min",
+        "swe_kg_m2"
+      ]
+    },
+    "crates/simbiguity-snow/src/accumulate.rs::deposit_fresh_snow": {
+      "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
+        "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/pack.rs::MAX_COMPACTED_DENSITY",
+        "crates/simbiguity-snow/src/pack.rs::MIN_SNOW_DENSITY"
+      ],
+      "name": "deposit_fresh_snow",
+      "namedMethods": [
+        "clamp",
+        "min",
+        "swe_kg_m2"
+      ]
+    },
+    "crates/simbiguity-snow/src/accumulate.rs::is_snow_temperature": {
+      "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
+        "crates/simbiguity-snow-wasm/src/readouts.rs::classify_phase",
+        "crates/simbiguity-snow-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::warm_day_falls_as_rain_not_snow",
+        "crates/simbiguity-snow-wasm/src/scene.rs::WinterView",
+        "crates/simbiguity-snow-wasm/src/scene.rs::WinterView::sync_visuals"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/accumulate.rs::RAIN_SNOW_THRESHOLD_C"
+      ],
+      "name": "is_snow_temperature"
+    },
+    "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift": {
+      "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/tests.rs::clear_night_frost_and_wind_drift_conserve_swe"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/accumulate.rs::DRIFT_THRESHOLD_M_S",
+        "crates/simbiguity-snow/src/accumulate.rs::deposit_fresh_snow",
+        "crates/simbiguity-snow/src/accumulate.rs::slope_retention",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/pack.rs::MAX_COMPACTED_DENSITY",
+        "crates/simbiguity-snow/src/pack.rs::MIN_SNOW_DENSITY"
+      ],
+      "name": "redistribute_wind_drift",
+      "namedMethods": [
+        "clamp",
+        "iter",
+        "iter_mut",
+        "len",
+        "max",
+        "min",
+        "swe_kg_m2"
+      ]
+    },
+    "crates/simbiguity-snow/src/accumulate.rs::slope_retention": {
+      "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
+        "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::steep_roof_sheds_snow"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/accumulate.rs::CRITICAL_SLOPE_COS",
+        "crates/simbiguity-snow/src/accumulate.rs::upward_exposure"
+      ],
+      "name": "slope_retention",
+      "namedMethods": [
+        "clamp",
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-snow/src/accumulate.rs::upward_exposure": {
+      "filePath": "crates/simbiguity-snow/src/accumulate.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
+        "crates/simbiguity-snow/src/accumulate.rs::slope_retention",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::no_snow_on_vertical_walls"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "upward_exposure",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
+        "crates/simbiguity-snow/src/accumulate.rs::deposit_fresh_snow",
+        "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift",
+        "crates/simbiguity-snow/src/melt.rs::apply_energy_balance",
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux",
+        "crates/simbiguity-snow-wasm/src/presets.rs::build_garden_cover",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowState",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/tests.rs::clear_night_frost_and_wind_drift_conserve_swe",
+        "crates/simbiguity-snow/src/tests.rs::fresh_snow_ten_cm_is_ten_mm_water",
+        "crates/simbiguity-snow/src/tests.rs::melt_energy_per_kilogram",
+        "crates/simbiguity-snow/src/tests.rs::no_snow_on_vertical_walls",
+        "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot",
+        "crates/simbiguity-snow/src/tests.rs::snow_deterministic",
+        "crates/simbiguity-snow/src/tests.rs::south_facing_slope_melts_faster_than_north",
+        "crates/simbiguity-snow/src/tests.rs::steep_roof_sheds_snow",
+        "crates/simbiguity-snow/src/tests.rs::warm_day_falls_as_rain_not_snow"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::age_s",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::albedo",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::area_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::clear_snow",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::coverage",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::density_kg_m3",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::depth_m",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::frost_kg_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::liquid_water_kg_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::normal",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::sky_visibility",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::substrate_albedo",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::swe_kg_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::temperature_c",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_area",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_substrate_albedo",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_range",
+        "crates/simbiguity-snow/src/pack.rs::MAX_COMPACTED_DENSITY",
+        "crates/simbiguity-snow/src/pack.rs::MIN_SNOW_DENSITY",
+        "crates/simbiguity-snow/src/pack.rs::snow_albedo",
+        "crates/simbiguity-snow/src/pack.rs::swe_mm"
+      ],
+      "name": "SnowElement"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::age_s": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::albedo",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::clear_snow",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow"
+      ],
+      "imports": [],
+      "name": "SnowElement::age_s"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::albedo": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_substrate_albedo"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement::age_s",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::liquid_water_kg_m2",
+        "crates/simbiguity-snow/src/pack.rs::snow_albedo"
+      ],
+      "inherentMethod": true,
+      "name": "SnowElement::albedo"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::area_m2": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_area"
+      ],
+      "imports": [],
+      "name": "SnowElement::area_m2"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::clear_snow": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement::age_s",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::depth_m",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::frost_kg_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::liquid_water_kg_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::temperature_c"
+      ],
+      "inherentMethod": true,
+      "name": "SnowElement::clear_snow"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::coverage": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement::depth_m"
+      ],
+      "inherentMethod": true,
+      "name": "SnowElement::coverage",
+      "namedMethods": [
+        "clamp"
+      ]
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::density_kg_m3": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::swe_kg_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow"
+      ],
+      "imports": [],
+      "name": "SnowElement::density_kg_m3"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::depth_m": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::clear_snow",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::coverage",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::swe_kg_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow"
+      ],
+      "imports": [],
+      "name": "SnowElement::depth_m"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::frost_kg_m2": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::clear_snow",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new"
+      ],
+      "imports": [],
+      "name": "SnowElement::frost_kg_m2"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::liquid_water_kg_m2": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::albedo",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::clear_snow",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow"
+      ],
+      "imports": [],
+      "name": "SnowElement::liquid_water_kg_m2"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::new": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::default"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::age_s",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::area_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::density_kg_m3",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::depth_m",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::frost_kg_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::liquid_water_kg_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::normal",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::sky_visibility",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::substrate_albedo",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::temperature_c",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_range"
+      ],
+      "inherentMethod": true,
+      "name": "SnowElement::new",
+      "namedMethods": [
+        "is_finite",
+        "new"
+      ]
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::normal": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "SnowElement::normal"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::sky_visibility": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new"
+      ],
+      "imports": [],
+      "name": "SnowElement::sky_visibility"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::substrate_albedo": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_substrate_albedo"
+      ],
+      "imports": [],
+      "name": "SnowElement::substrate_albedo"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::swe_kg_m2": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement::density_kg_m3",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::depth_m",
+        "crates/simbiguity-snow/src/pack.rs::swe_mm"
+      ],
+      "inherentMethod": true,
+      "name": "SnowElement::swe_kg_m2"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::temperature_c": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::clear_snow",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow"
+      ],
+      "imports": [],
+      "name": "SnowElement::temperature_c"
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::with_area": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement::area_m2",
+        "crates/simbiguity-snow/src/error.rs::SnowError"
+      ],
+      "inherentMethod": true,
+      "name": "SnowElement::with_area",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement::age_s",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::density_kg_m3",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::depth_m",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::liquid_water_kg_m2",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::temperature_c",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_range",
+        "crates/simbiguity-snow/src/pack.rs::MAX_COMPACTED_DENSITY",
+        "crates/simbiguity-snow/src/pack.rs::MIN_SNOW_DENSITY"
+      ],
+      "inherentMethod": true,
+      "name": "SnowElement::with_snow",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-snow/src/element.rs::SnowElement::with_substrate_albedo": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement::albedo",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::substrate_albedo",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_range"
+      ],
+      "inherentMethod": true,
+      "name": "SnowElement::with_substrate_albedo"
+    },
+    "crates/simbiguity-snow/src/element.rs::WeatherInputs": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux",
+        "crates/simbiguity-snow-wasm/src/presets.rs::sample_forcing",
+        "crates/simbiguity-snow-wasm/src/readouts.rs::classify_phase",
+        "crates/simbiguity-snow-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput::Weather",
+        "crates/simbiguity-snow/src/lib.rs::weather",
+        "crates/simbiguity-snow/src/tests.rs::no_snow_on_vertical_walls",
+        "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot",
+        "crates/simbiguity-snow/src/tests.rs::snow_deterministic",
+        "crates/simbiguity-snow/src/tests.rs::south_facing_slope_melts_faster_than_north",
+        "crates/simbiguity-snow/src/tests.rs::steep_roof_sheds_snow",
+        "crates/simbiguity-snow/src/tests.rs::warm_day_falls_as_rain_not_snow",
+        "crates/simbiguity-snow-wasm/src/scene.rs::WinterView",
+        "crates/simbiguity-snow-wasm/src/scene.rs::WinterView::last_inputs",
+        "crates/simbiguity-snow-wasm/src/tests.rs::readouts_and_phase_classification_cover_all_regimes"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::air_temp_c",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::cloud_cover",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::default",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::diffuse_solar_w_m2",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::direct_solar_w_m2",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::precip_mm_per_h",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::relative_humidity",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::sun_direction",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::wind"
+      ],
+      "name": "WeatherInputs"
+    },
+    "crates/simbiguity-snow/src/element.rs::WeatherInputs::air_temp_c": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::default"
+      ],
+      "imports": [],
+      "name": "WeatherInputs::air_temp_c"
+    },
+    "crates/simbiguity-snow/src/element.rs::WeatherInputs::cloud_cover": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::default"
+      ],
+      "imports": [],
+      "name": "WeatherInputs::cloud_cover"
+    },
+    "crates/simbiguity-snow/src/element.rs::WeatherInputs::default": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::air_temp_c",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::cloud_cover",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::diffuse_solar_w_m2",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::direct_solar_w_m2",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::precip_mm_per_h",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::relative_humidity",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::sun_direction",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::wind"
+      ],
+      "name": "WeatherInputs::default",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-snow/src/element.rs::WeatherInputs::diffuse_solar_w_m2": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::default"
+      ],
+      "imports": [],
+      "name": "WeatherInputs::diffuse_solar_w_m2"
+    },
+    "crates/simbiguity-snow/src/element.rs::WeatherInputs::direct_solar_w_m2": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::default"
+      ],
+      "imports": [],
+      "name": "WeatherInputs::direct_solar_w_m2"
+    },
+    "crates/simbiguity-snow/src/element.rs::WeatherInputs::precip_mm_per_h": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::default"
+      ],
+      "imports": [],
+      "name": "WeatherInputs::precip_mm_per_h"
+    },
+    "crates/simbiguity-snow/src/element.rs::WeatherInputs::relative_humidity": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::default"
+      ],
+      "imports": [],
+      "name": "WeatherInputs::relative_humidity"
+    },
+    "crates/simbiguity-snow/src/element.rs::WeatherInputs::sun_direction": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::default"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "WeatherInputs::sun_direction"
+    },
+    "crates/simbiguity-snow/src/element.rs::WeatherInputs::wind": {
+      "filePath": "crates/simbiguity-snow/src/element.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs::default"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "WeatherInputs::wind"
+    },
+    "crates/simbiguity-snow/src/error.rs::SnowError": {
+      "filePath": "crates/simbiguity-snow/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_area",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_substrate_albedo",
+        "crates/simbiguity-snow/src/error.rs::SnowError::fmt",
+        "crates/simbiguity-snow/src/error.rs::check_positive",
+        "crates/simbiguity-snow/src/error.rs::check_range",
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::with_params",
+        "crates/simbiguity-snow-wasm/src/presets.rs::build_garden_cover",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_pond_element",
+        "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot",
+        "crates/simbiguity-snow/src/tests.rs::snow_insulation_slows_freezing_and_warm_air_thaws_ice",
+        "crates/simbiguity-snow-wasm/src/scene.rs::WinterView",
+        "crates/simbiguity-snow-wasm/src/scene.rs::WinterView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/error.rs::SnowError::EmptyElements",
+        "crates/simbiguity-snow/src/error.rs::SnowError::IndexOutOfBounds",
+        "crates/simbiguity-snow/src/error.rs::SnowError::InvalidMesh",
+        "crates/simbiguity-snow/src/error.rs::SnowError::InvalidParameter",
+        "crates/simbiguity-snow/src/error.rs::SnowError::fmt"
+      ],
+      "name": "SnowError",
+      "namedMethods": [
+        "error"
+      ]
+    },
+    "crates/simbiguity-snow/src/error.rs::SnowError::EmptyElements": {
+      "filePath": "crates/simbiguity-snow/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::SnowError::fmt"
+      ],
+      "imports": [],
+      "name": "SnowError::EmptyElements"
+    },
+    "crates/simbiguity-snow/src/error.rs::SnowError::IndexOutOfBounds": {
+      "filePath": "crates/simbiguity-snow/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::SnowError::fmt"
+      ],
+      "imports": [],
+      "name": "SnowError::IndexOutOfBounds"
+    },
+    "crates/simbiguity-snow/src/error.rs::SnowError::InvalidMesh": {
+      "filePath": "crates/simbiguity-snow/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::SnowError::fmt"
+      ],
+      "imports": [],
+      "name": "SnowError::InvalidMesh"
+    },
+    "crates/simbiguity-snow/src/error.rs::SnowError::InvalidParameter": {
+      "filePath": "crates/simbiguity-snow/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::SnowError::fmt",
+        "crates/simbiguity-snow/src/error.rs::check_positive",
+        "crates/simbiguity-snow/src/error.rs::check_range"
+      ],
+      "imports": [],
+      "name": "SnowError::InvalidParameter"
+    },
+    "crates/simbiguity-snow/src/error.rs::SnowError::fmt": {
+      "filePath": "crates/simbiguity-snow/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/error.rs::SnowError"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::SnowError::EmptyElements",
+        "crates/simbiguity-snow/src/error.rs::SnowError::IndexOutOfBounds",
+        "crates/simbiguity-snow/src/error.rs::SnowError::InvalidMesh",
+        "crates/simbiguity-snow/src/error.rs::SnowError::InvalidParameter"
+      ],
+      "name": "SnowError::fmt"
+    },
+    "crates/simbiguity-snow/src/error.rs::check_positive": {
+      "filePath": "crates/simbiguity-snow/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::with_params"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::SnowError::InvalidParameter"
+      ],
+      "name": "check_positive",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-snow/src/error.rs::check_range": {
+      "filePath": "crates/simbiguity-snow/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::new",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_substrate_albedo",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::SnowError::InvalidParameter"
+      ],
+      "name": "check_range",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_CONDUCTIVITY": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::new",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::stefan_ice_after_one_day_minus_10c"
+      ],
+      "imports": [],
+      "name": "DEFAULT_ICE_CONDUCTIVITY"
+    },
+    "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_DENSITY": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::new",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::stefan_ice_after_one_day_minus_10c"
+      ],
+      "imports": [],
+      "name": "DEFAULT_ICE_DENSITY"
+    },
+    "crates/simbiguity-snow/src/ice.rs::DEFAULT_SNOW_INSULATION_CONDUCTIVITY": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::new",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEFAULT_SNOW_INSULATION_CONDUCTIVITY"
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowState",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice",
+        "crates/simbiguity-snow/src/tests.rs::ice_thickness_grows_as_sqrt_time",
+        "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot",
+        "crates/simbiguity-snow/src/tests.rs::snow_insulation_slows_freezing_and_warm_air_thaws_ice",
+        "crates/simbiguity-snow/src/tests.rs::stefan_ice_after_one_day_minus_10c"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_positive",
+        "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_CONDUCTIVITY",
+        "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_DENSITY",
+        "crates/simbiguity-snow/src/ice.rs::DEFAULT_SNOW_INSULATION_CONDUCTIVITY",
+        "crates/simbiguity-snow/src/ice.rs::Ice::default",
+        "crates/simbiguity-snow/src/ice.rs::Ice::freezing_degree_days",
+        "crates/simbiguity-snow/src/ice.rs::Ice::k_ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::k_snow",
+        "crates/simbiguity-snow/src/ice.rs::Ice::latent_heat",
+        "crates/simbiguity-snow/src/ice.rs::Ice::new",
+        "crates/simbiguity-snow/src/ice.rs::Ice::rho_ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step_with_snow_k",
+        "crates/simbiguity-snow/src/ice.rs::Ice::thickness_cm",
+        "crates/simbiguity-snow/src/ice.rs::Ice::thickness_m",
+        "crates/simbiguity-snow/src/ice.rs::Ice::with_params",
+        "crates/simbiguity-snow/src/ice.rs::THAW_HEAT_TRANSFER_W_M2_K",
+        "crates/simbiguity-snow/src/melt.rs::LATENT_HEAT_FUSION_J_PER_KG"
+      ],
+      "name": "Ice"
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::default": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/ice.rs::Ice::new"
+      ],
+      "name": "Ice::default",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::freezing_degree_days": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::new",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step_with_snow_k",
+        "crates/simbiguity-snow/src/ice.rs::Ice::with_params"
+      ],
+      "imports": [],
+      "name": "Ice::freezing_degree_days"
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::k_ice": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::new",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step_with_snow_k",
+        "crates/simbiguity-snow/src/ice.rs::Ice::with_params",
+        "crates/simbiguity-snow/src/ice.rs::stefan_thickness"
+      ],
+      "imports": [],
+      "name": "Ice::k_ice"
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::k_snow": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::new",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step_with_snow_k",
+        "crates/simbiguity-snow/src/ice.rs::Ice::with_params"
+      ],
+      "imports": [],
+      "name": "Ice::k_snow"
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::latent_heat": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::new",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step_with_snow_k",
+        "crates/simbiguity-snow/src/ice.rs::Ice::with_params",
+        "crates/simbiguity-snow/src/ice.rs::stefan_thickness"
+      ],
+      "imports": [],
+      "name": "Ice::latent_heat"
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::new": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::default"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_CONDUCTIVITY",
+        "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_DENSITY",
+        "crates/simbiguity-snow/src/ice.rs::DEFAULT_SNOW_INSULATION_CONDUCTIVITY",
+        "crates/simbiguity-snow/src/ice.rs::Ice::freezing_degree_days",
+        "crates/simbiguity-snow/src/ice.rs::Ice::k_ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::k_snow",
+        "crates/simbiguity-snow/src/ice.rs::Ice::latent_heat",
+        "crates/simbiguity-snow/src/ice.rs::Ice::rho_ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::thickness_m",
+        "crates/simbiguity-snow/src/melt.rs::LATENT_HEAT_FUSION_J_PER_KG"
+      ],
+      "inherentMethod": true,
+      "name": "Ice::new"
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::rho_ice": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::new",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step_with_snow_k",
+        "crates/simbiguity-snow/src/ice.rs::Ice::with_params",
+        "crates/simbiguity-snow/src/ice.rs::stefan_thickness"
+      ],
+      "imports": [],
+      "name": "Ice::rho_ice"
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::step": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/ice.rs::Ice::k_snow",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step_with_snow_k"
+      ],
+      "inherentMethod": true,
+      "name": "Ice::step",
+      "namedMethods": [
+        "step_with_snow_k"
+      ]
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::step_with_snow_k": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-snow/src/ice.rs::Ice::freezing_degree_days",
+        "crates/simbiguity-snow/src/ice.rs::Ice::k_ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::k_snow",
+        "crates/simbiguity-snow/src/ice.rs::Ice::latent_heat",
+        "crates/simbiguity-snow/src/ice.rs::Ice::rho_ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::thickness_m",
+        "crates/simbiguity-snow/src/ice.rs::THAW_HEAT_TRANSFER_W_M2_K"
+      ],
+      "inherentMethod": true,
+      "name": "Ice::step_with_snow_k",
+      "namedMethods": [
+        "is_finite",
+        "max"
+      ]
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::thickness_cm": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/ice.rs::Ice::thickness_m"
+      ],
+      "inherentMethod": true,
+      "name": "Ice::thickness_cm"
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::thickness_m": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::new",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step_with_snow_k",
+        "crates/simbiguity-snow/src/ice.rs::Ice::thickness_cm",
+        "crates/simbiguity-snow/src/ice.rs::Ice::with_params"
+      ],
+      "imports": [],
+      "name": "Ice::thickness_m"
+    },
+    "crates/simbiguity-snow/src/ice.rs::Ice::with_params": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_positive",
+        "crates/simbiguity-snow/src/ice.rs::Ice::freezing_degree_days",
+        "crates/simbiguity-snow/src/ice.rs::Ice::k_ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::k_snow",
+        "crates/simbiguity-snow/src/ice.rs::Ice::latent_heat",
+        "crates/simbiguity-snow/src/ice.rs::Ice::rho_ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::thickness_m"
+      ],
+      "inherentMethod": true,
+      "name": "Ice::with_params"
+    },
+    "crates/simbiguity-snow/src/ice.rs::THAW_HEAT_TRANSFER_W_M2_K": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::step_with_snow_k"
+      ],
+      "imports": [],
+      "name": "THAW_HEAT_TRANSFER_W_M2_K"
+    },
+    "crates/simbiguity-snow/src/ice.rs::stefan_thickness": {
+      "filePath": "crates/simbiguity-snow/src/ice.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::stefan_ice_after_one_day_minus_10c"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-snow/src/ice.rs::Ice::k_ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::latent_heat",
+        "crates/simbiguity-snow/src/ice.rs::Ice::rho_ice"
+      ],
+      "name": "stefan_thickness"
+    },
+    "crates/simbiguity-snow/src/lib.rs::Input": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/lib.rs::SnowInput"
+      ],
+      "name": "Input"
+    },
+    "crates/simbiguity-snow/src/lib.rs::Snapshot": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover"
+      ],
+      "name": "Snapshot"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/presets.rs::build_garden_cover",
+        "crates/simbiguity-snow-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/lib.rs::Snapshot",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::restore",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::snapshot",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/tests.rs::no_snow_on_vertical_walls",
+        "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot",
+        "crates/simbiguity-snow/src/tests.rs::snow_deterministic",
+        "crates/simbiguity-snow/src/tests.rs::south_facing_slope_melts_faster_than_north",
+        "crates/simbiguity-snow/src/tests.rs::steep_roof_sheds_snow",
+        "crates/simbiguity-snow/src/tests.rs::warm_day_falls_as_rain_not_snow",
+        "crates/simbiguity-snow-wasm/src/scene.rs::WinterView",
+        "crates/simbiguity-snow-wasm/src/scene.rs::WinterView::cover"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
+        "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_range",
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/lib.rs::Input",
+        "crates/simbiguity-snow/src/lib.rs::Snapshot",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::coverage_mask",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::pond_element",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::restore",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::snapshot",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::total_swe_kg",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_pond_element",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput::Reset",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput::Weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowState",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_rain_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_runoff_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_shed_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elapsed_s",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice",
+        "crates/simbiguity-snow/src/lib.rs::State",
+        "crates/simbiguity-snow/src/lib.rs::state",
+        "crates/simbiguity-snow/src/lib.rs::weather",
+        "crates/simbiguity-snow/src/melt.rs::apply_energy_balance",
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux",
+        "crates/simbiguity-snow/src/pack.rs::compact_snow",
+        "crates/simbiguity-snow/src/pack.rs::snow_conductivity"
+      ],
+      "name": "SnowCover"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::apply": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput::Reset",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput::Weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_rain_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_runoff_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_shed_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elapsed_s",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice",
+        "crates/simbiguity-snow/src/lib.rs::state",
+        "crates/simbiguity-snow/src/lib.rs::weather"
+      ],
+      "name": "SnowCover::apply",
+      "namedMethods": [
+        "clear_snow"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::coverage_mask": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::coverage_mask",
+      "namedMethods": [
+        "collect",
+        "coverage",
+        "iter",
+        "map"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::elements": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::coverage_mask",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::total_swe_kg",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_pond_element",
+        "crates/simbiguity-snow/src/lib.rs::SnowState",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::elements"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::elements_mut": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::elements_mut"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_rain_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_runoff_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elapsed_s",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice",
+        "crates/simbiguity-snow/src/lib.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::fingerprint",
+      "namedMethods": [
+        "from",
+        "to_bits",
+        "to_le_bytes",
+        "wrapping_mul"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
+        "crates/simbiguity-materials/src/catalog.rs::find",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_range",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::from_trimesh",
+      "namedMethods": [
+        "clamp",
+        "cross",
+        "find",
+        "is_err",
+        "material_of",
+        "new",
+        "push",
+        "triangle",
+        "triangle_count",
+        "validate",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::ice": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowState",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice",
+        "crates/simbiguity-snow/src/lib.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::ice"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::ice_mut": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice",
+        "crates/simbiguity-snow/src/lib.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::ice_mut"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::new": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::pond_element",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowState",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_rain_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_runoff_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_shed_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elapsed_s",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice",
+        "crates/simbiguity-snow/src/lib.rs::state",
+        "crates/simbiguity-snow/src/lib.rs::weather"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::new",
+      "namedMethods": [
+        "default",
+        "is_empty",
+        "new"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::pond_element": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_pond_element"
+      ],
+      "imports": [],
+      "name": "SnowCover::pond_element"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::restore": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::snapshot"
+      ],
+      "name": "SnowCover::restore",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::snapshot": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::restore"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover"
+      ],
+      "name": "SnowCover::snapshot",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::state": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::coverage_mask",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::total_swe_kg",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_pond_element",
+        "crates/simbiguity-snow/src/lib.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
+        "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_range",
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/lib.rs::Input",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::coverage_mask",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::pond_element",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::total_swe_kg",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_pond_element",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput::Reset",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput::Weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowState",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_rain_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_runoff_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_shed_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elapsed_s",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice",
+        "crates/simbiguity-snow/src/lib.rs::State",
+        "crates/simbiguity-snow/src/lib.rs::state",
+        "crates/simbiguity-snow/src/lib.rs::weather",
+        "crates/simbiguity-snow/src/melt.rs::apply_energy_balance",
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux",
+        "crates/simbiguity-snow/src/pack.rs::compact_snow",
+        "crates/simbiguity-snow/src/pack.rs::snow_conductivity"
+      ],
+      "name": "SnowCover::state"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::step": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::weather"
+      ],
+      "name": "SnowCover::step",
+      "namedMethods": [
+        "step_with_weather"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
+        "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::pond_element",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_rain_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_runoff_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_shed_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elapsed_s",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice",
+        "crates/simbiguity-snow/src/lib.rs::state",
+        "crates/simbiguity-snow/src/lib.rs::weather",
+        "crates/simbiguity-snow/src/melt.rs::apply_energy_balance",
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux",
+        "crates/simbiguity-snow/src/pack.rs::compact_snow",
+        "crates/simbiguity-snow/src/pack.rs::snow_conductivity"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::step_with_weather",
+      "namedMethods": [
+        "is_finite",
+        "iter",
+        "map",
+        "max",
+        "step_with_snow_k",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::total_swe_kg": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::total_swe_kg",
+      "namedMethods": [
+        "iter",
+        "map",
+        "sum",
+        "swe_kg_m2"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::weather": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::weather"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_range",
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::pond_element",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_pond_element",
+        "crates/simbiguity-snow/src/lib.rs::SnowState",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_rain_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_runoff_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_shed_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elapsed_s",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice",
+        "crates/simbiguity-snow/src/lib.rs::state",
+        "crates/simbiguity-snow/src/lib.rs::weather"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::weather"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::with_ice": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice",
+        "crates/simbiguity-snow/src/lib.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::with_ice"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowCover::with_pond_element": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::pond_element",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "SnowCover::with_pond_element",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowInput": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/lib.rs::Input",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput::Reset",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput::Weather"
+      ],
+      "name": "SnowInput"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowInput::Reset": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput"
+      ],
+      "imports": [],
+      "name": "SnowInput::Reset"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowInput::Weather": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs"
+      ],
+      "name": "SnowInput::Weather"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowState": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::State",
+        "crates/simbiguity-snow/src/lib.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_rain_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_runoff_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_shed_mm",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elapsed_s",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowState::ice"
+      ],
+      "name": "SnowState"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_rain_mm": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowState"
+      ],
+      "imports": [],
+      "name": "SnowState::cumulative_rain_mm"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_runoff_mm": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowState"
+      ],
+      "imports": [],
+      "name": "SnowState::cumulative_runoff_mm"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowState::cumulative_shed_mm": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowState"
+      ],
+      "imports": [],
+      "name": "SnowState::cumulative_shed_mm"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowState::elapsed_s": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowState"
+      ],
+      "imports": [],
+      "name": "SnowState::elapsed_s"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowState::elements": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::coverage_mask",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::total_swe_kg",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_pond_element",
+        "crates/simbiguity-snow/src/lib.rs::SnowState"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements"
+      ],
+      "name": "SnowState::elements"
+    },
+    "crates/simbiguity-snow/src/lib.rs::SnowState::ice": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowState"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice"
+      ],
+      "name": "SnowState::ice"
+    },
+    "crates/simbiguity-snow/src/lib.rs::State": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/lib.rs::SnowState"
+      ],
+      "name": "State"
+    },
+    "crates/simbiguity-snow/src/lib.rs::__file_root__": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/accumulate.rs::CRITICAL_SLOPE_COS",
+        "crates/simbiguity-snow/src/accumulate.rs::CRITICAL_SLOPE_DEGREES",
+        "crates/simbiguity-snow/src/accumulate.rs::DRIFT_THRESHOLD_M_S",
+        "crates/simbiguity-snow/src/accumulate.rs::RAIN_SNOW_THRESHOLD_C",
+        "crates/simbiguity-snow/src/accumulate.rs::is_snow_temperature",
+        "crates/simbiguity-snow/src/accumulate.rs::slope_retention",
+        "crates/simbiguity-snow/src/accumulate.rs::upward_exposure",
+        "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_CONDUCTIVITY",
+        "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_DENSITY",
+        "crates/simbiguity-snow/src/ice.rs::DEFAULT_SNOW_INSULATION_CONDUCTIVITY",
+        "crates/simbiguity-snow/src/ice.rs::stefan_thickness",
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux",
+        "crates/simbiguity-snow/src/melt.rs::ICE_SPECIFIC_HEAT_J_PER_KG_K",
+        "crates/simbiguity-snow/src/melt.rs::LATENT_HEAT_FUSION_J_PER_KG",
+        "crates/simbiguity-snow/src/melt.rs::SNOW_EMISSIVITY",
+        "crates/simbiguity-snow/src/melt.rs::STEFAN_BOLTZMANN",
+        "crates/simbiguity-snow/src/melt.rs::melt_energy_joules",
+        "crates/simbiguity-snow/src/pack.rs::FRESH_SNOW_ALBEDO",
+        "crates/simbiguity-snow/src/pack.rs::MAX_COMPACTED_DENSITY",
+        "crates/simbiguity-snow/src/pack.rs::MIN_SNOW_DENSITY",
+        "crates/simbiguity-snow/src/pack.rs::OLD_SNOW_ALBEDO",
+        "crates/simbiguity-snow/src/pack.rs::WATER_DENSITY",
+        "crates/simbiguity-snow/src/pack.rs::fresh_snow_density",
+        "crates/simbiguity-snow/src/pack.rs::snow_albedo",
+        "crates/simbiguity-snow/src/pack.rs::swe_mm"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-snow/src/lib.rs::state": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::coverage_mask",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::elements_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::ice_mut",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::total_swe_kg",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::with_pond_element"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowState"
+      ],
+      "name": "state"
+    },
+    "crates/simbiguity-snow/src/lib.rs::weather": {
+      "filePath": "crates/simbiguity-snow/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::weather"
+      ],
+      "name": "weather"
+    },
+    "crates/simbiguity-snow/src/melt.rs::AIR_DENSITY": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux"
+      ],
+      "imports": [],
+      "name": "AIR_DENSITY"
+    },
+    "crates/simbiguity-snow/src/melt.rs::AIR_SPECIFIC_HEAT": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux"
+      ],
+      "imports": [],
+      "name": "AIR_SPECIFIC_HEAT"
+    },
+    "crates/simbiguity-snow/src/melt.rs::EnergyFlux": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux::albedo",
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux::longwave_w_m2",
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux::net_w_m2",
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux::sensible_w_m2",
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux::shortwave_w_m2"
+      ],
+      "name": "EnergyFlux"
+    },
+    "crates/simbiguity-snow/src/melt.rs::EnergyFlux::albedo": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux",
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux"
+      ],
+      "imports": [],
+      "name": "EnergyFlux::albedo"
+    },
+    "crates/simbiguity-snow/src/melt.rs::EnergyFlux::longwave_w_m2": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux",
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux"
+      ],
+      "imports": [],
+      "name": "EnergyFlux::longwave_w_m2"
+    },
+    "crates/simbiguity-snow/src/melt.rs::EnergyFlux::net_w_m2": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux",
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux"
+      ],
+      "imports": [],
+      "name": "EnergyFlux::net_w_m2"
+    },
+    "crates/simbiguity-snow/src/melt.rs::EnergyFlux::sensible_w_m2": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux",
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux"
+      ],
+      "imports": [],
+      "name": "EnergyFlux::sensible_w_m2"
+    },
+    "crates/simbiguity-snow/src/melt.rs::EnergyFlux::shortwave_w_m2": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux",
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux"
+      ],
+      "imports": [],
+      "name": "EnergyFlux::shortwave_w_m2"
+    },
+    "crates/simbiguity-snow/src/melt.rs::ICE_SPECIFIC_HEAT_J_PER_KG_K": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::apply_energy_balance",
+        "crates/simbiguity-snow/src/melt.rs::melt_energy_joules",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "ICE_SPECIFIC_HEAT_J_PER_KG_K"
+    },
+    "crates/simbiguity-snow/src/melt.rs::LATENT_HEAT_FUSION_J_PER_KG": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::Ice::new",
+        "crates/simbiguity-snow/src/melt.rs::apply_energy_balance",
+        "crates/simbiguity-snow/src/melt.rs::melt_energy_joules",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::stefan_ice_after_one_day_minus_10c"
+      ],
+      "imports": [],
+      "name": "LATENT_HEAT_FUSION_J_PER_KG"
+    },
+    "crates/simbiguity-snow/src/melt.rs::LIQUID_RETENTION_FRACTION": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::apply_energy_balance"
+      ],
+      "imports": [],
+      "name": "LIQUID_RETENTION_FRACTION"
+    },
+    "crates/simbiguity-snow/src/melt.rs::SENSIBLE_TRANSFER_COEFF": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux"
+      ],
+      "imports": [],
+      "name": "SENSIBLE_TRANSFER_COEFF"
+    },
+    "crates/simbiguity-snow/src/melt.rs::SNOW_EMISSIVITY": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "SNOW_EMISSIVITY"
+    },
+    "crates/simbiguity-snow/src/melt.rs::STEFAN_BOLTZMANN": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "STEFAN_BOLTZMANN"
+    },
+    "crates/simbiguity-snow/src/melt.rs::ZERO_C_KELVIN": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux"
+      ],
+      "imports": [],
+      "name": "ZERO_C_KELVIN"
+    },
+    "crates/simbiguity-snow/src/melt.rs::apply_energy_balance": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/tests.rs::melt_energy_per_kilogram"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/melt.rs::ICE_SPECIFIC_HEAT_J_PER_KG_K",
+        "crates/simbiguity-snow/src/melt.rs::LATENT_HEAT_FUSION_J_PER_KG",
+        "crates/simbiguity-snow/src/melt.rs::LIQUID_RETENTION_FRACTION"
+      ],
+      "name": "apply_energy_balance",
+      "namedMethods": [
+        "clear_snow",
+        "is_finite",
+        "max",
+        "min",
+        "swe_kg_m2"
+      ]
+    },
+    "crates/simbiguity-snow/src/melt.rs::melt_energy_joules": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::melt_energy_per_kilogram"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/melt.rs::ICE_SPECIFIC_HEAT_J_PER_KG_K",
+        "crates/simbiguity-snow/src/melt.rs::LATENT_HEAT_FUSION_J_PER_KG"
+      ],
+      "name": "melt_energy_joules",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-snow/src/melt.rs::surface_energy_flux": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/tests.rs::south_facing_slope_melts_faster_than_north"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/melt.rs::AIR_DENSITY",
+        "crates/simbiguity-snow/src/melt.rs::AIR_SPECIFIC_HEAT",
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux",
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux::albedo",
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux::longwave_w_m2",
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux::net_w_m2",
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux::sensible_w_m2",
+        "crates/simbiguity-snow/src/melt.rs::EnergyFlux::shortwave_w_m2",
+        "crates/simbiguity-snow/src/melt.rs::SENSIBLE_TRANSFER_COEFF",
+        "crates/simbiguity-snow/src/melt.rs::SNOW_EMISSIVITY",
+        "crates/simbiguity-snow/src/melt.rs::STEFAN_BOLTZMANN",
+        "crates/simbiguity-snow/src/melt.rs::ZERO_C_KELVIN",
+        "crates/simbiguity-snow/src/melt.rs::unit_dot",
+        "crates/simbiguity-snow/src/pack.rs::snow_albedo"
+      ],
+      "name": "surface_energy_flux",
+      "namedMethods": [
+        "clamp",
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-snow/src/melt.rs::unit_dot": {
+      "filePath": "crates/simbiguity-snow/src/melt.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "unit_dot"
+    },
+    "crates/simbiguity-snow/src/pack.rs::FRESH_SNOW_ALBEDO": {
+      "filePath": "crates/simbiguity-snow/src/pack.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/pack.rs::snow_albedo",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot"
+      ],
+      "imports": [],
+      "name": "FRESH_SNOW_ALBEDO"
+    },
+    "crates/simbiguity-snow/src/pack.rs::MAX_COMPACTED_DENSITY": {
+      "filePath": "crates/simbiguity-snow/src/pack.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs::deposit_fresh_snow",
+        "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow",
+        "crates/simbiguity-snow/src/pack.rs::compact_snow",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "MAX_COMPACTED_DENSITY"
+    },
+    "crates/simbiguity-snow/src/pack.rs::MIN_SNOW_DENSITY": {
+      "filePath": "crates/simbiguity-snow/src/pack.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs::deposit_fresh_snow",
+        "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow",
+        "crates/simbiguity-snow/src/pack.rs::compact_snow",
+        "crates/simbiguity-snow/src/pack.rs::fresh_snow_density",
+        "crates/simbiguity-snow/src/pack.rs::snow_conductivity",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "MIN_SNOW_DENSITY"
+    },
+    "crates/simbiguity-snow/src/pack.rs::OLD_SNOW_ALBEDO": {
+      "filePath": "crates/simbiguity-snow/src/pack.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/pack.rs::snow_albedo",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot"
+      ],
+      "imports": [],
+      "name": "OLD_SNOW_ALBEDO"
+    },
+    "crates/simbiguity-snow/src/pack.rs::WATER_DENSITY": {
+      "filePath": "crates/simbiguity-snow/src/pack.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/pack.rs::swe_mm",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "WATER_DENSITY"
+    },
+    "crates/simbiguity-snow/src/pack.rs::compact_snow": {
+      "filePath": "crates/simbiguity-snow/src/pack.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/tests.rs::snow_water_equivalent_conserved_by_compaction"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-snow/src/pack.rs::MAX_COMPACTED_DENSITY",
+        "crates/simbiguity-snow/src/pack.rs::MIN_SNOW_DENSITY"
+      ],
+      "name": "compact_snow",
+      "namedMethods": [
+        "clamp",
+        "max"
+      ]
+    },
+    "crates/simbiguity-snow/src/pack.rs::fresh_snow_density": {
+      "filePath": "crates/simbiguity-snow/src/pack.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-snow/src/pack.rs::MIN_SNOW_DENSITY"
+      ],
+      "name": "fresh_snow_density",
+      "namedMethods": [
+        "clamp"
+      ]
+    },
+    "crates/simbiguity-snow/src/pack.rs::snow_albedo": {
+      "filePath": "crates/simbiguity-snow/src/pack.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::albedo",
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-snow/src/pack.rs::FRESH_SNOW_ALBEDO",
+        "crates/simbiguity-snow/src/pack.rs::OLD_SNOW_ALBEDO"
+      ],
+      "name": "snow_albedo",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-snow/src/pack.rs::snow_conductivity": {
+      "filePath": "crates/simbiguity-snow/src/pack.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
+        "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/pack.rs::MIN_SNOW_DENSITY"
+      ],
+      "name": "snow_conductivity",
+      "namedMethods": [
+        "clamp"
+      ]
+    },
+    "crates/simbiguity-snow/src/pack.rs::swe_mm": {
+      "filePath": "crates/simbiguity-snow/src/pack.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::SnowElement::swe_kg_m2",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/src/tests.rs::fresh_snow_ten_cm_is_ten_mm_water",
+        "crates/simbiguity-snow/src/tests.rs::snow_water_equivalent_conserved_by_compaction"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/pack.rs::WATER_DENSITY"
+      ],
+      "name": "swe_mm"
+    },
+    "crates/simbiguity-snow/src/tests.rs::__file_root__": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-snow/src/tests.rs::clear_night_frost_and_wind_drift_conserve_swe": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
+        "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift",
+        "crates/simbiguity-snow/src/element.rs::SnowElement"
+      ],
+      "name": "clear_night_frost_and_wind_drift_conserve_swe",
+      "namedMethods": [
+        "abs",
+        "depth_m",
+        "frost_kg_m2",
+        "new",
+        "sin_cos",
+        "swe_kg_m2",
+        "to_radians",
+        "unwrap",
+        "with_area",
+        "with_snow"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::fresh_snow_ten_cm_is_ten_mm_water": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/pack.rs::swe_mm"
+      ],
+      "name": "fresh_snow_ten_cm_is_ten_mm_water",
+      "namedMethods": [
+        "abs",
+        "new",
+        "swe_kg_m2",
+        "unwrap",
+        "with_snow"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::ice_thickness_grows_as_sqrt_time": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-snow/src/ice.rs::Ice"
+      ],
+      "name": "ice_thickness_grows_as_sqrt_time",
+      "namedMethods": [
+        "abs",
+        "new",
+        "step"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::melt_energy_per_kilogram": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/melt.rs::apply_energy_balance",
+        "crates/simbiguity-snow/src/melt.rs::melt_energy_joules"
+      ],
+      "name": "melt_energy_per_kilogram",
+      "namedMethods": [
+        "abs",
+        "depth_m",
+        "new",
+        "unwrap",
+        "with_snow"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::no_snow_on_vertical_walls": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/accumulate.rs::upward_exposure",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover"
+      ],
+      "name": "no_snow_on_vertical_walls",
+      "namedMethods": [
+        "default",
+        "depth_m",
+        "elements",
+        "new",
+        "normal",
+        "step_with_weather",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput",
+        "crates/simbiguity-snow/src/pack.rs::FRESH_SNOW_ALBEDO",
+        "crates/simbiguity-snow/src/pack.rs::OLD_SNOW_ALBEDO",
+        "crates/simbiguity-snow/src/pack.rs::fresh_snow_density",
+        "crates/simbiguity-snow/src/pack.rs::snow_albedo",
+        "crates/simbiguity-snow/src/pack.rs::snow_conductivity"
+      ],
+      "name": "pack_helpers_trimesh_and_simulation_snapshot",
+      "namedMethods": [
+        "abs",
+        "apply",
+        "clear_snow",
+        "coverage_mask",
+        "cuboid",
+        "default",
+        "depth_m",
+        "elapsed_s",
+        "elements",
+        "elements_mut",
+        "from_trimesh",
+        "ice",
+        "ice_mut",
+        "len",
+        "new",
+        "restore",
+        "snapshot",
+        "state",
+        "step",
+        "substrate_albedo",
+        "thickness_m",
+        "to_string",
+        "total_swe_kg",
+        "triangle_count",
+        "unwrap",
+        "with_ice",
+        "with_snow",
+        "with_substrate_albedo"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::snow_deterministic": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover"
+      ],
+      "name": "snow_deterministic",
+      "namedMethods": [
+        "fingerprint",
+        "new",
+        "sin_cos",
+        "step_with_weather",
+        "to_radians",
+        "unwrap",
+        "with_area",
+        "with_pond_element"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::snow_insulation_slows_freezing_and_warm_air_thaws_ice": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/ice.rs::Ice"
+      ],
+      "name": "snow_insulation_slows_freezing_and_warm_air_thaws_ice",
+      "namedMethods": [
+        "is_ok",
+        "new",
+        "step",
+        "step_with_snow_k",
+        "thickness_m",
+        "with_params"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::snow_water_equivalent_conserved_by_compaction": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-snow/src/pack.rs::compact_snow",
+        "crates/simbiguity-snow/src/pack.rs::swe_mm"
+      ],
+      "name": "snow_water_equivalent_conserved_by_compaction",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::south_facing_slope_melts_faster_than_north": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/melt.rs::surface_energy_flux"
+      ],
+      "name": "south_facing_slope_melts_faster_than_north",
+      "namedMethods": [
+        "depth_m",
+        "elements",
+        "new",
+        "shortwave_w_m2",
+        "sin_cos",
+        "step_with_weather",
+        "to_radians",
+        "unwrap",
+        "with_snow"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::steep_roof_sheds_snow": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/accumulate.rs::slope_retention",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover"
+      ],
+      "name": "steep_roof_sheds_snow",
+      "namedMethods": [
+        "cumulative_shed_mm",
+        "default",
+        "depth_m",
+        "elements",
+        "new",
+        "normal",
+        "sin_cos",
+        "state",
+        "step_with_weather",
+        "to_radians",
+        "unwrap",
+        "with_snow"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::stefan_ice_after_one_day_minus_10c": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_CONDUCTIVITY",
+        "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_DENSITY",
+        "crates/simbiguity-snow/src/ice.rs::Ice",
+        "crates/simbiguity-snow/src/ice.rs::stefan_thickness",
+        "crates/simbiguity-snow/src/melt.rs::LATENT_HEAT_FUSION_J_PER_KG"
+      ],
+      "name": "stefan_ice_after_one_day_minus_10c",
+      "namedMethods": [
+        "abs",
+        "freezing_degree_days",
+        "new",
+        "step",
+        "thickness_cm",
+        "thickness_m"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs::warm_day_falls_as_rain_not_snow": {
+      "filePath": "crates/simbiguity-snow/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/accumulate.rs::is_snow_temperature",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover"
+      ],
+      "name": "warm_day_falls_as_rain_not_snow",
+      "namedMethods": [
+        "abs",
+        "cumulative_rain_mm",
+        "default",
+        "depth_m",
+        "elements",
+        "new",
+        "state",
+        "step_with_weather",
+        "unwrap"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-snow/src/accumulate.rs": {
+      "declaredBy": [
+        "crates/simbiguity-snow/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/readouts.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow-wasm/src/scene.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/element.rs"
+      ]
+    },
+    "crates/simbiguity-snow/src/element.rs": {
+      "declaredBy": [
+        "crates/simbiguity-snow/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow-wasm/src/presets.rs",
+        "crates/simbiguity-snow-wasm/src/presets.rs",
+        "crates/simbiguity-snow-wasm/src/readouts.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow-wasm/src/scene.rs",
+        "crates/simbiguity-snow-wasm/src/tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-snow/src/error.rs",
+        "crates/simbiguity-snow/src/error.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs"
+      ]
+    },
+    "crates/simbiguity-snow/src/error.rs": {
+      "declaredBy": [
+        "crates/simbiguity-snow/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow-wasm/src/presets.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow-wasm/src/scene.rs"
+      ],
+      "imports": []
+    },
+    "crates/simbiguity-snow/src/ice.rs": {
+      "declaredBy": [
+        "crates/simbiguity-snow/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-snow/src/error.rs",
+        "crates/simbiguity-snow/src/error.rs",
+        "crates/simbiguity-snow/src/melt.rs"
+      ]
+    },
+    "crates/simbiguity-snow/src/lib.rs": {
+      "declaresModules": [
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/error.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/tests.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/presets.rs",
+        "crates/simbiguity-snow-wasm/src/readouts.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow-wasm/src/scene.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/error.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/error.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-geometry/src/trimesh.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/error.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-snow/src/tests.rs"
+      ],
+      "namedMethods": [
+        "expect_used",
+        "panic",
+        "unreachable",
+        "unwrap_used"
+      ],
+      "testGatedModules": [
+        "crates/simbiguity-snow/src/tests.rs"
+      ]
+    },
+    "crates/simbiguity-snow/src/melt.rs": {
+      "declaredBy": [
+        "crates/simbiguity-snow/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/element.rs"
+      ]
+    },
+    "crates/simbiguity-snow/src/pack.rs": {
+      "declaredBy": [
+        "crates/simbiguity-snow/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/src/tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-snow/src/tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-snow/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-snow/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-geometry/src/trimesh.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/error.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/ice.rs",
+        "crates/simbiguity-snow/src/pack.rs",
+        "crates/simbiguity-snow/src/melt.rs",
+        "crates/simbiguity-snow/src/pack.rs"
+      ]
+    }
+  }
+}

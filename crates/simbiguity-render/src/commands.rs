@@ -338,11 +338,16 @@ pub enum Uniform {
     GrassBounds = 59,
     /// `vec4 u_grassParams`: `x` = maximum horizontal bend per unit blade height.
     GrassParams = 60,
+    /// `vec4 u_snow`: snow-layer blend over any PBR material — `x` = coverage
+    /// (`0..=1`, `0` = off), `y` = snow albedo (`0.50..=0.90`), `z` = crystal
+    /// glint sparkle strength (`0..=1`), `w` = `1` to modulate coverage by the
+    /// Rust-uploaded mask in `u_metalRoughMap.r` (`0` = uniform coverage).
+    Snow = 61,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 61;
+    pub const COUNT: u32 = 62;
 
     /// The aerial-perspective uniform slots, in [`crate::media::Atmosphere::uniforms`]
     /// order.
@@ -1011,14 +1016,15 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_grassParams`, 60).
+    /// new. Uniform::COUNT is one past the last slot (`u_snow`, 61).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::GrassParams as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Snow as u32 + 1);
+        assert_eq!(Uniform::Snow as u32, Uniform::GrassParams as u32 + 1);
         assert_eq!(Uniform::GrassParams as u32, Uniform::GrassBounds as u32 + 1);
         assert_eq!(
             Uniform::GrassBounds as u32,

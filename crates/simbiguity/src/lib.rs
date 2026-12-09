@@ -160,6 +160,12 @@ pub use simbiguity_terrain as terrain;
 #[cfg(feature = "plants")]
 pub use simbiguity_plants as plants;
 
+/// The snow and ice engine: snowfall accumulation by exposure and slope,
+/// Hedstrom–Pomeroy density and Anderson compaction, energy-balance melting,
+/// hoarfrost, and Stefan's law lake ice (`simbiguity-snow`).
+#[cfg(feature = "snow")]
+pub use simbiguity_snow as snow;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -219,6 +225,8 @@ pub mod prelude {
     pub use simbiguity_puzzle::{Goal, Level, UndoStack};
     #[cfg(feature = "sky")]
     pub use simbiguity_sky::{Place, SkyError, UtcDateTime};
+    #[cfg(feature = "snow")]
+    pub use simbiguity_snow::{Ice, SnowCover, SnowElement, SnowError, SnowInput, WeatherInputs};
     #[cfg(feature = "terrain")]
     pub use simbiguity_terrain::{
         EvolutionMode, Heightfield, LandscapeInput, LandscapeParams, LandscapePreset, LandscapeSim,

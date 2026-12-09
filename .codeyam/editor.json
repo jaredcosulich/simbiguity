@@ -545,9 +545,14 @@
     },
     {
       "dependsOn": [
+        "simbiguity-colour",
+        "simbiguity-core",
+        "simbiguity-geometry",
+        "simbiguity-materials",
         "simbiguity-math",
         "simbiguity-optics",
         "simbiguity-physics",
+        "simbiguity-props",
         "simbiguity-render",
         "simbiguity-sky",
         "simbiguity-texture",
@@ -713,9 +718,11 @@
     {
       "dependsOn": [
         "simbiguity-core",
-        "simbiguity-math",
         "simbiguity-geometry",
+        "simbiguity-materials",
+        "simbiguity-math",
         "simbiguity-physics",
+        "simbiguity-props",
         "simbiguity-render"
       ],
       "excludePatterns": [],
@@ -816,7 +823,10 @@
     },
     {
       "dependsOn": [
+        "simbiguity-geometry",
+        "simbiguity-materials",
         "simbiguity-math",
+        "simbiguity-props",
         "simbiguity-render"
       ],
       "excludePatterns": [],
@@ -1329,6 +1339,28 @@
       ],
       "sourceFilePatterns": [
         "crates/simbiguity-snow-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-geometry",
+        "simbiguity-materials",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-props",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-props"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-props/**/*",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"

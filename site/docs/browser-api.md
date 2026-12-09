@@ -344,3 +344,12 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `moisture_abi_version`, `moisture_last_error_len`, `moisture_last_error_ptr` |
 | simulation | `moisture_advance`, `moisture_drip`, `moisture_drip_screen`, `moisture_free`, `moisture_new`, `moisture_orbit`, `moisture_readouts`, `moisture_set_air`, `moisture_text_ptr`, `moisture_zoom` |
 | drawing | `moisture_commands_ptr`, `moisture_encode`, `moisture_mesh_count`, `moisture_mesh_indices_len`, `moisture_mesh_indices_ptr`, `moisture_mesh_surface_len`, `moisture_mesh_surface_ptr`, `moisture_mesh_vertices_len`, `moisture_mesh_vertices_ptr`, `moisture_texture_count`, `moisture_texture_height`, `moisture_texture_pixels_len`, `moisture_texture_pixels_ptr`, `moisture_texture_srgb`, `moisture_texture_width` |
+
+### flocks: `simbiguity_flocks_wasm.wasm`, `engines/flocks.js`
+
+| Group | Exports |
+|---|---|
+| status | `flocks_abi_version`, `flocks_last_error_len`, `flocks_last_error_ptr` |
+| simulation | `flocks_free`, `flocks_new`, `flocks_orbit`, `flocks_order_parameter`, `flocks_readouts`, `flocks_set_noise`, `flocks_set_predator_active`, `flocks_set_predator_pursue`, `flocks_set_wind`, `flocks_steer_predator`, `flocks_steer_predator_screen`, `flocks_step`, `flocks_text_ptr`, `flocks_transforms_len`, `flocks_transforms_ptr`, `flocks_zoom` |
+| drawing | `flocks_commands_ptr`, `flocks_encode`, `flocks_mesh_count`, `flocks_mesh_indices_len`, `flocks_mesh_indices_ptr`, `flocks_mesh_vertices_len`, `flocks_mesh_vertices_ptr` |
+| plot | `flocks_chart_commands_len`, `flocks_chart_commands_ptr`, `flocks_chart_draw`, `flocks_chart_labels_len`, `flocks_chart_labels_ptr`, `flocks_chart_mesh_count`, `flocks_chart_mesh_indices_len`, `flocks_chart_mesh_indices_ptr`, `flocks_chart_mesh_vertices_len`, `flocks_chart_mesh_vertices_ptr` |

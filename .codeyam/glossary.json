@@ -394,6 +394,32 @@
     "testFile": "site/js/chemistry-bridge.test.js"
   },
   {
+    "description": "Thin JS class wrapping a simbiguity-flocks-wasm scene handle for stepping, controls, framing and charts.",
+    "filePath": "site/js/flocks-bridge.js",
+    "name": "FlockScene",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Interactive 3D collective-motion showcase page: 5000-starling dusk murmuration with steerable falcon and WeatherSim wind, sardine school splitting around a predator, Vicsek order-to-chaos phase transition with live simbiguity-plot, and single-bird baseline.",
+    "filePath": "site/demos/flocks/index.html",
+    "name": "FlocksPage",
+    "scenarios": [
+      "flocks-starling-murmuration-at-dusk",
+      "flocks-sardine-school-and-predator",
+      "flocks-vicsek-ordered-phase",
+      "flocks-vicsek-disordered-chaos",
+      "flocks-single-bird-straight-flight"
+    ],
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ]
+  },
+  {
     "description": "The loaded fluids bridge: a factory for rooms and tanks that turns failure codes into FluidsError.",
     "filePath": "site/js/simbiguity-fluids.js",
     "name": "Fluids",
@@ -1754,6 +1780,16 @@
     }
   },
   {
+    "description": "Maps a Vicsek heading angle in [-pi, pi] to a saturated rainbow RGBA tint.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/scenes.rs",
+    "name": "angle_to_rgb",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
     "description": "The angle between two directions on the sky, in degrees, by the haversine formula, which stays accurate for small angles.",
     "filePath": "crates/simbiguity-sky/src/coords.rs",
     "name": "angular_separation",
@@ -1993,6 +2029,16 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/modifiers.rs"
+  },
+  {
+    "description": "Builds the perimeter border frame mesh around the 2D Vicsek arena.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
+    "name": "arena_border_mesh",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Reads a manifest array of strings, allowing a trailing comma.",
@@ -2886,6 +2932,16 @@
     ]
   },
   {
+    "description": "Binds drag-to-orbit, click/steer-drag predator aiming and wheel-zoom listeners on the flocks canvas.",
+    "filePath": "site/demos/flocks/pointer.js",
+    "name": "bindCanvasPointer",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/pointer.test.js"
+  },
+  {
     "description": "Binds click-to-drip, drag-to-orbit and wheel-to-zoom listeners on the moisture canvas.",
     "filePath": "site/demos/moisture/pointer.js",
     "name": "bindCanvasPointer",
@@ -2937,6 +2993,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Attaches click and input listeners for scene tabs, predator modes, pause/restart and sliders.",
+    "filePath": "site/demos/flocks/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/controls.test.js"
   },
   {
     "description": "Forwards the Hands canvas pointer, wheel and keys to the room and the panel's preset and pause buttons to callbacks.",
@@ -3230,6 +3296,16 @@
     "testFile": "site/demos/landscape/input.test.js"
   },
   {
+    "description": "Builds the low-poly starling silhouette mesh instanced across the murmuration.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
+    "name": "bird_mesh",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
     "description": "Deterministic bisection root finder used for the filament heat balances.",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "bisect",
@@ -3462,6 +3538,16 @@
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
+    "description": "Computes species-specific RGBA shading from agitation wave intensity and banking roll glint.",
+    "filePath": "crates/simbiguity-flocks/src/transforms.rs",
+    "name": "boid_tint",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
     "description": "The cam the key's bit makes on the bolt: thrown out over a range of key angles, then held.",
     "filePath": "crates/simbiguity-physics/src/locks.rs",
     "name": "bolt_profile",
@@ -3506,6 +3592,16 @@
       "transmission"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/glass_scenes.rs"
+  },
+  {
+    "description": "Builds a faceted reef boulder sphere mesh for underwater obstacle rendering.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
+    "name": "boulder_mesh",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Bounce ease-out: lands like a dropped ball with decaying bounces.",
@@ -3744,6 +3840,16 @@
       "clipmap"
     ],
     "testFile": "crates/simbiguity-render/src/clipmap.rs"
+  },
+  {
+    "description": "Builds the simbiguity-plot order-parameter chart geometry, draw commands and JSON labels for FlocksView.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/hud.rs",
+    "name": "build_chart",
+    "tags": [
+      "flocks",
+      "plot"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Helper for build_circuit",
@@ -4224,6 +4330,16 @@
     "testFile": "site/demos/circuit-3d/pointer.test.js"
   },
   {
+    "description": "Converts pointer client coordinates into DPR-scaled backing-store canvas pixels.",
+    "filePath": "site/demos/flocks/pointer.js",
+    "name": "canvasPixelCoords",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/pointer.test.js"
+  },
+  {
     "description": "Maps client pointer coordinates into devicePixelRatio-scaled canvas backing pixels.",
     "filePath": "site/demos/moisture/pointer.js",
     "name": "canvasPixelCoords",
@@ -4334,6 +4450,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/noise.rs"
+  },
+  {
+    "description": "Converts a 3D world position into integer spatial hash cell coordinates.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours.rs",
+    "name": "cell_coords",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
     "description": "The divergence of one cell: net outflow through its faces over its size; zero for incompressible flow.",
@@ -4963,6 +5089,16 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds the directional chevron arrow mesh instanced for Vicsek particles.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
+    "name": "chevron_mesh",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Starts a chosen reaction scene fresh: its own default speed, lamp on, live.",
@@ -6949,6 +7085,16 @@
     "testFile": "crates/simbiguity-physics/src/world.rs"
   },
   {
+    "description": "Computes one boid's next velocity, banking angle, agitation and clearance-watch flag.",
+    "filePath": "crates/simbiguity-flocks/src/boids.rs",
+    "name": "compute_boid_step",
+    "tags": [
+      "flocks",
+      "boids"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
     "description": "Computes kinetic energy of unpinned particles",
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "compute_kinetic_energy",
@@ -6965,6 +7111,16 @@
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "compute_mutual_gravity_potential",
     "testFile": "crates/simbiguity-physics/src/world.rs"
+  },
+  {
+    "description": "Computes the Vicsek polarization order parameter phi across 2D heading angles.",
+    "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
+    "name": "compute_order_parameter",
+    "tags": [
+      "flocks",
+      "vicsek"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
     "description": "Evaluates simbiguity-sky solar position, daylight, exposure and Rayleigh/aerosol aerial perspective atmosphere for an hour and turbidity.",
@@ -6998,6 +7154,12 @@
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "compute_uniform_gravity_potential",
     "testFile": "crates/simbiguity-physics/src/world.rs"
+  },
+  {
+    "description": "Sweeps Vicsek angular noise from 0 to 2pi to build the order-parameter phase-transition curve for simbiguity-plot.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/hud.rs",
+    "name": "compute_vicsek_phase_curve",
+    "testFile": "crates/simbiguity-flocks-wasm/src/tests.rs"
   },
   {
     "description": "Names and formats a scene driver's plotted number: paper temperature, light received or activity left.",
@@ -7093,6 +7255,16 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/impact.rs"
+  },
+  {
+    "description": "Computes pure pressed/selected states, visibility flags and labels for the flocks control panel.",
+    "filePath": "site/demos/flocks/controls.js",
+    "name": "controlStates",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/controls.test.js"
   },
   {
     "description": "Computes tab selection, liquid pressed states, headings and pause button label from demo state.",
@@ -7810,6 +7982,16 @@
     "filePath": "site/demos/softbodies/state.js",
     "name": "defaultPausedForPreset",
     "testFile": "site/demos/softbodies/state.test.js"
+  },
+  {
+    "description": "Builds the default interactive state for a given flocks demo scene slug.",
+    "filePath": "site/demos/flocks/state.js",
+    "name": "defaultSceneState",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/state.test.js"
   },
   {
     "description": "The opening three-quarter orbit camera of the 3D circuit.",
@@ -8790,6 +8972,16 @@
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
   },
   {
+    "description": "Computes radial and path-lateral flash-expansion steering and alarm intensity near a predator.",
+    "filePath": "crates/simbiguity-flocks/src/predator.rs",
+    "name": "evasion_response",
+    "tags": [
+      "flocks",
+      "predator"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
     "description": "Closed-form evolution of a damped spring error and velocity over a time step, for critical, under- and over-damping.",
     "filePath": "crates/simbiguity-anim/src/spring.rs",
     "name": "evolve",
@@ -9539,6 +9731,16 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "Stores a UTF-8 error message in thread-local storage and returns its negative status code.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/status.rs",
+    "name": "fail",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
     "description": "Records a message as the bridge's last error and returns the status code.",
     "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
     "name": "fail",
@@ -9627,6 +9829,16 @@
       "demo"
     ],
     "testFile": "site/demos/imported-model/state.test.js"
+  },
+  {
+    "description": "Builds the swept-wing falcon mesh rendered for the aerial predator.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
+    "name": "falcon_mesh",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Landing speed of something dropped from a height, v = sqrt(2gh); refuses zero, negative and non-finite heights.",
@@ -9972,6 +10184,16 @@
     "testFile": "xtask/src/public_api_tests.rs"
   },
   {
+    "description": "Builds the streamlined sardine mesh instanced across the underwater school.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
+    "name": "fish_mesh",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
     "description": "Resizes a canvas's backing store to its CSS size times the device pixel ratio only when it changed, since resizing clears it, and returns the size to draw at.",
     "filePath": "site/demos/imported-model/fit-canvas.js",
     "name": "fitCanvas",
@@ -10129,6 +10351,386 @@
       "simbiguity-circuits"
     ],
     "testFile": "crates/simbiguity-circuits/tests/analysis.rs"
+  },
+  {
+    "description": "Wraps a validated flocks WASM bridge into the high-level browser API object.",
+    "filePath": "site/js/engines/flocks.js",
+    "name": "flocksApi",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Builds the flocks browser API over caller-instantiated WASM exports.",
+    "filePath": "site/js/engines/flocks.js",
+    "name": "flocksFromExports",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Reports the browser API version spoken by the simbiguity-flocks-wasm bridge.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_abi_version",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the encoded u32 command word count for the latest order-parameter chart.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_chart_commands_len",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns a pointer to the encoded u32 draw commands for the order-parameter chart.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_chart_commands_ptr",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Generates the simbiguity-plot order-parameter chart for a given viewport size.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_chart_draw",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the UTF-8 byte length of the JSON tick labels for the order-parameter chart.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_chart_labels_len",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns a pointer to the UTF-8 JSON tick labels for the order-parameter chart.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_chart_labels_ptr",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the number of line-strip meshes in the latest order-parameter chart.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_chart_mesh_count",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the triangle index count for a chart mesh by id.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_chart_mesh_indices_len",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns a pointer to the u32 triangle indices of a chart mesh by id.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_chart_mesh_indices_ptr",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the float count of vertex data for a chart mesh by id.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_chart_mesh_vertices_len",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns a pointer to the interleaved vertex floats of a chart mesh by id.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_chart_mesh_vertices_ptr",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns a pointer to the encoded 3D WebGL2 draw-command words from flocks_encode.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_commands_ptr",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Encodes one instanced 3D frame for the flocks scene and returns the command word count.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_encode",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Frees a flocks scene handle and releases its slot.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_free",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the UTF-8 byte length of the last bridge error message.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_last_error_len",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns a pointer to the UTF-8 bytes of the last bridge error message.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_last_error_ptr",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the number of static 3D meshes in the flocks scene.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_mesh_count",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the triangle index count for a static scene mesh by id.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_mesh_indices_len",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns a pointer to the u32 triangle indices of a static scene mesh by id.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_mesh_indices_ptr",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the float count of vertex data for a static scene mesh by id.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_mesh_vertices_len",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns a pointer to the interleaved vertex floats of a static scene mesh by id.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_mesh_vertices_ptr",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Constructs a collective-motion scene by kind, agent count and seed and returns its handle.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_new",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Orbits the flocks scene camera by delta yaw and pitch radians.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_orbit",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the current polarization order parameter phi in [0, 1] for the flocks scene.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_order_parameter",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Formats current live readout metrics into JSON and returns the byte length.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_readouts",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Sets Vicsek angular noise or boid wander noise on the flocks scene.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_set_noise",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Enables or disables the predator in a boids scene.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_set_predator_active",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Switches the predator back to autonomous swooping pursuit mode.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_set_predator_pursue",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Sets the WeatherSim wind multiplier applied to outdoor boid flocks.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_set_wind",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Steers the predator toward a world-space target coordinate.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_steer_predator",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Unprojects a viewport pixel onto the flock plane and steers the predator there.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_steer_predator_screen",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Advances the flocks scene simulation by dt seconds and records chart samples.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_step",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns a pointer to the UTF-8 readout JSON buffer written by flocks_readouts.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_text_ptr",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the float count of the packed per-agent instance transforms buffer.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_transforms_len",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns a pointer to the packed 12-float per-agent instance transforms buffer.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_transforms_ptr",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Zooms the flocks scene camera by the requested factor.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_zoom",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Rounds toward negative infinity exactly.",
@@ -11349,6 +11951,16 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Builds a horizontal ground or seabed quad mesh for flock scenes.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
+    "name": "ground_quad_mesh",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
     "description": "Computes the smooth grout mask (`0` = stone face, `1` = recessed grout) for a `TILES_PER_SIDE × TILES_PER_SIDE` grid on `[0, 1]²`.",
     "filePath": "crates/simbiguity-texture/src/stone.rs",
     "name": "grout_mask",
@@ -11598,6 +12210,16 @@
     "testFile": "site/demos/flames/state.test.js"
   },
   {
+    "description": "Serializes flocks demo state into a shareable URL hash fragment.",
+    "filePath": "site/demos/flocks/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/state.test.js"
+  },
+  {
     "description": "The URL hash for a fluids demo state; empty for the default view.",
     "filePath": "site/demos/fluids/state.js",
     "name": "hashFromState",
@@ -11793,6 +12415,16 @@
       "reference-renderer"
     ],
     "testFile": "site/demos/materials/state.test.js"
+  },
+  {
+    "description": "Hashes integer 3D cell coordinates deterministically into a power-of-two bucket index.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours.rs",
+    "name": "hash_cell",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
     "description": "The comment header every api/<crate>.txt starts with, saying how it is generated and checked.",
@@ -12062,6 +12694,16 @@
       "transmission"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/glass_scenes.rs"
+  },
+  {
+    "description": "Builds a cylindrical sunset horizon band mesh for dusk murmuration backlighting.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
+    "name": "horizon_band_mesh",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Elevation and compass azimuth from latitude, declination and hour angle by spherical trigonometry.",
@@ -12508,6 +13150,16 @@
     "testFile": "crates/simbiguity-chemistry/src/error.rs"
   },
   {
+    "description": "Validates that a floating-point parameter is finite and lies inside an inclusive range.",
+    "filePath": "crates/simbiguity-flocks/src/error.rs",
+    "name": "in_range",
+    "tags": [
+      "flocks",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
     "description": "Accepts a finite value inside lo..=hi or returns MaterialError::InvalidParameter naming it.",
     "filePath": "crates/simbiguity-materials/src/lib.rs",
     "name": "in_range",
@@ -12653,6 +13305,16 @@
     "testFile": "crates/simbiguity-circuits-view-wasm/src/tests.rs"
   },
   {
+    "description": "Stores a new FlocksView in the thread-local handle slab and returns its 1-based handle.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "insert",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
     "description": "Stores a new room or tank session in the handle table, reusing a freed slot; returns its 1-based handle.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "insert",
@@ -12706,6 +13368,16 @@
       "hello-circuit"
     ],
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
+    "description": "Maintains a deterministic sorted top-k neighbour list breaking distance ties by smaller index.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours.rs",
+    "name": "insert_sorted",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
     "description": "Whether a 2D point lies inside (or on) a counter-clockwise convex polygon, for keeping contact points within the other feature.",
@@ -12767,6 +13439,16 @@
     "filePath": "crates/simbiguity-physics/src/rigid.rs",
     "name": "integrate_angular_velocity",
     "testFile": "crates/simbiguity-physics/src/rigid_tests.rs"
+  },
+  {
+    "description": "Integrates boid positions from next velocities and reflects agents reaching the ground plane.",
+    "filePath": "crates/simbiguity-flocks/src/boids.rs",
+    "name": "integrate_boids",
+    "tags": [
+      "flocks",
+      "boids"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
     "description": "Integrates a non-negative function `f(nm)` over `[lo, hi]` with `steps` logarithmically spaced trapezoid intervals (dense at short wavelengths, wide in the far infrared).",
@@ -12881,6 +13563,16 @@
       "engine-status"
     ],
     "testFile": "site/status/bench-section.test.js"
+  },
+  {
+    "description": "Checks whether pointer displacement exceeds the click-vs-drag threshold.",
+    "filePath": "site/demos/flocks/pointer.js",
+    "name": "isDragMotion",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/pointer.test.js"
   },
   {
     "description": "Distinguishes a camera-orbit drag from a click-to-drip tap using a 4 CSS pixel threshold.",
@@ -13480,6 +14172,16 @@
     "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
   },
   {
+    "description": "Returns the byte length of the thread-local last error string.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/status.rs",
+    "name": "last_error_len",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
     "description": "Returns the byte length of the last moisture bridge error message.",
     "filePath": "crates/simbiguity-moisture-wasm/src/status.rs",
     "name": "last_error_len",
@@ -13488,6 +14190,16 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the thread-local last error bytes.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Returns pointer to the last moisture bridge error message bytes.",
@@ -14133,6 +14845,16 @@
     "name": "loadColour",
     "tags": [
       "colour-science"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Fetches, instantiates and version-checks the simbiguity_flocks_wasm.wasm bridge.",
+    "filePath": "site/js/engines/flocks.js",
+    "name": "loadFlocks",
+    "tags": [
+      "flocks",
+      "browser-api"
     ],
     "testFile": "site/js/engines/engines.test.js"
   },
@@ -14949,6 +15671,16 @@
       "justification": "browser entry point: wasm fetch, canvas charts, DOM events and requestAnimationFrame; its decisions live in the tested state.js, readouts.js and page.js helpers and the bridge",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Boots the Flocks and Schools interactive 3D showcase, WebGL2 executor, chart and animation loop.",
+    "filePath": "site/demos/flocks/demo.js",
+    "name": "main",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/smoke.test.js"
   },
   {
     "description": "The fluids demo entry: loads the engine and WebGL executor, builds the chosen view, and runs the frame loop with chunked warm-up.",
@@ -17100,6 +17832,16 @@
       "hands"
     ],
     "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
+  },
+  {
+    "description": "Converts a forward velocity vector and banking roll angle into a deterministic unit quaternion.",
+    "filePath": "crates/simbiguity-flocks/src/environment.rs",
+    "name": "orientation_from_velocity",
+    "tags": [
+      "flocks",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
     "description": "An orthographic projection squeezing a box into the clip cube with no perspective; the sun's shadow camera uses it.",
@@ -19410,6 +20152,16 @@
     "testFile": "crates/simbiguity-colour/src/error.rs"
   },
   {
+    "description": "Validates that a floating-point parameter is finite and strictly positive.",
+    "filePath": "crates/simbiguity-flocks/src/error.rs",
+    "name": "positive",
+    "tags": [
+      "flocks",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
     "description": "Checks a parameter is finite and greater than zero, naming it on failure.",
     "filePath": "crates/simbiguity-fluids/src/error.rs",
     "name": "positive",
@@ -19914,6 +20666,16 @@
     "testFile": "crates/simbiguity-physics/src/xpbd.rs"
   },
   {
+    "description": "Applies deterministic multi-pass short-range personal-space clearance projection over close boids.",
+    "filePath": "crates/simbiguity-flocks/src/boids.rs",
+    "name": "project_clearance",
+    "tags": [
+      "flocks",
+      "boids"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
     "description": "Solves the coupled 2x2 zero-at-rest stable neo-Hookean deviatoric and hydrostatic XPBD projection for one tetrahedron.",
     "filePath": "crates/simbiguity-physics/src/softbody/kernel.rs",
     "name": "project_neo_hookean_tet",
@@ -20070,6 +20832,16 @@
     "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
   },
   {
+    "description": "Appends front- and back-facing flat-shaded triangles for thin wing and fin geometry.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
+    "name": "push_double_sided_tri",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
     "description": "Appends one item to a JSON list body with a comma before every item but the first.",
     "filePath": "crates/simbiguity-plot/src/json.rs",
     "name": "push_item",
@@ -20097,6 +20869,16 @@
       "clipmap"
     ],
     "testFile": "crates/simbiguity-render/src/clipmap.rs"
+  },
+  {
+    "description": "Appends one flat-shaded triangle with computed outward normal to a mesh buffer.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
+    "name": "push_tri",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Appends a vertex to a clipped polygon loop while skipping consecutive duplicates within tolerance.",
@@ -20160,6 +20942,16 @@
       "smoothness"
     ],
     "testFile": "xtask/src/walk_path.rs"
+  },
+  {
+    "description": "Constructs a normalized unit quaternion from a right-handed orthonormal 3D basis.",
+    "filePath": "crates/simbiguity-flocks/src/environment.rs",
+    "name": "quat_from_basis",
+    "tags": [
+      "flocks",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
     "description": "`text` as a JSON string, with quotes and backslashes escaped.",
@@ -20435,6 +21227,16 @@
     }
   },
   {
+    "description": "Reads built order-parameter chart meshes, draw commands and JSON labels from WASM memory.",
+    "filePath": "site/js/flocks-bridge.js",
+    "name": "readChart",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
     "description": "Reads solve diagnostic issues from WASM linear memory into JS kind, part, and message objects",
     "filePath": "site/js/simbiguity.js",
     "name": "readIssues",
@@ -20442,6 +21244,36 @@
       "browser-api"
     ],
     "testFile": "site/js/determinism.test.js"
+  },
+  {
+    "description": "Decodes the last UTF-8 error message from simbiguity-flocks-wasm linear memory.",
+    "filePath": "site/js/flocks-bridge.js",
+    "name": "readLastError",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Reads all static 3D vertex and index mesh buffers for a flocks scene from WASM memory.",
+    "filePath": "site/js/flocks-bridge.js",
+    "name": "readMeshes",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Reads and parses the UTF-8 readout JSON buffer produced by flocks_readouts.",
+    "filePath": "site/js/flocks-bridge.js",
+    "name": "readReadoutsJson",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Copies the per-component solve results buffer out of WASM memory into JS part reading objects",
@@ -20568,6 +21400,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/readouts.test.js"
+  },
+  {
+    "description": "Formats numeric flock and Vicsek readouts and phi bar percentage into display strings.",
+    "filePath": "site/demos/flocks/readouts.js",
+    "name": "readoutText",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/readouts.test.js"
   },
   {
     "description": "The fluids readouts as labelled strings with units, plus the dye kept in the tank.",
@@ -20743,6 +21585,16 @@
       "walkable-worlds"
     ],
     "testFile": "site/demos/walk/readouts.test.js"
+  },
+  {
+    "description": "Returns which scene-specific readout rows should be visible for the active flocks scene.",
+    "filePath": "site/demos/flocks/readouts.js",
+    "name": "readoutVisibility",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/readouts.test.js"
   },
   {
     "description": "Determines which scene-specific diagnostic rows (coffee ring, grain spread, warm/cold plaster) are visible.",
@@ -24109,6 +24961,16 @@
     "testFile": "crates/simbiguity-render/src/brdf_layers.rs"
   },
   {
+    "description": "Rotates a unit heading vector toward a target direction clamped to a maximum turn angle.",
+    "filePath": "crates/simbiguity-flocks/src/environment.rs",
+    "name": "rotate_toward",
+    "tags": [
+      "flocks",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
     "description": "Converts a board rotation in degrees to the 3D model Rotation, a quarter turn over because the board and model frames differ.",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
     "name": "rotation_from_degrees",
@@ -24901,6 +25763,16 @@
     "testFile": "crates/simbiguity-physics/src/world_tests.rs"
   },
   {
+    "description": "Configures dusk lighting, horizon backdrop, instanced starlings and camera for murmuration scenes.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/scenes.rs",
+    "name": "setup_dusk_scene",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
     "description": "Sets up a figure eight orbit",
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "setup_figure_eight",
@@ -24923,6 +25795,26 @@
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "setup_tennis_racket",
     "testFile": "crates/simbiguity-physics/src/world_tests.rs"
+  },
+  {
+    "description": "Configures pelagic lighting, seabed, reef boulders, instanced sardines and shark predator.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/scenes.rs",
+    "name": "setup_underwater_scene",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Configures the top-down square periodic arena and instanced chevron arrows for Vicsek.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/scenes.rs",
+    "name": "setup_vicsek_scene",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Computes the RGB colour of one pixel in the pool view, handling solid walls, narrow-band debug shading, normal depth-tinted water, and tap pipes.",
@@ -24989,6 +25881,16 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
+  },
+  {
+    "description": "Builds the larger marine predator mesh hunting through the sardine school.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
+    "name": "shark_mesh",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Const constructor for a cited SheenLayer block in the material catalog.",
@@ -26377,6 +27279,16 @@
     "testFile": "site/demos/flames/state.test.js"
   },
   {
+    "description": "Parses URL hash parameters into a validated flocks demo state object.",
+    "filePath": "site/demos/flocks/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/state.test.js"
+  },
+  {
     "description": "Reads view, warm-up and swirl from the URL hash, falling back to the candle.",
     "filePath": "site/demos/fluids/state.js",
     "name": "stateFromHash",
@@ -26625,6 +27537,16 @@
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
+    "description": "Advances all boids by one fixed step using spatial hashing, Reynolds rules, predator evasion and clearance.",
+    "filePath": "crates/simbiguity-flocks/src/boids.rs",
+    "name": "step_boids",
+    "tags": [
+      "flocks",
+      "boids"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
     "description": "Each body's bounding box over the whole step: its box now stretched back to where it started.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "step_bounds",
@@ -26678,6 +27600,16 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
+    "description": "Advances the predator in autonomous swooping pursuit or user-steered mode within stage bounds.",
+    "filePath": "crates/simbiguity-flocks/src/predator.rs",
+    "name": "step_predator",
+    "tags": [
+      "flocks",
+      "predator"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
     "description": "Integrates rigid bodies forward by dt, updating positions, velocities, and applying impulses.",
@@ -27320,6 +28252,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/controls.test.js"
+  },
+  {
+    "description": "Synchronizes scene tabs, predator buttons, sliders and headings in the flocks demo DOM.",
+    "filePath": "site/demos/flocks/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/controls.test.js"
   },
   {
     "description": "Sets aria-pressed on every indirect demo button from pressedStates.",
@@ -29637,6 +30579,16 @@
     "testFile": "site/demos/hands/controls.test.js"
   },
   {
+    "description": "Maps a wheel deltaY value to a camera zoom multiplier.",
+    "filePath": "site/demos/flocks/pointer.js",
+    "name": "wheelZoomFactor",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/pointer.test.js"
+  },
+  {
     "description": "Converts wheel deltaY into a multiplicative camera zoom factor.",
     "filePath": "site/demos/moisture/pointer.js",
     "name": "wheelZoomFactor",
@@ -30233,6 +31185,16 @@
     "testFile": "crates/simbiguity-circuits-view-wasm/src/tests.rs"
   },
   {
+    "description": "Looks up a live FlocksView by handle and invokes a closure, recording an error on invalid handles.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "with_view",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
     "description": "Looks up a live MoistureView handle in thread-local storage or records a handle error.",
     "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
     "name": "with_view",
@@ -30417,6 +31379,26 @@
     "testFile": "crates/simbiguity-sky/src/sun.rs"
   },
   {
+    "description": "Wraps a heading angle into [-pi, pi].",
+    "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
+    "name": "wrap_angle",
+    "tags": [
+      "flocks",
+      "vicsek"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Wraps a coordinate into [0, L) for periodic 2D torus boundaries in no_std.",
+    "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
+    "name": "wrap_periodic",
+    "tags": [
+      "flocks",
+      "vicsek"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
     "description": "Writes each light-in-the-air readout line into its r-key element.",
     "filePath": "site/demos/air/readouts.js",
     "name": "writeReadouts",
@@ -30434,6 +31416,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/readouts.test.js"
+  },
+  {
+    "description": "Writes formatted collective-motion readouts, phi bar width and row visibility to the sidebar.",
+    "filePath": "site/demos/flocks/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "flocks",
+      "demo"
+    ],
+    "testFile": "site/demos/flocks/readouts.test.js"
   },
   {
     "description": "Writes each indirect readout line into its r-key element.",
@@ -30546,6 +31538,26 @@
       "public-api"
     ],
     "testFile": "xtask/src/public_api_tests.rs"
+  },
+  {
+    "description": "Packs 12-float position, scale, quaternion and tint records per boid for transform instancing.",
+    "filePath": "crates/simbiguity-flocks/src/transforms.rs",
+    "name": "write_instance_transforms",
+    "tags": [
+      "flocks",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Serializes live flock or Vicsek sidebar readout metrics into a reusable UTF-8 JSON buffer.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/hud.rs",
+    "name": "write_readouts_json",
+    "tags": [
+      "flocks",
+      "browser-api"
+    ],
+    "testFile": "site/js/flocks-bridge.test.js"
   },
   {
     "description": "Writes interleaved `[px, py, pz, nx, ny, nz]` `f32` vertices for a triangle surface with area-weighted smooth vertex normals.",

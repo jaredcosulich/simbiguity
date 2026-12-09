@@ -189,6 +189,12 @@ double as the reference for how your own project can embed the engines.
   ([`crates/simbiguity-render/src/media.rs`](crates/simbiguity-render/src/media.rs)). Walk
   the hills in first person or fly high to inspect the crack-free rings. Needs a browser
   that can render into floating-point images.
+- [Flocks and schools: emergence of collective motion](site/demos/flocks/) — five thousand
+  starlings wheeling at dusk under `simbiguity-weather` wind while a steerable falcon drives
+  flash-expansion waves, a school of sardines parting around a predator and reef boulders,
+  the Vicsek (1995) order-to-chaos phase transition paired with a live `simbiguity-plot`
+  order-parameter chart, and a lone starling baseline (`simbiguity-flocks` via
+  [`crates/simbiguity-flocks-wasm`](crates/simbiguity-flocks-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

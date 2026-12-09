@@ -140,6 +140,12 @@ pub use simbiguity_chemistry as chemistry;
 #[cfg(feature = "moisture")]
 pub use simbiguity_moisture as moisture;
 
+/// The collective-motion engine: topological Reynolds boids (starlings,
+/// sardines, midges), predator flash-expansion and the Vicsek phase-transition
+/// model (`simbiguity-flocks`).
+#[cfg(feature = "flocks")]
+pub use simbiguity_flocks as flocks;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -177,6 +183,11 @@ pub mod prelude {
     pub use simbiguity_audio::AudioError;
     #[cfg(feature = "circuits")]
     pub use simbiguity_circuits::{Circuit, CircuitError, CircuitInput, CircuitSim};
+    #[cfg(feature = "flocks")]
+    pub use simbiguity_flocks::{
+        Boid, Bounds, Flock, FlockError, FlockInput, Obstacle, Predator, Species, SpeciesKind,
+        VicsekInput, VicsekSim,
+    };
     #[cfg(feature = "moisture")]
     pub use simbiguity_moisture::{
         AmbientAir, Boundary, MoistureError, MoistureInput, Sheet, SheetMaterial,

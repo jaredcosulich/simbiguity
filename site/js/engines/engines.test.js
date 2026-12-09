@@ -19,6 +19,7 @@ import * as fluids from "./fluids.js";
 import * as chemistry from "./chemistry.js";
 import * as colour from "./colour.js";
 import * as flocks from "./flocks.js";
+import * as terrain from "./terrain.js";
 import { circuitClass } from "../simbiguity.js";
 import { viewClasses } from "../simbiguity-render.js";
 
@@ -37,6 +38,7 @@ const MODULES = [
   { mod: chemistry, load: chemistry.loadChemistry, fromExports: chemistry.chemistryFromExports },
   { mod: colour, load: colour.loadColour, fromExports: colour.colourFromExports },
   { mod: flocks, load: flocks.loadFlocks, fromExports: flocks.flocksFromExports },
+  { mod: terrain, load: terrain.loadTerrain, fromExports: terrain.terrainFromExports },
 ];
 
 /** Fake exports for `mod` that report `version` and have every export. */

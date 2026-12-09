@@ -78,6 +78,14 @@ pub(crate) static SLATE: Strength = strength(
     25.0e6, "ashby", 1.4e6, "anderson", 400.0e-6, "anderson", 9.0, "ashby", true,
 );
 
+pub(crate) static SANDSTONE: Strength = strength(
+    7.0e6, "ashby", 0.7e6, "anderson", 900.0e-6, "anderson", 8.0, "ashby", true,
+);
+
+pub(crate) static LIMESTONE: Strength = strength(
+    10.0e6, "ashby", 1.0e6, "anderson", 700.0e-6, "anderson", 9.0, "ashby", true,
+);
+
 pub(crate) static ICE: Strength = strength(
     1.5e6, "anderson", 0.11e6, "anderson", 400.0e-6, "anderson", 6.0, "anderson", true,
 );

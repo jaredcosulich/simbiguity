@@ -43,6 +43,18 @@ use crate::scene::{Material, MeshId};
 pub trait Heightfield {
     /// Terrain elevation in metres at world `(x, z)` metres.
     fn height_at(&self, x: f64, z: f64) -> f64;
+
+    /// Optional per-texel surface mask `(water_code, layer_code)` packed into
+    /// the toroidal clipmap atlas's `B` and `A` channels.
+    ///
+    /// - `water_code`: `0` = dry, `1..=127` = river/gully flow intensity,
+    ///   `128..=255` = standing lake depth.
+    /// - `layer_code`: `255` (default) selects natural altitude/slope shading;
+    ///   `0..=5` selects exposed bedrock strata (granite, slate, sandstone,
+    ///   limestone, soil, sediment).
+    fn surface_at(&self, _x: f64, _z: f64) -> (u8, u8) {
+        (0, 255)
+    }
 }
 
 /// A perfectly flat heightfield at a constant elevation (useful for empty
@@ -503,6 +515,8 @@ pub struct ClipmapLevel {
     initialized: bool,
     /// Toroidal 16-bit quantized heights (`tile_size × tile_size`).
     heights_u16: Vec<u16>,
+    /// Toroidal packed `(water_code | (layer_code << 8))` surface attributes.
+    attrs_u16: Vec<u16>,
     /// Last update's number of texels freshly evaluated from the heightfield.
     pub last_updated_texels: usize,
 }
@@ -522,6 +536,7 @@ impl ClipmapLevel {
             cache_min_gz: 0,
             initialized: false,
             heights_u16: vec![0; tile * tile],
+            attrs_u16: vec![0xFF00; tile * tile],
             last_updated_texels: 0,
         }
     }
@@ -578,8 +593,10 @@ impl ClipmapLevel {
                 for gx in new_min_gx..new_min_gx + t {
                     let tx = gx.rem_euclid(t) as usize;
                     let wx = gx as f64 * self.spacing;
-                    self.heights_u16[tz * self.tile_size + tx] =
-                        config.encode_height_u16(hf.height_at(wx, wz));
+                    let slot = tz * self.tile_size + tx;
+                    self.heights_u16[slot] = config.encode_height_u16(hf.height_at(wx, wz));
+                    let (w_code, l_code) = hf.surface_at(wx, wz);
+                    self.attrs_u16[slot] = u16::from(w_code) | (u16::from(l_code) << 8);
                     count += 1;
                 }
             }
@@ -610,8 +627,10 @@ impl ClipmapLevel {
             for gz in new_min_gz..new_min_gz + t {
                 let tz = gz.rem_euclid(t) as usize;
                 let wz = gz as f64 * self.spacing;
-                self.heights_u16[tz * self.tile_size + tx] =
-                    config.encode_height_u16(hf.height_at(wx, wz));
+                let slot = tz * self.tile_size + tx;
+                self.heights_u16[slot] = config.encode_height_u16(hf.height_at(wx, wz));
+                let (w_code, l_code) = hf.surface_at(wx, wz);
+                self.attrs_u16[slot] = u16::from(w_code) | (u16::from(l_code) << 8);
                 count += 1;
             }
         }
@@ -630,8 +649,10 @@ impl ClipmapLevel {
             for gx in x_overlap_start..x_overlap_end {
                 let tx = gx.rem_euclid(t) as usize;
                 let wx = gx as f64 * self.spacing;
-                self.heights_u16[tz * self.tile_size + tx] =
-                    config.encode_height_u16(hf.height_at(wx, wz));
+                let slot = tz * self.tile_size + tx;
+                self.heights_u16[slot] = config.encode_height_u16(hf.height_at(wx, wz));
+                let (w_code, l_code) = hf.surface_at(wx, wz);
+                self.attrs_u16[slot] = u16::from(w_code) | (u16::from(l_code) << 8);
                 count += 1;
             }
         }
@@ -828,10 +849,13 @@ impl Clipmap {
                 let src = tz * tile;
                 for tx in 0..tile {
                     let q = lv.heights_u16[src + tx];
+                    let attr = lv.attrs_u16[src + tx];
                     let hi = (q >> 8) as u32;
                     let lo = (q & 0xFF) as u32;
-                    // R = high byte, G = low byte, B = 0, A = 255.
-                    self.atlas_rgba[row + tx] = hi | (lo << 8) | (0xFF << 24);
+                    let water = (attr & 0xFF) as u32;
+                    let layer = (attr >> 8) as u32;
+                    // R = high byte, G = low byte, B = water mask, A = layer code.
+                    self.atlas_rgba[row + tx] = hi | (lo << 8) | (water << 16) | (layer << 24);
                 }
             }
         }
@@ -1223,5 +1247,52 @@ mod tests {
         let h_a = cfg.decode_height_u16(lv0.cached_u16(gx + 8, gz));
         let h_b = cfg.decode_height_u16(lv0.cached_u16(gx + 8, gz + 2));
         assert!((h_border - 0.5 * (h_a + h_b)).abs() < 1e-12);
+    }
+
+    /// Default `Heightfield::surface_at` packs `(0, 255)` into atlas B/A bytes
+    /// (preserving legacy procedural hill colouring), while a custom override
+    /// packs river/lake mask into B and rock layer code into A.
+    #[test]
+    fn surface_at_packs_water_and_layer_bytes() {
+        struct FlatDefault;
+        impl Heightfield for FlatDefault {
+            fn height_at(&self, _x: f64, _z: f64) -> f64 {
+                12.0
+            }
+        }
+
+        struct LayeredRiver;
+        impl Heightfield for LayeredRiver {
+            fn height_at(&self, _x: f64, _z: f64) -> f64 {
+                12.0
+            }
+            fn surface_at(&self, _x: f64, _z: f64) -> (u8, u8) {
+                (177, 3)
+            }
+        }
+
+        let cfg = ClipmapConfig {
+            grid_size: 16,
+            levels: 1,
+            base_spacing: 2.0,
+            min_height: 0.0,
+            max_height: 100.0,
+        };
+
+        let mut cm_def = Clipmap::new(cfg);
+        assert!(cm_def.update(0.0, 0.0, &FlatDefault));
+        for &w in cm_def.atlas_words() {
+            let b = (w >> 16) & 0xff;
+            let a = (w >> 24) & 0xff;
+            assert_eq!((b, a), (0, 255));
+        }
+
+        let mut cm_custom = Clipmap::new(cfg);
+        assert!(cm_custom.update(0.0, 0.0, &LayeredRiver));
+        for &w in cm_custom.atlas_words() {
+            let b = (w >> 16) & 0xff;
+            let a = (w >> 24) & 0xff;
+            assert_eq!((b, a), (177, 3));
+        }
     }
 }

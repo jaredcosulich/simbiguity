@@ -36,6 +36,13 @@ float fetch_height(int gx_off, int gz_off, int base_x, int base_z, int tile, int
   return u_terrainHeight.x + q * u_terrainHeight.y;
 }
 
+vec2 fetch_surface(int gx_off, int gz_off, int base_x, int base_z, int tile, int level) {
+  int tx = mod_pos(base_x + gx_off, tile);
+  int tz = mod_pos(base_z + gz_off, tile);
+  vec4 tex = texelFetch(u_terrainHeightMap, ivec2(level * tile + tx, tz), 0);
+  return vec2(floor(tex.b * 255.0 + 0.5), floor(tex.a * 255.0 + 0.5));
+}
+
 vec3 ring_debug_color(int level) {
   if (level == 0) return vec3(0.88, 0.24, 0.20);
   if (level == 1) return vec3(0.92, 0.58, 0.14);
@@ -68,6 +75,52 @@ vec3 terrain_albedo(float h, vec3 n) {
 
   float snow_mask = smoothstep(235.0, 295.0, h) * (1.0 - smoothstep(0.14, 0.34, slope));
   col = mix(col, snow, snow_mask * 0.85);
+  return col;
+}
+
+// Geological rock-layer and river/lake shading driven by simbiguity-terrain's
+// per-cell layer index (A) and river/lake water mask (B).
+vec3 eroded_albedo(float h, vec3 n, float water_code, float layer_code) {
+  float slope = 1.0 - clamp(n.y, 0.0, 1.0);
+  float strata = 0.90 + 0.10 * sin(h * 0.42);
+  vec3 col;
+  if (layer_code < 0.5) {
+    // 0: Granite caprock — pale crystalline grey
+    col = vec3(0.36, 0.35, 0.34) * (0.94 + 0.06 * sin(h * 0.25));
+  } else if (layer_code < 1.5) {
+    // 1: Slate — dark blue-grey foliated bedrock
+    col = vec3(0.13, 0.15, 0.18) * strata;
+  } else if (layer_code < 2.5) {
+    // 2: Sandstone — warm ochre / canyon terracotta strata
+    col = vec3(0.48, 0.31, 0.18) * strata;
+  } else if (layer_code < 3.5) {
+    // 3: Limestone — pale cream-buff carbonate rock
+    col = vec3(0.54, 0.50, 0.42) * strata;
+  } else if (layer_code < 4.5) {
+    // 4: Soil / regolith — olive meadow on flats, warm earth on slopes
+    vec3 flat_soil = vec3(0.12, 0.19, 0.07);
+    vec3 bare_earth = vec3(0.28, 0.20, 0.13);
+    col = mix(flat_soil, bare_earth, smoothstep(0.06, 0.28, slope));
+  } else {
+    // 5: Deposited sediment / alluvial fan
+    col = vec3(0.44, 0.36, 0.24);
+  }
+
+  // Emphasise steep cliff scarps slightly darker/cooler for readable relief.
+  col = mix(col, col * vec3(0.76, 0.78, 0.82), smoothstep(0.22, 0.55, slope) * 0.45);
+
+  if (water_code >= 127.5) {
+    // Standing lake water (128..255): turquoise shallows to deep alpine blue.
+    float depth_t = clamp((water_code - 128.0) / 127.0, 0.0, 1.0);
+    vec3 shallow_lake = vec3(0.05, 0.30, 0.40);
+    vec3 deep_lake = vec3(0.015, 0.11, 0.25);
+    col = mix(shallow_lake, deep_lake, depth_t);
+  } else if (water_code > 0.5) {
+    // Flowing river / storm gully channel (1..127).
+    float river_t = clamp(water_code / 127.0, 0.0, 1.0);
+    vec3 stream_col = mix(vec3(0.06, 0.24, 0.36), vec3(0.12, 0.38, 0.52), river_t);
+    col = mix(col, stream_col, smoothstep(0.04, 0.65, river_t) * 0.88);
+  }
   return col;
 }
 
@@ -108,12 +161,20 @@ void main() {
     u_terrainRing.y + float(iz) * spacing
   );
 
+  vec2 surf = fetch_surface(ix, iz, base_x, base_z, tile, level);
+  // Smooth lake normals toward vertical so filled basins catch sky light evenly.
+  if (surf.x >= 127.5 && surf.y < 250.0) {
+    n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.85));
+  }
+
   v_world = world;
   v_normal = n;
   v_uv = world.xz * 0.06;
   v_tangent = vec4(normalize(vec3(1.0, hx, 0.0)), 1.0);
 
-  vec3 col = terrain_albedo(h, n);
+  vec3 col = (surf.y >= 250.0)
+    ? terrain_albedo(h, n)
+    : eroded_albedo(h, n, surf.x, surf.y);
   if (u_terrainHeight.w > 0.5) {
     vec3 dbg = ring_debug_color(level);
     // Darken the exact outer border line slightly so ring boundaries read clearly.

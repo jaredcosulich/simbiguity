@@ -6,8 +6,8 @@
 
 use crate::{
     catalog_layers as layers, catalog_strength as strength, catalog_subsurface as sss, cite, Cited,
-    Elastic, Heat, Layers, Look, Material, MaterialError, Mechanics, Phase, Porous, Sound, Source,
-    Subsurface, Transmission,
+    Elastic, Geology, Heat, Layers, Look, Material, MaterialError, Mechanics, Phase, Porous, Sound,
+    Source, Subsurface, Transmission,
 };
 
 /// The source key for numbers that are judged rather than measured. They
@@ -167,6 +167,21 @@ pub const SOURCES: &[Source] = &[
         key: "donner-jensen",
         title: "Donner & Jensen, Light Diffusion in Multi-Layered Translucent Materials, SIGGRAPH 2005 / A Spectral BSSRDF for Shading Human Skin, EGSR 2006",
         locator: "https://doi.org/10.1145/1073204.1073308",
+    },
+    Source {
+        key: "whipple-tucker",
+        title: "Whipple & Tucker, Dynamics of the stream-power river incision model: Implications for height limits of mountain ranges, landscape response timescales, and research needs, J. Geophys. Res. 104(B8), pp. 17661–17674 (1999)",
+        locator: "https://doi.org/10.1029/1999JB900120",
+    },
+    Source {
+        key: "stock-montgomery",
+        title: "Stock & Montgomery, Geologic constraints on bedrock river incision using the stream power law, J. Geophys. Res. 104(B3), pp. 4983–4993 (1999)",
+        locator: "https://doi.org/10.1029/98JB02139",
+    },
+    Source {
+        key: "selby",
+        title: "M. J. Selby, Hillslope Materials and Processes, 2nd ed. (Oxford University Press, 1993), Tables 5.2 and 12.1 (rock mass strength and talus angles of repose)",
+        locator: "ISBN 978-0-19-874183-1",
     },
     Source {
         key: ESTIMATE,
@@ -437,6 +452,21 @@ const fn porous(
     })
 }
 
+/// Geomorphological erosion constants: stream-power erodibility `k` (`yr⁻¹` at
+/// `m = 0.5, n = 1.0`) and critical talus angle of repose `talus_deg` (degrees,
+/// stored in SI radians).
+const fn geology(
+    k: f64,
+    k_src: &'static str,
+    talus_deg: f64,
+    talus_src: &'static str,
+) -> Option<Geology> {
+    Some(Geology {
+        erodibility: cite(k, k_src),
+        talus_angle: cite(talus_deg * (core::f64::consts::PI / 180.0), talus_src),
+    })
+}
+
 /// The catalog. Ids are stable: programs and imported models name them.
 pub const MATERIALS: &[Material] = &[
     // ── Woods ────────────────────────────────────────────────────────────
@@ -483,6 +513,7 @@ pub const MATERIALS: &[Material] = &[
             0.45,
             "wood-handbook",
         ),
+        geology: None,
     },
     Material {
         id: "pine",
@@ -514,6 +545,7 @@ pub const MATERIALS: &[Material] = &[
             0.58,
             "wood-handbook",
         ),
+        geology: None,
     },
     Material {
         id: "walnut",
@@ -551,6 +583,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: Some(cite(0.044, ESTIMATE)),
         },
         porous: porous(0.56, "wood-handbook", 0.05e-3, ESTIMATE, 0.48, ESTIMATE),
+        geology: None,
     },
     // ── Masonry and stone ────────────────────────────────────────────────
     Material {
@@ -576,6 +609,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: Some(cite(0.115, ESTIMATE)),
         },
         porous: porous(0.25, "hall-hoff", 0.20e-3, "hall-hoff", 0.22, "hall-hoff"),
+        geology: None,
     },
     Material {
         id: "lime-plaster",
@@ -600,6 +634,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: Some(cite(0.02, ESTIMATE)),
         },
         porous: porous(0.32, "hall-hoff", 0.25e-3, "hall-hoff", 0.28, "hall-hoff"),
+        geology: None,
     },
     Material {
         id: "concrete",
@@ -631,6 +666,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: Some(cite(0.15, ESTIMATE)),
         },
         porous: porous(0.14, "hall-hoff", 0.03e-3, "hall-hoff", 0.12, "hall-hoff"),
+        geology: None,
     },
     Material {
         id: "marble",
@@ -668,6 +704,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: geology(5.0e-6, "whipple-tucker", 38.0, "selby"),
     },
     Material {
         id: "granite",
@@ -692,6 +729,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: geology(1.5e-6, "stock-montgomery", 40.0, "selby"),
     },
     Material {
         id: "slate",
@@ -716,6 +754,57 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: geology(4.0e-6, "stock-montgomery", 38.0, "selby"),
+    },
+    Material {
+        id: "sandstone",
+        name: "Sandstone",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.56, 0.44, 0.30], ESTIMATE, 0.80, None),
+        mechanics: Mechanics {
+            density: cite(2320.0, "et-density"),
+            friction: Some(cite(0.62, ESTIMATE)),
+            friction_kinetic: Some(cite(0.46, ESTIMATE)),
+            elastic: elastic(20.0e9, "et-youngs-modulus", 0.22, ESTIMATE, 0.008, ESTIMATE),
+            strength: Some(&strength::SANDSTONE),
+        },
+        heat: Heat {
+            conductivity: cite(2.3, "et-conductivity"),
+            specific_heat: cite(920.0, "et-specific-heat"),
+            emissivity: Some(cite(0.88, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_BRICK),
+            barrier_thickness: None,
+        },
+        porous: porous(0.16, "hall-hoff", 0.12e-3, "hall-hoff", 0.14, "hall-hoff"),
+        geology: geology(1.8e-5, "stock-montgomery", 35.0, "selby"),
+    },
+    Material {
+        id: "limestone",
+        name: "Limestone",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.64, 0.61, 0.54], ESTIMATE, 0.70, None),
+        mechanics: Mechanics {
+            density: cite(2550.0, "et-density"),
+            friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
+            elastic: elastic(45.0e9, "et-youngs-modulus", 0.25, ESTIMATE, 0.005, ESTIMATE),
+            strength: Some(&strength::LIMESTONE),
+        },
+        heat: Heat {
+            conductivity: cite(1.3, "incropera"),
+            specific_heat: cite(840.0, "incropera"),
+            emissivity: Some(cite(0.90, "et-emissivity")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_CONCRETE),
+            barrier_thickness: None,
+        },
+        porous: porous(0.12, "hall-hoff", 0.05e-3, "hall-hoff", 0.10, "hall-hoff"),
+        geology: geology(6.0e-6, "whipple-tucker", 37.0, "selby"),
     },
     // ── Glass and ceramics ───────────────────────────────────────────────
     Material {
@@ -756,6 +845,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: Some(cite(0.004, ESTIMATE)),
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "frosted-glass",
@@ -795,6 +885,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: Some(cite(0.004, ESTIMATE)),
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "bottle-glass",
@@ -834,6 +925,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: Some(cite(0.005, ESTIMATE)),
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "crystal",
@@ -866,6 +958,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "ice",
@@ -898,6 +991,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "diamond",
@@ -937,6 +1031,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "porcelain",
@@ -961,6 +1056,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     // ── Metals ───────────────────────────────────────────────────────────
     Material {
@@ -1001,6 +1097,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "copper",
@@ -1040,6 +1137,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "cast-iron",
@@ -1071,6 +1169,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "steel",
@@ -1111,6 +1210,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: Some(cite(0.0015, ESTIMATE)),
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "brushed-steel",
@@ -1149,6 +1249,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: Some(cite(0.0015, ESTIMATE)),
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "silver",
@@ -1188,6 +1289,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "aluminium",
@@ -1227,6 +1329,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "lead",
@@ -1260,6 +1363,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "gold",
@@ -1293,6 +1397,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "chromium",
@@ -1330,6 +1435,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     // ── Fibres, leather, paper and rubber ────────────────────────────────
     Material {
@@ -1362,6 +1468,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: porous(0.75, "pan-gibson", 0.15e-3, ESTIMATE, 0.65, ESTIMATE),
+        geology: None,
     },
     Material {
         id: "cotton",
@@ -1393,6 +1500,7 @@ pub const MATERIALS: &[Material] = &[
             0.65,
             "pan-gibson",
         ),
+        geology: None,
     },
     Material {
         id: "linen",
@@ -1430,6 +1538,7 @@ pub const MATERIALS: &[Material] = &[
             0.60,
             "pan-gibson",
         ),
+        geology: None,
     },
     Material {
         id: "velvet",
@@ -1461,6 +1570,7 @@ pub const MATERIALS: &[Material] = &[
             0.65,
             "pan-gibson",
         ),
+        geology: None,
     },
     Material {
         id: "satin",
@@ -1492,6 +1602,7 @@ pub const MATERIALS: &[Material] = &[
             0.48,
             "pan-gibson",
         ),
+        geology: None,
     },
     Material {
         id: "leather",
@@ -1522,6 +1633,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: porous(0.40, ESTIMATE, 0.05e-3, ESTIMATE, 0.35, ESTIMATE),
+        geology: None,
     },
     Material {
         id: "paper",
@@ -1553,6 +1665,7 @@ pub const MATERIALS: &[Material] = &[
             0.50,
             "alava-niskanen",
         ),
+        geology: None,
     },
     Material {
         id: "rubber",
@@ -1584,6 +1697,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "lacquer",
@@ -1608,6 +1722,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     // ── Ground, water and air ────────────────────────────────────────────
     Material {
@@ -1633,6 +1748,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: porous(0.45, "hall-hoff", 0.30e-3, "hall-hoff", 0.40, "hall-hoff"),
+        geology: geology(1.2e-4, "whipple-tucker", 34.0, "selby"),
     },
     Material {
         id: "water",
@@ -1673,6 +1789,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     // ── Translucent organic & subsurface-scattering materials ────────────
     Material {
@@ -1698,6 +1815,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "skin",
@@ -1722,6 +1840,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "milk",
@@ -1746,6 +1865,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "jade",
@@ -1770,6 +1890,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "soap",
@@ -1794,6 +1915,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
     Material {
         id: "air",
@@ -1818,6 +1940,7 @@ pub const MATERIALS: &[Material] = &[
             barrier_thickness: None,
         },
         porous: None,
+        geology: None,
     },
 ];
 
@@ -1875,6 +1998,8 @@ mod tests {
                 "marble",
                 "granite",
                 "slate",
+                "sandstone",
+                "limestone",
                 "glass",
                 "frosted-glass",
                 "bottle-glass",

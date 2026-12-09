@@ -146,6 +146,13 @@ pub use simbiguity_moisture as moisture;
 #[cfg(feature = "flocks")]
 pub use simbiguity_flocks as flocks;
 
+/// The landscape-evolution engine: tectonic uplift, Braun–Willett implicit
+/// stream-power river incision, Priority-Flood lakes, hillslope diffusion,
+/// talus slumping, layered rock strata, and shallow-water storm gullies
+/// (`simbiguity-terrain`).
+#[cfg(feature = "terrain")]
+pub use simbiguity_terrain as terrain;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -200,6 +207,11 @@ pub mod prelude {
     pub use simbiguity_puzzle::{Goal, Level, UndoStack};
     #[cfg(feature = "sky")]
     pub use simbiguity_sky::{Place, SkyError, UtcDateTime};
+    #[cfg(feature = "terrain")]
+    pub use simbiguity_terrain::{
+        EvolutionMode, Heightfield, LandscapeInput, LandscapeParams, LandscapePreset, LandscapeSim,
+        Layers, RockKind, RockLayer, TerrainError,
+    };
     #[cfg(feature = "thermal")]
     pub use simbiguity_thermal::{ThermalError, ThermalInput, ThermalNetwork};
     #[cfg(feature = "waves")]

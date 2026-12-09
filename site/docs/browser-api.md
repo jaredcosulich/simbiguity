@@ -353,3 +353,12 @@ kelvin, or `0` for CIE daylight (D65).
 | simulation | `flocks_free`, `flocks_new`, `flocks_orbit`, `flocks_order_parameter`, `flocks_readouts`, `flocks_set_noise`, `flocks_set_predator_active`, `flocks_set_predator_pursue`, `flocks_set_wind`, `flocks_steer_predator`, `flocks_steer_predator_screen`, `flocks_step`, `flocks_text_ptr`, `flocks_transforms_len`, `flocks_transforms_ptr`, `flocks_zoom` |
 | drawing | `flocks_commands_ptr`, `flocks_encode`, `flocks_mesh_count`, `flocks_mesh_indices_len`, `flocks_mesh_indices_ptr`, `flocks_mesh_vertices_len`, `flocks_mesh_vertices_ptr` |
 | plot | `flocks_chart_commands_len`, `flocks_chart_commands_ptr`, `flocks_chart_draw`, `flocks_chart_labels_len`, `flocks_chart_labels_ptr`, `flocks_chart_mesh_count`, `flocks_chart_mesh_indices_len`, `flocks_chart_mesh_indices_ptr`, `flocks_chart_mesh_vertices_len`, `flocks_chart_mesh_vertices_ptr` |
+
+### terrain: `simbiguity_terrain_wasm.wasm`, `engines/terrain.js`
+
+| Group | Exports |
+|---|---|
+| status | `terrain_abi_version`, `terrain_last_error_len`, `terrain_last_error_ptr` |
+| simulation | `terrain_free`, `terrain_hash`, `terrain_new`, `terrain_new_preset`, `terrain_reset`, `terrain_set_uplift`, `terrain_size`, `terrain_step`, `terrain_storm_seconds`, `terrain_storm_step`, `terrain_years` |
+| fields | `terrain_flow_ptr`, `terrain_heights_len`, `terrain_heights_ptr`, `terrain_lake_mask_ptr`, `terrain_layers_ptr`, `terrain_river_mask_ptr`, `terrain_sediment_ptr`, `terrain_water_ptr` |
+| drawing | `terrain_commands_ptr`, `terrain_encode`, `terrain_look`, `terrain_mesh_count`, `terrain_mesh_indices_len`, `terrain_mesh_indices_ptr`, `terrain_mesh_vertices_len`, `terrain_mesh_vertices_ptr`, `terrain_move`, `terrain_readouts`, `terrain_readouts_ptr`, `terrain_set_debug_rings`, `terrain_set_sky`, `terrain_set_view` |

@@ -1059,6 +1059,12 @@
     "testFile": "site/demos/waves/components/components.test.js"
   },
   {
+    "description": "Stateful wrapper over a `simbiguity-terrain-wasm` handle.",
+    "filePath": "site/js/terrain-bridge.js",
+    "name": "TerrainWorld",
+    "testFile": "site/js/terrain-bridge.test.js"
+  },
+  {
     "description": "JS wrapper over one heat scene handle: advances it, switches the heater and copies the chart and readouts out of WASM memory.",
     "filePath": "site/js/thermal-bridge.js",
     "name": "ThermalScene",
@@ -1485,6 +1491,12 @@
     "testFile": "site/demos/weather/state.test.js"
   },
   {
+    "description": "Advances a newly constructed `TerrainWorld` to its hash-requested target in chunks.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "advanceInitialErosion",
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
     "description": "Exact first-order progress update for one step at a constant rate, clamped to 0..1.",
     "filePath": "crates/simbiguity-chemistry/src/rates.rs",
     "name": "advance_progress",
@@ -1902,6 +1914,17 @@
     ]
   },
   {
+    "description": "Pushes solar sky, debug rings, and camera/world settings onto whichever base or terrain view is active.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "applyState",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
     "description": "An angular impulse `t` (N·m·s): turns B by it and A the opposite way.",
     "filePath": "crates/simbiguity-physics/src/impulse.rs",
     "name": "apply_angular",
@@ -2029,6 +2052,16 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/modifiers.rs"
+  },
+  {
+    "description": "Copies interior border heights onto perimeter cells to enforce zero-flux Neumann diffusion boundaries.",
+    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "name": "apply_zero_flux_edges",
+    "tags": [
+      "terrain",
+      "hillslope"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
     "description": "Builds the perimeter border frame mesh around the 2D Vicsek arena.",
@@ -3117,6 +3150,12 @@
     "testFile": "site/demos/landscape/input.test.js"
   },
   {
+    "description": "Wires erosion preset buttons, Erode play/pause, step and jump actions.",
+    "filePath": "site/demos/landscape/erosion.js",
+    "name": "bindErosionControls",
+    "testFile": "site/demos/landscape/erosion.test.js"
+  },
+  {
     "description": "Wires the sun demo's time slider to ask for its hour as a number.",
     "filePath": "site/demos/sun/controls.js",
     "name": "bindHour",
@@ -3613,6 +3652,16 @@
     "testFile": "crates/simbiguity-anim/src/easing.rs"
   },
   {
+    "description": "Sums D8 contributing drainage area cells across all perimeter boundary outlets.",
+    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "name": "boundary_outlet_sum",
+    "tags": [
+      "terrain",
+      "hydrology"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
     "description": "Helper for box",
     "filePath": "site/demos/circuit-3d/explain-panel.js",
     "name": "box",
@@ -3890,6 +3939,16 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Builds the LakeBasin preset with a granite caldera rim, deep bowl floor, and lower southern spillway saddle.",
+    "filePath": "crates/simbiguity-terrain/src/presets.rs",
+    "name": "build_lake_basin",
+    "tags": [
+      "terrain",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/unit.rs"
+  },
+  {
     "description": "Constructs the complete outdoor landscape scene with clipmap terrain, rock LOD meshes, octahedral impostor atlas and 10k instances.",
     "filePath": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
     "name": "build_landscape_scene",
@@ -3916,6 +3975,16 @@
       "landscape"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
+  },
+  {
+    "description": "Builds the Mesa preset layering hard granite caprock over softer soil, sandstone, and slate with fault breaches.",
+    "filePath": "crates/simbiguity-terrain/src/presets.rs",
+    "name": "build_mesa",
+    "tags": [
+      "terrain",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/unit.rs"
   },
   {
     "description": "Builds the anisotropic paper sheet preset with a central fountain-pen ink drop.",
@@ -3954,6 +4023,16 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Builds the Plateau preset: a 4 km noisy uplifted dome over layered sedimentary rock ready for river incision.",
+    "filePath": "crates/simbiguity-terrain/src/presets.rs",
+    "name": "build_plateau",
+    "tags": [
+      "terrain",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/unit.rs"
+  },
+  {
     "description": "Dispatches a SceneKind to its panel and camera preset builder.",
     "filePath": "crates/simbiguity-moisture-wasm/src/presets.rs",
     "name": "build_preset",
@@ -3962,6 +4041,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Dispatches LandscapePreset construction to the matching plateau, mesa, lake-basin, or storm-slope builder.",
+    "filePath": "crates/simbiguity-terrain/src/presets.rs",
+    "name": "build_preset",
+    "tags": [
+      "terrain",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/unit.rs"
   },
   {
     "description": "Helper for build_puzzle_view",
@@ -4073,6 +4162,16 @@
       "smoothness"
     ],
     "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
+  },
+  {
+    "description": "Builds the StormSlope preset: a 400 m bare sandstone ridge configured for shallow-water virtual-pipe gully erosion.",
+    "filePath": "crates/simbiguity-terrain/src/presets.rs",
+    "name": "build_storm_slope",
+    "tags": [
+      "terrain",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/unit.rs"
   },
   {
     "description": "Builds the plastic-yield comparison scene with a cantilevered copper wire beside an elastic spring-steel rod under a brass roller.",
@@ -6426,6 +6525,12 @@
     "testFile": "site/demos/landscape/state.test.js"
   },
   {
+    "description": "Clamps storm duration seconds to `0..=600`.",
+    "filePath": "site/demos/landscape/erosion.js",
+    "name": "clampStorm",
+    "testFile": "site/demos/landscape/erosion.test.js"
+  },
+  {
     "description": "Clamps atmospheric turbidity to the physical alpine-to-hazy slider range.",
     "filePath": "site/demos/landscape/state.js",
     "name": "clampTurbidity",
@@ -6435,6 +6540,12 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/state.test.js"
+  },
+  {
+    "description": "Clamps geological years to `0..=5_000_000`.",
+    "filePath": "site/demos/landscape/erosion.js",
+    "name": "clampYears",
+    "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
     "description": "Keeps a ranged float draw half-open below hi using float next_down, for any sign of hi.",
@@ -7024,6 +7135,12 @@
     "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
   },
   {
+    "description": "Serializes combined base + erosion landscape state into a clean URL hash.",
+    "filePath": "site/demos/landscape/erosion.js",
+    "name": "combinedHash",
+    "testFile": "site/demos/landscape/erosion.test.js"
+  },
+  {
     "description": "Joins the comment block above a test's attribute group into one line.",
     "filePath": "xtask/src/test_descriptions.rs",
     "name": "comment_above",
@@ -7107,6 +7224,16 @@
     ]
   },
   {
+    "description": "Computes Freeman multiple-flow-direction contributing drainage area on a pit-free elevation grid.",
+    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "name": "compute_mfd_accumulation",
+    "tags": [
+      "terrain",
+      "hydrology"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/unit.rs"
+  },
+  {
     "description": "Computes mutual gravity potential energy",
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "compute_mutual_gravity_potential",
@@ -7121,6 +7248,16 @@
       "vicsek"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Finds steepest-descent D8 downstream receiver indices and distances on an elevation grid and counts interior pits.",
+    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "name": "compute_raw_d8_receivers",
+    "tags": [
+      "terrain",
+      "hydrology"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
     "description": "Evaluates simbiguity-sky solar position, daylight, exposure and Rayleigh/aerosol aerial perspective atmosphere for an hour and turbidity.",
@@ -7148,6 +7285,18 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
+    "description": "Computes Preetham daylight, Rayleigh/aerosol atmosphere optical depths, transmittances, and outdoor EV100 exposure for the terrain view.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/sky.rs",
+    "name": "compute_terrain_sky",
+    "tags": [
+      "terrain",
+      "wasm",
+      "landscape",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
     "description": "Computes uniform gravity potential energy",
@@ -7360,6 +7509,16 @@
     "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
   },
   {
+    "description": "Counts interior grid cells that have no strictly lower D8 neighbour.",
+    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "name": "count_pits",
+    "tags": [
+      "terrain",
+      "hydrology"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
     "description": "Builds a beam with point weights as one rigid body: centre of mass at the moment-weighted mean, inertia by the parallel-axis theorem, ready to hang on a hinge as a balance.",
     "filePath": "crates/simbiguity-physics/src/balance.rs",
     "name": "counterweighted_lever",
@@ -7431,6 +7590,12 @@
       "transmission"
     ],
     "testFile": "site/demos/materials/glass-controls.test.js"
+  },
+  {
+    "description": "Builds the landscape view/erosion controller coordinating base hills, water-carved presets, lazy WASM loaders, and the erosion loop.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "createLandscapeController",
+    "testFile": "site/demos/landscape/controller.test.js"
   },
   {
     "description": "Uploads an interleaved position and normal mesh and returns its VAO, vertex buffer and float count so a deforming mesh can be rewritten later.",
@@ -7781,6 +7946,16 @@
     "testFile": "crates/simbiguity-audio/src/scene.rs"
   },
   {
+    "description": "Returns the cardinal or diagonal D8 neighbour step length multiplier for slot 0 through 7.",
+    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "name": "d8_distance_factor",
+    "tags": [
+      "terrain",
+      "hydrology"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
     "description": "Bakes a tile of green and gold damask wallpaper: a mirrored medallion on a half-drop lattice, raised satin print on matte ground.",
     "filePath": "crates/simbiguity-texture/src/wallpaper.rs",
     "name": "damask",
@@ -7900,6 +8075,12 @@
       "3d-rendering"
     ],
     "testFile": "site/js/command-decode.test.js"
+  },
+  {
+    "description": "Names the 16 slots of `terrain_readouts`. Pure.",
+    "filePath": "site/js/terrain-bridge.js",
+    "name": "decodeTerrainReadouts",
+    "testFile": "site/js/terrain-bridge.test.js"
   },
   {
     "description": "Helper for decode_b64",
@@ -8483,6 +8664,17 @@
     "testFile": "site/demos/camera/unsupported.test.js"
   },
   {
+    "description": "Resizes the canvas, ensures active meshes are uploaded, executes one WebGL2 frame, and writes live readouts.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "drawView",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
     "description": "Emits one depth draw per shadow caster into the current shadow map or cube face.",
     "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
     "name": "draw_casters",
@@ -8888,6 +9080,28 @@
     "testFile": "crates/simbiguity-colour/src/cie.rs"
   },
   {
+    "description": "Lazily loads the base render WASM bridge and constructs the procedural Landscape hills view on first use.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "ensureBaseView",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Switches between the base Landscape view and an eroded TerrainWorld preset, stepping initial hash years or storm time.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "ensureTerrainView",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
     "description": "Karis's analytic split-sum specular reflectance under even light, used to weight screen-space reflections.",
     "filePath": "crates/simbiguity-render/src/screen_gi.rs",
     "name": "env_brdf",
@@ -8925,6 +9139,18 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/coords.rs"
+  },
+  {
+    "description": "Formats readouts specific to an eroded `TerrainWorld`.",
+    "filePath": "site/demos/landscape/erosion.js",
+    "name": "erodedReadoutText",
+    "testFile": "site/demos/landscape/erosion.test.js"
+  },
+  {
+    "description": "Parses erosion-specific parameters from the URL hash.",
+    "filePath": "site/demos/landscape/erosion.js",
+    "name": "erosionStateFromHash",
+    "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
     "description": "Builds a manifest error for a line.",
@@ -9061,6 +9287,16 @@
       "hello-circuit"
     ],
     "testFile": "site/demos/hello-circuit/explain.test.js"
+  },
+  {
+    "description": "Advances linear hillslope diffusion by one CFL-safe 5-point Laplacian substep.",
+    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "name": "explicit_diffusion_substep",
+    "tags": [
+      "terrain",
+      "hillslope"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
     "description": "Exponential ease-in, 2^(10t-10), exactly 0 at t = 0.",
@@ -9784,6 +10020,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/status.rs"
   },
   {
+    "description": "Records a UTF-8 error message in the terrain bridge thread-local buffer and returns the negative status code.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/status.rs",
+    "name": "fail",
+    "tags": [
+      "terrain",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
     "description": "Records the heat bridge's last error message and returns the given status code.",
     "filePath": "crates/simbiguity-thermal-wasm/src/status.rs",
     "name": "fail",
@@ -9886,6 +10132,16 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "Evaluates deterministic multi-octave 2D fractional Brownian motion value noise in 0..=1.",
+    "filePath": "crates/simbiguity-terrain/src/noise.rs",
+    "name": "fbm_2d",
+    "tags": [
+      "terrain",
+      "noise"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
     "description": "Fetches a shader source file next to the executor module.",
@@ -11237,6 +11493,12 @@
     "testFile": "site/demos/moisture/state.test.js"
   },
   {
+    "description": "Formats elapsed geological years or storm seconds for the counter readout.",
+    "filePath": "site/demos/landscape/erosion.js",
+    "name": "formatErosionTime",
+    "testFile": "site/demos/landscape/erosion.test.js"
+  },
+  {
     "description": "Writes the active filters back into a URL hash, omitting empty ones.",
     "filePath": "site/status/report-view.js",
     "name": "formatFilters",
@@ -11689,6 +11951,12 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "Geomorphological erosion constants: stream-power erodibility `k` (`yr⁻¹` at `m = 0.5, n = 1.0`) and critical talus angle of repose `talus_deg` (degrees, stored in SI radians).",
+    "filePath": "crates/simbiguity-materials/src/catalog.rs",
+    "name": "geology",
+    "testFile": "crates/simbiguity-materials/src/catalog.rs"
   },
   {
     "description": "Computes circuit params from state",
@@ -12417,6 +12685,16 @@
     "testFile": "site/demos/materials/state.test.js"
   },
   {
+    "description": "Hashes integer 2D lattice coordinates and a 64-bit seed deterministically to a float in 0..1.",
+    "filePath": "crates/simbiguity-terrain/src/noise.rs",
+    "name": "hash_2d",
+    "tags": [
+      "terrain",
+      "noise"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
     "description": "Hashes integer 3D cell coordinates deterministically into a power-of-two bucket index.",
     "filePath": "crates/simbiguity-flocks/src/neighbours.rs",
     "name": "hash_cell",
@@ -13076,6 +13354,16 @@
     "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
   },
   {
+    "description": "Solves backward-Euler linear hillslope diffusion via Red-Black Gauss-Seidel relaxation for large Fourier numbers.",
+    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "name": "implicit_diffusion_step",
+    "tags": [
+      "terrain",
+      "hillslope"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
     "description": "One implicit-Euler step of torque-free spin (Euler's equations) solved by Newton's method to convergence; never gains energy, so thin spinning bodies stay finite.",
     "filePath": "crates/simbiguity-physics/src/rigid.rs",
     "name": "implicit_gyroscopic",
@@ -13161,7 +13449,7 @@
   },
   {
     "description": "Accepts a finite value inside lo..=hi or returns MaterialError::InvalidParameter naming it.",
-    "filePath": "crates/simbiguity-materials/src/lib.rs",
+    "filePath": "crates/simbiguity-materials/src/error.rs",
     "name": "in_range",
     "tags": [
       "materials"
@@ -13260,6 +13548,12 @@
     "testFile": "crates/simbiguity-render/src/pathtrace.rs"
   },
   {
+    "description": "Chooses initial view mode from URL hash and state (`fly` default for erosion).",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "initialTerrainViewMode",
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
     "description": "Newton starting voltage per part: rated voltage for a filament, 0.6 V for silicon junctions.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "initial_junction_guess",
@@ -13267,6 +13561,17 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
+  },
+  {
+    "description": "Boots the initial base or water-carved landscape world from the URL hash, syncs controls, and renders the first frame.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "initializeController",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
   },
   {
     "description": "Inline Markdown for one line: `code`, **bold** and [links](url), with code spans left unformatted.",
@@ -13341,6 +13646,17 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Allocates a slot in the thread-local TerrainView handle table and returns its 1-based handle.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "insert",
+    "tags": [
+      "terrain",
+      "wasm",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
     "description": "Stores a new heat scene in the first free table place and returns its handle, never 0.",
@@ -14192,6 +14508,16 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Returns the byte length of the last recorded terrain bridge UTF-8 error message.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/status.rs",
+    "name": "last_error_len",
+    "tags": [
+      "terrain",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
     "description": "Returns a pointer to the thread-local last error bytes.",
     "filePath": "crates/simbiguity-flocks-wasm/src/status.rs",
     "name": "last_error_ptr",
@@ -14210,6 +14536,16 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the last recorded terrain bridge UTF-8 error message.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "tags": [
+      "terrain",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
     "description": "Scene: a door latch drawn by its handle, held, then released; returns how far it was drawn and how far after.",
@@ -14962,6 +15298,16 @@
       "justification": "browser fetch boundary",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Fetches, instantiates, and ABI-validates the simbiguity-terrain-wasm module and returns the terrain engine API.",
+    "filePath": "site/js/engines/terrain.js",
+    "name": "loadTerrain",
+    "tags": [
+      "terrain",
+      "browser-api"
+    ],
+    "testFile": "site/js/terrain-bridge.test.js"
   },
   {
     "description": "Fetches, instantiates and version-checks the thermal bridge and returns its browser API (the thermal scene wrapper bound to it). The one call an outside page needs.",
@@ -16350,6 +16696,16 @@
     "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
   },
   {
+    "description": "Computes the steepest interior D8 slope angle in radians across a heightfield.",
+    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "name": "max_slope_angle",
+    "tags": [
+      "terrain",
+      "hillslope"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
     "description": "The mean tilt of the Earth's axis to its orbit, Meeus 22.2: 23 degrees 26 minutes 21.448 seconds at J2000, shrinking about 47 arcseconds a century.",
     "filePath": "crates/simbiguity-sky/src/coords.rs",
     "name": "mean_obliquity",
@@ -16373,6 +16729,16 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/impulse.rs"
+  },
+  {
+    "description": "Fits the fluvial log-slope vs log-drainage-area scaling exponent across interior channel cells by ordinary least squares.",
+    "filePath": "crates/simbiguity-terrain/src/stream_power.rs",
+    "name": "measure_slope_area_exponent",
+    "tags": [
+      "terrain",
+      "stream-power"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
     "description": "Finds the loudest frequency within half an octave of the textbook note in the first half second of a recording.",
@@ -17406,6 +17772,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Computes the next float strictly above a base elevation by at least eps for pit-free Priority-Flood gradients.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood.rs",
+    "name": "next_strictly_higher",
+    "tags": [
+      "terrain",
+      "hydrology"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
     "description": "Builds the Night view class over the render bridge's exports: modes as numbers, meshes and frames copied out of linear memory, named readouts.",
     "filePath": "site/js/night-bridge.js",
     "name": "nightClass",
@@ -17822,6 +18198,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/orbit-input.test.js"
+  },
+  {
+    "description": "Maps any finite f64 to an order-preserving u64 key for deterministic cross-platform min-heap priority ordering.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood.rs",
+    "name": "ordered_f64_key",
+    "tags": [
+      "terrain",
+      "hydrology"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
     "description": "The rotation still to make from a body's orientation to its goal as a vector along the axis, taking the short way round.",
@@ -20432,6 +20818,12 @@
     "testFile": "site/demos/rc-charging/state.test.js"
   },
   {
+    "description": "Chooses grid resolution for a given erosion preset.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "presetGridSize",
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
     "description": "Which camera-demo preset the dials match, room or window, or null.",
     "filePath": "site/demos/camera/state.js",
     "name": "presetOf",
@@ -20457,6 +20849,17 @@
       "batteries"
     ],
     "testFile": "site/demos/rc-charging/torch.test.js"
+  },
+  {
+    "description": "Maps a numeric bridge preset code 0 through 3 to the corresponding LandscapePreset variant.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/view.rs",
+    "name": "preset_from_u32",
+    "tags": [
+      "terrain",
+      "wasm",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
     "description": "Which camera obscura sky buttons read as pressed for a state: only the current sky.",
@@ -20534,6 +20937,16 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/controls.test.js"
+  },
+  {
+    "description": "Runs standalone Barnes-Lehman-Mulla Priority-Flood depression filling and returns pit-free heights and lake depths.",
+    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "name": "priority_flood",
+    "tags": [
+      "terrain",
+      "hydrology"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
     "description": "Builds the dispersing lead-crystal triangular prism preset that splits white light into a spectral caustic in photo mode.",
@@ -21836,6 +22249,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Performs mass-conserving 8-neighbour talus slumping toward each exposed rock stratum's cited angle of repose.",
+    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "name": "relax_talus",
+    "tags": [
+      "terrain",
+      "hillslope"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
     "description": "The fraction left unchanged after a time at a constant rate, exp(-kt).",
@@ -25080,6 +25503,16 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Executes Barnes-Lehman-Mulla Improved Priority-Flood over reusable scratch queues to fill depressions and record flat lake depths.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood.rs",
+    "name": "run_priority_flood_with_eps",
+    "tags": [
+      "terrain",
+      "hydrology"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
     "description": "Helper to run a single benchmark iteration and measure elapsed time",
     "filePath": "xtask/src/bench_fixtures.rs",
     "name": "run_single",
@@ -25619,6 +26052,17 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-physics/src/mesh_collider_tests.rs"
+  },
+  {
+    "description": "Stops active erosion, selects a water-carved preset, rebuilds the TerrainWorld, updates the hash, and redraws.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "selectErosionPreset",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
   },
   {
     "description": "Writes the first few resonances rounded to whole hertz as a series, or a dash.",
@@ -26720,6 +27164,16 @@
     "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
   },
   {
+    "description": "Solves the nonlinear implicit Braun-Willett stream-power equation for general slope exponent n using bracketed Newton-Raphson.",
+    "filePath": "crates/simbiguity-terrain/src/stream_power.rs",
+    "name": "solve_implicit_nonlinear",
+    "tags": [
+      "terrain",
+      "stream-power"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
     "description": "One sequential-impulse sweep over a joint's rules: axial extras, then orientation, then position.",
     "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
     "name": "solve_joint",
@@ -27528,6 +27982,17 @@
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
+    "description": "Advances the active TerrainWorld by a geological year or storm-second increment and refreshes the hash, UI, and frame.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "stepErosion",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
     "description": "Advances `bodies` by `dt` seconds against `statics`, the optional infinite `ground` and each other. Each body's `force` and `torque` must already hold this step's loads (gravity included).",
     "filePath": "crates/simbiguity-physics/src/solver.rs",
     "name": "step_bodies",
@@ -27584,6 +28049,16 @@
     "testFile": "crates/simbiguity-physics/src/hands_tests.rs"
   },
   {
+    "description": "Advances linear hillslope soil-creep diffusion using CFL-substepped explicit or backward-Euler relaxation.",
+    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "name": "step_hillslope_diffusion",
+    "tags": [
+      "terrain",
+      "hillslope"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
     "description": "Filament temperature after a time step, from the implicit backward-Euler heat balance; stable for any step size.",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "step_kelvin",
@@ -27616,6 +28091,16 @@
     "filePath": "crates/simbiguity-physics/src/integrate.rs",
     "name": "step_rigid_bodies",
     "testFile": "crates/simbiguity-physics/src/integrate.rs"
+  },
+  {
+    "description": "Advances bedrock heights by one O(n) Braun-Willett implicit stream-power incision and tectonic uplift step.",
+    "filePath": "crates/simbiguity-terrain/src/stream_power.rs",
+    "name": "step_stream_power",
+    "tags": [
+      "terrain",
+      "stream-power"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
     "description": "Helper for step_symplectic_euler",
@@ -27661,6 +28146,17 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/components/components.test.js"
+  },
+  {
+    "description": "Stops the continuous erosion animation frame loop and restores play button UI state.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "stopErodeLoop",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
   },
   {
     "description": "Keeps a generated sound as the bridge's shared samples and returns its length, or refuses the error with a negative code.",
@@ -28069,6 +28565,12 @@
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
+    "description": "Optional per-texel surface mask `(water_code, layer_code)` packed into the toroidal clipmap atlas's `B` and `A` channels. - `water_code`: `0` = dry, `1..=127` = river/gully flow intensity, `128..=255` = standing lake depth. - `layer_code`: `255` (default) selects natural altitude/slope shading; `0..=5` selects exposed bedrock strata (granite, slate, sandstone, limestone, soil, sediment).",
+    "filePath": "crates/simbiguity-render/src/clipmap.rs",
+    "name": "surface_at",
+    "testFile": "crates/simbiguity-render/src/clipmap.rs"
+  },
+  {
     "description": "Stage-1 drying availability factor s / (s + 0.01) tapering evaporation smoothly as pores empty.",
     "filePath": "crates/simbiguity-moisture/src/evaporation.rs",
     "name": "surface_availability",
@@ -28223,6 +28725,17 @@
     "testFile": "site/demos/moisture/controls.test.js"
   },
   {
+    "description": "Synchronizes both base landscape controls and water-carved erosion controls with current controller state.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "syncAllUi",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
     "description": "Syncs button active states for preset, pause and actuator press.",
     "filePath": "site/demos/softbodies/controls.js",
     "name": "syncButtons",
@@ -28338,6 +28851,12 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/controls.test.js"
+  },
+  {
+    "description": "Syncs erosion preset buttons, years counter, and Erode button label.",
+    "filePath": "site/demos/landscape/erosion.js",
+    "name": "syncErosionControls",
+    "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
     "description": "Puts the hour on the sun demo's slider and its clock time in the time output.",
@@ -28484,6 +29003,242 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Wraps a validated terrain Bridge instance into the public terrain engine API exposing PRESETS and world construction.",
+    "filePath": "site/js/engines/terrain.js",
+    "name": "terrainApi",
+    "tags": [
+      "terrain",
+      "browser-api"
+    ],
+    "testFile": "site/js/terrain-bridge.test.js"
+  },
+  {
+    "description": "Constructs the terrain browser API directly over already-instantiated WebAssembly exports.",
+    "filePath": "site/js/engines/terrain.js",
+    "name": "terrainFromExports",
+    "tags": [
+      "terrain",
+      "browser-api"
+    ],
+    "testFile": "site/js/terrain-bridge.test.js"
+  },
+  {
+    "description": "Returns the browser ABI version spoken by this bridge (`1`).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_abi_version",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the encoded command buffer's `u32` words.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_commands_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Encodes one clipmap 3D frame into the command buffer and returns its word count.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_encode",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to per-cell normalized log-flow accumulation (`f32`, `0..=1`).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_flow_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Releases a terrain handle.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_free",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic 64-bit FNV-1a hash of the exact `f64` heightfield values.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_hash",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of cells (`size * size`) in every per-cell buffer.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_heights_len",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to per-cell bedrock elevations (`f32`, metres).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_heights_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to per-cell lake mask (`u8`, `0..=255`).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_lake_mask_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Byte length of the last UTF-8 error message.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_last_error_len",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the last UTF-8 error message.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_last_error_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to per-cell exposed rock layer code (`u8`, `0..=4`).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_layers_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Turns the camera by `(d_yaw, d_pitch)` radians.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_look",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of clipmap meshes registered in this terrain scene.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_mesh_count",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Index count of mesh `id`.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_mesh_indices_len",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to mesh `id`'s `u32` triangle indices.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_mesh_indices_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Float count of mesh `id`'s vertex buffer.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_mesh_vertices_len",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to mesh `id`'s interleaved position+normal floats.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_mesh_vertices_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Moves the camera with `(forward, strafe)` in `-1..=1` over `dt` seconds.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_move",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Creates a new noisy uplifted plateau landscape of `size × size` cells from `seed`, returning its handle (`>= 1`) or `0` on invalid size.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_new",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Creates a curated preset landscape (`0` = Plateau, `1` = Mesa, `2` = LakeBasin, `3` = StormSlope) of `size × size` cells from `seed`.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_new_preset",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Refreshes and returns the number of live terrain readouts (`16`).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_readouts",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the terrain readouts `f64` array.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_readouts_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Resets a terrain simulation back to its initial state and overlook camera.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_reset",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to per-cell river mask (`u8`, `0..=255`).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_river_mask_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to per-cell suspended sediment (`f32`, metres).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_sediment_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Toggles the clipmap debug rings colour overlay (`0` = off, nonzero = on).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_set_debug_rings",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Sets solar time (`hour` in `0..24`) and atmospheric `turbidity` (`1.7..=10`).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_set_sky",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Sets the uniform tectonic uplift rate in `m/yr`.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_set_uplift",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Switches camera viewpoint (`0` = Walk overlook, `1` = Fly high).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_set_view",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Side length (`size`) of the `size × size` heightfield grid.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_size",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Advances geological stream-power + hillslope + talus erosion by `years`.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_step",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Cumulative storm-mode seconds elapsed.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_storm_seconds",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Advances shallow-water virtual-pipe storm gully erosion by `seconds`.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_storm_step",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to per-cell water depth (`f32`, metres).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_water_ptr",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Cumulative geological years elapsed.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_years",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
     "description": "Reads one libtest result line into a test path and status, stripping the should-panic suffix.",
@@ -28812,6 +29567,17 @@
     "filePath": "crates/simbiguity-render/src/subsurface.rs",
     "name": "thin_transmittance",
     "testFile": "crates/simbiguity-render/src/subsurface.rs"
+  },
+  {
+    "description": "Runs one animation-frame erosion tick, updates elapsed years or storm seconds, redraws, and schedules the next frame.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "tickErode",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
   },
   {
     "description": "The tick lengths that add up to `t` seconds, none longer than `slice`: `tickSlices(0.25)` is `[0.1, 0.1, 0.05]`. Pure.",
@@ -29444,6 +30210,17 @@
     "testFile": "crates/simbiguity-render/src/pipeline.rs"
   },
   {
+    "description": "Applies a control patch for sky, rings, camera view, or base world switch, syncing the hash and redrawing.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "updateBaseState",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
     "description": "Pure DOM mutation helper",
     "filePath": "site/demos/circuit-puzzles/components/explanation-ui.js",
     "name": "updateExplanationUI",
@@ -29555,6 +30332,17 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Uploads clipmap meshes and optional textures for the active base or terrain view owner when ownership changes.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "uploadMeshesFor",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
   },
   {
     "description": "Uploads the probe atlas as a bilinear half-float texture, reallocating only when its size changes.",
@@ -29695,6 +30483,16 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/view.rs"
+  },
+  {
+    "description": "Interpolates smoothstep 2D value noise deterministically over integer lattice hashes.",
+    "filePath": "crates/simbiguity-terrain/src/noise.rs",
+    "name": "value_noise_2d",
+    "tags": [
+      "terrain",
+      "noise"
+    ],
+    "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
     "description": "Computes air vapour-pressure deficit e_s(T) * (1 - RH) in kPa.",
@@ -31216,6 +32014,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
+    "description": "Looks up a live TerrainView by handle and invokes a closure, recording ERR_HANDLE on invalid or freed handles.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "with_view",
+    "tags": [
+      "terrain",
+      "wasm",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
     "description": "Runs a closure on the heat scene behind a handle, or fails with the handle error.",
     "filePath": "crates/simbiguity-thermal-wasm/src/slot.rs",
     "name": "with_view",
@@ -31397,6 +32206,17 @@
       "vicsek"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Persists the combined base and erosion landscape state into the browser URL hash.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "writeHash",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
   },
   {
     "description": "Writes each light-in-the-air readout line into its r-key element.",
@@ -31604,7 +32424,7 @@
   },
   {
     "description": "Yields one macrotask turn via setTimeout so WebGL2 startup never blocks browser paint.",
-    "filePath": "site/demos/landscape/demo.js",
+    "filePath": "site/demos/landscape/controller.js",
     "name": "yieldTask",
     "tags": [
       "3d-rendering",

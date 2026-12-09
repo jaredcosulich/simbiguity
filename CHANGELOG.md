@@ -45,6 +45,9 @@ update.
 
 ### Breaking
 
+- **Geological erosion properties (`Geology`).** `simbiguity_materials::Material`
+  gains `geology: Option<Geology>` (cited stream-power erodibility `K` and
+  critical talus angle of repose) — add `geology` to any struct literal.
 - **Layered PBR surfaces (`simbiguity-render`, `simbiguity-materials`).**
   - `simbiguity_render::Material` gains `clearcoat`, `clearcoat_roughness`, `sheen_color`, `sheen_roughness`, `anisotropy`, `anisotropy_rotation`, and `multiscatter` (defaulting to off/zero on `Material::pbr` / `lit` / `unlit` / `glow`); `Scene` gains `energy_lut: Option<TextureId>`; `Uniform` gains `Coat` (36) and `Sheen` (37) (`Uniform::COUNT = 38`); `Command` gains `BindLut(u32)` (opcode 25); `Bsdf` gains `Clearcoat`, `Sheen`, `AnisoGgx`, and `Layered`; `TraceHit` gains `tangent` and `bitangent`; `TraceScene` gains `ess_lut`.
   - `simbiguity_materials::Look` gains `layers: Option<&'static Layers>`; `Finish` gains `Varnished`; `Surface` gains `clearcoat`, `clearcoat_roughness`, `sheen_color`, `sheen_roughness`, `anisotropy`, and `anisotropy_rotation`.
@@ -72,6 +75,11 @@ update.
 
 ### Added
 
+- **Landscapes carved by water (`simbiguity-terrain`, `simbiguity-terrain-wasm`, `simbiguity-materials`, `simbiguity-render`).**
+  - New `#![no_std]` engine `simbiguity-terrain` (re-exported via `simbiguity::terrain` under the `terrain` feature): `Heightfield`, `Layers`, `RockKind`, `RockLayer`, `LandscapeSim` (implementing `Simulation` and `Snapshot`), deterministic 2D value-noise/fBm (`noise`), Barnes–Lehman–Mulla (2014) Priority-Flood depression filling and lakes + D8 and MFD flow accumulation (`flow`), Braun–Willett (2013) O(n) implicit stream-power river incision (`stream_power`), linear hillslope diffusion and mass-conserving talus slumping (`hillslope`), and Mei–Decaudin–Hu (2007) shallow-water virtual-pipe storm gully erosion (`pipe`).
+  - `simbiguity-materials` adds `Geology` (`erodibility`, `talus_angle`) cited to Stock & Montgomery (1999), Whipple & Tucker (1999) and Selby (1993) across `granite`, `slate`, `marble`, `soil`, plus new `sandstone` and `limestone` rock catalog entries.
+  - `simbiguity-render::Heightfield` gains a defaulted `surface_at(x, z) -> (u8, u8)` hook packing per-texel river/lake masks and rock-layer codes into the toroidal clipmap height atlas (`site/js/shaders/terrain.vert`).
+  - New WebAssembly bridge `simbiguity-terrain-wasm` (`terrain_*` exports, `site/js/terrain-bridge.js`, `site/js/engines/terrain.js`) wired into `site/demos/landscape/` with Plateau, Granite-cap Mesa, Lake Basin, and Storm Gullies presets, an Erode control, and a live years/storm counter.
 - **Flocks and schools: collective motion (`simbiguity-flocks`, `simbiguity-flocks-wasm`).**
   - New `#![no_std]` engine `simbiguity-flocks` (re-exported via `simbiguity::flocks` under the `flocks` feature): Reynolds boids with Ballerini topological `k`-nearest visible neighbours (`SpatialHash` deterministic counting-sort with index tie-breaking), species kinematic presets (`Species::starling`, `Species::sardine`, `Species::midge`), speed/turn-rate limits, coordinated banking roll, short-range clearance projection, predator flash-expansion and agitation waves (`Predator`), obstacles/bounds (`Obstacle`, `Bounds`), wind drift input, packed 12-float instancing transforms (`Flock::write_instance_transforms`), and the 2D periodic Vicsek (1995) order-to-disorder phase-transition model (`VicsekSim`).
   - New WebAssembly bridge `simbiguity-flocks-wasm` (`flocks_*` exports, `site/js/flocks-bridge.js`, `site/js/engines/flocks.js`) coupling `simbiguity-flocks`, `simbiguity-render` transform instancing, `simbiguity-weather` wind and `simbiguity-plot` order-parameter charts, plus the interactive `site/demos/flocks/` showcase (starling murmuration, sardine school, Vicsek phase transition, single bird).

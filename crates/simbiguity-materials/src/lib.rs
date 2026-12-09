@@ -85,6 +85,8 @@ mod catalog_layers;
 mod catalog_strength;
 mod catalog_subsurface;
 pub mod derived;
+mod error;
+mod geology;
 pub mod modifiers;
 
 pub use catalog::{all, find, source, ESTIMATE, SOURCES};
@@ -94,60 +96,19 @@ pub use derived::{
     hertz_ring_tensile_stress, irwin_strength, mass, metal_albedo, reverberation_time,
     thermal_diffusivity, transmission_loss_db,
 };
+pub(crate) use error::in_range;
+pub use error::MaterialError;
+pub use geology::Geology;
 pub use modifiers::{
     friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish,
     FrictionPair, Surface, DEFAULT_KINETIC_RATIO, MEASURED_PAIRS, VARNISHED_CLEARCOAT,
     VARNISHED_CLEARCOAT_ROUGHNESS, VARNISHED_FRICTION,
 };
 
-use core::fmt;
-
 /// The six octave-band centre frequencies, in hertz, that [`Sound`]
 /// absorption coefficients are given at. These are the bands acoustic
 /// handbooks tabulate.
 pub const OCTAVE_BANDS_HZ: [f64; 6] = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0];
-
-/// Every way a material lookup or helper can refuse its inputs.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum MaterialError {
-    /// No material has this id. Ids are lowercase words joined by `-`
-    /// (`"oak"`, `"cast-iron"`).
-    UnknownMaterial,
-    /// A number that must be finite and in range was not. The payload names
-    /// it (a wetness, a volume, an index of refraction, …).
-    InvalidParameter(&'static str),
-    /// The material has no data for what was asked, e.g. the sound
-    /// absorption of air or the look of a gas.
-    NoData(&'static str),
-}
-
-impl fmt::Display for MaterialError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            MaterialError::UnknownMaterial => write!(f, "no material has that id"),
-            MaterialError::InvalidParameter(what) => write!(f, "invalid parameter: {what}"),
-            MaterialError::NoData(what) => write!(f, "this material has no {what} data"),
-        }
-    }
-}
-
-#[cfg(feature = "std")]
-impl std::error::Error for MaterialError {}
-
-/// `value` if it is finite and within `lo..=hi`, else an
-/// [`MaterialError::InvalidParameter`] naming `what`.
-pub(crate) fn in_range(
-    value: f64,
-    lo: f64,
-    hi: f64,
-    what: &'static str,
-) -> Result<f64, MaterialError> {
-    if value.is_finite() && value >= lo && value <= hi {
-        Ok(value)
-    } else {
-        Err(MaterialError::InvalidParameter(what))
-    }
-}
 
 /// Where a number came from: a handbook table, a database or a paper.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -434,6 +395,9 @@ pub struct Material {
     /// Porosity, capillary sorptivity and saturated moisture content. `None`
     /// for non-porous materials (glass, metals, glazed porcelain) and fluids.
     pub porous: Option<Porous>,
+    /// Stream-power erodibility and talus angle of repose for rocks and soil.
+    /// `None` for non-geological materials.
+    pub geology: Option<Geology>,
 }
 
 impl Material {
@@ -510,6 +474,10 @@ impl Material {
             f("porosity", p.porosity.source);
             f("sorptivity", p.sorptivity.source);
             f("saturated_moisture", p.saturated_moisture.source);
+        }
+        if let Some(g) = &self.geology {
+            f("erodibility", g.erodibility.source);
+            f("talus_angle", g.talus_angle.source);
         }
     }
 }
@@ -671,5 +639,59 @@ mod tests {
             let st = m.mechanics.strength.expect(id);
             assert!(!st.brittle, "{id} should not shatter");
         }
+    }
+
+    /// Rocks and soil carry cited stream-power erodibility and talus angles
+    /// ordered from hard granite to soft soil; sandstone and limestone exist
+    /// in the catalog with full citations.
+    #[test]
+    fn geology_catalog_properties_are_valid_and_cited() {
+        let ordered = ["granite", "slate", "limestone", "sandstone", "soil"];
+        let mut prev_k = 0.0;
+        for id in ordered {
+            let m = catalog::find(id).unwrap_or_else(|_| panic!("{id} missing from catalog"));
+            let g = m
+                .geology
+                .unwrap_or_else(|| panic!("{id} should carry geology data"));
+            assert!(
+                g.erodibility.value > prev_k,
+                "{id} erodibility out of order"
+            );
+            assert!(
+                g.talus_angle.value > 0.4 && g.talus_angle.value < 1.2,
+                "{id} talus angle out of physical range"
+            );
+            prev_k = g.erodibility.value;
+
+            let mut cited_keys = std::vec::Vec::new();
+            m.for_each_citation(|k, src| {
+                assert!(
+                    catalog::source(src).is_some(),
+                    "{id}.{k} unknown source {src}"
+                );
+                cited_keys.push(k);
+            });
+            assert!(
+                cited_keys.contains(&"erodibility"),
+                "{id} missing erodibility citation"
+            );
+            assert!(
+                cited_keys.contains(&"talus_angle"),
+                "{id} missing talus_angle citation"
+            );
+        }
+        assert!(catalog::find("marble").unwrap().geology.is_some());
+        assert!(catalog::find("sandstone")
+            .unwrap()
+            .mechanics
+            .strength
+            .is_some());
+        assert!(catalog::find("limestone")
+            .unwrap()
+            .mechanics
+            .strength
+            .is_some());
+        assert!(catalog::find("oak").unwrap().geology.is_none());
+        assert!(catalog::find("water").unwrap().geology.is_none());
     }
 }

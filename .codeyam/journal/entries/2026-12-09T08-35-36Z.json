@@ -1,0 +1,362 @@
+{
+  "timestamp": "2026-12-09T08:35:36Z",
+  "title": "Landscapes carved by water: terrain uplift, river erosion, slopes and lakes",
+  "feature": "Landscapes carved by water: terrain uplift, river erosion, slopes and lakes",
+  "type": "feature",
+  "userRequest": "## Summary\n\nReal landscapes are written by water. Rain falls, runs downhill, gathers into streams, carves valleys and drops sediment into fans and deltas; steep slopes slump until they stand at their angle of repose; layered rock erodes at different rates into ledges and mesas. This plan adds a new engine, **`simbiguity-terrain`**: a heightfield with rock layers that is uplifted and then eroded by textbook geomorphology — the **stream power law** for river incision, **hillslope diffusion** and **talus slumping** for slopes, **priority-flood** depression filling for lakes, and **flow accumulation** for where rivers run. A learner can watch a random plateau become a drained, branching river network, and the output feeds the outdoor renderer as terrain, river and lake masks.\n\n## Key Decisions\n\n- **Landscape evolution, not noise**: noise only seeds the initial uplift. Shape comes from `∂h/∂t = U − K·A^m·S^n + D·∇²h` (uplift, stream power with drainage area `A` and slope `S`, hillslope diffusion), the standard model (Whipple & Tucker 1999), solved with the implicit O(n) stream-power scheme of Braun & Willett 2013 so large time steps (thousands of years per step) stay stable and deterministic.\n- **Flow routing**: D8 steepest descent for the implicit solver; multiple-flow-direction accumulation for river width/rendering. Depressions filled by **priority-flood** (Barnes, Lehman & Mulla 2014) so water always reaches the edge or forms a lake.\n- **Rock layers with cited erodibility**: each layer is a catalog rock (granite, slate, sandstone, limestone, soil) with an erodibility `K` and a talus angle; harder layers make ledges. New cited fields go in `simbiguity-materials`.\n- **Two time scales**: geological (years per step) for shaping, and a fast \"storm\" mode for small-scale gullies by a shallow-water pipe model (Mei, Decaudin & Hu 2007) that a demo can run on a small patch.\n- **Engine produces numbers only**: heights, flow, water depth, sediment, layer index per cell. The demo hands them to the clipmap renderer through the bridge.\n\n## Implementation\n\n### 1. New engine\n\n**New file**: `crates/simbiguity-terrain/src/lib.rs`\n\n`Heightfield`, `Layers`, `LandscapeSim` (implements the `Simulation` contract), modules `flow.rs` (D8, accumulation, priority-flood), `stream_power.rs` (Braun–Willett), `hillslope.rs` (diffusion, talus), `pipe.rs` (storm mode) — all new, with `crates/simbiguity-terrain/Cargo.toml` (new) and `crates/simbiguity-terrain/capabilities.toml` (new).\n\n### 2. Architecture and catalog\n\n**Files**: `xtask/src/architecture_tests.rs`, `ARCHITECTURE.md`, `crates/simbiguity/src/lib.rs`, `crates/simbiguity-materials/src/catalog.rs`\n\nRegister the engine layer; add erodibility and talus angle to rock entries, add sandstone and limestone.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-terrain-wasm/src/lib.rs`\n\n`terrain_new(seed, size)`, `terrain_step(years)`, height and mask exports. Demo page `site/demos/landscape/` gains an \"erode\" control with a years counter.\n\n## Reused existing code\n\n- `Rng` from `crates/simbiguity-core/src/rng.rs` for the seeded uplift\n- `Noise` from `crates/simbiguity-texture/src/noise.rs` is presentation-layer, so the engine writes its own small value-noise (as `crates/simbiguity-weather/src/noise.rs` does) rather than depending on it\n- granite, slate, soil entries in `crates/simbiguity-materials/src/catalog.rs`\n- clipmap terrain rendering from the outdoor-rendering plan\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `flow_accumulation_sums_to_cell_count` | 0 | 0 | required | outlet total = all cells, each cell area 1 |\n| `priority_flood_leaves_no_pits` | 0 | 0 | required | every cell drains to the edge |\n| `talus_relaxes_to_angle_of_repose` | 34° | ±1° | required | sand pile, talus 34° |\n| `steady_state_slope_area_exponent` | −0.5 | ±0.05 | required | m/n = 0.5 → S ∝ A^(−0.5) at steady state |\n| `hillslope_diffusion_matches_gaussian` | 0 | ≤ 1% | required | 1D bump, analytic diffusion |\n| `landscape_deterministic` | 0 | 0 | required | height hash, native vs WASM |\n| `erode_512_by_1000_steps_time` | ≤ 5 s | — | advisory | native release |\n\n## Scenarios to Demonstrate\n\n- A flat noisy plateau eroding into a branching valley network over a million years\n- Hard granite cap over soft layers forming a mesa\n- A lake forming in a basin, overflowing, and cutting an outlet\n- Storm mode on a bare slope carving gullies",
+  "description": "Implemented the no_std fluvial erosion and hillslope engine (simbiguity-terrain), geology material properties (sandstone, limestone, and erodibility/talus citations in simbiguity-materials), clipmap surface_at water/strata encoding, scalar and SIMD WASM bridge (simbiguity-terrain-wasm + terrain-bridge.js), and four interactive water-carved landscape presets and scenarios in site/demos/landscape/, decomposed into cohesive modules (controller.js, state.rs, presets.rs, priority_flood.rs, clipmap_field.rs, sky.rs, error.rs, geology.rs). Scope verdict: all 12 deliverables for this cycle delivered (new engine, architecture and catalog, bridge and demo, both new crate entrypoints, and all 7 pinned acceptance tests including cross-platform native/WASM determinism); none deferred. Mechanical expectation updates (decided by agent): bumped site/pkg-budget.txt for simbiguity_audio_wasm (.wasm 144500->149500, .simd.wasm 143000->148000, +3%) and simbiguity_thermal_wasm (.wasm 124500->127500, .simd.wasm 123500->126500, +2%) to accommodate the planned simbiguity-materials Geology catalog additions.",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/landscapes-carved-by-water-terrain-uplift-river-erosion-slopes-and-lakes.md\t.codeyam/plans/completed/landscapes-carved-by-water-terrain-uplift-river-erosion-slopes-and-lakes.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-materials.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/catalog.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/catalog_strength.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/clipmap.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/engines.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/terrain.vert",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/landscapepage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/landscape-eroded-plateau-river-network.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/landscape-granite-caprock-mesa.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/landscape-overflowing-lake-basin.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/landscape-storm-mode-gullies.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-terrain-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-terrain.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/geology.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain-wasm/src/clipmap_field.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain-wasm/src/sky.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain-wasm/src/status.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain-wasm/src/view.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/flow.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/hillslope.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/layers.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/noise.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/pipe.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/priority_flood.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/state.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/stream_power.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/tests/unit.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/landscape/controller.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/landscape/controller.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/landscape/erosion.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/landscape/erosion.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/terrain.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/terrain-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/terrain-bridge.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 19,
+    "testCache": 50,
+    "dependencyGraph": 45
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Landscape - Empty Flat World",
+      "screenshotPath": "landscape-empty-flat-world--desktop.png"
+    },
+    {
+      "name": "Landscape - Eroded Plateau River Network",
+      "screenshotPath": "landscape-eroded-plateau-river-network--desktop.png"
+    },
+    {
+      "name": "Landscape - Flying High with Clipmap Rings",
+      "screenshotPath": "landscape-flying-high-with-clipmap-rings--desktop.png"
+    },
+    {
+      "name": "Landscape - Granite Caprock Mesa",
+      "screenshotPath": "landscape-granite-caprock-mesa--desktop.png"
+    },
+    {
+      "name": "Landscape - No Float Render Targets",
+      "screenshotPath": "landscape-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Landscape - Overflowing Lake Basin",
+      "screenshotPath": "landscape-overflowing-lake-basin--desktop.png"
+    },
+    {
+      "name": "Landscape - Standing on a Hill at Noon",
+      "screenshotPath": "landscape-standing-on-a-hill-at-noon--desktop.png"
+    },
+    {
+      "name": "Landscape - Storm Mode Gullies",
+      "screenshotPath": "landscape-storm-mode-gullies--desktop.png"
+    },
+    {
+      "name": "Landscape - Sunset Aerial Perspective",
+      "screenshotPath": "landscape-sunset-aerial-perspective--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1316,
+    "passed": 1308,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 8,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1315,
+        "passed": 1308
+      }
+    ]
+  }
+}

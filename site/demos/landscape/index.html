@@ -91,6 +91,7 @@
         <dt>Green T (10 km)</dt><dd id="r-t10">–</dd>
         <dt>Clipmap</dt><dd id="r-clipmap">–</dd>
         <dt>Visible rocks</dt><dd id="r-inst">–</dd>
+        <dt>Erosion time</dt><dd id="r-years">–</dd>
       </dl>
 
       <div class="controls">
@@ -124,7 +125,20 @@
           <button type="button" data-world="hills" aria-pressed="true">4 km hills + 10k rocks</button>
           <button type="button" data-world="empty" aria-pressed="false">Empty flat world</button>
         </div>
-        <button type="button" id="reset" class="full">Back to the hilltop</button>
+
+        <h2>Water-carved landscapes</h2>
+        <div class="btn-row">
+          <button type="button" data-erosion-world="plateau" aria-pressed="false">Plateau → rivers</button>
+          <button type="button" data-erosion-world="mesa" aria-pressed="false">Granite-cap mesa</button>
+          <button type="button" data-erosion-world="basin" aria-pressed="false">Lake basin</button>
+          <button type="button" data-erosion-world="storm" aria-pressed="false">Storm gullies</button>
+        </div>
+        <div class="btn-row three">
+          <button type="button" id="erode-toggle" aria-pressed="false">Erode</button>
+          <button type="button" id="erode-step">+100 kyr</button>
+          <button type="button" id="erode-jump">+1 Myr</button>
+        </div>
+        <button type="button" id="reset" class="full">Reset view &amp; terrain</button>
       </div>
     </div>
   </div>
@@ -153,10 +167,22 @@
       floating origin in <code>f64</code> before narrowing to GPU <code>f32</code> so multi-kilometre
       walks stay crisp without precision jitter.
     </p>
+    <h2>Water-carved landscapes &amp; layered bedrock</h2>
+    <p>
+      Switch to any water-carved world to run <code>simbiguity-terrain</code> directly inside the
+      clipmap renderer: <strong>Braun–Willett implicit stream-power incision</strong>
+      (<code>∂h/∂t = U − K·Aᵐ·Sⁿ</code>) carves branching valley networks from a noisy plateau over
+      a million years; <strong>hard granite caprock over soft sandstone and soil</strong> erodes into
+      flat-topped mesas; <strong>Priority-Flood depression filling</strong> forms flat alpine lakes
+      that overflow and cut outlet gorges; and <strong>shallow-water virtual pipes</strong> carve
+      storm gullies down a bare slope in seconds.
+    </p>
   </section>
 
   <p class="source">
-    Source: <code>crates/simbiguity-render/src/clipmap.rs</code>,
+    Source: <code>crates/simbiguity-terrain/src/lib.rs</code>,
+    <code>crates/simbiguity-terrain-wasm/src/lib.rs</code>,
+    <code>crates/simbiguity-render/src/clipmap.rs</code>,
     <code>crates/simbiguity-render/src/media.rs</code>,
     <code>crates/simbiguity-render/src/scene.rs</code>,
     <code>crates/simbiguity-render-wasm/src/landscape.rs</code>,

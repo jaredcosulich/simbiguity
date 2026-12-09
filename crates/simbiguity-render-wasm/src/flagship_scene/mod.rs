@@ -1,0 +1,357 @@
+//! The flagship furnished period room: the realism bar for simbiguity.
+//!
+//! Built entirely from `simbiguity-props`, `simbiguity-materials`,
+//! `simbiguity-render` (`Look::realistic()`, `MaterialCache`, area lights with
+//! IES photometry, automatic irradiance probes), `simbiguity-sky` (Preetham
+//! daylight and moonlight), and `simbiguity-physics` (a cloth curtain and
+//! walkable character colliders).
+//!
+//! Supports four lighting presets (Noon, Golden Hour, Evening Lamplight,
+//! Moonlight with lamps off) plus a Seed Comparison view showing three chairs
+//! built from three distinct seeds side-by-side.
+
+mod layout;
+mod lighting;
+
+use std::vec::Vec;
+
+use simbiguity_geometry::Transform;
+use simbiguity_math::{Quat, Vec3};
+use simbiguity_physics::{Cloth, MeshCollider};
+use simbiguity_props::room::RoomSpec;
+use simbiguity_props::{furniture, room, Imperfection};
+use simbiguity_render::{
+    IesProfile, LightSource, Look, MaterialCache, Mesh, MeshId, NodeId, Scene,
+};
+
+use layout::{
+    place_curtain_and_rail, place_fixtures_and_clutter, place_furniture_and_books, place_prop,
+    place_room_architecture,
+};
+use lighting::configure_lighting;
+
+/// Interior dimensions of the flagship period room (width, height, depth), metres.
+pub const ROOM_SIZE: Vec3 = Vec3::new(4.8, 3.0, 4.4);
+/// Default base seed for the flagship room's seeded imperfections.
+pub const DEFAULT_SEED: u64 = 101;
+/// Curtain physics step, seconds (60 Hz).
+pub const CLOTH_DT: f64 = 1.0 / 60.0;
+
+/// Lighting presets for the flagship room.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FlagshipPreset {
+    /// Midday sunlight raking through the east/south-east window onto the oak
+    /// floorboards with blue sky fill and lamps switched off.
+    Noon = 0,
+    /// Low golden-hour amber sunlight casting long mullion shadows across the
+    /// desk, rug and bookcase.
+    GoldenHour = 1,
+    /// Evening twilight outside; ceiling pendant and brass desk lamp switched
+    /// on with warm area lights and IES drum-shade photometry.
+    Lamplight = 2,
+    /// Full moon night with lamps off: cool silver-blue moonlight through the
+    /// window and mesopic/scotopic night-vision adaptation.
+    Moonlight = 3,
+}
+
+impl FlagshipPreset {
+    /// Converts a JS integer code into a preset (clamping out-of-range values to `Noon`).
+    pub fn from_code(code: u32) -> FlagshipPreset {
+        match code {
+            1 => FlagshipPreset::GoldenHour,
+            2 => FlagshipPreset::Lamplight,
+            3 => FlagshipPreset::Moonlight,
+            _ => FlagshipPreset::Noon,
+        }
+    }
+
+    /// Whether the room's interior lamps (ceiling pendant and desk lamp) are switched on.
+    pub fn lamps_on(self) -> bool {
+        matches!(self, FlagshipPreset::Lamplight)
+    }
+
+    /// Human-readable label.
+    pub fn label(self) -> &'static str {
+        match self {
+            FlagshipPreset::Noon => "Noon",
+            FlagshipPreset::GoldenHour => "Golden Hour",
+            FlagshipPreset::Lamplight => "Evening Lamplight",
+            FlagshipPreset::Moonlight => "Moonlight (lamps off)",
+        }
+    }
+}
+
+/// View mode: either the walkable furnished room or the 3-seed chair showcase.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FlagshipViewMode {
+    /// Full furnished period room (walkable in first person).
+    Room = 0,
+    /// Single prop (a turned-leg chair) shown side-by-side at three seeds.
+    Seeds = 1,
+}
+
+impl FlagshipViewMode {
+    /// Converts a JS integer code into a view mode.
+    pub fn from_code(code: u32) -> FlagshipViewMode {
+        match code {
+            1 => FlagshipViewMode::Seeds,
+            _ => FlagshipViewMode::Room,
+        }
+    }
+}
+
+/// The assembled flagship scene plus dynamic curtain, colliders and counts.
+#[derive(Debug, Clone)]
+pub struct FlagshipRoom {
+    /// The rendered 3D scene.
+    pub scene: Scene,
+    /// Solid mesh colliders for walking inside the room.
+    pub colliders: Vec<MeshCollider>,
+    /// Cloth curtain hanging beside the window (`None` in Seed Comparison view).
+    pub cloth: Option<Cloth>,
+    /// Dynamic mesh id of the cloth curtain.
+    pub cloth_mesh: Option<MeshId>,
+    /// Number of procedural props placed in the scene.
+    pub prop_count: usize,
+    /// Total triangle count across static and dynamic meshes.
+    pub triangle_count: usize,
+    /// Active lighting preset.
+    pub preset: FlagshipPreset,
+    /// Active view mode.
+    pub mode: FlagshipViewMode,
+    /// Base seed used to build the room or showcase.
+    pub seed: u64,
+    /// Sky node outside the window (for dynamic updates).
+    pub sky_node: Option<NodeId>,
+    /// Elapsed curtain animation time, seconds.
+    pub time_s: f64,
+    vertex_buf: Vec<f32>,
+}
+
+/// Builds the full furnished flagship period room for `preset` and `seed`.
+pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom {
+    let mut scene = Scene::new();
+    let mut cache = MaterialCache::default();
+    let mut colliders = Vec::new();
+    let shade_ies = scene.add_ies_profile(IesProfile::drum_shade());
+
+    let mut prop_count = 0usize;
+    prop_count += place_room_architecture(&mut scene, &mut cache, &mut colliders, seed);
+    prop_count += place_furniture_and_books(&mut scene, &mut cache, &mut colliders, seed);
+    prop_count += place_fixtures_and_clutter(&mut scene, &mut cache, &mut colliders, preset, seed);
+    let (cloth, cloth_mesh) = place_curtain_and_rail(&mut scene, &mut cache, seed);
+
+    configure_lighting(&mut scene, preset, shade_ies);
+
+    let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
+    let mut room = FlagshipRoom {
+        scene,
+        colliders,
+        cloth,
+        cloth_mesh,
+        prop_count,
+        triangle_count,
+        preset,
+        mode: FlagshipViewMode::Room,
+        seed,
+        sky_node: None,
+        time_s: 0.0,
+        vertex_buf: Vec::new(),
+    };
+    room.write_cloth();
+    room
+}
+
+/// Builds the 3-seed prop showcase: three turned-leg chairs generated from
+/// `seed`, `seed + 101`, and `seed + 202` standing side by side on oak
+/// floorboards so subtle seeded variations (wood, rake, turned legs, linen tone)
+/// are immediately visible.
+pub fn build_seed_showcase(seed: u64) -> FlagshipRoom {
+    let mut scene = Scene::new();
+    let mut cache = MaterialCache::default();
+    let mut colliders = Vec::new();
+    let shade_ies = scene.add_ies_profile(IesProfile::drum_shade());
+
+    let room_spec = RoomSpec {
+        size: Vec3::new(4.6, 2.8, 3.8),
+        openings: Vec::new(),
+        floor_material: "oak",
+        wall_material: "lime-plaster",
+        ceiling_material: "lime-plaster",
+        trim_material: "pine",
+        skirting: true,
+        picture_rail: false,
+        cornice: true,
+    };
+    if let Ok(shell) = room::room_shell(&room_spec, seed) {
+        place_prop(
+            &mut scene,
+            &mut cache,
+            &mut colliders,
+            &shell,
+            &Transform::IDENTITY,
+            true,
+            true,
+        );
+    }
+
+    let seeds = [seed, seed.wrapping_add(101), seed.wrapping_add(202)];
+    let xs = [-0.92, 0.0, 0.92];
+    for (i, (&s, &x)) in seeds.iter().zip(&xs).enumerate() {
+        let ch = furniture::chair(s);
+        let imp = Imperfection::from_seed(s, 0.14, 0.015, 0.0);
+        let base_yaw = match i {
+            0 => 0.30,
+            1 => 0.14,
+            _ => -0.22,
+        };
+        let tf = Transform {
+            position: Vec3::new(x + imp.offset_xz[0], 0.0, -0.15 + imp.offset_xz[1]),
+            rotation: Quat::from_axis_angle(Vec3::Y, base_yaw + imp.yaw),
+            ..Transform::IDENTITY
+        };
+        place_prop(&mut scene, &mut cache, &mut colliders, &ch, &tf, true, true);
+    }
+
+    scene.lights.push(
+        LightSource::sphere(
+            Vec3::new(0.6, 2.45, 0.8),
+            0.08,
+            1_800.0,
+            8.0,
+            [1.0, 0.95, 0.88],
+        )
+        .with_ies(shade_ies, -Vec3::Y),
+    );
+    scene.lights.push(LightSource::rect(
+        Vec3::new(-1.8, 1.8, 1.0),
+        Vec3::Z,
+        Vec3::Y,
+        1.2,
+        1.0,
+        650.0,
+        8.0,
+        [0.86, 0.92, 1.0],
+    ));
+    scene.ambient_lux = 45.0;
+    scene.ev100 = 5.4;
+    scene.clear = [0.06, 0.06, 0.07, 1.0];
+    Look::realistic()
+        .with_render_scale(0.85)
+        .apply_to_scene(&mut scene);
+
+    let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
+    FlagshipRoom {
+        scene,
+        colliders,
+        cloth: None,
+        cloth_mesh: None,
+        prop_count: 3,
+        triangle_count,
+        preset: FlagshipPreset::Noon,
+        mode: FlagshipViewMode::Seeds,
+        seed,
+        sky_node: None,
+        time_s: 0.0,
+        vertex_buf: Vec::new(),
+    }
+}
+
+impl FlagshipRoom {
+    /// Steps the cloth curtain by `dt` seconds in a gentle window draught.
+    pub fn step_cloth(&mut self, dt: f64) {
+        if dt <= 0.0 {
+            return;
+        }
+        self.time_s += dt;
+        if let Some(cloth) = self.cloth.as_mut() {
+            let t = self.time_s;
+            let gust = -0.85 - 0.65 * simbiguity_math::float::sin(t * 1.15);
+            let swirl = 0.28 * simbiguity_math::float::cos(t * 0.73);
+            cloth.wind = Vec3::new(gust, 0.0, swirl);
+            let steps = ((dt / CLOTH_DT).ceil() as usize).clamp(1, 4);
+            let sub = dt / (steps as f64);
+            for _ in 0..steps {
+                let _ = cloth.step(sub, Vec3::new(0.0, -9.81, 0.0));
+            }
+        }
+        self.write_cloth();
+    }
+
+    fn write_cloth(&mut self) {
+        let (Some(cloth), Some(mesh_id)) = (&self.cloth, self.cloth_mesh) else {
+            return;
+        };
+        cloth.write_vertices(&mut self.vertex_buf);
+        if let Some(m) = self.scene.meshes.get_mut(mesh_id.0 as usize) {
+            m.vertices.clear();
+            m.vertices.extend_from_slice(&self.vertex_buf);
+            for v in self.vertex_buf.chunks_exact(6) {
+                m.vertices
+                    .extend_from_slice(&[v[0], v[1], v[2], -v[3], -v[4], -v[5]]);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every lighting preset builds a furnished room with 22 props, shadows on
+    /// every light, probes baked, and distinct lighting/vision configuration.
+    #[test]
+    fn all_four_presets_build_furnished_room_with_expected_lighting() {
+        let noon = build_flagship_room(FlagshipPreset::Noon, DEFAULT_SEED);
+        let golden = build_flagship_room(FlagshipPreset::GoldenHour, DEFAULT_SEED);
+        let lamp = build_flagship_room(FlagshipPreset::Lamplight, DEFAULT_SEED);
+        let moon = build_flagship_room(FlagshipPreset::Moonlight, DEFAULT_SEED);
+
+        for r in [&noon, &golden, &lamp, &moon] {
+            assert_eq!(r.prop_count, 22);
+            assert!(r.triangle_count > 20_000);
+            assert!(r.cloth.is_some());
+            assert!(!r.colliders.is_empty());
+            assert!(r.scene.probes.is_some());
+            assert_eq!(r.scene.shadows.len(), r.scene.lights.len());
+        }
+        assert!(noon.scene.ev100 > golden.scene.ev100);
+        assert!(golden.scene.ev100 > lamp.scene.ev100);
+        assert!(lamp.scene.ev100 > moon.scene.ev100);
+        assert!(moon.scene.post.vision);
+        assert!(!noon.scene.post.vision);
+        assert!(FlagshipPreset::Lamplight.lamps_on());
+        assert!(!FlagshipPreset::Noon.lamps_on());
+        assert!(!FlagshipPreset::GoldenHour.lamps_on());
+        assert!(!FlagshipPreset::Moonlight.lamps_on());
+    }
+
+    /// Stepping the cloth curtain advances time and moves free curtain vertices
+    /// while keeping pinned rail vertices fixed.
+    #[test]
+    fn curtain_steps_under_window_draught() {
+        let mut room = build_flagship_room(FlagshipPreset::Noon, DEFAULT_SEED);
+        let id = room.cloth_mesh.expect("curtain mesh");
+        let before = room.scene.meshes[id.0 as usize].vertices.clone();
+        room.step_cloth(0.25);
+        let after = &room.scene.meshes[id.0 as usize].vertices;
+        assert!(room.time_s > 0.24);
+        assert_eq!(before.len(), after.len());
+        assert_ne!(&before, after);
+    }
+
+    /// The 3-seed chair showcase renders three distinct seeded chairs and maps
+    /// JS codes cleanly for presets and view modes.
+    #[test]
+    fn seed_showcase_and_enum_codes() {
+        let sc = build_seed_showcase(DEFAULT_SEED);
+        assert_eq!(sc.prop_count, 3);
+        assert_eq!(sc.mode, FlagshipViewMode::Seeds);
+        assert!(sc.cloth.is_none());
+        assert!(sc.triangle_count > 1_000);
+        assert_eq!(FlagshipPreset::from_code(2), FlagshipPreset::Lamplight);
+        assert_eq!(FlagshipPreset::from_code(99), FlagshipPreset::Noon);
+        assert_eq!(FlagshipViewMode::from_code(1), FlagshipViewMode::Seeds);
+        assert_eq!(FlagshipViewMode::from_code(42), FlagshipViewMode::Room);
+    }
+}

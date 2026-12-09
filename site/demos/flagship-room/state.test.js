@@ -1,0 +1,119 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  DEFAULT_SEED,
+  formatReadouts,
+  hashFromState,
+  stateFromHash,
+  walkAxes,
+} from "./state.js";
+
+describe("stateFromHash", () => {
+  // An empty hash and query default to noon period room with seed 101 and time 0.
+  it("returns default state for empty inputs", () => {
+    assert.deepEqual(stateFromHash("", ""), {
+      preset: "noon",
+      mode: "room",
+      seed: DEFAULT_SEED,
+      t: 0,
+    });
+  });
+
+  // Query parameters and hash parameters merge with hash taking precedence over search.
+  it("parses preset mode seed and time with hash precedence", () => {
+    assert.deepEqual(
+      stateFromHash("#preset=lamplight&seed=202", "?preset=golden&view=seeds&t=1.5"),
+      { preset: "lamplight", mode: "seeds", seed: 202, t: 1.5 },
+    );
+  });
+
+  // Invalid values fall back safely and time offset clamps at 10 seconds.
+  it("falls back on invalid values and clamps time", () => {
+    assert.deepEqual(
+      stateFromHash("#preset=bogus&view=bad&seed=-5&t=99"),
+      { preset: "noon", mode: "room", seed: DEFAULT_SEED, t: 10 },
+    );
+  });
+
+  // Non-numeric seed and negative time reset to default seed and zero time.
+  it("rejects non-numeric seed and negative time", () => {
+    assert.deepEqual(
+      stateFromHash("#seed=abc&t=-3"),
+      { preset: "noon", mode: "room", seed: DEFAULT_SEED, t: 0 },
+    );
+  });
+});
+
+describe("hashFromState", () => {
+  // Default state serializes to an empty hash so clean links stay short.
+  it("omits default values", () => {
+    assert.equal(hashFromState({ preset: "noon", mode: "room", seed: DEFAULT_SEED }), "");
+  });
+
+  // Non-default preset, showcase mode and seed round-trip through stateFromHash.
+  it("round-trips non-default state", () => {
+    const s = { preset: "moonlight", mode: "seeds", seed: 303 };
+    const hash = hashFromState(s);
+    assert.equal(hash, "#preset=moonlight&view=seeds&seed=303");
+    assert.deepEqual(stateFromHash(hash), { ...s, t: 0 });
+  });
+});
+
+describe("formatReadouts", () => {
+  // Formats lighting label, view mode, triangle count, exposure, scale and frame ms.
+  it("formats room readouts with active frame time", () => {
+    const out = formatReadouts(
+      {
+        preset: "golden",
+        mode: "room",
+        propCount: 22,
+        triangleCount: 36314,
+        ev100: 7.4,
+        renderScale: 0.85,
+        seed: 101,
+      },
+      12.34,
+    );
+    assert.equal(out["r-preset"], "Golden hour");
+    assert.equal(out["r-mode"], "Period room");
+    assert.equal(out["r-props"], "22");
+    assert.equal(out["r-tris"], "36,314");
+    assert.equal(out["r-ev"], "EV 7.4");
+    assert.equal(out["r-scale"], "85%");
+    assert.equal(out["r-frame"], "12.3 ms");
+    assert.equal(out["r-seed"], "101");
+  });
+
+  // Uses 3-seed label and en-dash placeholder when frame time is zero.
+  it("formats seed showcase mode and zero frame time", () => {
+    const out = formatReadouts(
+      {
+        preset: "moonlight",
+        mode: "seeds",
+        propCount: 3,
+        triangleCount: 4500,
+        ev100: -2.6,
+        renderScale: 1.0,
+        seed: 202,
+      },
+      0,
+    );
+    assert.equal(out["r-preset"], "Moonlight (lamps off)");
+    assert.equal(out["r-mode"], "3-seed chair");
+    assert.equal(out["r-frame"], "–");
+  });
+});
+
+describe("walkAxes", () => {
+  // Single directional keys produce unit forward or strafe axes.
+  it("maps WASD and arrow keys to forward and strafe axes", () => {
+    assert.deepEqual(walkAxes(new Set(["KeyW"])), [1, 0]);
+    assert.deepEqual(walkAxes(new Set(["ArrowDown", "KeyD"])), [-1, 1]);
+  });
+
+  // Opposing keys cancel cleanly to zero.
+  it("cancels opposing keys", () => {
+    assert.deepEqual(walkAxes(new Set(["KeyW", "KeyS", "KeyA", "KeyD"])), [0, 0]);
+  });
+});

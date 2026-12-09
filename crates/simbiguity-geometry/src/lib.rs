@@ -64,6 +64,7 @@ pub mod aabb;
 pub mod bevel;
 pub mod bvh;
 pub mod error;
+mod extrude;
 pub mod measure;
 pub mod ray;
 pub mod room;

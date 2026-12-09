@@ -27,6 +27,7 @@ lockstep on one clock.
 | `simbiguity-render` | Renderer-agnostic scene and draw-command data |
 | `simbiguity-plot3d` | 3D surfaces, scatter and time-series charts |
 | `simbiguity-texture` | Seeded, tileable procedural textures and normal maps |
+| `simbiguity-props` | Procedural architectural mouldings, furniture, fixtures, clutter and room shells at real dimensions |
 
 How the crates fit together, which may depend on which, and how to add a new
 engine: see [ARCHITECTURE.md](ARCHITECTURE.md). Those rules are checked by
@@ -71,6 +72,12 @@ and the versioning promise is in [CHANGELOG.md](CHANGELOG.md).
 Interactive demos live in [`site/`](site/) and are published to GitHub Pages. They
 double as the reference for how your own project can embed the engines.
 
+- [Flagship period room](site/demos/flagship-room/) — one furnished period room built
+  entirely from [`crates/simbiguity-props`](crates/simbiguity-props) with real architectural
+  dimensions (2.04 × 0.82 m panelled oak door, 0.75 m writing table, 0.45 m turned-leg
+  chair), swept mouldings, lathed fixtures and clutter, a live XPBD cloth curtain, four
+  lighting presets (noon, golden hour, lamplight, moonlight) and a 3-seed chair showcase,
+  lit with `Look::realistic()` and walkable in first person.
 - [Hello, circuit](site/demos/hello-circuit/) — a battery, a switch and a bulb, solved
   live by `simbiguity-circuits` through the hand-written bridge in
   [`crates/simbiguity-circuits-wasm`](crates/simbiguity-circuits-wasm) and the

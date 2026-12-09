@@ -18,6 +18,7 @@
 
 import { airClass } from "./air-bridge.js";
 import { cameraClass } from "./camera-bridge.js";
+import { flagshipClass } from "./flagship-bridge.js";
 import { galleryClass } from "./gallery-bridge.js";
 import { indirectClass } from "./indirect-bridge.js";
 import { landscapeClass } from "./landscape-bridge.js";
@@ -160,6 +161,7 @@ export function viewClasses(w) {
     Materials: materialsClass(w, check),
     Model: modelClass(w, check),
     Camera: cameraClass(w, check),
+    Flagship: flagshipClass(w, check),
     Gallery: galleryClass(w, check),
     Shadows: shadowsClass(w, check),
     Sun: sunClass(w, check),

@@ -94,6 +94,11 @@ pub use simbiguity_anim as anim;
 #[cfg(feature = "texture")]
 pub use simbiguity_texture as texture;
 
+/// Procedural architectural prop kit: real-dimension furniture, mouldings,
+/// fixtures, clutter and period rooms (`simbiguity-props`).
+#[cfg(feature = "props")]
+pub use simbiguity_props as props;
+
 /// The weather: cloud cover, rain, wind and gusts, temperature and
 /// humidity through a day, seeded or scripted (`simbiguity-weather`).
 #[cfg(feature = "weather")]
@@ -243,6 +248,8 @@ pub mod prelude {
     pub use simbiguity_anim::{Ease, Timeline, Tween};
     #[cfg(feature = "plot")]
     pub use simbiguity_plot::{Chart, Series};
+    #[cfg(feature = "props")]
+    pub use simbiguity_props::{ConvexPart, Imperfection, Prop, PropError, PropPart};
     #[cfg(feature = "render")]
     pub use simbiguity_render::{
         Camera, CommandBuffer, FirstPersonCamera, FrameBuf, Mesh, OrbitCamera,

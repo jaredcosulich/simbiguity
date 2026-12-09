@@ -259,11 +259,12 @@ fn references(value: &str) -> Result<Vec<Reference>, String> {
 /// browser bridges only *present* a simulation, so cards are optional
 /// there. New engine crates are covered by default.
 pub fn needs_model_card(krate: &str) -> bool {
-    const PRESENTATION: [&str; 8] = [
+    const PRESENTATION: [&str; 9] = [
         "simbiguity",
         "simbiguity-anim",
         "simbiguity-math",
         "simbiguity-plot",
+        "simbiguity-props",
         "simbiguity-puzzle",
         "simbiguity-render",
         "simbiguity-texture",

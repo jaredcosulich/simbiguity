@@ -196,3 +196,12 @@ fn prop_exports_round_trip() {
     assert_eq!(walk_push(h), ERR_HANDLE);
     assert_eq!(walk_reset_props(h), ERR_HANDLE);
 }
+
+/// Procedural room furnishings emit skirting, rug, table, turned-leg chairs
+/// and radiator with valid meshes and catalog materials.
+#[test]
+fn walk_room_furnishings_use_procedural_props() {
+    let items = crate::props::room_furnishings();
+    assert!(items.len() >= 5);
+    assert!(items.iter().all(|(_, mesh, _)| mesh.triangle_count() > 0));
+}

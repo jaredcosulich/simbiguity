@@ -41,6 +41,8 @@ pub mod air;
 pub mod air_scene;
 pub mod camera;
 pub mod camera_scene;
+pub mod flagship;
+pub mod flagship_scene;
 pub mod gallery;
 pub mod gallery_scene;
 pub mod glass_scenes;

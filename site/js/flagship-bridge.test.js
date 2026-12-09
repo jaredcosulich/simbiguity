@@ -1,0 +1,139 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  FLAGSHIP_MODES,
+  FLAGSHIP_PRESETS,
+  FLAGSHIP_READOUT_COUNT,
+  flagshipClass,
+  flagshipReadoutsFromArray,
+} from "./flagship-bridge.js";
+
+describe("flagshipReadoutsFromArray", () => {
+  // Decodes all 12 numeric slots into named camera, lighting, geometry and seed fields.
+  it("decodes a full readout array into structured fields", () => {
+    const arr = new Float64Array([
+      -1.35, 1.65, 1.55,
+      -39.0, -8.0,
+      7.4, 0.85,
+      22, 36314,
+      FLAGSHIP_PRESETS.golden,
+      FLAGSHIP_MODES.room,
+      101,
+    ]);
+    assert.deepEqual(flagshipReadoutsFromArray(arr), {
+      eye: { x: -1.35, y: 1.65, z: 1.55 },
+      yawDeg: -39.0,
+      pitchDeg: -8.0,
+      ev100: 7.4,
+      renderScale: 0.85,
+      propCount: 22,
+      triangleCount: 36314,
+      preset: "golden",
+      mode: "room",
+      seed: 101,
+    });
+  });
+
+  // Throws a RangeError when the buffer has fewer slots than FLAGSHIP_READOUT_COUNT.
+  it("throws RangeError on short readout buffers", () => {
+    assert.throws(() => flagshipReadoutsFromArray(new Float64Array(FLAGSHIP_READOUT_COUNT - 1)), RangeError);
+  });
+
+  // Unknown preset or mode indices fall back safely to noon and room.
+  it("falls back to noon and room for unknown codes", () => {
+    const out = flagshipReadoutsFromArray([0, 0, 0, 0, 0, 0, 1, 3, 100, 99, 99, 7]);
+    assert.equal(out.preset, "noon");
+    assert.equal(out.mode, "room");
+  });
+});
+
+describe("flagshipClass", () => {
+  // Wraps WASM handle construction, mesh/texture extraction, frame encoding, readouts and free.
+  it("bridges constructor controls meshes textures frame readouts and free", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    const f32 = new Float32Array(memory.buffer, 0, 16);
+    f32.set([1, 2, 3, 0, 1, 0]);
+    const u32 = new Uint32Array(memory.buffer, 128, 8);
+    u32.set([0, 1, 2, 42, 43]);
+    const u8 = new Uint8Array(memory.buffer, 256, 8);
+    u8.set([255, 128, 64, 255]);
+    const f64 = new Float64Array(memory.buffer, 512, FLAGSHIP_READOUT_COUNT);
+    f64.set([0, 1.6, 0, 0, 0, 3.8, 0.85, 22, 36000, 2, 0, 202]);
+
+    const calls = [];
+    const exports = {
+      memory,
+      render_flagship_new: (p, m, s) => {
+        calls.push(["new", p, m, s]);
+        return 7;
+      },
+      render_flagship_mesh_count: () => 1,
+      render_flagship_mesh_vertices_len: () => 6,
+      render_flagship_mesh_vertices_ptr: () => 0,
+      render_flagship_mesh_indices_len: () => 3,
+      render_flagship_mesh_indices_ptr: () => 128,
+      render_flagship_mesh_surface_len: () => 0,
+      render_flagship_mesh_surface_ptr: () => 0,
+      render_flagship_texture_count: () => 1,
+      render_flagship_texture_width: () => 1,
+      render_flagship_texture_height: () => 1,
+      render_flagship_texture_srgb: () => 1,
+      render_flagship_texture_pixels_len: () => 4,
+      render_flagship_texture_pixels_ptr: () => 256,
+      render_flagship_set_preset: (h, p) => {
+        calls.push(["preset", h, p]);
+        return 0;
+      },
+      render_flagship_set_mode: (h, m) => {
+        calls.push(["mode", h, m]);
+        return 0;
+      },
+      render_flagship_set_seed: (h, s) => {
+        calls.push(["seed", h, s]);
+        return 0;
+      },
+      render_flagship_look: (h, dy, dp) => {
+        calls.push(["look", h, dy, dp]);
+        return 0;
+      },
+      render_flagship_step: (h, f, s, dt) => {
+        calls.push(["step", h, f, s, dt]);
+        return 0;
+      },
+      render_flagship_report_frame_ms: (h, ms) => {
+        calls.push(["ms", h, ms]);
+        return 0;
+      },
+      render_flagship_reset: (h) => {
+        calls.push(["reset", h]);
+        return 0;
+      },
+      render_flagship_encode: () => 2,
+      render_flagship_commands_ptr: () => 128 + 12,
+      render_flagship_readouts: () => FLAGSHIP_READOUT_COUNT,
+      render_flagship_readouts_ptr: () => 512,
+      render_flagship_free: (h) => {
+        calls.push(["free", h]);
+        return 0;
+      },
+    };
+    const Flagship = flagshipClass(exports, (n) => n);
+    const v = new Flagship({ preset: "lamplight", mode: "room", seed: 202 });
+    assert.equal(v.meshes().length, 1);
+    assert.equal(v.meshes()[0].surface, null);
+    assert.equal(v.textures().length, 1);
+    assert.deepEqual([...v.frame(640, 400)], [42, 43]);
+    assert.equal(v.readouts().preset, "lamplight");
+    v.setPreset("moonlight");
+    v.setMode("seeds");
+    v.setSeed(303);
+    v.look(0.1, -0.05);
+    v.step(1, 0, 0.016);
+    v.reportFrameMs(8.5);
+    v.reset();
+    v.free();
+    assert.equal(calls[0][0], "new");
+    assert.equal(calls[calls.length - 1][0], "free");
+  });
+});

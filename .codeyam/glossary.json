@@ -384,6 +384,23 @@
     }
   },
   {
+    "description": "Interactive Flagship Period Room demo page built from simbiguity-props with four lighting presets, 3-seed chair showcase, live cloth curtain and first-person walking.",
+    "filePath": "site/demos/flagship-room/index.html",
+    "name": "FlagshipRoomPage",
+    "scenarios": [
+      "flagship-room-noon-daylight",
+      "flagship-room-golden-hour",
+      "flagship-room-evening-lamplight",
+      "flagship-room-moonlight-lamps-off",
+      "flagship-room-three-seed-chairs"
+    ],
+    "tags": [
+      "flagship-room",
+      "props",
+      "3d-rendering"
+    ]
+  },
+  {
     "description": "JS wrapper for a flame scene in the chemistry WASM bridge: built with chemistry_flame_new, with door and wick controls.",
     "filePath": "site/js/chemistry-bridge.js",
     "name": "FlameScene",
@@ -1704,6 +1721,16 @@
     "testFile": "site/demos/weather/state.test.js"
   },
   {
+    "description": "Steps the cloth curtain forward to match a URL time offset before first frame capture.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "advanceInitialCurtain",
+    "tags": [
+      "flagship-room",
+      "demo"
+    ],
+    "testFile": "site/demos/flagship-room/controls.test.js"
+  },
+  {
     "description": "Advances a newly constructed `TerrainWorld` to its hash-requested target in chunks.",
     "filePath": "site/demos/landscape/controller.js",
     "name": "advanceInitialErosion",
@@ -2233,6 +2260,16 @@
     "testFile": "crates/simbiguity-physics/src/collide.rs"
   },
   {
+    "description": "Configures low amber golden-hour sun, warm window portal and sky IBL for the flagship room.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "apply_golden_hour",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
     "description": "Adds deterministic ISO-scaled, luminance-weighted film grain noise to a display-referred RGB pixel.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "apply_grain",
@@ -2242,6 +2279,16 @@
       "tonemap"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "Configures warm IES drum-shade pendant and desk-lamp area lights with twilight window fill.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "apply_lamplight",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Evaluates `out = A x` on a level (0 on non-Interior cells).",
@@ -2278,10 +2325,30 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Configures cool moonlight through the window with lamps off and mesopic/scotopic vision enabled.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "apply_moonlight",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
     "description": "Applies mutual gravity forces to particles",
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "apply_mutual_gravity",
     "testFile": "crates/simbiguity-physics/src/world.rs"
+  },
+  {
+    "description": "Configures midday sun raking through the east window with sky portal and warm bounce fill.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "apply_noon",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Computes and applies the normal bounce impulse for a ground collision.",
@@ -2349,6 +2416,18 @@
       "hillslope"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Sweeps an architrave moulding along `path` (e.g. up one jamb, across the head and down the other jamb).",
+    "filePath": "crates/simbiguity-props/src/mouldings.rs",
+    "name": "architrave",
+    "testFile": "crates/simbiguity-props/src/mouldings.rs"
+  },
+  {
+    "description": "Stepped ogee architrave profile `(projection, width)` in metres for framing doorways and windows.",
+    "filePath": "crates/simbiguity-props/src/mouldings.rs",
+    "name": "architrave_profile",
+    "testFile": "crates/simbiguity-props/src/mouldings.rs"
   },
   {
     "description": "Measures |r_parent^2 - sum r_child^2| cross-sectional area conservation error at a branch fork.",
@@ -3176,6 +3255,16 @@
     "testFile": "site/demos/sea/state.test.js"
   },
   {
+    "description": "Builds a framed timber bed with turned posts, panelled headboard, mattress, pillows and convex colliders.",
+    "filePath": "crates/simbiguity-props/src/furniture/casegoods.rs",
+    "name": "bed",
+    "tags": [
+      "props",
+      "furniture"
+    ],
+    "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
+  },
+  {
     "description": "Evaluates Beer-Lambert volumetric transmittance exp(-sigma_a * distance) per linear RGB channel.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "beer_lambert",
@@ -3265,6 +3354,12 @@
       "simd"
     ],
     "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
+    "description": "Helper: a bevelled box of `size` centred at `centre`.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "bevel_box",
+    "testFile": "crates/simbiguity-props/src/lib.rs"
   },
   {
     "description": "Returns the recommended physical edge-bevel radius in metres for a catalog material id (1.5 mm optical glass/porcelain, 2 mm metals/stone, 3 mm timber/default, 4 mm plaster/cloth/leather).",
@@ -3584,6 +3679,12 @@
     "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
+    "description": "Wires preset, mode, seed, curtain-breeze toggle and reset controls.",
+    "filePath": "site/demos/flagship-room/controls.js",
+    "name": "bindFlagshipControls",
+    "testFile": "site/demos/flagship-room/controls.test.js"
+  },
+  {
     "description": "Binds the cached 3D color-grading LUT texture to its active WebGL2 texture unit for the tonemap composite pass.",
     "filePath": "site/js/gl-bindings.js",
     "name": "bindGradingLutAtlas",
@@ -3721,6 +3822,12 @@
     "testFile": "site/demos/imported-model/model-picker.test.js"
   },
   {
+    "description": "Wires pointer-drag first-person look on the demo canvas.",
+    "filePath": "site/demos/flagship-room/controls.js",
+    "name": "bindPointerLook",
+    "testFile": "site/demos/flagship-room/controls.test.js"
+  },
+  {
     "description": "Points every compiled WebGL2 program's sampler uniforms at their fixed texture unit assignments.",
     "filePath": "site/js/gl-bindings.js",
     "name": "bindProgramSamplers",
@@ -3804,6 +3911,12 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Tracks WASD / arrow walk keys on `win` and calls `onStartWalk` on the first key down.",
+    "filePath": "site/demos/flagship-room/controls.js",
+    "name": "bindWalkKeys",
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Binds WASD and arrow key walking loop on window for the landscape demo.",
@@ -4088,6 +4201,12 @@
     "testFile": "crates/simbiguity-physics/src/locks.rs"
   },
   {
+    "description": "A row of upright hardback books along `+X` resting on `y = 0` (spines facing `+Z`), filling up to `max_width` metres with deterministic height, thickness, depth and slight push-back/lean variation from `seed`.",
+    "filePath": "crates/simbiguity-props/src/clutter.rs",
+    "name": "book_row",
+    "testFile": "crates/simbiguity-props/src/clutter.rs"
+  },
+  {
     "description": "A book shoved across the oak table, slowing to a stop under friction: its paper scraping the oak's surface profile drives the table's modes.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "book_slide_sound",
@@ -4095,6 +4214,12 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
+    "description": "A horizontal stack of `count` books resting on `y = 0` with subtle seeded yaw and planar offset jitter.",
+    "filePath": "crates/simbiguity-props/src/clutter.rs",
+    "name": "book_stack",
+    "testFile": "crates/simbiguity-props/src/clutter.rs"
   },
   {
     "description": "Helper for boot",
@@ -4113,6 +4238,12 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render/src/probes/atlas.rs"
+  },
+  {
+    "description": "A lathed green glass wine / apothecary bottle resting on `y = 0` (height ~0.29 m) with a tapered shoulder, lip and cork stopper.",
+    "filePath": "crates/simbiguity-props/src/clutter.rs",
+    "name": "bottle",
+    "testFile": "crates/simbiguity-props/src/clutter.rs"
   },
   {
     "description": "Builds the thick hollow green bottle preset showing Beer-Lambert absorption darkening thick edges and base.",
@@ -4422,6 +4553,16 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Constructs and settles the pinned XPBD cloth curtain beside the flagship room east window.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+    "name": "build_curtain",
+    "tags": [
+      "flagship-room",
+      "cloth"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
     "description": "Builds the foam cushion scene pressed by a hand-held rigid sphere driven by the hands engine.",
     "filePath": "crates/simbiguity-physics-view/src/softbody/scenes.rs",
     "name": "build_cushion_scene",
@@ -4441,6 +4582,36 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Builds bevelled left/right door jambs and head transom for a panelled door assembly.",
+    "filePath": "crates/simbiguity-props/src/room/door.rs",
+    "name": "build_door_frame",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Builds lathed brass doorknobs and roses on both sides of a door leaf.",
+    "filePath": "crates/simbiguity-props/src/room/door.rs",
+    "name": "build_door_hardware",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Builds a four-panel solid door leaf with stiles, rails, recessed panels and muntin.",
+    "filePath": "crates/simbiguity-props/src/room/door.rs",
+    "name": "build_door_leaf",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
     "description": "Generates stratified GGX half-vector importance samples, directional albedo, Fresnel moment and tangent spread for LTC fitting.",
     "filePath": "crates/simbiguity-render/src/ltc.rs",
     "name": "build_fit_samples",
@@ -4450,6 +4621,12 @@
       "area-lights"
     ],
     "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
+    "description": "Builds the full furnished flagship period room for `preset` and `seed`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+    "name": "build_flagship_room",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Assembles the complete 3D garden Scene with ground, dynamic focal and sapling wood rigs, competitors, instanced leaves, and GPU grass layer.",
@@ -4510,6 +4687,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Adds the eleven doorway portals, bevelled door leaves and map markers in canonical order.",
+    "filePath": "crates/simbiguity-house-wasm/src/furnishing.rs",
+    "name": "build_house_doors",
+    "tags": [
+      "house-culling",
+      "props"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
     "description": "Builds the LakeBasin preset with a granite caldera rim, deep bowl floor, and lower southern spillway saddle.",
@@ -4588,6 +4775,16 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-terrain/tests/unit.rs"
+  },
+  {
+    "description": "Validates catalog material and sweeps a closed moulding cross-section along a 3D path.",
+    "filePath": "crates/simbiguity-props/src/mouldings.rs",
+    "name": "build_moulding",
+    "tags": [
+      "props",
+      "mouldings"
+    ],
+    "testFile": "crates/simbiguity-props/src/mouldings.rs"
   },
   {
     "description": "Builds a world-space triangle list and BVH tagged with originating Scene node indices.",
@@ -4775,6 +4972,12 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Builds the 3-seed prop showcase: three turned-leg chairs generated from `seed`, `seed + 101`, and `seed + 202` standing side by side on oak floorboards so subtle seeded variations (wood, rake, turned legs, linen tone) are immediately visible.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+    "name": "build_seed_showcase",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
     "description": "Allocates and populates a Palubicki 3D shadow-voxel grid with self-shading from existing nodes and neighbour canopies.",
     "filePath": "crates/simbiguity-plants/src/canopy.rs",
     "name": "build_shadow_grid",
@@ -4856,6 +5059,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates mitre-stretched 3D cross-section rings at every path station.",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "build_sweep_rings",
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
   },
   {
     "description": "Meshes all tapered woody BranchSegments into a combined TriMesh using simbiguity-geometry tubes and cylinders.",
@@ -5432,6 +5641,16 @@
     "testFile": "crates/simbiguity-render/src/cull.rs"
   },
   {
+    "description": "Builds a period wooden chair at exact 0.45 m seat height with turned legs, raked backrest and seeded variation.",
+    "filePath": "crates/simbiguity-props/src/furniture/seating.rs",
+    "name": "chair",
+    "tags": [
+      "props",
+      "furniture"
+    ],
+    "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
+  },
+  {
     "description": "Adds a plain wooden chair (seat, four legs, back) at the origin of a shadows scene.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
     "name": "chair",
@@ -5450,6 +5669,16 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
+    "description": "Constructs chair backrest stiles, crest rail, lower rail and three vertical splats.",
+    "filePath": "crates/simbiguity-props/src/furniture/seating.rs",
+    "name": "chair_backrest",
+    "tags": [
+      "props",
+      "furniture"
+    ],
+    "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
   },
   {
     "description": "The body of CHANGELOG.md's section for a version; a missing or empty section is refused.",
@@ -5642,6 +5871,12 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Validates that a catalog material id exists in `simbiguity-materials`.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "check_material",
+    "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
     "description": "Refuses moonlight inputs with no meaning: non-finite altitude or phase angle, non-positive distance, extinction outside 0 to 2.",
     "filePath": "crates/simbiguity-sky/src/night.rs",
     "name": "check_moonlight_inputs",
@@ -5677,6 +5912,12 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/room.rs"
+  },
+  {
+    "description": "Validates that a dimension is finite and strictly positive.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "check_positive",
+    "testFile": "crates/simbiguity-props/src/lib.rs"
   },
   {
     "description": "Validates that a snow or ice thermophysical parameter is finite and strictly positive.",
@@ -7470,6 +7711,12 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Deduplicates a 2D closed profile and ensures counter-clockwise winding (positive signed area).",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "clean_closed_profile",
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
     "description": "Clears color and depth on the bound framebuffer and zeros extra attachments on scene and GI targets.",
     "filePath": "site/js/gl-bindings.js",
     "name": "clearBoundTarget",
@@ -8282,6 +8529,12 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Computes parallel-transport `(left, up, tangent)` frames along `pts`, distributing any closed-loop holonomy twist evenly around the loop.",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "compute_sweep_frames",
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
     "description": "Per-vertex tangents from UVs by Lengyel's method: accumulate each triangle's direction of increasing u, make it perpendicular to the normal, and record the bitangent sign.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "compute_tangents",
@@ -8364,6 +8617,16 @@
       "fresnel"
     ],
     "testFile": "crates/simbiguity-colour/src/fresnel.rs"
+  },
+  {
+    "description": "Applies the active flagship lighting preset, Look::realistic() and shadows for every active light.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "configure_lighting",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Textbook preconditioned conjugate gradient for symmetric positive (semi-)definite systems given as matrix-free products.",
@@ -8498,6 +8761,18 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Sweeps a ceiling cornice along `path` at ceiling height.",
+    "filePath": "crates/simbiguity-props/src/mouldings.rs",
+    "name": "cornice",
+    "testFile": "crates/simbiguity-props/src/mouldings.rs"
+  },
+  {
+    "description": "Classic coved ceiling cornice profile `(projection, drop)` in metres: top edge meets the ceiling at `v = 0`, back meets the wall at `u = 0`, hanging down to `v = -CORNICE_HEIGHT`.",
+    "filePath": "crates/simbiguity-props/src/mouldings.rs",
+    "name": "cornice_profile",
+    "testFile": "crates/simbiguity-props/src/mouldings.rs"
   },
   {
     "description": "Carbon-steel corrosion depth in micrometres after `age_years` in `env`, following ISO 9223 (`r_corr`) and ISO 9224 (`D(t) = r_corr · t^b`).",
@@ -8946,6 +9221,16 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "2D signed cross product for ear-clipping convexity and point-in-triangle tests.",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "cross2",
+    "tags": [
+      "geometry",
+      "sweep"
+    ],
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
     "description": "How crowded each cell is relative to a fresh fill, 1 meaning normal: particle tent weights summed at the cell centre over the particles a full cell holds.",
     "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
     "name": "crowding",
@@ -9045,6 +9330,12 @@
     "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
     "name": "cull_deep_particles",
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
+    "description": "A lathed porcelain teacup resting in its saucer on `y = 0`, with a curved swept handle and subtle seeded rotation.",
+    "filePath": "crates/simbiguity-props/src/clutter.rs",
+    "name": "cup",
+    "testFile": "crates/simbiguity-props/src/clutter.rs"
   },
   {
     "description": "The cursor over a picked part: pointer where a click acts, otherwise grab.",
@@ -9502,6 +9793,12 @@
     "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
+    "description": "A turned brass desk lamp resting on `y = 0` (height ~0.46 m) with weighted foot, turned column, linen shade and warm bulb.",
+    "filePath": "crates/simbiguity-props/src/fixtures.rs",
+    "name": "desk_lamp",
+    "testFile": "crates/simbiguity-props/src/fixtures.rs"
+  },
+  {
     "description": "Determinant of a transform's 3x3 part; negative means the transform mirrors and the winding must flip.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "det3",
@@ -9697,6 +9994,16 @@
     "testFile": "xtask/src/report_tests.rs"
   },
   {
+    "description": "Builds a BS 4787 panelled door assembly (default 2.04 x 0.82 m) with frame, architrave, leaf and hardware.",
+    "filePath": "crates/simbiguity-props/src/room/door.rs",
+    "name": "door",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
     "description": "The door button's text: what pressing it will do to the door to room 3.",
     "filePath": "site/demos/house/state.js",
     "name": "doorButtonLabel",
@@ -9733,6 +10040,16 @@
       "hands"
     ],
     "testFile": "crates/simbiguity-physics-view/src/hands/controls.rs"
+  },
+  {
+    "description": "Computes the hinge-axis rotation transform for a swinging door leaf.",
+    "filePath": "crates/simbiguity-props/src/room/door.rs",
+    "name": "door_hinge_transform",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
   },
   {
     "description": "The Mechanisms door's moment of inertia about its hinge by the parallel-axis theorem: m(w^2+t^2)/12 + m(w/2)^2.",
@@ -10101,6 +10418,12 @@
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
+    "description": "Triangulates a simple CCW 2D polygon via ear clipping.",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "ear_clip_2d",
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
     "description": "Keeps the sooner of two sweep hits, the first found on a tie, so the fixed search order makes the result deterministic.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "earlier",
@@ -10227,6 +10550,18 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
+  },
+  {
+    "description": "Emits ear-clipped start and end caps for open sweep paths.",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "emit_sweep_caps",
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
+    "description": "Emits side quads with metric path/profile UVs for every segment of the sweep.",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "emit_sweep_sides",
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
   },
   {
     "description": "Allocates a fixed-capacity dynamic shard Mesh padded with zeroed triangles for zero-reupload UpdateMesh draws.",
@@ -10720,6 +11055,16 @@
     "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
     "name": "extract_surface_triangles",
     "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
+  },
+  {
+    "description": "Extracts a slice of triangles from a room shell TriMesh into a standalone thin PropPart mesh.",
+    "filePath": "crates/simbiguity-props/src/room/shell.rs",
+    "name": "extract_triangle_range",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
   },
   {
     "description": "Extends one velocity component from its known faces into the air, a layer at a time, up to three cells; faces it never reaches are set to zero.",
@@ -12037,6 +12382,18 @@
     "testFile": "site/js/indirect-bridge.test.js"
   },
   {
+    "description": "Builds the `Flagship` class over instantiated render-wasm exports `w`.",
+    "filePath": "site/js/flagship-bridge.js",
+    "name": "flagshipClass",
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
+    "description": "Names the slots of `render_flagship_readouts`. Pure.",
+    "filePath": "site/js/flagship-bridge.js",
+    "name": "flagshipReadoutsFromArray",
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
     "description": "The flames page table rows, passed through from the bridge already formatted.",
     "filePath": "site/demos/flames/readouts.js",
     "name": "flameRows",
@@ -13215,6 +13572,12 @@
     "testFile": "site/demos/circuit-3d/readouts.test.js"
   },
   {
+    "description": "Converts live flagship readouts and frame time into display strings keyed by element id.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "formatReadouts",
+    "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
     "description": "Formats raw SnowScene telemetry into element-id to formatted-text pairs for the readout sidebar.",
     "filePath": "site/demos/winter/readouts.js",
     "name": "formatReadouts",
@@ -13497,6 +13860,16 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
+  },
+  {
+    "description": "Furnishes one house room with shared procedural props, seeded chairs, LOD balls and shaded pendant.",
+    "filePath": "crates/simbiguity-house-wasm/src/furnishing.rs",
+    "name": "furnish_room",
+    "tags": [
+      "house-culling",
+      "props"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
     "description": "Builds triangular vertical gable wall end-caps for the cottage and Alpine shed.",
@@ -13987,6 +14360,12 @@
     "testFile": "site/demos/granular/granular.test.js"
   },
   {
+    "description": "Builds a catalog-backed PBR material for a granular bed/grain set, darkening naturally with `moisture` (`0..=1`).",
+    "filePath": "crates/simbiguity-physics-view/src/granular.rs",
+    "name": "granular_catalog_material",
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
     "description": "Looks up catalog repose angle, moisture and sRGB albedo for a granular material id.",
     "filePath": "crates/simbiguity-physics/src/granular.rs",
     "name": "granular_material_info",
@@ -14352,6 +14731,12 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/state.test.js"
+  },
+  {
+    "description": "Encodes non-default flagship demo state back into a shareable URL hash.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "hashFromState",
+    "testFile": "site/demos/flagship-room/state.test.js"
   },
   {
     "description": "Writes the flames page settings to a URL hash, leaving defaults out.",
@@ -16806,6 +17191,12 @@
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
+    "description": "Splits a lathe profile into smooth spans at creases steeper than 45°, emitting `[r, y, nr, ny, v]` rows with arc-length `v` in `[0, 1]`.",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "lathe_smooth_spans",
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
     "description": "Adds an open cube of bars around a bulb so it casts patterns in every direction.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
     "name": "lattice",
@@ -17139,6 +17530,12 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
+  },
+  {
+    "description": "A wall light switch plate (86 × 86 mm) mounted flush against `z = 0` and projecting into `+Z`, with a bevelled brass faceplate and toggle rocker.",
+    "filePath": "crates/simbiguity-props/src/fixtures.rs",
+    "name": "light_switch",
+    "testFile": "crates/simbiguity-props/src/fixtures.rs"
   },
   {
     "description": "The RGB tint of a light with spectrum `light`, scaled so its luminance (Y) is 1: brightness stays with the light's lux or lumens. A light with no visible light gives black.",
@@ -18368,6 +18765,16 @@
       "justification": "Page entry point: loads the WASM, wires DOM events and history to the tested components; exercised by the demo scenario.",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Boots the Flagship Period Room WebGL2 demo, WASM bridge, controls and animation loop.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "main",
+    "tags": [
+      "flagship-room",
+      "demo"
+    ],
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Starts the flames demo page: loads the chemistry WASM, builds the scene from the URL hash and runs the frame loop.",
@@ -21428,6 +21835,12 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "A ceiling pendant lamp hanging down from `y = 0` (ceiling rose) to `y = -drop_length`, with a brass ceiling rose, down-rod, turned gallery, linen drum shade and warm bulb. When `lit` is `true`, the bulb and drum shade carry emissive values suitable for evening lamplight scenes; when `false`, both are unlit solids.",
+    "filePath": "crates/simbiguity-props/src/fixtures.rs",
+    "name": "pendant",
+    "testFile": "crates/simbiguity-props/src/fixtures.rs"
+  },
+  {
     "description": "Makes a clock pendulum's damped hinge, turning its reference back by the start angle so the swing reads from straight down.",
     "filePath": "crates/simbiguity-physics/src/escapement.rs",
     "name": "pendulum_hinge",
@@ -23022,6 +23435,24 @@
     "testFile": "crates/simbiguity-render/src/projector.rs"
   },
   {
+    "description": "A framed picture hanging against `z = 0` facing `+Z`, built from a mitred swept walnut moulding around a recessed linen canvas with subtle seeded crookedness (`±1.2°`).",
+    "filePath": "crates/simbiguity-props/src/clutter.rs",
+    "name": "picture_frame",
+    "testFile": "crates/simbiguity-props/src/clutter.rs"
+  },
+  {
+    "description": "Sweeps a picture rail along `path`.",
+    "filePath": "crates/simbiguity-props/src/mouldings.rs",
+    "name": "picture_rail",
+    "testFile": "crates/simbiguity-props/src/mouldings.rs"
+  },
+  {
+    "description": "Period picture rail profile `(projection, height)` in metres with an upper hook lip for picture brass hooks.",
+    "filePath": "crates/simbiguity-props/src/mouldings.rs",
+    "name": "picture_rail_profile",
+    "testFile": "crates/simbiguity-props/src/mouldings.rs"
+  },
+  {
     "description": "Builds a cached, world-space triplanar catalog material (worn oak floorboards for Floor, or the piece's mapped catalog material) for a static level piece in the walk demo.",
     "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
     "name": "piece_catalog_material",
@@ -23141,6 +23572,56 @@
       "walkable-worlds"
     ],
     "testFile": "site/demos/walk/controls.test.js"
+  },
+  {
+    "description": "Places the brass curtain rail, wall brackets and dynamic linen cloth curtain in the flagship scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+    "name": "place_curtain_and_rail",
+    "tags": [
+      "flagship-room",
+      "cloth"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
+    "description": "Places the radiator, pendant, desk lamp, switch, socket, tabletop clutter and framed paintings.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+    "name": "place_fixtures_and_clutter",
+    "tags": [
+      "flagship-room",
+      "props"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
+    "description": "Places the woven rug, writing table, turned-leg chair, oak bookcase with books and period sofa.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+    "name": "place_furniture_and_books",
+    "tags": [
+      "flagship-room",
+      "props"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
+    "description": "Uploads a positioned Prop into the flagship Scene with catalog materials and optional MeshColliders.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+    "name": "place_prop",
+    "tags": [
+      "flagship-room",
+      "props"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
+    "description": "Places the flagship room shell, solid perimeter wall colliders, sash window and standard oak door.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+    "name": "place_room_architecture",
+    "tags": [
+      "flagship-room",
+      "props"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Plans the shadow map for one light: its kind, size, cameras, light position and the shader's sampling parameters.",
@@ -23647,6 +24128,16 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Tests whether a 2D point lies inside or on the boundary of a CCW triangle.",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "point_in_tri_2d",
+    "tags": [
+      "geometry",
+      "sweep"
+    ],
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
     "description": "Deterministic inside/outside test for a closed [`TriMesh`] using majority vote of three skewed ray-parity tests through `bvh`.",
     "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
     "name": "point_inside_mesh",
@@ -23963,6 +24454,12 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "A twin wall power socket (146 × 86 mm) mounted flush against `z = 0` and projecting into `+Z`, with a bevelled brass plate and porcelain socket inserts.",
+    "filePath": "crates/simbiguity-props/src/fixtures.rs",
+    "name": "power_socket",
+    "testFile": "crates/simbiguity-props/src/fixtures.rs"
+  },
+  {
     "description": "Power V times I of each component, treating a floating component as zero.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "powers",
@@ -24163,6 +24660,16 @@
       "landscape"
     ],
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes Preetham sky settings and colours for each flagship lighting preset.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "preset_sky",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Which camera obscura sky buttons read as pressed for a state: only the current sky.",
@@ -24676,6 +25183,16 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Appends interior vertical mullions and horizontal transoms for a sash window.",
+    "filePath": "crates/simbiguity-props/src/room/window.rs",
+    "name": "push_glazing_bars",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
     "description": "Appends one item to a JSON list body with a comma before every item but the first.",
     "filePath": "crates/simbiguity-plot/src/json.rs",
     "name": "push_item",
@@ -24735,6 +25252,16 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Appends a painted pine trim mesh part to a window Prop when non-empty.",
+    "filePath": "crates/simbiguity-props/src/room/window.rs",
+    "name": "push_trim",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
     "description": "Appends a vertex to a clipped polygon loop while skipping consecutive duplicates within tolerance.",
     "filePath": "crates/simbiguity-physics/src/fracture/polyhedron.rs",
     "name": "push_unique_seq",
@@ -24742,6 +25269,36 @@
       "brittle-fracture"
     ],
     "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
+  },
+  {
+    "description": "Sweeps a moulding profile along each wall broken around overlapping door and window openings.",
+    "filePath": "crates/simbiguity-props/src/room/shell.rs",
+    "name": "push_wall_runs",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Sweeps three straight interior architrave runs around a window reveal.",
+    "filePath": "crates/simbiguity-props/src/room/window.rs",
+    "name": "push_window_architrave",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Builds the deep bevelled timber window sill and separated outer jamb and head frame slabs.",
+    "filePath": "crates/simbiguity-props/src/room/window.rs",
+    "name": "push_window_frame",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
   },
   {
     "description": "Rewinds a tunnelled body to its pose at impact and removes its velocity into the surface, if it went more than CCD_SLOP past it.",
@@ -24907,6 +25464,12 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "A period cast-iron column radiator resting on `y = 0` with `sections` ribbed fins (centred in X), top/bottom manifold bosses, end feet and a turned brass control valve on the `+X` end.",
+    "filePath": "crates/simbiguity-props/src/fixtures.rs",
+    "name": "radiator",
+    "testFile": "crates/simbiguity-props/src/fixtures.rs"
   },
   {
     "description": "Catalogue entry: radium-226 decaying with its measured 1600-year half-life.",
@@ -26642,6 +27205,162 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Pointer to the encoded draw-command words.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_commands_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Encodes one frame into draw commands; returns the word count.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_encode",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Frees a flagship view handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_free",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Turns the camera by `(d_yaw, d_pitch)` radians.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_look",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Number of meshes in the flagship scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_mesh_count",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Index count of mesh `index`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_mesh_indices_len",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Pointer to triangle indices of mesh `index`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_mesh_indices_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Surface (UV + tangent) float count of mesh `index`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_mesh_surface_len",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Pointer to surface floats of mesh `index`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_mesh_surface_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Vertex float count of mesh `index`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_mesh_vertices_len",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Pointer to vertex floats of mesh `index`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_mesh_vertices_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Allocates a new flagship period room view and returns its handle (never 0).",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_new",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Populates and returns the readout count.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_readouts",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Pointer to the `f64` readouts slice.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_readouts_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Updates dynamic resolution from the latest frame duration in milliseconds.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_report_frame_ms",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Resets camera and curtain to the default pose for the current preset/mode.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_reset",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Switches view mode (`0` room, `1` three-seed chair showcase).",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_set_mode",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Switches lighting preset (`0` noon, `1` golden hour, `2` lamplight, `3` moonlight).",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_set_preset",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Rebuilds the active view with a new base seed.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_set_seed",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Steps walking physics and cloth curtain simulation.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_step",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Number of procedural textures uploaded in the scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_texture_count",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Height of texture `index`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_texture_height",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Byte length of texture `index`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_texture_pixels_len",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Pointer to RGBA8 bytes of texture `index`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_texture_pixels_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "`1` if texture `index` is sRGB, `0` if linear.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_texture_srgb",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Width of texture `index`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_texture_width",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
     "description": "Address of the frame gal_encode wrote, for JS to copy out of linear memory.",
@@ -28791,6 +29510,16 @@
     }
   },
   {
+    "description": "Resolves a prop part catalog material through MaterialCache with tint, emissive and texture fallback.",
+    "filePath": "crates/simbiguity-house-wasm/src/furnishing.rs",
+    "name": "resolve_part_material",
+    "tags": [
+      "house-culling",
+      "props"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
     "description": "Helper for resolve_particle_collision",
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "resolve_particle_collision",
@@ -28798,6 +29527,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Resolves a catalog material from MaterialCache with floorboards, triplanar and texture fallback.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+    "name": "resolve_prop_material",
+    "tags": [
+      "flagship-room",
+      "props"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Resolves collision between a rigid body and the ground plane, computing and applying impulses for restitution and friction.",
@@ -28813,6 +29552,12 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
+  },
+  {
+    "description": "Folds a material's attached albedo and metallic-roughness texture means into its scalar `color`, `roughness`, and `metallic` fields so CPU light transport (`GiScene`, `TraceScene`) sees the textured surface's actual reflectance rather than the `[1, 1, 1]` tint multiplier.",
+    "filePath": "crates/simbiguity-render/src/scene.rs",
+    "name": "resolve_textured_material",
+    "testFile": "crates/simbiguity-render/src/scene.rs"
   },
   {
     "description": "Words for where the rolled ball came to rest: the left end, the middle or the right end.",
@@ -29033,6 +29778,16 @@
     "testFile": "crates/simbiguity/examples/drop_table.rs"
   },
   {
+    "description": "Builds the procedural room furnishings (skirting, rug, table, chairs, radiator) for the walk demo.",
+    "filePath": "crates/simbiguity-walk-wasm/src/props.rs",
+    "name": "room_furnishings",
+    "tags": [
+      "walkable-worlds",
+      "props"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
+  },
+  {
     "description": "Example: formats the 200-body room step cost with continuous collision on and off.",
     "filePath": "crates/simbiguity/examples/drop_table.rs",
     "name": "room_line",
@@ -29065,6 +29820,16 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
+    "description": "Builds a period room shell with cut openings, per-quad parts and swept skirting, picture rail and cornice.",
+    "filePath": "crates/simbiguity-props/src/room/shell.rs",
+    "name": "room_shell",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
   },
   {
     "description": "Projects the Preetham outdoor sky rotated into window-room coordinates into an indoor SkyIbl for directional sky fill.",
@@ -29207,6 +29972,12 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
+  },
+  {
+    "description": "A woven floor rug resting flush at `y = 0` (`width × depth` in XZ) with a low bevelled profile and a woven border frame.",
+    "filePath": "crates/simbiguity-props/src/clutter.rs",
+    "name": "rug",
+    "testFile": "crates/simbiguity-props/src/clutter.rs"
   },
   {
     "description": "Bias, mass scale and impulse scale for one coupling rule: speculative and rigid for a one-sided rule short of its edge, the soft spring otherwise.",
@@ -30300,6 +31071,16 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Builds a bookcase shelving unit with bevelled uprights, plinth, crown cornice and interior shelves.",
+    "filePath": "crates/simbiguity-props/src/furniture/casegoods.rs",
+    "name": "shelf",
+    "tags": [
+      "props",
+      "furniture"
+    ],
+    "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
+  },
+  {
     "description": "A convex core moved by a displacement, used to take another body back to where it started the step.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "shifted",
@@ -30750,6 +31531,18 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
+    "description": "Sweeps a skirting board along `path` (e.g. a wall segment or closed room perimeter at floor height `y = 0`).",
+    "filePath": "crates/simbiguity-props/src/mouldings.rs",
+    "name": "skirting",
+    "testFile": "crates/simbiguity-props/src/mouldings.rs"
+  },
+  {
+    "description": "Standard period torus/ogee skirting board cross-section `(projection, height)` in metres: back sits on `u = 0`, base sits on `v = 0`, face projects into `+u`.",
+    "filePath": "crates/simbiguity-props/src/mouldings.rs",
+    "name": "skirting_profile",
+    "testFile": "crates/simbiguity-props/src/mouldings.rs"
   },
   {
     "description": "Constructs the outdoor polished brass, brushed brass, and matte plaster sphere showcase under Preetham Sky IBL.",
@@ -31335,6 +32128,16 @@
     "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
     "name": "soap_sss",
     "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
+  },
+  {
+    "description": "Builds an upholstered period sofa or armchair frame with turned legs and linen cushions.",
+    "filePath": "crates/simbiguity-props/src/furniture/seating.rs",
+    "name": "sofa_frame",
+    "tags": [
+      "props",
+      "furniture"
+    ],
+    "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
   },
   {
     "description": "Wraps raw WASM exports into a `SoftBodies` handle class.",
@@ -31962,6 +32765,16 @@
     "testFile": "crates/simbiguity-waves/src/line.rs"
   },
   {
+    "description": "Builds a straight flight of building-regulation stairs with oak treads, risers and per-step colliders.",
+    "filePath": "crates/simbiguity-props/src/room/shell.rs",
+    "name": "stairs",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
     "description": "Adds conductance g between two MNA unknowns, skipping the reference node.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "stamp_conductance",
@@ -32113,6 +32926,12 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/state.test.js"
+  },
+  {
+    "description": "Parses lighting preset, showcase mode, variation seed and time offset from URL hash/search.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "stateFromHash",
+    "testFile": "site/demos/flagship-room/state.test.js"
   },
   {
     "description": "Reads the flames page settings from a URL hash, falling back to defaults for anything unknown.",
@@ -33145,6 +33964,26 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Computes bend direction and mitre stretch factor at a sweep path station.",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "sweep_mitre",
+    "tags": [
+      "geometry",
+      "sweep"
+    ],
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
+    "description": "Computes the unit bisecting tangent along an open or closed sweep path.",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "sweep_tangent",
+    "tags": [
+      "geometry",
+      "sweep"
+    ],
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
     "description": "A bounding box stretched to cover a move by a displacement.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "swept",
@@ -33190,6 +34029,12 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Updates `aria-pressed` across preset, showcase mode and seed buttons.",
+    "filePath": "site/demos/flagship-room/controls.js",
+    "name": "syncButtons",
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Syncs button active states for preset, pause and actuator press.",
@@ -33427,6 +34272,16 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
+    "description": "Builds a writing or dining table at exact height with bevelled oak top, apron, turned legs and brass ferrules.",
+    "filePath": "crates/simbiguity-props/src/furniture/casegoods.rs",
+    "name": "table",
+    "tags": [
+      "props",
+      "furniture"
+    ],
+    "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
   },
   {
     "description": "Builds the demo tablecloth: a 1.8 m square sheet dropped onto a box table top with four capsule legs and a floor.",
@@ -33816,6 +34671,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/pipeline.rs"
+  },
+  {
+    "description": "Computes the mean linear RGB channel value for each texture in `textures`, decoding sRGB texels when `tex.srgb` is set.",
+    "filePath": "crates/simbiguity-render/src/scene.rs",
+    "name": "texture_means",
+    "testFile": "crates/simbiguity-render/src/scene.rs"
   },
   {
     "description": "A white PBR material reading a baked material's maps, repeated so one tile covers its real size on a face; metals are metallic.",
@@ -34517,6 +35378,12 @@
     "testFile": "crates/simbiguity-render/src/media.rs"
   },
   {
+    "description": "Parallel-transports `axis` (orthogonal to `from_t`) onto the plane orthogonal to `to_t` via minimal rotation.",
+    "filePath": "crates/simbiguity-geometry/src/extrude.rs",
+    "name": "transport_axis",
+    "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
     "description": "Cache-blocked square transpose (`dst[c * n + r] = src[r * n + c]`).",
     "filePath": "crates/simbiguity-math/src/fft.rs",
     "name": "transpose_square",
@@ -34616,6 +35483,12 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Turned furniture leg profile from `y = 0` (floor) up to `height` with subtle seeded variation in swell and bead placement.",
+    "filePath": "crates/simbiguity-props/src/furniture/mod.rs",
+    "name": "turned_leg_mesh",
+    "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
   },
   {
     "description": "Display fade for the sky after sunset: tenfold dimmer every 2.8 degrees the sun sinks, zero past -18 degrees.",
@@ -35062,6 +35935,16 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Uploads all flagship scene meshes and procedural textures into WebGL2Executor.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "uploadSceneAssets",
+    "tags": [
+      "flagship-room",
+      "demo"
+    ],
+    "testFile": "site/demos/flagship-room/controls.test.js"
+  },
+  {
     "description": "Uploads or updates in place the half-float prefiltered sky IBL octahedral atlas on SKY_IBL_UNIT.",
     "filePath": "site/js/gl-bindings.js",
     "name": "uploadSkyIblAtlas",
@@ -35436,6 +36319,12 @@
       "rigid-body-contacts"
     ],
     "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Computes `(forward, strafe)` movement intent in `[-1, 1]` from currently pressed key codes.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "walkAxes",
+    "testFile": "site/demos/flagship-room/state.test.js"
   },
   {
     "description": "The Walk class over the walk bridge's exports: meshes, input, stepping, look, pose, frames, readouts and crosshair label.",
@@ -36525,6 +37414,16 @@
     "testFile": "crates/simbiguity-weather/src/evolve.rs"
   },
   {
+    "description": "Builds a period sash window with sill, frame, glazing bars, architrave and optional glass pane.",
+    "filePath": "crates/simbiguity-props/src/room/window.rs",
+    "name": "window",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
     "description": "Adds the window room: walls with a framed window opening the sun shines through onto the floor.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
     "name": "window_room",
@@ -37128,6 +38027,16 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Resolves a WASM handle into a mutable FlagshipView reference or records ERR_HANDLE.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "with_view",
+    "tags": [
+      "flagship-room",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Borrows a mutable LandscapeView slot by 1-based WASM handle.",
     "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
     "name": "with_view",
@@ -37361,6 +38270,12 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/readouts.test.js"
+  },
+  {
+    "description": "Writes formatted readout values into the side-panel `<dd>` elements.",
+    "filePath": "site/demos/flagship-room/controls.js",
+    "name": "writeReadouts",
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Writes formatted collective-motion readouts, phi bar width and row visibility to the sidebar.",
@@ -37647,6 +38562,16 @@
       "flip"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Yields a macrotask between WebGL2 uploads so the browser stays responsive.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "yieldTask",
+    "tags": [
+      "flagship-room",
+      "demo"
+    ],
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Yields one macrotask turn via setTimeout so WebGL2 startup never blocks browser paint.",

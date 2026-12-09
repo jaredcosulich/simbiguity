@@ -60,6 +60,7 @@ mod tests {
         ("simbiguity-snow", Layer::Engine),
         ("simbiguity-anim", Layer::Presentation),
         ("simbiguity-plot", Layer::Presentation),
+        ("simbiguity-props", Layer::Presentation),
         ("simbiguity-render", Layer::Presentation),
         ("simbiguity-texture", Layer::Presentation),
         ("simbiguity-circuits-puzzle", Layer::View),

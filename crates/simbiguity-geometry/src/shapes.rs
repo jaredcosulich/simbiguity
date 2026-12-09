@@ -337,7 +337,7 @@ impl TriMesh {
 
 /// `path` with every point closer than a nanometre to the one before it
 /// dropped, so no tube segment has zero length (and so no direction).
-fn dedup_path(path: &[Vec3]) -> Vec<Vec3> {
+pub(crate) fn dedup_path(path: &[Vec3]) -> Vec<Vec3> {
     let mut pts: Vec<Vec3> = Vec::with_capacity(path.len());
     for &p in path {
         if pts.last().map_or(true, |&q: &Vec3| q.distance(p) > 1e-9) {
@@ -350,7 +350,7 @@ fn dedup_path(path: &[Vec3]) -> Vec<Vec3> {
 /// The unit direction of a path at point `i` (at least two points). An
 /// end uses its one segment; a corner averages the segments either side,
 /// so its ring sits in the plane that bisects the bend (a mitre joint).
-fn path_tangent(pts: &[Vec3], i: usize) -> Vec3 {
+pub(crate) fn path_tangent(pts: &[Vec3], i: usize) -> Vec3 {
     let n = pts.len();
     let d = if i == 0 {
         pts[1] - pts[0]

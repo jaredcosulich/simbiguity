@@ -61,9 +61,10 @@ simbiguity_circuits_view_wasm.simd.wasm 462000
 # reason: volumetric clouds (clouds.rs LCL, Schneider–Vos profiles, Perlin–Worley 3D volume, Wrenninge multiple scattering, shared cloud shadow/march/composite passes, and render_weather_* cloud/view/altitude exports) (measured 579519 bytes), +15.2 KB (+2.7%)
 # reason: outdoor worlds to the horizon (clipmap terrain, toroidal height atlas, transform instancing + octahedral billboard impostors, aerial perspective atmosphere, floating origin, and render_landscape_* demo with 10k rocks + character controller) (measured 650950 bytes), +71.4 KB
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera footage pipeline, catalog materials, MaterialCache procedural textures, Uniform::Triplanar and bevelled primitives (measured 795051 bytes)
-simbiguity_render_wasm.wasm 807000
-# reason: WebAssembly SIMD (simd128) build of render bridge with area lights, physical camera pipeline, catalog materials, MaterialCache, triplanar mapping and bevelled primitives (measured 786200 bytes)
-simbiguity_render_wasm.simd.wasm 798000
+# reason: simbiguity-props procedural prop kit (swept mouldings, lathed furniture, fixtures, clutter, room shell) and flagship period room (4 presets, cloth curtain, 3-seed chair showcase, walkable character controller, render_flagship_* exports) (measured 910364 bytes)
+simbiguity_render_wasm.wasm 924000
+# reason: WebAssembly SIMD (simd128) build of render bridge with simbiguity-props procedural prop kit and flagship period room (measured 898021 bytes)
+simbiguity_render_wasm.simd.wasm 912000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -146,9 +147,10 @@ simbiguity_thermal_wasm.simd.wasm 129000
 # reason: shared frame encoder volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, BindCloudShadow) (measured 164892 bytes), +4.1 KB (+2.5%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 174036 bytes), +9.1 KB
 # reason: IES shaded pendant fixtures, area lights, Sky IBL, contact shadows, physical camera post-processing, autofocus, catalog materials, MaterialCache procedural textures, bevelled furniture and triplanar mapping in house demo (measured 358712 bytes)
-simbiguity_house_wasm.wasm 364500
-# reason: WebAssembly SIMD (simd128) build of house bridge with IES shaded fixtures, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled furniture and triplanar mapping (measured 354426 bytes)
-simbiguity_house_wasm.simd.wasm 360000
+# reason: simbiguity-props procedural prop kit (swept skirting, turned-leg tables & chairs, woven rugs, framed pictures, book stacks) furnishing the 10-room house (measured 399152 bytes)
+simbiguity_house_wasm.wasm 406000
+# reason: WebAssembly SIMD (simd128) build of house bridge furnished with simbiguity-props procedural prop kit (measured 393645 bytes)
+simbiguity_house_wasm.simd.wasm 400000
 
 # The walk demo gets its own bridge: added to the physics bridge it measured
 # 221.7 KB against that bridge's 176 KB budget (+26%), far past the 5% cap.
@@ -169,9 +171,10 @@ simbiguity_house_wasm.simd.wasm 360000
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials in simbiguity-materials (measured 419060 bytes), +8.7 KB (+2.1%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 431782 bytes), +9.1 KB
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled crates/furniture and triplanar mapping in walk demo (measured 628787 bytes)
-simbiguity_walk_wasm.wasm 638500
-# reason: WebAssembly SIMD (simd128) build of walk bridge with area lights, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled crates and triplanar mapping (measured 619446 bytes)
-simbiguity_walk_wasm.simd.wasm 629000
+# reason: simbiguity-props procedural prop kit (swept oak skirting, woven rug, bevelled table, turned-leg walnut chairs, cast-iron radiator) in the walkable room (measured 666616 bytes)
+simbiguity_walk_wasm.wasm 677000
+# reason: WebAssembly SIMD (simd128) build of walk bridge furnished with simbiguity-props procedural prop kit (measured 656158 bytes)
+simbiguity_walk_wasm.simd.wasm 666500
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)

@@ -30,6 +30,7 @@
 //! - Calls that can fail return `i32 < 0` with a message at
 //!   `house_last_error_ptr()/house_last_error_len()`.
 
+mod furnishing;
 pub mod house;
 pub mod house_scene;
 pub mod status;

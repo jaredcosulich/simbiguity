@@ -126,6 +126,82 @@ camera_scene.rs: pub fn bulb_nits(lumens: f64, radius: f64) -> f64
 camera_scene.rs: pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene
 camera_scene.rs: pub fn camera_scene_with_rig(ev100: f64, daylight: bool, bloom: bool, lens: PhysicalCamera, grading: GradingPreset, fan_angle: f64) -> (Scene, CameraRig)
 camera_scene.rs: pub fn sunbeam() -> LightSource
+flagship.rs: pub const FLAGSHIP_READOUT_COUNT: usize = 12
+flagship.rs: pub const ROOM_START_FOOT: Vec3 = Vec3::new(-1.35, 0.0, 1.55)
+flagship.rs: pub const ROOM_START_YAW: f64 = -0.68
+flagship.rs: pub const ROOM_START_PITCH: f64 = -0.14
+flagship.rs: pub const SEEDS_START_FOOT: Vec3 = Vec3::new(0.0, 0.0, 1.65)
+flagship.rs: pub const SEEDS_START_YAW: f64 = 0.0
+flagship.rs: pub const SEEDS_START_PITCH: f64 = -0.26
+flagship.rs: pub struct FlagshipView
+flagship.rs: struct FlagshipView :: pub room: FlagshipRoom
+flagship.rs: struct FlagshipView :: pub player: CharacterController
+flagship.rs: struct FlagshipView :: pub camera: FirstPersonCamera
+flagship.rs: struct FlagshipView :: pub look: Look
+flagship.rs: impl FlagshipView :: pub fn new(preset: FlagshipPreset, mode: FlagshipViewMode, seed: u64) -> FlagshipView
+flagship.rs: impl FlagshipView :: pub fn set_preset(&mut self, preset: FlagshipPreset)
+flagship.rs: impl FlagshipView :: pub fn set_mode(&mut self, mode: FlagshipViewMode)
+flagship.rs: impl FlagshipView :: pub fn set_seed(&mut self, seed: u64)
+flagship.rs: impl FlagshipView :: pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64)
+flagship.rs: impl FlagshipView :: pub fn step(&mut self, forward: f64, strafe: f64, dt: f64)
+flagship.rs: impl FlagshipView :: pub fn report_frame_ms(&mut self, frame_ms: f64)
+flagship.rs: impl FlagshipView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
+flagship.rs: pub extern "C" fn render_flagship_new(preset: u32, mode: u32, seed: u32) -> u32
+flagship.rs: pub extern "C" fn render_flagship_free(handle: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_set_preset(handle: u32, preset: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_set_mode(handle: u32, mode: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_set_seed(handle: u32, seed: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32
+flagship.rs: pub extern "C" fn render_flagship_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32
+flagship.rs: pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) -> i32
+flagship.rs: pub extern "C" fn render_flagship_reset(handle: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_encode(handle: u32, width: u32, height: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_commands_ptr(handle: u32) -> *const u32
+flagship.rs: pub extern "C" fn render_flagship_mesh_count(handle: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_mesh_vertices_len(handle: u32, index: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_mesh_vertices_ptr(handle: u32, index: u32) -> *const f32
+flagship.rs: pub extern "C" fn render_flagship_mesh_indices_len(handle: u32, index: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_mesh_indices_ptr(handle: u32, index: u32) -> *const u32
+flagship.rs: pub extern "C" fn render_flagship_mesh_surface_len(handle: u32, index: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_mesh_surface_ptr(handle: u32, index: u32) -> *const f32
+flagship.rs: pub extern "C" fn render_flagship_texture_count(handle: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_texture_width(handle: u32, index: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_texture_height(handle: u32, index: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_texture_srgb(handle: u32, index: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_texture_pixels_len(handle: u32, index: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_texture_pixels_ptr(handle: u32, index: u32) -> *const u8
+flagship.rs: pub extern "C" fn render_flagship_readouts(handle: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_readouts_ptr(handle: u32) -> *const f64
+flagship_scene/mod.rs: pub const ROOM_SIZE: Vec3 = Vec3::new(4.8, 3.0, 4.4)
+flagship_scene/mod.rs: pub const DEFAULT_SEED: u64 = 101
+flagship_scene/mod.rs: pub const CLOTH_DT: f64 = 1.0 / 60.0
+flagship_scene/mod.rs: pub enum FlagshipPreset
+flagship_scene/mod.rs: FlagshipPreset :: Noon = 0
+flagship_scene/mod.rs: FlagshipPreset :: GoldenHour = 1
+flagship_scene/mod.rs: FlagshipPreset :: Lamplight = 2
+flagship_scene/mod.rs: FlagshipPreset :: Moonlight = 3
+flagship_scene/mod.rs: impl FlagshipPreset :: pub fn from_code(code: u32) -> FlagshipPreset
+flagship_scene/mod.rs: impl FlagshipPreset :: pub fn lamps_on(self) -> bool
+flagship_scene/mod.rs: impl FlagshipPreset :: pub fn label(self) -> &'static str
+flagship_scene/mod.rs: pub enum FlagshipViewMode
+flagship_scene/mod.rs: FlagshipViewMode :: Room = 0
+flagship_scene/mod.rs: FlagshipViewMode :: Seeds = 1
+flagship_scene/mod.rs: impl FlagshipViewMode :: pub fn from_code(code: u32) -> FlagshipViewMode
+flagship_scene/mod.rs: pub struct FlagshipRoom
+flagship_scene/mod.rs: struct FlagshipRoom :: pub scene: Scene
+flagship_scene/mod.rs: struct FlagshipRoom :: pub colliders: Vec<MeshCollider>
+flagship_scene/mod.rs: struct FlagshipRoom :: pub cloth: Option<Cloth>
+flagship_scene/mod.rs: struct FlagshipRoom :: pub cloth_mesh: Option<MeshId>
+flagship_scene/mod.rs: struct FlagshipRoom :: pub prop_count: usize
+flagship_scene/mod.rs: struct FlagshipRoom :: pub triangle_count: usize
+flagship_scene/mod.rs: struct FlagshipRoom :: pub preset: FlagshipPreset
+flagship_scene/mod.rs: struct FlagshipRoom :: pub mode: FlagshipViewMode
+flagship_scene/mod.rs: struct FlagshipRoom :: pub seed: u64
+flagship_scene/mod.rs: struct FlagshipRoom :: pub sky_node: Option<NodeId>
+flagship_scene/mod.rs: struct FlagshipRoom :: pub time_s: f64
+flagship_scene/mod.rs: pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom
+flagship_scene/mod.rs: pub fn build_seed_showcase(seed: u64) -> FlagshipRoom
+flagship_scene/mod.rs: impl FlagshipRoom :: pub fn step_cloth(&mut self, dt: f64)
 gallery.rs: pub const ERR_TEXTURE_SIZE: i32 = -7
 gallery.rs: pub const GAL_READOUT_COUNT: usize = 9
 gallery.rs: pub struct GalleryView
@@ -336,6 +412,8 @@ lib.rs: pub mod air
 lib.rs: pub mod air_scene
 lib.rs: pub mod camera
 lib.rs: pub mod camera_scene
+lib.rs: pub mod flagship
+lib.rs: pub mod flagship_scene
 lib.rs: pub mod gallery
 lib.rs: pub mod gallery_scene
 lib.rs: pub mod glass_scenes

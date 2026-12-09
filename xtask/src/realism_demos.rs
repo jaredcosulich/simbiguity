@@ -16,6 +16,8 @@ use simbiguity_render::camera::Camera;
 use simbiguity_render::scene::Scene;
 use simbiguity_render::OrbitCamera;
 use simbiguity_render_wasm::camera::{CameraView, Dials};
+use simbiguity_render_wasm::flagship::FlagshipView;
+use simbiguity_render_wasm::flagship_scene::{FlagshipPreset, FlagshipViewMode, DEFAULT_SEED};
 use simbiguity_render_wasm::indirect::{IndirectView, Shot, FLAG_ALL};
 use simbiguity_render_wasm::materials::MaterialsView;
 use simbiguity_render_wasm::shadows::ShadowsView;
@@ -166,6 +168,15 @@ fn build_physics_demo() -> CanonicalDemo {
 /// Builds a canonical 3D demo scene by slug, or `None` if unknown.
 pub fn build_demo(slug: &str) -> Option<CanonicalDemo> {
     match slug {
+        "flagship-room" => {
+            let v = FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+            Some(CanonicalDemo {
+                slug: "flagship-room",
+                title: "Flagship Period Room",
+                scene: v.room.scene,
+                camera: DemoCamera::FirstPerson(v.camera),
+            })
+        }
         "walk" => {
             let v = WalkView::new().ok()?;
             Some(CanonicalDemo {
@@ -242,6 +253,7 @@ pub fn build_demo(slug: &str) -> Option<CanonicalDemo> {
 
 /// Ordered list of canonical 3D demos scored in the status report and floor gate.
 pub const CANONICAL_DEMO_SLUGS: &[&str] = &[
+    "flagship-room",
     "walk",
     "house",
     "materials",

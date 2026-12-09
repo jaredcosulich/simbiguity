@@ -12,6 +12,7 @@
 
 import { airClass } from "../air-bridge.js";
 import { cameraClass } from "../camera-bridge.js";
+import { flagshipClass } from "../flagship-bridge.js";
 import { galleryClass } from "../gallery-bridge.js";
 import { indirectClass } from "../indirect-bridge.js";
 import { landscapeClass } from "../landscape-bridge.js";
@@ -38,7 +39,18 @@ export const EXPORTS = Object.freeze([
   "render_camera_free", "render_camera_mesh_count", "render_camera_mesh_indices_len",
   "render_camera_mesh_indices_ptr", "render_camera_mesh_vertices_len", "render_camera_mesh_vertices_ptr",
   "render_camera_new", "render_camera_orbit", "render_camera_readouts", "render_camera_readouts_ptr",
-  "render_camera_set_lens", "render_camera_step", "render_camera_zoom", "render_gallery_commands_ptr",
+  "render_camera_set_lens", "render_camera_step", "render_camera_zoom",
+  "render_flagship_commands_ptr", "render_flagship_encode", "render_flagship_free",
+  "render_flagship_look", "render_flagship_mesh_count", "render_flagship_mesh_indices_len",
+  "render_flagship_mesh_indices_ptr", "render_flagship_mesh_surface_len",
+  "render_flagship_mesh_surface_ptr", "render_flagship_mesh_vertices_len",
+  "render_flagship_mesh_vertices_ptr", "render_flagship_new", "render_flagship_readouts",
+  "render_flagship_readouts_ptr", "render_flagship_report_frame_ms", "render_flagship_reset",
+  "render_flagship_set_mode", "render_flagship_set_preset", "render_flagship_set_seed",
+  "render_flagship_step", "render_flagship_texture_count", "render_flagship_texture_height",
+  "render_flagship_texture_pixels_len", "render_flagship_texture_pixels_ptr",
+  "render_flagship_texture_srgb", "render_flagship_texture_width",
+  "render_gallery_commands_ptr",
   "render_gallery_encode",
   "render_gallery_free", "render_gallery_mesh_count", "render_gallery_mesh_indices_len",
   "render_gallery_mesh_indices_ptr", "render_gallery_mesh_surface_len",
@@ -140,6 +152,7 @@ function renderApi(bridge) {
     bridge,
     Air: airClass(w, check),
     Camera: cameraClass(w, check),
+    Flagship: flagshipClass(w, check),
     Gallery: galleryClass(w, check),
     Indirect: indirectClass(w, check),
     Landscape: landscapeClass(w, check),

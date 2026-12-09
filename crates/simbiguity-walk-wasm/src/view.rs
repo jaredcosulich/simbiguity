@@ -379,6 +379,11 @@ impl WalkView {
         }
     }
 
+    /// The 3D scene drawn for the walkable room.
+    pub fn scene(&self) -> &Scene {
+        &self.scene
+    }
+
     /// Casts the crosshair ray from the eye and highlights what it hits.
     fn aim(&mut self) {
         let cam = FirstPersonCamera {

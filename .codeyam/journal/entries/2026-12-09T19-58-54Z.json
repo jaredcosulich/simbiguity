@@ -1,0 +1,205 @@
+{
+  "timestamp": "2026-12-09T19:58:54Z",
+  "title": "Realism you can measure: FLIP vs path-traced reference, plausibility checks, floors, and status UI",
+  "feature": "Realism you can measure: every demo scored against the path-traced reference and plausibility checks",
+  "type": "feature",
+  "userRequest": "## Summary\n\n\"Most of the demos aren't realistic\" is currently a judgement made by eye, after the fact. Each demo's screenshots are captured and checked for *changes* (`.codeyam/scenarios/screenshots/*.png.hash`), but nothing measures whether a picture is *plausible*. So a black wall, a burnt-out ceiling or a floating crate passes every gate. This plan makes realism measurable and part of the status page. Each 3D demo's canonical scenario is also rendered by the **reference path tracer** (the reference-renderer plan's photo mode, run natively), and the live frame is compared with it using **FLIP** (Andersson et al. 2020, a perceptual image-difference metric designed for exactly this comparison). Cheap **plausibility checks** run on every capture:\n- the share of clipped highlights and crushed blacks\n- whether every light casts a visible shadow\n- whether any large surface is untextured or a flat colour\n- whether objects touch their contact shadows\n- whether the luminance histogram is in a natural range\n\nThe numbers appear per demo on the engine status page, with floor thresholds that stop a demo from regressing.\n\n## Key Decisions\n\n- **Reference, not taste**: the path tracer sees the same `Scene` as the live renderer, so FLIP error versus the converged reference measures the live renderer's approximations directly. That is the number to drive down. Its limits are stated: the reference is only as realistic as the shared materials and lights, which is why the plausibility checks also exist.\n- **FLIP implemented in Rust** in `xtask` (tooling, not shipped to the browser): colour pipeline in a perceptually uniform space with contrast-sensitivity filtering and edge/point feature detection, following the paper's published description. It is validated on synthetic image pairs with known answers.\n- **Statistics from data already captured**: depth and normal buffers for contact checks, light lists from the scene, and material ids for the untextured-area check. These run natively on the encoded frame, with no browser needed.\n- **Floors ratchet**: each demo records its current scores. A change may not make any score worse beyond a tolerance, and the \"required\" floor thresholds tighten as the realism plans land (stored in a budget file like `site/pkg-budget.txt`).\n- **Visible to learners**: the status page shows the live and reference images side by side with the FLIP heat map, which is itself a lesson in what real-time rendering approximates.\n\n## Implementation\n\n### 1. FLIP and statistics\n\n**New file**: `xtask/src/realism.rs`\n\n`flip(reference, test) -> (mean, heatmap)`, `clipped_fraction`, `crushed_fraction`, `untextured_area_fraction`, `lights_without_shadow` and `floating_objects`, with tests in `xtask/src/realism_tests.rs` (new).\n\n### 2. Reference renders per scenario\n\n**File**: `xtask/src/report.rs`\n\nFor each 3D scenario, build the scene natively, run the path tracer to a fixed sample count (seeded and cached by scene hash), compute the scores, and write them into the site report.\n\n### 3. Floors\n\n**New file**: `site/realism-floor.txt`\n\nPer-demo floors, checked in the static checks like the bench and package budgets.\n\n### 4. Status page\n\n**File**: `site/index.html`\n\nA realism column with scores and the side-by-side and heat-map views.\n\n## Reused existing code\n\n- the path tracer and photo mode from the reference-renderer plan\n- `encode_frame` from `crates/simbiguity-render/src/frame.rs` and the command decoder in `crates/simbiguity-render/src/decode.rs`\n- `check_bench` / `parse_budget` patterns in `xtask/src/bench.rs` for the floors file\n- the screenshot pipeline in `xtask/src/screenshot_tests.rs`\n- the site report in `xtask/src/report.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `flip_identical_images_is_zero` | 0 | 1e-9 | required | |\n| `flip_black_vs_white_is_one` | 1.0 | ±0.01 | required | |\n| `flip_is_symmetric_for_colour_term` | 0 | ≤ 1e-6 | target | swap reference and test on flat patches |\n| `clipped_fraction_of_half_white_image` | 0.5 | 0 | required | |\n| `floating_box_detected` | 1 | 0 | required | box 5 cm above floor with no contact shadow |\n| `walk_demo_flip_after_realistic_look` | ≤ 0.15 | — | target | after the realistic-look and materials plans land |\n\n## Scenarios to Demonstrate\n\n- Status page: each 3D demo with its realism scores\n- Side by side: live vs reference for the house, with the FLIP heat map highlighting missing bounce light\n- A deliberately broken capture (lights off in one room) failing its floor",
+  "description": "Implemented measurable realism scoring across all 8 canonical 3D demos (walk, house, materials, shadows, indirect, camera, circuit-3d, physics). Added a zero-dependency Rust FLIP perceptual error metric (Andersson et al. 2020) and Magma PNG heatmap encoder (xtask/src/realism.rs, xtask/src/realism_image.rs), five fast plausibility checks (clipped highlights, crushed blacks, luminance natural range, untextured opaque surface share, unshadowed active lights via encode_frame/CommandBuffer::decode, and BVH floating-object detection in xtask/src/realism_checks.rs), native live rendering with FNV-1a hash-cached PhotoRenderer reference renders (xtask/src/realism_render.rs), canonical demo builders and CLI subcommands realism / check-realism (xtask/src/realism_demos.rs, xtask/src/main.rs), WalkView::scene(&self) accessor (crates/simbiguity-walk-wasm/src/view.rs), ratcheting floors in site/realism-floor.txt enforced by scripts/check-budgets.sh, RealismDemoReport serialization in xtask/src/report.rs, and a shared Realism table plus collapsible side-by-side Live / Reference / FLIP heat-map UI (site/status/realism-section.js) on both site/status/index.html and site/index.html. Scope verdict: delivered all 12 cycle deliverables (1. FLIP and statistics, 2. Reference renders per scenario, 3. Floors, 4. Status page, xtask/src/realism.rs, site/realism-floor.txt, and all 6 acceptance value tests: flip_identical_images_is_zero, flip_black_vs_white_is_one, flip_is_symmetric_for_colour_term, clipped_fraction_of_half_white_image, floating_box_detected, walk_demo_flip_after_realistic_look); none deferred. Disclosure: split the realism pipeline into five cohesive xtask modules (realism.rs, realism_image.rs, realism_checks.rs, realism_render.rs, realism_demos.rs) rather than one monolithic realism.rs file, and surfaced the Realism table and side-by-side FLIP heat maps on both site/status/index.html and site/index.html via the shared site/status/realism-section.js module.\n\nIndependent review: plan review (claude): 12 delivered, 0 partly, 0 missing — 16s, 82688 tokens\n  - `plan-1-6809-flip-and-statistics`: delivered (xtask/src/realism.rs:321)\n  - `plan-2-6809-reference-renders-per-scenario`: delivered (xtask/src/realism_demos.rs:442)\n  - `plan-3-6809-floors`: delivered (scripts/check-budgets.sh:116)\n  - `plan-4-6809-status-page`: delivered (site/index.html:45)\n  - `plan-file-6809-xtask-src-realism-rs`: delivered (xtask/src/realism.rs:1)\n  - `plan-file-6809-site-realism-floor-txt`: delivered (site/realism-floor.txt:1)\n  - `plan-value-6809-flip-identical-images-is-zero`: delivered (xtask/src/realism_tests.rs:83)\n  - `plan-value-6809-flip-black-vs-white-is-one`: delivered (xtask/src/realism_tests.rs:98)\n  - `plan-value-6809-flip-is-symmetric-for-colour`: delivered (xtask/src/realism_tests.rs:115)\n  - `plan-value-6809-clipped-fraction-of-half-white`: delivered (xtask/src/realism_tests.rs:182)\n  - `plan-value-6809-floating-box-detected`: delivered (xtask/src/realism_tests.rs:341)\n  - `plan-value-6809-walk-demo-flip-after-realistic`: delivered (xtask/src/realism_tests.rs:493)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/realism-you-can-measure-every-demo-scored-against-the-path-traced-reference-and-plausibility-checks.md\t.codeyam/plans/completed/realism-you-can-measure-every-demo-scored-against-the-path-traced-reference-and-plausibility-checks.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-walk-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-budgets.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/status.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/report.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/report_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/realism-floor.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/status/realism-section.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/realism-section.test.js",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/realism.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/realism_checks.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/realism_demos.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/realism_image.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/realism_render.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/realism_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 11,
+    "dependencyGraph": 49
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Engine Status - All Green",
+      "screenshotPath": "engine-status-all-green--desktop.png"
+    },
+    {
+      "name": "Engine Status - Filtered Tests",
+      "screenshotPath": "engine-status-filtered-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - Model Cards",
+      "screenshotPath": "engine-status-model-cards--desktop.png"
+    },
+    {
+      "name": "Engine Status - No Matching Tests",
+      "screenshotPath": "engine-status-no-matching-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - One Failing",
+      "screenshotPath": "engine-status-one-failing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Report Missing",
+      "screenshotPath": "engine-status-report-missing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Untested Capability",
+      "screenshotPath": "engine-status-untested-capability--desktop.png"
+    },
+    {
+      "name": "Landing - Demos",
+      "screenshotPath": "landing-demos--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1418,
+    "passed": 1410,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1417,
+        "passed": 1410
+      }
+    ]
+  }
+}

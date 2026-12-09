@@ -582,4 +582,67 @@ mod tests {
             "expected missing SIMD budget error, got: {msg}"
         );
     }
+
+    /// Verifies `check_realism_floors` invokes `xtask check-realism` with
+    /// `site/realism-floor.txt` when the floor file is present and propagates
+    /// failures.
+    #[cfg(unix)]
+    #[test]
+    fn test_check_budgets_invokes_check_realism_when_floor_file_present() {
+        let fixture = BudgetFixture::new(
+            "realism-floor-present",
+            Some(&["simbiguity-alpha-wasm"]),
+            "# reason: alpha\nsimbiguity_alpha_wasm.wasm 20\n",
+            &[("simbiguity_alpha_wasm.wasm", 10)],
+        );
+        fs::create_dir_all(fixture.dir.join("site")).unwrap();
+        fs::write(
+            fixture.dir.join("site/realism-floor.txt"),
+            "walk flip 0.15\n",
+        )
+        .unwrap();
+        let (bin_dir, log_path) = write_cargo_stub(&fixture.dir, false);
+
+        let output = run_check_budgets_with_env(
+            Some(&fixture.dir),
+            Some(&bin_dir),
+            &fixture.budget_path,
+            &fixture.dir,
+            fixture.build_script_path.as_deref(),
+        );
+        assert!(
+            output.status.success(),
+            "check-budgets.sh should succeed with stub cargo: {}",
+            combined_output(&output)
+        );
+        let log = fs::read_to_string(&log_path).expect("stub cargo should record check-realism");
+        assert_eq!(
+            log.lines().collect::<Vec<_>>(),
+            vec!["run -q --release -p xtask -- check-realism site/realism-floor.txt"]
+        );
+
+        // Failing check-realism must fail check-budgets.sh.
+        use std::os::unix::fs::PermissionsExt;
+        let cargo_path = bin_dir.join("cargo");
+        fs::write(
+            &cargo_path,
+            "#!/usr/bin/env sh\ncase \"$*\" in *\"check-realism\"*) exit 1 ;; esac\n",
+        )
+        .unwrap();
+        let mut perms = fs::metadata(&cargo_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&cargo_path, perms).unwrap();
+
+        let fail_output = run_check_budgets_with_env(
+            Some(&fixture.dir),
+            Some(&bin_dir),
+            &fixture.budget_path,
+            &fixture.dir,
+            fixture.build_script_path.as_deref(),
+        );
+        assert!(
+            !fail_output.status.success(),
+            "check-budgets.sh should fail when check-realism exits non-zero"
+        );
+    }
 }

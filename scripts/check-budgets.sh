@@ -113,6 +113,13 @@ check_bench_budgets() {
   fi
 }
 
+check_realism_floors() {
+  r_floor_file="site/realism-floor.txt"
+  if [ -f "$r_floor_file" ]; then
+    cargo run -q --release -p xtask -- check-realism "$r_floor_file"
+  fi
+}
+
 budget_file="$1"
 pkg_dir="$2"
 build_script="${3:-$(dirname "$0")/build-site.sh}"
@@ -126,3 +133,4 @@ bridges=$(extract_bridges "$build_script")
 verify_all_bridges_budgeted "$budget_file" "$bridges" "$build_script"
 check_wasm_budgets "$budget_file" "$pkg_dir"
 check_bench_budgets
+check_realism_floors

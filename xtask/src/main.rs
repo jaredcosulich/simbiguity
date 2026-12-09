@@ -27,7 +27,14 @@ mod libtest_output;
 mod pkg_budget_tests;
 mod public_api;
 mod public_api_tests;
+mod realism;
+mod realism_checks;
+mod realism_demos;
 mod realism_floor_tests;
+mod realism_image;
+mod realism_render;
+#[cfg(test)]
+mod realism_tests;
 mod release;
 mod release_tests;
 mod repo_hygiene_tests;
@@ -68,6 +75,20 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some("realism") => match realism::run_cmd(&repo_root(), &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("realism: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("check-realism") => match realism::check_cmd(&repo_root(), &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("check-realism: {e}");
+                ExitCode::FAILURE
+            }
+        },
         Some("import-mesh") => match import_mesh_cmd(&args[1..]) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
@@ -98,7 +119,7 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- release <version> [--dry-run]"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- release <version> [--dry-run]"
             );
             ExitCode::FAILURE
         }
@@ -253,7 +274,14 @@ fn site_report(args: &[String]) -> Result<(), String> {
         });
     }
 
-    let report = report::join(&inputs);
+    let mut report = report::join(&inputs);
+    let images_dir = out.parent().map(|d| d.join("realism"));
+    report.realism = realism::evaluate_for_report(
+        &root,
+        images_dir.as_deref(),
+        "realism/",
+        realism::DEFAULT_SAMPLES,
+    )?;
     let build = Build {
         commit: git(&root, &["rev-parse", "HEAD"]).unwrap_or_default(),
         committed_at: git(&root, &["log", "-1", "--format=%cI"]).unwrap_or_default(),

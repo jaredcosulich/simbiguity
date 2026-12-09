@@ -4,7 +4,7 @@
 use std::string::String;
 
 use simbiguity_core::Simulation;
-use simbiguity_render::{CommandBuffer, Scene};
+use simbiguity_render::{CommandBuffer, Look, Scene};
 use simbiguity_snow::WeatherInputs;
 
 use crate::bake::{
@@ -93,6 +93,7 @@ fn geometry_builders_emit_valid_meshes() {
 #[test]
 fn texture_baking_reflects_snow_coverage_and_pond_ice() {
     let mut scene = Scene::new();
+    Look::realistic().apply_to_scene(&mut scene);
     let masks = create_mask_textures(&mut scene);
 
     bake_snow_mask_texture(&mut scene, masks.roof_south_mr, 0.0, 0.62, 11, false);

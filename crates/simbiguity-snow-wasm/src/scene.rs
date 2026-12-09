@@ -7,7 +7,7 @@ use simbiguity_core::Simulation;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::rain::wet_material;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Maps, Material, OrbitCamera, Scene,
+    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Maps, Material, OrbitCamera, Scene,
 };
 use simbiguity_snow::{is_snow_temperature, SnowCover, SnowError, WeatherInputs};
 use simbiguity_weather::WeatherSim;
@@ -69,6 +69,7 @@ impl WinterView {
         scene.ev100 = 12.2;
         scene.ambient_lux = 4_500.0;
         scene.clear = [0.64, 0.74, 0.86, 1.0];
+        Look::realistic().apply_to_scene(&mut scene);
 
         let masks = create_mask_textures(&mut scene);
         let nodes = build_scene_geometry(&mut scene, &masks, &base_colors);
@@ -258,6 +259,7 @@ impl WinterView {
             lux: 4_800.0,
             color: [0.68, 0.82, 1.0],
         });
+        Look::realistic().apply_to_scene(&mut self.scene);
 
         // 2. Rebake per-texel snow coverage mask textures (metal_rough.r) from Rust snow state.
         let ground_cov = els[ELEM_GROUND].coverage() as f32;

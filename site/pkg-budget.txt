@@ -60,10 +60,10 @@ simbiguity_circuits_view_wasm.simd.wasm 385000
 # reason: procedural micro-detail and weathering: 7 new texture presets (marble SIMD, granite, slate, leather, linen, brushed steel, rust), height/AO ORM channels, BindHeightMap + Uniform::Parallax POM, TriMesh::vertex_curvature, ISO 9223 weathering masks, and aging/parallax gallery showcase scenes + render_gallery_new_weathered (measured 564291 bytes), +54.9 KB (+10.8%)
 # reason: volumetric clouds (clouds.rs LCL, Schneider–Vos profiles, Perlin–Worley 3D volume, Wrenninge multiple scattering, shared cloud shadow/march/composite passes, and render_weather_* cloud/view/altitude exports) (measured 579519 bytes), +15.2 KB (+2.7%)
 # reason: outdoor worlds to the horizon (clipmap terrain, toroidal height atlas, transform instancing + octahedral billboard impostors, aerial perspective atmosphere, floating origin, and render_landscape_* demo with 10k rocks + character controller) (measured 650950 bytes), +71.4 KB
-# reason: Look::realistic() default look (Look, shadow-atlas allocator, Probes::auto_for, AutoExposure histogram, RenderScaleGovernor) across all render demos (measured 665798 bytes)
-simbiguity_render_wasm.wasm 675000
-# reason: WebAssembly SIMD (simd128) build of render bridge with Look::realistic() default look (measured 658272 bytes)
-simbiguity_render_wasm.simd.wasm 668000
+# reason: Look::realistic() default look (Look, shadow-atlas allocator, Probes::auto_for, AutoExposure histogram, RenderScaleGovernor), Uniform::Snow, and UniformRun SIMD cloth batches (measured 678842 bytes)
+simbiguity_render_wasm.wasm 684000
+# reason: WebAssembly SIMD (simd128) build of render bridge with Look::realistic() default look, Uniform::Snow, and UniformRun SIMD cloth batches (measured 671275 bytes)
+simbiguity_render_wasm.simd.wasm 676000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -86,10 +86,10 @@ simbiguity_render_wasm.simd.wasm 668000
 # reason: brittle fracture: shared Hertz contact + Griffith/Irwin math and cited Strength catalog in simbiguity-materials, 3D Voronoi convex polyhedron clipping & fracture solver in simbiguity-physics, and the 5-scene Breakage view/WASM demo (measured 498762 bytes), +76.4 KB
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials (candle-wax, skin, milk, jade, soap) and subsurface citations in simbiguity-materials (measured 507042 bytes), +8.3 KB (+1.6%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 520052 bytes), +9.9 KB
-# reason: Look::realistic() default look (shadows, auto probes, GTAO/SSR, TAA, auto-exposure, dynamic resolution) in physics views (measured 553530 bytes), plus Uniform::Snow and snow catalog entries/citations in simbiguity-materials
-simbiguity_physics_wasm.wasm 562000
-# reason: WebAssembly SIMD (simd128) build of physics bridge with Look::realistic() default look, Uniform::Snow, and snow catalog updates (measured 544141 bytes)
-simbiguity_physics_wasm.simd.wasm 553000
+# reason: Look::realistic() default look (shadows, auto probes, GTAO/SSR, TAA, auto-exposure, dynamic resolution) in physics views plus Uniform::Snow and snow catalog entries/citations in simbiguity-materials (measured 564192 bytes)
+simbiguity_physics_wasm.wasm 572000
+# reason: WebAssembly SIMD (simd128) build of physics bridge with Look::realistic() default look, Uniform::Snow, and snow catalog updates (measured 554838 bytes)
+simbiguity_physics_wasm.simd.wasm 563000
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
 simbiguity_waves_wasm.wasm 84000
@@ -166,10 +166,10 @@ simbiguity_house_wasm.simd.wasm 225500
 # reason: the physics world it links now evaluates brittle fracture (Hertzian impact stress + 3D Voronoi fragmentation) in World::step and carries Strength + Porous citations in simbiguity-materials (measured 410366 bytes), +49.5 KB
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials in simbiguity-materials (measured 419060 bytes), +8.7 KB (+2.1%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 431782 bytes), +9.1 KB
-# reason: Look::realistic() default look (PBR materials, shadows, auto probes, GTAO/SSR, TAA, auto-exposure) in walk demo (measured 475791 bytes), plus Uniform::Snow and snow catalog entries/citations in simbiguity-materials
-simbiguity_walk_wasm.wasm 484000
-# reason: WebAssembly SIMD (simd128) build of walk bridge with Look::realistic() default look, Uniform::Snow, and snow catalog updates (measured 468194 bytes)
-simbiguity_walk_wasm.simd.wasm 476000
+# reason: Look::realistic() default look (PBR materials, shadows, auto probes, GTAO/SSR, TAA, auto-exposure) in walk demo plus Uniform::Snow and snow catalog entries/citations in simbiguity-materials (measured 484392 bytes)
+simbiguity_walk_wasm.wasm 492000
+# reason: WebAssembly SIMD (simd128) build of walk bridge with Look::realistic() default look, Uniform::Snow, and snow catalog updates (measured 476797 bytes)
+simbiguity_walk_wasm.simd.wasm 484000
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)
@@ -227,7 +227,7 @@ simbiguity_plants_wasm.wasm 360000
 # reason: WebAssembly SIMD (simd128) build of the plants bridge with modal wind sway, grass field, and Look::realistic() default look
 simbiguity_plants_wasm.simd.wasm 358000
 
-# reason: new snow bridge: simbiguity-snow accumulation/compaction/melt/Stefan ice, WeatherSim, simbiguity-sky solar forcing, and 3D PBR winter garden with snow-mask textures (measured 212613 bytes)
-simbiguity_snow_wasm.wasm 217000
-# reason: WebAssembly SIMD (simd128) build of the snow bridge (measured 211126 bytes)
-simbiguity_snow_wasm.simd.wasm 215500
+# reason: new snow bridge: simbiguity-snow accumulation/compaction/melt/Stefan ice, WeatherSim, simbiguity-sky solar forcing, and 3D PBR winter garden with snow-mask textures and Look::realistic() default look (measured 258959 bytes)
+simbiguity_snow_wasm.wasm 264000
+# reason: WebAssembly SIMD (simd128) build of the snow bridge with Look::realistic() default look (measured 256691 bytes)
+simbiguity_snow_wasm.simd.wasm 262000

@@ -3,22 +3,25 @@ import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadCircuit3D } from "../../js/simbiguity-render.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
-import { syncPanel } from "./panel.js";
-import { MATERIALS, bridgeArgs, hashFromState, materialLabel, stateFromHash } from "./state.js";
+import { populateSelect, syncPanel } from "./panel.js";
+import {
+  ENVIRONMENTS, FOCUSES, MATERIALS, bridgeArgs, focusLabel, formatAgeLabel,
+  hashFromState, materialLabel, stateFromHash,
+} from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
   const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const { Gallery } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   const exec = await WebGL2Executor.create(gl);
+  await new Promise((resolve) => requestAnimationFrame(resolve));
 
   const picker = document.getElementById("material");
-  for (const slug of MATERIALS) {
-    const o = document.createElement("option");
-    o.value = slug;
-    o.textContent = materialLabel(slug);
-    picker.append(o);
-  }
+  populateSelect(document, picker, MATERIALS, materialLabel);
+  const envPicker = document.getElementById("env");
+  populateSelect(document, envPicker, ENVIRONMENTS, materialLabel);
+  const focusPicker = document.getElementById("focus");
+  populateSelect(document, focusPicker, FOCUSES, focusLabel);
 
   let state = stateFromHash(location.hash);
   let view = null;
@@ -59,6 +62,13 @@ async function main() {
     b.addEventListener("click", () => go({ view: b.dataset.view }));
   }
   picker.addEventListener("change", () => go({ material: picker.value }));
+  const ageSlider = document.getElementById("age");
+  ageSlider.addEventListener("input", () => {
+    document.getElementById("age-label").textContent = formatAgeLabel(ageSlider.value);
+  });
+  ageSlider.addEventListener("change", () => go({ age: Number(ageSlider.value) }));
+  envPicker.addEventListener("change", () => go({ env: envPicker.value }));
+  focusPicker.addEventListener("change", () => go({ focus: focusPicker.value }));
   document.getElementById("reseed").addEventListener("click", () => go({ seed: state.seed + 1 }));
   document.getElementById("pause").addEventListener("click", () => {
     state = { ...state, still: !state.still, t: Math.round(clock * 10) / 10 };
@@ -76,7 +86,11 @@ async function main() {
       draw();
     }
     last = now;
-    requestAnimationFrame(tick);
+    if (!state.still) {
+      setTimeout(() => requestAnimationFrame(tick), 16);
+    } else {
+      requestAnimationFrame(tick);
+    }
   }
 
   rebuild();

@@ -41,6 +41,7 @@
 //! | 25 | `SetCull`        | face (`u32`, see [`Cull`])                |
 //! | 26 | `BindLut`        | texture id (`u32`) of the 32×32 multiscatter `E_ss` LUT |
 //! | 27 | `BindFresnelLut` | texture id (`u32`) of a spectral Fresnel or thin-film LUT |
+//! | 28 | `BindHeightMap`  | texture id (`u32`) of a normalised linear height map (POM) |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -263,11 +264,14 @@ pub enum Uniform {
     /// during [`Program::Sss`], `x` = vertical focal length in pixels,
     /// `y` = combine flag (`0` = horizontal blur, `1` = vertical + add specular).
     Subsurface = 40,
+    /// `float u_parallax`: parallax occlusion mapping depth in UV units
+    /// (`0` = disabled, `> 0` = active using `u_heightMap`).
+    Parallax = 41,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 41;
+    pub const COUNT: u32 = 42;
 
     /// The medium's uniform slots, in [`crate::media::Medium::uniforms`]
     /// order.
@@ -510,6 +514,9 @@ pub enum Command {
     /// ([`crate::brdf::metal_fresnel_lut`] / [`crate::brdf::thin_film_lut`]) as
     /// `u_fresnelLut` in [`Program::Pbr`].
     BindFresnelLut(u32),
+    /// Binds an uploaded linear height map texture as `u_heightMap` in
+    /// [`Program::Pbr`] for parallax occlusion mapping.
+    BindHeightMap(u32),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -674,6 +681,10 @@ impl CommandBuffer {
                 w.push(*id);
                 27
             }
+            Command::BindHeightMap(id) => {
+                w.push(*id);
+                28
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -786,16 +797,17 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_subsurface`, 40,
-    /// which follows `u_film` at 39, `u_sheen` at 38, `u_coat` at 37 and
-    /// `u_attenuation` at 36 after `u_gi` at 35).
+    /// new. Uniform::COUNT is one past the last slot (`u_parallax`, 41,
+    /// which follows `u_subsurface` at 40, `u_film` at 39, `u_sheen` at 38,
+    /// `u_coat` at 37 and `u_attenuation` at 36 after `u_gi` at 35).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Subsurface as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Parallax as u32 + 1);
+        assert_eq!(Uniform::Parallax as u32, Uniform::Subsurface as u32 + 1);
         assert_eq!(Uniform::Subsurface as u32, Uniform::Film as u32 + 1);
         assert_eq!(Uniform::Film as u32, Uniform::Sheen as u32 + 1);
         assert_eq!(Uniform::Volume as u32, Uniform::Gi as u32 + 1);

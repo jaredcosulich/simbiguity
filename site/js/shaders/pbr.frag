@@ -43,15 +43,17 @@ uniform sampler2D u_projMap;
 uniform sampler2D u_essLut;
 // Precomputed spectral conductor (64x1) or Airy thin-film (32x128) Fresnel
 // lookup texture generated in Rust (`metal_fresnel_lut` / `thin_film_lut`,
-// Command::BindFresnelLut).
+// Command::BindFresnelLut, unit 14). Unit 14 also carries the back-face
+// eye-distance target for thin-object SSS when u_subsurface.w < 0.
 uniform sampler2D u_fresnelLut;
-// Back-face eye-distance target for thin-object subsurface transmission
-// (unit 14, bound only when u_subsurface.w < 0).
-uniform sampler2D u_src4;
+// Normalised linear height map for parallax occlusion mapping (unit 11,
+// Command::BindHeightMap; white = flat top crest when none).
+uniform sampler2D u_heightMap;
+uniform float u_parallax;
 // Textures (Command::BindTextures; an empty slot is a neutral 1x1):
-// colour (sRGB, decoded to linear by the GPU), metal/rough (G roughness,
-// B metalness, glTF layout) and a tangent-space normal map. Each multiplies
-// the material's own value.
+// colour (sRGB, decoded to linear by the GPU), metal/rough (R ambient
+// occlusion, G roughness, B metalness, glTF ORM layout) and a tangent-space
+// normal map. Each multiplies the material's own value.
 uniform sampler2D u_albedoMap;
 uniform sampler2D u_metalRoughMap;
 uniform sampler2D u_normalMap;
@@ -437,6 +439,37 @@ vec3 srgb(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
 
+// Fixed-step Parallax Occlusion Mapping: marches the view ray through the
+// tangent-space height field (1 = crest, 0 = trough) and linearly interpolates
+// the crossing between the last two layers so grooves and grout show real depth.
+const int POM_STEPS = 8;
+vec2 parallax_uv(vec2 uv, vec3 n, vec3 v) {
+  if (u_parallax <= 0.0) return uv;
+  vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
+  if (dot(t, t) < 1e-12) return uv;
+  t = normalize(t);
+  vec3 b = cross(n, t) * (v_tangent.w < 0.0 ? -1.0 : 1.0);
+  vec3 vts = vec3(dot(v, t), dot(v, b), max(dot(v, n), 0.25));
+  vec2 maxOff = (vts.xy / vts.z) * u_parallax;
+  vec2 dUv = maxOff / float(POM_STEPS);
+  float dLayer = 1.0 / float(POM_STEPS);
+  float curLayer = 0.0;
+  vec2 curUv = uv;
+  float curDepth = 1.0 - textureLod(u_heightMap, curUv, 0.0).r;
+  for (int i = 0; i < POM_STEPS; i++) {
+    if (curLayer >= curDepth) break;
+    curUv -= dUv;
+    curDepth = 1.0 - textureLod(u_heightMap, curUv, 0.0).r;
+    curLayer += dLayer;
+  }
+  vec2 prevUv = curUv + dUv;
+  float afterDepth = curDepth - curLayer;
+  float beforeDepth = (1.0 - textureLod(u_heightMap, prevUv, 0.0).r) - (curLayer - dLayer);
+  float denom = afterDepth - beforeDepth;
+  float weight = abs(denom) > 1e-5 ? clamp(afterDepth / denom, 0.0, 1.0) : 0.0;
+  return mix(curUv, prevUv, weight);
+}
+
 // Tilts the geometric normal n by the normal map at uv. The map stores a
 // direction in tangent space (x along u, y along v, z out of the surface),
 // byte b meaning (b - 128) / 127; the TBN frame turns it into world space.
@@ -545,7 +578,7 @@ void main() {
   vec3 v = normalize(u_eye.xyz - v_world);
   // A face seen from behind (thin wall) shades as its front.
   if (dot(n, v) < 0.0) n = -n;
-  vec2 uv = v_uv * u_uvScale.xy;
+  vec2 uv = parallax_uv(v_uv * u_uvScale.xy, n, v);
   n = mapped_normal(n, uv);
   // Orthonormal tangent frame for directional anisotropy (rotated by u_coat.w).
   vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
@@ -566,6 +599,7 @@ void main() {
 
   vec3 color = u_color.rgb * texture(u_albedoMap, uv).rgb;
   vec4 mr = texture(u_metalRoughMap, uv);
+  float ao = mr.r;
   float r = clamp(u_surface.x * mr.g, MIN_ROUGHNESS, 1.0);
   float a = r * r;
   float metallic = clamp(u_surface.y * mr.b, 0.0, 1.0);
@@ -594,7 +628,7 @@ void main() {
   } else {
     spec = fv;
   }
-  vec3 diffuseIndirect = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance / PI;
+  vec3 diffuseIndirect = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance * ao / PI;
   // Sheen and clearcoat indirect layers (brdf.rs `ambient`).
   vec3 sheenColor = clamp(u_sheen.rgb, 0.0, 1.0);
   float sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
@@ -618,7 +652,7 @@ void main() {
   // through, keeps it here.
   bool isSss = u_subsurface.w != 0.0 && u_color.a >= 1.0;
   bool split = !isSss && u_gi.x > 0.5 && u_color.a >= 1.0;
-  vec3 specIndirect = spec * irradiance / PI;
+  vec3 specIndirect = spec * mix(1.0, ao, 0.5) * irradiance / PI;
   vec3 nits = split ? vec3(0.0) : (isSss ? specIndirect : diffuseIndirect + specIndirect);
   vec3 sssDiffNits = isSss ? diffuseIndirect : vec3(0.0);
 
@@ -628,8 +662,8 @@ void main() {
   if (isSss) {
     float thick = u_subsurface.w > 0.0
       ? u_subsurface.w
-      : max(texelFetch(u_src4, ivec2(gl_FragCoord.xy), 0).r - frontDist, 0.002);
-    if (u_subsurface.w < 0.0 && texelFetch(u_src4, ivec2(gl_FragCoord.xy), 0).r <= frontDist) {
+      : max(texelFetch(u_fresnelLut, ivec2(gl_FragCoord.xy), 0).r - frontDist, 0.002);
+    if (u_subsurface.w < 0.0 && texelFetch(u_fresnelLut, ivec2(gl_FragCoord.xy), 0).r <= frontDist) {
       thick = 0.05;
     }
     vec3 sssD = max(u_subsurface.xyz, vec3(1e-5));

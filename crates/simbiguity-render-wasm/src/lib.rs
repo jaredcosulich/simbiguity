@@ -36,6 +36,7 @@
 //! - `render_abi_version()` reports the API version
 //!   ([`status::ABI_VERSION`]) so JavaScript can check it first.
 
+pub mod aging_scene;
 pub mod air;
 pub mod air_scene;
 pub mod camera;

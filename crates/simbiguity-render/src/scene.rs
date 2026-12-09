@@ -200,7 +200,10 @@ pub struct Texture {
 /// - `metal_rough`: G × [`Material::roughness`], B × [`Material::metallic`]
 ///   (the glTF 2.0 layout);
 /// - `normal`: tangent-space normals, byte `b` decoding to `(b − 128) / 127`,
-///   tilted by `normal_strength` (`0` = ignore the map, `1` = as baked).
+///   tilted by `normal_strength` (`0` = ignore the map, `1` = as baked);
+/// - `height`: normalised linear height map (`0` = trough, `1` = crest) used
+///   for parallax occlusion mapping at depth `parallax_scale` (in UV units;
+///   `0` = parallax off).
 ///
 /// The surface's UVs are multiplied by `uv_scale`, so `[4.0, 4.0]` repeats
 /// a tile four times each way.
@@ -208,14 +211,18 @@ pub struct Texture {
 pub struct Maps {
     /// Base colour map (sRGB).
     pub albedo: Option<TextureId>,
-    /// Roughness (G) and metalness (B) map.
+    /// Ambient occlusion (R), roughness (G) and metalness (B) map.
     pub metal_rough: Option<TextureId>,
     /// Tangent-space normal map.
     pub normal: Option<TextureId>,
+    /// Normalised linear height map for parallax occlusion mapping.
+    pub height: Option<TextureId>,
     /// Texture repeats per UV unit, along u and v.
     pub uv_scale: [f32; 2],
     /// How strongly the normal map tilts the surface.
     pub normal_strength: f32,
+    /// Parallax occlusion mapping depth in UV units (`0` = disabled).
+    pub parallax_scale: f32,
 }
 
 impl Maps {
@@ -224,8 +231,10 @@ impl Maps {
         albedo: None,
         metal_rough: None,
         normal: None,
+        height: None,
         uv_scale: [1.0, 1.0],
         normal_strength: 1.0,
+        parallax_scale: 0.0,
     };
 
     /// The texture ids as the words of [`crate::Command::BindTextures`]:

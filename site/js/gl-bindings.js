@@ -54,6 +54,13 @@ export const SHADOW_CUBE_UNIT = 7;
 export const VOLUME_UNIT = 11;
 
 /**
+ * The texture unit the PBR shader reads a normalised linear height map
+ * (`u_heightMap`) from for parallax occlusion mapping. Shares unit 11 with
+ * `VOLUME_UNIT` (3D only, never used by Program::Pbr); unbound samples white.
+ */
+export const HEIGHT_UNIT = 11;
+
+/**
  * The texture unit the PBR shader reads a projector light's picture
  * (`u_projMap`) from. BindProjector binds an uploaded texture here; with
  * none bound it samples white.
@@ -104,6 +111,8 @@ export function bindProgramSamplers(gl, programs) {
     }
     const volume = gl.getUniformLocation(prog, "u_volume");
     if (volume) gl.uniform1i(volume, VOLUME_UNIT);
+    const heightMap = gl.getUniformLocation(prog, "u_heightMap");
+    if (heightMap) gl.uniform1i(heightMap, HEIGHT_UNIT);
     const projector = gl.getUniformLocation(prog, "u_projMap");
     if (projector) gl.uniform1i(projector, PROJECTOR_UNIT);
     const essLut = gl.getUniformLocation(prog, "u_essLut");
@@ -132,6 +141,7 @@ export function resetFrameTextures(gl, neutralWhite) {
   }
   gl.activeTexture(gl.TEXTURE0 + VOLUME_UNIT);
   gl.bindTexture(gl.TEXTURE_3D, null);
+  gl.bindTexture(gl.TEXTURE_2D, neutralWhite);
   gl.activeTexture(gl.TEXTURE0 + PROJECTOR_UNIT);
   gl.bindTexture(gl.TEXTURE_2D, neutralWhite);
   gl.activeTexture(gl.TEXTURE0 + LUT_UNIT);

@@ -18,7 +18,10 @@ use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::{
     LightSource, Maps, Material, Mesh, MeshId, NodeId, Scene, Texture, TextureId,
 };
+use simbiguity_texture::weathering::Environment;
 use simbiguity_texture::{MaterialMaps, Preset, TextureError};
+
+use crate::aging_scene::{build_aging_scene, build_parallax_scene, AgingConfig, AgingFocus};
 
 /// The bulb's flux, lumens (a 60 W tungsten bulb).
 pub const BULB_LUMENS: f64 = 800.0;
@@ -36,7 +39,7 @@ pub const PANEL: f64 = 0.5;
 pub const BALL: f64 = 0.22;
 
 /// What the demo shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Mode {
     /// The room corner with every material.
     Gallery,
@@ -44,15 +47,47 @@ pub enum Mode {
     Normals(Preset),
     /// Oak from `seed` beside oak from `seed + 1`.
     Seeds,
+    /// Aging and weathering showcase: oak armchair, brass lamp, cast-iron pan
+    /// and dusty shelf driven by age (0..100 yr) and environment.
+    Aging(AgingConfig),
+    /// Marble and granite tiles with parallax occlusion mapping on recessed
+    /// mortar grout, plus slate, leather, linen, brushed steel and rust.
+    Parallax,
 }
 
 impl Mode {
-    /// `0` gallery, `1` normals (of `material`), `2` seeds; unknown ids → gallery.
+    /// `0` gallery, `1` normals (of `material`), `2` seeds, `3` aging,
+    /// `4` parallax; unknown ids → gallery.
     pub fn from_ids(mode: u32, material: u32) -> Mode {
         match mode {
             1 => Mode::Normals(Preset::from_id(material).unwrap_or(Preset::Plaster)),
             2 => Mode::Seeds,
+            3 => Mode::Aging(AgingConfig::default()),
+            4 => Mode::Parallax,
             _ => Mode::Gallery,
+        }
+    }
+
+    /// Like [`Mode::from_ids`], carrying `age_years`, `environment` and
+    /// `focus` into [`Mode::Aging`].
+    pub fn from_weathered_ids(
+        mode: u32,
+        material: u32,
+        age_years: f64,
+        environment: u32,
+        focus: u32,
+    ) -> Mode {
+        match mode {
+            3 => Mode::Aging(AgingConfig {
+                age_years: if age_years.is_finite() {
+                    age_years.clamp(0.0, 100.0)
+                } else {
+                    0.0
+                },
+                env: Environment::from_id(environment),
+                focus: AgingFocus::from_id(focus),
+            }),
+            _ => Mode::from_ids(mode, material),
         }
     }
 }
@@ -118,7 +153,7 @@ pub fn bake(s: &mut Scene, preset: Preset, seed: u64, size: u32) -> Result<Baked
 /// `tile_metres` on a face `w × h` metres wide.
 pub fn textured(b: &Baked, w: f64, h: f64) -> Material {
     let metal = match b.preset {
-        Preset::Brass | Preset::TarnishedBrass => 1.0,
+        Preset::Brass | Preset::TarnishedBrass | Preset::BrushedSteel | Preset::Rust => 1.0,
         _ => 0.0,
     };
     Material::pbr([1.0; 3], 1.0, metal).with_maps(Maps {
@@ -129,6 +164,28 @@ pub fn textured(b: &Baked, w: f64, h: f64) -> Material {
 
 /// Builds the scene for `mode`, baking textures at `size × size` from `seed`.
 pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, TextureError> {
+    if let Mode::Aging(cfg) = mode {
+        let (scene, baked, bulb) = build_aging_scene(cfg, seed, size)?;
+        let mut g = GalleryScene {
+            scene,
+            mode,
+            baked,
+            bulb,
+        };
+        g.set_time(0.0);
+        return Ok(g);
+    }
+    if matches!(mode, Mode::Parallax) {
+        let (scene, baked, bulb) = build_parallax_scene(seed, size)?;
+        let mut g = GalleryScene {
+            scene,
+            mode,
+            baked,
+            bulb,
+        };
+        g.set_time(0.0);
+        return Ok(g);
+    }
     let mut s = Scene::new();
     s.ev100 = EV100;
     s.ambient_lux = AMBIENT_LUX;
@@ -198,6 +255,7 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
             );
             baked.extend([a, b]);
         }
+        Mode::Aging(_) | Mode::Parallax => {}
     }
     let bulb = s.add_node(bulb_mesh, Mat4::IDENTITY, Material::unlit(TUNGSTEN));
     s.lights.push(LightSource::Point {
@@ -248,6 +306,8 @@ impl GalleryScene {
         let (s, c) = float::sin_cos(0.6 * t);
         match self.mode {
             Mode::Gallery => Vec3::new(1.1 * s, 1.25, -0.2 + 0.7 * c),
+            Mode::Aging(_) => Vec3::new(0.85 * s, 1.32, 0.75 + 0.35 * c),
+            Mode::Parallax => Vec3::new(0.55 * s, 0.52, 0.45 + 0.25 * c),
             _ => Vec3::new(0.0, 0.4 * c, 0.12),
         }
     }
@@ -291,7 +351,25 @@ mod tests {
         assert_eq!(Mode::from_ids(1, 2), Mode::Normals(Preset::Floorboards));
         assert_eq!(Mode::from_ids(1, 99), Mode::Normals(Preset::Plaster));
         assert_eq!(Mode::from_ids(2, 0), Mode::Seeds);
+        assert_eq!(Mode::from_ids(4, 0), Mode::Parallax);
         assert_eq!(Mode::from_ids(9, 0), Mode::Gallery);
+        assert_eq!(
+            Mode::from_weathered_ids(3, 0, 50.0, 1, 3),
+            Mode::Aging(AgingConfig {
+                age_years: 50.0,
+                env: Environment::DampCellar,
+                focus: AgingFocus::Pan,
+            })
+        );
+        assert_eq!(
+            Mode::from_weathered_ids(3, 0, f64::NAN, 9, 9),
+            Mode::Aging(AgingConfig {
+                age_years: 0.0,
+                env: Environment::DryRoom,
+                focus: AgingFocus::All,
+            })
+        );
+        assert_eq!(Mode::from_weathered_ids(4, 7, 10.0, 0, 0), Mode::Parallax);
     }
 
     /// The gallery bakes seven materials (floor, damask, plaster and four

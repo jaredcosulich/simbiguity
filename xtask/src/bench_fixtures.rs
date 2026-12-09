@@ -11,6 +11,7 @@ use simbiguity_math::{DenseMatrix, Lu, Vec3};
 use simbiguity_physics::cloth::{Cloth, ClothMaterial};
 use simbiguity_physics::gjk::{support_scalar, support_soa};
 use simbiguity_physics::World;
+use simbiguity_texture::stone::marble;
 use simbiguity_texture::wood::{wood, wood_scalar, Species};
 
 pub struct BenchResult {
@@ -35,6 +36,7 @@ pub fn run_all() -> Vec<BenchResult> {
         "ball_pit_1000_one_second",
         "wood_512_generation_time",
         "wood_512_scalar",
+        "marble_512_generation_time",
         "poisson_64_cubed_simd",
         "poisson_64_cubed_scalar",
         "poisson_mic0_64",
@@ -166,6 +168,10 @@ pub fn run_single(name: &str) -> Option<BenchResult> {
         })),
         "wood_512_scalar" => Some(bench(name, || {
             let _ = wood_scalar(&Species::OAK, 1, 512);
+        })),
+        // Plan acceptance (advisory): marble_512_generation_time <= 150 ms native release.
+        "marble_512_generation_time" => Some(bench(name, || {
+            let _ = marble(1, 512);
         })),
         // Plan acceptance: poisson_64_cubed_simd_speedup >= 1.4x vs scalar.
         "poisson_64_cubed_simd" => Some(bench_poisson_64_cubed(name, true)),

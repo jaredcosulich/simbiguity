@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
+  CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
   PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
@@ -88,8 +88,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the forty-one slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 41);
+  it("lists the forty-two slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 42);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -98,6 +98,8 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[38], "u_sheen");
     assert.equal(UNIFORMS[39], "u_film");
     assert.equal(UNIFORMS[40], "u_subsurface");
+    assert.equal(UNIFORMS[41], "u_parallax");
+    assert.equal(HEIGHT_UNIT, 11);
     assert.equal(FRESNEL_LUT_UNIT, 14);
     assert.equal(UNIFORMS[24], "u_invViewProj");
     assert.equal(UNIFORMS[30], "u_airVolume1Max");
@@ -483,9 +485,10 @@ describe("WebGL2Executor textures", () => {
     exec.uploadTexture(5, 1, 1, new Uint8Array(4), true);
     log.binds.length = 0;
     exec.execute(words([head(14, 3), 5, NO_TEXTURE, NO_TEXTURE]));
-    // Every frame first resets the projector, energy-LUT and Fresnel-LUT units to plain white,
+    // Every frame first resets the height-map, projector, energy-LUT and Fresnel-LUT units to plain white,
     // so a frame without one never samples the last frame's texture.
     assert.deepEqual(log.binds, [
+      [HEIGHT_UNIT, exec.neutral[0].tex],
       [PROJECTOR_UNIT, exec.neutral[0].tex],
       [LUT_UNIT, exec.neutral[0].tex],
       [FRESNEL_LUT_UNIT, exec.neutral[0].tex],
@@ -504,6 +507,7 @@ describe("WebGL2Executor textures", () => {
     exec.execute(words([head(23, 1), 0]));
     assert.equal(PROJECTOR_UNIT, 12);
     assert.deepEqual(log.binds, [
+      [HEIGHT_UNIT, exec.neutral[0].tex],
       [PROJECTOR_UNIT, exec.neutral[0].tex],
       [LUT_UNIT, exec.neutral[0].tex],
       [FRESNEL_LUT_UNIT, exec.neutral[0].tex],
@@ -520,10 +524,28 @@ describe("WebGL2Executor textures", () => {
     exec.execute(words([head(27, 1), 2]));
     assert.equal(FRESNEL_LUT_UNIT, 14);
     assert.deepEqual(log.binds, [
+      [HEIGHT_UNIT, exec.neutral[0].tex],
       [PROJECTOR_UNIT, exec.neutral[0].tex],
       [LUT_UNIT, exec.neutral[0].tex],
       [FRESNEL_LUT_UNIT, exec.neutral[0].tex],
       [FRESNEL_LUT_UNIT, exec.textures.get(2).tex],
+    ]);
+  }));
+
+  // A height-map bind (opcode 28) puts the uploaded linear height map on unit 11.
+  it("binds a height map to unit 11", () => withShaders(async () => {
+    const { gl, log } = textureGl();
+    const exec = await WebGL2Executor.create(gl);
+    exec.uploadTexture(4, 2, 2, new Uint8Array(16), false);
+    log.binds.length = 0;
+    exec.execute(words([head(28, 1), 4]));
+    assert.equal(HEIGHT_UNIT, 11);
+    assert.deepEqual(log.binds, [
+      [HEIGHT_UNIT, exec.neutral[0].tex],
+      [PROJECTOR_UNIT, exec.neutral[0].tex],
+      [LUT_UNIT, exec.neutral[0].tex],
+      [FRESNEL_LUT_UNIT, exec.neutral[0].tex],
+      [HEIGHT_UNIT, exec.textures.get(4).tex],
     ]);
   }));
 

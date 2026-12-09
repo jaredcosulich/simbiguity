@@ -46,6 +46,7 @@ function fakeExports({ newHandle = 1 } = {}) {
   const w = {
     memory,
     render_gallery_new: (...a) => { calls.push(["new", ...a]); return newHandle; },
+    render_gallery_new_weathered: (...a) => { calls.push(["new_weathered", ...a]); return newHandle; },
     render_gallery_mesh_count: () => 1,
     render_gallery_mesh_vertices_ptr: () => 0, render_gallery_mesh_vertices_len: () => 18,
     render_gallery_mesh_surface_ptr: () => 128, render_gallery_mesh_surface_len: () => 18,
@@ -73,6 +74,17 @@ describe("galleryClass", () => {
     const Gallery = galleryClass(w, check);
     new Gallery({ mode: 1, material: 2 });
     assert.deepEqual(calls[0], ["new", 1, 2, 1, 256]);
+  });
+
+  // Aging and parallax modes (or explicit age/env/focus options) dispatch to
+  // render_gallery_new_weathered with defaulted age 25, env 0 and focus 0.
+  it("dispatches aging and parallax modes to render_gallery_new_weathered", () => {
+    const { w, calls } = fakeExports();
+    const Gallery = galleryClass(w, check);
+    new Gallery({ mode: 3, material: 3, seed: 5, age: 80, env: 1, focus: 3 });
+    new Gallery({ mode: 4, material: 7, seed: 2 });
+    assert.deepEqual(calls[0], ["new_weathered", 3, 3, 5, 256, 80, 1, 3]);
+    assert.deepEqual(calls[1], ["new_weathered", 4, 7, 2, 256, 25, 0, 0]);
   });
 
   // Handle 0 means the bridge refused to bake (a bad size): it throws with

@@ -105,10 +105,10 @@ describe("UNIFORMS indirect light slots", () => {
   // commands.rs): where the probe grid starts, how far apart its probes
   // are, how many there are per axis, and the screen-space passes'
   // settings.
-  it("lists the probe GI attenuation coat sheen film and subsurface slots at 32 to 40", () => {
-    assert.equal(UNIFORMS.length, 41);
+  it("lists the probe GI attenuation coat sheen film subsurface and parallax slots at 32 to 41", () => {
+    assert.equal(UNIFORMS.length, 42);
     assert.deepEqual(UNIFORMS.slice(32), [
-      "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface",
+      "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
     ]);
   });
 });
@@ -198,5 +198,15 @@ describe("decodeCommands fresnelLut", () => {
     assert.deepEqual(decodeCommands(words([head(27, 1), 3])), [{ op: "fresnelLut", id: 3 }]);
     assert.throws(() => decodeCommands(words([head(27, 0)])), /bad length 0 for opcode 27/);
     assert.throws(() => decodeCommands(words([head(27, 2), 1, 2])), /bad length 2 for opcode 27/);
+  });
+});
+
+describe("decodeCommands heightMap", () => {
+  // BindHeightMap (opcode 28) carries one word, the texture id of a linear height map for parallax occlusion mapping.
+  it("decodes a height map bind and rejects bad lengths", () => {
+    assert.deepEqual(decodeCommands(words([head(28, 1), 0])), [{ op: "heightMap", id: 0 }]);
+    assert.deepEqual(decodeCommands(words([head(28, 1), 6])), [{ op: "heightMap", id: 6 }]);
+    assert.throws(() => decodeCommands(words([head(28, 0)])), /bad length 0 for opcode 28/);
+    assert.throws(() => decodeCommands(words([head(28, 2), 1, 2])), /bad length 2 for opcode 28/);
   });
 });

@@ -54,9 +54,10 @@ simbiguity_circuits_view_wasm.simd.wasm 330500
 # reason: layered surfaces (clearcoat, Charlie/Neubelt sheen, Burley anisotropic GGX + VNDF, Kulla–Conty multiscatter LUT + BindLut, tangent interpolation in TraceScene, four layered demo scenes, and materials mesh surface/texture exports), +28.1 KB (+6.4%)
 # reason: measured metal optical constants (7 metals), exact Born & Wolf conductor Fresnel, Airy thin-film interference LUTs + BindFresnelLut/Uniform::Film, Bsdf::Spectral, four metal/thin-film demo scenes, and render_materials_set_metal_film (measured 484302 bytes), +12.3 KB (+2.6%)
 # reason: measured subsurface scattering (Burley diffusion profile, Henyey-Greenstein phase sampling, volumetric random walk Bsdf::Subsurface, Program::Sss + Uniform::Subsurface live separable blur pass, and 4 SSS demo scenes: marble, candle, backlit, milk) (measured 509364 bytes), +25.1 KB (+5.2%)
-simbiguity_render_wasm.wasm 516000
-# reason: WebAssembly SIMD (simd128) build of the render bridge with measured subsurface scattering (measured 504055 bytes)
-simbiguity_render_wasm.simd.wasm 511000
+# reason: procedural micro-detail and weathering: 7 new texture presets (marble SIMD, granite, slate, leather, linen, brushed steel, rust), height/AO ORM channels, BindHeightMap + Uniform::Parallax POM, TriMesh::vertex_curvature, ISO 9223 weathering masks, and aging/parallax gallery showcase scenes + render_gallery_new_weathered (measured 564291 bytes), +54.9 KB (+10.8%)
+simbiguity_render_wasm.wasm 575000
+# reason: WebAssembly SIMD (simd128) build of the render bridge with procedural micro-detail, POM height maps and weathering (measured 557972 bytes)
+simbiguity_render_wasm.simd.wasm 568000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;

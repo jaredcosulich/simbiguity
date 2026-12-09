@@ -643,6 +643,12 @@ impl Encoder<'_> {
                 }
             }
             o.push(&Command::BindTextures(t.words()));
+            if let Some(h) = t.height {
+                o.push(&Command::BindHeightMap(h.0));
+                o.push(&Command::SetUniformF32(Uniform::Parallax, t.parallax_scale));
+            } else {
+                o.push(&Command::SetUniformF32(Uniform::Parallax, 0.0));
+            }
         }
         o.push(&Command::BindMesh(mesh.0));
         o.push(&Command::DrawIndexed { count, first: 0 });

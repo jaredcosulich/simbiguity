@@ -528,7 +528,7 @@
     "testFile": "crates/simbiguity-render/src/probes/gi_scene.rs"
   },
   {
-    "description": "The procedural material library demo page: WebGL2 canvas, texture and seed readouts with colour hashes, view buttons, material picker, new-seed and hold-the-bulb buttons, and an explanation of tileable noise, normal maps and seeds.",
+    "description": "The procedural material library demo page: WebGL2 canvas, 14 procedural materials with height/AO/parallax occlusion mapping, physically motivated weathering (age 0-100 yr slider, environment and hero subject pickers), colour hashes and readouts.",
     "filePath": "site/demos/material-library/index.html",
     "name": "MaterialLibraryPage",
     "scenarios": [
@@ -1239,6 +1239,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
   },
   {
+    "description": "Adds an oak armchair centred at `origin` (standing on `y = origin.y`).",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "add_chair",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
     "description": "Adds the empty instanced set of charge particles and returns its mesh.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_charges",
@@ -1312,6 +1318,12 @@
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
+    "description": "Adds a brass table lamp standing on `origin` (`y = origin.y`).",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "add_lamp",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
     "description": "Helper for add_led",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_led",
@@ -1337,6 +1349,12 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Adds a cast-iron skillet resting at `origin` (`y = origin.y`), tilted slightly toward `+z` by `tilt_rad` so the rusted cooking bowl is clearly visible.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "add_pan",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
     "description": "Registers a textured 3D sheet panel with deterministic procedural fibre grain in the render scene.",
@@ -1925,6 +1943,12 @@
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
   },
   {
+    "description": "Applies `masks` to `base`, thinning clearcoat, breaking up anisotropy, roughening fingerprints, growing rust crust and settling dust on top. `bare_albedo` is the exposed substrate colour revealed where varnish or finish wears through on edges.",
+    "filePath": "crates/simbiguity-texture/src/weathering.rs",
+    "name": "apply_weathering",
+    "testFile": "crates/simbiguity-texture/src/weathering.rs"
+  },
+  {
     "description": "Applies a water film: smoother and slipperier for all surfaces, darker for non-metals.",
     "filePath": "crates/simbiguity-materials/src/modifiers.rs",
     "name": "apply_wetness",
@@ -2503,6 +2527,30 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bakes weathered brass with fingerprints on handled stems and dark oxide / verdigris tarnish concentrated in concave crevices.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "bake_weathered_brass",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Bakes weathered cast iron driven by ISO 9223 corrosion depth (`rust_spread`), crevice curvature and ambient dust.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "bake_weathered_iron",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Bakes weathered varnished oak with optional curved-arm edge wear, seat scuffs and upward-facing dust. Returns `(maps, effective_clearcoat, effective_clearcoat_roughness)`.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "bake_weathered_oak",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Bakes `preset` with its height map enabled for parallax occlusion mapping.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "bake_with_height",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
     "description": "Veach's balance heuristic weight pdf_a / (pdf_a + pdf_b) for multiple importance sampling.",
@@ -3495,6 +3543,12 @@
     "testFile": "crates/simbiguity-sky/src/stars.rs"
   },
   {
+    "description": "A `size × size` tile of directional brushed steel covering 25 cm: fine abrasive scratches running along `u` modulate both roughness and micro-height.",
+    "filePath": "crates/simbiguity-texture/src/metal.rs",
+    "name": "brushed_steel",
+    "testFile": "crates/simbiguity-texture/src/metal.rs"
+  },
+  {
     "description": "Helper for buildLayout",
     "filePath": "site/demos/circuit-lab/experiments.js",
     "name": "buildLayout",
@@ -3517,6 +3571,30 @@
       "batteries"
     ],
     "testFile": "site/demos/rc-charging/torch-preset.test.js"
+  },
+  {
+    "description": "Builds the side-by-side cast-iron skillet comparison: dry room (ISO C1) on the left vs damp cellar (ISO C4) or outdoors (C5) on the right.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "build_aging_pan_comparison",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Builds the room-context prop group: oak armchair, brass lamp on side table, and cast-iron skillet, aged according to `cfg`.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "build_aging_room_props",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Builds the `Mode::Aging` scene for `cfg`, returning `(Scene, baked, bulb)`.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "build_aging_scene",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Builds the walnut shelf showcase: dusty upward-facing top vs clean vertical front and side faces, with leather-bound books and a brass vessel.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "build_aging_shelf",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
     "description": "Precomputes 1D trilinear weights `(c0, w0, c1, w1)` for each fine cell along an axis of length `nf` coarsened to `nc`.",
@@ -3586,6 +3664,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds the `Mode::Parallax` scene: Carrara marble tiles and speckled granite tiles with parallax occlusion mapping on recessed mortar grout, plus swatch medallions of slate, leather, linen, brushed steel and rust.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "build_parallax_scene",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
     "description": "Builds the side-by-side damp lime-plaster comparison preset (warm dry room vs cold humid room).",
@@ -4102,6 +4186,12 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
+    "description": "Deterministic 2D hash in `[0, 1)²` for periodic cell `(cx, cy)` under `seed`.",
+    "filePath": "crates/simbiguity-texture/src/leather.rs",
+    "name": "cell_jitter",
+    "testFile": "crates/simbiguity-texture/src/leather.rs"
+  },
+  {
     "description": "The flat index of the grid cell holding a point, or None outside the box.",
     "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
     "name": "cell_of",
@@ -4118,6 +4208,12 @@
       "browser-api"
     ],
     "testFile": "site/docs/markdown.test.js"
+  },
+  {
+    "description": "Periodic Worley cellular distance `(f1, f2 - f1)` on `[0, 1)²` with `cells × cells` pebbles. `f2 - f1` is zero right on the crease between two neighbouring pebbles and rises smoothly toward each pebble crown.",
+    "filePath": "crates/simbiguity-texture/src/leather.rs",
+    "name": "cellular_pebble",
+    "testFile": "crates/simbiguity-texture/src/leather.rs"
   },
   {
     "description": "A temperature as \"12.3 °C\". Pure.",
@@ -6765,6 +6861,12 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Carbon-steel corrosion depth in micrometres after `age_years` in `env`, following ISO 9223 (`r_corr`) and ISO 9224 (`D(t) = r_corr · t^b`).",
+    "filePath": "crates/simbiguity-texture/src/weathering.rs",
+    "name": "corrosion_depth_um",
+    "testFile": "crates/simbiguity-texture/src/weathering.rs"
+  },
+  {
     "description": "Deterministic cosine via sin_cos.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "cos",
@@ -7668,6 +7770,12 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Minimum squared distance from point `(px, py)` to line segment `a..b`.",
+    "filePath": "crates/simbiguity-texture/src/weathering.rs",
+    "name": "dist_to_segment",
+    "testFile": "crates/simbiguity-texture/src/weathering.rs"
+  },
+  {
     "description": "Dioptre power of distance glasses for a short-sighted eye with far point p: a diverging lens P = −1/p, so a 50 cm far point needs −2 D.",
     "filePath": "crates/simbiguity-optics/src/lens.rs",
     "name": "distance_glasses",
@@ -8060,6 +8168,18 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
+    "description": "Settled dust mask (`0..=1`) driven by surface up-facing `normal` (+Y up), cavity sheltering `ao` (`0` = sheltered crevice, `1` = open), `age_years`, `env`, and tileable noise at `(u, v)`. Downward-facing and vertical surfaces (`normal[1] <= 0.0`) always return exact `0.0`.",
+    "filePath": "crates/simbiguity-texture/src/weathering.rs",
+    "name": "dust",
+    "testFile": "crates/simbiguity-texture/src/weathering.rs"
+  },
+  {
+    "description": "Settled dust thickness in micrometres after `age_years` in `env`. Converts `µg/(cm²·day)` to `µm/year` using an indoor dust bulk density of `0.5 g/cm³` (`500 kg/m³`), with a gentle resuspension ceiling around `450 µm` (~0.45 mm of undisturbed dust over a century).",
+    "filePath": "crates/simbiguity-texture/src/weathering.rs",
+    "name": "dust_thickness_um",
+    "testFile": "crates/simbiguity-texture/src/weathering.rs"
+  },
+  {
     "description": "Keeps the sooner of two sweep hits, the first found on a tie, so the fixed search order makes the result deterministic.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "earlier",
@@ -8105,6 +8225,12 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/coords.rs"
+  },
+  {
+    "description": "Edge-wear mask (`0..=1`) driven by convex mesh mean curvature (`curvature > 0`, m⁻¹), `age_years`, `handling` (`0..=1`), and tileable noise at `(u, v)`. Flat or concave surfaces (`curvature <= 0`) return `0.0`.",
+    "filePath": "crates/simbiguity-texture/src/weathering.rs",
+    "name": "edge_wear",
+    "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
     "description": "The albedo that, multiplied channel by channel by each light's [`light_tint`], gives the band-by-band colour of `surface`. `lights` pairs each light's bands with how strongly it lights the surface (any consistent unit, such as lux). With one light this is exactly `lit_surface_rgb / light_tint`, so the shader's product is the full answer. With several, each light's answer is weighted by its strength. `None` when no light reaches the surface.",
@@ -8200,6 +8326,12 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "Computes cavity ambient occlusion from a wrapped height field and writes the same occlusion byte into `metal_rough`'s red channel (glTF ORM). Texels sitting below their local neighbourhood average are darkened in proportion to the local cavity slope `dip / texel`; flat surfaces receive `1.0` (`255`).",
+    "filePath": "crates/simbiguity-texture/src/maps.rs",
+    "name": "encode_ao",
+    "testFile": "crates/simbiguity-texture/src/maps.rs"
+  },
+  {
     "description": "Helper for encode_b64",
     "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
     "name": "encode_b64",
@@ -8234,6 +8366,12 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
+    "description": "Encodes normalised heights into a grayscale RGBA8 image (`0` = trough, `255` = crest; flat surfaces encode `255`) and returns `(height_img, range)`.",
+    "filePath": "crates/simbiguity-texture/src/maps.rs",
+    "name": "encode_heights",
+    "testFile": "crates/simbiguity-texture/src/maps.rs"
   },
   {
     "description": "Packs unit normals into an RGBA normal-map image.",
@@ -9473,6 +9611,12 @@
     }
   },
   {
+    "description": "Fingerprint and handling-smudge roughness-breakup mask (`0..=1`) at `(u, v)` proportional to `handling` (`0..=1`).",
+    "filePath": "crates/simbiguity-texture/src/weathering.rs",
+    "name": "fingerprints",
+    "testFile": "crates/simbiguity-texture/src/weathering.rs"
+  },
+  {
     "description": "Assemble finished TextureMaps from baked albedo, roughness, metallic, and height buffers and derive the normal map",
     "filePath": "crates/simbiguity-texture/src/maps.rs",
     "name": "finish_maps",
@@ -10143,6 +10287,12 @@
     "testFile": "crates/simbiguity-texture/src/image.rs"
   },
   {
+    "description": "Human-readable label for an aging subject `slug`.",
+    "filePath": "site/demos/material-library/state.js",
+    "name": "focusLabel",
+    "testFile": "site/demos/material-library/state.test.js"
+  },
+  {
     "description": "Helper for foo",
     "filePath": "crates/simbiguity-physics-wasm/src/check2.rs",
     "name": "foo",
@@ -10150,6 +10300,12 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Formats an age in years for the slider readout (`\"New\"` / `\"25 yr\"`) or panel summary (`\"New (0 yr)\"` / `\"25 yr\"` when `verbose` is true).",
+    "filePath": "site/demos/material-library/state.js",
+    "name": "formatAgeLabel",
+    "testFile": "site/demos/material-library/state.test.js"
   },
   {
     "description": "Formats simulated seconds as h:mm.",
@@ -10803,6 +10959,12 @@
     "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
   {
+    "description": "A `size × size` tile of speckled granite tiles covering 1 m × 1 m: interlocking quartz, warm feldspar and dark biotite mica grains with recessed mortar grout joints.",
+    "filePath": "crates/simbiguity-texture/src/stone.rs",
+    "name": "granite",
+    "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
     "description": "Deterministically partitions tetrahedra into greedy graph-colour batches so no two tetrahedra in one batch share a vertex.",
     "filePath": "crates/simbiguity-physics/src/softbody/kernel.rs",
     "name": "graph_color_tets",
@@ -10864,6 +11026,12 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Computes the smooth grout mask (`0` = stone face, `1` = recessed grout) for a `TILES_PER_SIDE × TILES_PER_SIDE` grid on `[0, 1]²`.",
+    "filePath": "crates/simbiguity-texture/src/stone.rs",
+    "name": "grout_mask",
+    "testFile": "crates/simbiguity-texture/src/stone.rs"
   },
   {
     "description": "Ground-truth ambient occlusion: exact cosine-weighted open fraction of one slice between two horizons, after Jimenez et al. 2016.",
@@ -13023,6 +13191,12 @@
     "testFile": "crates/simbiguity-chemistry/src/flicker.rs"
   },
   {
+    "description": "A `size × size` tile of vegetable-tanned saddle leather covering 20 cm × 20 cm.",
+    "filePath": "crates/simbiguity-texture/src/leather.rs",
+    "name": "leather",
+    "testFile": "crates/simbiguity-texture/src/leather.rs"
+  },
+  {
     "description": "Catalogue entry: lemon-juice invisible ink browning, Ea 100 kJ/mol fitted to readable after 30 s at 180 C.",
     "filePath": "crates/simbiguity-chemistry/src/catalog.rs",
     "name": "lemon_juice_ink",
@@ -13348,6 +13522,12 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "A `size × size` tile of plain-weave natural flax linen covering 8 cm × 8 cm.",
+    "filePath": "crates/simbiguity-texture/src/cloth.rs",
+    "name": "linen",
+    "testFile": "crates/simbiguity-texture/src/cloth.rs"
   },
   {
     "description": "A link when there is a destination, otherwise the bare content.",
@@ -13821,6 +14001,12 @@
     "testFile": "crates/simbiguity-materials/src/catalog.rs"
   },
   {
+    "description": "A solid's look with a measured index of refraction and optional texture recipe.",
+    "filePath": "crates/simbiguity-materials/src/catalog.rs",
+    "name": "look_ior_textured",
+    "testFile": "crates/simbiguity-materials/src/catalog.rs"
+  },
+  {
     "description": "Constructs a catalog Look entry with cited layered-surface parameters (clearcoat, sheen, or anisotropy).",
     "filePath": "crates/simbiguity-materials/src/catalog.rs",
     "name": "look_layered",
@@ -13855,6 +14041,12 @@
     "description": "A translucent dielectric's look with a measured index of refraction and measured subsurface scattering parameters.",
     "filePath": "crates/simbiguity-materials/src/catalog.rs",
     "name": "look_subsurface",
+    "testFile": "crates/simbiguity-materials/src/catalog.rs"
+  },
+  {
+    "description": "A translucent dielectric's look with a measured index of refraction, optional texture recipe, and measured subsurface scattering parameters.",
+    "filePath": "crates/simbiguity-materials/src/catalog.rs",
+    "name": "look_subsurface_textured",
     "testFile": "crates/simbiguity-materials/src/catalog.rs"
   },
   {
@@ -14739,10 +14931,28 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "A `size × size` tile of Carrara marble tiles covering 1 m × 1 m, with domain-warped calcite veins and recessed mortar grout joints for parallax occlusion mapping. Vectorised two texels at a time via [`F64x2`].",
+    "filePath": "crates/simbiguity-texture/src/stone.rs",
+    "name": "marble",
+    "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
     "description": "Marble bust under a dramatic angled spotlight: plain chalky diffuse marble on the left beside measured subsurface-scattered marble on the right so the warm, soft shadow terminator stands out immediately.",
     "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
     "name": "marble_bust_scene",
     "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
+  },
+  {
+    "description": "Evaluates one texel of Carrara marble tiles at `(u, v)`.",
+    "filePath": "crates/simbiguity-texture/src/stone.rs",
+    "name": "marble_sample",
+    "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
+    "description": "Evaluates two adjacent texels of Carrara marble tiles along row `v`, bit-identical to [`marble_sample`].",
+    "filePath": "crates/simbiguity-texture/src/stone.rs",
+    "name": "marble_sample_x2",
+    "testFile": "crates/simbiguity-texture/src/stone.rs"
   },
   {
     "description": "Measured Jensen et al. (2001) Carrara marble subsurface material.",
@@ -14960,6 +15170,12 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/coords.rs"
+  },
+  {
+    "description": "Mean positive curvature of a curved armrest cylinder, computed via `TriMesh::vertex_curvature` so wear follows real mesh geometry.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "mean_positive_curvature",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
     "description": "Measures reverberation time from a response by a T30 fit to its Schroeder decay, as ISO 3382 does.",
@@ -18618,6 +18834,12 @@
     "testFile": "site/js/simbiguity-fluids.test.js"
   },
   {
+    "description": "Populates a `<select>` element with one `<option>` per slug in `slugs`, formatted with `labelFn`. @param {Document} doc @param {HTMLSelectElement} selectEl @param {readonly string[]} slugs @param {(slug: string) => string} labelFn",
+    "filePath": "site/demos/material-library/panel.js",
+    "name": "populateSelect",
+    "testFile": "site/demos/material-library/panel.test.js"
+  },
+  {
     "description": "How porous a surface with this `roughness` is, `0..=1`: rough surfaces (stone, wood, soil) soak water in, smooth ones (glazed, polished, metal) shed it. Lagarde treats perceptual roughness above about 0.5 as porous; metals are never porous.",
     "filePath": "crates/simbiguity-render/src/rain.rs",
     "name": "porosity",
@@ -21073,6 +21295,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
   },
   {
+    "description": "Builds a gallery scene with aging parameters: `mode` `0` gallery, `1` normals, `2` seeds, `3` aging, `4` parallax; `age_years` (`0..=100`), `environment` (`0` dry room, `1` damp cellar, `2` outdoors) and `focus` (`0` all, `1` chair, `2` lamp, `3` pan comparison, `4` dusty shelf).",
+    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
+    "name": "render_gallery_new_weathered",
+    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
+  },
+  {
     "description": "Orbits the gallery camera by yaw and pitch in degrees.",
     "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
     "name": "render_gallery_orbit",
@@ -23083,6 +23311,12 @@
     "testFile": "xtask/src/libtest_output_tests.rs"
   },
   {
+    "description": "A `size × size` tile of flaking iron rust covering 30 cm: layered ferric-oxide blisters standing proud beside pitted dark iron crevices.",
+    "filePath": "crates/simbiguity-texture/src/metal.rs",
+    "name": "rust",
+    "testFile": "crates/simbiguity-texture/src/metal.rs"
+  },
+  {
     "description": "A test's module::name path as a developer would grep for it.",
     "filePath": "site/status/report-view.js",
     "name": "rustPath",
@@ -23090,6 +23324,12 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Rust-spread mask (`0..=1`) driven by mesh curvature (`< 0` marks concave moisture-trapping crevices), cavity `ao`, `age_years`, `env`, and tileable noise at `(u, v)`. Driven by [`corrosion_depth_um`]: a dry room (ISO 9223 C1) barely specks iron even after decades, whereas a damp cellar (C4) or outdoors (C5) grows thick spreading rust fronts out of crevices.",
+    "filePath": "crates/simbiguity-texture/src/weathering.rs",
+    "name": "rust_spread",
+    "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
     "description": "The S/P ratio of a black body: how bright it looks to rods compared with a light meter; about 1.41 for a 2856 K filament bulb.",
@@ -23483,6 +23723,12 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/view.rs"
+  },
+  {
+    "description": "Scuff mask (`0..=1`) along a walking or contact `path` (polyline in UV space) of half-width `width`, aged by `age_years`.",
+    "filePath": "crates/simbiguity-texture/src/weathering.rs",
+    "name": "scuffs_along",
+    "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
     "description": "The width of the chair seat's shadow edge on the floor for a bulb of the given radius, by similar triangles.",
@@ -24260,6 +24506,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
+    "description": "A `size × size` tile of riven blue-grey slate covering 1 m × 1 m: stepped metamorphic cleavage terraces, fine foliation ripples and faint iron-oxide mineral veins.",
+    "filePath": "crates/simbiguity-texture/src/stone.rs",
+    "name": "slate",
+    "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
     "description": "Slerp blend weights with a lerp fallback for nearly identical rotations.",
     "filePath": "crates/simbiguity-math/src/quat.rs",
     "name": "slerp_weights",
@@ -24404,6 +24656,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/lib.rs"
+  },
+  {
+    "description": "Evaluates Hermite smoothstep across two SIMD f64 lanes (F64x2) for vectorised marble baking.",
+    "filePath": "crates/simbiguity-texture/src/stone.rs",
+    "name": "smoothstep_x2",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stone.rs"
   },
   {
     "description": "Two-lane F64x2 smoothstep interpolation matching scalar smoothstep bit for bit",
@@ -26690,6 +26952,17 @@
     "testFile": "crates/simbiguity-colour/src/cie.rs"
   },
   {
+    "description": "Converts a simbiguity-texture RGBA8 Image into a simbiguity-render Texture with its sRGB flag.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "to_texture",
+    "tags": [
+      "3d-rendering",
+      "textures",
+      "weathering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
     "description": "Quantizes a clamped linear 0..=1 reflectance channel to a rounded RGBA8 byte for Fresnel LUT textures.",
     "filePath": "crates/simbiguity-render/src/brdf_fresnel.rs",
     "name": "to_u8",
@@ -27361,6 +27634,12 @@
       "fluids"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Uploads albedo, ORM, normal and height maps to `s` and returns [`Maps`] with `parallax_scale` enabled.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "upload_maps_with_height",
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
     "description": "Sends the probe atlas to the GPU only when the probes' version changed since the last frame; forgets the upload when probes are removed.",

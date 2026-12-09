@@ -292,17 +292,49 @@ const fn look_metal_layered(
     })
 }
 
-/// A solid's look with a measured index of refraction.
-const fn look_ior(albedo: [f64; 3], roughness: f64, ior: f64) -> Option<Look> {
+/// A solid's look with a measured index of refraction and optional texture recipe.
+const fn look_ior_textured(
+    albedo: [f64; 3],
+    roughness: f64,
+    ior: f64,
+    texture: Option<&'static str>,
+) -> Option<Look> {
     Some(Look {
         albedo: cite(albedo, ESTIMATE),
         roughness: cite(roughness, ESTIMATE),
         ior: Some(cite(ior, "refractiveindex")),
-        texture: None,
+        texture,
         transmission: None,
         layers: None,
         optical_constants: None,
         subsurface: None,
+    })
+}
+
+/// A solid's look with a measured index of refraction.
+#[cfg(test)]
+const fn look_ior(albedo: [f64; 3], roughness: f64, ior: f64) -> Option<Look> {
+    look_ior_textured(albedo, roughness, ior, None)
+}
+
+/// A translucent dielectric's look with a measured index of refraction,
+/// optional texture recipe, and measured subsurface scattering parameters.
+const fn look_subsurface_textured(
+    albedo: [f64; 3],
+    roughness: f64,
+    ior: f64,
+    texture: Option<&'static str>,
+    subsurface: &'static Subsurface,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, ESTIMATE),
+        roughness: cite(roughness, ESTIMATE),
+        ior: Some(cite(ior, "refractiveindex")),
+        texture,
+        transmission: None,
+        layers: None,
+        optical_constants: None,
+        subsurface: Some(subsurface),
     })
 }
 
@@ -314,16 +346,7 @@ const fn look_subsurface(
     ior: f64,
     subsurface: &'static Subsurface,
 ) -> Option<Look> {
-    Some(Look {
-        albedo: cite(albedo, ESTIMATE),
-        roughness: cite(roughness, ESTIMATE),
-        ior: Some(cite(ior, "refractiveindex")),
-        texture: None,
-        transmission: None,
-        layers: None,
-        optical_constants: None,
-        subsurface: Some(subsurface),
-    })
+    look_subsurface_textured(albedo, roughness, ior, None, subsurface)
 }
 
 /// A see-through dielectric's look with measured index of refraction,
@@ -614,7 +637,13 @@ pub const MATERIALS: &[Material] = &[
         name: "Marble",
         phase: Phase::Solid,
         metal: false,
-        look: look_subsurface([0.80, 0.78, 0.74], 0.3, 1.572, &sss::MARBLE),
+        look: look_subsurface_textured(
+            [0.80, 0.78, 0.74],
+            0.3,
+            1.572,
+            Some("marble"),
+            &sss::MARBLE,
+        ),
         mechanics: Mechanics {
             density: cite(2680.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
@@ -645,7 +674,7 @@ pub const MATERIALS: &[Material] = &[
         name: "Granite",
         phase: Phase::Solid,
         metal: false,
-        look: look_ior([0.35, 0.33, 0.31], 0.5, 1.544),
+        look: look_ior_textured([0.35, 0.33, 0.31], 0.5, 1.544, Some("granite")),
         mechanics: Mechanics {
             density: cite(2630.0, "incropera"),
             friction: Some(cite(0.60, ESTIMATE)),
@@ -669,7 +698,7 @@ pub const MATERIALS: &[Material] = &[
         name: "Slate",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.10, 0.11, 0.12], ESTIMATE, 0.6, None),
+        look: look([0.10, 0.11, 0.12], ESTIMATE, 0.6, Some("slate")),
         mechanics: Mechanics {
             density: cite(2800.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
@@ -1092,7 +1121,7 @@ pub const MATERIALS: &[Material] = &[
             [0.64, 0.65, 0.67],
             "physicallybased",
             0.36,
-            None,
+            Some("brushed-steel"),
             &layers::BRUSHED_STEEL,
             "iron",
         ),
@@ -1370,7 +1399,13 @@ pub const MATERIALS: &[Material] = &[
         name: "Linen",
         phase: Phase::Solid,
         metal: false,
-        look: look_layered([0.72, 0.68, 0.58], ESTIMATE, 0.9, None, &layers::LINEN),
+        look: look_layered(
+            [0.72, 0.68, 0.58],
+            ESTIMATE,
+            0.9,
+            Some("linen"),
+            &layers::LINEN,
+        ),
         mechanics: Mechanics {
             density: cite(1500.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
@@ -1463,7 +1498,13 @@ pub const MATERIALS: &[Material] = &[
         name: "Leather",
         phase: Phase::Solid,
         metal: false,
-        look: look_layered([0.20, 0.09, 0.04], ESTIMATE, 0.6, None, &layers::LEATHER),
+        look: look_layered(
+            [0.20, 0.09, 0.04],
+            ESTIMATE,
+            0.6,
+            Some("leather"),
+            &layers::LEATHER,
+        ),
         mechanics: Mechanics {
             density: cite(860.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
@@ -1999,7 +2040,22 @@ mod tests {
     /// so a renderer can paint oak with the oak generator.
     #[test]
     fn texture_recipes_name_real_presets() {
-        let presets = ["oak", "walnut", "floorboards", "plaster", "brass"];
+        let presets = [
+            "oak",
+            "walnut",
+            "floorboards",
+            "plaster",
+            "damask",
+            "brass",
+            "tarnished-brass",
+            "marble",
+            "granite",
+            "slate",
+            "leather",
+            "linen",
+            "brushed-steel",
+            "rust",
+        ];
         for m in all() {
             if let Some(t) = m.look.and_then(|l| l.texture) {
                 assert!(presets.contains(&t), "{} → {t}", m.id);

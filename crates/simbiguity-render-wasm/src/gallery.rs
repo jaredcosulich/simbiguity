@@ -13,6 +13,7 @@ use std::vec::Vec;
 use simbiguity_math::Vec3;
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, OrbitCamera, Texture};
 
+use crate::aging_scene::AgingFocus;
 use crate::gallery_scene::{gallery_scene, GalleryScene, Mode};
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -53,6 +54,62 @@ impl GalleryView {
                 max_distance: 6.0,
                 ..OrbitCamera::default()
             },
+            Mode::Aging(cfg) => match cfg.focus {
+                AgingFocus::All => OrbitCamera {
+                    target: Vec3::new(0.08, 0.48, -0.05),
+                    yaw: 16f64.to_radians(),
+                    pitch: 20f64.to_radians(),
+                    distance: 2.35,
+                    min_distance: 0.5,
+                    max_distance: 5.5,
+                    ..OrbitCamera::default()
+                },
+                AgingFocus::Chair => OrbitCamera {
+                    target: Vec3::new(-0.55, 0.56, -0.06),
+                    yaw: 32f64.to_radians(),
+                    pitch: 24f64.to_radians(),
+                    distance: 1.38,
+                    min_distance: 0.4,
+                    max_distance: 4.0,
+                    ..OrbitCamera::default()
+                },
+                AgingFocus::Lamp => OrbitCamera {
+                    target: Vec3::new(0.24, 0.58, -0.12),
+                    yaw: 22f64.to_radians(),
+                    pitch: 16f64.to_radians(),
+                    distance: 0.96,
+                    min_distance: 0.35,
+                    max_distance: 3.5,
+                    ..OrbitCamera::default()
+                },
+                AgingFocus::Pan => OrbitCamera {
+                    target: Vec3::new(-0.02, 0.36, 0.04),
+                    yaw: 4f64.to_radians(),
+                    pitch: 34f64.to_radians(),
+                    distance: 1.25,
+                    min_distance: 0.4,
+                    max_distance: 3.5,
+                    ..OrbitCamera::default()
+                },
+                AgingFocus::Shelf => OrbitCamera {
+                    target: Vec3::new(0.0, 0.63, -0.10),
+                    yaw: 24f64.to_radians(),
+                    pitch: 22f64.to_radians(),
+                    distance: 1.35,
+                    min_distance: 0.4,
+                    max_distance: 4.0,
+                    ..OrbitCamera::default()
+                },
+            },
+            Mode::Parallax => OrbitCamera {
+                target: Vec3::new(0.0, 0.04, -0.04),
+                yaw: 8f64.to_radians(),
+                pitch: 36f64.to_radians(),
+                distance: 1.52,
+                min_distance: 0.4,
+                max_distance: 4.0,
+                ..OrbitCamera::default()
+            },
             _ => OrbitCamera {
                 target: Vec3::ZERO,
                 yaw: 0.0,
@@ -91,6 +148,8 @@ impl GalleryView {
             Mode::Gallery => 0.0,
             Mode::Normals(_) => 1.0,
             Mode::Seeds => 2.0,
+            Mode::Aging(_) => 3.0,
+            Mode::Parallax => 4.0,
         };
         let at = g.scene.node(g.bulb).transform.transform_point(Vec3::ZERO);
         let halves = |i: usize| {
@@ -143,7 +202,25 @@ fn with(h: u32, f: impl FnOnce(&mut GalleryView, &mut [f64; GAL_READOUT_COUNT]) 
 /// last error when the size is refused.
 #[no_mangle]
 pub extern "C" fn render_gallery_new(mode: u32, material: u32, seed: u32, size: u32) -> u32 {
-    match GalleryView::new(Mode::from_ids(mode, material), u64::from(seed), size) {
+    render_gallery_new_weathered(mode, material, seed, size, 25.0, 0, 0)
+}
+
+/// Builds a gallery scene with aging parameters: `mode` `0` gallery, `1`
+/// normals, `2` seeds, `3` aging, `4` parallax; `age_years` (`0..=100`),
+/// `environment` (`0` dry room, `1` damp cellar, `2` outdoors) and `focus`
+/// (`0` all, `1` chair, `2` lamp, `3` pan comparison, `4` dusty shelf).
+#[no_mangle]
+pub extern "C" fn render_gallery_new_weathered(
+    mode: u32,
+    material: u32,
+    seed: u32,
+    size: u32,
+    age_years: f64,
+    environment: u32,
+    focus: u32,
+) -> u32 {
+    let m = Mode::from_weathered_ids(mode, material, age_years, environment, focus);
+    match GalleryView::new(m, u64::from(seed), size) {
         Ok(v) => VIEWS.with(|t| {
             let mut t = t.borrow_mut();
             t.push(Some((v, [0.0; GAL_READOUT_COUNT])));
@@ -502,6 +579,41 @@ mod tests {
         assert!(render_gallery_mesh_vertices_ptr(h, 0).is_null());
         assert!(render_gallery_mesh_surface_ptr(h, 0).is_null());
         assert!(render_gallery_mesh_indices_ptr(h, 0).is_null());
+    }
+
+    /// `render_gallery_new_weathered` builds both the aging showcase (mode 3)
+    /// and the parallax stone showcase (mode 4), emitting `BindHeightMap` and
+    /// `Uniform::Parallax` commands in the encoded frame.
+    #[test]
+    fn weathered_and_parallax_modes_encode_height_maps() {
+        let h_age = render_gallery_new_weathered(3, 0, 1, 16, 60.0, 1, 3);
+        assert_ne!(h_age, 0);
+        let words_age = render_gallery_encode(h_age, 320, 200);
+        assert!(words_age > 2);
+        assert_eq!(render_gallery_readouts(h_age), GAL_READOUT_COUNT as i32);
+        let r_age = unsafe {
+            core::slice::from_raw_parts(render_gallery_readouts_ptr(h_age), GAL_READOUT_COUNT)
+        };
+        assert_eq!(r_age[0], 3.0);
+        assert_eq!(render_gallery_free(h_age), OK);
+
+        let h_pom = render_gallery_new_weathered(4, 7, 2, 16, 25.0, 0, 0);
+        assert_ne!(h_pom, 0);
+        let words_pom = render_gallery_encode(h_pom, 320, 200);
+        assert!(words_pom > 2);
+        let frame = unsafe {
+            core::slice::from_raw_parts(render_gallery_commands_ptr(h_pom), words_pom as usize)
+        };
+        let cs = CommandBuffer::decode(frame).unwrap_or_default();
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, simbiguity_render::Command::BindHeightMap(_))));
+        assert!(cs.iter().any(|c| matches!(
+            c,
+            simbiguity_render::Command::SetUniformF32(simbiguity_render::Uniform::Parallax, v)
+                if *v > 0.0
+        )));
+        assert_eq!(render_gallery_free(h_pom), OK);
     }
 
     fn with_camera(h: u32) -> OrbitCamera {

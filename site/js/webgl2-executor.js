@@ -18,7 +18,7 @@ import {
   CommandBufferError, decodeCommands,
 } from "./command-decode.js";
 import {
-  FRESNEL_LUT_UNIT, LUT_UNIT, NEUTRAL, PROBE_UNIT, PROJECTOR_UNIT, attachCubeFace, bindPassTexture, bindProgramSamplers,
+  FRESNEL_LUT_UNIT, HEIGHT_UNIT, LUT_UNIT, NEUTRAL, PROBE_UNIT, PROJECTOR_UNIT, attachCubeFace, bindPassTexture, bindProgramSamplers,
   bindShadowTarget, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume,
   clearBoundTarget, drawFullscreenPass, resetFrameTextures, setLightsUniform, updateUploadedMesh,
   uploadProbesAtlas, upsertVolume,
@@ -35,7 +35,7 @@ export {
   CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
 } from "./command-decode.js";
 export {
-  FRESNEL_LUT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
+  FRESNEL_LUT_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
   SHADOW_SLOTS, SHADOW_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
 } from "./gl-bindings.js";
 export { HdrUnsupportedError } from "./gl-setup.js";
@@ -193,6 +193,7 @@ export class WebGL2Executor {
         case "probes": this.probes = uploadProbesAtlas(gl, this.probes, c); break;
         case "lut": bindUploadedTexture(gl, this.textures, c.id, LUT_UNIT); break;
         case "fresnelLut": bindUploadedTexture(gl, this.textures, c.id, FRESNEL_LUT_UNIT); break;
+        case "heightMap": bindUploadedTexture(gl, this.textures, c.id, HEIGHT_UNIT); break;
         case "pass": drawFullscreenPass(gl, PASS_PROGRAMS, this.currentId, c.id); break;
       }
     }

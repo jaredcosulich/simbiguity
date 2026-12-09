@@ -1,11 +1,12 @@
-//! Baking a material: from one formula per texel to three GPU-ready maps.
+//! Baking a material: from one formula per texel to GPU-ready maps.
 //!
 //! A physically based material (see `simbiguity-render`'s `brdf` module)
 //! needs, at every point of the surface:
 //!
 //! - an **albedo**: the colour of a non-metal, or the reflectance of a metal;
-//! - a **roughness** and a **metalness**;
-//! - which way the surface **faces**, perturbed by bumps too small to model.
+//! - an **ambient occlusion**, **roughness** and **metalness**;
+//! - which way the surface **faces**, perturbed by bumps too small to model;
+//! - a **height** map for parallax occlusion mapping.
 //!
 //! A generator describes one texel as a [`Sample`]. [`MaterialMaps::bake`]
 //! evaluates it over the tile and packs the result the way glTF 2.0 does:
@@ -13,8 +14,10 @@
 //! | map           | R           | G         | B        | A   |
 //! |---------------|-------------|-----------|----------|-----|
 //! | `albedo`      | colour (sRGB-encoded)  ||         | 255 |
-//! | `metal_rough` | 255 (unused)| roughness | metalness| 255 |
+//! | `metal_rough` | occlusion   | roughness | metalness| 255 |
 //! | `normal`      | x           | y         | z        | 255 |
+//! | `height`      | height (0 = trough, 255 = crest) || 255 |
+//! | `ao`          | ambient occlusion (0 = cavity, 255 = open) || 255 |
 
 use alloc::vec::Vec;
 
@@ -35,17 +38,23 @@ pub struct Sample {
     pub height: f64,
 }
 
-/// The three maps of one tileable material.
+/// The five maps of one tileable material.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MaterialMaps {
     /// Base colour, sRGB-encoded (upload as an sRGB texture).
     pub albedo: Image,
-    /// G = roughness, B = metalness (linear).
+    /// R = ambient occlusion, G = roughness, B = metalness (linear, glTF ORM).
     pub metal_rough: Image,
     /// Tangent-space normals, encoded by [`crate::normal::encode_component`].
     pub normal: Image,
+    /// Normalised height map (`0` = deepest groove, `255` = highest crest, linear).
+    pub height: Image,
+    /// Cavity ambient occlusion (`0` = occluded groove, `255` = open crest, linear).
+    pub ao: Image,
     /// How many metres of surface one tile covers.
     pub tile_metres: f64,
+    /// Peak-to-trough height span across the tile, metres (`0` when flat).
+    pub height_range: f64,
 }
 
 /// Encodes one texel's [`Sample`] into `albedo`, `metal_rough` and `heights`.
@@ -73,22 +82,157 @@ fn write_texel(
     heights.push(s.height);
 }
 
-/// Converts baked heights into a tangent-space normal map and bundles all
-/// three maps into a [`MaterialMaps`].
+/// Encodes normalised heights into a grayscale RGBA8 image (`0` = trough,
+/// `255` = crest; flat surfaces encode `255`) and returns `(height_img, range)`.
+fn encode_heights(heights: &[f64], size: u32) -> (Image, f64) {
+    let mut min_h = f64::INFINITY;
+    let mut max_h = f64::NEG_INFINITY;
+    for &h in heights {
+        if h < min_h {
+            min_h = h;
+        }
+        if h > max_h {
+            max_h = h;
+        }
+    }
+    let range = if min_h.is_finite() && max_h.is_finite() {
+        (max_h - min_h).max(0.0)
+    } else {
+        0.0
+    };
+    let mut img = Image::new(size, size);
+    if range <= 1e-12 {
+        img.pixels.fill(255);
+        return (img, 0.0);
+    }
+    let inv_range = 1.0 / range;
+    for (&h, p) in heights.iter().zip(img.pixels.chunks_exact_mut(4)) {
+        let b = unorm8((h - min_h) * inv_range);
+        p[0] = b;
+        p[1] = b;
+        p[2] = b;
+        p[3] = 255;
+    }
+    (img, range)
+}
+
+/// Computes cavity ambient occlusion from a wrapped height field and writes
+/// the same occlusion byte into `metal_rough`'s red channel (glTF ORM).
+///
+/// Texels sitting below their local neighbourhood average are darkened in
+/// proportion to the local cavity slope `dip / texel`; flat surfaces receive
+/// `1.0` (`255`).
+fn encode_ao(
+    heights: &[f64],
+    size: u32,
+    texel: f64,
+    height_range: f64,
+    metal_rough: &mut Image,
+) -> Image {
+    let n = size as usize;
+    let mut ao = Image::new(size, size);
+    if height_range <= 1e-12 || texel <= 1e-12 {
+        ao.pixels.fill(255);
+        for p in metal_rough.pixels.chunks_exact_mut(4) {
+            p[0] = 255;
+        }
+        return ao;
+    }
+    let scale = 3.0 / texel;
+    let r2 = 2usize.min(n.saturating_sub(1));
+    let eval = |h0: f64, near_sum: f64, wide_sum: f64| -> u8 {
+        let near = 0.25 * near_sum;
+        let wide = 0.25 * wide_sum;
+        let dip = (0.55 * (near - h0) + 0.45 * (wide - h0)).max(0.0);
+        let occ = (1.0 / (1.0 + dip * scale)).clamp(0.15, 1.0);
+        unorm8(occ)
+    };
+    for y in 0..n {
+        let row = &heights[y * n..(y + 1) * n];
+        let row_m1 = &heights[((y + n - 1) % n) * n..(((y + n - 1) % n) + 1) * n];
+        let row_p1 = &heights[((y + 1) % n) * n..(((y + 1) % n) + 1) * n];
+        let row_m2 = &heights[((y + n - r2) % n) * n..(((y + n - r2) % n) + 1) * n];
+        let row_p2 = &heights[((y + r2) % n) * n..(((y + r2) % n) + 1) * n];
+        let ao_row = &mut ao.pixels[y * n * 4..(y + 1) * n * 4];
+        let mr_row = &mut metal_rough.pixels[y * n * 4..(y + 1) * n * 4];
+
+        if n >= 5 {
+            // Fast interior path with zero modulo divisions.
+            for x in 2..n - 2 {
+                let b = eval(
+                    row[x],
+                    row[x - 1] + row[x + 1] + row_m1[x] + row_p1[x],
+                    row[x - 2] + row[x + 2] + row_m2[x] + row_p2[x],
+                );
+                let o = x * 4;
+                ao_row[o] = b;
+                ao_row[o + 1] = b;
+                ao_row[o + 2] = b;
+                ao_row[o + 3] = 255;
+                mr_row[o] = b;
+            }
+            for x in [0, 1, n - 2, n - 1] {
+                let xm1 = (x + n - 1) % n;
+                let xp1 = (x + 1) % n;
+                let xm2 = (x + n - r2) % n;
+                let xp2 = (x + r2) % n;
+                let b = eval(
+                    row[x],
+                    row[xm1] + row[xp1] + row_m1[x] + row_p1[x],
+                    row[xm2] + row[xp2] + row_m2[x] + row_p2[x],
+                );
+                let o = x * 4;
+                ao_row[o] = b;
+                ao_row[o + 1] = b;
+                ao_row[o + 2] = b;
+                ao_row[o + 3] = 255;
+                mr_row[o] = b;
+            }
+        } else {
+            for x in 0..n {
+                let xm1 = (x + n - 1) % n;
+                let xp1 = (x + 1) % n;
+                let xm2 = (x + n - r2) % n;
+                let xp2 = (x + r2) % n;
+                let b = eval(
+                    row[x],
+                    row[xm1] + row[xp1] + row_m1[x] + row_p1[x],
+                    row[xm2] + row[xp2] + row_m2[x] + row_p2[x],
+                );
+                let o = x * 4;
+                ao_row[o] = b;
+                ao_row[o + 1] = b;
+                ao_row[o + 2] = b;
+                ao_row[o + 3] = 255;
+                mr_row[o] = b;
+            }
+        }
+    }
+    ao
+}
+
+/// Converts baked heights into tangent-space normals, normalised height and
+/// cavity ambient occlusion, and bundles all five maps into a [`MaterialMaps`].
 fn finish_maps(
     albedo: Image,
-    metal_rough: Image,
+    mut metal_rough: Image,
     heights: &[f64],
     size: u32,
     tile_metres: f64,
 ) -> MaterialMaps {
     let inv = 1.0 / f64::from(size);
-    let normals = normals_from_height(heights, size, size, tile_metres * inv);
+    let texel = tile_metres * inv;
+    let normals = normals_from_height(heights, size, size, texel);
+    let (height, height_range) = encode_heights(heights, size);
+    let ao = encode_ao(heights, size, texel, height_range, &mut metal_rough);
     MaterialMaps {
         albedo,
         metal_rough,
         normal: encode_normals(&normals, size, size),
+        height,
+        ao,
         tile_metres,
+        height_range,
     }
 }
 
@@ -178,10 +322,16 @@ impl MaterialMaps {
         ))
     }
 
-    /// One hash over all three maps (see [`Image::hash`]).
+    /// One hash over all five maps (see [`Image::hash`]).
     pub fn hash(&self) -> u64 {
         let mut all = Vec::new();
-        for img in [&self.albedo, &self.metal_rough, &self.normal] {
+        for img in [
+            &self.albedo,
+            &self.metal_rough,
+            &self.normal,
+            &self.height,
+            &self.ao,
+        ] {
             all.extend_from_slice(&img.pixels);
         }
         crate::image::fnv1a(&all)
@@ -309,6 +459,31 @@ mod tests {
             };
             assert_eq!(a, b, "size={size}");
             assert_eq!(a.hash(), b.hash(), "hash mismatch size={size}");
+        }
+    }
+
+    /// A grooved surface normalises its `height` map into `0..=255`, records
+    /// positive `height_range`, darkens cavity `ao` inside the recess, and
+    /// mirrors AO into `metal_rough.r` (glTF ORM packing).
+    #[test]
+    fn height_and_ao_maps_capture_grooves_and_pack_orm() {
+        let Ok(m) = MaterialMaps::bake(16, 0.16, |u, _| {
+            let in_groove = (u - 0.5).abs() < 0.12;
+            Sample {
+                albedo: [0.5; 3],
+                roughness: 0.4,
+                metallic: 0.0,
+                height: if in_groove { -0.004 } else { 0.0 },
+            }
+        }) else {
+            panic!("bake failed")
+        };
+        assert!((m.height_range - 0.004).abs() < 1e-9);
+        assert_eq!(m.height.get(8, 8)[0], 0);
+        assert_eq!(m.height.get(1, 8)[0], 255);
+        assert!(m.ao.get(8, 8)[0] < m.ao.get(1, 8)[0]);
+        for (mr, ao) in m.metal_rough.pixels.chunks(4).zip(m.ao.pixels.chunks(4)) {
+            assert_eq!(mr[0], ao[0], "metal_rough.r must carry packed cavity AO");
         }
     }
 }

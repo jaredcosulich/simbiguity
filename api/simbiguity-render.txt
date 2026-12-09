@@ -195,7 +195,8 @@ commands.rs: Uniform :: Coat = 37
 commands.rs: Uniform :: Sheen = 38
 commands.rs: Uniform :: Film = 39
 commands.rs: Uniform :: Subsurface = 40
-commands.rs: impl Uniform :: pub const COUNT: u32 = 41
+commands.rs: Uniform :: Parallax = 41
+commands.rs: impl Uniform :: pub const COUNT: u32 = 42
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
 commands.rs: impl Uniform :: pub fn shadow_mat(s: usize) -> Uniform
 commands.rs: impl Uniform :: pub fn shadow_params(s: usize) -> Uniform
@@ -242,6 +243,7 @@ commands.rs: Command :: UploadProbes
 commands.rs: Command :: SetCull(Cull)
 commands.rs: Command :: BindLut(u32)
 commands.rs: Command :: BindFresnelLut(u32)
+commands.rs: Command :: BindHeightMap(u32)
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -725,8 +727,10 @@ scene.rs: pub struct Maps
 scene.rs: struct Maps :: pub albedo: Option<TextureId>
 scene.rs: struct Maps :: pub metal_rough: Option<TextureId>
 scene.rs: struct Maps :: pub normal: Option<TextureId>
+scene.rs: struct Maps :: pub height: Option<TextureId>
 scene.rs: struct Maps :: pub uv_scale: [f32; 2]
 scene.rs: struct Maps :: pub normal_strength: f32
+scene.rs: struct Maps :: pub parallax_scale: f32
 scene.rs: impl Maps :: pub const NONE: Maps = Maps
 scene.rs: impl Maps :: pub fn words(&self) -> [u32; 3]
 scene.rs: pub const NO_TEXTURE: u32 = u32::MAX

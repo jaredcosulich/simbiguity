@@ -292,6 +292,7 @@ fn add_panel(
         normal: None,
         uv_scale: [1.0, 1.0],
         normal_strength: 1.0,
+        ..Maps::NONE
     };
 
     let transform = Mat4::translation(Vec3::new(center_xz[0], 0.0, center_xz[1]))

@@ -245,6 +245,94 @@ impl TriMesh {
         m.stitch(0, n as u32, segments + 1, true);
         m
     }
+
+    /// A subdivided icosphere of `radius`, centred on the origin, with
+    /// nearly uniform triangle areas and shared watertight vertices (no
+    /// polar pinching). `subdivisions = 0` is a 20-triangle icosahedron;
+    /// each subdivision splits every triangle into four.
+    pub fn icosphere(radius: f64, subdivisions: u32) -> TriMesh {
+        use alloc::vec;
+        let phi = 0.5 * (1.0 + float::sqrt(5.0));
+        let mut verts: Vec<Vec3> = vec![
+            Vec3::new(-1.0, phi, 0.0),
+            Vec3::new(1.0, phi, 0.0),
+            Vec3::new(-1.0, -phi, 0.0),
+            Vec3::new(1.0, -phi, 0.0),
+            Vec3::new(0.0, -1.0, phi),
+            Vec3::new(0.0, 1.0, phi),
+            Vec3::new(0.0, -1.0, -phi),
+            Vec3::new(0.0, 1.0, -phi),
+            Vec3::new(phi, 0.0, -1.0),
+            Vec3::new(phi, 0.0, 1.0),
+            Vec3::new(-phi, 0.0, -1.0),
+            Vec3::new(-phi, 0.0, 1.0),
+        ]
+        .into_iter()
+        .map(|v| v.normalize().unwrap_or(Vec3::Y))
+        .collect();
+        let mut tris: Vec<[u32; 3]> = vec![
+            [0, 11, 5],
+            [0, 5, 1],
+            [0, 1, 7],
+            [0, 7, 10],
+            [0, 10, 11],
+            [1, 5, 9],
+            [5, 11, 4],
+            [11, 10, 2],
+            [10, 7, 6],
+            [7, 1, 8],
+            [3, 9, 4],
+            [3, 4, 2],
+            [3, 2, 6],
+            [3, 6, 8],
+            [3, 8, 9],
+            [4, 9, 5],
+            [2, 4, 11],
+            [6, 2, 10],
+            [8, 6, 7],
+            [9, 8, 1],
+        ];
+        // Cap subdivisions so a caller cannot accidentally allocate billions of vertices.
+        let steps = subdivisions.min(6);
+        for _ in 0..steps {
+            let mut edges: Vec<((u32, u32), u32)> = Vec::with_capacity(tris.len() * 3);
+            let mut next: Vec<[u32; 3]> = Vec::with_capacity(tris.len() * 4);
+            let mut mid = |a: u32, b: u32| -> u32 {
+                let key = if a < b { (a, b) } else { (b, a) };
+                if let Some(&(_, idx)) = edges.iter().find(|&&(k, _)| k == key) {
+                    return idx;
+                }
+                let p = (verts[a as usize] + verts[b as usize])
+                    .normalize()
+                    .unwrap_or(Vec3::Y);
+                let idx = verts.len() as u32;
+                verts.push(p);
+                edges.push((key, idx));
+                idx
+            };
+            for [a, b, c] in tris {
+                let ab = mid(a, b);
+                let bc = mid(b, c);
+                let ca = mid(c, a);
+                next.push([a, ab, ca]);
+                next.push([b, bc, ab]);
+                next.push([c, ca, bc]);
+                next.push([ab, bc, ca]);
+            }
+            tris = next;
+        }
+        let mut m = TriMesh::default();
+        for &n in &verts {
+            let u = 0.5 + float::atan2(n.x, n.z) / TAU;
+            let v = 0.5 + float::asin(n.y.clamp(-1.0, 1.0)) / PI;
+            let t = Vec3::new(n.z, 0.0, -n.x).normalize().unwrap_or(Vec3::X);
+            m.push(n * radius, n, [u, v], t, 1.0);
+        }
+        for [a, b, c] in tris {
+            m.tri(a, b, c);
+        }
+        m
+    }
 }
 
 /// `path` with every point closer than a nanometre to the one before it
@@ -494,5 +582,22 @@ mod tests {
         for p in &t.positions {
             assert!((Vec3::new(0.0, p.y, p.z).length() - 0.25).abs() < 1e-12);
         }
+    }
+
+    /// An icosphere subdivides a regular icosahedron (`20 * 4^subdivisions`
+    /// faces) with every vertex at distance `radius` from the origin and
+    /// outward-facing normals.
+    #[test]
+    fn icosphere_places_vertices_on_sphere_and_scales_face_count() {
+        let m0 = TriMesh::icosphere(0.5, 0);
+        assert_eq!(m0.triangle_count(), 20);
+        assert_eq!(m0.vertex_count(), 12);
+        let m2 = TriMesh::icosphere(0.5, 2);
+        assert_eq!(m2.triangle_count(), 320);
+        for (&p, &n) in m2.positions.iter().zip(&m2.normals) {
+            assert!((p.length() - 0.5).abs() < 1e-12);
+            assert!((n - p.normalize().unwrap()).length() < 1e-12);
+        }
+        assert!(m2.signed_volume() > 0.0);
     }
 }

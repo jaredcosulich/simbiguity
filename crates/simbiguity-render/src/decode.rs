@@ -293,6 +293,10 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             need(1)?;
             Command::BindFresnelLut(p[0])
         }
+        28 => {
+            need(1)?;
+            Command::BindHeightMap(p[0])
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -365,6 +369,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         Sheen,
         Film,
         Subsurface,
+        Parallax,
     ]
     .get(v as usize)
     .copied()
@@ -810,9 +815,10 @@ mod tests {
 
     /// The indirect light uniforms sit at 32..=35, volumetric attenuation sits
     /// at 36, layered surface uniforms `u_coat` (37) and `u_sheen` (38) follow,
-    /// spectral Fresnel / thin-film control `u_film` sits at 39, and
-    /// subsurface scattering `u_subsurface` sits at 40.
-    /// Slot 41 does not exist, so the JS table must stop at 40 too.
+    /// spectral Fresnel / thin-film control `u_film` sits at 39, subsurface
+    /// scattering `u_subsurface` sits at 40, and parallax occlusion mapping
+    /// `u_parallax` sits at 41. Slot 42 does not exist, so the JS table must
+    /// stop at 41 too.
     #[test]
     fn gi_uniforms_are_thirty_two_to_thirty_five() {
         assert_eq!(uniform(32), Some(Uniform::ProbeOrigin));
@@ -824,8 +830,9 @@ mod tests {
         assert_eq!(uniform(38), Some(Uniform::Sheen));
         assert_eq!(uniform(39), Some(Uniform::Film));
         assert_eq!(uniform(40), Some(Uniform::Subsurface));
-        assert_eq!(uniform(41), None);
-        assert_eq!(Uniform::COUNT, 41);
+        assert_eq!(uniform(41), Some(Uniform::Parallax));
+        assert_eq!(uniform(42), None);
+        assert_eq!(Uniform::COUNT, 42);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects
@@ -982,6 +989,30 @@ mod tests {
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, header(25, 0)]),
             Err(DecodeError::BadLength { op: 25, at: 2 })
+        );
+    }
+
+    /// `BindHeightMap` (opcode 28) and `Uniform::Parallax` (slot 41) round-trip
+    /// through the command buffer, and wrong payload lengths are rejected.
+    #[test]
+    fn bind_height_map_and_parallax_uniform_round_trip() {
+        let cmds = vec![
+            Command::BindHeightMap(6),
+            Command::SetUniformVec4(Uniform::Parallax, [0.04, 1.0, 0.0, 0.0]),
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+        let header = |op: u32, n: u32| op | (n << 8);
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(28, 0)]),
+            Err(DecodeError::BadLength { op: 28, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(28, 2), 1, 2]),
+            Err(DecodeError::BadLength { op: 28, at: 2 })
         );
     }
 }

@@ -269,6 +269,35 @@ fn log10(x: f64) -> f64 {
     ln(x) / core::f64::consts::LN_10
 }
 
+/// Beverloo's law mass discharge rate `W` (kg/s) for dry grains flowing out of
+/// a circular horizontal orifice of diameter `orifice_diameter` (`D`, metres):
+///
+/// `W = C · ρ_b · √g · (D − k·d)^(5/2)` when `D > k·d`, and `0` when the
+/// opening is narrower than the empty annulus `k·d` (arching / jamming).
+///
+/// Independent of the fill height above the opening (Janssen stress
+/// saturation): an hourglass runs at a steady rate from full to nearly empty.
+pub fn beverloo_mass_flow_rate(
+    beverloo_c: f64,
+    bulk_density: f64,
+    gravity: f64,
+    orifice_diameter: f64,
+    beverloo_k: f64,
+    grain_diameter: f64,
+) -> Result<f64, MaterialError> {
+    let c = positive(beverloo_c, "Beverloo C")?;
+    let rho_b = positive(bulk_density, "bulk density")?;
+    let g = positive(gravity, "gravity")?;
+    let d_orifice = positive(orifice_diameter, "orifice diameter")?;
+    let k = in_range(beverloo_k, 0.0, 10.0, "Beverloo k")?;
+    let d_grain = positive(grain_diameter, "grain diameter")?;
+    let eff = d_orifice - k * d_grain;
+    if eff <= 0.0 {
+        return Ok(0.0);
+    }
+    Ok(c * rho_b * sqrt(g) * eff * eff * sqrt(eff))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -530,5 +559,45 @@ mod tests {
             metal_albedo(find("air").unwrap()),
             Err(MaterialError::NoData("optical constants"))
         );
+    }
+
+    /// Beverloo's law for dry quartz sand (C = 0.58, ρ_b = 1500 kg/m³,
+    /// D = 10 mm, d = 1 mm, k = 1.5) gives W ≈ 0.0182 kg/s, jams to 0 when
+    /// D ≤ k·d, scales as (D − k·d)^(5/2), and rejects invalid parameters.
+    #[test]
+    fn beverloo_mass_flow_rate_matches_reference_and_arching() {
+        let dry = find("dry-sand").unwrap().mechanics.granular.unwrap();
+        let w = beverloo_mass_flow_rate(
+            dry.beverloo_c.value,
+            dry.bulk_density.value,
+            9.80665,
+            0.010,
+            dry.beverloo_k.value,
+            dry.grain_diameter.value,
+        )
+        .unwrap();
+        assert!(
+            (w - 0.01815).abs() < 2e-4,
+            "expected ~0.0182 kg/s, got {w:.6}"
+        );
+        // Arching / jamming when D <= k * d.
+        assert_eq!(
+            beverloo_mass_flow_rate(0.58, 1500.0, 9.80665, 0.0015, 1.5, 0.001),
+            Ok(0.0)
+        );
+        assert_eq!(
+            beverloo_mass_flow_rate(0.58, 1500.0, 9.80665, 0.001, 1.5, 0.001),
+            Ok(0.0)
+        );
+        // Doubling effective diameter multiplies flow by 2^(5/2) = 4√2.
+        let w2 = beverloo_mass_flow_rate(0.58, 1500.0, 9.80665, 0.0185, 1.5, 0.001).unwrap();
+        assert!((w2 / w - 4.0 * core::f64::consts::SQRT_2).abs() < 1e-9);
+        // Invalid parameters are rejected.
+        assert!(beverloo_mass_flow_rate(0.0, 1500.0, 9.81, 0.01, 1.5, 0.001).is_err());
+        assert!(beverloo_mass_flow_rate(0.58, -1.0, 9.81, 0.01, 1.5, 0.001).is_err());
+        assert!(beverloo_mass_flow_rate(0.58, 1500.0, 0.0, 0.01, 1.5, 0.001).is_err());
+        assert!(beverloo_mass_flow_rate(0.58, 1500.0, 9.81, 0.0, 1.5, 0.001).is_err());
+        assert!(beverloo_mass_flow_rate(0.58, 1500.0, 9.81, 0.01, -0.1, 0.001).is_err());
+        assert!(beverloo_mass_flow_rate(0.58, 1500.0, 9.81, 0.01, 1.5, 0.0).is_err());
     }
 }

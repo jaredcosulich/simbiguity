@@ -9,10 +9,12 @@ uniform float u_scale;
 
 out vec3 v_normal;
 out vec3 v_world;
+out float v_grain_id;
 
 void main() {
   vec3 world = a_position * u_scale + a_offset;
   v_world = world;
   v_normal = a_normal;
+  v_grain_id = float(gl_InstanceID);
   gl_Position = u_viewProj * vec4(world, 1.0);
 }

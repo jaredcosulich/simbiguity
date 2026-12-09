@@ -731,4 +731,110 @@ async function load(stem) {
             "cloth_64x64_simd_speedup = {ratio:.2}x, expected >= 1.3x"
         );
     }
+
+    /// Native `GranularDemo` state hashes match the compiled scalar and SIMD
+    /// `simbiguity_physics_wasm` modules bit-for-bit (`0` diff) across the
+    /// hourglass, beach-walk height-field, and ball-crater presets.
+    #[test]
+    fn granular_deterministic_native_matches_wasm() {
+        use simbiguity_physics_view::granular::{GranularDemo, GranularPreset};
+
+        let root = repo_root();
+        let pkg = root.join("site/pkg");
+        for file in [
+            "simbiguity_physics_wasm.wasm",
+            "simbiguity_physics_wasm.simd.wasm",
+        ] {
+            assert!(
+                pkg.join(file).is_file(),
+                "missing built WASM bridge site/pkg/{file}; run scripts/build-site.sh"
+            );
+        }
+
+        let mut demo = GranularDemo::new().expect("granular demo");
+        let native_hourglass = demo.state_hash();
+        demo.load_preset(GranularPreset::BeachWalk)
+            .expect("beach walk");
+        let native_beach = demo.state_hash();
+        demo.load_preset(GranularPreset::BallCrater)
+            .expect("ball crater");
+        let native_crater = demo.state_hash();
+        let native = (native_hourglass, native_beach, native_crater);
+
+        let script = r#"
+const fs = require("fs");
+const path = require("path");
+const pkgDir = process.argv[1];
+const suffix = process.argv[2];
+(async () => {
+  const bytes = fs.readFileSync(path.join(pkgDir, "simbiguity_physics_wasm" + suffix));
+  const { instance } = await WebAssembly.instantiate(bytes, {});
+  const w = instance.exports;
+  const h = w.physics_granular_new();
+  const readHash = () => {
+    const lo = BigInt(w.physics_granular_hash_lo(h) >>> 0);
+    const hi = BigInt(w.physics_granular_hash_hi(h) >>> 0);
+    return ((hi << 32n) | lo).toString(16).padStart(16, "0");
+  };
+  const h0 = readHash();
+  if (w.physics_granular_preset(h, 3) !== 0) throw new Error("preset 3 failed");
+  const h3 = readHash();
+  if (w.physics_granular_preset(h, 4) !== 0) throw new Error("preset 4 failed");
+  const h4 = readHash();
+  w.physics_granular_free(h);
+  process.stdout.write([h0, h3, h4].join(",") + "\n");
+})().catch((e) => { console.error(e); process.exit(1); });
+"#;
+
+        let run_node = |suffix: &str| -> (u64, u64, u64) {
+            let out = Command::new("node")
+                .arg("-e")
+                .arg(script)
+                .arg(&pkg)
+                .arg(suffix)
+                .output()
+                .expect("node runs compiled physics WASM");
+            assert!(
+                out.status.success(),
+                "node granular WASM check ({suffix}) failed:\n{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            let s = String::from_utf8_lossy(&out.stdout);
+            let parts: Vec<u64> = s
+                .trim()
+                .split(',')
+                .map(|hex| u64::from_str_radix(hex, 16).expect("valid hex hash"))
+                .collect();
+            assert_eq!(parts.len(), 3, "expected 3 hashes, got {s:?}");
+            (parts[0], parts[1], parts[2])
+        };
+
+        let wasm_scalar = run_node(".wasm");
+        let wasm_simd = run_node(".simd.wasm");
+        assert_eq!(
+            wasm_scalar.0 ^ native.0,
+            0,
+            "hourglass scalar WASM {:016x} != native {:016x}",
+            wasm_scalar.0,
+            native.0
+        );
+        assert_eq!(
+            wasm_scalar.1 ^ native.1,
+            0,
+            "beach-walk scalar WASM {:016x} != native {:016x}",
+            wasm_scalar.1,
+            native.1
+        );
+        assert_eq!(
+            wasm_scalar.2 ^ native.2,
+            0,
+            "ball-crater scalar WASM {:016x} != native {:016x}",
+            wasm_scalar.2,
+            native.2
+        );
+        assert_eq!(
+            wasm_simd, native,
+            "SIMD WASM diverged from native: wasm_simd={wasm_simd:?} native={native:?}"
+        );
+    }
 }

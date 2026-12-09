@@ -53,6 +53,61 @@ breakage.rs: impl Breakage :: pub fn commands(&self) -> &[u32]
 breakage.rs: impl Breakage :: pub fn world(&self) -> &World
 breakage.rs: impl Breakage :: pub fn readouts(&self) -> BreakageReadouts
 breakage.rs: impl Breakage :: pub fn state_hash(&self) -> u64
+granular/readouts.rs: pub struct GranularReadouts
+granular/readouts.rs: struct GranularReadouts :: pub time_s: f64
+granular/readouts.rs: struct GranularReadouts :: pub preset_index: f64
+granular/readouts.rs: struct GranularReadouts :: pub material_index: f64
+granular/readouts.rs: struct GranularReadouts :: pub grain_count: f64
+granular/readouts.rs: struct GranularReadouts :: pub measured_repose_deg: f64
+granular/readouts.rs: struct GranularReadouts :: pub catalog_repose_deg: f64
+granular/readouts.rs: struct GranularReadouts :: pub moisture: f64
+granular/readouts.rs: struct GranularReadouts :: pub flow_rate_g_s: f64
+granular/readouts.rs: struct GranularReadouts :: pub beverloo_rate_g_s: f64
+granular/readouts.rs: struct GranularReadouts :: pub grains_passed: f64
+granular/readouts.rs: struct GranularReadouts :: pub footprint_volume_l: f64
+granular/readouts.rs: struct GranularReadouts :: pub volume_error: f64
+granular/readouts.rs: impl GranularReadouts :: pub fn get(self, index: u32) -> f64
+granular.rs: pub use readouts::GranularReadouts
+granular.rs: pub const STEP_HZ: f64 = 60.0
+granular.rs: pub enum GranularMaterialKind
+granular.rs: GranularMaterialKind :: DrySand
+granular.rs: GranularMaterialKind :: WetSand
+granular.rs: GranularMaterialKind :: Gravel
+granular.rs: GranularMaterialKind :: Sugar
+granular.rs: GranularMaterialKind :: Soil
+granular.rs: impl GranularMaterialKind :: pub fn from_index(i: u32) -> Option<Self>
+granular.rs: impl GranularMaterialKind :: pub fn index(self) -> u32
+granular.rs: impl GranularMaterialKind :: pub fn id(self) -> &'static str
+granular.rs: impl GranularMaterialKind :: pub fn default_moisture(self) -> f64
+granular.rs: impl GranularMaterialKind :: pub fn catalog_repose_deg(self) -> f64
+granular.rs: pub enum GranularPreset
+granular.rs: GranularPreset :: Hourglass
+granular.rs: GranularPreset :: SandPile
+granular.rs: GranularPreset :: DampSand
+granular.rs: GranularPreset :: BeachWalk
+granular.rs: GranularPreset :: BallCrater
+granular.rs: impl GranularPreset :: pub fn from_index(i: u32) -> Option<Self>
+granular.rs: impl GranularPreset :: pub fn index(self) -> u32
+granular.rs: pub struct GranularDemo
+granular.rs: struct GranularDemo :: pub paused: bool
+granular.rs: struct GranularDemo :: pub scene: Scene
+granular.rs: struct GranularDemo :: pub camera: OrbitCamera
+granular.rs: impl GranularDemo :: pub fn new() -> Result<Self, PhysicsError>
+granular.rs: impl GranularDemo :: pub fn load_preset(&mut self, preset: GranularPreset) -> Result<(), PhysicsError>
+granular.rs: impl GranularDemo :: pub fn set_material(&mut self, mat: GranularMaterialKind) -> Result<(), PhysicsError>
+granular.rs: impl GranularDemo :: pub fn set_moisture(&mut self, moisture: f64) -> Result<(), PhysicsError>
+granular.rs: impl GranularDemo :: pub fn set_walk(&mut self, fx: f64, fz: f64)
+granular.rs: impl GranularDemo :: pub fn reset_live(&mut self) -> Result<(), PhysicsError>
+granular.rs: impl GranularDemo :: pub fn seek_steps(&mut self, steps: usize) -> Result<(), PhysicsError>
+granular.rs: impl GranularDemo :: pub fn set_paused(&mut self, paused: bool)
+granular.rs: impl GranularDemo :: pub fn orbit(&mut self, dyaw: f64, dpitch: f64)
+granular.rs: impl GranularDemo :: pub fn zoom(&mut self, factor: f64)
+granular.rs: impl GranularDemo :: pub fn frame(&mut self, real_dt: f64) -> Result<usize, PhysicsError>
+granular.rs: impl GranularDemo :: pub fn is_idle(&self, width: u32, height: u32) -> bool
+granular.rs: impl GranularDemo :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
+granular.rs: impl GranularDemo :: pub fn commands(&self) -> &[u32]
+granular.rs: impl GranularDemo :: pub fn readouts(&self) -> GranularReadouts
+granular.rs: impl GranularDemo :: pub fn state_hash(&self) -> u64
 hands/controls.rs: pub enum Preset
 hands/controls.rs: Preset :: Start
 hands/controls.rs: Preset :: BookLifted
@@ -111,6 +166,7 @@ hands.rs: impl Hands :: pub fn scene(&self) -> &Scene
 hands.rs: impl Hands :: pub fn commands(&self) -> &[u32]
 hands.rs: impl Hands :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
 lib.rs: pub mod breakage
+lib.rs: pub mod granular
 lib.rs: pub mod hands
 lib.rs: pub mod mechanisms
 lib.rs: pub mod smooth

@@ -200,7 +200,15 @@ fn encode(
         sss: false,
         has_snow: false,
     };
-    let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
+    let is_opaque_inst = |i: &crate::scene::Instances| {
+        !i.offsets.is_empty()
+            && i.material.emissive <= 0.0
+            && matches!(i.material.shading, Shading::Lit | Shading::Pbr)
+    };
+    let has_particles = scene
+        .instances
+        .iter()
+        .any(|i| !i.offsets.is_empty() && !is_opaque_inst(i));
     let glows = !buf.glows.is_empty() || has_particles;
     let has_transmission = !buf.transmissive.is_empty();
     let has_sss = buf
@@ -283,6 +291,28 @@ fn encode(
 
     for &i in &buf.opaque {
         enc.draw(NodeId(i));
+    }
+    for inst in scene.instances.iter().filter(|i| is_opaque_inst(i)) {
+        enc.use_program(Program::Instanced);
+        let m = &inst.material;
+        enc.out.push(&Command::SetUniformVec4(
+            Uniform::Color,
+            [m.color[0], m.color[1], m.color[2], m.alpha],
+        ));
+        // Negative u_emissive signals opaque lit shading in instanced.frag.
+        enc.out
+            .push(&Command::SetUniformF32(Uniform::Emissive, -1.0));
+        enc.out
+            .push(&Command::SetUniformF32(Uniform::Scale, inst.scale as f32));
+        enc.out.push(&Command::BindMesh(inst.mesh.0));
+        let count = scene.meshes[inst.mesh.0 as usize].indices.len() as u32;
+        buf.offsets.clear();
+        buf.offsets.extend(
+            inst.offsets
+                .iter()
+                .map(|p| [p.x as f32, p.y as f32, p.z as f32]),
+        );
+        enc.out.push_draw_instanced(count, &buf.offsets);
     }
 
     if let Some(terrain) = scene.terrain.as_ref().filter(|t| t.visible) {
@@ -403,7 +433,11 @@ fn encode(
     for &i in &buf.glows {
         enc.draw(NodeId(i));
     }
-    for inst in scene.instances.iter().filter(|i| !i.offsets.is_empty()) {
+    for inst in scene
+        .instances
+        .iter()
+        .filter(|i| !i.offsets.is_empty() && !is_opaque_inst(i))
+    {
         enc.use_program(Program::Instanced);
         let m = &inst.material;
         enc.out.push(&Command::SetUniformVec4(
@@ -2438,5 +2472,52 @@ mod tests {
                     && (*glint - 0.7).abs() < 1e-6
                     && (*mask - 1.0).abs() < 1e-6
         )));
+    }
+
+    /// Opaque `Lit`/`Pbr` instances with `emissive <= 0` draw in the depth-written
+    /// opaque pass with `u_emissive = -1.0` (before any blend switch), while
+    /// glowing/unlit instances keep the additive blend pass.
+    #[test]
+    fn opaque_lit_instances_draw_in_opaque_pass_with_negative_emissive() {
+        let mut s = Scene::new();
+        let sphere = s.add_mesh(Mesh::sphere(1.0, 4, 6));
+        s.instances.push(crate::Instances {
+            mesh: sphere,
+            material: Material::lit([0.72, 0.59, 0.40]),
+            scale: 0.01,
+            offsets: vec![Vec3::new(0.0, 0.1, 0.0), Vec3::new(0.02, 0.1, 0.0)],
+        });
+        let cs = encode(&s);
+        let draw_pos = cs
+            .iter()
+            .position(|c| matches!(c, Command::DrawInstanced { .. }))
+            .expect("opaque instanced draw missing");
+        assert!(
+            cs[..draw_pos].contains(&Command::SetUniformF32(Uniform::Emissive, -1.0)),
+            "expected u_emissive = -1.0 sentinel before opaque DrawInstanced"
+        );
+        assert!(
+            !cs[..draw_pos].contains(&Command::SetBlend(Blend::Additive)),
+            "opaque lit instances must not switch to additive blend"
+        );
+
+        // Adding a glowing instance still routes it to the additive pass with positive emissive.
+        s.instances.push(crate::Instances {
+            mesh: sphere,
+            material: Material::glow([1.0, 0.6, 0.2], 2.5),
+            scale: 0.01,
+            offsets: vec![Vec3::new(0.1, 0.2, 0.0)],
+        });
+        let cs2 = encode(&s);
+        let add_pos = cs2
+            .iter()
+            .position(|c| *c == Command::SetBlend(Blend::Additive))
+            .expect("glow instance should trigger additive pass");
+        assert!(
+            cs2[add_pos..]
+                .iter()
+                .any(|c| matches!(c, Command::DrawInstanced { offsets, .. } if offsets.len() == 1)),
+            "glow instance should draw after SetBlend(Additive)"
+        );
     }
 }

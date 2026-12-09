@@ -5,9 +5,9 @@
 //! cite a [`Source`] (adding one to [`SOURCES`] if needed) for every number.
 
 use crate::{
-    catalog_layers as layers, catalog_strength as strength, catalog_subsurface as sss, cite, Cited,
-    Elastic, Geology, Heat, Layers, Look, Material, MaterialError, Mechanics, Phase, Porous, Sound,
-    Source, Subsurface, Transmission,
+    catalog_granular as granular, catalog_layers as layers, catalog_strength as strength,
+    catalog_subsurface as sss, cite, Cited, Elastic, Geology, Heat, Layers, Look, Material,
+    MaterialError, Mechanics, Phase, Porous, Sound, Source, Subsurface, Transmission,
 };
 
 /// The source key for numbers that are judged rather than measured. They
@@ -202,6 +202,21 @@ pub const SOURCES: &[Source] = &[
         key: "usace-1956",
         title: "U.S. Army Corps of Engineers, Snow Hydrology: Summary Report of the Snow Investigations (North Pacific Division, Portland, OR, 1956)",
         locator: "https://usace.contentdm.oclc.org/digital/collection/p266001coll1/id/4172",
+    },
+    Source {
+        key: "beverloo",
+        title: "W. A. Beverloo, H. A. Leniger & J. van de Velde, The flow of granular solids through orifices, Chemical Engineering Science 15(3-4), pp. 260–269 (1961)",
+        locator: "https://doi.org/10.1016/0009-2509(61)85030-6",
+    },
+    Source {
+        key: "nedderman",
+        title: "R. M. Nedderman, Statics and Kinematics of Granular Materials (Cambridge University Press, 1992), Ch. 2 & 10 (angle of repose, Beverloo C ≈ 0.58, k ≈ 1.5)",
+        locator: "ISBN 978-0-521-40435-8",
+    },
+    Source {
+        key: "et-repose",
+        title: "The Engineering ToolBox, Angle of Repose and Bulk Density of Granular Materials",
+        locator: "https://www.engineeringtoolbox.com/angle-repose-d_1982.html",
     },
     Source {
         key: ESTIMATE,
@@ -515,6 +530,7 @@ pub const MATERIALS: &[Material] = &[
                 "cremer-heckl",
             ),
             strength: Some(&strength::OAK),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.17, "incropera"),
@@ -548,6 +564,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.30, ESTIMATE)),
             elastic: elastic(8.5e9, "wood-handbook", 0.33, ESTIMATE, 0.01, "cremer-heckl"),
             strength: Some(&strength::PINE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.15, "incropera"),
@@ -594,6 +611,7 @@ pub const MATERIALS: &[Material] = &[
                 "cremer-heckl",
             ),
             strength: Some(&strength::WALNUT),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.15, ESTIMATE),
@@ -621,6 +639,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(16.0e9, "cremer-heckl", 0.2, ESTIMATE, 0.015, "cremer-heckl"),
             strength: Some(&strength::BRICK),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.72, "incropera"),
@@ -647,6 +666,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(7.0e9, ESTIMATE, 0.2, ESTIMATE, 0.01, ESTIMATE),
             strength: Some(&strength::LIME_PLASTER),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.70, "et-conductivity"),
@@ -680,6 +700,7 @@ pub const MATERIALS: &[Material] = &[
                 "cremer-heckl",
             ),
             strength: Some(&strength::CONCRETE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(1.4, "incropera"),
@@ -719,6 +740,7 @@ pub const MATERIALS: &[Material] = &[
                 ESTIMATE,
             ),
             strength: Some(&strength::MARBLE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(2.8, "incropera"),
@@ -745,6 +767,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(52.0e9, "et-youngs-modulus", 0.25, ESTIMATE, 0.003, ESTIMATE),
             strength: Some(&strength::GRANITE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(2.79, "incropera"),
@@ -771,6 +794,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(60.0e9, ESTIMATE, 0.25, ESTIMATE, 0.004, ESTIMATE),
             strength: Some(&strength::SLATE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(2.01, "et-conductivity"),
@@ -797,6 +821,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.46, ESTIMATE)),
             elastic: elastic(20.0e9, "et-youngs-modulus", 0.22, ESTIMATE, 0.008, ESTIMATE),
             strength: Some(&strength::SANDSTONE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(2.3, "et-conductivity"),
@@ -823,6 +848,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(45.0e9, "et-youngs-modulus", 0.25, ESTIMATE, 0.005, ESTIMATE),
             strength: Some(&strength::LIMESTONE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(1.3, "incropera"),
@@ -865,6 +891,7 @@ pub const MATERIALS: &[Material] = &[
                 "cremer-heckl",
             ),
             strength: Some(&strength::GLASS),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(1.4, "incropera"),
@@ -906,6 +933,7 @@ pub const MATERIALS: &[Material] = &[
                 "cremer-heckl",
             ),
             strength: Some(&strength::FROSTED_GLASS),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(1.4, "incropera"),
@@ -947,6 +975,7 @@ pub const MATERIALS: &[Material] = &[
                 "cremer-heckl",
             ),
             strength: Some(&strength::BOTTLE_GLASS),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(1.1, "et-conductivity"),
@@ -981,6 +1010,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.40, ESTIMATE)),
             elastic: elastic(62.0e9, ESTIMATE, 0.23, ESTIMATE, 0.0005, "cremer-heckl"),
             strength: Some(&strength::CRYSTAL),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.85, "et-conductivity"),
@@ -1015,6 +1045,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.03, "serway")),
             elastic: elastic(9.3e9, ESTIMATE, 0.33, ESTIMATE, 0.01, ESTIMATE),
             strength: Some(&strength::ICE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(2.22, "incropera"),
@@ -1056,6 +1087,7 @@ pub const MATERIALS: &[Material] = &[
                 ESTIMATE,
             ),
             strength: Some(&strength::DIAMOND),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(2200.0, "incropera"),
@@ -1082,6 +1114,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(70.0e9, ESTIMATE, 0.22, ESTIMATE, 0.001, ESTIMATE),
             strength: Some(&strength::PORCELAIN),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(1.5, "et-conductivity"),
@@ -1124,6 +1157,7 @@ pub const MATERIALS: &[Material] = &[
                 "et-youngs-modulus",
             ),
             strength: Some(&strength::BRASS),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(109.0, "et-conductivity"),
@@ -1165,6 +1199,7 @@ pub const MATERIALS: &[Material] = &[
                 "et-youngs-modulus",
             ),
             strength: Some(&strength::COPPER),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(401.0, "incropera"),
@@ -1198,6 +1233,7 @@ pub const MATERIALS: &[Material] = &[
                 ESTIMATE,
             ),
             strength: Some(&strength::CAST_IRON),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(52.0, "et-conductivity"),
@@ -1240,6 +1276,7 @@ pub const MATERIALS: &[Material] = &[
                 "et-youngs-modulus",
             ),
             strength: Some(&strength::STEEL),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(60.5, "incropera"),
@@ -1280,6 +1317,7 @@ pub const MATERIALS: &[Material] = &[
                 "cremer-heckl",
             ),
             strength: Some(&strength::STEEL),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(60.5, "incropera"),
@@ -1321,6 +1359,7 @@ pub const MATERIALS: &[Material] = &[
                 "et-youngs-modulus",
             ),
             strength: Some(&strength::SILVER),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(429.0, "incropera"),
@@ -1362,6 +1401,7 @@ pub const MATERIALS: &[Material] = &[
                 "et-youngs-modulus",
             ),
             strength: Some(&strength::ALUMINIUM),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(237.0, "incropera"),
@@ -1397,6 +1437,7 @@ pub const MATERIALS: &[Material] = &[
                 "et-youngs-modulus",
             ),
             strength: Some(&strength::LEAD),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(35.3, "incropera"),
@@ -1432,6 +1473,7 @@ pub const MATERIALS: &[Material] = &[
                 "et-youngs-modulus",
             ),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(317.0, "incropera"),
@@ -1471,6 +1513,7 @@ pub const MATERIALS: &[Material] = &[
                 ESTIMATE,
             ),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(93.7, "incropera"),
@@ -1505,6 +1548,7 @@ pub const MATERIALS: &[Material] = &[
             // The pile as a whole, not the fibre: it gives like a mattress.
             elastic: elastic(2.0e5, ESTIMATE, 0.2, ESTIMATE, 0.3, ESTIMATE),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.06, "et-conductivity"),
@@ -1531,6 +1575,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: None,
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.04, "et-conductivity"),
@@ -1570,6 +1615,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: None,
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.09, ESTIMATE),
@@ -1603,6 +1649,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: None,
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.05, ESTIMATE),
@@ -1636,6 +1683,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.225, ESTIMATE)),
             elastic: None,
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.05, ESTIMATE),
@@ -1675,6 +1723,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(1.0e8, ESTIMATE, 0.4, ESTIMATE, 0.1, ESTIMATE),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.14, "et-conductivity"),
@@ -1701,6 +1750,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.30, ESTIMATE)),
             elastic: elastic(4.0e9, ESTIMATE, 0.3, ESTIMATE, 0.03, ESTIMATE),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.18, "incropera"),
@@ -1741,6 +1791,7 @@ pub const MATERIALS: &[Material] = &[
                 "cremer-heckl",
             ),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.13, "incropera"),
@@ -1767,6 +1818,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.26, ESTIMATE)),
             elastic: elastic(3.5e9, ESTIMATE, 0.35, ESTIMATE, 0.02, ESTIMATE),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.20, ESTIMATE),
@@ -1794,6 +1846,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(50.0e6, ESTIMATE, 0.3, ESTIMATE, 0.1, ESTIMATE),
             strength: None,
+            granular: Some(&granular::SOIL),
         },
         heat: Heat {
             conductivity: cite(0.52, "incropera"),
@@ -1807,6 +1860,114 @@ pub const MATERIALS: &[Material] = &[
         },
         porous: porous(0.45, "hall-hoff", 0.30e-3, "hall-hoff", 0.40, "hall-hoff"),
         geology: geology(1.2e-4, "whipple-tucker", 34.0, "selby"),
+    },
+    Material {
+        id: "dry-sand",
+        name: "Dry sand",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.72, 0.59, 0.40], ESTIMATE, 0.95, None),
+        mechanics: Mechanics {
+            density: cite(2650.0, "et-density"),
+            friction: Some(cite(0.67, "nedderman")),
+            friction_kinetic: Some(cite(0.55, ESTIMATE)),
+            elastic: elastic(40.0e6, ESTIMATE, 0.30, ESTIMATE, 0.12, ESTIMATE),
+            strength: None,
+            granular: Some(&granular::DRY_SAND),
+        },
+        heat: Heat {
+            conductivity: cite(0.27, "incropera"),
+            specific_heat: cite(800.0, "incropera"),
+            emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_SOIL),
+            barrier_thickness: None,
+        },
+        porous: porous(0.42, "hall-hoff", 0.40e-3, "hall-hoff", 0.38, "hall-hoff"),
+        geology: None,
+    },
+    Material {
+        id: "wet-sand",
+        name: "Wet sand",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.42, 0.33, 0.21], ESTIMATE, 0.62, None),
+        mechanics: Mechanics {
+            density: cite(2650.0, "et-density"),
+            friction: Some(cite(0.90, "et-repose")),
+            friction_kinetic: Some(cite(0.72, ESTIMATE)),
+            elastic: elastic(55.0e6, ESTIMATE, 0.32, ESTIMATE, 0.14, ESTIMATE),
+            strength: None,
+            granular: Some(&granular::WET_SAND),
+        },
+        heat: Heat {
+            conductivity: cite(1.13, "incropera"),
+            specific_heat: cite(1480.0, "incropera"),
+            emissivity: Some(cite(0.94, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_SOIL),
+            barrier_thickness: None,
+        },
+        porous: porous(0.42, "hall-hoff", 0.40e-3, "hall-hoff", 0.38, "hall-hoff"),
+        geology: None,
+    },
+    Material {
+        id: "gravel",
+        name: "Crushed gravel",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.42, 0.41, 0.39], ESTIMATE, 0.92, None),
+        mechanics: Mechanics {
+            density: cite(2650.0, "et-density"),
+            friction: Some(cite(0.84, "et-repose")),
+            friction_kinetic: Some(cite(0.68, ESTIMATE)),
+            elastic: elastic(120.0e6, ESTIMATE, 0.28, ESTIMATE, 0.10, ESTIMATE),
+            strength: None,
+            granular: Some(&granular::GRAVEL),
+        },
+        heat: Heat {
+            conductivity: cite(0.70, "et-conductivity"),
+            specific_heat: cite(840.0, "et-specific-heat"),
+            emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_SOIL),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "sugar",
+        name: "Granulated sugar",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.92, 0.90, 0.86], ESTIMATE, 0.55, None),
+        mechanics: Mechanics {
+            density: cite(1590.0, "et-density"),
+            friction: Some(cite(0.62, "et-repose")),
+            friction_kinetic: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(30.0e6, ESTIMATE, 0.30, ESTIMATE, 0.10, ESTIMATE),
+            strength: None,
+            granular: Some(&granular::SUGAR),
+        },
+        heat: Heat {
+            conductivity: cite(0.20, ESTIMATE),
+            specific_heat: cite(1250.0, "et-specific-heat"),
+            emissivity: Some(cite(0.88, ESTIMATE)),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_SOIL),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
     },
     Material {
         id: "water",
@@ -1836,6 +1997,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: None,
             elastic: None,
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.598, "et-water"),
@@ -1871,6 +2033,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.08, ESTIMATE)),
             elastic: elastic(1.0e6, ESTIMATE, 0.25, ESTIMATE, 0.15, ESTIMATE),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.06, "sturm-1997"),
@@ -1906,6 +2069,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.05, ESTIMATE)),
             elastic: elastic(1.0e8, ESTIMATE, 0.28, ESTIMATE, 0.08, ESTIMATE),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.35, "sturm-1997"),
@@ -1933,6 +2097,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.25, ESTIMATE)),
             elastic: elastic(0.25e9, ESTIMATE, 0.40, ESTIMATE, 0.08, ESTIMATE),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.25, "et-conductivity"),
@@ -1959,6 +2124,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(0.02e9, ESTIMATE, 0.48, ESTIMATE, 0.15, ESTIMATE),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.37, "incropera"),
@@ -1985,6 +2151,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: None,
             elastic: None,
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.55, "et-water"),
@@ -2011,6 +2178,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.35, ESTIMATE)),
             elastic: elastic(120.0e9, ESTIMATE, 0.24, ESTIMATE, 0.002, ESTIMATE),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(3.0, ESTIMATE),
@@ -2037,6 +2205,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: Some(cite(0.18, ESTIMATE)),
             elastic: elastic(0.15e9, ESTIMATE, 0.42, ESTIMATE, 0.10, ESTIMATE),
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.22, ESTIMATE),
@@ -2063,6 +2232,7 @@ pub const MATERIALS: &[Material] = &[
             friction_kinetic: None,
             elastic: None,
             strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.0257, "et-air"),
@@ -2162,6 +2332,10 @@ mod tests {
                 "rubber",
                 "lacquer",
                 "soil",
+                "dry-sand",
+                "wet-sand",
+                "gravel",
+                "sugar",
                 "water",
                 "fresh-snow",
                 "old-snow",
@@ -2507,5 +2681,36 @@ mod tests {
                 .source,
             "jensen-2001"
         );
+    }
+
+    /// Granular catalog entries (soil, dry-sand, wet-sand, gravel, sugar) carry
+    /// cited static angle of repose, bulk density, grain diameter, Beverloo
+    /// parameters, and default moisture in physical ranges.
+    #[test]
+    fn granular_catalog_entries_carry_cited_properties() {
+        for id in ["soil", "dry-sand", "wet-sand", "gravel", "sugar"] {
+            let m = find(id).unwrap();
+            let g = m.mechanics.granular.expect(id);
+            let deg = g.angle_of_repose.value * 180.0 / core::f64::consts::PI;
+            assert!((25.0..=55.0).contains(&deg), "{id}: repose {deg}");
+            assert!(
+                g.bulk_density.value > 500.0 && g.bulk_density.value < m.mechanics.density.value,
+                "{id}: bulk density {}",
+                g.bulk_density.value
+            );
+            assert!(g.grain_diameter.value > 0.0 && g.grain_diameter.value < 0.05);
+            assert!((0.4..=0.8).contains(&g.beverloo_c.value));
+            assert!((1.0..=2.5).contains(&g.beverloo_k.value));
+            assert!((0.0..=1.0).contains(&g.moisture.value));
+        }
+        // Wet sand carries higher repose angle and positive moisture vs dry sand.
+        let dry = find("dry-sand").unwrap().mechanics.granular.unwrap();
+        let wet = find("wet-sand").unwrap().mechanics.granular.unwrap();
+        assert!(wet.angle_of_repose.value > dry.angle_of_repose.value);
+        assert!(wet.moisture.value > 0.0 && dry.moisture.value == 0.0);
+        // Dry sand matches the classic Beverloo & Nedderman parameters.
+        assert!((dry.bulk_density.value - 1500.0).abs() < 1e-9);
+        assert!((dry.beverloo_c.value - 0.58).abs() < 1e-9);
+        assert!((dry.beverloo_k.value - 1.5).abs() < 1e-9);
     }
 }

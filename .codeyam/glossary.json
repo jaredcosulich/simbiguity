@@ -511,6 +511,22 @@
     "testFile": "site/js/frame-pacer.test.js"
   },
   {
+    "description": "The Sand, Gravel and Soil demo page: interactive 3D granular XPBD and deformable height-field demo featuring Beverloo hourglass flow, poured cones at the angle of repose, damp sandcastle cohesion, beach footprints, and a cratering steel ball.",
+    "filePath": "site/demos/granular/index.html",
+    "name": "GranularPage",
+    "scenarios": [
+      "granular-hourglass-beverloo-flow",
+      "granular-poured-dry-sand-cone",
+      "granular-dry-cone-vs-damp-sandcastle",
+      "granular-beach-footprints-height-field",
+      "granular-steel-ball-crater"
+    ],
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "site/demos/granular/granular.test.js"
+  },
+  {
     "description": "Thrown when WebGL2 cannot render into floating-point images (EXT_color_buffer_float missing): HDR frames have no lower-quality fallback.",
     "filePath": "site/js/gl-setup.js",
     "name": "HdrUnsupportedError",
@@ -1560,6 +1576,15 @@
     "testFile": "crates/simbiguity-physics-view/src/breakage.rs"
   },
   {
+    "description": "Populates static scenery and lathe/height-field meshes for each GranularPreset.",
+    "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
+    "name": "add_preset_scenery",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
     "description": "Helper for add_signal_source",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_signal_source",
@@ -2106,6 +2131,18 @@
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "apply_attractors",
     "testFile": "crates/simbiguity-physics/src/world.rs"
+  },
+  {
+    "description": "Position-based Coulomb static/kinetic friction against a stationary surface with outward unit normal `n` and normal separation `d_n` (single-pass).",
+    "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
+    "name": "apply_coulomb_wall_friction",
+    "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
+  },
+  {
+    "description": "Exact 3D vector iteration-invariant position-based Coulomb static/kinetic friction against a stationary boundary, accumulating normal separation `wall_dn` and tangential friction impulse vector `wall_t` across iterations. `overburden_n` supplies the top-down supported overburden normal load (or Janssen lateral wall load `K·σ_zz` for vertical walls) in displacement units.",
+    "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
+    "name": "apply_coulomb_wall_friction_acc",
+    "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
   },
   {
     "description": "Applies drag forces (F = -c * v) to particles during the integration step",
@@ -3156,6 +3193,12 @@
     "testFile": "xtask/src/bench_fixtures.rs"
   },
   {
+    "description": "Beverloo's law mass discharge rate `W` (kg/s) for dry grains flowing out of a circular horizontal orifice of diameter `orifice_diameter` (`D`, metres): `W = C · ρ_b · √g · (D − k·d)^(5/2)` when `D > k·d`, and `0` when the opening is narrower than the empty annulus `k·d` (arching / jamming). Independent of the fill height above the opening (Janssen stress saturation): an hourglass runs at a steady rate from full to nearly empty.",
+    "filePath": "crates/simbiguity-materials/src/derived.rs",
+    "name": "beverloo_mass_flow_rate",
+    "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
     "description": "Computes periodic wrapped grid indices and fractional bilinear interpolation weights for world (x, z) coordinates.",
     "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
     "name": "bilerp_coords",
@@ -3315,6 +3358,12 @@
       "demo"
     ],
     "testFile": "site/demos/garden/controls.test.js"
+  },
+  {
+    "description": "Wires orbit drag, wheel zoom, presets, material buttons, moisture slider and controls.",
+    "filePath": "site/demos/granular/controls.js",
+    "name": "bindControls",
+    "testFile": "site/demos/granular/controls.test.js"
   },
   {
     "description": "Forwards the Hands canvas pointer, wheel and keys to the room and the panel's preset and pause buttons to callbacks.",
@@ -4668,6 +4717,15 @@
     "testFile": "crates/simbiguity-physics-view/src/breakage.rs"
   },
   {
+    "description": "Constructs the physics World, OrbitCamera and optional walker for a GranularPreset.",
+    "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
+    "name": "build_world",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
     "description": "Builds the Hands demo's physics at rest in documented body order, with the box welds, door hinge, drawer slider and one two-handed hand.",
     "filePath": "crates/simbiguity-physics-view/src/hands/room.rs",
     "name": "build_world",
@@ -5054,6 +5112,12 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
+    "description": "Deterministic spatial hash for integer grid cell `(cx, cy, cz)`.",
+    "filePath": "crates/simbiguity-physics/src/granular/spatial_hash.rs",
+    "name": "cell_hash",
+    "testFile": "crates/simbiguity-physics/src/granular/spatial_hash.rs"
   },
   {
     "description": "Classifies one battery that runs down: BatteryDrained when flat, ChargeRefused when current is pushed into a non-rechargeable cell, else nothing.",
@@ -7128,6 +7192,15 @@
     "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
+    "description": "Computes the clamped tangent of the effective angle of repose with moisture cohesion.",
+    "filePath": "crates/simbiguity-physics/src/granular.rs",
+    "name": "clamped_talus_slope",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics/src/granular_tests.rs"
+  },
+  {
     "description": "Classifies live weather inputs into a human-readable winter regime label.",
     "filePath": "crates/simbiguity-snow-wasm/src/readouts.rs",
     "name": "classify_phase",
@@ -7503,6 +7576,15 @@
       "brittle-fracture"
     ],
     "testFile": "crates/simbiguity-physics-view/src/breakage.rs"
+  },
+  {
+    "description": "Projects live granular physics World state into GranularReadouts for the demo UI.",
+    "filePath": "crates/simbiguity-physics-view/src/granular/readouts.rs",
+    "name": "collect_readouts",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
     "description": "Every .rs file under a directory, recursively; feeds listing.",
@@ -8028,6 +8110,12 @@
     "testFile": "crates/simbiguity-audio/src/impact.rs"
   },
   {
+    "description": "Returns whether grain at `pos` with radius `r` is resting near a horizontal container floor (`on_floor`) and/or pressed against a vertical container wall (`wall_mu_k`, the effective `K_janssen * mu_wall` shedding ratio).",
+    "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
+    "name": "container_support_flags",
+    "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
+  },
+  {
     "description": "Computes formatted control input values and ARIA pressed states from `state`. Pure.",
     "filePath": "site/demos/sea/controls.js",
     "name": "controlDisplays",
@@ -8163,6 +8251,12 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
+    "description": "Resolves two-way grain ↔ rigid-body contacts using a BVH over `bodies`.",
+    "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
+    "name": "couple_rigid_bodies",
+    "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
   },
   {
     "description": "Pairs of bodies a coupling ties together, so they wake and sleep together.",
@@ -8854,6 +8948,12 @@
     "testFile": "site/demos/breakage/state.test.js"
   },
   {
+    "description": "Default moisture value for each catalog material.",
+    "filePath": "site/demos/granular/state.js",
+    "name": "defaultMoistureForMaterial",
+    "testFile": "site/demos/granular/state.test.js"
+  },
+  {
     "description": "Returns whether `preset` starts paused on a frozen showcase moment when the URL hash does not explicitly pass `paused=0` or `paused=1`.",
     "filePath": "site/demos/softbodies/state.js",
     "name": "defaultPausedForPreset",
@@ -9026,6 +9126,12 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
+    "description": "Deterministic unit separation vector when two grain centres coincide.",
+    "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
+    "name": "deterministic_fallback_normal",
+    "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
   },
   {
     "description": "The dew point, °C: the temperature the air would have to cool to for its water vapour to start condensing (dew on the grass, mist on a cold window). `relative_humidity` is a fraction, `0..=1`.  Inverting the Magnus formula gives `γ = ln(RH) + a·T/(b + T)`, `T_d = b·γ / (a − γ)`. At 20 °C and 50% humidity the dew point is 9.26 °C. A humidity of 0 has no dew point; it is treated as 0.1% to stay finite.",
@@ -11137,6 +11243,15 @@
     "testFile": "site/js/table.test.js"
   },
   {
+    "description": "Packs grains deterministically inside a cylindrical sandcastle mold.",
+    "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
+    "name": "fill_cylinder_mold",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
     "description": "How full each cell is, 0 to 1, by counting the particles inside it; the count does not depend on where in the cell they sit, which keeps still water still.",
     "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
     "name": "fill_fractions",
@@ -11152,10 +11267,37 @@
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
   },
   {
+    "description": "Packs grains deterministically inside a conical pouring funnel.",
+    "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
+    "name": "fill_funnel",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
+    "description": "Packs grains deterministically inside the upper bulb of an hourglass.",
+    "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
+    "name": "fill_hourglass_upper",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
     "description": "Marks every lattice sample inside a deep grid-only `interior` cell with density at least `1.0` so narrow-band surfaces have no hollow cavity.",
     "filePath": "crates/simbiguity-fluids/src/surface.rs",
     "name": "fill_interior_density",
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
+  },
+  {
+    "description": "Packs layered grains deterministically into the crater-impact sand bed.",
+    "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
+    "name": "fill_sand_bed",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
     "description": "The film-like S-curve x^c / (x^c + k^c): strictly increasing, 0 stays 0, approaches 1 without reaching it.",
@@ -13130,6 +13272,12 @@
     "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
   {
+    "description": "Looks up a granular material's display RGB colour and darkens it naturally with `moisture` (`0..=1`).",
+    "filePath": "crates/simbiguity-physics-view/src/granular.rs",
+    "name": "grain_material_color",
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
     "description": "Evaluate two-lane F64x2 oak wood grain bands and pore pattern for a pair of adjacent texels",
     "filePath": "crates/simbiguity-texture/src/wood.rs",
     "name": "grain_x2",
@@ -13144,6 +13292,30 @@
     "filePath": "crates/simbiguity-texture/src/stone.rs",
     "name": "granite",
     "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
+    "description": "Const constructor shorthand for cited Granular material blocks in the materials catalog.",
+    "filePath": "crates/simbiguity-materials/src/catalog_granular.rs",
+    "name": "granular",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-materials/src/catalog.rs"
+  },
+  {
+    "description": "Wraps raw WASM exports into a `Granular` handle class.",
+    "filePath": "site/demos/granular/granular.js",
+    "name": "granularApi",
+    "testFile": "site/demos/granular/granular.test.js"
+  },
+  {
+    "description": "Looks up catalog repose angle, moisture and sRGB albedo for a granular material id.",
+    "filePath": "crates/simbiguity-physics/src/granular.rs",
+    "name": "granular_material_info",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics/src/granular_tests.rs"
   },
   {
     "description": "Deterministically partitions tetrahedra into greedy graph-colour batches so no two tetrahedra in one batch share a vertex.",
@@ -13758,6 +13930,15 @@
       "spatial-hash"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Deterministic integer hash used to jitter initial grain packing without PRNG drift.",
+    "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
+    "name": "hash_u32",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
     "description": "The comment header every api/<crate>.txt starts with, saying how it is generated and checked.",
@@ -15740,6 +15921,15 @@
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
+    "description": "Revolves a 2D (y, radius) profile into a triangulated 3D glass hourglass or funnel mesh.",
+    "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
+    "name": "lathe_mesh",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
     "description": "Adds an open cube of bars around a bulb so it casts patterns in every direction.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
     "name": "lattice",
@@ -16762,6 +16952,15 @@
     "testFile": "crates/simbiguity-physics-view/src/hands.rs"
   },
   {
+    "description": "Measures the settled cone angle of repose below a height threshold in degrees.",
+    "filePath": "crates/simbiguity-physics-view/src/granular/readouts.rs",
+    "name": "lower_cone_angle_deg",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
     "description": "One-call dense solve of A x = b by LU with partial pivoting.",
     "filePath": "crates/simbiguity-math/src/linsolve.rs",
     "name": "lu_solve",
@@ -17255,6 +17454,15 @@
       "demo"
     ],
     "testFile": "site/smoke.test.js"
+  },
+  {
+    "description": "Boots the WebGL2 Granular Materials 3D demo, loads physics WASM, binds UI controls and drives the render loop.",
+    "filePath": "site/demos/granular/demo.js",
+    "name": "main",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "site/demos/granular/granular.test.js"
   },
   {
     "description": "Boots the Hands demo page: loads the wasm, uploads meshes, applies the URL hash, binds controls and runs the frame loop.",
@@ -20564,6 +20772,144 @@
     }
   },
   {
+    "description": "Pointer to the last encoded frame command buffer.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_commands_ptr",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Encodes a frame; returns its length in `u32` words.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_encode",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Advances by `real_dt` seconds of wall-clock time; returns steps run.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_frame",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Frees a Granular Materials demo handle.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_free",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Deterministic 64-bit state hash (high 32 bits).",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_hash_hi",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Deterministic 64-bit state hash (low 32 bits).",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_hash_lo",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "`1` when redrawing at `width × height` would repeat the last frame.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_idle",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Number of meshes in the current scene.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_mesh_count",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Length of mesh `i`'s triangle indices.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_mesh_indices_len",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Mesh `i`'s triangle indices.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_mesh_indices_ptr",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Length of mesh `i`'s vertex floats.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_mesh_vertices_len",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Mesh `i`'s interleaved vertex floats.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_mesh_vertices_ptr",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Creates a new Granular Materials demo session; returns `0` on failure.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_new",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Orbits the demo camera by `(dyaw, dpitch)` radians.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_orbit",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Pauses (`on != 0`) or resumes the simulation.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_pause",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Switches to preset `which` (`0..=4`); returns `0` on success.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_preset",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Indexed readout (`0..=11`); `NaN` past the end.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_readout",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Restarts the current preset live from `t = 0`.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_reset",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Deterministically seeks to `steps` fixed steps from `t = 0`.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_seek",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Switches the granular material (`0..=4`: dry sand, wet sand, gravel, sugar, soil).",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_set_material",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Sets live moisture (`0..=1`) without restarting the scene.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_set_moisture",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Sets interactive walking wish `(fx, fz)` for the Beach Walk preset.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_walk",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
+    "description": "Zooms the demo camera by `factor`.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "physics_granular_zoom",
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
     "description": "Browser ABI: pointer to the Hands room's last encoded draw-command frame.",
     "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
     "name": "physics_hands_commands_ptr",
@@ -22871,6 +23217,12 @@
     "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
+    "description": "Projects one grain against an analytic [`GrainContainer`], applying iteration-invariant Coulomb wall friction via [`pair_friction`].",
+    "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
+    "name": "project_grain_container",
+    "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
+  },
+  {
     "description": "Solves the coupled 2x2 zero-at-rest stable neo-Hookean deviatoric and hydrostatic XPBD projection for one tetrahedron.",
     "filePath": "crates/simbiguity-physics/src/softbody/kernel.rs",
     "name": "project_neo_hookean_tet",
@@ -23785,6 +24137,12 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/format.test.js"
+  },
+  {
+    "description": "Formats raw numeric readouts into strings for `[data-readout]` elements.",
+    "filePath": "site/demos/granular/readouts.js",
+    "name": "readoutText",
+    "testFile": "site/demos/granular/readouts.test.js"
   },
   {
     "description": "Formats the Hands readouts for a visitor, with units, the held body's name and 'not in' for a pin short of the keyhole.",
@@ -27110,6 +27468,12 @@
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
   },
   {
+    "description": "Signed distance and outward unit normal from a [`RigidBody`] to world point `p`.",
+    "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
+    "name": "rigid_body_sdf",
+    "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
+  },
+  {
     "description": "Selects the PBR surface material for each rigid body prop in a Soft Bodies demo preset.",
     "filePath": "crates/simbiguity-physics-view/src/softbody/scenes.rs",
     "name": "rigid_material_for",
@@ -28344,6 +28708,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
   },
   {
+    "description": "Evaluates the lowest world-space Y elevation of a rigid Shape over a ground-field cell.",
+    "filePath": "crates/simbiguity-physics/src/ground_field.rs",
+    "name": "shape_lower_y",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics/src/granular_tests.rs"
+  },
+  {
     "description": "Builds the larger marine predator mesh hunting through the sardine school.",
     "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
     "name": "shark_mesh",
@@ -28402,6 +28775,12 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Shock-propagation weighting (Macklin et al. 2014 §6.2): in a vertical contact, the lower grain carries slightly higher effective mass so tall Shock-propagation weighting (Macklin et al. 2014 §6.2): in a vertical resting contact, the lower grain carries higher effective mass so tall piles stay incompressible without dozens of iterations. Fast-falling grains (such as inside a silo free-fall arch) keep symmetric mass ratios so downward momentum transfers cleanly.",
+    "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
+    "name": "shock_weights",
+    "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
   },
   {
     "description": "Constructs an orthonormal tangent pair around a unit shoot axis vector.",
@@ -28595,6 +28974,12 @@
     "testFile": "site/demos/flames/page.test.js"
   },
   {
+    "description": "Updates all `[data-readout]` elements from raw numeric readouts.",
+    "filePath": "site/demos/granular/controls.js",
+    "name": "showReadouts",
+    "testFile": "site/demos/granular/controls.test.js"
+  },
+  {
     "description": "Writes the Hands readouts into the panel's data-readout elements, a dash for any it does not know.",
     "filePath": "site/demos/hands/controls.js",
     "name": "showReadouts",
@@ -28702,6 +29087,15 @@
       "brittle-fracture"
     ],
     "testFile": "crates/simbiguity-physics-view/src/breakage.rs"
+  },
+  {
+    "description": "Returns the fixed-step count to fast-forward each GranularPreset for its initial showcase frame.",
+    "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
+    "name": "showcase_steps",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
     "description": "Minus one for a negative number and plus one otherwise, so a box collider picks which face a point leaves through.",
@@ -30166,6 +30560,12 @@
     "testFile": "site/demos/garden/state.test.js"
   },
   {
+    "description": "Parses the URL hash (`#preset=sand-pile&material=gravel&moisture=0.4&steps=115&paused=1`). Unknown presets fall back to `hourglass`.",
+    "filePath": "site/demos/granular/state.js",
+    "name": "stateFromHash",
+    "testFile": "site/demos/granular/state.test.js"
+  },
+  {
     "description": "Reads the Hands page's URL hash: which preset to open on and whether time is paused, falling back to start.",
     "filePath": "site/demos/hands/state.js",
     "name": "stateFromHash",
@@ -31247,6 +31647,12 @@
       "demo"
     ],
     "testFile": "site/demos/garden/controls.test.js"
+  },
+  {
+    "description": "Syncs button active states and moisture slider label for the Granular UI.",
+    "filePath": "site/demos/granular/controls.js",
+    "name": "syncControls",
+    "testFile": "site/demos/granular/controls.test.js"
   },
   {
     "description": "Sets aria-pressed on every indirect demo button from pressedStates.",
@@ -34340,6 +34746,15 @@
     "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
   },
   {
+    "description": "Dispatches a thread-local GranularDemo handle lookup for the physics_granular_* C ABI.",
+    "filePath": "crates/simbiguity-physics-wasm/src/granular.rs",
+    "name": "with",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/granular.rs"
+  },
+  {
     "description": "Looks up a Hands room by its browser handle and runs a closure on it, recording ERR_HANDLE for an unknown handle.",
     "filePath": "crates/simbiguity-physics-wasm/src/hands.rs",
     "name": "with",
@@ -35223,6 +35638,12 @@
       "public-api"
     ],
     "testFile": "xtask/src/public_api_tests.rs"
+  },
+  {
+    "description": "Writes (or updates in-place) a smooth triangle mesh representing `field`.",
+    "filePath": "crates/simbiguity-physics-view/src/granular.rs",
+    "name": "write_ground_field_mesh",
+    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
     "description": "Packs 12-float position, scale, quaternion and tint records per boid for transform instancing.",

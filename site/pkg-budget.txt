@@ -60,10 +60,10 @@ simbiguity_circuits_view_wasm.simd.wasm 385000
 # reason: procedural micro-detail and weathering: 7 new texture presets (marble SIMD, granite, slate, leather, linen, brushed steel, rust), height/AO ORM channels, BindHeightMap + Uniform::Parallax POM, TriMesh::vertex_curvature, ISO 9223 weathering masks, and aging/parallax gallery showcase scenes + render_gallery_new_weathered (measured 564291 bytes), +54.9 KB (+10.8%)
 # reason: volumetric clouds (clouds.rs LCL, Schneider–Vos profiles, Perlin–Worley 3D volume, Wrenninge multiple scattering, shared cloud shadow/march/composite passes, and render_weather_* cloud/view/altitude exports) (measured 579519 bytes), +15.2 KB (+2.7%)
 # reason: outdoor worlds to the horizon (clipmap terrain, toroidal height atlas, transform instancing + octahedral billboard impostors, aerial perspective atmosphere, floating origin, and render_landscape_* demo with 10k rocks + character controller) (measured 650950 bytes), +71.4 KB
-# reason: Look::realistic() default look (Look, shadow-atlas allocator, Probes::auto_for, AutoExposure histogram, RenderScaleGovernor), Uniform::Snow, and UniformRun SIMD cloth batches (measured 678842 bytes)
-simbiguity_render_wasm.wasm 684000
-# reason: WebAssembly SIMD (simd128) build of render bridge with Look::realistic() default look, Uniform::Snow, and UniformRun SIMD cloth batches (measured 671275 bytes)
-simbiguity_render_wasm.simd.wasm 676000
+# reason: Look::realistic() default look (Look, shadow-atlas allocator, Probes::auto_for, AutoExposure histogram, RenderScaleGovernor), Uniform::Snow, UniformRun SIMD cloth batches, opaque lit Instances in simbiguity-render, and 4 new granular materials in simbiguity-materials (measured 680071 bytes)
+simbiguity_render_wasm.wasm 690000
+# reason: WebAssembly SIMD (simd128) build of render bridge with Look::realistic(), Uniform::Snow, UniformRun SIMD cloth batches, opaque lit Instances and granular catalog (measured 672489 bytes)
+simbiguity_render_wasm.simd.wasm 682500
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -86,10 +86,10 @@ simbiguity_render_wasm.simd.wasm 676000
 # reason: brittle fracture: shared Hertz contact + Griffith/Irwin math and cited Strength catalog in simbiguity-materials, 3D Voronoi convex polyhedron clipping & fracture solver in simbiguity-physics, and the 5-scene Breakage view/WASM demo (measured 498762 bytes), +76.4 KB
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials (candle-wax, skin, milk, jade, soap) and subsurface citations in simbiguity-materials (measured 507042 bytes), +8.3 KB (+1.6%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 520052 bytes), +9.9 KB
-# reason: Look::realistic() default look (shadows, auto probes, GTAO/SSR, TAA, auto-exposure, dynamic resolution) in physics views plus Uniform::Snow, snow catalog updates, and shared Program::Ocean pass (measured 564192 bytes)
-simbiguity_physics_wasm.wasm 572000
-# reason: WebAssembly SIMD (simd128) build of physics bridge with Look::realistic() default look, Uniform::Snow, snow catalog updates, and shared Program::Ocean pass (measured 554838 bytes)
-simbiguity_physics_wasm.simd.wasm 563000
+# reason: Look::realistic() default look (shadows, auto probes, GTAO/SSR, TAA, auto-exposure, dynamic resolution) in physics views plus Uniform::Snow, snow catalog updates, shared Program::Ocean pass, granular materials (dry-sand, wet-sand, gravel, sugar + soil block), XPBD granular solver + height-field GroundField, opaque lit Instances, and 5-preset Granular demo (measured 666243 bytes)
+simbiguity_physics_wasm.wasm 676500
+# reason: WebAssembly SIMD (simd128) build of physics bridge with Look::realistic(), Uniform::Snow, snow catalog updates, shared Program::Ocean pass, and granular XPBD solver, GroundField and Granular demo (measured 655670 bytes)
+simbiguity_physics_wasm.simd.wasm 665500
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
 # reason: spectral ocean and lakes: deterministic radix-2 FFT, JONSWAP/Pierson-Moskowitz spectra, finite-depth dispersion, 3-cascade ocean renderer with clipmap rings, floating buoy, WeatherSim wind, simbiguity-sky lighting, and Look::realistic() default look (measured 270415 bytes)
@@ -108,10 +108,10 @@ simbiguity_waves_wasm.simd.wasm 272000
 # reason: optical_constants keys plus gold and chromium entries in simbiguity-materials catalog (+0.8 KB)
 # reason: 5 new subsurface-scattering materials (candle-wax, skin, milk, jade, soap) and Jensen/Donner/Christensen-Burley citations in simbiguity-materials catalog (measured 141866 bytes), +5.6 KB
 # reason: Geology erodibility/talus fields, 3 geomorphology citations (Whipple-Tucker, Stock-Montgomery, Selby), and sandstone + limestone entries in simbiguity-materials catalog (measured 146930 bytes), +5.1 KB
-# reason: fresh-snow & old-snow catalog entries, latent_heat_fusion on Heat, and 4 snow citations in simbiguity-materials (measured 150658 bytes), +3.7 KB (+2.5%)
-simbiguity_audio_wasm.wasm 153000
-# reason: WebAssembly SIMD (simd128) build of the audio bridge with Geology and snow/ice material catalog updates (measured 149274 bytes)
-simbiguity_audio_wasm.simd.wasm 151500
+# reason: fresh-snow & old-snow catalog entries, latent_heat_fusion on Heat, 4 snow citations, plus 4 new granular materials (dry-sand, wet-sand, gravel, sugar), Granular fields and Beverloo/Nedderman citations in simbiguity-materials catalog (measured 155554 bytes)
+simbiguity_audio_wasm.wasm 158000
+# reason: WebAssembly SIMD (simd128) build of the audio bridge with Geology, snow/ice, and granular materials catalog (measured 154170 bytes)
+simbiguity_audio_wasm.simd.wasm 156500
 
 # reason: new heat bridge: thermal networks, three scenes, the plot chart and readout text (measured 100.9 KB)
 # reason: the browser API's thermal_* error/memory export names and thermal_abi_version (measured 102740 bytes), +0.4 KB
@@ -124,9 +124,10 @@ simbiguity_audio_wasm.simd.wasm 151500
 # reason: optical_constants keys plus gold and chromium entries in simbiguity-materials catalog (+1.0 KB)
 # reason: 5 new subsurface-scattering materials and citations in simbiguity-materials catalog (measured 122086 bytes), +3.1 KB
 # reason: Geology erodibility/talus fields, 3 geomorphology citations, and sandstone + limestone entries in simbiguity-materials catalog (measured 124943 bytes), +2.9 KB
-simbiguity_thermal_wasm.wasm 127500
-# reason: WebAssembly SIMD (simd128) build of the thermal bridge with Geology catalog updates (measured 123907 bytes)
-simbiguity_thermal_wasm.simd.wasm 126500
+# reason: 4 new granular materials and citations in simbiguity-materials catalog
+simbiguity_thermal_wasm.wasm 130000
+# reason: WebAssembly SIMD (simd128) build of the thermal bridge with Geology and granular materials catalog
+simbiguity_thermal_wasm.simd.wasm 129000
 
 # The walkable house gets its own bridge so it never weighs down the other 3D demos.
 # First-person camera, frustum and portal culling, per-room lights, LOD (measured 121.9 KB);
@@ -167,10 +168,10 @@ simbiguity_house_wasm.simd.wasm 225500
 # reason: the physics world it links now evaluates brittle fracture (Hertzian impact stress + 3D Voronoi fragmentation) in World::step and carries Strength + Porous citations in simbiguity-materials (measured 410366 bytes), +49.5 KB
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials in simbiguity-materials (measured 419060 bytes), +8.7 KB (+2.1%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 431782 bytes), +9.1 KB
-# reason: Look::realistic() default look (PBR materials, shadows, auto probes, GTAO/SSR, TAA, auto-exposure) in walk demo plus Uniform::Snow, snow catalog updates, and shared Program::Ocean pass (measured 484392 bytes)
-simbiguity_walk_wasm.wasm 492000
-# reason: WebAssembly SIMD (simd128) build of walk bridge with Look::realistic() default look, Uniform::Snow, snow catalog updates, and shared Program::Ocean pass (measured 476797 bytes)
-simbiguity_walk_wasm.simd.wasm 484000
+# reason: Look::realistic() default look (PBR materials, shadows, auto probes, GTAO/SSR, TAA, auto-exposure) in walk demo plus Uniform::Snow, snow catalog updates, shared Program::Ocean pass, XPBD granular sets, deformable GroundFields, and 4 new granular catalog materials (measured 539200 bytes)
+simbiguity_walk_wasm.wasm 547500
+# reason: WebAssembly SIMD (simd128) build of walk bridge with Look::realistic(), Uniform::Snow, snow catalog updates, shared Program::Ocean pass, and granular physics + materials catalog (measured 531232 bytes)
+simbiguity_walk_wasm.simd.wasm 539500
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)
@@ -218,10 +219,10 @@ simbiguity_flocks_wasm.wasm 266000
 simbiguity_flocks_wasm.simd.wasm 263500
 
 # reason: new terrain bridge: Braun-Willett stream-power incision, Priority-Flood lakes, hillslope diffusion, talus slumping, layered rock catalog, shallow-water pipe storm gullies (opt-level 3), and clipmap 3D encoder (measured 249073 bytes)
-# reason: Look::realistic() default look (shadows, auto probes, GTAO/SSR, TAA) in terrain clipmap 3D view (measured 297615 bytes)
-simbiguity_terrain_wasm.wasm 303500
-# reason: WebAssembly SIMD (simd128) build of terrain bridge with Look::realistic() default look (measured 298843 bytes)
-simbiguity_terrain_wasm.simd.wasm 304500
+# reason: Look::realistic() default look (shadows, auto probes, GTAO/SSR, TAA) in terrain clipmap 3D view plus Uniform::Snow, snow catalog, opaque lit Instances, and 4 new granular catalog materials (measured 304422 bytes)
+simbiguity_terrain_wasm.wasm 309000
+# reason: WebAssembly SIMD (simd128) build of terrain bridge with Look::realistic(), Uniform::Snow, opaque lit Instances, and snow + granular materials catalog (measured 305620 bytes)
+simbiguity_terrain_wasm.simd.wasm 310500
 
 # reason: plants bridge with modal branch sway (Euler-Bernoulli cantilevers), WeatherSim gusts, 2D grass tile oscillator field, dynamic wood mesh rigs, GPU instanced grass meadow, and Look::realistic() default look
 simbiguity_plants_wasm.wasm 360000

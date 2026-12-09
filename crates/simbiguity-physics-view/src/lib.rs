@@ -19,6 +19,7 @@ extern crate alloc;
 
 pub mod breakage;
 mod cloth;
+pub mod granular;
 pub mod hands;
 pub mod mechanisms;
 pub mod smooth;
@@ -29,7 +30,7 @@ use simbiguity_math::mat::Mat4;
 use simbiguity_math::quat::Quat;
 use simbiguity_math::vec::Vec3;
 use simbiguity_physics::World;
-use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, OrbitCamera, Scene};
+use simbiguity_render::{Instances, LightSource, Look, Material, Mesh, MeshId, OrbitCamera, Scene};
 
 /// Keeps a renderable scene in step with a physics world. Call
 /// [`PhysicsView::update`] after each physics step, then draw `scene` from
@@ -63,6 +64,10 @@ pub struct PhysicsView {
     xpbd_meshes: alloc::vec::Vec<Option<MeshId>>,
     /// One deforming mesh per volumetric soft body in `World::soft_bodies`.
     soft_body_meshes: alloc::vec::Vec<Option<MeshId>>,
+    /// One deforming mesh per deformable height field in `World::ground_fields`.
+    ground_field_meshes: alloc::vec::Vec<Option<MeshId>>,
+    /// Low-poly sphere mesh shared by instanced granular particles.
+    grain_mesh: MeshId,
     vertex_buf: alloc::vec::Vec<f32>,
 }
 
@@ -86,6 +91,7 @@ impl PhysicsView {
         let ground_mesh = scene.add_mesh(Mesh::cylinder(10.0, 0.1, 32)); // large flat cylinder for ground
         let box_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
         let rope_mesh = scene.add_mesh(Mesh::cylinder(0.015, 1.0, 8));
+        let grain_mesh = scene.add_mesh(Mesh::sphere(1.0, 6, 8));
         let camera = OrbitCamera::default();
 
         Self {
@@ -104,6 +110,8 @@ impl PhysicsView {
             rope_mesh,
             xpbd_meshes: alloc::vec::Vec::new(),
             soft_body_meshes: alloc::vec::Vec::new(),
+            ground_field_meshes: alloc::vec::Vec::new(),
+            grain_mesh,
             vertex_buf: alloc::vec::Vec::new(),
         }
     }
@@ -112,6 +120,7 @@ impl PhysicsView {
     /// springs, rods, rigid bodies, cloth and (if enabled) orbit trails.
     pub fn update(&mut self, world: &World) {
         self.scene.nodes.clear();
+        self.scene.instances.clear();
 
         let p_mats = [
             Material::pbr([0.8, 0.2, 0.2], 0.45, 0.0),
@@ -243,6 +252,7 @@ impl PhysicsView {
 
         self.draw_cloths(world);
         self.draw_soft_bodies(world);
+        self.draw_granular(world);
 
         if self.orbit_trail {
             if self.trails.len() < world.particles.len() {
@@ -294,6 +304,40 @@ impl PhysicsView {
             * Mat4::rotation(q)
             * Mat4::scale(Vec3::new(1.0, length, 1.0));
         self.scene.add_node(mesh, t, mat);
+    }
+
+    fn draw_granular(&mut self, world: &World) {
+        for gs in &world.grain_sets {
+            if gs.is_empty() {
+                continue;
+            }
+            let r = gs.radii[0];
+            let color = granular::grain_material_color(gs.material, gs.moisture);
+            self.scene.instances.push(Instances {
+                mesh: self.grain_mesh,
+                material: Material::pbr(color, 0.86, 0.0),
+                scale: r,
+                offsets: gs.positions.clone(),
+            });
+        }
+        if self.ground_field_meshes.len() < world.ground_fields.len() {
+            self.ground_field_meshes
+                .resize(world.ground_fields.len(), None);
+        }
+        for (i, gf) in world.ground_fields.iter().enumerate() {
+            let m_id = if let Some(id) = self.ground_field_meshes[i] {
+                id
+            } else {
+                let id = self.scene.add_mesh(Mesh::default());
+                self.scene.dynamic_meshes.push(id);
+                self.ground_field_meshes[i] = Some(id);
+                id
+            };
+            granular::write_ground_field_mesh(gf, &mut self.scene.meshes[m_id.0 as usize]);
+            let color = granular::grain_material_color(gf.material, gf.moisture);
+            self.scene
+                .add_node(m_id, Mat4::IDENTITY, Material::pbr(color, 0.88, 0.0));
+        }
     }
 }
 

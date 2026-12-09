@@ -208,6 +208,13 @@ double as the reference for how your own project can embed the engines.
   than `50°`, compacts snowpack while conserving SWE (Hedstrom–Pomeroy & Anderson), melts
   south-facing roofs first by surface energy balance (`L_f = 334 kJ/kg`), and freezes the
   pond by Stefan's law (bridge: [`crates/simbiguity-snow-wasm`](crates/simbiguity-snow-wasm)).
+- [Sand, gravel and soil](site/demos/granular/) — dry sand pouring through an hourglass at
+  a steady Beverloo rate regardless of fill height, cones piling at their static angle of
+  repose, damp sandcastles held steeply by moisture-scaled capillary bridges, volume-conserving
+  beach footprints on a 64×64 deformable height field, and a steel ball cratering a sand bed
+  ([`crates/simbiguity-physics/src/granular.rs`](crates/simbiguity-physics/src/granular.rs),
+  [`ground_field.rs`](crates/simbiguity-physics/src/ground_field.rs);
+  bridge: [`crates/simbiguity-physics-wasm`](crates/simbiguity-physics-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

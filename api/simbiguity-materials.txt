@@ -24,6 +24,7 @@ derived.rs: pub fn mass(m: &Material, volume_m3: f64) -> Result<f64, MaterialErr
 derived.rs: pub fn absorption_area(m: &Material, surface_m2: f64) -> Result<[f64; 6], MaterialError>
 derived.rs: pub fn reverberation_time(volume_m3: f64, area_m2: f64) -> Result<f64, MaterialError>
 derived.rs: pub fn transmission_loss_db(m: &Material, frequency_hz: f64) -> Result<f64, MaterialError>
+derived.rs: pub fn beverloo_mass_flow_rate(beverloo_c: f64, bulk_density: f64, gravity: f64, orifice_diameter: f64, beverloo_k: f64, grain_diameter: f64) -> Result<f64, MaterialError>
 error.rs: pub enum MaterialError
 error.rs: MaterialError :: UnknownMaterial
 error.rs: MaterialError :: InvalidParameter(&'static str)
@@ -35,7 +36,7 @@ lib.rs: pub mod catalog
 lib.rs: pub mod derived
 lib.rs: pub mod modifiers
 lib.rs: pub use catalog::{all, find, source, ESTIMATE, SOURCES}
-lib.rs: pub use derived::{absorption_area, attenuation_coefficients, effective_modulus, fresnel_f0, griffith_strength, hertz_contact_time, hertz_max_indentation, hertz_peak_force, hertz_peak_pressure, hertz_ring_tensile_stress, irwin_strength, mass, metal_albedo, reverberation_time, thermal_diffusivity, transmission_loss_db}
+lib.rs: pub use derived::{absorption_area, attenuation_coefficients, beverloo_mass_flow_rate, effective_modulus, fresnel_f0, griffith_strength, hertz_contact_time, hertz_max_indentation, hertz_peak_force, hertz_peak_pressure, hertz_ring_tensile_stress, irwin_strength, mass, metal_albedo, reverberation_time, thermal_diffusivity, transmission_loss_db}
 lib.rs: pub use error::MaterialError
 lib.rs: pub use geology::Geology
 lib.rs: pub use modifiers::{friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish, FrictionPair, Surface, DEFAULT_KINETIC_RATIO, MEASURED_PAIRS, VARNISHED_CLEARCOAT, VARNISHED_CLEARCOAT_ROUGHNESS, VARNISHED_FRICTION}
@@ -89,6 +90,14 @@ lib.rs: struct Mechanics :: pub friction: Option<Cited<f64>>
 lib.rs: struct Mechanics :: pub friction_kinetic: Option<Cited<f64>>
 lib.rs: struct Mechanics :: pub elastic: Option<Elastic>
 lib.rs: struct Mechanics :: pub strength: Option<&'static Strength>
+lib.rs: struct Mechanics :: pub granular: Option<&'static Granular>
+lib.rs: pub struct Granular
+lib.rs: struct Granular :: pub angle_of_repose: Cited<f64>
+lib.rs: struct Granular :: pub bulk_density: Cited<f64>
+lib.rs: struct Granular :: pub grain_diameter: Cited<f64>
+lib.rs: struct Granular :: pub beverloo_c: Cited<f64>
+lib.rs: struct Granular :: pub beverloo_k: Cited<f64>
+lib.rs: struct Granular :: pub moisture: Cited<f64>
 lib.rs: pub struct Strength
 lib.rs: struct Strength :: pub tensile_strength: Cited<f64>
 lib.rs: struct Strength :: pub fracture_toughness: Cited<f64>

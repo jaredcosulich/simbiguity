@@ -1,0 +1,894 @@
+{
+  "timestamp": "2026-12-09T14:03:45Z",
+  "title": "Sand, gravel and soil that pile, pour and hold footprints",
+  "feature": "Sand, gravel and soil that pile, pour and hold footprints",
+  "type": "feature",
+  "userRequest": "## Summary\n\nSand, gravel, soil, sugar and grain are neither solids nor liquids: they pile into cones at a fixed slope, flow through an hourglass at a steady rate whatever the height above, hold a footprint, and avalanche when tipped too far. simbiguity can simulate rigid bodies, cloth and liquid but not grains. This plan adds **granular materials** to `simbiguity-physics` as position-based particles with Coulomb friction between grains (Macklin et al. 2014, *Unified Particle Physics*), validated against two classic experiments — the **angle of repose** of a poured pile and **Beverloo's law** for the flow rate out of a hole — plus a height-field \"deformable ground\" mode for footprints and wheel ruts in sand and soil that costs almost nothing over large areas.\n\n## Key Decisions\n\n- **Particles via XPBD**, reusing the cloth solver's machinery: contact constraints between grains, static/kinetic friction applied as position corrections (Macklin 2014 §6), and a spatial hash for neighbours. Grain friction comes from the catalog's friction values, so dry sand, wet sand (cohesion) and sugar differ by data, not code.\n- **Cohesion for damp soil and wet sand** as a small tensile constraint scaled by moisture (a plain number, which the moisture plan's engine can supply through a bridge), so a sandcastle stands when damp and slumps when dry.\n- **Height-field mode** for wide areas: the ground stores a height per cell; a foot or wheel pushes material down and to the sides, and any slope steeper than the angle of repose slumps (the same talus rule the terrain plan uses, written independently here because engines may not depend on each other).\n- **Two-way with rigid bodies**: a dropped ball craters the pile, grains push the ball.\n\n## Implementation\n\n### 1. Granular particles\n\n**New file**: `crates/simbiguity-physics/src/granular.rs`\n\n`GrainSet` (positions, radii, material), spatial hash, contact + friction + cohesion constraints, coupling with rigid bodies through `crates/simbiguity-physics/src/world.rs`.\n\n### 2. Deformable ground\n\n**New file**: `crates/simbiguity-physics/src/ground_field.rs`\n\n`GroundField::press(shape, pose)`, `relax()` with talus angle; collides with the character controller in `crates/simbiguity-physics/src/character.rs` so footprints follow the walker.\n\n### 3. Catalog\n\n**File**: `crates/simbiguity-materials/src/catalog.rs`\n\nAdd dry sand, wet sand, gravel, sugar with cited angle of repose, bulk density and Beverloo coefficient; soil gains its angle of repose.\n\n### 4. View and demo\n\n**File**: `crates/simbiguity-physics-view/src/lib.rs`\n\nGrain instances for the renderer; demo with an hourglass, a sand pile and a beach patch you can walk on.\n\n## Reused existing code\n\n- XPBD projection from `crates/simbiguity-physics/src/xpbd.rs`\n- `pair_friction` and `SurfaceFriction` from `crates/simbiguity-physics/src/surface.rs`\n- `Bvh` from `crates/simbiguity-geometry/src/bvh.rs` for rigid-body coupling\n- the character controller in `crates/simbiguity-physics/src/character.rs`\n- `Instances` from `crates/simbiguity-render/src/scene.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `poured_dry_sand_angle_of_repose` | 34° | ±3° | required | μ = 0.67, 5 000 grains |\n| `beverloo_flow_rate` | 0.0182 kg/s | ±10% | required | C = 0.58, ρ_b = 1500 kg/m³, D = 10 mm, d = 1 mm, k = 1.5: C·ρ_b·√g·(D−kd)^2.5 |\n| `flow_rate_independent_of_fill_height` | 0 | ≤ 5% | required | relative change from full to quarter full |\n| `granular_mass_conserved` | 0 | 0 | required | grain count over 10 s |\n| `ground_field_volume_conserved_by_footprint` | 0 | ≤ 1e-9 | required | relative |\n| `granular_deterministic` | 0 | 0 | required | native vs WASM |\n\n## Scenarios to Demonstrate\n\n- An hourglass running at a steady rate\n- Sand poured into a cone, then the same with damp sand holding a steeper wall\n- Walking on a beach leaving footprints\n- A ball dropped into a pile making a crater",
+  "description": "Added XPBD granular particle simulation (GrainSet with O(N) counting-sort spatial hash, Macklin static/kinetic Coulomb friction, Janssen silo wall overburden saturation, moisture-scaled capillary bridges, and BVH two-way rigid-body coupling), a volume-conserving deformable GroundField colliding with CharacterController (keeping stride state on GroundField for backwards-compatible CharacterController struct literals), cited granular catalog materials (dry-sand, wet-sand, gravel, sugar, soil) and Beverloo discharge math, opaque lit grain instancing in simbiguity-render, and the interactive 5-preset Granular 3D demo (hourglass, sand pile, dry vs damp sandcastle, beach footprints, ball crater) using Look::realistic() and Material::pbr. Scope verdict: all 12 plan deliverables and all 6 required acceptance values (repose 34 deg +/- 3 deg, Beverloo 0.0182 kg/s +/- 10%, height-independent flow <= 5%, zero mass loss, ground-field volume error <= 1e-9, and bit-identical native vs scalar/SIMD WASM determinism) delivered; none deferred. Note: 10 WASM byte-budget updates in site/pkg-budget.txt were recorded as INTENDED (decided by agent under the waived check-in).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/sand-gravel-and-soil-that-pile-pour-and-hold-footprints.md\t.codeyam/plans/completed/sand-gravel-and-soil-that-pile-pour-and-hold-footprints.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-materials.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-view.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/catalog.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/derived.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/character.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/physics.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/instanced.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/instanced.vert",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/simd_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/granular-beach-footprints-height-field.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/granular-dry-cone-vs-damp-sandcastle.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/granular-hourglass-beverloo-flow.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/granular-poured-dry-sand-cone.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/granular-steel-ball-crater.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/catalog_granular.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/granular.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/granular/readouts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/granular/scenes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/granular.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/granular.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/granular/contacts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/granular/spatial_hash.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/granular_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/ground_field.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/granular.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/granular.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/thumb.png",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 175,
+    "testCache": 40,
+    "dependencyGraph": 75
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Breakage - Drop Bench Glass Porcelain and Brass",
+      "screenshotPath": "breakage-drop-bench-glass-porcelain-and-brass--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Shatters on Stone",
+      "screenshotPath": "breakage-glass-shatters-on-stone--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Survives on Wool Carpet",
+      "screenshotPath": "breakage-glass-survives-on-wool-carpet--desktop.png"
+    },
+    {
+      "name": "Breakage - Porcelain Chip Split Shatter",
+      "screenshotPath": "breakage-porcelain-chip-split-shatter--desktop.png"
+    },
+    {
+      "name": "Breakage - Steel Ball Through Window Pane",
+      "screenshotPath": "breakage-steel-ball-through-window-pane--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - By Moonlight",
+      "screenshotPath": "camera-obscura-by-moonlight--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole",
+      "screenshotPath": "camera-obscura-rayleigh-s-best-hole--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark",
+      "screenshotPath": "camera-obscura-tiny-hole-eyes-used-to-the-dark--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole",
+      "screenshotPath": "camera-obscura-wide-20-mm-hole--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown",
+      "screenshotPath": "circuit-3d-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Warming Up",
+      "screenshotPath": "circuit-3d-warming-up--desktop.png"
+    },
+    {
+      "name": "Cloth - Springs",
+      "screenshotPath": "cloth--desktop.png"
+    },
+    {
+      "name": "Cradle mid-swing",
+      "screenshotPath": "cradle-mid-swing--desktop.png"
+    },
+    {
+      "name": "Curtain - Breeze",
+      "screenshotPath": "curtain-breeze--desktop.png"
+    },
+    {
+      "name": "Curtain - Still Air",
+      "screenshotPath": "curtain-still-air--desktop.png"
+    },
+    {
+      "name": "Double pendulum diverged",
+      "screenshotPath": "double-pendulum-diverged--desktop.png"
+    },
+    {
+      "name": "Euler orbit spiral",
+      "screenshotPath": "euler-orbit-spiral--desktop.png"
+    },
+    {
+      "name": "Figure eight",
+      "screenshotPath": "figure-eight--desktop.png"
+    },
+    {
+      "name": "Flag - Steady Wind",
+      "screenshotPath": "flag-steady-wind--desktop.png"
+    },
+    {
+      "name": "Fluids - Pebble in a Pond",
+      "screenshotPath": "fluids-pebble-in-a-pond--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Emptying Through a Hole",
+      "screenshotPath": "fluids-tank-emptying-through-a-hole--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Swirled",
+      "screenshotPath": "fluids-tank-swirled--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank at Rest",
+      "screenshotPath": "fluids-tank-at-rest--desktop.png"
+    },
+    {
+      "name": "Fluids - Tap Filling a Basin",
+      "screenshotPath": "fluids-tap-filling-a-basin--desktop.png"
+    },
+    {
+      "name": "Granular - Beach Footprints Height Field",
+      "screenshotPath": "granular-beach-footprints-height-field--desktop.png"
+    },
+    {
+      "name": "Granular - Dry Cone vs Damp Sandcastle",
+      "screenshotPath": "granular-dry-cone-vs-damp-sandcastle--desktop.png"
+    },
+    {
+      "name": "Granular - Hourglass Beverloo Flow",
+      "screenshotPath": "granular-hourglass-beverloo-flow--desktop.png"
+    },
+    {
+      "name": "Granular - Poured Dry Sand Cone",
+      "screenshotPath": "granular-poured-dry-sand-cone--desktop.png"
+    },
+    {
+      "name": "Granular - Steel Ball Crater",
+      "screenshotPath": "granular-steel-ball-crater--desktop.png"
+    },
+    {
+      "name": "House - Door to Room 3 Closed",
+      "screenshotPath": "house-door-to-room-3-closed--desktop.png"
+    },
+    {
+      "name": "House - Map View of the Culling",
+      "screenshotPath": "house-map-view-of-the-culling--desktop.png"
+    },
+    {
+      "name": "House - Standing in a Doorway",
+      "screenshotPath": "house-standing-in-a-doorway--desktop.png"
+    },
+    {
+      "name": "House - Walk Down the Row of Doorways",
+      "screenshotPath": "house-walk-down-the-row-of-doorways--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Half a Second After Switch-Off",
+      "screenshotPath": "indirect-light-half-a-second-after-switch-off--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Lit Foyer",
+      "screenshotPath": "indirect-light-lit-foyer--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Probes Off",
+      "screenshotPath": "indirect-light-probes-off--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Reflections on the Floor",
+      "screenshotPath": "indirect-light-reflections-on-the-floor--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Switch Just Flipped Off",
+      "screenshotPath": "indirect-light-switch-just-flipped-off--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Foggy Hallway",
+      "screenshotPath": "light-in-the-air-foggy-hallway--desktop.png"
+    },
+    {
+      "name": "Light in the Air - No Float Render Targets",
+      "screenshotPath": "light-in-the-air-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Smoky Study",
+      "screenshotPath": "light-in-the-air-smoky-study--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam Through Dusty Air",
+      "screenshotPath": "light-in-the-air-sunbeam-through-dusty-air--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam in Clear Air",
+      "screenshotPath": "light-in-the-air-sunbeam-in-clear-air--desktop.png"
+    },
+    {
+      "name": "Material Library - Plaster With and Without Normals",
+      "screenshotPath": "material-library-plaster-with-and-without-normals--desktop.png"
+    },
+    {
+      "name": "Material Library - The Room",
+      "screenshotPath": "material-library-the-room--desktop.png"
+    },
+    {
+      "name": "Material Library - Two Seeds of Oak",
+      "screenshotPath": "material-library-two-seeds-of-oak--desktop.png"
+    },
+    {
+      "name": "Materials - Brushed Steel Rotated Anisotropy",
+      "screenshotPath": "materials-brushed-steel-rotated-anisotropy--desktop.png"
+    },
+    {
+      "name": "Materials - Bulb Twice as Far",
+      "screenshotPath": "materials-bulb-twice-as-far--desktop.png"
+    },
+    {
+      "name": "Materials - Clearcoat Varnished vs Raw Oak",
+      "screenshotPath": "materials-clearcoat-varnished-vs-raw-oak--desktop.png"
+    },
+    {
+      "name": "Materials - Dispersing Crystal Prism Photo",
+      "screenshotPath": "materials-dispersing-crystal-prism-photo--desktop.png"
+    },
+    {
+      "name": "Materials - Eight Lights and a Refused Ninth",
+      "screenshotPath": "materials-eight-lights-and-a-refused-ninth--desktop.png"
+    },
+    {
+      "name": "Materials - Empty Sky Reference Photo",
+      "screenshotPath": "materials-empty-sky-reference-photo--desktop.png"
+    },
+    {
+      "name": "Materials - Frosted vs Clear Window Panes",
+      "screenshotPath": "materials-frosted-vs-clear-window-panes--desktop.png"
+    },
+    {
+      "name": "Materials - Glass of Water Bending Stripes",
+      "screenshotPath": "materials-glass-of-water-bending-stripes--desktop.png"
+    },
+    {
+      "name": "Materials - Glossy Metal Under Small Lamp MIS",
+      "screenshotPath": "materials-glossy-metal-under-small-lamp-mis--desktop.png"
+    },
+    {
+      "name": "Materials - One Bulb at One Metre",
+      "screenshotPath": "materials-one-bulb-at-one-metre--desktop.png"
+    },
+    {
+      "name": "Materials - Polished vs Tarnished Old Brass",
+      "screenshotPath": "materials-polished-vs-tarnished-old-brass--desktop.png"
+    },
+    {
+      "name": "Materials - Reference Photo Side by Side",
+      "screenshotPath": "materials-reference-photo-side-by-side--desktop.png"
+    },
+    {
+      "name": "Materials - Reference Photo Tracing In Progress",
+      "screenshotPath": "materials-reference-photo-tracing-in-progress--desktop.png"
+    },
+    {
+      "name": "Materials - Rough Gold Multiscatter Energy Compensation",
+      "screenshotPath": "materials-rough-gold-multiscatter-energy-compensation--desktop.png"
+    },
+    {
+      "name": "Materials - Soap Bubble and Oil on Water Thin Film",
+      "screenshotPath": "materials-soap-bubble-and-oil-on-water-thin-film--desktop.png"
+    },
+    {
+      "name": "Materials - Thick Green Glass Bottle",
+      "screenshotPath": "materials-thick-green-glass-bottle--desktop.png"
+    },
+    {
+      "name": "Materials - True Metals Spectral Fresnel Quartet",
+      "screenshotPath": "materials-true-metals-spectral-fresnel-quartet--desktop.png"
+    },
+    {
+      "name": "Materials - Underwater Total Internal Reflection",
+      "screenshotPath": "materials-underwater-total-internal-reflection--desktop.png"
+    },
+    {
+      "name": "Materials - Velvet and Satin Grazing Sheen",
+      "screenshotPath": "materials-velvet-and-satin-grazing-sheen--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Door Closing",
+      "screenshotPath": "mechanisms-door-closing--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Door Unlocked And Pushed",
+      "screenshotPath": "mechanisms-door-unlocked-and-pushed--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Drawer Out",
+      "screenshotPath": "mechanisms-drawer-out--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Lamp Swinging",
+      "screenshotPath": "mechanisms-lamp-swinging--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Locked Door Pushed",
+      "screenshotPath": "mechanisms-locked-door-pushed--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Room At Rest",
+      "screenshotPath": "mechanisms-room-at-rest--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Chair",
+      "screenshotPath": "models-from-blender-chair--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Damaged File",
+      "screenshotPath": "models-from-blender-damaged-file--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Rigged Cube Warnings",
+      "screenshotPath": "models-from-blender-rigged-cube-warnings--desktop.png"
+    },
+    {
+      "name": "Moisture - Beading on Window Glass",
+      "screenshotPath": "moisture-beading-on-window-glass--desktop.png"
+    },
+    {
+      "name": "Moisture - Ink Wicking Along Paper Grain",
+      "screenshotPath": "moisture-ink-wicking-along-paper-grain--desktop.png"
+    },
+    {
+      "name": "Moisture - Tea Coffee Ring on Cotton",
+      "screenshotPath": "moisture-tea-coffee-ring-on-cotton--desktop.png"
+    },
+    {
+      "name": "Moisture - Warm vs Cold Plaster Drying",
+      "screenshotPath": "moisture-warm-vs-cold-plaster-drying--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux",
+      "screenshotPath": "night-vision-chart-at-0-05-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux Seen by a Camera",
+      "screenshotPath": "night-vision-chart-at-0-05-lux-seen-by-a-camera--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.5 lux",
+      "screenshotPath": "night-vision-chart-at-0-5-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 5 lux",
+      "screenshotPath": "night-vision-chart-at-5-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 500 lux",
+      "screenshotPath": "night-vision-chart-at-500-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp Off",
+      "screenshotPath": "night-vision-moonlit-room-with-the-lamp-off--desktop.png"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp On",
+      "screenshotPath": "night-vision-moonlit-room-with-the-lamp-on--desktop.png"
+    },
+    {
+      "name": "Night Vision - No Float Render Targets",
+      "screenshotPath": "night-vision-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 0 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-0-s--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 150 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-150-s--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 30 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-30-s--desktop.png"
+    },
+    {
+      "name": "RC Charging Demo",
+      "screenshotPath": "rc-charging-demo--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Letter Held Too Long",
+      "screenshotPath": "reaction-rates-letter-held-too-long--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Letter Ink Appears",
+      "screenshotPath": "reaction-rates-letter-ink-appears--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Painting by a Window",
+      "screenshotPath": "reaction-rates-painting-by-a-window--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Radium Dial Century",
+      "screenshotPath": "reaction-rates-radium-dial-century--desktop.png"
+    },
+    {
+      "name": "Rope - Catenary",
+      "screenshotPath": "rope-catenary--desktop.png"
+    },
+    {
+      "name": "Sandbox - Lit 9 V Bulb with Inspector",
+      "screenshotPath": "sandbox-lit-9-v-bulb-with-inspector--desktop.png"
+    },
+    {
+      "name": "Sandbox - Resistor and Scope",
+      "screenshotPath": "sandbox-resistor-and-scope--desktop.png"
+    },
+    {
+      "name": "Sandbox - Short Circuit",
+      "screenshotPath": "sandbox-short-circuit--desktop.png"
+    },
+    {
+      "name": "Shadows - Bulb Inside a Lattice",
+      "screenshotPath": "shadows-bulb-inside-a-lattice--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Large Bulb",
+      "screenshotPath": "shadows-chair-under-a-large-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Medium Bulb",
+      "screenshotPath": "shadows-chair-under-a-medium-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Pinpoint Bulb",
+      "screenshotPath": "shadows-chair-under-a-pinpoint-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - No Float Render Targets",
+      "screenshotPath": "shadows-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Shadows - Sunlight Through a Window",
+      "screenshotPath": "shadows-sunlight-through-a-window--desktop.png"
+    },
+    {
+      "name": "Smoothness - Banister Without TAA",
+      "screenshotPath": "smoothness-banister-without-taa--desktop.png"
+    },
+    {
+      "name": "Soft Bodies - Copper Wire Stays Bent Beside Steel Rod",
+      "screenshotPath": "soft-bodies-copper-wire-stays-bent-beside-steel-rod--desktop.png"
+    },
+    {
+      "name": "Soft Bodies - Cushion Dented by Hand",
+      "screenshotPath": "soft-bodies-cushion-dented-by-hand--desktop.png"
+    },
+    {
+      "name": "Soft Bodies - Cushion Slowly Recovering",
+      "screenshotPath": "soft-bodies-cushion-slowly-recovering--desktop.png"
+    },
+    {
+      "name": "Soft Bodies - Rubber Ball Squashing on Impact",
+      "screenshotPath": "soft-bodies-rubber-ball-squashing-on-impact--desktop.png"
+    },
+    {
+      "name": "Soft Bodies - Soft Block on Shelf Beside Rigid Box",
+      "screenshotPath": "soft-bodies-soft-block-on-shelf-beside-rigid-box--desktop.png"
+    },
+    {
+      "name": "Sun - Evening Crescent in the West",
+      "screenshotPath": "sun-evening-crescent-in-the-west--desktop.png"
+    },
+    {
+      "name": "Sun - Full Moon Through a South Window",
+      "screenshotPath": "sun-full-moon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Sun - Hazy Afternoon",
+      "screenshotPath": "sun-hazy-afternoon--desktop.png"
+    },
+    {
+      "name": "Sun - June Evening in London",
+      "screenshotPath": "sun-june-evening-in-london--desktop.png"
+    },
+    {
+      "name": "Sun - Midnight Sun in Tromso",
+      "screenshotPath": "sun-midnight-sun-in-tromso--desktop.png"
+    },
+    {
+      "name": "Sun - Moonless Night",
+      "screenshotPath": "sun-moonless-night--desktop.png"
+    },
+    {
+      "name": "Sun - No Float Render Targets",
+      "screenshotPath": "sun-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Sun - Polar Night in Tromso",
+      "screenshotPath": "sun-polar-night-in-tromso--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Morning Through an East Window",
+      "screenshotPath": "sun-summer-morning-through-an-east-window--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Noon Through a South Window",
+      "screenshotPath": "sun-summer-noon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Sun - Winter Noon Through a South Window",
+      "screenshotPath": "sun-winter-noon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Tablecloth - Draped",
+      "screenshotPath": "tablecloth-draped--desktop.png"
+    },
+    {
+      "name": "Walk - Book Knocked off the Shelf",
+      "screenshotPath": "walk-book-knocked-off-the-shelf--desktop.png"
+    },
+    {
+      "name": "Walk - Books on the Shelf",
+      "screenshotPath": "walk-books-on-the-shelf--desktop.png"
+    },
+    {
+      "name": "Walk - Climbed the Stairs",
+      "screenshotPath": "walk-climbed-the-stairs--desktop.png"
+    },
+    {
+      "name": "Walk - Crate Pyramid",
+      "screenshotPath": "walk-crate-pyramid--desktop.png"
+    },
+    {
+      "name": "Walk - Crate Pyramid Toppled",
+      "screenshotPath": "walk-crate-pyramid-toppled--desktop.png"
+    },
+    {
+      "name": "Walk - Crosshair on the Crate",
+      "screenshotPath": "walk-crosshair-on-the-crate--desktop.png"
+    },
+    {
+      "name": "Walk - Dry Ramp Holds the Crate",
+      "screenshotPath": "walk-dry-ramp-holds-the-crate--desktop.png"
+    },
+    {
+      "name": "Walk - Landed Below the Ledge",
+      "screenshotPath": "walk-landed-below-the-ledge--desktop.png"
+    },
+    {
+      "name": "Walk - Sliding Along the 45 Degree Wall",
+      "screenshotPath": "walk-sliding-along-the-45-degree-wall--desktop.png"
+    },
+    {
+      "name": "Walk - Standing in the Room",
+      "screenshotPath": "walk-standing-in-the-room--desktop.png"
+    },
+    {
+      "name": "Walk - Stopped by the 50 Degree Slope",
+      "screenshotPath": "walk-stopped-by-the-50-degree-slope--desktop.png"
+    },
+    {
+      "name": "Walk - Up the 20 Degree Ramp",
+      "screenshotPath": "walk-up-the-20-degree-ramp--desktop.png"
+    },
+    {
+      "name": "Walk - Wet Ramp Lets the Crate Slide",
+      "screenshotPath": "walk-wet-ramp-lets-the-crate-slide--desktop.png"
+    },
+    {
+      "name": "Weather - Clear Afternoon",
+      "screenshotPath": "weather-clear-afternoon--desktop.png"
+    },
+    {
+      "name": "Weather - Cold Clear Winter Morning",
+      "screenshotPath": "weather-cold-clear-winter-morning--desktop.png"
+    },
+    {
+      "name": "Weather - Overcast Afternoon",
+      "screenshotPath": "weather-overcast-afternoon--desktop.png"
+    },
+    {
+      "name": "Weather - Seeded Clear Morning",
+      "screenshotPath": "weather-seeded-clear-morning--desktop.png"
+    },
+    {
+      "name": "Weather - Seeded Rainy Evening",
+      "screenshotPath": "weather-seeded-rainy-evening--desktop.png"
+    },
+    {
+      "name": "Weather - Storm at 9 pm",
+      "screenshotPath": "weather-storm-at-9-pm--desktop.png"
+    },
+    {
+      "name": "SandboxApp - Default",
+      "screenshotPath": "sandboxapp-default.png"
+    },
+    {
+      "name": "SandboxBoardArea - Default",
+      "screenshotPath": "sandboxboardarea-default--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1217,
+    "passed": 1208,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 11,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1215,
+        "passed": 1208
+      }
+    ]
+  }
+}

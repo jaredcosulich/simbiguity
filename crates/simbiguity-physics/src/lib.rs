@@ -39,6 +39,8 @@ pub mod escapement;
 pub mod forces;
 pub mod fracture;
 pub mod gjk;
+pub mod granular;
+pub mod ground_field;
 pub mod hands;
 mod impulse;
 pub mod integrate;
@@ -74,6 +76,8 @@ pub use fracture::{
     fracture_body, fracture_check, sample_voronoi_seeds, sample_weibull_strength, total_momentum,
     voronoi_cells, voronoi_fragments, Breakable, ConvexPolyhedron, FractureAssessment, Fractured,
 };
+pub use granular::{GrainContainer, GrainSet, OrificeFlowMeter};
+pub use ground_field::{GroundField, Pose};
 pub use hands::{Hand, HandSettings, Pick};
 pub use integrate::Integrator;
 pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring};
@@ -103,6 +107,8 @@ mod contacts_tests;
 mod fracture_tests;
 #[cfg(test)]
 mod gjk_tests;
+#[cfg(test)]
+mod granular_tests;
 #[cfg(test)]
 mod gravity_tests;
 #[cfg(test)]

@@ -153,6 +153,12 @@ pub struct World {
     /// Volumetric deformable soft bodies solved with stable neo-Hookean XPBD
     /// and optional von Mises plasticity ([`crate::softbody`]).
     pub soft_bodies: alloc::vec::Vec<crate::softbody::SoftBody>,
+    /// Granular particle sets (sand, gravel, soil, sugar) stepped with XPBD
+    /// Coulomb friction and capillary cohesion ([`crate::granular`]).
+    pub grain_sets: alloc::vec::Vec<crate::granular::GrainSet>,
+    /// Deformable granular height-field patches that hold footprints and ruts
+    /// ([`crate::ground_field`]).
+    pub ground_fields: alloc::vec::Vec<crate::ground_field::GroundField>,
     /// Room geometry (triangle meshes) the rigid bodies collide with.
     pub statics: alloc::vec::Vec<crate::solver::StaticBody>,
     /// How rigid-body contacts are solved.
@@ -185,6 +191,20 @@ impl World {
     pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> usize {
         self.soft_bodies.push(body);
         self.soft_bodies.len() - 1
+    }
+
+    /// Adds a granular particle set and returns its index in
+    /// [`World::grain_sets`].
+    pub fn add_grain_set(&mut self, grains: crate::granular::GrainSet) -> usize {
+        self.grain_sets.push(grains);
+        self.grain_sets.len() - 1
+    }
+
+    /// Adds a deformable ground height-field patch and returns its index in
+    /// [`World::ground_fields`].
+    pub fn add_ground_field(&mut self, field: crate::ground_field::GroundField) -> usize {
+        self.ground_fields.push(field);
+        self.ground_fields.len() - 1
     }
 
     /// Simulated time elapsed since the world was created, in seconds.
@@ -275,6 +295,8 @@ impl World {
             drives: alloc::vec::Vec::new(),
             cloths: alloc::vec::Vec::new(),
             soft_bodies: alloc::vec::Vec::new(),
+            grain_sets: alloc::vec::Vec::new(),
+            ground_fields: alloc::vec::Vec::new(),
             statics: alloc::vec::Vec::new(),
             rigid: crate::solver::RigidSettings::default(),
             contacts: crate::solver::ContactCache::default(),
@@ -487,6 +509,12 @@ impl World {
             e.kinetic += se.kinetic;
             e.potential_gravity += se.potential_gravity;
             e.potential_spring += se.potential_spring;
+        }
+        for gs in &self.grain_sets {
+            let ge = gs.energy(self.gravity.acceleration);
+            e.kinetic += ge.kinetic;
+            e.potential_gravity += ge.potential_gravity;
+            e.potential_spring += ge.potential_spring;
         }
         e
     }
@@ -1012,6 +1040,12 @@ impl World {
         let bodies = &mut self.bodies;
         for sb in &mut self.soft_bodies {
             sb.step_in_world(dt, gravity, ground, statics, bodies)?;
+        }
+        for gs in &mut self.grain_sets {
+            gs.step_in_world(dt, gravity, ground, statics, bodies)?;
+        }
+        for gf in &mut self.ground_fields {
+            gf.collide_rigid_bodies(bodies);
         }
 
         self.time += dt;

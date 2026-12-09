@@ -90,6 +90,7 @@ character.rs: impl CharacterController :: pub fn new(foot: Vec3, settings: Chara
 character.rs: impl CharacterController :: pub fn capsule(&self) -> Capsule
 character.rs: impl CharacterController :: pub fn eye(&self) -> Vec3
 character.rs: impl CharacterController :: pub fn step(&mut self, input: &CharacterInput, colliders: &[MeshCollider], dt: f64) -> Result<(), PhysicsError>
+character.rs: impl CharacterController :: pub fn step_on_ground_field(&mut self, input: &CharacterInput, colliders: &[MeshCollider], ground_field: &mut GroundField, dt: f64) -> Result<f64, PhysicsError>
 cloth.rs: pub use crate::cloth_collider::Collider
 cloth.rs: pub struct ClothMaterial
 cloth.rs: struct ClothMaterial :: pub stretch: f64
@@ -319,6 +320,88 @@ gjk.rs: pub fn support_soa(xs: &[f64], ys: &[f64], zs: &[f64], d: Vec3) -> usize
 gjk.rs: pub fn proximity(a: &[Vec3], b: &[Vec3]) -> Proximity
 gjk.rs: pub fn closest_on_triangle(a: Vec3, b: Vec3, c: Vec3) -> (Vec3, [f64; 3])
 gjk.rs: pub fn closest_point_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> (Vec3, [f64; 3])
+granular.rs: pub const DEFAULT_SAND_FRICTION: f64 = 0.67
+granular.rs: pub const DEFAULT_SAND_KINETIC_FRICTION: f64 = 0.55
+granular.rs: pub const DEFAULT_GRAIN_DENSITY: f64 = 2650.0
+granular.rs: pub const DEFAULT_BULK_DENSITY: f64 = 1500.0
+granular.rs: pub enum GrainContainer
+granular.rs: GrainContainer :: Floor
+granular.rs: GrainContainer :: Box
+granular.rs: GrainContainer :: Silo
+granular.rs: GrainContainer :: Hourglass
+granular.rs: GrainContainer :: Funnel
+granular.rs: pub struct OrificeFlowMeter
+granular.rs: struct OrificeFlowMeter :: pub plane_y: f64
+granular.rs: struct OrificeFlowMeter :: pub center_x: f64
+granular.rs: struct OrificeFlowMeter :: pub center_z: f64
+granular.rs: struct OrificeFlowMeter :: pub orifice_diameter: f64
+granular.rs: struct OrificeFlowMeter :: pub grains_passed: u64
+granular.rs: struct OrificeFlowMeter :: pub mass_passed_kg: f64
+granular.rs: struct OrificeFlowMeter :: pub elapsed_s: f64
+granular.rs: impl OrificeFlowMeter :: pub fn new(plane_y: f64, center_x: f64, center_z: f64, orifice_diameter: f64) -> Self
+granular.rs: impl OrificeFlowMeter :: pub fn reset(&mut self)
+granular.rs: impl OrificeFlowMeter :: pub fn recent_mass_flow_rate(&self, window_s: f64) -> f64
+granular.rs: pub struct GrainSet
+granular.rs: struct GrainSet :: pub positions: Vec<Vec3>
+granular.rs: struct GrainSet :: pub prev_positions: Vec<Vec3>
+granular.rs: struct GrainSet :: pub velocities: Vec<Vec3>
+granular.rs: struct GrainSet :: pub radii: Vec<f64>
+granular.rs: struct GrainSet :: pub inv_masses: Vec<f64>
+granular.rs: struct GrainSet :: pub material: Option<&'static str>
+granular.rs: struct GrainSet :: pub friction: f64
+granular.rs: struct GrainSet :: pub friction_kinetic: f64
+granular.rs: struct GrainSet :: pub friction_scale: f64
+granular.rs: struct GrainSet :: pub moisture: f64
+granular.rs: struct GrainSet :: pub bulk_density: f64
+granular.rs: struct GrainSet :: pub grain_density: f64
+granular.rs: struct GrainSet :: pub grain_diameter: f64
+granular.rs: struct GrainSet :: pub beverloo_c: f64
+granular.rs: struct GrainSet :: pub beverloo_k: f64
+granular.rs: struct GrainSet :: pub substeps: usize
+granular.rs: struct GrainSet :: pub iterations: usize
+granular.rs: struct GrainSet :: pub sleep_ratio: f64
+granular.rs: struct GrainSet :: pub containers: Vec<GrainContainer>
+granular.rs: struct GrainSet :: pub flow_meter: Option<OrificeFlowMeter>
+granular.rs: impl GrainSet :: pub fn new() -> Self
+granular.rs: impl GrainSet :: pub fn made_of(id: &str) -> Result<Self, PhysicsError>
+granular.rs: impl GrainSet :: pub fn set_moisture(&mut self, moisture: f64) -> Result<(), PhysicsError>
+granular.rs: impl GrainSet :: pub fn add_grain(&mut self, position: Vec3, velocity: Vec3, radius: f64) -> Result<usize, PhysicsError>
+granular.rs: impl GrainSet :: pub fn len(&self) -> usize
+granular.rs: impl GrainSet :: pub fn is_empty(&self) -> bool
+granular.rs: impl GrainSet :: pub fn total_mass(&self) -> f64
+granular.rs: impl GrainSet :: pub fn beverloo_reference_rate(&self, orifice_diameter: f64, g: f64) -> f64
+granular.rs: impl GrainSet :: pub fn surface_friction(&self) -> SurfaceFriction<'_>
+granular.rs: impl GrainSet :: pub fn energy(&self, gravity: Vec3) -> Energy
+granular.rs: impl GrainSet :: pub fn step(&mut self, dt: f64, gravity: Vec3) -> Result<(), PhysicsError>
+granular.rs: impl GrainSet :: pub fn step_in_world(&mut self, dt: f64, gravity: Vec3, ground: Option<&Ground>, statics: &[StaticBody], bodies: &mut [RigidBody]) -> Result<(), PhysicsError>
+granular.rs: impl GrainSet :: pub fn measure_angle_of_repose(&self, center_x: f64, center_z: f64) -> f64
+granular.rs: impl GrainSet :: pub fn state_hash(&self) -> u64
+granular.rs: pub fn granular_material_info(id: &str) -> Option<(f64, f64, [f32; 3])>
+ground_field.rs: pub struct Pose
+ground_field.rs: struct Pose :: pub position: Vec3
+ground_field.rs: struct Pose :: pub orientation: Quat
+ground_field.rs: impl Pose :: pub fn new(position: Vec3, orientation: Quat) -> Self
+ground_field.rs: impl Pose :: pub fn from_position(position: Vec3) -> Self
+ground_field.rs: pub struct GroundField
+ground_field.rs: struct GroundField :: pub talus_angle: f64
+ground_field.rs: struct GroundField :: pub moisture: f64
+ground_field.rs: struct GroundField :: pub material: Option<&'static str>
+ground_field.rs: impl GroundField :: pub fn new(nx: usize, nz: usize, cell_size: f64, origin_x: f64, origin_z: f64, initial_height: f64, base_y: f64, talus_angle: f64) -> Result<Self, PhysicsError>
+ground_field.rs: impl GroundField :: pub fn made_of(id: &str, nx: usize, nz: usize, cell_size: f64, origin_x: f64, origin_z: f64, initial_height: f64, base_y: f64) -> Result<Self, PhysicsError>
+ground_field.rs: impl GroundField :: pub fn dims(&self) -> (usize, usize)
+ground_field.rs: impl GroundField :: pub fn cell_size(&self) -> f64
+ground_field.rs: impl GroundField :: pub fn origin(&self) -> (f64, f64)
+ground_field.rs: impl GroundField :: pub fn base_y(&self) -> f64
+ground_field.rs: impl GroundField :: pub fn heights(&self) -> &[f64]
+ground_field.rs: impl GroundField :: pub fn height_cell(&self, ix: usize, iz: usize) -> Option<f64>
+ground_field.rs: impl GroundField :: pub fn cell_center(&self, ix: usize, iz: usize) -> (f64, f64)
+ground_field.rs: impl GroundField :: pub fn total_volume(&self) -> f64
+ground_field.rs: impl GroundField :: pub fn height_at(&self, x: f64, z: f64) -> Option<f64>
+ground_field.rs: impl GroundField :: pub fn normal_at(&self, x: f64, z: f64) -> Vec3
+ground_field.rs: impl GroundField :: pub fn press(&mut self, shape: &Shape, pose: Pose) -> f64
+ground_field.rs: impl GroundField :: pub fn relax(&mut self, iterations: usize) -> f64
+ground_field.rs: impl GroundField :: pub fn collide_rigid_bodies(&mut self, bodies: &mut [RigidBody]) -> f64
+ground_field.rs: impl GroundField :: pub fn state_hash(&self) -> u64
 hands/pick.rs: pub enum Pick
 hands/pick.rs: Pick :: Body
 hands/pick.rs: Pick :: Static
@@ -434,6 +517,8 @@ lib.rs: pub mod escapement
 lib.rs: pub mod forces
 lib.rs: pub mod fracture
 lib.rs: pub mod gjk
+lib.rs: pub mod granular
+lib.rs: pub mod ground_field
 lib.rs: pub mod hands
 lib.rs: pub mod integrate
 lib.rs: pub mod joints
@@ -455,6 +540,8 @@ lib.rs: pub use error::PhysicsError
 lib.rs: pub use escapement::{ClockDesign, ClockMovement, Escapement, Pallet}
 lib.rs: pub use forces::{Gravity, Spring}
 lib.rs: pub use fracture::{fracture_body, fracture_check, sample_voronoi_seeds, sample_weibull_strength, total_momentum, voronoi_cells, voronoi_fragments, Breakable, ConvexPolyhedron, FractureAssessment, Fractured}
+lib.rs: pub use granular::{GrainContainer, GrainSet, OrificeFlowMeter}
+lib.rs: pub use ground_field::{GroundField, Pose}
 lib.rs: pub use hands::{Hand, HandSettings, Pick}
 lib.rs: pub use integrate::Integrator
 lib.rs: pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring}
@@ -797,6 +884,8 @@ world.rs: struct World :: pub drags: alloc::vec::Vec<(usize, f64)>
 world.rs: struct World :: pub drives: alloc::vec::Vec<(usize, crate::forces::Drive)>
 world.rs: struct World :: pub cloths: alloc::vec::Vec<crate::cloth::Cloth>
 world.rs: struct World :: pub soft_bodies: alloc::vec::Vec<crate::softbody::SoftBody>
+world.rs: struct World :: pub grain_sets: alloc::vec::Vec<crate::granular::GrainSet>
+world.rs: struct World :: pub ground_fields: alloc::vec::Vec<crate::ground_field::GroundField>
 world.rs: struct World :: pub statics: alloc::vec::Vec<crate::solver::StaticBody>
 world.rs: struct World :: pub rigid: crate::solver::RigidSettings
 world.rs: struct World :: pub contacts: crate::solver::ContactCache
@@ -806,6 +895,8 @@ world.rs: struct World :: pub couplings: alloc::vec::Vec<crate::mechanisms::Coup
 world.rs: struct World :: pub fracture_events: alloc::vec::Vec<crate::fracture::Fractured>
 world.rs: impl World :: pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize
 world.rs: impl World :: pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> usize
+world.rs: impl World :: pub fn add_grain_set(&mut self, grains: crate::granular::GrainSet) -> usize
+world.rs: impl World :: pub fn add_ground_field(&mut self, field: crate::ground_field::GroundField) -> usize
 world.rs: impl World :: pub fn time(&self) -> f64
 world.rs: impl World :: pub fn add_drive(&mut self, particle: usize, drive: crate::forces::Drive) -> Result<(), PhysicsError>
 world.rs: impl World :: pub fn add_drag(&mut self, particle: usize, c: f64) -> Result<(), PhysicsError>

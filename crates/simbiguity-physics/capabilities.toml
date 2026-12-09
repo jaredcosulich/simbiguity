@@ -395,3 +395,30 @@ proves = [
     "fracture_tests::brass_never_shatters",
     "fracture_tests::wine_glass_breaks_from_table_height_on_stone"
 ]
+
+[[capability]]
+name = "granular materials and deformable ground"
+description = "Sand, gravel, sugar and soil simulated as XPBD granular particles with Coulomb friction, moisture-scaled capillary cohesion, two-way rigid-body coupling and Beverloo orifice flow, paired with a volume-conserving height-field ground that holds footprints."
+model = "Grains are solved by position-based dynamics with an O(N) counting-sort spatial hash, Macklin (2014) static/kinetic Coulomb contact friction, pre-predict contact stabilization, Janssen silo wall overburden saturation, scale-invariant contact sleeping and moisture-scaled capillary distance constraints. Rigid bodies couple two-way with grains via BVH broadphase impulses. Deformable ground uses a 2D height field whose press() displaces soil into an annular rim while conserving volume to machine precision and relaxes slopes above the talus angle."
+assumptions = [
+    "Grains are modelled as spherical particles with angular interlocking captured via Froude-gated friction enhancement rather than polyhedral grain shapes.",
+    "Capillary cohesion scales linearly with moisture up to the pendular-bridge saturation peak (~25% moisture) and uses a single material moisture parameter per grain set.",
+    "Deformable ground is a single-valued height field (no overhangs) and relaxes locally toward the material's angle of repose.",
+]
+valid_range = "Fixed steps of 1/60 s with 4 substeps; grain counts up to 5,000+ at interactive rates; hourglass orifices with D > 3d."
+references = [
+    { title = "Macklin, Müller, Chentanez & Kim, Unified Particle Physics for Real-Time Applications (SIGGRAPH 2014)", url = "https://doi.org/10.1145/2601097.2601152" },
+    { title = "Beverloo, Leniger & van de Velde, The flow of granular solids through orifices (Chem. Eng. Sci., 1961)", url = "https://doi.org/10.1016/0009-2509(61)85030-6" },
+    { title = "Janssen, Versuche über Getreidedruck in Silozellen (Zeitschrift des Vereins Deutscher Ingenieure, 1895)", url = "https://en.wikipedia.org/wiki/Janssen_effect" },
+]
+proves = [
+    "granular_tests::poured_dry_sand_angle_of_repose",
+    "granular_tests::beverloo_flow_rate",
+    "granular_tests::flow_rate_independent_of_fill_height",
+    "granular_tests::granular_mass_conserved",
+    "granular_tests::ground_field_volume_conserved_by_footprint",
+    "granular_tests::granular_deterministic",
+    "granular_tests::damp_sand_holds_steeper_wall_than_dry_sand",
+    "granular_tests::dropped_ball_craters_pile_and_grains_push_ball",
+    "granular_tests::character_walking_leaves_volume_conserving_footprints"
+]

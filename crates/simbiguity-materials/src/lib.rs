@@ -81,6 +81,7 @@
 extern crate std;
 
 pub mod catalog;
+mod catalog_granular;
 mod catalog_layers;
 mod catalog_strength;
 mod catalog_subsurface;
@@ -91,10 +92,10 @@ pub mod modifiers;
 
 pub use catalog::{all, find, source, ESTIMATE, SOURCES};
 pub use derived::{
-    absorption_area, attenuation_coefficients, effective_modulus, fresnel_f0, griffith_strength,
-    hertz_contact_time, hertz_max_indentation, hertz_peak_force, hertz_peak_pressure,
-    hertz_ring_tensile_stress, irwin_strength, mass, metal_albedo, reverberation_time,
-    thermal_diffusivity, transmission_loss_db,
+    absorption_area, attenuation_coefficients, beverloo_mass_flow_rate, effective_modulus,
+    fresnel_f0, griffith_strength, hertz_contact_time, hertz_max_indentation, hertz_peak_force,
+    hertz_peak_pressure, hertz_ring_tensile_stress, irwin_strength, mass, metal_albedo,
+    reverberation_time, thermal_diffusivity, transmission_loss_db,
 };
 pub(crate) use error::in_range;
 pub use error::MaterialError;
@@ -278,6 +279,34 @@ pub struct Mechanics {
     /// flaw size, Weibull scatter and whether the solid shatters). `None` for
     /// fluids, cloth and soft polymers without a brittle fracture mode.
     pub strength: Option<&'static Strength>,
+    /// Granular bulk-flow and piling properties (angle of repose, bulk
+    /// density, grain diameter, Beverloo discharge parameters and default
+    /// moisture). `None` for monolithic solids, fabrics and fluids.
+    pub granular: Option<&'static Granular>,
+}
+
+/// Bulk piling and hopper-flow properties of a granular material (sand,
+/// gravel, sugar, garden soil).
+///
+/// Dry grains pile into cones at [`angle_of_repose`](Self::angle_of_repose)
+/// (`θ_r ≈ atan(μ)`), discharge through a circular aperture of diameter `D`
+/// according to Beverloo's law `W = C · ρ_b · √g · (D − k·d)^(5/2)`, and
+/// damp grains hold steeper walls via capillary cohesion scaled by
+/// [`moisture`](Self::moisture).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Granular {
+    /// Static angle of repose `θ_r`, radians.
+    pub angle_of_repose: Cited<f64>,
+    /// Bulk density `ρ_b`, kg/m³ (including pore space between grains).
+    pub bulk_density: Cited<f64>,
+    /// Representative grain diameter `d`, metres.
+    pub grain_diameter: Cited<f64>,
+    /// Dimensionless Beverloo discharge coefficient `C` (typically `0.55..0.65`).
+    pub beverloo_c: Cited<f64>,
+    /// Dimensionless Beverloo empty-annulus shape factor `k` (typically `1.4..1.6`).
+    pub beverloo_k: Cited<f64>,
+    /// Representative default moisture fraction `0..=1` (`0` = dry, `>0` = damp).
+    pub moisture: Cited<f64>,
 }
 
 /// Fracture-mechanics strength properties of a solid.
@@ -461,6 +490,14 @@ impl Material {
             f("fracture_toughness", st.fracture_toughness.source);
             f("flaw_size", st.flaw_size.source);
             f("weibull_modulus", st.weibull_modulus.source);
+        }
+        if let Some(gr) = self.mechanics.granular {
+            f("angle_of_repose", gr.angle_of_repose.source);
+            f("bulk_density", gr.bulk_density.source);
+            f("grain_diameter", gr.grain_diameter.source);
+            f("beverloo_c", gr.beverloo_c.source);
+            f("beverloo_k", gr.beverloo_k.source);
+            f("granular_moisture", gr.moisture.source);
         }
         f("conductivity", self.heat.conductivity.source);
         f("specific_heat", self.heat.specific_heat.source);

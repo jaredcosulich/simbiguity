@@ -63,7 +63,7 @@ pub mod metals;
 pub mod metamerism;
 pub mod paint;
 pub mod photometry;
-mod pigment_data;
+pub mod pigment_data;
 pub mod pigments;
 pub mod spectrum;
 mod tables;
@@ -81,6 +81,10 @@ pub use paint::{k_over_s, match_mix, r_infinity, Paint};
 pub use photometry::{
     bands_of, blackbody_efficacy, luminous_efficacy, luminous_flux, photopic_sensitivity,
     LUMINOUS_EFFICACY_PEAK,
+};
+pub use pigment_data::{
+    ANTHOCYANIN_ABSORPTION, BETA_CAROTENE_ABSORPTION, CHLOROPHYLL_A_ABSORPTION,
+    CHLOROPHYLL_B_ABSORPTION,
 };
 pub use pigments::{pigment_by_id, Pigment, PIGMENTS};
 pub use spectrum::{

@@ -134,6 +134,10 @@ pub struct Material {
     /// transmission (`0.0` = compute per pixel from back-face depth pass,
     /// `> 0.0` = explicit constant thickness override).
     pub thickness: f32,
+    /// Thin-surface diffuse transmission fraction (`0..=1`, default `0`):
+    /// fraction of non-metallic diffuse light transmitted through a thin sheet
+    /// (leaves, petals, paper) when lit from behind ([`crate::brdf::diffuse_transmission`]).
+    pub transmission_diffuse: f32,
 }
 
 /// Measured subsurface scattering parameters for translucent dielectrics
@@ -284,6 +288,7 @@ impl Material {
             optical_metal: None,
             subsurface: Subsurface::NONE,
             thickness: 0.0,
+            transmission_diffuse: 0.0,
         }
     }
 
@@ -317,6 +322,7 @@ impl Material {
             optical_metal: None,
             subsurface: Subsurface::NONE,
             thickness: 0.0,
+            transmission_diffuse: 0.0,
         }
     }
 
@@ -350,6 +356,7 @@ impl Material {
             optical_metal: None,
             subsurface: Subsurface::NONE,
             thickness: 0.0,
+            transmission_diffuse: 0.0,
         }
     }
 
@@ -387,6 +394,7 @@ impl Material {
             optical_metal: None,
             subsurface: Subsurface::NONE,
             thickness: 0.0,
+            transmission_diffuse: 0.0,
         }
     }
 
@@ -581,6 +589,17 @@ impl Material {
     pub fn with_thickness(mut self, thickness: f32) -> Material {
         self.thickness = if thickness.is_finite() {
             thickness.max(0.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// The same material with thin-surface diffuse transmission fraction
+    /// `transmission_diffuse` (`0..=1`, e.g. `0.45` for backlit leaves).
+    pub fn with_transmission_diffuse(mut self, transmission_diffuse: f32) -> Material {
+        self.transmission_diffuse = if transmission_diffuse.is_finite() {
+            transmission_diffuse.clamp(0.0, 1.0)
         } else {
             0.0
         };

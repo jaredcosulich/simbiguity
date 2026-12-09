@@ -134,6 +134,11 @@ update.
   measured pair (including `cast-iron` on `paper`).
 - `simbiguity_physics::solver::SLIP_SPEED_THRESHOLD` (1 mm/s) for
   deterministic stick-slip switching persisted in `ContactCache`.
+- **Botanical growth and seasonal foliar optics (`simbiguity-plants`, `simbiguity-colour`, `simbiguity-render`, `simbiguity-plants-wasm`).**
+  - `simbiguity-plants` (feature `plants`): deterministic space-colonisation tree and shrub growth (`Plant`, `Species`, `SpeciesKind`), 3D shadow-voxel light competition (`ShadowGrid`, `NeighbourCanopy`), Leonardo's pipe model (`pipe_model`), golden-angle spiral phyllotaxis (`phyllotaxis`), and PROSPECT-style seasonal leaf reflectance/transmittance (`leaf_optics`).
+  - `simbiguity-colour::pigment_data`: cited in-vivo specific absorption spectra for chlorophyll *a*, chlorophyll *b*, β-carotene, and foliar anthocyanins (`CHLOROPHYLL_A_ABSORPTION`, `CHLOROPHYLL_B_ABSORPTION`, `BETA_CAROTENE_ABSORPTION`, `ANTHOCYANIN_ABSORPTION`).
+  - `simbiguity-render`: thin-surface `brdf::diffuse_transmission`, `Material::transmission_diffuse` (`with_transmission_diffuse`), `Uniform::TransmissionDiffuse` (`u_transmissionDiffuse` in `pbr.frag`).
+  - `simbiguity-plants-wasm` and `site/demos/garden/`: interactive 3D botanical garden composing `simbiguity-plants` with `simbiguity-sky::solar_position`, `TriMesh::tube` branches, instanced translucent leaves, and live `simbiguity-plot` leaf spectra.
 
 ## [0.1.0]
 

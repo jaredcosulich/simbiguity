@@ -24,6 +24,7 @@ export const UNIFORMS = Object.freeze([
   "u_terrainRing", "u_terrainAtlas", "u_terrainHeight",
   "u_atmosRayleigh", "u_atmosAerosol", "u_atmosScale", "u_atmosSun", "u_atmosSunColor", "u_atmosSkyColor",
   "u_impostor",
+  "u_transmissionDiffuse",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */

@@ -56,6 +56,7 @@ mod tests {
         ("simbiguity-moisture", Layer::Engine),
         ("simbiguity-flocks", Layer::Engine),
         ("simbiguity-terrain", Layer::Engine),
+        ("simbiguity-plants", Layer::Engine),
         ("simbiguity-anim", Layer::Presentation),
         ("simbiguity-plot", Layer::Presentation),
         ("simbiguity-render", Layer::Presentation),

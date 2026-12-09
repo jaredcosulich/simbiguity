@@ -465,6 +465,35 @@
     }
   },
   {
+    "description": "Interactive botanical garden demo showcasing space-colonisation tree growth, shadow-voxel light competition, Leonardo's pipe model, golden-angle phyllotaxis, PROSPECT seasonal leaf colour, and back-lit diffuse leaf transmission.",
+    "filePath": "site/demos/garden/index.html",
+    "name": "GardenPage",
+    "scenarios": [
+      "garden-field-oak-50-years",
+      "garden-crowded-oak-stand-50-years",
+      "garden-birch-spring-bud",
+      "garden-birch-summer-green",
+      "garden-birch-autumn-gold",
+      "garden-birch-winter-bare",
+      "garden-back-lit-autumn-maple"
+    ],
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "site/smoke.test.js"
+  },
+  {
+    "description": "Thin JavaScript handle class wrapping simbiguity-plants-wasm exports for growing trees, switching species/competition/seasons, encoding 3D frames, and reading telemetry.",
+    "filePath": "site/js/plants-bridge.js",
+    "name": "GardenScene",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "site/js/plants-bridge.test.js"
+  },
+  {
     "description": "Generic puzzle goal",
     "filePath": "crates/simbiguity-puzzle/src/lib.rs",
     "name": "Goal",
@@ -2064,6 +2093,16 @@
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
+    "description": "Measures |r_parent^2 - sum r_child^2| cross-sectional area conservation error at a branch fork.",
+    "filePath": "crates/simbiguity-plants/src/pipe_model.rs",
+    "name": "area_conservation_residual",
+    "tags": [
+      "plants",
+      "pipe-model"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Builds the perimeter border frame mesh around the 2D Vicsek arena.",
     "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
     "name": "arena_border_mesh",
@@ -2072,6 +2111,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Places oriented leaves spirally along a branch segment advancing azimuth by the exact golden divergence angle.",
+    "filePath": "crates/simbiguity-plants/src/phyllotaxis.rs",
+    "name": "arrange_shoot_leaves",
+    "tags": [
+      "plants",
+      "phyllotaxis"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Reads a manifest array of strings, allowing a trailing comma.",
@@ -3038,6 +3087,16 @@
     "testFile": "site/demos/flocks/controls.test.js"
   },
   {
+    "description": "Binds click and input listeners on the garden demo tabs, buttons, seasonal presets, and sliders to the provided handler callbacks.",
+    "filePath": "site/demos/garden/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/controls.test.js"
+  },
+  {
     "description": "Forwards the Hands canvas pointer, wheel and keys to the room and the panel's preset and pause buttons to callbacks.",
     "filePath": "site/demos/hands/controls.js",
     "name": "bindControls",
@@ -3880,6 +3939,16 @@
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
+    "description": "Converts skeleton growth nodes into topologically ordered tapered BranchSegments sized by Leonardo's pipe model.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "build_branches",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Builds the solid finest-level clipmap grid mesh with integer grid coordinates.",
     "filePath": "crates/simbiguity-render/src/clipmap.rs",
     "name": "build_center_mesh",
@@ -3939,6 +4008,16 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Builds the meadow ground disc mesh beneath the botanical garden trees.",
+    "filePath": "crates/simbiguity-plants-wasm/src/meshes.rs",
+    "name": "build_ground_mesh",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Builds the LakeBasin preset with a granite caldera rim, deep bowl floor, and lower southern spillway saddle.",
     "filePath": "crates/simbiguity-terrain/src/presets.rs",
     "name": "build_lake_basin",
@@ -3958,6 +4037,26 @@
       "landscape"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
+  },
+  {
+    "description": "Builds a double-sided 3-blade instanced leaf sprig mesh for foliage rendering.",
+    "filePath": "crates/simbiguity-plants-wasm/src/meshes.rs",
+    "name": "build_leaf_blade_mesh",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Places golden-angle spiral leaves on outer twigs tinted by current PROSPECT leaf reflectance/transmittance and seasonal leaf fraction.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "build_leaves",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Builds a line mesh using screen-space normal extrusion with mitre joins.",
@@ -4131,6 +4230,16 @@
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
   },
   {
+    "description": "Allocates and populates a Palubicki 3D shadow-voxel grid with self-shading from existing nodes and neighbour canopies.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "build_shadow_grid",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Builds the shelf coexistence scene placing a deformable rubber block beside a matching rigid box on an oak shelf.",
     "filePath": "crates/simbiguity-physics-view/src/softbody/scenes.rs",
     "name": "build_shelf_scene",
@@ -4155,6 +4264,16 @@
     "testFile": "crates/simbiguity-physics/src/collide.rs"
   },
   {
+    "description": "Renders the live 380-780 nm leaf reflectance and transmittance curves using simbiguity-plot.",
+    "filePath": "crates/simbiguity-plants-wasm/src/hud.rs",
+    "name": "build_spectrum_chart",
+    "tags": [
+      "plants",
+      "plot"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Adds the Smoothness demo's still scenery to a scene: floor, wall, ten oak steps, handrail, two thin balusters per step and the pendulum's beam.",
     "filePath": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
     "name": "build_staircase",
@@ -4172,6 +4291,26 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-terrain/tests/unit.rs"
+  },
+  {
+    "description": "Builds the emissive sky sun-disc marker mesh showing current solar direction.",
+    "filePath": "crates/simbiguity-plants-wasm/src/meshes.rs",
+    "name": "build_sun_marker_mesh",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Meshes all tapered woody BranchSegments into a combined TriMesh using simbiguity-geometry tubes and cylinders.",
+    "filePath": "crates/simbiguity-plants-wasm/src/meshes.rs",
+    "name": "build_tree_wood_mesh",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Builds the plastic-yield comparison scene with a cantilevered copper wire beside an elastic spring-steel rod under a brass roller.",
@@ -6998,6 +7137,16 @@
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
+    "description": "Executes one Runions space-colonisation sub-step: assigns attractors to nearest buds, spawns new shoots, and retires reached attractors.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "colonisation_step",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "How many colour images a render target format has, including the GI scene target's extra surface and indirect images.",
     "filePath": "site/js/gl-setup.js",
     "name": "colorImages",
@@ -7196,6 +7345,16 @@
     "testFile": "crates/simbiguity-geometry/src/transform.rs"
   },
   {
+    "description": "Combines reflectance and transmittance of two optical layers using Stokes adding-doubling equations.",
+    "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
+    "name": "compose_layers",
+    "tags": [
+      "plants",
+      "optics"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Computes attractors potential energy",
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "compute_attractors_potential",
@@ -7277,6 +7436,16 @@
     "testFile": "crates/simbiguity-physics/src/world.rs"
   },
   {
+    "description": "Computes unit solar direction, elevation, and azimuth from day of year and UTC hour via simbiguity-sky::solar_position.",
+    "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
+    "name": "compute_sun",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Per-vertex tangents from UVs by Lengyel's method: accumulate each triangle's direction of increasing u, make it perpendicular to the normal, and record the bitangent sign.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "compute_tangents",
@@ -7297,6 +7466,16 @@
       "sky"
     ],
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Accumulates Leonardo pipe-model radii bottom-up across a topologically ordered branch tree.",
+    "filePath": "crates/simbiguity-plants/src/pipe_model.rs",
+    "name": "compute_tree_radii",
+    "tags": [
+      "plants",
+      "pipe-model"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Computes uniform gravity potential energy",
@@ -7582,6 +7761,16 @@
     }
   },
   {
+    "description": "Creates the garden demo control callback table and growth-animation interval controller decoupled from DOM globals.",
+    "filePath": "site/demos/garden/handlers.js",
+    "name": "createGardenHandlers",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/handlers.test.js"
+  },
+  {
     "description": "Binds the interactive glass-of-water IOR, roughness, and tint sliders in the materials demo and syncs their visibility and readout labels.",
     "filePath": "site/demos/materials/glass-controls.js",
     "name": "createGlassControls",
@@ -7833,6 +8022,16 @@
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
   },
   {
+    "description": "Computes a normalized [0, 1] horizontal crowding factor from nearby neighbouring canopies driving shade-avoidance etiolation.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "crowding_factor",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "The divergence each water cell asks the pressure solve for, to undo part of its crowding beyond a 5 percent slack after averaging with its water neighbours; empty when the correction is off.",
     "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
     "name": "crowding_sources",
@@ -7846,6 +8045,16 @@
     "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
     "name": "crowding_sources_narrow_band",
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Computes age- and crowding-adjusted target crown height, base height, and lateral radius for one annual growth flush.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "crown_targets",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Sample .glb document: a 1 m flat-shaded cube, 24 vertices and 12 triangles, the importer's worked example.",
@@ -8175,6 +8384,16 @@
     "testFile": "site/demos/flocks/state.test.js"
   },
   {
+    "description": "Returns the default botanical scene state (species, age, competition, day of year, temperature, sun hour) for a garden showcase slug.",
+    "filePath": "site/demos/garden/state.js",
+    "name": "defaultSceneState",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/state.test.js"
+  },
+  {
     "description": "The opening three-quarter orbit camera of the 3D circuit.",
     "filePath": "crates/simbiguity-circuits-view/src/lib.rs",
     "name": "default_camera",
@@ -8182,6 +8401,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/view_tests.rs"
+  },
+  {
+    "description": "Returns the initial OrbitCamera framing tailored to each garden showcase scene and species.",
+    "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
+    "name": "default_camera",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Infers an effective Hertz contact radius of curvature R from a rigid body's Shape.",
@@ -8358,6 +8587,16 @@
       "public-api"
     ],
     "testFile": "xtask/src/public_api_tests.rs"
+  },
+  {
+    "description": "Evaluates Lambertian diffuse transmission albedo_t / pi * max(0, -n.l) for thin translucent surfaces such as backlit leaves.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "diffuse_transmission",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
     "description": "Evaluates next-event estimation direct radiance from analytic delta lights with shadow rays.",
@@ -8581,6 +8820,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/bloom.rs"
+  },
+  {
+    "description": "Converts a 1-based day of year into a (month, day) pair for solar position lookup.",
+    "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
+    "name": "doy_to_month_day",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Removes any deep interior cells whose centres fall inside one of `drains`. Returns how many interior cells were drained.",
@@ -9189,6 +9438,16 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Samples light exposure at each skeleton node and updates consecutive deep-shade year counters for self-pruning.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "evaluate_node_exposure",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Computes flat-sheet liquid water evaporation flux k_m * VPD in m/s.",
     "filePath": "crates/simbiguity-moisture/src/evaporation.rs",
     "name": "evaporation_flux_m_per_s",
@@ -9233,6 +9492,16 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Computes the exponential integral E1(x) via Abramowitz & Stegun rational approximations for isotropic plate transmittance in PROSPECT.",
+    "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
+    "name": "exp_integral_e1",
+    "tags": [
+      "plants",
+      "optics"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Horner-evaluated Taylor series for e^r on the reduced interval.",
@@ -9316,6 +9585,16 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Extends the highest sapling leader upward and toward incident light when no crown attractors are yet within influence radius.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "extend_apical_leader",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "The lowest and highest of a set of points measured along a direction: a shape's extent and thickness that way.",
@@ -10009,6 +10288,16 @@
     "filePath": "crates/simbiguity-physics-wasm/src/status.rs",
     "name": "fail",
     "testFile": "crates/simbiguity-physics-wasm/src/status.rs"
+  },
+  {
+    "description": "Records a UTF-8 error message in thread-local storage and returns a negative WASM status code.",
+    "filePath": "crates/simbiguity-plants-wasm/src/status.rs",
+    "name": "fail",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Records an error message for the 3D bridge and returns its status code.",
@@ -11484,6 +11773,16 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Converts a 1-based day of year (1..=365) into a human-readable month-and-day label such as Jul 4.",
+    "filePath": "site/demos/garden/state.js",
+    "name": "formatDayOfYear",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/state.test.js"
+  },
+  {
     "description": "Formats simulated seconds into readable seconds, minutes or hours strings.",
     "filePath": "site/demos/moisture/state.js",
     "name": "formatDuration",
@@ -12121,6 +12420,36 @@
     "testFile": "crates/simbiguity-chemistry/src/flames.rs"
   },
   {
+    "description": "Returns the golden divergence angle 360 * (1 - 1/phi) in degrees (137.507764 deg).",
+    "filePath": "crates/simbiguity-plants/src/phyllotaxis.rs",
+    "name": "golden_angle_deg",
+    "tags": [
+      "plants",
+      "phyllotaxis"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Returns the golden divergence angle 2*pi*(1 - 1/phi) in radians.",
+    "filePath": "crates/simbiguity-plants/src/phyllotaxis.rs",
+    "name": "golden_angle_rad",
+    "tags": [
+      "plants",
+      "phyllotaxis"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Returns the golden ratio phi = (1 + sqrt(5)) / 2.",
+    "filePath": "crates/simbiguity-plants/src/phyllotaxis.rs",
+    "name": "golden_ratio",
+    "tags": [
+      "plants",
+      "phyllotaxis"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Computes the dot product of a hashed 3D Perlin lattice gradient vector with an offset.",
     "filePath": "crates/simbiguity-render/src/clouds.rs",
     "name": "grad3",
@@ -12233,6 +12562,16 @@
     "filePath": "crates/simbiguity-texture/src/stone.rs",
     "name": "grout_mask",
     "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
+    "description": "Computes the representative growing-season solar light direction blended with overhead sky irradiance.",
+    "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
+    "name": "growing_light_dir",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Ground-truth ambient occlusion: exact cosine-weighted open fraction of one slice between two horizons, after Jimenez et al. 2016.",
@@ -12495,6 +12834,16 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/state.test.js"
+  },
+  {
+    "description": "Serializes non-default garden demo state fields into a compact URL hash string.",
+    "filePath": "site/demos/garden/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/state.test.js"
   },
   {
     "description": "Writes the URL hash for a demo state; empty for the default state.",
@@ -13648,6 +13997,16 @@
     }
   },
   {
+    "description": "Stores a GardenView instance in the thread-local slot table and returns its 1-based handle.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "insert",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Allocates a slot in the thread-local TerrainView handle table and returns its 1-based handle.",
     "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
     "name": "insert",
@@ -14508,6 +14867,16 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Returns the byte length of the last recorded plants bridge error message.",
+    "filePath": "crates/simbiguity-plants-wasm/src/status.rs",
+    "name": "last_error_len",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Returns the byte length of the last recorded terrain bridge UTF-8 error message.",
     "filePath": "crates/simbiguity-terrain-wasm/src/status.rs",
     "name": "last_error_len",
@@ -14536,6 +14905,16 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the last recorded plants bridge error message bytes.",
+    "filePath": "crates/simbiguity-plants-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Returns a pointer to the last recorded terrain bridge UTF-8 error message.",
@@ -15277,6 +15656,16 @@
       "justification": "fetches and instantiates the real physics .wasm over the network; its decision logic is expectedVersionFromQuery, tested separately",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Fetches, instantiates, ABI-checks, and wraps simbiguity_plants_wasm.wasm into the browser plants engine API.",
+    "filePath": "site/js/engines/plants.js",
+    "name": "loadPlants",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
   },
   {
     "description": "Fetches, instantiates and version-checks the render bridge and returns its browser API (the render view classes bound to it). The one call an outside page needs.",
@@ -16039,6 +16428,16 @@
     "tags": [
       "fluids"
     ]
+  },
+  {
+    "description": "Thin orchestration entry point for the Botanical Garden demo: loads the WASM bridge, uploads meshes, executes WebGL2 frames, updates the leaf spectrum chart, and binds interactive handlers.",
+    "filePath": "site/demos/garden/demo.js",
+    "name": "main",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/smoke.test.js"
   },
   {
     "description": "Boots the Hands demo page: loads the wasm, uploads meshes, applies the URL hash, binds controls and runs the frame loop.",
@@ -17101,6 +17500,16 @@
     "testFile": "xtask/src/capabilities_tests.rs"
   },
   {
+    "description": "Computes 380-780 nm leaf reflectance/transmittance spectra, CIE 1931 linear sRGB colours, visible peak wavelength, and diffuse transmittance from pigment concentrations.",
+    "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
+    "name": "model_leaf_optics",
+    "tags": [
+      "plants",
+      "optics"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "The modes of a bar, plate or ring of a given solid struck at a point, lowest first, capped by count and hearing.",
     "filePath": "crates/simbiguity-audio/src/modal.rs",
     "name": "modes",
@@ -17704,6 +18113,16 @@
       "model-cards"
     ],
     "testFile": "xtask/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Builds surrounding NeighbourCanopy placements for Alone, Pair, and crowded Stand competition modes.",
+    "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
+    "name": "neighbour_canopies",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Evaluates the smooth Neubelt-Pettineo visibility term for cloth sheen.",
@@ -18433,6 +18852,16 @@
     "tags": [
       "3d-rendering"
     ]
+  },
+  {
+    "description": "Computes parent branch radius from child radii by Leonardo's pipe model (sum r_i^n)^(1/n).",
+    "filePath": "crates/simbiguity-plants/src/pipe_model.rs",
+    "name": "parent_radius",
+    "tags": [
+      "plants",
+      "pipe-model"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Parses a capabilities.toml manifest into capabilities, reporting the line of anything it cannot read.",
@@ -20314,6 +20743,356 @@
     "testFile": "crates/simbiguity-colour/src/spectrum.rs"
   },
   {
+    "description": "Constructs the browser API facade object exposing SCENES, SPECIES, COMPETITION, and scene() over a verified plants bridge.",
+    "filePath": "site/js/engines/plants.js",
+    "name": "plantsApi",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Wraps pre-instantiated simbiguity-plants-wasm exports into the validated browser plants engine API.",
+    "filePath": "site/js/engines/plants.js",
+    "name": "plantsFromExports",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "WASM export reporting the plants browser API version.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_abi_version",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning word count of the spectrum chart draw-command buffer.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_chart_commands_len",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning pointer to spectrum chart draw-command words.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_chart_commands_ptr",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export building the 380-780 nm leaf reflectance/transmittance spectrum chart.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_chart_draw",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning byte length of the spectrum chart tick labels JSON.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_chart_labels_len",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning pointer to the spectrum chart tick labels JSON.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_chart_labels_ptr",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning mesh count for the spectrum chart.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_chart_mesh_count",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning index count of a spectrum chart mesh index buffer.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_chart_mesh_indices_len",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning pointer to a spectrum chart mesh index buffer.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_chart_mesh_indices_ptr",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning float count of a spectrum chart mesh vertex buffer.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_chart_mesh_vertices_len",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning pointer to a spectrum chart mesh vertex buffer.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_chart_mesh_vertices_ptr",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning pointer to the encoded 3D draw-command words.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_commands_ptr",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export encoding one 3D WebGL2 draw-command buffer frame.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_encode",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export freeing an allocated GardenView handle.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_free",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export advancing the garden trees by one annual growth season.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_grow_year",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning byte length of the last UTF-8 error message.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_last_error_len",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning pointer to the last UTF-8 error message.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_last_error_ptr",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning the number of static 3D meshes in the scene.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_mesh_count",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning index count of a static mesh triangle index buffer.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_mesh_indices_len",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning pointer to a static mesh triangle index buffer.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_mesh_indices_ptr",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning the monotonic static mesh revision counter.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_mesh_version",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning float count of a static mesh vertex buffer.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_mesh_vertices_len",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning pointer to a static mesh vertex buffer.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_mesh_vertices_ptr",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export creating a GardenView scene handle for a preset, optional species/age, and seed.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_new",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export orbiting the garden 3D camera.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_orbit",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export serializing live botanical and optical readouts JSON and returning byte length.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_readouts",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export regrowing the garden trees deterministically to a target age in years.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_set_age",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export setting the neighbour light competition layout (alone, pair, stand).",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_set_competition",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export updating seasonal day of year and ambient air temperature.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_set_season",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export switching the active tree species preset.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_set_species",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export updating UTC solar hour via simbiguity-sky.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_set_sun_hour",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning pointer to the UTF-8 readout JSON buffer.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_text_ptr",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export zooming the garden 3D camera.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_zoom",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Bakes a one-metre tile of hand-trowelled lime plaster: matte, non-metal, with broad trowel relief and fine sand.",
     "filePath": "crates/simbiguity-texture/src/plaster.rs",
     "name": "plaster",
@@ -20330,6 +21109,16 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
+    "description": "Evaluates isotropic slab transmittance tau(k) = (1-k)exp(-k) + k^2 E1(k) for a single elementary mesophyll plate.",
+    "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
+    "name": "plate_transmittance",
+    "tags": [
+      "plants",
+      "optics"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Queues recorded f32 samples on a WebAudio context at the recording's sample rate.",
@@ -21157,6 +21946,16 @@
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
+    "description": "Computes N-plate leaf reflectance and transmittance for mesophyll structure parameter N and spectral absorption coefficient k.",
+    "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
+    "name": "prospect_n_plates",
+    "tags": [
+      "plants",
+      "optics"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Whether a proves entry covers a test: its full path, its module, or a parent module.",
     "filePath": "xtask/src/capabilities.rs",
     "name": "proves",
@@ -21365,6 +22164,16 @@
       "math"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Builds a unit quaternion orienting local +Z along forward and local +Y toward up_hint.",
+    "filePath": "crates/simbiguity-plants/src/phyllotaxis.rs",
+    "name": "quat_from_basis",
+    "tags": [
+      "plants",
+      "phyllotaxis"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "`text` as a JSON string, with quotes and backslashes escaped.",
@@ -21650,6 +22459,16 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Invokes plants_chart_draw and reads the resulting simbiguity-plot leaf spectrum chart meshes, commands, and tick labels from WASM memory.",
+    "filePath": "site/js/plants-bridge.js",
+    "name": "readChart",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "site/js/plants-bridge.test.js"
+  },
+  {
     "description": "Reads solve diagnostic issues from WASM linear memory into JS kind, part, and message objects",
     "filePath": "site/js/simbiguity.js",
     "name": "readIssues",
@@ -21669,6 +22488,16 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Decodes the latest UTF-8 error message from simbiguity-plants-wasm linear memory.",
+    "filePath": "site/js/plants-bridge.js",
+    "name": "readLastError",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "site/js/plants-bridge.test.js"
+  },
+  {
     "description": "Reads all static 3D vertex and index mesh buffers for a flocks scene from WASM memory.",
     "filePath": "site/js/flocks-bridge.js",
     "name": "readMeshes",
@@ -21679,6 +22508,16 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Copies all static 3D mesh vertex and index buffers for a plants handle out of WASM linear memory.",
+    "filePath": "site/js/plants-bridge.js",
+    "name": "readMeshes",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "site/js/plants-bridge.test.js"
+  },
+  {
     "description": "Reads and parses the UTF-8 readout JSON buffer produced by flocks_readouts.",
     "filePath": "site/js/flocks-bridge.js",
     "name": "readReadoutsJson",
@@ -21687,6 +22526,16 @@
       "browser-api"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Invokes plants_readouts and parses the UTF-8 botanical and spectral telemetry JSON from WASM memory.",
+    "filePath": "site/js/plants-bridge.js",
+    "name": "readReadoutsJson",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "site/js/plants-bridge.test.js"
   },
   {
     "description": "Copies the per-component solve results buffer out of WASM memory into JS part reading objects",
@@ -25589,6 +26438,16 @@
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
+    "description": "Deterministically samples sunlit crown attraction points inside the species crown envelope biased toward horizontal light.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "sample_attractors",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Importance-samples smooth and rough dielectric reflection and refraction using exact Fresnel and Heitz 2016 multiple-scattering microfacets.",
     "filePath": "crates/simbiguity-render/src/trace/bsdf.rs",
     "name": "sample_dielectric",
@@ -25974,6 +26833,16 @@
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
+    "description": "Evaluates seasonal chlorophyll a/b, carotenoid, anthocyanin concentrations, leaf scale, and abscission fraction from species, day of year, and temperature.",
+    "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
+    "name": "seasonal_pigments",
+    "tags": [
+      "plants",
+      "optics"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "The width of the chair seat's shadow edge on the floor for a bulb of the given radius, by similar triangles.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
     "name": "seat_penumbra",
@@ -26063,6 +26932,16 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Prunes lower branches shaded for consecutive seasons while retaining trunk segments and branches with sunlit descendants.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "self_prune_shaded",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Writes the first few resonances rounded to whole hertz as a series, or a dash.",
@@ -26385,6 +27264,16 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Constructs an orthonormal tangent pair around a unit shoot axis vector.",
+    "filePath": "crates/simbiguity-plants/src/phyllotaxis.rs",
+    "name": "shoot_frame",
+    "tags": [
+      "plants",
+      "phyllotaxis"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Writes a length setting in metres to the centimetre, or a dash.",
@@ -26973,6 +27862,16 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
+    "description": "Hermite smoothstep interpolation used for seasonal phenology transitions.",
+    "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
+    "name": "smoothstep",
+    "tags": [
+      "plants",
+      "optics"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Hermite cubic smoothstep interpolation between two edges.",
     "filePath": "crates/simbiguity-render/src/clouds.rs",
     "name": "smoothstep",
@@ -27333,6 +28232,26 @@
       "simbiguity-circuits"
     ],
     "testFile": "crates/simbiguity-circuits/src/wires.rs"
+  },
+  {
+    "description": "Spawns prioritized new growth nodes combining attractor pull, phototropism, apical dominance, and shadow-grid light gradient.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "spawn_candidate_buds",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Decodes numeric WASM species codes 0..=5 into SpeciesKind variants.",
+    "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
+    "name": "species_from_code",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Evaluates exact spectral conductor or Airy thin-film Fresnel directly for the CPU BRDF and reference path tracer.",
@@ -27750,6 +28669,16 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/state.test.js"
+  },
+  {
+    "description": "Parses and validates garden demo parameters from the URL hash, falling back to scene defaults for missing or out-of-range fields.",
+    "filePath": "site/demos/garden/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/state.test.js"
   },
   {
     "description": "Reads the Hands page's URL hash: which preset to open on and whether time is paused, falling back to start.",
@@ -28777,6 +29706,16 @@
     "testFile": "site/demos/flocks/controls.test.js"
   },
   {
+    "description": "Synchronizes scene tabs, species/competition buttons, sliders, formatted readouts, and the growth animation toggle button with current garden state.",
+    "filePath": "site/demos/garden/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/controls.test.js"
+  },
+  {
     "description": "Sets aria-pressed on every indirect demo button from pressedStates.",
     "filePath": "site/demos/indirect/controls.js",
     "name": "syncControls",
@@ -29642,6 +30581,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Converts linear RGB colour triplets into clamped CSS rgb() sRGB strings for leaf colour swatches.",
+    "filePath": "site/demos/garden/readouts.js",
+    "name": "toSrgbCss",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/readouts.test.js"
   },
   {
     "description": "Converts the f64 mixing accumulator into the f32 samples the page plays.",
@@ -32003,6 +32952,16 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Resolves a plants handle to its mutable GardenView slot or records ERR_HANDLE on invalid/freed handles.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "with_view",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Borrows a mutable LandscapeView slot by 1-based WASM handle.",
     "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
     "name": "with_view",
@@ -32248,6 +33207,16 @@
     "testFile": "site/demos/flocks/readouts.test.js"
   },
   {
+    "description": "Populates the botanical growth and PROSPECT foliar optics sidebar metrics and leaf reflectance/transmittance colour swatches from readout JSON.",
+    "filePath": "site/demos/garden/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/readouts.test.js"
+  },
+  {
     "description": "Writes each indirect readout line into its r-key element.",
     "filePath": "site/demos/indirect/readouts.js",
     "name": "writeReadouts",
@@ -32378,6 +33347,16 @@
       "browser-api"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Serializes live botanical growth metrics, pigment concentrations, optics, and solar angles into JSON.",
+    "filePath": "crates/simbiguity-plants-wasm/src/hud.rs",
+    "name": "write_readouts_json",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Writes interleaved `[px, py, pz, nx, ny, nz]` `f32` vertices for a triangle surface with area-weighted smooth vertex normals.",

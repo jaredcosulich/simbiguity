@@ -326,11 +326,14 @@ pub enum Uniform {
     AtmosSkyColor = 56,
     /// `vec4 u_impostor`: `grid`, `radius`, `0`, `0`.
     Impostor = 57,
+    /// `float u_transmissionDiffuse`: thin-surface diffuse transmission
+    /// fraction (`0..=1`) for leaves and backlit sheets.
+    TransmissionDiffuse = 58,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 58;
+    pub const COUNT: u32 = 59;
 
     /// The aerial-perspective uniform slots, in [`crate::media::Atmosphere::uniforms`]
     /// order.
@@ -962,14 +965,18 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_impostor`, 57).
+    /// new. Uniform::COUNT is one past the last slot (`u_transmissionDiffuse`, 58).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Impostor as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::TransmissionDiffuse as u32 + 1);
+        assert_eq!(
+            Uniform::TransmissionDiffuse as u32,
+            Uniform::Impostor as u32 + 1
+        );
         assert_eq!(Uniform::TerrainRing as u32, Uniform::CloudShadow as u32 + 1);
         assert_eq!(Uniform::CloudShadow as u32, Uniform::CloudSky as u32 + 1);
         assert_eq!(Uniform::CloudLayer as u32, Uniform::Parallax as u32 + 1);

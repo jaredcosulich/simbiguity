@@ -54,6 +54,7 @@ uniform sampler2D u_fresnelLut;
 // Command::BindHeightMap; white = flat top crest when none).
 uniform sampler2D u_heightMap;
 uniform float u_parallax;
+uniform float u_transmissionDiffuse;
 // Textures (Command::BindTextures; an empty slot is a neutral 1x1):
 // colour (sRGB, decoded to linear by the GPU), metal/rough (R ambient
 // occlusion, G roughness, B metalness, glTF ORM layout) and a tangent-space
@@ -382,6 +383,13 @@ vec3 eval_fresnel(vec3 f0, float cosTheta, float filmV) {
   return schlick_f(f0, cosTheta);
 }
 
+// brdf.rs `diffuse_transmission`: thin-surface back-lit diffuse BTDF * cos.
+vec3 diffuse_transmission(vec3 albedoT, float nl) {
+  float back = max(-nl, 0.0);
+  if (back <= 0.0) return vec3(0.0);
+  return clamp(albedoT, 0.0, 1.0) * (back / PI);
+}
+
 // brdf.rs `brdf_in_frame`, split into diffuse and specular+coat+sheen lobes
 // so subsurface scattering can blur only the diffuse lighting while keeping
 // surface specular highlights crisp (Jimenez et al. 2015).
@@ -409,7 +417,7 @@ void brdf_split(
   } else {
     dv = ggx_d(nh, a) * visibility(nv, nl, a);
   }
-  vec3 diffuse = color * (1.0 - metallic) * (1.0 - transmission) / PI;
+  vec3 diffuse = color * (1.0 - metallic) * (1.0 - transmission) * (1.0 - clamp(u_transmissionDiffuse, 0.0, 1.0)) / PI;
   outDiff = (1.0 - F) * diffuse;
   outSpec = dv * F * ms;
 
@@ -721,6 +729,11 @@ void main() {
       sssDiffNits += color * (1.0 - metallic) * thinT * transTerm * eBack * tint / PI;
     } else {
       nits += brdf(n, t, b, v, l, color, r, a, metallic, ior, transmission, ms, filmV) * e * tint;
+      if (u_transmissionDiffuse > 0.0) {
+        float td = clamp(u_transmissionDiffuse, 0.0, 1.0);
+        vec3 albedoT = color * (1.0 - metallic) * td;
+        nits += diffuse_transmission(albedoT, dot(n, l)) * eBack * tint;
+      }
     }
   }
 

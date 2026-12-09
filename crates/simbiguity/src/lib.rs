@@ -153,6 +153,13 @@ pub use simbiguity_flocks as flocks;
 #[cfg(feature = "terrain")]
 pub use simbiguity_terrain as terrain;
 
+/// The botanical growth and foliar optics engine: space colonisation,
+/// shadow-voxel light competition, phototropism, Leonardo's pipe model,
+/// golden-angle phyllotaxis, and PROSPECT seasonal leaf pigments
+/// (`simbiguity-plants`).
+#[cfg(feature = "plants")]
+pub use simbiguity_plants as plants;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -203,6 +210,11 @@ pub mod prelude {
     pub use simbiguity_optics::{CameraObscura, OpticsError, ThinLens};
     #[cfg(feature = "physics")]
     pub use simbiguity_physics::{rigid::RigidBody, Ground, PhysicsError, PhysicsInput, World};
+    #[cfg(feature = "plants")]
+    pub use simbiguity_plants::{
+        BranchSegment, CrownEnvelope, Leaf, LeafOptics, LeafPigments, NeighbourCanopy, Plant,
+        PlantError, PlantInput, PlantSnapshot, PlantState, SeasonState, ShadowGrid,
+    };
     #[cfg(feature = "puzzle")]
     pub use simbiguity_puzzle::{Goal, Level, UndoStack};
     #[cfg(feature = "sky")]

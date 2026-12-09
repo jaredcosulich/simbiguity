@@ -821,6 +821,10 @@ impl Encoder<'_> {
             } else {
                 o.push(&Command::SetUniformF32(Uniform::Parallax, 0.0));
             }
+            o.push(&Command::SetUniformF32(
+                Uniform::TransmissionDiffuse,
+                m.transmission_diffuse,
+            ));
         }
         o.push(&Command::BindMesh(mesh.0));
         o.push(&Command::DrawIndexed { count, first: 0 });
@@ -887,6 +891,10 @@ impl Encoder<'_> {
         }
         o.push(&Command::BindTextures(t.words()));
         o.push(&Command::SetUniformF32(Uniform::Parallax, 0.0));
+        o.push(&Command::SetUniformF32(
+            Uniform::TransmissionDiffuse,
+            m.transmission_diffuse,
+        ));
     }
 
     fn draw_terrain(&mut self, terrain: &crate::clipmap::Terrain) {

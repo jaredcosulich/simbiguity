@@ -1,0 +1,230 @@
+//! Scene presets, competition layouts, camera framing, and `simbiguity-sky`
+//! solar direction helpers for the botanical garden WASM bridge.
+
+use std::vec::Vec;
+
+use simbiguity_math::{float, Vec3};
+use simbiguity_plants::{NeighbourCanopy, SpeciesKind};
+use simbiguity_render::OrbitCamera;
+use simbiguity_sky::{solar_position, Place, UtcDateTime};
+
+/// Preset showcase scenes in the garden demo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SceneKind {
+    /// An oak grown from a seedling over 50 years, alone in an open field.
+    FieldOak = 0,
+    /// The same oak seed grown over 50 years inside a crowded forest stand.
+    CrowdedStand = 1,
+    /// A silver birch scrubbed through the seasons (bud, green, yellow, bare).
+    BirchSeasons = 2,
+    /// A crimson autumn maple viewed against a low golden sun, leaves glowing.
+    AutumnMaple = 3,
+}
+
+impl SceneKind {
+    /// Decodes a numeric WASM scene code (`0..=3`).
+    pub const fn from_code(code: u32) -> Option<SceneKind> {
+        match code {
+            0 => Some(SceneKind::FieldOak),
+            1 => Some(SceneKind::CrowdedStand),
+            2 => Some(SceneKind::BirchSeasons),
+            3 => Some(SceneKind::AutumnMaple),
+            _ => None,
+        }
+    }
+
+    /// Stable slug for URL hashes and readouts.
+    pub const fn slug(self) -> &'static str {
+        match self {
+            SceneKind::FieldOak => "field-oak",
+            SceneKind::CrowdedStand => "crowded-stand",
+            SceneKind::BirchSeasons => "birch-seasons",
+            SceneKind::AutumnMaple => "autumn-maple",
+        }
+    }
+
+    pub(crate) const fn default_species(self) -> SpeciesKind {
+        match self {
+            SceneKind::FieldOak | SceneKind::CrowdedStand => SpeciesKind::Oak,
+            SceneKind::BirchSeasons => SpeciesKind::Birch,
+            SceneKind::AutumnMaple => SpeciesKind::Maple,
+        }
+    }
+
+    pub(crate) const fn default_age(self) -> u32 {
+        match self {
+            SceneKind::FieldOak | SceneKind::CrowdedStand => 50,
+            SceneKind::BirchSeasons => 36,
+            SceneKind::AutumnMaple => 42,
+        }
+    }
+
+    pub(crate) const fn default_competition(self) -> CompetitionMode {
+        match self {
+            SceneKind::CrowdedStand => CompetitionMode::Stand,
+            _ => CompetitionMode::Alone,
+        }
+    }
+
+    pub(crate) const fn default_season(self) -> (f64, f64, f64) {
+        // (day_of_year, temperature_c, sun_hour_utc)
+        match self {
+            SceneKind::FieldOak => (185.0, 22.0, 14.2),
+            SceneKind::CrowdedStand => (185.0, 21.0, 13.8),
+            SceneKind::BirchSeasons => (286.0, 10.0, 14.5),
+            SceneKind::AutumnMaple => (288.0, 6.5, 16.0),
+        }
+    }
+}
+
+/// Competition layout around the focal tree.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CompetitionMode {
+    /// Open meadow: no neighbouring trees.
+    Alone = 0,
+    /// One competing tree planted closely beside the focal tree.
+    Pair = 1,
+    /// Full crowded stand: four surrounding neighbours competing for light.
+    Stand = 2,
+}
+
+impl CompetitionMode {
+    /// Decodes a numeric WASM competition mode (`0..=2`).
+    pub const fn from_code(code: u32) -> Option<CompetitionMode> {
+        match code {
+            0 => Some(CompetitionMode::Alone),
+            1 => Some(CompetitionMode::Pair),
+            2 => Some(CompetitionMode::Stand),
+            _ => None,
+        }
+    }
+
+    /// Stable slug for URL hashes and readouts.
+    pub const fn slug(self) -> &'static str {
+        match self {
+            CompetitionMode::Alone => "alone",
+            CompetitionMode::Pair => "pair",
+            CompetitionMode::Stand => "stand",
+        }
+    }
+}
+
+/// Species preset lookup from WASM numeric code (`0..=5`).
+pub fn species_from_code(code: u32) -> Option<SpeciesKind> {
+    match code {
+        0 => Some(SpeciesKind::Oak),
+        1 => Some(SpeciesKind::Birch),
+        2 => Some(SpeciesKind::Maple),
+        3 => Some(SpeciesKind::Pine),
+        4 => Some(SpeciesKind::Apple),
+        5 => Some(SpeciesKind::Hedge),
+        _ => None,
+    }
+}
+
+/// Converts a 1-based day of year (`1..=366`) to `(month, day)` in a non-leap year.
+pub(crate) fn doy_to_month_day(doy: f64) -> (u32, u32) {
+    const LENGTHS: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    let mut rem = (float::round(doy) as i32).clamp(1, 365) as u32;
+    for (i, &days) in LENGTHS.iter().enumerate() {
+        if rem <= days {
+            return (i as u32 + 1, rem);
+        }
+        rem -= days;
+    }
+    (12, 31)
+}
+
+/// Computes the physical solar direction and elevation/azimuth via
+/// `simbiguity-sky::solar_position` at a temperate garden latitude (48° N, 0° E).
+pub(crate) fn compute_sun(day_of_year: f64, hour_utc: f64) -> (Vec3, f64, f64) {
+    let (month, day) = doy_to_month_day(day_of_year);
+    let h = hour_utc.clamp(5.0, 20.0);
+    let place = Place::new(48.0, 0.0).ok();
+    let when = UtcDateTime::new(2025, month, day, h).ok();
+    if let (Some(p), Some(w)) = (place, when) {
+        if let Ok(pos) = solar_position(&w, &p) {
+            let elev = pos.elevation.max(8.0);
+            let el_rad = elev.to_radians();
+            let az_rad = pos.azimuth.to_radians();
+            let (se, ce) = float::sin_cos(el_rad);
+            let (sa, ca) = float::sin_cos(az_rad);
+            // x east, y up, z south (-z north), matching simbiguity-sky::coords::toward.
+            let dir = Vec3::new(ce * sa, se, -ce * ca)
+                .normalize()
+                .unwrap_or(Vec3::new(0.4, 0.85, 0.34));
+            return (dir, elev, pos.azimuth);
+        }
+    }
+    (
+        Vec3::new(0.4, 0.85, 0.34).normalize().unwrap_or(Vec3::Y),
+        55.0,
+        150.0,
+    )
+}
+
+/// Default orbit camera framing for `kind` and `species`.
+pub(crate) fn default_camera(kind: SceneKind, species: SpeciesKind) -> OrbitCamera {
+    let (target_y, dist, yaw, pitch) = match kind {
+        SceneKind::AutumnMaple => {
+            // Position camera opposite the low WSW autumn sun (244 deg az)
+            // so the sun shines directly behind the crimson canopy, triggering
+            // vivid backlit diffuse_transmission glow through the leaves.
+            (5.2, 13.8, 2.05, 0.12)
+        }
+        SceneKind::CrowdedStand => (6.5, 22.0, 0.58, 0.24),
+        SceneKind::BirchSeasons => (5.2, 15.5, 0.45, 0.20),
+        SceneKind::FieldOak => match species {
+            SpeciesKind::Hedge => (1.3, 5.8, 0.42, 0.28),
+            SpeciesKind::Apple => (3.0, 10.5, 0.45, 0.24),
+            _ => (5.5, 17.5, 0.48, 0.22),
+        },
+    };
+    OrbitCamera {
+        target: Vec3::new(0.0, target_y, 0.0),
+        yaw,
+        pitch,
+        distance: dist,
+        fov_y: 46f64.to_radians(),
+        near: 0.2,
+        far: 260.0,
+        min_pitch: -0.18,
+        max_pitch: 1.35,
+        min_distance: 2.5,
+        max_distance: 55.0,
+    }
+}
+
+/// Builds competing neighbour canopy envelopes for `competition` around a tree of `species_kind`.
+pub(crate) fn neighbour_canopies(
+    species_kind: SpeciesKind,
+    age_years: u32,
+    competition: CompetitionMode,
+) -> Vec<NeighbourCanopy> {
+    let sp = species_kind.species();
+    let h = sp.crown.mature_height_m * (1.0 - float::exp(-0.068 * f64::from(age_years)));
+    let r = (h * sp.crown.spread_ratio * 0.42).max(1.4);
+    match competition {
+        CompetitionMode::Alone => Vec::new(),
+        CompetitionMode::Pair => {
+            let d = (sp.crown.mature_height_m * 0.32).clamp(1.6, 3.8);
+            std::vec![NeighbourCanopy::new(Vec3::new(d, 0.0, 0.4), h.max(2.0), r)]
+        }
+        CompetitionMode::Stand => {
+            let d = (sp.crown.mature_height_m * 0.33).clamp(1.7, 3.9);
+            std::vec![
+                NeighbourCanopy::new(Vec3::new(d, 0.0, 0.3), h.max(2.0), r * 1.05),
+                NeighbourCanopy::new(Vec3::new(-d, 0.0, -0.4), h.max(2.0), r * 1.05),
+                NeighbourCanopy::new(Vec3::new(0.3, 0.0, d), h.max(2.0), r * 1.05),
+                NeighbourCanopy::new(Vec3::new(-0.3, 0.0, -d), h.max(2.0), r * 1.05),
+            ]
+        }
+    }
+}
+
+/// Growing-season sun direction computed from `simbiguity-sky::solar_position`
+/// at mid-summer solar afternoon (day 172, 13:30 UTC).
+pub(crate) fn growing_light_dir() -> Vec3 {
+    let (dir, _, _) = compute_sun(172.0, 13.5);
+    (dir * 0.45 + Vec3::Y * 0.55).normalize().unwrap_or(Vec3::Y)
+}

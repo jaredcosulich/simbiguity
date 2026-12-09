@@ -428,6 +428,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         AtmosSunColor,
         AtmosSkyColor,
         Impostor,
+        TransmissionDiffuse,
     ]
     .get(v as usize)
     .copied()
@@ -578,6 +579,7 @@ mod tests {
             Command::SetUniformVec4(Uniform::AtmosSunColor, [1.0, 0.98, 0.95, 3000.0]),
             Command::SetUniformVec4(Uniform::AtmosSkyColor, [0.3, 0.55, 0.95, 0.0]),
             Command::SetUniformVec4(Uniform::Impostor, [8.0, 1.2, 0.0, 0.0]),
+            Command::SetUniformF32(Uniform::TransmissionDiffuse, 0.55),
             Command::DrawInstancedTransforms {
                 count: 60,
                 transforms: vec![
@@ -965,8 +967,9 @@ mod tests {
         assert_eq!(uniform(55), Some(Uniform::AtmosSunColor));
         assert_eq!(uniform(56), Some(Uniform::AtmosSkyColor));
         assert_eq!(uniform(57), Some(Uniform::Impostor));
-        assert_eq!(uniform(58), None);
-        assert_eq!(Uniform::COUNT, 58);
+        assert_eq!(uniform(58), Some(Uniform::TransmissionDiffuse));
+        assert_eq!(uniform(59), None);
+        assert_eq!(Uniform::COUNT, 59);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

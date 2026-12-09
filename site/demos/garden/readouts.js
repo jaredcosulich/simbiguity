@@ -1,0 +1,38 @@
+// readouts.js — populates the botanical & foliar optics sidebar from JSON.
+
+import { formatDayOfYear } from "./state.js";
+
+export function toSrgbCss(rgb) {
+  const enc = (c) => {
+    const v = Math.max(0, Math.min(1, c));
+    const s = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+    return Math.round(Math.max(0, Math.min(1, s)) * 255);
+  };
+  return `rgb(${enc(rgb[0])}, ${enc(rgb[1])}, ${enc(rgb[2])})`;
+}
+
+export function writeReadouts(doc, data) {
+  const set = (id, text) => {
+    const el = doc.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  set("r-species", data.speciesName);
+  set("r-age", `${data.ageYears} yr`);
+  set("r-height", `${data.heightM.toFixed(2)} m`);
+  set("r-width", `${data.crownWidthM.toFixed(2)} m`);
+  set("r-aspect", `${data.aspectRatio.toFixed(2)}×`);
+  set("r-trunk", `${data.trunkRadiusCm.toFixed(1)} cm`);
+  set("r-branches", String(data.branchCount));
+  set("r-leaves", data.leafCount.toLocaleString("en-US"));
+  set("r-pipe", data.pipeResidual.toExponential(1));
+  set("r-season", `${formatDayOfYear(data.dayOfYear)} (${data.temperatureC.toFixed(1)} °C)`);
+  set("r-pigments", `Chl ${(data.chlA + data.chlB).toFixed(0)} · Car ${data.carotenoid.toFixed(0)} · Ant ${data.anthocyanin.toFixed(0)}`);
+  set("r-peak", `${Math.round(data.peakNm)} nm`);
+  set("r-td", `${Math.round(data.transmissionDiffuse * 100)}%`);
+  set("r-sun", `${data.sunElevationDeg.toFixed(1)}° el · ${data.sunAzimuthDeg.toFixed(0)}° az`);
+
+  const reflSwatch = doc.getElementById("leaf-refl-swatch");
+  if (reflSwatch) reflSwatch.style.background = toSrgbCss(data.reflectanceRgb);
+  const transSwatch = doc.getElementById("leaf-trans-swatch");
+  if (transSwatch) transSwatch.style.background = toSrgbCss(data.transmittanceRgb);
+}

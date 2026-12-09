@@ -195,6 +195,13 @@ double as the reference for how your own project can embed the engines.
   the Vicsek (1995) order-to-chaos phase transition paired with a live `simbiguity-plot`
   order-parameter chart, and a lone starling baseline (`simbiguity-flocks` via
   [`crates/simbiguity-flocks-wasm`](crates/simbiguity-flocks-wasm)).
+- [Botanical garden: trees that grow toward the light](site/demos/garden/) — oak, birch,
+  maple, pine, apple and hedge shrubs grown from a seedling by space colonisation and
+  shadow-voxel light competition, thickened by Leonardo's pipe model (`r² = Σrᵢ²`), clothed
+  with golden-angle phyllotaxis leaves (137.508°), and coloured through the seasons from
+  PROSPECT chlorophyll, carotenoid and anthocyanin spectra with back-lit PBR diffuse
+  translucency and a live 380–780 nm `simbiguity-plot` reflectance curve (`simbiguity-plants`
+  via [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

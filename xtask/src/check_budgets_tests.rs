@@ -35,6 +35,8 @@ mod tests {
         "simbiguity_flocks_wasm.simd.wasm",
         "simbiguity_terrain_wasm.wasm",
         "simbiguity_terrain_wasm.simd.wasm",
+        "simbiguity_plants_wasm.wasm",
+        "simbiguity_plants_wasm.simd.wasm",
     ];
 
     fn repo_root() -> PathBuf {

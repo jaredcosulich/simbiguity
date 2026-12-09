@@ -270,3 +270,201 @@ pub(crate) const REFLECTANCE: [[f64; SAMPLES]; 23] = [
         0.0190, 0.0190, 0.0190, 0.0198,
     ],
 ];
+
+/// In-vivo specific absorption coefficient of **chlorophyll *a*** in leaves,
+/// 380–780 nm in 5 nm steps, in `cm² / µg` (PROSPECT convention).
+///
+/// Exhibits the strong Soret blue band peaking near 430–435 nm, a deep
+/// transmission window across green (530–565 nm, minimum near 550 nm), and
+/// the narrow Qy red absorption peak near 665–670 nm before the vegetation
+/// red edge above 700 nm.
+///
+/// Sources:
+/// - H. K. Lichtenthaler, *Chlorophylls and carotenoids: Pigments of
+///   photosynthetic biomembranes*, Methods in Enzymology 148 (1987), 350–382.
+/// - S. Jacquemoud & F. Baret, *PROSPECT: A model of leaf optical properties
+///   spectra*, Remote Sensing of Environment 34 (1990), 75–91.
+/// - J.-B. Féret et al., *PROSPECT-D: Towards modeling leaf optical
+///   properties through a complete lifecycle*, Remote Sensing of Environment
+///   193 (2017), 204–215.
+pub const CHLOROPHYLL_A_ABSORPTION: [f64; SAMPLES] = [
+    // 380..=430 nm
+    0.0490, 0.0525, 0.0560, 0.0595, 0.0630, 0.0665, 0.0705, 0.0750, 0.0805, 0.0860, 0.0905,
+    // 435..=485 nm
+    0.0910, 0.0840, 0.0680, 0.0480, 0.0310, 0.0185, 0.0110, 0.0070, 0.0048, 0.0036, 0.0030,
+    // 490..=540 nm
+    0.0028, 0.0027, 0.0028, 0.0030, 0.0031, 0.0032, 0.0033, 0.0034, 0.0033, 0.0030, 0.0027,
+    // 545..=595 nm
+    0.0024, 0.0022, 0.0023, 0.0026, 0.0032, 0.0042, 0.0056, 0.0074, 0.0086, 0.0088, 0.0086,
+    // 600..=650 nm
+    0.0092, 0.0106, 0.0124, 0.0140, 0.0148, 0.0142, 0.0136, 0.0145, 0.0175, 0.0235, 0.0330,
+    // 655..=705 nm
+    0.0475, 0.0635, 0.0735, 0.0740, 0.0690, 0.0580, 0.0440, 0.0290, 0.0175, 0.0095, 0.0042,
+    // 710..=760 nm
+    0.0018, 0.0007, 0.0002, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,
+    // 765..=780 nm
+    0.0000, 0.0000, 0.0000, 0.0000,
+];
+
+/// In-vivo specific absorption coefficient of **chlorophyll *b*** in leaves,
+/// 380–780 nm in 5 nm steps, in `cm² / µg`.
+///
+/// Complements chlorophyll *a* with its Soret peak shifted to 460–465 nm and
+/// its Qy red peak near 645–650 nm, widening photosynthetic absorption in the
+/// blue and red while leaving the 550 nm green window open.
+///
+/// Sources: Lichtenthaler (1987); Jacquemoud & Baret (1990); Féret et al. (2017).
+pub const CHLOROPHYLL_B_ABSORPTION: [f64; SAMPLES] = [
+    // 380..=430 nm
+    0.0240, 0.0260, 0.0285, 0.0315, 0.0355, 0.0405, 0.0465, 0.0540, 0.0635, 0.0745, 0.0865,
+    // 435..=485 nm
+    0.0975, 0.1060, 0.1120, 0.1155, 0.1165, 0.1130, 0.1010, 0.0790, 0.0530, 0.0320, 0.0185,
+    // 490..=540 nm
+    0.0110, 0.0070, 0.0050, 0.0040, 0.0036, 0.0034, 0.0033, 0.0033, 0.0034, 0.0035, 0.0036,
+    // 545..=595 nm
+    0.0037, 0.0039, 0.0043, 0.0050, 0.0060, 0.0074, 0.0092, 0.0112, 0.0130, 0.0145, 0.0155,
+    // 600..=650 nm
+    0.0160, 0.0165, 0.0175, 0.0195, 0.0230, 0.0285, 0.0365, 0.0455, 0.0525, 0.0545, 0.0495,
+    // 655..=705 nm
+    0.0385, 0.0255, 0.0145, 0.0075, 0.0035, 0.0016, 0.0007, 0.0003, 0.0001, 0.0000, 0.0000,
+    // 710..=760 nm
+    0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,
+    // 765..=780 nm
+    0.0000, 0.0000, 0.0000, 0.0000,
+];
+
+/// Specific absorption coefficient of **β-carotene** (representative leaf
+/// carotenoid), 380–780 nm in 5 nm steps, in `cm² / µg`.
+///
+/// Absorbs strongly across the blue–violet spectrum (400–500 nm, peaking near
+/// 455 nm and 480 nm) and drops to zero above 540 nm. When chlorophyll breaks
+/// down in autumn, persistent carotenoids unmask the golden-yellow foliage of
+/// birch, aspen and oak.
+///
+/// Sources: Lichtenthaler (1987); Féret et al. (2008, PROSPECT-5).
+pub const BETA_CAROTENE_ABSORPTION: [f64; SAMPLES] = [
+    // 380..=430 nm
+    0.0220, 0.0280, 0.0360, 0.0460, 0.0575, 0.0690, 0.0795, 0.0880, 0.0940, 0.0985, 0.1040,
+    // 435..=485 nm
+    0.1110, 0.1185, 0.1255, 0.1300, 0.1285, 0.1210, 0.1145, 0.1130, 0.1145, 0.1120, 0.0980,
+    // 490..=540 nm
+    0.0760, 0.0540, 0.0360, 0.0225, 0.0135, 0.0075, 0.0040, 0.0020, 0.0009, 0.0004, 0.0001,
+    // 545..=595 nm
+    0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,
+    // 600..=650 nm
+    0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,
+    // 655..=705 nm
+    0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,
+    // 710..=760 nm
+    0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,
+    // 765..=780 nm
+    0.0000, 0.0000, 0.0000, 0.0000,
+];
+
+/// Specific absorption coefficient of foliar **anthocyanins** (cyanidin-3-glucoside
+/// in acidic leaf vacuoles), 380–780 nm in 5 nm steps, in `cm² / µg`.
+///
+/// Absorbs strongly in the green (peaking near 530 nm) while transmitting red
+/// above 600 nm. Synthesised in autumn under cool, bright conditions (e.g.
+/// maples), turning leaves from yellow-orange to crimson red.
+///
+/// Sources:
+/// - A. A. Gitelson, M. N. Merzlyak & O. B. Chivkunova, *Optical properties
+///   and nondestructive estimation of anthocyanin content in plant leaves*,
+///   Photochemistry and Photobiology 74 (2001), 38–45.
+/// - J.-B. Féret et al., *PROSPECT-D* (2017).
+pub const ANTHOCYANIN_ABSORPTION: [f64; SAMPLES] = [
+    // 380..=430 nm
+    0.0155, 0.0148, 0.0142, 0.0138, 0.0135, 0.0138, 0.0142, 0.0150, 0.0160, 0.0172, 0.0186,
+    // 435..=485 nm
+    0.0200, 0.0215, 0.0230, 0.0245, 0.0265, 0.0290, 0.0320, 0.0355, 0.0395, 0.0440, 0.0485,
+    // 490..=540 nm
+    0.0530, 0.0575, 0.0615, 0.0650, 0.0675, 0.0695, 0.0705, 0.0708, 0.0700, 0.0675, 0.0630,
+    // 545..=595 nm
+    0.0565, 0.0485, 0.0395, 0.0305, 0.0225, 0.0160, 0.0110, 0.0072, 0.0046, 0.0029, 0.0018,
+    // 600..=650 nm
+    0.0011, 0.0007, 0.0004, 0.0002, 0.0001, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,
+    // 655..=705 nm
+    0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,
+    // 710..=760 nm
+    0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,
+    // 765..=780 nm
+    0.0000, 0.0000, 0.0000, 0.0000,
+];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::spectrum::{START_NM, STEP_NM};
+
+    fn peak_wavelength(table: &[f64; SAMPLES]) -> f64 {
+        let mut best_i = 0;
+        let mut best_v = -1.0;
+        for (i, &v) in table.iter().enumerate() {
+            if v > best_v {
+                best_v = v;
+                best_i = i;
+            }
+        }
+        START_NM + (best_i as f64) * STEP_NM
+    }
+
+    fn at_nm(table: &[f64; SAMPLES], nm: f64) -> f64 {
+        let idx = ((nm - START_NM) / STEP_NM) as usize;
+        table[idx]
+    }
+
+    /// Verifies all four foliar pigment absorption tables have 81 non-negative
+    /// samples and peak in their published chlorophyll, carotenoid, and
+    /// anthocyanin wavelength bands.
+    #[test]
+    fn foliar_pigment_tables_are_non_negative_and_peak_at_expected_bands() {
+        for table in [
+            &CHLOROPHYLL_A_ABSORPTION,
+            &CHLOROPHYLL_B_ABSORPTION,
+            &BETA_CAROTENE_ABSORPTION,
+            &ANTHOCYANIN_ABSORPTION,
+        ] {
+            assert_eq!(table.len(), SAMPLES);
+            assert!(table.iter().all(|&v| v.is_finite() && v >= 0.0));
+        }
+
+        // Chlorophyll a: Soret blue peak ~435 nm, low green trough at 550 nm, red peak ~670 nm.
+        let chl_a_peak = peak_wavelength(&CHLOROPHYLL_A_ABSORPTION);
+        assert!(
+            (425.0..=445.0).contains(&chl_a_peak),
+            "chl a peak {chl_a_peak}"
+        );
+        assert!(
+            at_nm(&CHLOROPHYLL_A_ABSORPTION, 550.0) < 0.005,
+            "green transmission window"
+        );
+        assert!(
+            at_nm(&CHLOROPHYLL_A_ABSORPTION, 670.0) > 0.06,
+            "red Qy absorption band"
+        );
+
+        // Chlorophyll b: shifted Soret peak ~460 nm.
+        let chl_b_peak = peak_wavelength(&CHLOROPHYLL_B_ABSORPTION);
+        assert!(
+            (450.0..=470.0).contains(&chl_b_peak),
+            "chl b peak {chl_b_peak}"
+        );
+
+        // Beta-carotene: absorbs blue (~450 nm), transparent in red (>= 600 nm).
+        let car_peak = peak_wavelength(&BETA_CAROTENE_ABSORPTION);
+        assert!(
+            (445.0..=470.0).contains(&car_peak),
+            "carotene peak {car_peak}"
+        );
+        assert_eq!(at_nm(&BETA_CAROTENE_ABSORPTION, 600.0), 0.0);
+
+        // Anthocyanin: absorbs green (~530 nm), transparent in red (>= 650 nm).
+        let ant_peak = peak_wavelength(&ANTHOCYANIN_ABSORPTION);
+        assert!(
+            (520.0..=540.0).contains(&ant_peak),
+            "anthocyanin peak {ant_peak}"
+        );
+        assert_eq!(at_nm(&ANTHOCYANIN_ABSORPTION, 650.0), 0.0);
+    }
+}

@@ -1,0 +1,65 @@
+# What simbiguity-plants can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Space colonisation growth with phototropism and light competition"
+description = "Trees and shrubs grow year by year from a seedling as buds compete for light and space inside a crown envelope, bending shoots toward the sun direction and self-pruning shaded lower branches in a crowded stand."
+demo = "demos/garden/#scene=crowded-stand"
+model = "Space colonisation (Runions, Lane & Prusinkiewicz 2007) coupled with a 3D shadow-voxel light grid (Palubicki et al. 2009), directional phototropism toward the supplied solar direction vector, apical dominance, and shade-driven branch self-pruning."
+assumptions = [
+    "Growth advances in annual flushes driven by a representative growing-season light direction supplied by external code (e.g. simbiguity-sky::solar_position).",
+    "Neighbour shading is approximated on a 3D shadow-voxel grid rather than ray-traced leaf-by-leaf radiative transfer.",
+    "Root hydraulics and soil moisture stress are folded into species growth-rate parameters.",
+]
+valid_range = "0 to 80 years of growth, finite non-zero light direction, finite non-negative neighbour canopies, any 64-bit seed."
+references = [
+    { title = "Runions, Lane & Prusinkiewicz, Modeling Trees with a Space Colonization Algorithm, Eurographics Workshop on Natural Phenomena 2007", url = "https://algorithmicbotany.org/papers/colonization.egwnp2007.html" },
+    { title = "Palubicki et al., Self-organizing tree models for image synthesis, ACM SIGGRAPH 2009", url = "https://doi.org/10.1145/1531326.1531364" },
+]
+proves = ["tests::shoots_lean_toward_light", "tests::crowded_trees_grow_taller_and_narrower", "tests::plant_growth_deterministic"]
+
+[[capability]]
+name = "Leonardo's pipe model for branch thickening"
+description = "Branch radii taper organically from trunk to twig by conserving cross-sectional conducting area across every fork (r^n = sum of child r_i^n, with n = 2 preserving area exactly)."
+demo = "demos/garden/#scene=field-oak"
+model = "Bottom-up accumulation of Da Vinci's rule / Shinozaki pipe model: terminal shoots carry a species twig radius and each parent segment radius satisfies r_parent^n = sum(r_child^n)."
+assumptions = [
+    "All terminal shoots carry a uniform species tip radius and constant exponent n (default 2.0).",
+    "Secondary heartwood thickening beyond active vascular area is omitted.",
+]
+valid_range = "Pipe exponent n in [1.5, 3.0], positive tip radius."
+references = [
+    { title = "Shinozaki et al., A quantitative analysis of plant form — the pipe model theory, Japanese Journal of Ecology 14 (1964)", url = "https://doi.org/10.18960/seitai.14.3_97" },
+]
+proves = ["tests::pipe_model_area_conserved_at_forks"]
+
+[[capability]]
+name = "Golden-angle spiral phyllotaxis"
+description = "Leaves arrange along shoots at the golden divergence angle 360 deg * (1 - 1/phi) = 137.508 deg, minimising self-shading across successive nodes along every twig."
+demo = "demos/garden/#scene=field-oak"
+model = "Spiral phyllotaxis stepping azimuth by the exact golden angle around each shoot axis with species-specific petiole elevation and leaf blade scale."
+assumptions = [
+    "Leaves are placed on outer sunlit twigs as rigid oriented blades without wind flutter deformation.",
+]
+valid_range = "Any positive shoot length and leaf count."
+references = [
+    { title = "Prusinkiewicz & Lindenmayer, The Algorithmic Beauty of Plants, Springer (1990)", url = "https://algorithmicbotany.org/papers/abop/abop.pdf" },
+]
+proves = ["tests::phyllotaxis_golden_angle"]
+
+[[capability]]
+name = "PROSPECT-style seasonal leaf colour from pigment spectra"
+description = "Leaf reflectance and transmittance spectra are computed from cited chlorophyll a, chlorophyll b, beta-carotene and anthocyanin absorption spectra, shifting from green in summer (peak near 550 nm) to golden yellow and crimson red in autumn."
+demo = "demos/garden/#scene=autumn-maple"
+model = "Simplified PROSPECT N-plate optical model (Jacquemoud & Baret 1990) combining specific pigment absorption curves from simbiguity-colour, seasonal chlorophyll breakdown and cool-weather anthocyanin synthesis, converted to linear sRGB via CIE 1931."
+assumptions = [
+    "Leaf mesophyll is modelled as N parallel isotropic diffusing plates with constant epidermal refractive index (n = 1.45).",
+    "Pigment phenology is a deterministic function of day of year and ambient temperature.",
+]
+valid_range = "Day of year 1..=365, temperature -30..=50 C, non-negative pigment concentrations (ug/cm^2)."
+references = [
+    { title = "Jacquemoud & Baret, PROSPECT: A model of leaf optical properties spectra, Remote Sensing of Environment 34 (1990)", url = "https://doi.org/10.1016/0034-4257(90)90100-Z" },
+    { title = "Lichtenthaler, Chlorophylls and carotenoids: Pigments of photosynthetic biomembranes, Methods in Enzymology 148 (1987)", url = "https://doi.org/10.1016/0076-6879(87)48036-1" },
+    { title = "Feret et al., PROSPECT-D: Towards modeling leaf optical properties through a complete lifecycle, Remote Sensing of Environment 193 (2017)", url = "https://doi.org/10.1016/j.rse.2017.03.004" },
+]
+proves = ["tests::summer_leaf_reflectance_peaks_in_green"]

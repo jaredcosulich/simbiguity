@@ -1,0 +1,85 @@
+// controls.js — binds scene tabs, species buttons, growth & season controls.
+
+import { SCENE_META, formatDayOfYear } from "./state.js";
+
+export function syncControls(doc, state, growing) {
+  const meta = SCENE_META[state.scene] || SCENE_META["field-oak"];
+  const titleEl = doc.getElementById("scene-title");
+  if (titleEl) titleEl.textContent = meta.title;
+  const blurbEl = doc.getElementById("scene-blurb");
+  if (blurbEl) blurbEl.textContent = meta.blurb;
+  const hintEl = doc.getElementById("scene-hint");
+  if (hintEl) hintEl.textContent = meta.hint;
+
+  for (const btn of doc.querySelectorAll(".tabs button[data-scene]")) {
+    btn.setAttribute("aria-selected", String(btn.dataset.scene === state.scene));
+  }
+  for (const btn of doc.querySelectorAll("[data-species]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.species === state.species));
+  }
+  for (const btn of doc.querySelectorAll("[data-comp]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.comp === state.competition));
+  }
+
+  const ageSlider = doc.getElementById("age-slider");
+  if (ageSlider) ageSlider.value = String(state.age);
+  const ageVal = doc.getElementById("age-val");
+  if (ageVal) ageVal.textContent = `${state.age} yr`;
+
+  const doySlider = doc.getElementById("doy-slider");
+  if (doySlider) doySlider.value = String(Math.round(state.doy));
+  const doyVal = doc.getElementById("doy-val");
+  if (doyVal) doyVal.textContent = `${formatDayOfYear(state.doy)} (day ${Math.round(state.doy)})`;
+
+  const tempSlider = doc.getElementById("temp-slider");
+  if (tempSlider) tempSlider.value = String(state.temp);
+  const tempVal = doc.getElementById("temp-val");
+  if (tempVal) tempVal.textContent = `${state.temp.toFixed(1)} °C`;
+
+  const hourSlider = doc.getElementById("hour-slider");
+  if (hourSlider) hourSlider.value = String(state.hour);
+  const hourVal = doc.getElementById("hour-val");
+  if (hourVal) {
+    const h = Math.floor(state.hour);
+    const m = Math.round((state.hour - h) * 60);
+    hourVal.textContent = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} UTC`;
+  }
+
+  const growBtn = doc.getElementById("grow-toggle");
+  if (growBtn) growBtn.textContent = growing ? "Pause growth" : "Animate growth";
+}
+
+export function bindControls(doc, handlers) {
+  for (const btn of doc.querySelectorAll(".tabs button[data-scene]")) {
+    btn.addEventListener("click", () => handlers.onScene(btn.dataset.scene));
+  }
+  for (const btn of doc.querySelectorAll("[data-species]")) {
+    btn.addEventListener("click", () => handlers.onSpecies(btn.dataset.species));
+  }
+  for (const btn of doc.querySelectorAll("[data-comp]")) {
+    btn.addEventListener("click", () => handlers.onCompetition(btn.dataset.comp));
+  }
+  for (const btn of doc.querySelectorAll("[data-season-doy]")) {
+    btn.addEventListener("click", () => {
+      const doy = Number(btn.dataset.seasonDoy);
+      const temp = Number(btn.dataset.seasonTemp);
+      handlers.onSeasonPreset(doy, temp);
+    });
+  }
+  doc.getElementById("step-year")?.addEventListener("click", () => handlers.onStepYear());
+  doc.getElementById("grow-toggle")?.addEventListener("click", () => handlers.onToggleGrow());
+  doc.getElementById("reset-seedling")?.addEventListener("click", () => handlers.onResetSeedling());
+
+  doc.getElementById("age-slider")?.addEventListener("input", (e) => {
+    handlers.onAge(Number(e.target.value));
+  });
+  doc.getElementById("doy-slider")?.addEventListener("input", (e) => {
+    handlers.onDoy(Number(e.target.value));
+  });
+  doc.getElementById("temp-slider")?.addEventListener("input", (e) => {
+    handlers.onTemp(Number(e.target.value));
+  });
+  doc.getElementById("hour-slider")?.addEventListener("input", (e) => {
+    handlers.onHour(Number(e.target.value));
+  });
+}

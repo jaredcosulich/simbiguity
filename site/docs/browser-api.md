@@ -362,3 +362,12 @@ kelvin, or `0` for CIE daylight (D65).
 | simulation | `terrain_free`, `terrain_hash`, `terrain_new`, `terrain_new_preset`, `terrain_reset`, `terrain_set_uplift`, `terrain_size`, `terrain_step`, `terrain_storm_seconds`, `terrain_storm_step`, `terrain_years` |
 | fields | `terrain_flow_ptr`, `terrain_heights_len`, `terrain_heights_ptr`, `terrain_lake_mask_ptr`, `terrain_layers_ptr`, `terrain_river_mask_ptr`, `terrain_sediment_ptr`, `terrain_water_ptr` |
 | drawing | `terrain_commands_ptr`, `terrain_encode`, `terrain_look`, `terrain_mesh_count`, `terrain_mesh_indices_len`, `terrain_mesh_indices_ptr`, `terrain_mesh_vertices_len`, `terrain_mesh_vertices_ptr`, `terrain_move`, `terrain_readouts`, `terrain_readouts_ptr`, `terrain_set_debug_rings`, `terrain_set_sky`, `terrain_set_view` |
+
+### plants: `simbiguity_plants_wasm.wasm`, `engines/plants.js`
+
+| Group | Exports |
+|---|---|
+| status | `plants_abi_version`, `plants_last_error_len`, `plants_last_error_ptr` |
+| simulation | `plants_free`, `plants_grow_year`, `plants_new`, `plants_orbit`, `plants_readouts`, `plants_set_age`, `plants_set_competition`, `plants_set_season`, `plants_set_species`, `plants_set_sun_hour`, `plants_text_ptr`, `plants_zoom` |
+| drawing | `plants_commands_ptr`, `plants_encode`, `plants_mesh_count`, `plants_mesh_indices_len`, `plants_mesh_indices_ptr`, `plants_mesh_version`, `plants_mesh_vertices_len`, `plants_mesh_vertices_ptr` |
+| plot | `plants_chart_commands_len`, `plants_chart_commands_ptr`, `plants_chart_draw`, `plants_chart_labels_len`, `plants_chart_labels_ptr`, `plants_chart_mesh_count`, `plants_chart_mesh_indices_len`, `plants_chart_mesh_indices_ptr`, `plants_chart_mesh_vertices_len`, `plants_chart_mesh_vertices_ptr` |

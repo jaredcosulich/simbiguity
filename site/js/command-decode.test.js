@@ -105,14 +105,14 @@ describe("UNIFORMS indirect light slots", () => {
   // commands.rs): where the probe grid starts, how far apart its probes
   // are, how many there are per axis, and the screen-space passes'
   // settings.
-  it("lists the probe GI surface cloud terrain and atmosphere slots at 32 to 57", () => {
-    assert.equal(UNIFORMS.length, 58);
+  it("lists the probe GI surface cloud terrain atmosphere and transmission slots at 32 to 58", () => {
+    assert.equal(UNIFORMS.length, 59);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
       "u_terrainRing", "u_terrainAtlas", "u_terrainHeight",
       "u_atmosRayleigh", "u_atmosAerosol", "u_atmosScale", "u_atmosSun", "u_atmosSunColor", "u_atmosSkyColor",
-      "u_impostor",
+      "u_impostor", "u_transmissionDiffuse",
     ]);
   });
 });

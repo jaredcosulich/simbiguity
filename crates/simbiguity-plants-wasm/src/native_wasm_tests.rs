@@ -1,0 +1,185 @@
+//! Native-vs-WASM bit-for-bit determinism tests for `simbiguity-plants` via
+//! `simbiguity-plants-wasm` (scalar `.wasm` and SIMD `.simd.wasm`).
+
+use std::path::PathBuf;
+use std::process::Command;
+use std::string::String;
+use std::vec::Vec;
+
+use crate::{GardenView, SceneKind};
+
+fn repo_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(|p| p.parent())
+        .expect("simbiguity-plants-wasm sits two levels under repo root")
+        .to_path_buf()
+}
+
+fn fnv1a_update(mut h: u64, bytes: &[u8]) -> u64 {
+    for &b in bytes {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+fn hash_native_garden(kind: SceneKind, species: u32, age: u32, seed: u64) -> (u64, u64, String) {
+    let mut view = GardenView::new(kind, species, age, seed).expect("native garden view");
+    let readout_len = view.write_readouts();
+    let readouts = unsafe {
+        let bytes = core::slice::from_raw_parts(view.text_ptr(), readout_len);
+        String::from_utf8(bytes.to_vec()).expect("valid utf8 readouts")
+    };
+
+    let mut mesh_hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for mesh in &view.scene.meshes {
+        for &v in &mesh.vertices {
+            mesh_hash = fnv1a_update(mesh_hash, &v.to_le_bytes());
+        }
+        for &idx in &mesh.indices {
+            mesh_hash = fnv1a_update(mesh_hash, &idx.to_le_bytes());
+        }
+    }
+
+    let words = view.encode(320, 200);
+    let cmd_words = unsafe { core::slice::from_raw_parts(view.commands_ptr(), words) };
+    let mut cmd_hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for &w in cmd_words {
+        cmd_hash = fnv1a_update(cmd_hash, &w.to_le_bytes());
+    }
+
+    (mesh_hash, cmd_hash, readouts)
+}
+
+fn probe_wasm_garden(
+    wasm_path: &std::path::Path,
+    scene: u32,
+    species: u32,
+    age: u32,
+    seed: u32,
+) -> (u64, u64, String) {
+    let script = r#"
+const fs = require("fs");
+const [wasmPath, sceneStr, speciesStr, ageStr, seedStr] = process.argv.slice(1);
+const scene = Number(sceneStr), species = Number(speciesStr), age = Number(ageStr), seed = Number(seedStr);
+const FNV_PRIME = 0x00000100000001b3n;
+const MASK64 = 0xffffffffffffffffn;
+function fnvUpdate(h, bytes) {
+  for (let i = 0; i < bytes.length; i++) {
+    h = ((h ^ BigInt(bytes[i])) * FNV_PRIME) & MASK64;
+  }
+  return h;
+}
+(async () => {
+  const bytes = fs.readFileSync(wasmPath);
+  const { instance } = await WebAssembly.instantiate(bytes, {});
+  const w = instance.exports;
+  const h = w.plants_new(scene, species, age, seed);
+  if (h <= 0) throw new Error("plants_new failed: " + h);
+
+  const rLen = w.plants_readouts(h);
+  const rPtr = w.plants_text_ptr(h);
+  const readouts = Buffer.from(new Uint8Array(w.memory.buffer, rPtr, rLen)).toString("utf8");
+
+  let meshHash = 0xcbf29ce484222325n;
+  const count = w.plants_mesh_count(h);
+  for (let id = 0; id < count; id++) {
+    const vPtr = w.plants_mesh_vertices_ptr(h, id);
+    const vLen = w.plants_mesh_vertices_len(h, id);
+    meshHash = fnvUpdate(meshHash, new Uint8Array(w.memory.buffer, vPtr, vLen * 4));
+    const iPtr = w.plants_mesh_indices_ptr(h, id);
+    const iLen = w.plants_mesh_indices_len(h, id);
+    meshHash = fnvUpdate(meshHash, new Uint8Array(w.memory.buffer, iPtr, iLen * 4));
+  }
+
+  const words = w.plants_encode(h, 320, 200);
+  const cPtr = w.plants_commands_ptr(h);
+  let cmdHash = 0xcbf29ce484222325n;
+  cmdHash = fnvUpdate(cmdHash, new Uint8Array(w.memory.buffer, cPtr, words * 4));
+
+  w.plants_free(h);
+  console.log(meshHash.toString());
+  console.log(cmdHash.toString());
+  console.log(readouts);
+})();
+"#;
+    let out = Command::new("node")
+        .args(["-e", script])
+        .arg(wasm_path)
+        .arg(scene.to_string())
+        .arg(species.to_string())
+        .arg(age.to_string())
+        .arg(seed.to_string())
+        .output()
+        .expect("node executes plants WASM determinism probe");
+    assert!(
+        out.status.success(),
+        "node WASM probe ({}) failed:\nstdout: {}\nstderr: {}",
+        wasm_path.display(),
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8(out.stdout).expect("utf8 stdout");
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(lines.len(), 3, "expected 3 lines from node probe: {stdout}");
+    let mesh_hash: u64 = lines[0].parse().expect("mesh u64 hash");
+    let cmd_hash: u64 = lines[1].parse().expect("cmd u64 hash");
+    (mesh_hash, cmd_hash, String::from(lines[2]))
+}
+
+/// Acceptance test (`plant_growth_deterministic`, native vs WASM, 0 diff):
+/// verifies that native Rust `GardenView` (using `simbiguity_plants`) produces
+/// bit-identical branch/wood meshes, leaf instance command streams, and
+/// botanical readouts compared to BOTH the compiled scalar `.wasm` and SIMD
+/// `.simd.wasm` builds for open-field and crowded-stand trees.
+#[test]
+fn plant_growth_native_and_wasm_agree() {
+    let pkg = repo_root().join("site/pkg");
+    let builds = [
+        pkg.join("simbiguity_plants_wasm.wasm"),
+        pkg.join("simbiguity_plants_wasm.simd.wasm"),
+    ];
+    for path in &builds {
+        assert!(
+            path.is_file(),
+            "missing compiled WASM bridge {}; run scripts/build-site.sh",
+            path.display()
+        );
+    }
+
+    let cases = [
+        (SceneKind::FieldOak, 0u32, 0u32, 30u32, 42u32),
+        (SceneKind::CrowdedStand, 1u32, 0u32, 20u32, 42u32),
+    ];
+
+    for (kind, scene_code, species_code, age, seed) in cases {
+        let (native_mesh, native_cmd, native_readouts) =
+            hash_native_garden(kind, species_code, age, u64::from(seed));
+        for wasm_path in &builds {
+            let (wasm_mesh, wasm_cmd, wasm_readouts) =
+                probe_wasm_garden(wasm_path, scene_code, species_code, age, seed);
+            assert_eq!(
+                native_mesh ^ wasm_mesh,
+                0,
+                "native vs {} branch/scene mesh bits differed for {:?}",
+                wasm_path.display(),
+                kind
+            );
+            assert_eq!(
+                native_cmd ^ wasm_cmd,
+                0,
+                "native vs {} encoded draw-command/leaf-instance bits differed for {:?}",
+                wasm_path.display(),
+                kind
+            );
+            assert_eq!(
+                native_readouts,
+                wasm_readouts,
+                "native vs {} readouts differed for {:?}",
+                wasm_path.display(),
+                kind
+            );
+        }
+    }
+}

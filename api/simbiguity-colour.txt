@@ -80,6 +80,7 @@ lib.rs: pub mod metals
 lib.rs: pub mod metamerism
 lib.rs: pub mod paint
 lib.rs: pub mod photometry
+lib.rs: pub mod pigment_data
 lib.rs: pub mod pigments
 lib.rs: pub mod spectrum
 lib.rs: pub use bands::{Bands, BANDS, BAND_EDGES_NM}
@@ -91,6 +92,7 @@ lib.rs: pub use metals::{metal_by_id, MetalOptical, BRASS_OXIDE_IOR, IRON_OXIDE_
 lib.rs: pub use metamerism::{lamplight_greens, MetamericPair}
 lib.rs: pub use paint::{k_over_s, match_mix, r_infinity, Paint}
 lib.rs: pub use photometry::{bands_of, blackbody_efficacy, luminous_efficacy, luminous_flux, photopic_sensitivity, LUMINOUS_EFFICACY_PEAK}
+lib.rs: pub use pigment_data::{ANTHOCYANIN_ABSORPTION, BETA_CAROTENE_ABSORPTION, CHLOROPHYLL_A_ABSORPTION, CHLOROPHYLL_B_ABSORPTION}
 lib.rs: pub use pigments::{pigment_by_id, Pigment, PIGMENTS}
 lib.rs: pub use spectrum::{conductor_fresnel, conductor_fresnel_sp, dielectric_fresnel, dielectric_fresnel_sp, spectrum_to_linear_srgb, thin_film_reflectance, thin_film_reflectance_nm, ComplexIndex, Spectrum}
 metals.rs: pub const SOAP_FILM_IOR: f64 = 1.33
@@ -137,6 +139,10 @@ photometry.rs: pub fn luminous_efficacy(spectral: impl Fn(f64) -> f64) -> f64
 photometry.rs: pub fn luminous_flux(radiant_watts: f64, spectral: impl Fn(f64) -> f64) -> f64
 photometry.rs: pub fn blackbody_efficacy(kelvin: f64) -> f64
 photometry.rs: pub fn bands_of(spectral: impl Fn(f64) -> f64) -> Bands
+pigment_data.rs: pub const CHLOROPHYLL_A_ABSORPTION: [f64; SAMPLES] = [
+pigment_data.rs: pub const CHLOROPHYLL_B_ABSORPTION: [f64; SAMPLES] = [
+pigment_data.rs: pub const BETA_CAROTENE_ABSORPTION: [f64; SAMPLES] = [
+pigment_data.rs: pub const ANTHOCYANIN_ABSORPTION: [f64; SAMPLES] = [
 pigments.rs: pub const BINDER: &str = "acrylic, brushed on cardboard"
 pigments.rs: pub struct Pigment
 pigments.rs: struct Pigment :: pub id: &'static str

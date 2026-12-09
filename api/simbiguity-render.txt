@@ -29,6 +29,7 @@ brdf.rs: pub fn smith_g(n_dot_v: f64, n_dot_l: f64, alpha: f64) -> f64
 brdf.rs: pub fn visibility(n_dot_v: f64, n_dot_l: f64, alpha: f64) -> f64
 brdf.rs: pub fn schlick_f(f0: [f64; 3], v_dot_h: f64) -> [f64; 3]
 brdf.rs: pub fn lambert(albedo: f64) -> f64
+brdf.rs: pub fn diffuse_transmission(albedo_t: [f64; 3], n_dot_l: f64) -> [f64; 3]
 brdf.rs: pub fn brdf(n: Vec3, v: Vec3, l: Vec3, material: &Material) -> [f64; 3]
 brdf.rs: pub fn brdf_in_frame(n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3, material: &Material, lut: Option<&Texture>) -> [f64; 3]
 brdf.rs: pub fn ambient(material: &Material, n_dot_v: f64, lux: f64) -> [f64; 3]
@@ -346,7 +347,8 @@ commands.rs: Uniform :: AtmosSun = 54
 commands.rs: Uniform :: AtmosSunColor = 55
 commands.rs: Uniform :: AtmosSkyColor = 56
 commands.rs: Uniform :: Impostor = 57
-commands.rs: impl Uniform :: pub const COUNT: u32 = 58
+commands.rs: Uniform :: TransmissionDiffuse = 58
+commands.rs: impl Uniform :: pub const COUNT: u32 = 59
 commands.rs: impl Uniform :: pub const ATMOS: [Uniform; crate::media::ATMOS_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const CLOUDS: [Uniform; crate::clouds::CLOUD_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
@@ -922,6 +924,7 @@ scene.rs: struct Material :: pub film_ior: f32
 scene.rs: struct Material :: pub optical_metal: Option<&'static str>
 scene.rs: struct Material :: pub subsurface: Subsurface
 scene.rs: struct Material :: pub thickness: f32
+scene.rs: struct Material :: pub transmission_diffuse: f32
 scene.rs: pub struct Subsurface
 scene.rs: struct Subsurface :: pub mfp: [f32; 3]
 scene.rs: struct Subsurface :: pub scale: f32
@@ -970,6 +973,7 @@ scene.rs: impl Material :: pub fn is_transmissive(&self) -> bool
 scene.rs: impl Material :: pub fn with_subsurface(mut self, mfp: [f32; 3], scale: f32) -> Material
 scene.rs: impl Material :: pub fn with_subsurface_params(mut self, mfp: [f32; 3], single_scatter_albedo: [f32; 3], g: f32, scale: f32) -> Material
 scene.rs: impl Material :: pub fn with_thickness(mut self, thickness: f32) -> Material
+scene.rs: impl Material :: pub fn with_transmission_diffuse(mut self, transmission_diffuse: f32) -> Material
 scene.rs: impl Material :: pub fn has_subsurface(&self) -> bool
 scene.rs: impl Material :: pub fn burley_d_rgb(&self) -> [f32; 3]
 scene.rs: impl Material :: pub fn is_blended(&self) -> bool

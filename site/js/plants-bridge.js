@@ -1,0 +1,191 @@
+// plants-bridge.js — thin wrapper over simbiguity-plants-wasm exports.
+// All botanical growth, shadow-voxel light competition, Leonardo's pipe model,
+// golden-angle phyllotaxis, PROSPECT leaf optics and 3D scene encoding live in
+// Rust; this module only reads typed views from WASM memory.
+
+const utf8 = new TextDecoder();
+
+/** Scene codes matching `SceneKind` in `crates/simbiguity-plants-wasm`. */
+export const SCENES = Object.freeze({
+  "field-oak": 0,
+  "crowded-stand": 1,
+  "birch-seasons": 2,
+  "autumn-maple": 3,
+});
+
+/** Species codes matching `species_from_code` in `crates/simbiguity-plants-wasm`. */
+export const SPECIES = Object.freeze({
+  oak: 0,
+  birch: 1,
+  maple: 2,
+  pine: 3,
+  apple: 4,
+  hedge: 5,
+});
+
+/** Competition mode codes matching `CompetitionMode` in `crates/simbiguity-plants-wasm`. */
+export const COMPETITION = Object.freeze({
+  alone: 0,
+  pair: 1,
+  stand: 2,
+});
+
+/** Decodes the bridge's last UTF-8 error message from WASM linear memory. */
+export function readLastError(w) {
+  return utf8.decode(
+    new Uint8Array(
+      w.memory.buffer,
+      w.plants_last_error_ptr(),
+      w.plants_last_error_len(),
+    ),
+  );
+}
+
+/** Reads every static 3D mesh buffer owned by plants handle `h`. */
+export function readMeshes(w, h, check) {
+  const count = check(w.plants_mesh_count(h));
+  const out = [];
+  for (let id = 0; id < count; id++) {
+    out.push({
+      id,
+      vertices: new Float32Array(
+        w.memory.buffer,
+        w.plants_mesh_vertices_ptr(h, id),
+        w.plants_mesh_vertices_len(h, id),
+      ).slice(),
+      indices: new Uint32Array(
+        w.memory.buffer,
+        w.plants_mesh_indices_ptr(h, id),
+        w.plants_mesh_indices_len(h, id),
+      ).slice(),
+    });
+  }
+  return out;
+}
+
+/** Builds and reads the `simbiguity-plot` leaf spectrum chart buffers for handle `h`. */
+export function readChart(w, h, width, height, check) {
+  check(w.plants_chart_draw(h, width, height));
+  const meshCount = check(w.plants_chart_mesh_count(h));
+  const meshes = [];
+  for (let id = 0; id < meshCount; id++) {
+    meshes.push({
+      vertices: new Float32Array(
+        w.memory.buffer,
+        w.plants_chart_mesh_vertices_ptr(h, id),
+        w.plants_chart_mesh_vertices_len(h, id),
+      ).slice(),
+      indices: new Uint32Array(
+        w.memory.buffer,
+        w.plants_chart_mesh_indices_ptr(h, id),
+        w.plants_chart_mesh_indices_len(h, id),
+      ).slice(),
+    });
+  }
+  const commands = new Uint32Array(
+    w.memory.buffer,
+    w.plants_chart_commands_ptr(h),
+    w.plants_chart_commands_len(h),
+  ).slice();
+  const labels = JSON.parse(
+    utf8.decode(
+      new Uint8Array(
+        w.memory.buffer,
+        w.plants_chart_labels_ptr(h),
+        w.plants_chart_labels_len(h),
+      ),
+    ),
+  );
+  return { meshes, commands, labels };
+}
+
+/** Reads and parses the UTF-8 readout JSON produced by `plants_readouts(h)`. */
+export function readReadoutsJson(w, h, check) {
+  const len = check(w.plants_readouts(h));
+  return JSON.parse(
+    utf8.decode(new Uint8Array(w.memory.buffer, w.plants_text_ptr(h), len)),
+  );
+}
+
+export class GardenScene {
+  constructor(w, sceneCode, speciesCode = 0xffffffff, age = 0, seed = 42) {
+    this.w = w;
+    this.handle = w.plants_new(sceneCode, speciesCode, age, seed);
+    if (this.handle === 0) throw new Error(readLastError(w));
+  }
+
+  lastError() {
+    return readLastError(this.w);
+  }
+
+  check(code) {
+    if (code < 0) throw new Error(readLastError(this.w));
+    return code;
+  }
+
+  growYear() {
+    return this.check(this.w.plants_grow_year(this.handle));
+  }
+
+  setAge(age) {
+    return this.check(this.w.plants_set_age(this.handle, age));
+  }
+
+  setSpecies(species) {
+    const code = typeof species === "number" ? species : (SPECIES[species] ?? 0);
+    return this.check(this.w.plants_set_species(this.handle, code));
+  }
+
+  setCompetition(mode) {
+    const code = typeof mode === "number" ? mode : (COMPETITION[mode] ?? 0);
+    return this.check(this.w.plants_set_competition(this.handle, code));
+  }
+
+  setSeason(dayOfYear, temperatureC) {
+    return this.check(this.w.plants_set_season(this.handle, dayOfYear, temperatureC));
+  }
+
+  setSunHour(hourUtc) {
+    return this.check(this.w.plants_set_sun_hour(this.handle, hourUtc));
+  }
+
+  orbit(dYaw, dPitch) {
+    return this.check(this.w.plants_orbit(this.handle, dYaw, dPitch));
+  }
+
+  zoom(factor) {
+    return this.check(this.w.plants_zoom(this.handle, factor));
+  }
+
+  meshVersion() {
+    return this.w.plants_mesh_version(this.handle);
+  }
+
+  meshes() {
+    return readMeshes(this.w, this.handle, (c) => this.check(c));
+  }
+
+  frame(width, height) {
+    const words = this.check(this.w.plants_encode(this.handle, width, height));
+    return new Uint32Array(
+      this.w.memory.buffer,
+      this.w.plants_commands_ptr(this.handle),
+      words,
+    ).slice();
+  }
+
+  chart(width, height) {
+    return readChart(this.w, this.handle, width, height, (c) => this.check(c));
+  }
+
+  readouts() {
+    return readReadoutsJson(this.w, this.handle, (c) => this.check(c));
+  }
+
+  free() {
+    if (this.handle) {
+      this.w.plants_free(this.handle);
+      this.handle = 0;
+    }
+  }
+}

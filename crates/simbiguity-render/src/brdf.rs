@@ -136,6 +136,22 @@ pub fn lambert(albedo: f64) -> f64 {
     albedo / PI
 }
 
+/// Diffuse transmission for thin translucent surfaces such as leaves and
+/// paper: `albedo_t · max(−n·l, 0) / π`.
+///
+/// When light falls on the back of a thin sheet (`n·l < 0`), it enters the
+/// far face by Lambert's cosine law (`−n·l`) and leaves the viewer's face
+/// diffusely (`1 / π`) tinted by the leaf's transmitted colour `albedo_t`.
+/// Zero when the light is on the front side (`n·l ≥ 0`).
+pub fn diffuse_transmission(albedo_t: [f64; 3], n_dot_l: f64) -> [f64; 3] {
+    let back = (-n_dot_l).max(0.0);
+    if back <= 0.0 {
+        return [0.0; 3];
+    }
+    let k = back / PI;
+    albedo_t.map(|c| c.clamp(0.0, 1.0) * k)
+}
+
 /// The full BRDF `f(l, v)` of `material`, per RGB channel, for unit
 /// vectors `n` (surface normal), `v` (toward the eye) and `l` (toward the
 /// light). Zero when either the light or the eye is behind the surface.
@@ -215,9 +231,10 @@ pub fn brdf_in_frame(
         [1.0; 3]
     };
 
+    let td = f64::from(material.transmission_diffuse).clamp(0.0, 1.0);
     let mut out = [0.0; 3];
     for k in 0..3 {
-        let diffuse = lambert(color[k] * (1.0 - metallic));
+        let diffuse = lambert(color[k] * (1.0 - metallic) * (1.0 - td));
         out[k] = (1.0 - f[k]) * diffuse + dv * f[k] * ms[k];
     }
 
@@ -1132,6 +1149,39 @@ mod tests {
             max_rel <= 0.01,
             "shader LUT/f32 path differed from Rust f64 BRDF by {:.3}% (limit 1%)",
             max_rel * 100.0
+        );
+    }
+
+    /// Diffuse transmission for thin translucent surfaces (leaves, paper) is
+    /// zero on front-lit faces (`n·l >= 0`), positive and Lambertian
+    /// (`albedo_t / π * (-n·l)`) when back-lit (`n·l < 0`), and ported to
+    /// `site/js/shaders/pbr.frag`.
+    #[test]
+    fn diffuse_transmission_glows_when_backlit_and_matches_shader() {
+        let albedo_t = [0.6, 0.2, 0.05];
+        assert_eq!(diffuse_transmission(albedo_t, 0.0), [0.0; 3]);
+        assert_eq!(diffuse_transmission(albedo_t, 0.8), [0.0; 3]);
+
+        let back = diffuse_transmission(albedo_t, -0.5);
+        for (k, &v) in back.iter().enumerate() {
+            let expected = albedo_t[k] / PI * 0.5;
+            assert!(
+                (v - expected).abs() <= 1e-12,
+                "channel {k}: {v} vs {expected}"
+            );
+        }
+
+        let mat = Material::pbr([0.8, 0.2, 0.1], 0.55, 0.0).with_transmission_diffuse(0.55);
+        assert!((mat.transmission_diffuse - 0.55).abs() <= 1e-6);
+
+        let frag = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../site/js/shaders/pbr.frag"
+        ))
+        .expect("read pbr.frag");
+        assert!(
+            frag.contains("u_transmissionDiffuse"),
+            "pbr.frag must declare u_transmissionDiffuse"
         );
     }
 }

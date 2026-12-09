@@ -2,6 +2,7 @@ import { boot } from "../../js/boot.js";
 import { loadCircuits } from "../../js/simbiguity.js";
 import { loadCircuit3D } from "../../js/simbiguity-render.js";
 import { loadPhysics } from "../physics/physics.js";
+import { createMeshUploader } from "../physics/mesh-upload.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { parseState, formatState, DEFAULT_STATE } from "./state.js";
 import { PARAM_LIMITS, getPhysicsParams, getCircuitParams, getDerived } from "./mapping.js";
@@ -19,6 +20,7 @@ async function main() {
   const plotGl = plotCanvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
 
   const physExecutor = await WebGL2Executor.create(physGl);
+  const physUploader = createMeshUploader(physExecutor);
   const circExecutor = await WebGL2Executor.create(circGl);
   const plotExecutor = await WebGL2Executor.create(plotGl);
 
@@ -94,10 +96,7 @@ async function main() {
     const p = getPhysicsParams(currentState);
     physics = new Physics("driven_oscillator", 0, p.m, p.k, p.c, p.f0, p.omega);
     physics.setIntegrator("verlet");
-
-    for (let i = 0; i < physics.getMeshCount(); i++) {
-        physExecutor.uploadMesh(i, physics.getMeshVertices(i), physics.getMeshIndices(i));
-    }
+    physUploader.sync(physics);
 
     const cp = getCircuitParams(currentState);
     circuit = new Circuit();
@@ -183,7 +182,9 @@ async function main() {
       circuit.plotPush2(q);
     }
 
-    physExecutor.execute(physics.encode(physCanvas.width, physCanvas.height), physics.getMeshCount(), physics);
+    const physCmds = physics.encode(physCanvas.width, physCanvas.height);
+    physUploader.sync(physics);
+    physExecutor.execute(physCmds, physics.getMeshCount(), physics);
 
     const cmds = circuit3D.frame(circCanvas.width, circCanvas.height);
     circExecutor.execute(cmds);

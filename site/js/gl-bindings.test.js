@@ -6,11 +6,11 @@ import {
   TARGET_SHADOW_CUBE,
 } from "./command-decode.js";
 import {
-  CLOUD_SHADOW_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
+  CLOUD_SHADOW_UNIT, GRASS_BEND_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
   SHADOW_SLOTS, SHADOW_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, bindCloudShadowTarget,
-  bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindTerrainAtlas, bindTexturesSlot,
+  bindGrassBendAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindTerrainAtlas, bindTexturesSlot,
   bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass, resetFrameTextures,
-  setLightsUniform, updateUploadedMesh, uploadProbesAtlas, uploadTerrainAtlas, upsertVolume,
+  setLightsUniform, updateUploadedMesh, uploadGrassBendAtlas, uploadProbesAtlas, uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 
 function makeGl() {
@@ -49,6 +49,7 @@ describe("bindProgramSamplers", () => {
     assert.equal(log.samplers.u_projMap, PROJECTOR_UNIT);
     assert.equal(log.samplers.u_cloudShadowMap, CLOUD_SHADOW_UNIT);
     assert.equal(log.samplers.u_terrainHeightMap, TERRAIN_HEIGHT_UNIT);
+    assert.equal(log.samplers.u_grassBendMap, GRASS_BEND_UNIT);
     assert.equal(log.samplers.u_essLut, LUT_UNIT);
   });
 
@@ -315,5 +316,23 @@ describe("bindOneProgramSamplers and terrain atlas", () => {
     assert.deepEqual(log.binds, []);
     bindTerrainAtlas(gl, resized);
     assert.deepEqual(log.binds, [[TERRAIN_HEIGHT_UNIT, "2D", resized.tex]]);
+  });
+
+  // Allocates, updates in place on same size, reallocates on resize, and binds the grass bend atlas.
+  it("uploads updates in place reallocates and binds the grass bend atlas", () => {
+    const { gl, log } = makeGl();
+    const first = uploadGrassBendAtlas(gl, null, { width: 4, height: 4, texels: new Uint32Array(16) });
+    assert.deepEqual(log.uploads.at(-1), ["image", GRASS_BEND_UNIT, 4, 4]);
+    const same = uploadGrassBendAtlas(gl, first, { width: 4, height: 4, texels: new Uint32Array(16) });
+    assert.equal(same.tex, first.tex);
+    assert.deepEqual(log.uploads.at(-1), ["sub", GRASS_BEND_UNIT, 4, 4]);
+    const resized = uploadGrassBendAtlas(gl, same, { width: 8, height: 4, texels: new Uint32Array(32) });
+    assert.deepEqual(log.deleted, [first.tex]);
+    assert.deepEqual(log.uploads.at(-1), ["image", GRASS_BEND_UNIT, 8, 4]);
+    log.binds.length = 0;
+    bindGrassBendAtlas(gl, null);
+    assert.deepEqual(log.binds, []);
+    bindGrassBendAtlas(gl, resized);
+    assert.deepEqual(log.binds, [[GRASS_BEND_UNIT, "2D", resized.tex]]);
   });
 });

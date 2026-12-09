@@ -282,6 +282,19 @@ fn encode(
         }
     }
 
+    if let Some(grass) = scene.grass.as_ref() {
+        if !grass.transforms.is_empty()
+            && grass.grid_width > 0
+            && grass.grid_height > 0
+            && grass.bend_texels.len() == (grass.grid_width as usize) * (grass.grid_height as usize)
+        {
+            enc.out
+                .push_upload_grass(grass.grid_width, grass.grid_height, &grass.bend_texels);
+            let frustum = Frustum::from_view_projection(&camera_vp);
+            enc.draw_grass(grass, &frustum, buf);
+        }
+    }
+
     let mut pre_sss_source: Option<u32> = None;
     if let (true, Some(p)) = (has_sss, &hdr) {
         if enc.program == Some(Program::Pbr) {
@@ -587,6 +600,7 @@ impl Encoder<'_> {
             Program::Pbr
                 | Program::Terrain
                 | Program::InstancedXform
+                | Program::Grass
                 | Program::Ssr
                 | Program::Transmission
         ) {
@@ -606,6 +620,7 @@ impl Encoder<'_> {
             Program::Pbr
                 | Program::Terrain
                 | Program::InstancedXform
+                | Program::Grass
                 | Program::Impostor
                 | Program::Air
                 | Program::Motes
@@ -665,7 +680,10 @@ impl Encoder<'_> {
             {
                 o.push(&Command::BindProjector(image.0));
             }
-            if matches!(p, Program::Pbr | Program::Terrain | Program::InstancedXform) {
+            if matches!(
+                p,
+                Program::Pbr | Program::Terrain | Program::InstancedXform | Program::Grass
+            ) {
                 if let Some(lut) = s.energy_lut {
                     o.push(&Command::BindLut(lut.0));
                 }
@@ -1075,6 +1093,61 @@ impl Encoder<'_> {
                 self.out.push(&Command::SetCull(Cull::Back));
             }
         }
+    }
+
+    fn draw_grass(
+        &mut self,
+        grass: &crate::scene::GrassLayer,
+        frustum: &Frustum,
+        buf: &mut FrameBuf,
+    ) {
+        let Some(mesh) = self.scene.meshes.get(grass.mesh.0 as usize) else {
+            return;
+        };
+        let count = mesh.indices.len() as u32;
+        if count == 0 {
+            return;
+        }
+        if buf.inst_buckets.is_empty() {
+            buf.inst_buckets.push(Vec::new());
+        }
+        let packed = &mut buf.inst_buckets[0];
+        packed.clear();
+        let origin = self.origin;
+        for t in &grass.transforms {
+            let r = (t.scale.max(0.25) * 1.4).max(0.5);
+            let ext = Vec3::new(r, r, r);
+            let aabb = Aabb {
+                min: t.translation - ext,
+                max: t.translation + ext,
+            };
+            if !frustum.intersects_aabb(&aabb) {
+                continue;
+            }
+            packed.push(t.pack(origin));
+        }
+        if packed.is_empty() {
+            return;
+        }
+
+        self.use_program(Program::Grass);
+        self.push_pbr_material(&grass.material);
+        let rel_min_x = (grass.origin_xz[0] - origin.x) as f32;
+        let rel_min_z = (grass.origin_xz[1] - origin.z) as f32;
+        let inv_sx = (1.0 / grass.span_xz[0].max(1e-4)) as f32;
+        let inv_sz = (1.0 / grass.span_xz[1].max(1e-4)) as f32;
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::GrassBounds,
+            [rel_min_x, rel_min_z, inv_sx, inv_sz],
+        ));
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::GrassParams,
+            [grass.max_bend, 0.0, 0.0, 0.0],
+        ));
+        self.out.push(&Command::SetCull(Cull::Off));
+        self.out.push(&Command::BindMesh(grass.mesh.0));
+        self.out.push_draw_instanced_transforms(count, packed);
+        self.out.push(&Command::SetCull(Cull::Back));
     }
 
     fn draw_transmissive(&mut self, id: NodeId) {
@@ -2247,5 +2320,49 @@ mod tests {
                 "10 000 instances encode took {per_frame_ms:.3} ms (budget <= {RELEASE_BUDGET_MS} ms)"
             );
         }
+    }
+
+    /// `Scene::grass` uploads the per-tile bend RGBA8 texture (opcode 32),
+    /// binds `Program::Grass`, sets `GrassBounds`/`GrassParams`, disables face
+    /// culling for double-sided grass blades, and emits `DrawInstancedTransforms`.
+    #[test]
+    fn grass_layer_uploads_bend_texture_and_draws_instanced() {
+        let mut s = Scene::new();
+        let m = s.add_mesh(Mesh::cuboid(Vec3::new(0.1, 0.5, 0.1)));
+        s.grass = Some(crate::scene::GrassLayer {
+            mesh: m,
+            material: Material::pbr([0.3, 0.6, 0.2], 0.6, 0.0).with_transmission_diffuse(0.3),
+            origin_xz: [-10.0, -10.0],
+            span_xz: [20.0, 20.0],
+            max_bend: 0.9,
+            grid_width: 2,
+            grid_height: 2,
+            bend_texels: vec![0xff00_8080; 4],
+            transforms: vec![crate::scene::InstanceTransform {
+                translation: Vec3::new(0.0, 0.0, 0.0),
+                scale: 1.0,
+                ..crate::scene::InstanceTransform::default()
+            }],
+        });
+        let cs = encode(&s);
+        assert!(cs.iter().any(|c| matches!(
+            c,
+            Command::UploadGrass {
+                width: 2,
+                height: 2,
+                ..
+            }
+        )));
+        assert!(cs.contains(&Command::SetProgram(Program::Grass)));
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::GrassBounds, _))));
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::GrassParams, _))));
+        assert!(cs.contains(&Command::SetCull(Cull::Off)));
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::DrawInstancedTransforms { .. })));
     }
 }

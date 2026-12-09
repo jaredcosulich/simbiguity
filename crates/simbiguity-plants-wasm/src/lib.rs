@@ -21,8 +21,10 @@
 mod hud;
 pub mod meshes;
 pub mod presets;
+mod scene_build;
 pub mod status;
 pub mod view;
+mod wind;
 
 use std::cell::RefCell;
 use std::string::ToString;
@@ -87,13 +89,14 @@ pub extern "C" fn plants_last_error_len() -> u32 {
 }
 
 /// Builds a botanical garden scene (`0` field-oak, `1` crowded-stand,
-/// `2` birch-seasons, `3` autumn-maple), with optional `species` (`0..=5`, or
-/// `u32::MAX` for scene default), `age` (`0` for scene default), and `seed`.
+/// `2` birch-seasons, `3` autumn-maple, `4` birch-breeze, `5` storm-sapling,
+/// `6` meadow-gusts), with optional `species` (`0..=5`, or `u32::MAX` for
+/// scene default), `age` (`0` for scene default), and `seed`.
 /// Returns its handle, or `0` on failure.
 #[no_mangle]
 pub extern "C" fn plants_new(scene: u32, species: u32, age: u32, seed: u32) -> u32 {
     let Some(kind) = SceneKind::from_code(scene) else {
-        fail(ERR_PARAM, "scene kind must be 0, 1, 2 or 3".to_string());
+        fail(ERR_PARAM, "scene kind must be 0..=6".to_string());
         return 0;
     };
     match GardenView::new(kind, species, age, u64::from(seed)) {
@@ -181,6 +184,24 @@ pub extern "C" fn plants_set_season(h: u32, day_of_year: f64, temperature_c: f64
 #[no_mangle]
 pub extern "C" fn plants_set_sun_hour(h: u32, hour_utc: f64) -> i32 {
     with_view(h, ERR_HANDLE, |v| match v.set_sun_hour(hour_utc) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Sets mean wind speed (`0..=35` m/s). Zero resets branches and grass to rest.
+#[no_mangle]
+pub extern "C" fn plants_set_wind(h: u32, speed_m_s: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| match v.set_wind_speed(speed_m_s) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Advances weather gusts, modal branch sway, and grass tile oscillators by `dt` seconds.
+#[no_mangle]
+pub extern "C" fn plants_step_wind(h: u32, dt: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| match v.step_wind(dt) {
         Ok(()) => OK,
         Err(e) => fail(ERR_PARAM, e.to_string()),
     })
@@ -369,7 +390,10 @@ mod tests {
         assert_eq!(SceneKind::from_code(1), Some(SceneKind::CrowdedStand));
         assert_eq!(SceneKind::from_code(2), Some(SceneKind::BirchSeasons));
         assert_eq!(SceneKind::from_code(3), Some(SceneKind::AutumnMaple));
-        assert_eq!(SceneKind::from_code(4), None);
+        assert_eq!(SceneKind::from_code(4), Some(SceneKind::BirchBreeze));
+        assert_eq!(SceneKind::from_code(5), Some(SceneKind::StormSapling));
+        assert_eq!(SceneKind::from_code(6), Some(SceneKind::MeadowGusts));
+        assert_eq!(SceneKind::from_code(7), None);
 
         assert_eq!(CompetitionMode::from_code(0), Some(CompetitionMode::Alone));
         assert_eq!(CompetitionMode::from_code(1), Some(CompetitionMode::Pair));
@@ -446,10 +470,65 @@ mod tests {
         assert_eq!(plants_zoom(h, 0.9), OK);
         assert_eq!(plants_set_season(h, 185.0, 22.0), OK);
         assert_eq!(plants_set_sun_hour(h, 14.0), OK);
+        assert_eq!(plants_set_wind(h, 12.0), OK);
+        assert_eq!(plants_step_wind(h, 0.05), OK);
+        assert!(plants_set_wind(h, -1.0) < 0);
+        assert!(plants_step_wind(h, 5.0) < 0);
+        assert_eq!(plants_set_wind(h, 0.0), OK);
         assert!(plants_set_species(h, 99) < 0);
         assert!(plants_set_competition(h, 99) < 0);
         assert_eq!(plants_free(h), OK);
         assert!(plants_free(h) < 0);
+    }
+
+    /// Verifies wind scenes (`BirchBreeze`, `StormSapling`, `MeadowGusts`),
+    /// storm oak-vs-sapling bending contrast, grass tuft mesh generation,
+    /// `WoodRig` deformation, and still-air zero-bend reset.
+    #[test]
+    fn wind_scenes_storm_contrast_and_still_air_reset() {
+        let mut storm =
+            GardenView::new(SceneKind::StormSapling, u32::MAX, 0, 42).expect("storm view");
+        storm.step_wind(0.25).expect("step storm");
+        let len = storm.write_readouts();
+        let json = unsafe {
+            let bytes = core::slice::from_raw_parts(storm.text_ptr(), len);
+            std::str::from_utf8(bytes).expect("utf8").to_string()
+        };
+        assert!(json.contains("\"scene\":\"storm-sapling\""));
+        assert!(json.contains("\"windSpeedMs\":24.0"));
+        assert!(!json.contains("\"saplingBendDeg\":null"));
+        assert!(storm.scene.grass.is_some());
+
+        // Still air resets branch and grass bend to zero immediately.
+        storm.set_wind_speed(0.0).expect("calm");
+        let len2 = storm.write_readouts();
+        let calm_json = unsafe {
+            let bytes = core::slice::from_raw_parts(storm.text_ptr(), len2);
+            std::str::from_utf8(bytes).expect("utf8").to_string()
+        };
+        assert!(calm_json.contains("\"windSpeedMs\":0.0"));
+        assert!(calm_json.contains("\"maxBendDeg\":0.0"));
+        assert!(calm_json.contains("\"grassMeanBend\":0.00"));
+
+        let mut meadow =
+            GardenView::new(SceneKind::MeadowGusts, u32::MAX, 0, 42).expect("meadow view");
+        assert!(meadow.encode(320, 200) > 2);
+        let mut breeze =
+            GardenView::new(SceneKind::BirchBreeze, u32::MAX, 0, 42).expect("breeze view");
+        assert!(breeze.encode(320, 200) > 2);
+        assert!(!meshes::build_grass_tuft_mesh().vertices.is_empty());
+
+        // Exercise WoodRig::deform_into directly via build_tree_wood_rig.
+        let (mut wood_mesh, rig) = meshes::build_tree_wood_rig(breeze.plant.branches());
+        let mut modes = simbiguity_plants::BranchModes::from_plant(
+            &breeze.plant,
+            simbiguity_plants::WoodProperties::for_species(simbiguity_plants::SpeciesKind::Birch),
+        )
+        .expect("birch modes");
+        modes.step(0.1, |_| simbiguity_math::Vec3::new(12.0, 0.0, 0.0));
+        let before = wood_mesh.vertices.clone();
+        rig.deform_into(modes.transforms(), &mut wood_mesh.vertices);
+        assert_ne!(wood_mesh.vertices, before);
     }
 }
 

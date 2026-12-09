@@ -26,6 +26,43 @@ error.rs: PlantError :: InvalidParameter(&'static str)
 error.rs: PlantError :: InvalidLightDirection
 error.rs: PlantError :: InvalidDayOfYear
 error.rs: PlantError :: InvalidSpecies(&'static str)
+grass.rs: pub struct WindField
+grass.rs: impl WindField :: pub fn new(seed: u64) -> Self
+grass.rs: impl WindField :: pub fn set_wind(&mut self, mean_wind: Vec2, gust_speed: f64)
+grass.rs: impl WindField :: pub fn set_turbulence(&mut self, turbulence: f64, wavelength_m: f64)
+grass.rs: impl WindField :: pub fn mean_wind(&self) -> Vec2
+grass.rs: impl WindField :: pub fn gust_speed(&self) -> f64
+grass.rs: impl WindField :: pub fn wave_speed(&self) -> f64
+grass.rs: impl WindField :: pub fn step(&mut self, dt: f64)
+grass.rs: impl WindField :: pub fn reset(&mut self)
+grass.rs: impl WindField :: pub fn wind_at(&self, pos: Vec3) -> Vec3
+grass.rs: impl WindField :: pub fn gust_envelope_at(&self, pos: Vec3) -> f64
+grass.rs: pub struct GrassConfig
+grass.rs: struct GrassConfig :: pub cols: usize
+grass.rs: struct GrassConfig :: pub rows: usize
+grass.rs: struct GrassConfig :: pub origin_xz: Vec2
+grass.rs: struct GrassConfig :: pub span_xz: Vec2
+grass.rs: struct GrassConfig :: pub blade_frequency_hz: f64
+grass.rs: struct GrassConfig :: pub damping_ratio: f64
+grass.rs: struct GrassConfig :: pub drag_sensitivity: f64
+grass.rs: pub struct GrassBlade
+grass.rs: struct GrassBlade :: pub position: Vec3
+grass.rs: struct GrassBlade :: pub yaw: f64
+grass.rs: struct GrassBlade :: pub height: f64
+grass.rs: struct GrassBlade :: pub tint: [f32; 3]
+grass.rs: pub struct GrassField
+grass.rs: impl GrassField :: pub fn new(config: GrassConfig) -> Result<Self, PlantError>
+grass.rs: impl GrassField :: pub fn config(&self) -> GrassConfig
+grass.rs: impl GrassField :: pub fn tile_center(&self, col: usize, row: usize) -> Vec3
+grass.rs: impl GrassField :: pub fn reset(&mut self)
+grass.rs: impl GrassField :: pub fn step(&mut self, dt: f64, wind: &WindField)
+grass.rs: impl GrassField :: pub fn step_with(&mut self, dt: f64, wind_at: impl Fn(Vec3) -> Vec3)
+grass.rs: impl GrassField :: pub fn bend_at_tile(&self, col: usize, row: usize) -> Vec2
+grass.rs: impl GrassField :: pub fn sample_bend(&self, x: f64, z: f64) -> Vec2
+grass.rs: impl GrassField :: pub fn mean_bend(&self) -> f64
+grass.rs: impl GrassField :: pub fn max_bend(&self) -> f64
+grass.rs: impl GrassField :: pub fn pack_bend_rgba8(&self, out: &mut Vec<u32>)
+grass.rs: impl GrassField :: pub fn generate_blades(&self, per_tile: u32, seed: u64, base_tint: [f32; 3], exclusions: &[(Vec2, f64)]) -> Vec<GrassBlade>
 leaf_optics.rs: pub struct LeafPigments
 leaf_optics.rs: struct LeafPigments :: pub chl_a: f64
 leaf_optics.rs: struct LeafPigments :: pub chl_b: f64
@@ -52,18 +89,23 @@ leaf_optics.rs: pub fn model_leaf_optics(pigments: &LeafPigments) -> LeafOptics
 leaf_optics.rs: pub fn seasonal_pigments(species: &Species, day_of_year: f64, temperature_c: f64) -> Result<SeasonState, PlantError>
 lib.rs: pub mod colonisation
 lib.rs: pub mod error
+lib.rs: pub mod grass
 lib.rs: pub mod leaf_optics
 lib.rs: pub mod light
+lib.rs: pub mod oscillator
 lib.rs: pub mod phyllotaxis
 lib.rs: pub mod pipe_model
 lib.rs: pub mod species
+lib.rs: pub mod sway
 lib.rs: pub use colonisation::{BranchSegment, Leaf, Plant, PlantInput, PlantSnapshot, PlantState}
 lib.rs: pub use error::PlantError
+lib.rs: pub use grass::{GrassBlade, GrassConfig, GrassField, WindField}
 lib.rs: pub use leaf_optics::{model_leaf_optics, seasonal_pigments, LeafOptics, LeafPigments, SeasonState}
 lib.rs: pub use light::{NeighbourCanopy, ShadowGrid}
 lib.rs: pub use phyllotaxis::{arrange_shoot_leaves, golden_angle_deg, golden_angle_rad, golden_ratio, LeafPlacement}
 lib.rs: pub use pipe_model::{area_conservation_residual, compute_tree_radii, parent_radius}
 lib.rs: pub use species::{CrownEnvelope, Species, SpeciesKind}
+lib.rs: pub use sway::{cantilever_first_mode_hz, euler_bernoulli_drag_deflection_m, BranchModes, BranchTransform, ModalOscillator, WoodProperties, AIR_DENSITY_KG_M3, BRANCH_DRAG_COEFF, CANTILEVER_BETA1_L, LEAF_DRAG_COEFF}
 light.rs: pub struct NeighbourCanopy
 light.rs: struct NeighbourCanopy :: pub position: Vec3
 light.rs: struct NeighbourCanopy :: pub height_m: f64
@@ -76,6 +118,29 @@ light.rs: impl ShadowGrid :: pub fn deposit_point(&mut self, pos: Vec3, strength
 light.rs: impl ShadowGrid :: pub fn deposit_neighbour(&mut self, neighbour: &NeighbourCanopy, light_dir: Vec3)
 light.rs: impl ShadowGrid :: pub fn exposure_at(&self, pos: Vec3) -> f64
 light.rs: impl ShadowGrid :: pub fn light_gradient_at(&self, pos: Vec3) -> Vec3
+oscillator.rs: pub const AIR_DENSITY_KG_M3: f64 = 1.225
+oscillator.rs: pub const CANTILEVER_BETA1_L: f64 = 1.875_104_068_711_961
+oscillator.rs: pub const BRANCH_DRAG_COEFF: f64 = 1.1
+oscillator.rs: pub const LEAF_DRAG_COEFF: f64 = 0.45
+oscillator.rs: pub struct WoodProperties
+oscillator.rs: struct WoodProperties :: pub youngs_modulus_pa: f64
+oscillator.rs: struct WoodProperties :: pub density_kg_m3: f64
+oscillator.rs: struct WoodProperties :: pub damping_ratio: f64
+oscillator.rs: impl WoodProperties :: pub fn new(youngs_modulus_pa: f64, density_kg_m3: f64, damping_ratio: f64) -> Result<Self, PlantError>
+oscillator.rs: impl WoodProperties :: pub fn from_catalog(id: &str) -> Result<Self, PlantError>
+oscillator.rs: impl WoodProperties :: pub fn for_species(kind: SpeciesKind) -> Self
+oscillator.rs: pub fn cantilever_first_mode_hz(length_m: f64, radius_m: f64, youngs_modulus_pa: f64, density_kg_m3: f64) -> f64
+oscillator.rs: pub fn euler_bernoulli_drag_deflection_m(length_m: f64, radius_m: f64, youngs_modulus_pa: f64, wind_speed_m_s: f64) -> f64
+oscillator.rs: pub struct ModalOscillator
+oscillator.rs: struct ModalOscillator :: pub x: f64
+oscillator.rs: struct ModalOscillator :: pub v: f64
+oscillator.rs: struct ModalOscillator :: pub omega: f64
+oscillator.rs: struct ModalOscillator :: pub damping_ratio: f64
+oscillator.rs: impl ModalOscillator :: pub fn new(freq_hz: f64, damping_ratio: f64) -> Self
+oscillator.rs: impl ModalOscillator :: pub fn from_omega(omega: f64, damping_ratio: f64) -> Self
+oscillator.rs: impl ModalOscillator :: pub fn reset(&mut self)
+oscillator.rs: impl ModalOscillator :: pub fn energy(&self) -> f64
+oscillator.rs: impl ModalOscillator :: pub fn step(&mut self, dt: f64, accel: f64)
 phyllotaxis.rs: pub fn golden_ratio() -> f64
 phyllotaxis.rs: pub fn golden_angle_deg() -> f64
 phyllotaxis.rs: pub fn golden_angle_rad() -> f64
@@ -135,6 +200,28 @@ species.rs: impl Species :: pub const fn pine() -> Species
 species.rs: impl Species :: pub const fn apple() -> Species
 species.rs: impl Species :: pub const fn hedge() -> Species
 species.rs: impl Species :: pub fn validate(&self) -> Result<(), PlantError>
+sway.rs: pub use crate::oscillator::{cantilever_first_mode_hz, euler_bernoulli_drag_deflection_m, ModalOscillator, WoodProperties, AIR_DENSITY_KG_M3, BRANCH_DRAG_COEFF, CANTILEVER_BETA1_L, LEAF_DRAG_COEFF}
+sway.rs: pub struct BranchTransform
+sway.rs: struct BranchTransform :: pub start: Vec3
+sway.rs: struct BranchTransform :: pub end: Vec3
+sway.rs: struct BranchTransform :: pub rotation: Quat
+sway.rs: struct BranchTransform :: pub local_bend_rad: f64
+sway.rs: pub struct BranchModes
+sway.rs: impl BranchModes :: pub fn from_plant(plant: &Plant, wood: WoodProperties) -> Result<Self, PlantError>
+sway.rs: impl BranchModes :: pub fn from_segments(segments: &[BranchSegment], leaves: &[Leaf], wood: WoodProperties) -> Result<Self, PlantError>
+sway.rs: impl BranchModes :: pub fn len(&self) -> usize
+sway.rs: impl BranchModes :: pub fn is_empty(&self) -> bool
+sway.rs: impl BranchModes :: pub fn frequency_hz(&self, idx: usize) -> f64
+sway.rs: impl BranchModes :: pub fn trunk_frequency_hz(&self) -> f64
+sway.rs: impl BranchModes :: pub fn twig_frequency_hz(&self) -> f64
+sway.rs: impl BranchModes :: pub fn tip_deflection(&self, idx: usize) -> Vec3
+sway.rs: impl BranchModes :: pub fn transforms(&self) -> &[BranchTransform]
+sway.rs: impl BranchModes :: pub fn max_bend_deg(&self) -> f64
+sway.rs: impl BranchModes :: pub fn trunk_bend_deg(&self) -> f64
+sway.rs: impl BranchModes :: pub fn reset(&mut self)
+sway.rs: impl BranchModes :: pub fn step(&mut self, dt: f64, wind_at: impl Fn(Vec3) -> Vec3)
+sway.rs: impl BranchModes :: pub fn deformed_leaf_transform(&self, leaf: &Leaf, time_s: f64) -> (Vec3, Quat)
+sway.rs: impl BranchModes :: pub fn elapsed_s(&self) -> f64
 types.rs: pub struct BranchSegment
 types.rs: struct BranchSegment :: pub id: usize
 types.rs: struct BranchSegment :: pub parent: Option<usize>

@@ -1,23 +1,26 @@
-//! 3D botanical garden view composing [`simbiguity_plants`] with
+//! 3D botanical garden view composing [`simbiguity_plants`] (growth, modal
+//! branch sway, grass field) with [`simbiguity_weather`] wind gusts,
 //! [`simbiguity_sky`] solar positions, [`simbiguity_geometry`] meshes,
-//! [`simbiguity_render`] instanced PBR + diffuse leaf transmission, and
-//! [`simbiguity_plot`] spectral curves.
+//! [`simbiguity_render`] instanced PBR + GPU grass + diffuse leaf transmission,
+//! and [`simbiguity_plot`] spectral curves.
 
 use std::string::String;
 use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_plants::{NeighbourCanopy, Plant, PlantError, SpeciesKind};
-use simbiguity_render::{
-    encode_frame, CommandBuffer, Daylight, FrameBuf, InstanceSet, InstanceTransform, LightSource,
-    Material, Mesh, MeshId, OrbitCamera, Post, Scene,
+use simbiguity_plants::{
+    BranchModes, NeighbourCanopy, Plant, PlantError, SpeciesKind, WoodProperties,
 };
+use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, MeshId, OrbitCamera, Scene};
 
-use crate::hud::{build_spectrum_chart, write_readouts_json};
-use crate::meshes::{
-    build_ground_mesh, build_leaf_blade_mesh, build_sun_marker_mesh, build_tree_wood_mesh,
-};
+use crate::hud::{build_spectrum_chart, write_readouts_json, SwayReadouts};
+use crate::meshes::{build_tree_wood_rig, WoodRig};
 use crate::presets::{compute_sun, default_camera, growing_light_dir, neighbour_canopies};
+use crate::scene_build::{
+    apply_lighting_and_sky, build_full_scene, collect_leaf_instances, ground_material,
+    leaf_material,
+};
+use crate::wind::{build_storm_sapling, focal_offset_for, SaplingState, WindSubsystem};
 
 pub use crate::presets::{species_from_code, CompetitionMode, SceneKind};
 
@@ -34,11 +37,22 @@ pub struct GardenView {
     sun_dir: Vec3,
     sun_elevation_deg: f64,
     sun_azimuth_deg: f64,
+    focal_offset: Vec3,
     /// Focal simulated tree.
     pub plant: Plant,
+    /// Modal sway solver for the focal tree.
+    focal_sway: BranchModes,
+    /// Vertex deformation rig for the focal tree's woody mesh.
+    focal_rig: WoodRig,
+    /// MeshId of the focal tree's dynamic woody skeleton.
+    focal_wood_mesh: MeshId,
+    /// Optional 5-year sapling placed beside the old oak in `StormSapling`.
+    sapling: Option<SaplingState>,
     /// Rendered competitor trees in Pair / Stand modes.
     competitors: Vec<(Vec3, Plant)>,
-    /// 3D render scene containing ground, trunks/branches, and instanced leaves.
+    /// Weather gusts, scrolling wind field, and grass oscillator grid.
+    wind: WindSubsystem,
+    /// 3D render scene containing ground, trunks/branches, instanced leaves, and grass.
     pub scene: Scene,
     /// Orbit camera around the focal tree.
     pub camera: OrbitCamera,
@@ -74,9 +88,15 @@ impl GardenView {
         let competition = kind.default_competition();
         let (day_of_year, temperature_c, sun_hour_utc) = kind.default_season();
         let (sun_dir, sun_elevation_deg, sun_azimuth_deg) = compute_sun(day_of_year, sun_hour_utc);
+        let wind_speed_m_s = kind.default_wind_speed();
+        let focal_offset = focal_offset_for(kind);
 
         let plant = Plant::new(species_kind.species(), seed)?;
+        let focal_sway =
+            BranchModes::from_plant(&plant, WoodProperties::for_species(species_kind))?;
+        let (_, focal_rig) = build_tree_wood_rig(plant.branches());
         let camera = default_camera(kind, species_kind);
+        let wind = WindSubsystem::new(kind, seed, wind_speed_m_s)?;
 
         let mut view = GardenView {
             kind,
@@ -90,8 +110,14 @@ impl GardenView {
             sun_dir,
             sun_elevation_deg,
             sun_azimuth_deg,
+            focal_offset,
             plant,
+            focal_sway,
+            focal_rig,
+            focal_wood_mesh: MeshId(0),
+            sapling: None,
             competitors: Vec::new(),
+            wind,
             scene: Scene::new(),
             camera,
             mesh_version: 0,
@@ -103,6 +129,9 @@ impl GardenView {
             text: String::new(),
         };
         view.regrow_all()?;
+        if wind_speed_m_s > 0.0 {
+            view.advance_wind_deterministic(2.4);
+        }
         Ok(view)
     }
 
@@ -115,11 +144,20 @@ impl GardenView {
         focal.grow_years(self.age_years, growth_light, &neighbours)?;
         focal.set_season(self.day_of_year, self.temperature_c)?;
         self.plant = focal;
+        self.focal_sway =
+            BranchModes::from_plant(&self.plant, WoodProperties::for_species(self.species_kind))?;
 
-        // Grow one representative competitor tree and place rotated copies at
-        // each neighbour position in Pair / Stand modes so stand transitions
-        // stay instant (<150 ms) in WASM while preserving full 4-neighbour
-        // shadow-voxel competition on the focal tree.
+        self.sapling = if self.kind.has_storm_sapling() {
+            Some(build_storm_sapling(
+                self.seed,
+                self.day_of_year,
+                self.temperature_c,
+                growth_light,
+            )?)
+        } else {
+            None
+        };
+
         self.competitors.clear();
         if let Some(first_nb) = neighbours.first() {
             let mut template = Plant::new(sp, self.seed.wrapping_add(101))?;
@@ -135,6 +173,7 @@ impl GardenView {
             }
         }
 
+        self.rebuild_grass_blades();
         self.rebuild_scene(true);
         Ok(())
     }
@@ -150,6 +189,8 @@ impl GardenView {
         self.plant.grow_year(growth_light, &neighbours)?;
         self.plant
             .set_season(self.day_of_year, self.temperature_c)?;
+        self.focal_sway =
+            BranchModes::from_plant(&self.plant, WoodProperties::for_species(self.species_kind))?;
 
         if let Some((first_pos, first_comp)) = self.competitors.first_mut() {
             let focal_nb = NeighbourCanopy::new(
@@ -164,6 +205,7 @@ impl GardenView {
                 *comp = updated.clone();
             }
         }
+        self.rebuild_grass_blades();
         self.rebuild_scene(true);
         Ok(())
     }
@@ -175,7 +217,11 @@ impl GardenView {
             return Ok(());
         }
         self.age_years = clamped;
-        self.regrow_all()
+        self.regrow_all()?;
+        if self.wind.wind_speed_m_s > 0.0 {
+            self.advance_wind_deterministic(1.8);
+        }
+        Ok(())
     }
 
     /// Changes the active species and regrows to the current age.
@@ -185,7 +231,11 @@ impl GardenView {
         }
         self.species_kind = species_kind;
         self.camera = default_camera(self.kind, species_kind);
-        self.regrow_all()
+        self.regrow_all()?;
+        if self.wind.wind_speed_m_s > 0.0 {
+            self.advance_wind_deterministic(1.8);
+        }
+        Ok(())
     }
 
     /// Changes competition layout (`Alone`, `Pair`, or `Stand`) and regrows.
@@ -194,13 +244,20 @@ impl GardenView {
             return Ok(());
         }
         self.competition = mode;
-        self.regrow_all()
+        self.regrow_all()?;
+        if self.wind.wind_speed_m_s > 0.0 {
+            self.advance_wind_deterministic(1.8);
+        }
+        Ok(())
     }
 
     /// Scrubs day of year (`1..=365`) and temperature (°C) without changing
     /// branch geometry; updates leaf pigments, sky/sun position, and instances.
     pub fn set_season(&mut self, day_of_year: f64, temperature_c: f64) -> Result<(), PlantError> {
         self.plant.set_season(day_of_year, temperature_c)?;
+        if let Some(sap) = &mut self.sapling {
+            sap.plant.set_season(day_of_year, temperature_c)?;
+        }
         for (_, comp) in &mut self.competitors {
             comp.set_season(day_of_year, temperature_c)?;
         }
@@ -210,11 +267,12 @@ impl GardenView {
         self.sun_dir = dir;
         self.sun_elevation_deg = elev;
         self.sun_azimuth_deg = az;
+        self.rebuild_grass_blades();
         self.rebuild_scene(false);
         Ok(())
     }
 
-    /// Changes the time of day (hours UTC, `6..=19`) via `simbiguity-sky::solar_position`.
+    /// Changes the time of day (hours UTC, `5..=21`) via `simbiguity-sky::solar_position`.
     pub fn set_sun_hour(&mut self, hour_utc: f64) -> Result<(), PlantError> {
         if !(hour_utc.is_finite() && (5.0..=21.0).contains(&hour_utc)) {
             return Err(PlantError::InvalidParameter("sun_hour must be in 5..=21"));
@@ -228,66 +286,132 @@ impl GardenView {
         Ok(())
     }
 
+    /// Sets mean wind speed (`0..=35` m/s). Setting `0.0` restores still air
+    /// immediately (zero deflection on every branch and grass tile).
+    pub fn set_wind_speed(&mut self, speed_m_s: f64) -> Result<(), PlantError> {
+        let reset_geometry = self.wind.set_wind_speed(
+            self.seed,
+            speed_m_s,
+            &mut self.focal_sway,
+            self.sapling.as_mut(),
+        )?;
+        if reset_geometry {
+            self.sync_deformed_geometry();
+        }
+        apply_lighting_and_sky(
+            &mut self.scene,
+            self.sun_dir,
+            self.sun_elevation_deg,
+            self.wind.wind_speed_m_s,
+        );
+        Ok(())
+    }
+
+    /// Advances weather gusts, branch modal oscillators, and the grass tile
+    /// grid by `dt` seconds (`0..=2.0`), updating dynamic wood meshes, instanced
+    /// leaves, and the GPU grass bend texture.
+    pub fn step_wind(&mut self, dt: f64) -> Result<(), PlantError> {
+        if !(dt.is_finite() && (0.0..=2.0).contains(&dt)) {
+            return Err(PlantError::InvalidParameter(
+                "dt must be finite and in 0..=2 s",
+            ));
+        }
+        if dt <= 0.0 || self.wind.wind_speed_m_s <= 1e-9 {
+            return Ok(());
+        }
+        self.advance_wind_deterministic(dt);
+        Ok(())
+    }
+
+    fn advance_wind_deterministic(&mut self, seconds: f64) {
+        let mut rem = seconds.max(0.0);
+        let dt = 1.0 / 30.0;
+        while rem > 1e-9 {
+            let h = rem.min(dt);
+            self.wind.step_slice(
+                h,
+                self.focal_offset,
+                &mut self.focal_sway,
+                self.sapling.as_mut(),
+            );
+            rem -= h;
+        }
+        self.sync_deformed_geometry();
+    }
+
+    fn sync_deformed_geometry(&mut self) {
+        if let Some(mesh) = self.scene.meshes.get_mut(self.focal_wood_mesh.0 as usize) {
+            self.focal_rig
+                .deform_into(self.focal_sway.transforms(), &mut mesh.vertices);
+        }
+        if let Some(sap) = &self.sapling {
+            if let Some(mesh) = self.scene.meshes.get_mut(sap.wood_mesh.0 as usize) {
+                sap.rig
+                    .deform_into(sap.sway.transforms(), &mut mesh.vertices);
+            }
+        }
+        let leaf_transforms = collect_leaf_instances(
+            &self.plant,
+            &self.focal_sway,
+            self.focal_offset,
+            self.sapling.as_ref(),
+            &self.competitors,
+            self.wind.wind_time_s,
+        );
+        if let Some(set) = self.scene.instance_sets.first_mut() {
+            set.transforms = leaf_transforms;
+        }
+        self.wind.pack_bend_texels();
+        if let Some(grass) = self.scene.grass.as_mut() {
+            grass.bend_texels.clear();
+            grass
+                .bend_texels
+                .extend_from_slice(&self.wind.grass_bend_texels);
+        }
+    }
+
+    fn rebuild_grass_blades(&mut self) {
+        self.wind.rebuild_grass_blades(
+            self.kind,
+            self.seed,
+            self.day_of_year,
+            self.focal_offset,
+            self.plant.trunk_radius(),
+            self.sapling.as_ref(),
+            &self.competitors,
+        );
+    }
+
     fn rebuild_scene(&mut self, rebuild_meshes: bool) {
         if rebuild_meshes || self.scene.meshes.is_empty() {
-            let mut scene = Scene::new();
-            scene.post = Post::filmic();
-            scene.ev100 = 13.6;
-
-            let ground_mesh = scene.add_mesh(build_ground_mesh(70.0));
-            let leaf_mesh = scene.add_mesh(build_leaf_blade_mesh());
-            let sun_mesh = scene.add_mesh(build_sun_marker_mesh());
-            let focal_wood = scene.add_mesh(build_tree_wood_mesh(self.plant.branches()));
-
-            // Node 0: Meadow ground.
-            scene.add_node(ground_mesh, Mat4::IDENTITY, self.ground_material());
-            // Node 1: Focal tree woody skeleton.
-            let bark = Material::pbr(self.plant.species().bark_color, 0.88, 0.0);
-            scene.add_node(focal_wood, Mat4::IDENTITY, bark);
-            // Node 2: Sun disc marker in the sky for clear lighting orientation.
-            scene.add_node(
-                sun_mesh,
-                Mat4::translation(self.sun_dir * 34.0),
-                Material::unlit([1.0, 0.94, 0.78]).with_emissive(3.0),
+            let built = build_full_scene(
+                self.kind,
+                self.day_of_year,
+                self.sun_dir,
+                self.focal_offset,
+                &self.plant,
+                &self.focal_sway,
+                self.sapling.as_mut(),
+                &self.competitors,
+                &mut self.wind,
             );
-
-            // Competitor woody trunks/branches (reuse one mesh rotated per stand slot).
-            if let Some((_, first_comp)) = self.competitors.first() {
-                let comp_bark = Material::pbr(
-                    self.plant
-                        .species()
-                        .bark_color
-                        .map(|c| (c * 0.82).clamp(0.0, 1.0)),
-                    0.90,
-                    0.0,
-                );
-                let comp_mesh = scene.add_mesh(build_tree_wood_mesh(first_comp.branches()));
-                for (idx, (pos, _)) in self.competitors.iter().enumerate() {
-                    let yaw = (idx as f64) * core::f64::consts::FRAC_PI_2;
-                    let q_yaw = simbiguity_math::Quat::from_axis_angle(Vec3::Y, yaw);
-                    let xform = Mat4::translation(*pos) * Mat4::rotation(q_yaw);
-                    scene.add_node(comp_mesh, xform, comp_bark);
-                }
-            }
-
-            // Instanced leaf set for focal + competitor canopies.
-            let leaf_mat = self.leaf_material();
-            scene.add_instance_set(InstanceSet {
-                mesh: leaf_mesh,
-                material: leaf_mat,
-                transforms: self.collect_leaf_instances(),
-                lods: Vec::new(),
-                impostor: None,
-            });
-
-            self.scene = scene;
+            self.scene = built.scene;
+            self.focal_rig = built.focal_rig;
+            self.focal_wood_mesh = built.focal_wood_mesh;
             self.mesh_version = self.mesh_version.wrapping_add(1);
+            self.sync_deformed_geometry();
         } else {
-            // Fast path: update ground tint, sun marker, lighting, and leaf instances without
-            // re-uploading woody meshes.
-            let ground_mat = self.ground_material();
-            let leaf_mat = self.leaf_material();
-            let leaf_transforms = self.collect_leaf_instances();
+            let ground_mat = ground_material(self.day_of_year);
+            let leaf_mat = leaf_material(&self.plant);
+            let leaf_transforms = collect_leaf_instances(
+                &self.plant,
+                &self.focal_sway,
+                self.focal_offset,
+                self.sapling.as_ref(),
+                &self.competitors,
+                self.wind.wind_time_s,
+            );
+            let grass_transforms = self.wind.collect_grass_instances(self.kind);
             let sun_pos = Mat4::translation(self.sun_dir * 34.0);
             if let Some(ground) = self.scene.nodes.first_mut() {
                 ground.material = ground_mat;
@@ -299,94 +423,16 @@ impl GardenView {
                 set.material = leaf_mat;
                 set.transforms = leaf_transforms;
             }
-        }
-        self.apply_lighting_and_sky();
-    }
-
-    fn ground_material(&self) -> Material {
-        // Meadow grass shifts subtly from lush summer green to warm dry autumn
-        // olive and frost-muted winter earth.
-        let doy = self.day_of_year;
-        let grass = if doy > 265.0 && doy < 335.0 {
-            [0.24, 0.25, 0.11]
-        } else if doy >= 335.0 || doy < 80.0 {
-            [0.22, 0.21, 0.17]
-        } else {
-            [0.14, 0.27, 0.10]
-        };
-        Material::pbr(grass, 0.92, 0.0)
-    }
-
-    fn leaf_material(&self) -> Material {
-        let td = self
-            .plant
-            .leaf_optics()
-            .transmission_diffuse
-            .clamp(0.28, 0.68);
-        Material::pbr([1.0, 1.0, 1.0], 0.56, 0.0).with_transmission_diffuse(td)
-    }
-
-    fn collect_leaf_instances(&self) -> Vec<InstanceTransform> {
-        let total = self.plant.leaves().len()
-            + self
-                .competitors
-                .iter()
-                .map(|(_, c)| c.leaves().len())
-                .sum::<usize>();
-        let mut out = Vec::with_capacity(total);
-        for leaf in self.plant.leaves() {
-            out.push(InstanceTransform {
-                translation: leaf.position,
-                rotation: leaf.rotation,
-                scale: leaf.scale,
-                tint: [leaf.color[0], leaf.color[1], leaf.color[2], 1.0],
-            });
-        }
-        for (idx, (offset, comp)) in self.competitors.iter().enumerate() {
-            let yaw = (idx as f64) * core::f64::consts::FRAC_PI_2;
-            let q_yaw = simbiguity_math::Quat::from_axis_angle(Vec3::Y, yaw);
-            for leaf in comp.leaves() {
-                out.push(InstanceTransform {
-                    translation: q_yaw.rotate(leaf.position) + *offset,
-                    rotation: (q_yaw * leaf.rotation).normalize(),
-                    scale: leaf.scale,
-                    tint: [
-                        leaf.color[0] * 0.85,
-                        leaf.color[1] * 0.85,
-                        leaf.color[2] * 0.85,
-                        1.0,
-                    ],
-                });
+            if let Some(grass) = self.scene.grass.as_mut() {
+                grass.transforms = grass_transforms;
             }
         }
-        out
-    }
-
-    fn apply_lighting_and_sky(&mut self) {
-        let elev = self.sun_elevation_deg.clamp(5.0, 85.0);
-        // Low sun becomes warm golden; high sun is crisp white-warm daylight.
-        let low = ((28.0 - elev) / 22.0).clamp(0.0, 1.0) as f32;
-        let sun_color = [1.0, 0.96 - 0.22 * low, 0.90 - 0.44 * low];
-        let sun_lux = 52_000.0 + 38_000.0 * ((elev - 8.0) / 55.0).clamp(0.0, 1.0);
-        let sky_rgb = [0.46 + 0.18 * low, 0.66 - 0.14 * low, 0.90 - 0.30 * low];
-        let ambient_lux = 12_500.0 - 3_500.0 * f64::from(low);
-
-        self.scene.clear = [sky_rgb[0], sky_rgb[1], sky_rgb[2], 1.0];
-        self.scene.set_daylight(&Daylight {
-            sun_toward: self.sun_dir,
-            sun_lux,
-            sun_color,
-            ambient_lux,
-        });
-        // Subtle sky-fill bounce light from opposite hemisphere so shaded bark stays readable.
-        let fill_dir = Vec3::new(-self.sun_dir.x, 0.75, -self.sun_dir.z)
-            .normalize()
-            .unwrap_or(Vec3::Y);
-        self.scene.lights.push(LightSource::Sun {
-            direction: fill_dir,
-            lux: 7_500.0,
-            color: [0.68, 0.80, 1.0],
-        });
+        apply_lighting_and_sky(
+            &mut self.scene,
+            self.sun_dir,
+            self.sun_elevation_deg,
+            self.wind.wind_speed_m_s,
+        );
     }
 
     /// Encodes one WebGL2 draw-command buffer frame at `width × height`.
@@ -416,8 +462,23 @@ impl GardenView {
         self.chart_labels = out.labels;
     }
 
-    /// Writes live botanical and optical measurements into `self.text` and returns its byte length.
+    /// Writes live botanical, optical, and wind-sway measurements into `self.text`
+    /// and returns its byte length.
     pub fn write_readouts(&mut self) -> usize {
+        let sway = SwayReadouts {
+            wind_speed_m_s: self.wind.wind_speed_m_s,
+            gust_speed_m_s: self.wind.gust_speed_m_s,
+            trunk_freq_hz: self.focal_sway.trunk_frequency_hz(),
+            twig_freq_hz: self.focal_sway.twig_frequency_hz(),
+            max_bend_deg: if self.sapling.is_some() {
+                self.focal_sway.trunk_bend_deg()
+            } else {
+                self.focal_sway.max_bend_deg()
+            },
+            sapling_bend_deg: self.sapling.as_ref().map(|s| s.sway.trunk_bend_deg()),
+            grass_mean_bend: self.wind.grass_field.mean_bend(),
+            grass_wave_speed_m_s: self.wind.wind_field.wave_speed(),
+        };
         write_readouts_json(
             &mut self.text,
             &self.plant,
@@ -427,6 +488,7 @@ impl GardenView {
             self.sun_elevation_deg,
             self.sun_azimuth_deg,
             self.sun_hour_utc,
+            &sway,
         );
         self.text.len()
     }

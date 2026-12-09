@@ -12,7 +12,8 @@ import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncControls } from "./controls.js";
 import { createGardenHandlers } from "./handlers.js";
 import { writeReadouts } from "./readouts.js";
-import { defaultSceneState, hashFromState, stateFromHash } from "./state.js";
+import { hashFromState, stateFromHash } from "./state.js";
+import { applySceneOverrides, createWindLoop } from "./wind-loop.js";
 
 async function main() {
   const canvas = document.getElementById("view");
@@ -30,6 +31,14 @@ async function main() {
   let uploadedVersion = -1;
   let lastSizeKey = "";
 
+  const windLoop = createWindLoop({
+    isActive: () => Boolean(sim && !state.still && state.wind > 0.05),
+    onTick: (dt) => {
+      sim.stepWind(dt);
+      drawFrameOnly();
+    },
+  });
+
   const syncMeshes = () => {
     if (!sim) return;
     const v = sim.meshVersion();
@@ -41,7 +50,7 @@ async function main() {
     }
   };
 
-  const draw = () => {
+  const drawFrameOnly = () => {
     if (!sim) return;
     syncMeshes();
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
@@ -50,8 +59,14 @@ async function main() {
       canvas.height = h;
     }
     exec.execute(sim.frame(w, h));
-    drawChart(chart, (cw, ch) => sim.chart(cw, ch));
     writeReadouts(document, sim.readouts());
+  };
+
+  const draw = () => {
+    if (!sim) return;
+    drawFrameOnly();
+    drawChart(chart, (cw, ch) => sim.chart(cw, ch));
+    windLoop.ensure();
   };
 
   const updateHash = () => {
@@ -64,6 +79,7 @@ async function main() {
 
   const rebuild = async () => {
     stopGrow();
+    windLoop.stop();
     sim?.free();
     uploadedVersion = -1;
     sim = plants.scene(state.scene, {
@@ -71,17 +87,17 @@ async function main() {
       age: state.age,
       seed: 42,
     });
-    const def = defaultSceneState(state.scene);
-    if (state.competition !== def.competition) sim.setCompetition(state.competition);
-    if (Math.round(state.doy) !== def.doy || Math.abs(state.temp - def.temp) > 0.05) {
-      sim.setSeason(state.doy, state.temp);
-    }
-    if (Math.abs(state.hour - def.hour) > 0.02) sim.setSunHour(state.hour);
+    applySceneOverrides(sim, state);
     sync(false);
-    // Yield once before uploading and executing the first WebGL2 frame so the
-    // main thread stays responsive during scene startup.
+    // Yield between upload, 3D draw, and chart draw so software WebGL2
+    // backends stay responsive during scene startup.
     await new Promise((r) => setTimeout(r, 0));
-    draw();
+    syncMeshes();
+    await new Promise((r) => setTimeout(r, 0));
+    drawFrameOnly();
+    await new Promise((r) => setTimeout(r, 0));
+    drawChart(chart, (cw, ch) => sim.chart(cw, ch));
+    windLoop.ensure();
     lastSizeKey = `${canvas.clientWidth}x${canvas.clientHeight}`;
     document.body.dataset.ready = "true";
   };

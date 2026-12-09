@@ -1065,6 +1065,35 @@ impl InstanceSet {
     }
 }
 
+/// Instanced wind-bent grass field drawn with [`Program::Grass`]
+/// (`site/js/shaders/grass.vert` + `pbr.frag`).
+///
+/// Rust computes the per-tile bend state and packs it into `bend_texels`
+/// (`grid_width × grid_height` packed RGBA8 words: `R = bend_x`, `G = bend_z`,
+/// `B = gust_intensity`, `A = 255`). The vertex shader samples the texture
+/// bilinearly and bends each instanced blade from root (`y = 0`) to tip (`y = 1`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct GrassLayer {
+    /// Grass blade or tuft mesh (`y ∈ [0, 1]` from root to tip).
+    pub mesh: MeshId,
+    /// Shared PBR material (tinted per blade by [`InstanceTransform::tint`]).
+    pub material: Material,
+    /// World-space minimum corner `(min_x, min_z)` of the bend tile grid, metres.
+    pub origin_xz: [f64; 2],
+    /// World-space extent `(span_x, span_z)` of the bend tile grid, metres.
+    pub span_xz: [f64; 2],
+    /// Maximum horizontal bend displacement per unit blade height.
+    pub max_bend: f32,
+    /// Number of tile columns in `bend_texels`.
+    pub grid_width: u32,
+    /// Number of tile rows in `bend_texels`.
+    pub grid_height: u32,
+    /// Packed RGBA8 texels (`grid_width * grid_height` words).
+    pub bend_texels: Vec<u32>,
+    /// Per-blade instance transforms (root position, yaw quaternion, height scale, tint).
+    pub transforms: Vec<InstanceTransform>,
+}
+
 /// One directional light plus ambient.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Light {
@@ -1335,6 +1364,8 @@ pub struct Scene {
     pub instance_sets: Vec<InstanceSet>,
     /// Optional geometry-clipmap terrain drawn to the horizon.
     pub terrain: Option<Terrain>,
+    /// Optional instanced wind-bent grass meadow drawn with [`Program::Grass`].
+    pub grass: Option<GrassLayer>,
     /// Optional exponential-atmosphere aerial perspective (Rayleigh + aerosol
     /// extinction and sky in-scattering combined into the froxel air pass).
     pub atmosphere: Option<Atmosphere>,
@@ -1419,6 +1450,7 @@ impl Default for Scene {
             instances: Vec::new(),
             instance_sets: Vec::new(),
             terrain: None,
+            grass: None,
             atmosphere: None,
             floating_origin: Vec3::ZERO,
             light: Light::default(),

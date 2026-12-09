@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   createMesh, createMeshVao, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
-  setSurfaceDefaults, updateMeshVertices, uploadTerrainTexture, uploadVolumeTexture,
+  setSurfaceDefaults, updateMeshVertices, uploadGrassTexture, uploadTerrainTexture, uploadVolumeTexture,
 } from "./gl-ops.js";
 
 /** A fake WebGL2 context that records every call as [name, ...args]. */
@@ -278,6 +278,21 @@ describe("uploadTerrainTexture", () => {
     assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "NEAREST").length, 2);
     calls.length = 0;
     assert.equal(uploadTerrainTexture(gl, 4, 2, new Uint32Array(8), tex, true), tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage2D"));
+    assert.ok(!calls.some((c) => c[0] === "texImage2D"));
+  });
+});
+
+describe("uploadGrassTexture", () => {
+  // Creates a LINEAR CLAMP_TO_EDGE RGBA8 texture and updates same-sized grass bend grids in place.
+  it("allocates linear RGBA8 grass bend texture and updates same-sized grids in place", () => {
+    const { gl, calls } = recordingGl();
+    const tex = uploadGrassTexture(gl, 4, 4, new Uint32Array(16));
+    assert.ok(calls.some((c) => c[0] === "texImage2D" && c[3] === "RGBA8" && c[4] === 4 && c[5] === 4));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "LINEAR").length, 2);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "CLAMP").length, 2);
+    calls.length = 0;
+    assert.equal(uploadGrassTexture(gl, 4, 4, new Uint32Array(16), tex, true), tex);
     assert.ok(calls.some((c) => c[0] === "texSubImage2D"));
     assert.ok(!calls.some((c) => c[0] === "texImage2D"));
   });

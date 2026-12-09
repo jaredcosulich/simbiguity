@@ -25,6 +25,8 @@ export const UNIFORMS = Object.freeze([
   "u_atmosRayleigh", "u_atmosAerosol", "u_atmosScale", "u_atmosSun", "u_atmosSunColor", "u_atmosSkyColor",
   "u_impostor",
   "u_transmissionDiffuse",
+  "u_grassBounds",
+  "u_grassParams",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -73,7 +75,7 @@ function variableLengthOk(op, len) {
 }
 
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24, 30, 31]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -105,7 +107,7 @@ export function decodeCommands(words) {
     const variable = VARIABLE.has(op);
     const lengthOk = op === 24
       ? len >= 2 && words[p] * words[p + 1] * 4 === len - 2
-      : op === 31
+      : (op === 31 || op === 32)
         ? len >= 2 && words[p] * words[p + 1] === len - 2
         : variable ? variableLengthOk(op, len) : FIXED[op] === len;
     if (!lengthOk) {
@@ -160,6 +162,7 @@ export function decodeCommands(words) {
       case 29: out.push({ op: "cloudShadow", target: words[p] }); break;
       case 30: out.push({ op: "instancedXform", count: words[p], transforms: f32.slice(p + 1, p + len) }); break;
       case 31: out.push({ op: "terrain", width: words[p], height: words[p + 1], texels: words.subarray(p + 2, p + len) }); break;
+      case 32: out.push({ op: "grass", width: words[p], height: words[p + 1], texels: words.subarray(p + 2, p + len) }); break;
     }
     i = p + len;
   }

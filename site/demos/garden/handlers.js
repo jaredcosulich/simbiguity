@@ -135,6 +135,18 @@ export function createGardenHandlers({
       getSim().setSunHour(hour);
       commit(isGrowing());
     },
+    onWind: (speed) => {
+      const state = getState();
+      state.wind = speed;
+      const sim = getSim();
+      sim.setWind(speed);
+      if (speed > 0 && state.still) {
+        sim.stepWind(1.8);
+      } else if (speed > 0) {
+        sim.stepWind(0.05);
+      }
+      commit(isGrowing());
+    },
   };
 
   return { handlers, stopGrow, isGrowing };

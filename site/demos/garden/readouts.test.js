@@ -59,4 +59,69 @@ describe("writeReadouts", () => {
     assert.match(els.get("leaf-refl-swatch").style.background, /^rgb\(/);
     assert.match(els.get("leaf-trans-swatch").style.background, /^rgb\(/);
   });
+
+  // Populates wind, modal frequencies, branch bend, sapling bend comparison, and grass meadow readouts when present.
+  it("formats wind sway frequencies bend comparison and grass meadow readouts", () => {
+    const els = new Map();
+    const doc = {
+      getElementById: (id) => {
+        if (!els.has(id)) els.set(id, { textContent: "", style: {} });
+        return els.get(id);
+      },
+    };
+    const base = {
+      speciesName: "Oak",
+      ageYears: 50,
+      heightM: 11.4,
+      crownWidthM: 8.5,
+      aspectRatio: 1.34,
+      trunkRadiusCm: 22.0,
+      branchCount: 300,
+      leafCount: 4000,
+      pipeResidual: 0,
+      dayOfYear: 195,
+      temperatureC: 16,
+      chlA: 35,
+      chlB: 10,
+      carotenoid: 8,
+      anthocyanin: 0,
+      peakNm: 550,
+      transmissionDiffuse: 0.4,
+      sunElevationDeg: 40,
+      sunAzimuthDeg: 200,
+      reflectanceRgb: [0.1, 0.3, 0.05],
+      transmittanceRgb: [0.08, 0.25, 0.04],
+    };
+
+    writeReadouts(doc, {
+      ...base,
+      windSpeedMs: 0,
+      gustSpeedMs: 0,
+      trunkFreqHz: 0.42,
+      twigFreqHz: 4.18,
+      maxBendDeg: 0,
+      saplingBendDeg: null,
+      grassMeanBend: 0,
+      grassWaveSpeedMs: 0,
+    });
+    assert.equal(els.get("r-wind").textContent, "0.0 m/s (still)");
+    assert.equal(els.get("r-modes").textContent, "0.42 Hz / 4.18 Hz");
+    assert.equal(els.get("r-bend").textContent, "0.0°");
+    assert.equal(els.get("r-grass").textContent, "0% bend · 0.0 m/s");
+
+    writeReadouts(doc, {
+      ...base,
+      windSpeedMs: 24,
+      gustSpeedMs: 5.2,
+      trunkFreqHz: 0.42,
+      twigFreqHz: 4.18,
+      maxBendDeg: 1.8,
+      saplingBendDeg: 42.5,
+      grassMeanBend: 0.88,
+      grassWaveSpeedMs: 24,
+    });
+    assert.equal(els.get("r-wind").textContent, "24.0 m/s (gust +5.2)");
+    assert.equal(els.get("r-bend").textContent, "oak 1.8° · sapling 42.5°");
+    assert.equal(els.get("r-grass").textContent, "88% bend · 24.0 m/s");
+  });
 });

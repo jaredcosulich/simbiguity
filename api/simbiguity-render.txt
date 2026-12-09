@@ -287,6 +287,7 @@ commands.rs: Program :: CloudShadow = 20
 commands.rs: Program :: Terrain = 21
 commands.rs: Program :: InstancedXform = 22
 commands.rs: Program :: Impostor = 23
+commands.rs: Program :: Grass = 24
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -348,7 +349,9 @@ commands.rs: Uniform :: AtmosSunColor = 55
 commands.rs: Uniform :: AtmosSkyColor = 56
 commands.rs: Uniform :: Impostor = 57
 commands.rs: Uniform :: TransmissionDiffuse = 58
-commands.rs: impl Uniform :: pub const COUNT: u32 = 59
+commands.rs: Uniform :: GrassBounds = 59
+commands.rs: Uniform :: GrassParams = 60
+commands.rs: impl Uniform :: pub const COUNT: u32 = 61
 commands.rs: impl Uniform :: pub const ATMOS: [Uniform; crate::media::ATMOS_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const CLOUDS: [Uniform; crate::clouds::CLOUD_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
@@ -402,6 +405,7 @@ commands.rs: Command :: BindHeightMap(u32)
 commands.rs: Command :: BindCloudShadow(u32)
 commands.rs: Command :: DrawInstancedTransforms
 commands.rs: Command :: UploadTerrain
+commands.rs: Command :: UploadGrass
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -411,6 +415,7 @@ commands.rs: impl CommandBuffer :: pub fn push_upload_probes(&mut self, width: u
 commands.rs: impl CommandBuffer :: pub fn push_draw_instanced(&mut self, count: u32, offsets: &[[f32; 3]])
 commands.rs: impl CommandBuffer :: pub fn push_draw_instanced_transforms(&mut self, count: u32, transforms: &[[f32; INSTANCE_TRANSFORM_STRIDE]])
 commands.rs: impl CommandBuffer :: pub fn push_upload_terrain(&mut self, width: u32, height: u32, texels: &[u32])
+commands.rs: impl CommandBuffer :: pub fn push_upload_grass(&mut self, width: u32, height: u32, texels: &[u32])
 commands.rs: impl CommandBuffer :: pub fn push_lights(&mut self, lights: impl Iterator<Item = [f32; LIGHT_STRIDE]>)
 commands.rs: impl CommandBuffer :: pub fn push_update_mesh(&mut self, mesh: u32, vertices: &[f32])
 commands.rs: impl CommandBuffer :: pub fn capacity(&self) -> usize
@@ -528,7 +533,7 @@ lib.rs: pub use pipeline::{HdrPipeline, Post, Tone}
 lib.rs: pub use portals::{Cell, CellId, Level, Portal, Visibility}
 lib.rs: pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes}
 lib.rs: pub use sbmesh::{Model, Part, PartMaterial, SbmeshError}
-lib.rs: pub use scene::{Daylight, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
+lib.rs: pub use scene::{Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
 lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 lib.rs: pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene}
@@ -1019,6 +1024,16 @@ scene.rs: struct InstanceSet :: pub lods: Vec<LodLevel>
 scene.rs: struct InstanceSet :: pub impostor: Option<Impostor>
 scene.rs: impl InstanceSet :: pub fn lod_index_for(&self, pixels: f64) -> usize
 scene.rs: impl InstanceSet :: pub fn uses_impostor(&self, pixels: f64) -> bool
+scene.rs: pub struct GrassLayer
+scene.rs: struct GrassLayer :: pub mesh: MeshId
+scene.rs: struct GrassLayer :: pub material: Material
+scene.rs: struct GrassLayer :: pub origin_xz: [f64; 2]
+scene.rs: struct GrassLayer :: pub span_xz: [f64; 2]
+scene.rs: struct GrassLayer :: pub max_bend: f32
+scene.rs: struct GrassLayer :: pub grid_width: u32
+scene.rs: struct GrassLayer :: pub grid_height: u32
+scene.rs: struct GrassLayer :: pub bend_texels: Vec<u32>
+scene.rs: struct GrassLayer :: pub transforms: Vec<InstanceTransform>
 scene.rs: pub struct Light
 scene.rs: struct Light :: pub direction: Vec3
 scene.rs: struct Light :: pub color: [f32; 3]
@@ -1040,6 +1055,7 @@ scene.rs: struct Scene :: pub nodes: Vec<Node>
 scene.rs: struct Scene :: pub instances: Vec<Instances>
 scene.rs: struct Scene :: pub instance_sets: Vec<InstanceSet>
 scene.rs: struct Scene :: pub terrain: Option<Terrain>
+scene.rs: struct Scene :: pub grass: Option<GrassLayer>
 scene.rs: struct Scene :: pub atmosphere: Option<Atmosphere>
 scene.rs: struct Scene :: pub floating_origin: Vec3
 scene.rs: struct Scene :: pub light: Light

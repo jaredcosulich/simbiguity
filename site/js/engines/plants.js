@@ -45,6 +45,8 @@ export const EXPORTS = Object.freeze([
   "plants_set_season",
   "plants_set_species",
   "plants_set_sun_hour",
+  "plants_set_wind",
+  "plants_step_wind",
   "plants_text_ptr",
   "plants_zoom",
 ]);
@@ -70,7 +72,7 @@ function plantsApi(bridge) {
     SCENES,
     SPECIES,
     COMPETITION,
-    /** Builds a garden scene by slug ("field-oak", "crowded-stand", "birch-seasons", "autumn-maple") or numeric code. */
+    /** Builds a garden scene by slug ("field-oak", "crowded-stand", "birch-seasons", "autumn-maple", "birch-breeze", "storm-sapling", "meadow-gusts") or numeric code. */
     scene: (which, { species = 0xffffffff, age = 0, seed = 42 } = {}) => {
       const code = typeof which === "number" ? which : (SCENES[which] ?? SCENES["field-oak"]);
       const spCode = typeof species === "string" ? (SPECIES[species] ?? 0xffffffff) : species;

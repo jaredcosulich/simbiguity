@@ -596,15 +596,26 @@
       "importedBy": [
         "crates/simbiguity-plants/src/colonisation.rs::Plant::new",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::species",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_plant",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
         "crates/simbiguity-plants-wasm/src/hud.rs::build_spectrum_chart",
         "crates/simbiguity-plants-wasm/src/hud.rs::write_readouts_json",
-        "crates/simbiguity/src/lib.rs::__file_root__",
-        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants-wasm/src/scene_build.rs::build_full_scene",
+        "crates/simbiguity-plants-wasm/src/scene_build.rs::collect_leaf_instances",
+        "crates/simbiguity-plants-wasm/src/scene_build.rs::leaf_material",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::competitors",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::plant",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all"
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all",
+        "crates/simbiguity-plants-wasm/src/wind.rs::SaplingState",
+        "crates/simbiguity-plants-wasm/src/wind.rs::SaplingState::plant",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::rebuild_grass_blades",
+        "crates/simbiguity-plants-wasm/src/wind.rs::build_storm_sapling",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -1488,11 +1499,19 @@
         "crates/simbiguity-plants/src/colonisation.rs::Plant::set_season",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::species",
         "crates/simbiguity-plants/src/error.rs::PlantError::fmt",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
         "crates/simbiguity-plants/src/leaf_optics.rs::seasonal_pigments",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::from_catalog",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new",
         "crates/simbiguity-plants/src/species.rs::Species",
         "crates/simbiguity-plants/src/species.rs::Species::validate",
-        "crates/simbiguity/src/lib.rs::__file_root__",
-        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_plant",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::grow_year",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
@@ -1501,7 +1520,16 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_competition",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_season",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_species",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_sun_hour"
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_sun_hour",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_wind_speed",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::step_wind",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::set_wind_speed",
+        "crates/simbiguity-plants-wasm/src/wind.rs::build_storm_sapling",
+        "crates/simbiguity-plants-wasm/src/wind.rs::make_weather",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-plants/src/error.rs::PlantError::InvalidDayOfYear",
@@ -1564,6 +1592,1051 @@
         "crates/simbiguity-plants/src/error.rs::PlantError::InvalidSpecies"
       ],
       "name": "PlantError::fmt"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassBlade": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_blades",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade::height",
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade::position",
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade::tint",
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade::yaw"
+      ],
+      "name": "GrassBlade"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassBlade::height": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades"
+      ],
+      "imports": [],
+      "name": "GrassBlade::height"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassBlade::position": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "GrassBlade::position"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassBlade::tint": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades"
+      ],
+      "imports": [],
+      "name": "GrassBlade::tint"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassBlade::yaw": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades"
+      ],
+      "imports": [],
+      "name": "GrassBlade::yaw"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassConfig": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::config",
+        "crates/simbiguity-plants-wasm/src/wind.rs::grass_config_for",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::blade_frequency_hz",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::cols",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::damping_ratio",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::default",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::drag_sensitivity",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::origin_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::rows",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::span_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new"
+      ],
+      "name": "GrassConfig"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassConfig::blade_frequency_hz": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::default",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new"
+      ],
+      "imports": [],
+      "name": "GrassConfig::blade_frequency_hz"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassConfig::cols": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::default",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tile_center"
+      ],
+      "imports": [],
+      "name": "GrassConfig::cols"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassConfig::damping_ratio": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::default",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new"
+      ],
+      "imports": [],
+      "name": "GrassConfig::damping_ratio"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassConfig::default": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::blade_frequency_hz",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::cols",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::damping_ratio",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::drag_sensitivity",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::origin_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::rows",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::span_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new"
+      ],
+      "name": "GrassConfig::default",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassConfig::drag_sensitivity": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::default",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with"
+      ],
+      "imports": [],
+      "name": "GrassConfig::drag_sensitivity"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassConfig::origin_xz": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::default",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tile_center"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "name": "GrassConfig::origin_xz"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassConfig::rows": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::default",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tile_center"
+      ],
+      "imports": [],
+      "name": "GrassConfig::rows"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassConfig::span_xz": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::default",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tile_center"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "name": "GrassConfig::span_xz"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::cols",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::rows",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tiles",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_x",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_z",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::config"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::bend_at_tile",
+      "namedMethods": [
+        "min",
+        "new"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::config": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tile_center",
+        "crates/simbiguity-plants/src/grass.rs::config",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::blade_frequency_hz",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::cols",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::damping_ratio",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::rows",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::span_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tiles",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::gust",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_x",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_z",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::config",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::config"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade",
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade::height",
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade::position",
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade::tint",
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade::yaw",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::cols",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::origin_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::rows",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::span_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::config"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::generate_blades",
+      "namedMethods": [
+        "any",
+        "clamp",
+        "iter",
+        "new",
+        "next_f64",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::max_bend": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tiles",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_x",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_z"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::max_bend",
+      "namedMethods": [
+        "fold",
+        "iter",
+        "map",
+        "max"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::mean_bend": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tiles",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_x",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_z"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::mean_bend",
+      "namedMethods": [
+        "is_empty",
+        "iter",
+        "len",
+        "map",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::new": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::default",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tile_center",
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::step",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::blade_frequency_hz",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::cols",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::damping_ratio",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::rows",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::span_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tiles",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::gust",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_x",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_z",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::config",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::new",
+      "namedMethods": [
+        "cols",
+        "is_finite",
+        "new",
+        "rows"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::pack_bend_rgba8": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tiles",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::gust",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_x",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_z",
+        "crates/simbiguity-plants/src/grass.rs::quantize_signed"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::pack_bend_rgba8",
+      "namedMethods": [
+        "clamp",
+        "clear",
+        "len",
+        "push",
+        "reserve"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::reset": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::reset",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tiles",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::gust",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_x",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_z",
+        "crates/simbiguity-plants/src/grass.rs::WindField::reset"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::reset",
+      "namedMethods": [
+        "reset"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::cols",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::origin_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::rows",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::span_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::config"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::sample_bend",
+      "namedMethods": [
+        "bend_at_tile",
+        "clamp",
+        "min",
+        "new"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::step": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::step",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::step",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::step",
+      "namedMethods": [
+        "step_with",
+        "wind_at"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::step_with": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/float.rs::tanh",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::cols",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::drag_sensitivity",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::origin_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::rows",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::span_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tiles",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::gust",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_x",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_z",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::step",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at",
+        "crates/simbiguity-plants/src/grass.rs::config"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::step_with",
+      "namedMethods": [
+        "clamp",
+        "is_finite",
+        "new",
+        "step"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::tile_center": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::cols",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::origin_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::rows",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::span_xz",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::config"
+      ],
+      "inherentMethod": true,
+      "name": "GrassField::tile_center",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassField::tiles": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::max_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::mean_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::pack_bend_rgba8",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::reset",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/grass.rs::GrassTile"
+      ],
+      "name": "GrassField::tiles"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassTile": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tiles"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::gust",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_x",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_z",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator"
+      ],
+      "name": "GrassTile"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassTile::gust": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::pack_bend_rgba8",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::reset",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile"
+      ],
+      "imports": [],
+      "name": "GrassTile::gust"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_x": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::max_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::mean_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::pack_bend_rgba8",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::reset",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator"
+      ],
+      "name": "GrassTile::osc_x"
+    },
+    "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_z": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::max_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::mean_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::pack_bend_rgba8",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::reset",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator"
+      ],
+      "name": "GrassTile::osc_z"
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::wind_field",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::reset",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step",
+        "crates/simbiguity-plants/src/grass.rs::WindField::advection",
+        "crates/simbiguity-plants/src/grass.rs::WindField::elapsed_s",
+        "crates/simbiguity-plants/src/grass.rs::WindField::gust_envelope_at",
+        "crates/simbiguity-plants/src/grass.rs::WindField::harmonics",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::reset",
+        "crates/simbiguity-plants/src/grass.rs::WindField::set_turbulence",
+        "crates/simbiguity-plants/src/grass.rs::WindField::set_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::step",
+        "crates/simbiguity-plants/src/grass.rs::WindField::turbulence",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wave_speed",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wavelength_m",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at",
+        "crates/simbiguity-plants/src/grass.rs::gust_speed",
+        "crates/simbiguity-plants/src/grass.rs::mean_wind"
+      ],
+      "name": "WindField"
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::advection": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::reset",
+        "crates/simbiguity-plants/src/grass.rs::WindField::step",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "name": "WindField::advection"
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::elapsed_s": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::reset",
+        "crates/simbiguity-plants/src/grass.rs::WindField::step"
+      ],
+      "imports": [],
+      "name": "WindField::elapsed_s"
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::gust_envelope_at": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wave_speed",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at",
+        "crates/simbiguity-plants/src/grass.rs::gust_speed"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::gust_envelope_at",
+      "namedMethods": [
+        "clamp",
+        "max",
+        "wave_speed",
+        "wind_at"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::harmonics": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at"
+      ],
+      "imports": [],
+      "name": "WindField::harmonics"
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::set_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::step",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wave_speed",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at",
+        "crates/simbiguity-plants/src/grass.rs::mean_wind"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::advection",
+        "crates/simbiguity-plants/src/grass.rs::WindField::elapsed_s",
+        "crates/simbiguity-plants/src/grass.rs::WindField::harmonics",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::set_turbulence",
+        "crates/simbiguity-plants/src/grass.rs::WindField::set_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::turbulence",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wavelength_m",
+        "crates/simbiguity-plants/src/grass.rs::gust_speed",
+        "crates/simbiguity-plants/src/grass.rs::mean_wind"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::mean_wind"
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::new": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig::default",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tile_center",
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::step",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::advection",
+        "crates/simbiguity-plants/src/grass.rs::WindField::elapsed_s",
+        "crates/simbiguity-plants/src/grass.rs::WindField::harmonics",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::turbulence",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wavelength_m",
+        "crates/simbiguity-plants/src/grass.rs::gust_speed",
+        "crates/simbiguity-plants/src/grass.rs::mean_wind"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::new",
+      "namedMethods": [
+        "new",
+        "next_f64"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::reset": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::reset",
+        "crates/simbiguity-plants/src/grass.rs::WindField"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::reset",
+        "crates/simbiguity-plants/src/grass.rs::WindField::advection",
+        "crates/simbiguity-plants/src/grass.rs::WindField::elapsed_s"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::reset"
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::set_turbulence": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/grass.rs::WindField::turbulence",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wavelength_m"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::set_turbulence",
+      "namedMethods": [
+        "clamp",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::set_wind": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::gust_speed",
+        "crates/simbiguity-plants/src/grass.rs::mean_wind"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::set_wind",
+      "namedMethods": [
+        "is_finite",
+        "max"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::step": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::WindField"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step",
+        "crates/simbiguity-plants/src/grass.rs::WindField::advection",
+        "crates/simbiguity-plants/src/grass.rs::WindField::elapsed_s",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::mean_wind"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::step",
+      "namedMethods": [
+        "is_finite",
+        "new"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::turbulence": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::set_turbulence",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at"
+      ],
+      "imports": [],
+      "name": "WindField::turbulence"
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::wave_speed": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::gust_envelope_at",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::mean_wind"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::wave_speed"
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::wavelength_m": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::set_turbulence",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at"
+      ],
+      "imports": [],
+      "name": "WindField::wavelength_m"
+    },
+    "crates/simbiguity-plants/src/grass.rs::WindField::wind_at": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::gust_envelope_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::advection",
+        "crates/simbiguity-plants/src/grass.rs::WindField::harmonics",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::turbulence",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wave_speed",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wavelength_m",
+        "crates/simbiguity-plants/src/grass.rs::gust_speed",
+        "crates/simbiguity-plants/src/grass.rs::mean_wind"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::wind_at",
+      "namedMethods": [
+        "clamp",
+        "max",
+        "new",
+        "wave_speed"
+      ]
+    },
+    "crates/simbiguity-plants/src/grass.rs::config": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tile_center"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config"
+      ],
+      "name": "config"
+    },
+    "crates/simbiguity-plants/src/grass.rs::gust_speed": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::gust_envelope_at",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::set_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at"
+      ],
+      "imports": [],
+      "name": "gust_speed"
+    },
+    "crates/simbiguity-plants/src/grass.rs::mean_wind": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::WindField",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::new",
+        "crates/simbiguity-plants/src/grass.rs::WindField::set_wind",
+        "crates/simbiguity-plants/src/grass.rs::WindField::step",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wave_speed",
+        "crates/simbiguity-plants/src/grass.rs::WindField::wind_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind"
+      ],
+      "name": "mean_wind"
+    },
+    "crates/simbiguity-plants/src/grass.rs::quantize_signed": {
+      "filePath": "crates/simbiguity-plants/src/grass.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::pack_bend_rgba8"
+      ],
+      "imports": [],
+      "name": "quantize_signed",
+      "namedMethods": [
+        "clamp"
+      ]
     },
     "crates/simbiguity-plants/src/leaf_optics.rs::BASELINE_ABSORPTION": {
       "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
@@ -2053,6 +3126,22 @@
       "imports": [
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/grass.rs::GrassBlade",
+        "crates/simbiguity-plants/src/grass.rs::GrassConfig",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::max_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::mean_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::pack_bend_rgba8",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::reset",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tile_center",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::tiles",
+        "crates/simbiguity-plants/src/grass.rs::WindField",
         "crates/simbiguity-plants/src/leaf_optics.rs::LeafOptics",
         "crates/simbiguity-plants/src/leaf_optics.rs::LeafPigments",
         "crates/simbiguity-plants/src/leaf_optics.rs::SeasonState",
@@ -2072,6 +3161,14 @@
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::shadow",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::voxel_size",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::world_to_cell",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3",
+        "crates/simbiguity-plants/src/oscillator.rs::BRANCH_DRAG_COEFF",
+        "crates/simbiguity-plants/src/oscillator.rs::CANTILEVER_BETA1_L",
+        "crates/simbiguity-plants/src/oscillator.rs::LEAF_DRAG_COEFF",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::cantilever_first_mode_hz",
+        "crates/simbiguity-plants/src/oscillator.rs::euler_bernoulli_drag_deflection_m",
         "crates/simbiguity-plants/src/phyllotaxis.rs::LeafPlacement",
         "crates/simbiguity-plants/src/phyllotaxis.rs::arrange_shoot_leaves",
         "crates/simbiguity-plants/src/phyllotaxis.rs::golden_angle_deg",
@@ -2083,6 +3180,8 @@
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope",
         "crates/simbiguity-plants/src/species.rs::Species",
         "crates/simbiguity-plants/src/species.rs::SpeciesKind",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform",
         "crates/simbiguity-plants/src/types.rs::BranchSegment",
         "crates/simbiguity-plants/src/types.rs::Leaf",
         "crates/simbiguity-plants/src/types.rs::PlantInput",
@@ -2108,11 +3207,11 @@
         "crates/simbiguity-plants/src/types.rs::PlantSnapshot",
         "crates/simbiguity-plants/src/types.rs::PlantSnapshot::neighbours",
         "crates/simbiguity-plants-wasm/src/presets.rs::neighbour_canopies",
-        "crates/simbiguity/src/lib.rs::__file_root__",
-        "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::grow_year",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all"
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -2555,6 +3654,392 @@
       "namedMethods": [
         "floor"
       ]
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::euler_bernoulli_drag_deflection_m",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "AIR_DENSITY_KG_M3"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::BRANCH_DRAG_COEFF": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::euler_bernoulli_drag_deflection_m",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "BRANCH_DRAG_COEFF"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::CANTILEVER_BETA1_L": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::cantilever_first_mode_hz",
+        "crates/simbiguity-plants/src/sway.rs::__file_root__",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "CANTILEVER_BETA1_L"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::LEAF_DRAG_COEFF": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "LEAF_DRAG_COEFF"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs::GrassField::config",
+        "crates/simbiguity-plants/src/grass.rs::GrassField::new",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_x",
+        "crates/simbiguity-plants/src/grass.rs::GrassTile::osc_z",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_v",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::copysign",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::energy",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::from_omega",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::new",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::omega",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::reset",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::step",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::v",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::x",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new"
+      ],
+      "name": "ModalOscillator"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::damping_ratio": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::from_omega",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::new",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::step",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::for_species",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::damping_ratio"
+      ],
+      "name": "ModalOscillator::damping_ratio"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::energy": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::omega",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::v",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::x"
+      ],
+      "inherentMethod": true,
+      "name": "ModalOscillator::energy"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::from_omega": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::new"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::omega",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::v",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::x",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::damping_ratio"
+      ],
+      "inherentMethod": true,
+      "name": "ModalOscillator::from_omega",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::new": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::from_catalog",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::from_omega",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new"
+      ],
+      "inherentMethod": true,
+      "name": "ModalOscillator::new",
+      "namedMethods": [
+        "from_omega",
+        "max"
+      ]
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::omega": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::energy",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::from_omega",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::step"
+      ],
+      "imports": [],
+      "name": "ModalOscillator::omega"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::reset": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::v",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::x"
+      ],
+      "inherentMethod": true,
+      "name": "ModalOscillator::reset"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::step": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::copysign",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::omega",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::v",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::x",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::damping_ratio"
+      ],
+      "inherentMethod": true,
+      "name": "ModalOscillator::step",
+      "namedMethods": [
+        "abs",
+        "from_bits",
+        "is_finite",
+        "saturating_add",
+        "saturating_sub",
+        "to_bits"
+      ]
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::v": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::energy",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::from_omega",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::reset",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::step"
+      ],
+      "imports": [],
+      "name": "ModalOscillator::v"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::x": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::energy",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::from_omega",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::reset",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::step"
+      ],
+      "imports": [],
+      "name": "ModalOscillator::x"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::WoodProperties": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_plant",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::grow_year",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all",
+        "crates/simbiguity-plants-wasm/src/wind.rs::build_storm_sapling",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::new",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::density_kg_m3",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::for_species",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::from_catalog",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::youngs_modulus_pa",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind"
+      ],
+      "name": "WoodProperties"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::damping_ratio": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::from_omega",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::new",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::step",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::for_species",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::damping_ratio"
+      ],
+      "name": "WoodProperties::damping_ratio"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::density_kg_m3": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::for_species",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new",
+        "crates/simbiguity-plants/src/oscillator.rs::cantilever_first_mode_hz"
+      ],
+      "imports": [],
+      "name": "WoodProperties::density_kg_m3"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::for_species": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::density_kg_m3",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::from_catalog",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::youngs_modulus_pa",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind"
+      ],
+      "inherentMethod": true,
+      "name": "WoodProperties::for_species",
+      "namedMethods": [
+        "from_catalog",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::from_catalog": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::for_species"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/catalog.rs::find",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::new",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new"
+      ],
+      "inherentMethod": true,
+      "name": "WoodProperties::from_catalog",
+      "namedMethods": [
+        "clamp",
+        "find",
+        "map_err",
+        "new",
+        "ok_or"
+      ]
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::new",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::from_catalog"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator::new",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::damping_ratio",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::density_kg_m3",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::youngs_modulus_pa"
+      ],
+      "inherentMethod": true,
+      "name": "WoodProperties::new",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::youngs_modulus_pa": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::for_species",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new",
+        "crates/simbiguity-plants/src/oscillator.rs::cantilever_first_mode_hz",
+        "crates/simbiguity-plants/src/oscillator.rs::euler_bernoulli_drag_deflection_m"
+      ],
+      "imports": [],
+      "name": "WoodProperties::youngs_modulus_pa"
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::cantilever_first_mode_hz": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-plants/src/oscillator.rs::CANTILEVER_BETA1_L",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::density_kg_m3",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::youngs_modulus_pa"
+      ],
+      "name": "cantilever_first_mode_hz",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/oscillator.rs::euler_bernoulli_drag_deflection_m": {
+      "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::__file_root__",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3",
+        "crates/simbiguity-plants/src/oscillator.rs::BRANCH_DRAG_COEFF",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::youngs_modulus_pa"
+      ],
+      "name": "euler_bernoulli_drag_deflection_m"
     },
     "crates/simbiguity-plants/src/phyllotaxis.rs::LeafPlacement": {
       "filePath": "crates/simbiguity-plants/src/phyllotaxis.rs",
@@ -3589,6 +5074,8 @@
     "crates/simbiguity-plants/src/species.rs::SpeciesKind": {
       "filePath": "crates/simbiguity-plants/src/species.rs",
       "importedBy": [
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::for_species",
         "crates/simbiguity-plants/src/species.rs::ALL",
         "crates/simbiguity-plants/src/species.rs::Species",
         "crates/simbiguity-plants/src/species.rs::Species::apple",
@@ -3607,10 +5094,11 @@
         "crates/simbiguity-plants-wasm/src/presets.rs::default_camera",
         "crates/simbiguity-plants-wasm/src/presets.rs::neighbour_canopies",
         "crates/simbiguity-plants-wasm/src/presets.rs::species_from_code",
-        "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_species",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::species_kind"
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::species_kind",
+        "crates/simbiguity-plants-wasm/src/wind.rs::build_storm_sapling",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-plants/src/species.rs::ALL",
@@ -3821,6 +5309,1255 @@
         "pine"
       ]
     },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants-wasm/src/scene_build.rs::build_full_scene",
+        "crates/simbiguity-plants-wasm/src/scene_build.rs::collect_leaf_instances",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_sway",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::grow_year",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all",
+        "crates/simbiguity-plants-wasm/src/wind.rs::SaplingState",
+        "crates/simbiguity-plants-wasm/src/wind.rs::SaplingState::sway",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::set_wind_speed",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::step_slice",
+        "crates/simbiguity-plants-wasm/src/wind.rs::build_storm_sapling",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/float.rs::tanh",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/colonisation.rs::Plant",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3",
+        "crates/simbiguity-plants/src/oscillator.rs::BRANCH_DRAG_COEFF",
+        "crates/simbiguity-plants/src/oscillator.rs::LEAF_DRAG_COEFF",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::cantilever_first_mode_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::deformed_leaf_transform",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::frequency_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_plant",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::is_empty",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::len",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg_where",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::tip_deflection",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::trunk_bend_deg",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::trunk_frequency_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::twig_frequency_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::effective_mass",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::freq_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::order",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::parent",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::prev_tip_vel",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_dir",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_start",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_vec",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::tip_accel",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::end",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::local_bend_rad",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::rotation",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::start",
+        "crates/simbiguity-plants/src/sway.rs::MAX_SEGMENT_BEND_RAD",
+        "crates/simbiguity-plants/src/sway.rs::MODE_MASS_FRACTION",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::UNIFORM_LOAD_INTEGRAL",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees",
+        "crates/simbiguity-plants/src/sway.rs::elapsed_s",
+        "crates/simbiguity-plants/src/sway.rs::orthonormal_basis",
+        "crates/simbiguity-plants/src/sway.rs::transforms",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "name": "BranchModes"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::build": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_plant",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::cantilever_first_mode_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::len",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::effective_mass",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::freq_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::order",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::parent",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::prev_tip_vel",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_dir",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_start",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_vec",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::tip_accel",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::end",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::local_bend_rad",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::rotation",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::start",
+        "crates/simbiguity-plants/src/sway.rs::MODE_MASS_FRACTION",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees",
+        "crates/simbiguity-plants/src/sway.rs::elapsed_s",
+        "crates/simbiguity-plants/src/sway.rs::orthonormal_basis",
+        "crates/simbiguity-plants/src/sway.rs::transforms",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::build",
+      "namedMethods": [
+        "enumerate",
+        "filter",
+        "from",
+        "iter",
+        "len",
+        "max",
+        "min",
+        "new",
+        "normalize",
+        "push",
+        "unwrap_or",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::deformed_leaf_transform": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_start",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::rotation",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::start",
+        "crates/simbiguity-plants/src/sway.rs::transforms",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::deformed_leaf_transform",
+      "namedMethods": [
+        "from_axis_angle",
+        "get",
+        "min",
+        "normalize",
+        "rotate"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::frequency_hz": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::trunk_frequency_hz"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::freq_hz"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::frequency_hz",
+      "namedMethods": [
+        "get",
+        "map_or"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::from_plant": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/colonisation.rs::Plant",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::from_plant",
+      "namedMethods": [
+        "branches",
+        "build",
+        "leaves",
+        "species"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::from_segments",
+      "namedMethods": [
+        "build"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::is_empty": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::twig_frequency_hz"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::is_empty",
+      "namedMethods": [
+        "is_empty"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::len": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg_where"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::max_bend_deg",
+      "namedMethods": [
+        "max_bend_deg_where"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg_where": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::trunk_bend_deg"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::acos",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_dir",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::rotation",
+        "crates/simbiguity-plants/src/sway.rs::transforms"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::max_bend_deg_where",
+      "namedMethods": [
+        "acos",
+        "clamp",
+        "dot",
+        "iter",
+        "rotate",
+        "to_degrees",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::deformed_leaf_transform",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::frequency_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::is_empty",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::len",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg_where",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::tip_deflection",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::twig_frequency_hz"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "name": "BranchModes::nodes"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::reset": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::prev_tip_vel",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_start",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_vec",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::tip_accel",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::end",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::local_bend_rad",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::rotation",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::start",
+        "crates/simbiguity-plants/src/sway.rs::elapsed_s",
+        "crates/simbiguity-plants/src/sway.rs::transforms"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::reset",
+      "namedMethods": [
+        "iter_mut",
+        "reset",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::step": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::tanh",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3",
+        "crates/simbiguity-plants/src/oscillator.rs::BRANCH_DRAG_COEFF",
+        "crates/simbiguity-plants/src/oscillator.rs::LEAF_DRAG_COEFF",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::is_empty",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::len",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::effective_mass",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::parent",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::prev_tip_vel",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_dir",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_start",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_vec",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::tip_accel",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::end",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::local_bend_rad",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::rotation",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::start",
+        "crates/simbiguity-plants/src/sway.rs::MAX_SEGMENT_BEND_RAD",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::UNIFORM_LOAD_INTEGRAL",
+        "crates/simbiguity-plants/src/sway.rs::elapsed_s",
+        "crates/simbiguity-plants/src/sway.rs::transforms"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::step",
+      "namedMethods": [
+        "conjugate",
+        "cross",
+        "dot",
+        "from_axis_angle",
+        "is_empty",
+        "is_finite",
+        "len",
+        "length",
+        "max",
+        "normalize",
+        "rotate",
+        "step",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::tip_deflection": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_v"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::tip_deflection",
+      "namedMethods": [
+        "get"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::deformed_leaf_transform",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg_where",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/colonisation.rs::Plant",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
+        "crates/simbiguity-plants/src/oscillator.rs::cantilever_first_mode_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::frequency_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_plant",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::is_empty",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::len",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::tip_deflection",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::trunk_frequency_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::twig_frequency_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::effective_mass",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::freq_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::order",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::parent",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::prev_tip_vel",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_dir",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_start",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_vec",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::tip_accel",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::end",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::local_bend_rad",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::rotation",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::start",
+        "crates/simbiguity-plants/src/sway.rs::MODE_MASS_FRACTION",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees",
+        "crates/simbiguity-plants/src/sway.rs::elapsed_s",
+        "crates/simbiguity-plants/src/sway.rs::orthonormal_basis",
+        "crates/simbiguity-plants/src/sway.rs::transforms",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::transforms"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::trunk_bend_deg": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg_where",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::order"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::trunk_bend_deg",
+      "namedMethods": [
+        "max_bend_deg_where"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::trunk_frequency_hz": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::twig_frequency_hz"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::frequency_hz"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::trunk_frequency_hz",
+      "namedMethods": [
+        "frequency_hz"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchModes::twig_frequency_hz": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::is_empty",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::trunk_frequency_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::freq_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::order"
+      ],
+      "inherentMethod": true,
+      "name": "BranchModes::twig_frequency_hz",
+      "namedMethods": [
+        "is_empty",
+        "iter",
+        "map",
+        "max",
+        "trunk_frequency_hz",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg_where",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::nodes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::effective_mass",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::freq_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::order",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_u",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_v",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::parent",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::prev_tip_vel",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_dir",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_start",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_vec",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::tip_accel",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_rod_area"
+      ],
+      "name": "BranchNodeMode"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_u": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::tip_deflection",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "BranchNodeMode::basis_u"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::basis_v": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::tip_deflection",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "BranchNodeMode::basis_v"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::effective_mass": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [],
+      "name": "BranchNodeMode::effective_mass"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::freq_hz": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::frequency_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::twig_frequency_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [],
+      "name": "BranchNodeMode::freq_hz"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::order": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::trunk_bend_deg",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::twig_frequency_hz",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [],
+      "name": "BranchNodeMode::order"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_u": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::deformed_leaf_transform",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::tip_deflection",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator"
+      ],
+      "name": "BranchNodeMode::osc_u"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::osc_v": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::deformed_leaf_transform",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::tip_deflection",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::ModalOscillator"
+      ],
+      "name": "BranchNodeMode::osc_v"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::parent": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [],
+      "name": "BranchNodeMode::parent"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::prev_tip_vel": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "BranchNodeMode::prev_tip_vel"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_dir": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg_where",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "BranchNodeMode::rest_dir"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_start": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::deformed_leaf_transform",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "BranchNodeMode::rest_start"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::rest_vec": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "BranchNodeMode::rest_vec"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::seg_len": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::seg_len"
+      ],
+      "name": "BranchNodeMode::seg_len"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_leaf_area": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_leaf_area"
+      ],
+      "name": "BranchNodeMode::subtree_leaf_area"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_len": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_len"
+      ],
+      "name": "BranchNodeMode::subtree_len"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_rod_area": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_rod_area"
+      ],
+      "name": "BranchNodeMode::subtree_rod_area"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::tip_accel": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "BranchNodeMode::tip_accel"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchTransform": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::transforms",
+        "crates/simbiguity-plants-wasm/src/meshes.rs::WoodRig",
+        "crates/simbiguity-plants-wasm/src/meshes.rs::WoodRig::deform_into",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::end",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::local_bend_rad",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::rotation",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::start"
+      ],
+      "name": "BranchTransform"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchTransform::end": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "BranchTransform::end"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchTransform::local_bend_rad": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform"
+      ],
+      "imports": [],
+      "name": "BranchTransform::local_bend_rad"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchTransform::rotation": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::deformed_leaf_transform",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg_where",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat"
+      ],
+      "name": "BranchTransform::rotation"
+    },
+    "crates/simbiguity-plants/src/sway.rs::BranchTransform::start": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::deformed_leaf_transform",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "BranchTransform::start"
+    },
+    "crates/simbiguity-plants/src/sway.rs::MAX_SEGMENT_BEND_RAD": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step"
+      ],
+      "imports": [],
+      "name": "MAX_SEGMENT_BEND_RAD"
+    },
+    "crates/simbiguity-plants/src/sway.rs::MODE_MASS_FRACTION": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms"
+      ],
+      "imports": [],
+      "name": "MODE_MASS_FRACTION"
+    },
+    "crates/simbiguity-plants/src/sway.rs::SubtreeTotals": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_rod_area"
+      ],
+      "name": "SubtreeTotals"
+    },
+    "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::seg_len": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::seg_len"
+      ],
+      "name": "SubtreeTotals::seg_len"
+    },
+    "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_leaf_area": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_leaf_area"
+      ],
+      "name": "SubtreeTotals::subtree_leaf_area"
+    },
+    "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_len": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_len"
+      ],
+      "name": "SubtreeTotals::subtree_len"
+    },
+    "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_rod_area": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_rod_area"
+      ],
+      "name": "SubtreeTotals::subtree_rod_area"
+    },
+    "crates/simbiguity-plants/src/sway.rs::UNIFORM_LOAD_INTEGRAL": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step"
+      ],
+      "imports": [],
+      "name": "UNIFORM_LOAD_INTEGRAL"
+    },
+    "crates/simbiguity-plants/src/sway.rs::__file_root__": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-plants/src/oscillator.rs::CANTILEVER_BETA1_L",
+        "crates/simbiguity-plants/src/oscillator.rs::euler_bernoulli_drag_deflection_m"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::parent",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::BranchNodeMode::subtree_rod_area",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::end",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform::start",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::seg_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_leaf_area",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_len",
+        "crates/simbiguity-plants/src/sway.rs::SubtreeTotals::subtree_rod_area",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "name": "accumulate_subtrees",
+      "namedMethods": [
+        "distance",
+        "enumerate",
+        "iter",
+        "len",
+        "max",
+        "rev"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::elapsed_s": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms"
+      ],
+      "imports": [],
+      "name": "elapsed_s"
+    },
+    "crates/simbiguity-plants/src/sway.rs::orthonormal_basis": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "orthonormal_basis",
+      "namedMethods": [
+        "abs",
+        "cross",
+        "normalize",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs::transforms": {
+      "filePath": "crates/simbiguity-plants/src/sway.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::deformed_leaf_transform",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::max_bend_deg_where",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::reset",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::step",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::BranchTransform"
+      ],
+      "name": "transforms"
+    },
     "crates/simbiguity-plants/src/types.rs::BranchSegment": {
       "filePath": "crates/simbiguity-plants/src/types.rs",
       "importedBy": [
@@ -3829,7 +6566,13 @@
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::species",
         "crates/simbiguity-plants/src/colonisation.rs::branches",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_tree_wood_mesh",
+        "crates/simbiguity-plants-wasm/src/meshes.rs::build_tree_wood_rig",
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/lib.rs::__file_root__"
       ],
@@ -4095,6 +6838,12 @@
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::species",
         "crates/simbiguity-plants/src/colonisation.rs::leaves",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::deformed_leaf_transform",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments",
+        "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
+        "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees",
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/lib.rs::__file_root__"
       ],
@@ -4573,11 +7322,14 @@
         "crates/simbiguity-plants/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-plants/src/sway.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
+        "crates/simbiguity-plants-wasm/src/scene_build.rs",
+        "crates/simbiguity-plants-wasm/src/view.rs",
+        "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
-        "crates/simbiguity-plants/src/lib.rs",
-        "crates/simbiguity-plants-wasm/src/view.rs"
+        "crates/simbiguity-plants/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -4619,14 +7371,45 @@
       ],
       "importedBy": [
         "crates/simbiguity-plants/src/colonisation.rs",
+        "crates/simbiguity-plants/src/grass.rs",
         "crates/simbiguity-plants/src/leaf_optics.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
         "crates/simbiguity-plants/src/species.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants-wasm/src/view.rs",
+        "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
-        "crates/simbiguity-plants/src/lib.rs",
-        "crates/simbiguity-plants-wasm/src/view.rs"
+        "crates/simbiguity-plants/src/lib.rs"
       ],
       "imports": []
+    },
+    "crates/simbiguity-plants/src/grass.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/wind.rs",
+        "crates/simbiguity-plants-wasm/src/wind.rs",
+        "crates/simbiguity-plants-wasm/src/wind.rs",
+        "crates/simbiguity-plants-wasm/src/wind.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants/src/error.rs",
+        "crates/simbiguity-plants/src/oscillator.rs"
+      ]
     },
     "crates/simbiguity-plants/src/leaf_optics.rs": {
       "declaredBy": [
@@ -4670,11 +7453,14 @@
         "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/error.rs",
+        "crates/simbiguity-plants/src/grass.rs",
         "crates/simbiguity-plants/src/leaf_optics.rs",
         "crates/simbiguity-plants/src/light.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
         "crates/simbiguity-plants/src/phyllotaxis.rs",
         "crates/simbiguity-plants/src/pipe_model.rs",
         "crates/simbiguity-plants/src/species.rs",
+        "crates/simbiguity-plants/src/sway.rs",
         "crates/simbiguity-plants/src/types.rs"
       ],
       "importedBy": [
@@ -4684,11 +7470,14 @@
         "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/error.rs",
+        "crates/simbiguity-plants/src/grass.rs",
         "crates/simbiguity-plants/src/leaf_optics.rs",
         "crates/simbiguity-plants/src/light.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
         "crates/simbiguity-plants/src/phyllotaxis.rs",
         "crates/simbiguity-plants/src/pipe_model.rs",
         "crates/simbiguity-plants/src/species.rs",
+        "crates/simbiguity-plants/src/sway.rs",
         "crates/simbiguity-plants/src/types.rs",
         "crates/simbiguity-plants/src/types.rs",
         "crates/simbiguity-plants/src/types.rs",
@@ -4697,6 +7486,10 @@
         "crates/simbiguity-plants/src/types.rs",
         "crates/simbiguity-plants/src/types.rs",
         "crates/simbiguity-plants/src/error.rs",
+        "crates/simbiguity-plants/src/grass.rs",
+        "crates/simbiguity-plants/src/grass.rs",
+        "crates/simbiguity-plants/src/grass.rs",
+        "crates/simbiguity-plants/src/grass.rs",
         "crates/simbiguity-plants/src/leaf_optics.rs",
         "crates/simbiguity-plants/src/leaf_optics.rs",
         "crates/simbiguity-plants/src/leaf_optics.rs",
@@ -4715,9 +7508,25 @@
         "crates/simbiguity-plants/src/species.rs",
         "crates/simbiguity-plants/src/species.rs",
         "crates/simbiguity-plants/src/species.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/vec.rs"
       ],
       "namedMethods": [
@@ -4737,16 +7546,53 @@
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/types.rs",
         "crates/simbiguity-plants-wasm/src/presets.rs",
+        "crates/simbiguity-plants-wasm/src/view.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
-        "crates/simbiguity-plants/src/lib.rs",
-        "crates/simbiguity-plants-wasm/src/view.rs"
+        "crates/simbiguity-plants/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-plants/src/oscillator.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants/src/grass.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants-wasm/src/view.rs",
+        "crates/simbiguity-plants-wasm/src/wind.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-plants/src/error.rs",
+        "crates/simbiguity-plants/src/species.rs",
+        "crates/simbiguity-materials/src/catalog.rs"
       ]
     },
     "crates/simbiguity-plants/src/phyllotaxis.rs": {
@@ -4793,18 +7639,57 @@
         "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/leaf_optics.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
         "crates/simbiguity-plants/src/types.rs",
         "crates/simbiguity-plants-wasm/src/presets.rs",
+        "crates/simbiguity-plants-wasm/src/view.rs",
+        "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
-        "crates/simbiguity-plants-wasm/src/view.rs"
+        "crates/simbiguity-plants-wasm/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-plants/src/error.rs"
+      ]
+    },
+    "crates/simbiguity-plants/src/sway.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/meshes.rs",
+        "crates/simbiguity-plants-wasm/src/scene_build.rs",
+        "crates/simbiguity-plants-wasm/src/view.rs",
+        "crates/simbiguity-plants-wasm/src/wind.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants/src/types.rs",
+        "crates/simbiguity-plants/src/types.rs",
+        "crates/simbiguity-plants/src/colonisation.rs",
+        "crates/simbiguity-plants/src/error.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-math/src/float.rs"
       ]
     },
     "crates/simbiguity-plants/src/types.rs": {
@@ -4821,6 +7706,8 @@
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
+        "crates/simbiguity-plants/src/sway.rs",
+        "crates/simbiguity-plants/src/sway.rs",
         "crates/simbiguity-plants-wasm/src/meshes.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",

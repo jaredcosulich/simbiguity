@@ -17,6 +17,8 @@ function makeHarness(initial = defaultSceneState("field-oak")) {
     growYear: () => log.push(["growYear"]),
     setSeason: (d, t) => log.push(["setSeason", d, t]),
     setSunHour: (h) => log.push(["setSunHour", h]),
+    setWind: (w) => log.push(["setWind", w]),
+    stepWind: (dt) => log.push(["stepWind", dt]),
   };
 
   const ctrl = createGardenHandlers({
@@ -107,5 +109,23 @@ describe("createGardenHandlers", () => {
     assert.equal(h.getState().hour, 17.2);
     h.ctrl.stopGrow();
     assert.equal(h.ctrl.isGrowing(), false);
+  });
+
+  // Wind speed updates forward setWind and stepWind appropriately in live, still, and calm modes.
+  it("forwards wind speed changes and steps wind for live and still modes", () => {
+    const h = makeHarness({ ...defaultSceneState("field-oak"), still: false });
+    h.ctrl.handlers.onWind(12);
+    assert.equal(h.getState().wind, 12);
+    assert.deepEqual(h.log.slice(0, 2), [["setWind", 12], ["stepWind", 0.05]]);
+
+    h.log.length = 0;
+    h.getState().still = true;
+    h.ctrl.handlers.onWind(24);
+    assert.deepEqual(h.log.slice(0, 2), [["setWind", 24], ["stepWind", 1.8]]);
+
+    h.log.length = 0;
+    h.ctrl.handlers.onWind(0);
+    assert.deepEqual(h.log[0], ["setWind", 0]);
+    assert.ok(!h.log.some(([k]) => k === "stepWind"));
   });
 });

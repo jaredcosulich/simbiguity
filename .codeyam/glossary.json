@@ -1208,6 +1208,16 @@
     "testFile": "crates/simbiguity-materials/src/derived.rs"
   },
   {
+    "description": "Runs a bottom-up pass over branch segments and leaves to compute per-node cantilever reach and carried rod and foliage drag areas.",
+    "filePath": "crates/simbiguity-plants/src/sway.rs",
+    "name": "accumulate_subtrees",
+    "tags": [
+      "plants",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Narkowicz's per-channel ACES fit, kept only as the comparison that chose the AgX-style curve because it bends hues about twice as much.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "aces_fitted",
@@ -1929,6 +1939,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "Applies non-default competition, season, sun hour, and wind overrides onto a newly constructed GardenScene with deterministic wind warm-up.",
+    "filePath": "site/demos/garden/wind-loop.js",
+    "name": "applySceneOverrides",
+    "tags": [
+      "plants",
+      "demo",
+      "wind"
+    ],
+    "testFile": "site/demos/garden/wind-loop.test.js"
+  },
+  {
     "description": "Applies the active preset, glass sliders, and metal/thin-film parameters to the live WASM Materials view.",
     "filePath": "site/demos/materials/demo.js",
     "name": "applySceneState",
@@ -2018,6 +2039,16 @@
     "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
     "name": "apply_level_uniform_3d",
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Configures garden sky clear colour, directional daylight from solar elevation, storm overcast tinting, and sky fill lighting.",
+    "filePath": "crates/simbiguity-plants-wasm/src/scene_build.rs",
+    "name": "apply_lighting_and_sky",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Applies mutual gravity forces to particles",
@@ -3215,6 +3246,17 @@
     "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
+    "description": "Binds the uploaded RGBA8 per-tile grass bend texture onto GRASS_BEND_UNIT before drawing Program::Grass.",
+    "filePath": "site/js/gl-bindings.js",
+    "name": "bindGrassBendAtlas",
+    "tags": [
+      "3d-rendering",
+      "plants",
+      "wind"
+    ],
+    "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
     "description": "Wires the sun demo's time slider to ask for its hour as a number.",
     "filePath": "site/demos/sun/controls.js",
     "name": "bindHour",
@@ -3998,6 +4040,16 @@
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
+    "description": "Assembles the complete 3D garden Scene with ground, dynamic focal and sapling wood rigs, competitors, instanced leaves, and GPU grass layer.",
+    "filePath": "crates/simbiguity-plants-wasm/src/scene_build.rs",
+    "name": "build_full_scene",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Builds the non-porous window glass scene preset with glossy surface beads.",
     "filePath": "crates/simbiguity-moisture-wasm/src/presets.rs",
     "name": "build_glass",
@@ -4006,6 +4058,17 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds a 3-blade tapered grass tuft TriMesh spanning y in 0..1 for instanced GPU wind bending under Program::Grass.",
+    "filePath": "crates/simbiguity-plants-wasm/src/meshes.rs",
+    "name": "build_grass_tuft_mesh",
+    "tags": [
+      "plants",
+      "3d-rendering",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Builds the meadow ground disc mesh beneath the botanical garden trees.",
@@ -4283,6 +4346,16 @@
     "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
+    "description": "Grows and rigs the slender juvenile birch sapling placed beside the 50-year oak in the storm-sapling comparison scene.",
+    "filePath": "crates/simbiguity-plants-wasm/src/wind.rs",
+    "name": "build_storm_sapling",
+    "tags": [
+      "plants",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Builds the StormSlope preset: a 400 m bare sandstone ridge configured for shallow-water virtual-pipe gully erosion.",
     "filePath": "crates/simbiguity-terrain/src/presets.rs",
     "name": "build_storm_slope",
@@ -4309,6 +4382,17 @@
     "tags": [
       "plants",
       "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds a tree woody skeleton mesh together with its per-vertex branch-binding WoodRig for zero-allocation in-place sway deformation.",
+    "filePath": "crates/simbiguity-plants-wasm/src/meshes.rs",
+    "name": "build_tree_wood_rig",
+    "tags": [
+      "plants",
+      "3d-rendering",
+      "wind"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
@@ -4557,6 +4641,16 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
+  },
+  {
+    "description": "Computes the first Euler-Bernoulli cantilever bending-mode natural frequency in Hz for a circular woody rod.",
+    "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+    "name": "cantilever_first_mode_hz",
+    "tags": [
+      "plants",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Maps a pointer client position to canvas backing-store pixels.",
@@ -7074,6 +7168,16 @@
     ]
   },
   {
+    "description": "Gathers instanced leaf transforms for focal, storm-sapling, and competitor canopies with parent-branch sway and high-frequency twig flutter.",
+    "filePath": "crates/simbiguity-plants-wasm/src/scene_build.rs",
+    "name": "collect_leaf_instances",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Counts dynamic glass, porcelain and brass pieces in the Breakage world and assembles BreakageReadouts.",
     "filePath": "crates/simbiguity-physics-view/src/breakage/readouts.rs",
     "name": "collect_readouts",
@@ -7874,6 +7978,17 @@
       "textures"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Creates a bounded-dt requestAnimationFrame wind animation loop controller exposing ensure and stop methods.",
+    "filePath": "site/demos/garden/wind-loop.js",
+    "name": "createWindLoop",
+    "tags": [
+      "plants",
+      "demo",
+      "wind"
+    ],
+    "testFile": "site/demos/garden/wind-loop.test.js"
   },
   {
     "description": "Helper for create_binary",
@@ -9427,6 +9542,16 @@
       "engine-status"
     ],
     "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Computes the analytical Euler-Bernoulli static tip deflection in metres of a circular cantilever under steady cross-flow wind drag.",
+    "filePath": "crates/simbiguity-plants/src/oscillator.rs",
+    "name": "euler_bernoulli_drag_deflection_m",
+    "tags": [
+      "plants",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Exposure value at ISO 100 from aperture, shutter and ISO: log2(N squared / t times 100 / S). Sunny 16 is about 14.64.",
@@ -11734,6 +11859,16 @@
     "testFile": "crates/simbiguity-texture/src/image.rs"
   },
   {
+    "description": "Returns the world-space placement offset of the focal tree for each garden showcase scene.",
+    "filePath": "crates/simbiguity-plants-wasm/src/wind.rs",
+    "name": "focal_offset_for",
+    "tags": [
+      "plants",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Human-readable label for an aging subject `slug`.",
     "filePath": "site/demos/material-library/state.js",
     "name": "focusLabel",
@@ -12494,6 +12629,26 @@
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
   },
   {
+    "description": "Selects the seasonal linear RGB base tint for meadow grass blades by day of year.",
+    "filePath": "crates/simbiguity-plants-wasm/src/wind.rs",
+    "name": "grass_blade_tint",
+    "tags": [
+      "plants",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds the GrassConfig tile grid dimensions, bounds, natural frequency, and drag sensitivity for a garden scene.",
+    "filePath": "crates/simbiguity-plants-wasm/src/wind.rs",
+    "name": "grass_config_for",
+    "tags": [
+      "plants",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Greenwich mean sidereal time in degrees for a Julian day, Meeus 12.4: the right ascension crossing the Greenwich meridian.",
     "filePath": "crates/simbiguity-sky/src/coords.rs",
     "name": "greenwich_sidereal_time",
@@ -12546,6 +12701,16 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Returns the seasonal PBR ground meadow material tint for the given day of year.",
+    "filePath": "crates/simbiguity-plants-wasm/src/scene_build.rs",
+    "name": "ground_material",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Builds a horizontal ground or seabed quad mesh for flock scenes.",
@@ -15005,6 +15170,16 @@
     "testFile": "crates/simbiguity-chemistry/src/catalog.rs"
   },
   {
+    "description": "Constructs the PBR foliage material carrying the plant's PROSPECT diffuse transmission coefficient.",
+    "filePath": "crates/simbiguity-plants-wasm/src/scene_build.rs",
+    "name": "leaf_material",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Angle a flame leans in a steady draught, atan of air speed over rise speed.",
     "filePath": "crates/simbiguity-chemistry/src/flicker.rs",
     "name": "lean_angle",
@@ -16805,6 +16980,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Initializes a seeded WeatherSim calibrated to the chosen mean wind speed and storm cloudiness.",
+    "filePath": "crates/simbiguity-plants-wasm/src/wind.rs",
+    "name": "make_weather",
+    "tags": [
+      "plants",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Reads a key from a Cargo.toml's package table.",
@@ -18663,6 +18848,16 @@
     "filePath": "crates/simbiguity-render/src/camera.rs",
     "name": "orthographic_projection",
     "testFile": "crates/simbiguity-render/src/camera.rs"
+  },
+  {
+    "description": "Constructs a deterministic orthonormal vector pair in the plane perpendicular to a branch segment rest axis.",
+    "filePath": "crates/simbiguity-plants/src/sway.rs",
+    "name": "orthonormal_basis",
+    "tags": [
+      "plants",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Turns an ease-in curve into its ease-out mirror by reflecting it in time and value.",
@@ -21073,6 +21268,28 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "WASM export setting mean wind speed in m/s on a GardenView handle; zero restores still air and resets branch and grass bend.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_set_wind",
+    "tags": [
+      "plants",
+      "browser-api",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export advancing weather gusts, branch modal oscillators, wood mesh deformation, leaf flutter, and grass bend tiles by dt seconds.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_step_wind",
+    "tags": [
+      "plants",
+      "browser-api",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "WASM export returning pointer to the UTF-8 readout JSON buffer.",
     "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
     "name": "plants_text_ptr",
@@ -22154,6 +22371,16 @@
       "smoothness"
     ],
     "testFile": "xtask/src/walk_path.rs"
+  },
+  {
+    "description": "Quantizes a signed grass bend component in -1..=1 into an 8-bit unsigned texel with 0.0 mapping exactly to 128.",
+    "filePath": "crates/simbiguity-plants/src/grass.rs",
+    "name": "quantize_signed",
+    "tags": [
+      "plants",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Constructs a normalized unit quaternion from a right-handed orthonormal 3D basis.",
@@ -31283,6 +31510,28 @@
     }
   },
   {
+    "description": "Allocates, updates in place, or reallocates the grass field RGBA8 bend texture atlas on GRASS_BEND_UNIT.",
+    "filePath": "site/js/gl-bindings.js",
+    "name": "uploadGrassBendAtlas",
+    "tags": [
+      "3d-rendering",
+      "plants",
+      "wind"
+    ],
+    "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Uploads or updates a LINEAR CLAMP_TO_EDGE RGBA8 grass bend grid texture from packed u32 texel words.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "uploadGrassTexture",
+    "tags": [
+      "3d-rendering",
+      "plants",
+      "wind"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
     "description": "Uploads clipmap meshes and optional textures for the active base or terrain view owner when ownership changes.",
     "filePath": "site/demos/landscape/controller.js",
     "name": "uploadMeshesFor",
@@ -32409,6 +32658,16 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
+    "description": "Returns the unit horizontal prevailing meadow breeze direction vector sweeping across the garden camera view.",
+    "filePath": "crates/simbiguity-plants-wasm/src/wind.rs",
+    "name": "wind_direction",
+    "tags": [
+      "plants",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "The wind velocity (direction of travel) for a wind of `speed` m/s blowing *from* `from_degrees`.",

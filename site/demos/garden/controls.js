@@ -45,6 +45,17 @@ export function syncControls(doc, state, growing) {
     hourVal.textContent = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} UTC`;
   }
 
+  const windSlider = doc.getElementById("wind-slider");
+  if (windSlider) windSlider.value = String(state.wind);
+  const windVal = doc.getElementById("wind-val");
+  if (windVal) {
+    windVal.textContent = state.wind <= 0.05 ? "0.0 m/s (still)" : `${state.wind.toFixed(1)} m/s`;
+  }
+  for (const btn of doc.querySelectorAll("[data-wind]")) {
+    const target = Number(btn.dataset.wind);
+    btn.setAttribute("aria-pressed", String(Math.abs(state.wind - target) < 0.6));
+  }
+
   const growBtn = doc.getElementById("grow-toggle");
   if (growBtn) growBtn.textContent = growing ? "Pause growth" : "Animate growth";
 }
@@ -82,4 +93,12 @@ export function bindControls(doc, handlers) {
   doc.getElementById("hour-slider")?.addEventListener("input", (e) => {
     handlers.onHour(Number(e.target.value));
   });
+  doc.getElementById("wind-slider")?.addEventListener("input", (e) => {
+    handlers.onWind?.(Number(e.target.value));
+  });
+  for (const btn of doc.querySelectorAll("[data-wind]")) {
+    btn.addEventListener("click", () => {
+      handlers.onWind?.(Number(btn.dataset.wind));
+    });
+  }
 }

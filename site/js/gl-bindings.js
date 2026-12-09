@@ -4,7 +4,7 @@
 import {
   CommandBufferError, NO_TEXTURE, TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE,
 } from "./command-decode.js";
-import { updateMeshVertices, uploadTerrainTexture } from "./gl-ops.js";
+import { updateMeshVertices, uploadGrassTexture, uploadTerrainTexture } from "./gl-ops.js";
 import { colorImages, uploadProbeTexture } from "./gl-setup.js";
 
 /**
@@ -68,6 +68,13 @@ export const HEIGHT_UNIT = 11;
 export const TERRAIN_HEIGHT_UNIT = 11;
 
 /**
+ * The texture unit the instanced grass vertex shader reads its per-tile RGBA8
+ * bend field (`u_grassBendMap`) from. Shares unit 11 with `HEIGHT_UNIT` and
+ * `TERRAIN_HEIGHT_UNIT` (Program::Grass disables parallax).
+ */
+export const GRASS_BEND_UNIT = 11;
+
+/**
  * The texture unit the PBR shader reads a projector light's picture
  * (`u_projMap`) from. BindProjector binds an uploaded texture here; with
  * none bound it samples white.
@@ -128,6 +135,8 @@ export function bindOneProgramSamplers(gl, prog) {
   if (heightMap) gl.uniform1i(heightMap, HEIGHT_UNIT);
   const terrainHeightMap = gl.getUniformLocation(prog, "u_terrainHeightMap");
   if (terrainHeightMap) gl.uniform1i(terrainHeightMap, TERRAIN_HEIGHT_UNIT);
+  const grassBendMap = gl.getUniformLocation(prog, "u_grassBendMap");
+  if (grassBendMap) gl.uniform1i(grassBendMap, GRASS_BEND_UNIT);
   const projector = gl.getUniformLocation(prog, "u_projMap");
   if (projector) gl.uniform1i(projector, PROJECTOR_UNIT);
   const cloudShadow = gl.getUniformLocation(prog, "u_cloudShadowMap");
@@ -247,6 +256,24 @@ export function bindTerrainAtlas(gl, terrain) {
   if (!terrain) return;
   gl.activeTexture(gl.TEXTURE0 + TERRAIN_HEIGHT_UNIT);
   gl.bindTexture(gl.TEXTURE_2D, terrain.tex);
+  gl.activeTexture(gl.TEXTURE0);
+}
+
+/** Uploads or refreshes the grass field's per-tile bend texture on `GRASS_BEND_UNIT`. */
+export function uploadGrassBendAtlas(gl, grassBend, cmd) {
+  const same = Boolean(grassBend && grassBend.width === cmd.width && grassBend.height === cmd.height);
+  gl.activeTexture(gl.TEXTURE0 + GRASS_BEND_UNIT);
+  if (grassBend && !same) gl.deleteTexture(grassBend.tex);
+  const tex = uploadGrassTexture(gl, cmd.width, cmd.height, cmd.texels, same ? grassBend.tex : null, same);
+  gl.activeTexture(gl.TEXTURE0);
+  return { tex, width: cmd.width, height: cmd.height };
+}
+
+/** Binds the uploaded grass bend texture onto `GRASS_BEND_UNIT`. */
+export function bindGrassBendAtlas(gl, grassBend) {
+  if (!grassBend) return;
+  gl.activeTexture(gl.TEXTURE0 + GRASS_BEND_UNIT);
+  gl.bindTexture(gl.TEXTURE_2D, grassBend.tex);
   gl.activeTexture(gl.TEXTURE0);
 }
 

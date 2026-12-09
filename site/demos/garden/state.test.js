@@ -28,7 +28,7 @@ describe("defaultSceneState", () => {
 describe("stateFromHash and hashFromState", () => {
   // Parses valid overrides from URL hash parameters and ignores out-of-range or unknown values.
   it("parses valid hash overrides and ignores invalid values", () => {
-    const s = stateFromHash("#scene=birch-seasons&species=maple&comp=pair&age=24&doy=120&temp=14.5&hour=11.5&still=1");
+    const s = stateFromHash("#scene=birch-seasons&species=maple&comp=pair&age=24&doy=120&temp=14.5&hour=11.5&wind=8.5&still=1");
     assert.equal(s.scene, "birch-seasons");
     assert.equal(s.species, "maple");
     assert.equal(s.competition, "pair");
@@ -36,20 +36,25 @@ describe("stateFromHash and hashFromState", () => {
     assert.equal(s.doy, 120);
     assert.equal(s.temp, 14.5);
     assert.equal(s.hour, 11.5);
+    assert.equal(s.wind, 8.5);
     assert.equal(s.still, true);
 
-    const clamped = stateFromHash("#scene=field-oak&species=bogus&comp=bogus&age=999&doy=0&temp=999&hour=2");
+    const clamped = stateFromHash("#scene=field-oak&species=bogus&comp=bogus&age=999&doy=0&temp=999&hour=2&wind=99");
     assert.equal(clamped.species, "oak");
     assert.equal(clamped.competition, "alone");
     assert.equal(clamped.age, 50);
     assert.equal(clamped.doy, 185);
     assert.equal(clamped.temp, 22);
     assert.equal(clamped.hour, 14.2);
+    assert.equal(clamped.wind, 0);
   });
 
   // Serializes only non-default fields into a compact URL hash that round-trips cleanly.
   it("omits default parameters and round-trips modified states", () => {
     assert.equal(hashFromState(defaultSceneState("autumn-maple")), "#scene=autumn-maple");
+    assert.equal(hashFromState(defaultSceneState("birch-breeze")), "#scene=birch-breeze");
+    assert.equal(defaultSceneState("storm-sapling").wind, 24);
+    assert.equal(defaultSceneState("meadow-gusts").wind, 7.5);
     const custom = {
       ...defaultSceneState("field-oak"),
       species: "pine",
@@ -58,6 +63,7 @@ describe("stateFromHash and hashFromState", () => {
       doy: 345,
       temp: 2.0,
       hour: 9.5,
+      wind: 14.5,
       still: true,
     };
     const hash = hashFromState(custom);

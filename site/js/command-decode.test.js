@@ -105,14 +105,15 @@ describe("UNIFORMS indirect light slots", () => {
   // commands.rs): where the probe grid starts, how far apart its probes
   // are, how many there are per axis, and the screen-space passes'
   // settings.
-  it("lists the probe GI surface cloud terrain atmosphere and transmission slots at 32 to 58", () => {
-    assert.equal(UNIFORMS.length, 59);
+  it("lists the probe GI surface cloud terrain atmosphere transmission and grass slots at 32 to 60", () => {
+    assert.equal(UNIFORMS.length, 61);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
       "u_terrainRing", "u_terrainAtlas", "u_terrainHeight",
       "u_atmosRayleigh", "u_atmosAerosol", "u_atmosScale", "u_atmosSun", "u_atmosSunColor", "u_atmosSkyColor",
       "u_impostor", "u_transmissionDiffuse",
+      "u_grassBounds", "u_grassParams",
     ]);
   });
 });
@@ -249,5 +250,19 @@ describe("decodeCommands terrain", () => {
     assert.deepEqual(Array.from(c.texels), texels);
     assert.throws(() => decodeCommands(words([head(31, 1), 2])), /bad length 1 for opcode 31/);
     assert.throws(() => decodeCommands(words([head(31, 5), 2, 2, 1, 2, 3])), /bad length 5 for opcode 31/);
+  });
+});
+
+describe("decodeCommands grass", () => {
+  // UploadGrass (opcode 32) carries width, height and width * height packed RGBA8 u32 bend texels.
+  it("decodes a grass bend atlas and rejects mismatched texel counts", () => {
+    const texels = [0xff008080, 0xff209080, 0xff40a080, 0xff60b080];
+    const [c] = decodeCommands(words([head(32, 6), 2, 2, ...texels]));
+    assert.equal(c.op, "grass");
+    assert.equal(c.width, 2);
+    assert.equal(c.height, 2);
+    assert.deepEqual(Array.from(c.texels), texels);
+    assert.throws(() => decodeCommands(words([head(32, 1), 2])), /bad length 1 for opcode 32/);
+    assert.throws(() => decodeCommands(words([head(32, 5), 2, 2, 1, 2, 3])), /bad length 5 for opcode 32/);
   });
 });

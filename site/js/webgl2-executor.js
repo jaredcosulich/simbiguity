@@ -19,10 +19,11 @@ import {
 } from "./command-decode.js";
 import {
   CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, HEIGHT_UNIT, LUT_UNIT, NEUTRAL, PROBE_UNIT, PROJECTOR_UNIT,
-  attachCubeFace, bindCloudShadowTarget, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers,
-  bindShadowTarget, bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture,
-  bindUploadedVolume, clearBoundTarget, drawFullscreenPass, resetFrameTextures, setLightsUniform,
-  updateUploadedMesh, uploadProbesAtlas, uploadTerrainAtlas, upsertVolume,
+  attachCubeFace, bindCloudShadowTarget, bindGrassBendAtlas, bindOneProgramSamplers, bindPassTexture,
+  bindProgramSamplers, bindShadowTarget, bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh,
+  bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass, resetFrameTextures,
+  setLightsUniform, updateUploadedMesh, uploadGrassBendAtlas, uploadProbesAtlas, uploadTerrainAtlas,
+  upsertVolume,
 } from "./gl-bindings.js";
 import {
   createMesh, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
@@ -36,7 +37,7 @@ export {
   CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
 } from "./command-decode.js";
 export {
-  CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
+  CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
   SHADOW_SLOTS, SHADOW_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
 } from "./gl-bindings.js";
 export { HdrUnsupportedError } from "./gl-setup.js";
@@ -70,6 +71,7 @@ export const PROGRAMS = Object.freeze([
   ["terrain.vert", "pbr.frag"],
   ["instanced_xform.vert", "pbr.frag"],
   ["impostor.vert", "impostor.frag"],
+  ["grass.vert", "grass.frag"],
 ]);
 
 /**
@@ -123,6 +125,7 @@ export class WebGL2Executor {
     this.volumes = new Map();
     this.targets = new Map();
     this.terrain = null;
+    this.grassBend = null;
     this.instanceBuffer = gl.createBuffer();
     this.current = null;
     this.currentId = -1;
@@ -191,6 +194,7 @@ export class WebGL2Executor {
           this.currentId = c.id;
           gl.useProgram(this.current.prog);
           if (c.id === 21 && this.terrain) bindTerrainAtlas(gl, this.terrain);
+          if (c.id === 24 && this.grassBend) bindGrassBendAtlas(gl, this.grassBend);
           break;
         case "mat4": gl.uniformMatrix4fv(this.#loc(c.slot), false, c.value); break;
         case "vec4": gl.uniform4fv(this.#loc(c.slot), c.value); break;
@@ -203,6 +207,7 @@ export class WebGL2Executor {
         case "instanced": drawInstanced(gl, this.instanceBuffer, c); break;
         case "instancedXform": drawInstancedTransforms(gl, this.instanceBuffer, c); break;
         case "terrain": this.terrain = uploadTerrainAtlas(gl, this.terrain, c); break;
+        case "grass": this.grassBend = uploadGrassBendAtlas(gl, this.grassBend, c); break;
         case "blend": setBlend(gl, c.mode); break;
         case "depth": setDepth(gl, c.test, c.write); break;
         case "cull": setCull(gl, c.mode); break;

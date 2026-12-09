@@ -45,6 +45,7 @@
 //! | 29 | `BindCloudShadow`| render target id (`u32`) of the 2D cloud shadow map |
 //! | 30 | `DrawInstancedTransforms` | index count (`u32`), then `12 × f32` (3 `vec4` rows) per instance |
 //! | 31 | `UploadTerrain`  | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
+//! | 32 | `UploadGrass`    | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -148,6 +149,9 @@ pub enum Program {
     /// Octahedral billboard impostors (`site/js/shaders/impostor.vert` +
     /// `impostor.frag`) for distant instanced props.
     Impostor = 23,
+    /// Instanced wind-bent grass (`site/js/shaders/grass.vert` + `grass.frag`):
+    /// bends blades by the per-tile RGBA8 bend texture uploaded by Rust.
+    Grass = 24,
 }
 
 impl Program {
@@ -329,11 +333,16 @@ pub enum Uniform {
     /// `float u_transmissionDiffuse`: thin-surface diffuse transmission
     /// fraction (`0..=1`) for leaves and backlit sheets.
     TransmissionDiffuse = 58,
+    /// `vec4 u_grassBounds`: grass tile grid origin `(min_x, min_z)` relative to
+    /// floating origin and inverse extent `(1/span_x, 1/span_z)`.
+    GrassBounds = 59,
+    /// `vec4 u_grassParams`: `x` = maximum horizontal bend per unit blade height.
+    GrassParams = 60,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 59;
+    pub const COUNT: u32 = 61;
 
     /// The aerial-perspective uniform slots, in [`crate::media::Atmosphere::uniforms`]
     /// order.
@@ -627,6 +636,17 @@ pub enum Command {
         /// `width · height` packed RGBA8 words.
         texels: Vec<u32>,
     },
+    /// Uploads the per-tile wind bend texture (`width × height` packed RGBA8
+    /// words: `R = bend_x`, `G = bend_z`, `B = gust_intensity`, `A = 255`) for
+    /// [`Program::Grass`].
+    UploadGrass {
+        /// Tile columns.
+        width: u32,
+        /// Tile rows.
+        height: u32,
+        /// `width · height` packed RGBA8 words.
+        texels: Vec<u32>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -816,6 +836,15 @@ impl CommandBuffer {
                 w.extend_from_slice(texels);
                 31
             }
+            Command::UploadGrass {
+                width,
+                height,
+                texels,
+            } => {
+                w.extend([*width, *height]);
+                w.extend_from_slice(texels);
+                32
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -876,6 +905,19 @@ impl CommandBuffer {
         w.extend_from_slice(texels);
         let payload = (w.len() - header - 1) as u32;
         w[header] = 31 | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadGrass`] command directly from packed RGBA8
+    /// words without cloning into a `Vec`.
+    pub fn push_upload_grass(&mut self, width: u32, height: u32, texels: &[u32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend_from_slice(texels);
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 32 | (payload << 8);
     }
 
     /// Appends a SetLights command directly from an iterator of packed
@@ -953,7 +995,11 @@ mod tests {
                 && Program::CloudApply.is_fullscreen()
                 && Program::CloudShadow.is_fullscreen()
         );
-        assert!(!Program::Pbr.is_fullscreen() && !Program::Lit.is_fullscreen());
+        assert!(
+            !Program::Pbr.is_fullscreen()
+                && !Program::Lit.is_fullscreen()
+                && !Program::Grass.is_fullscreen()
+        );
     }
 
     /// f32 payloads are stored as their bit patterns.
@@ -965,14 +1011,19 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_transmissionDiffuse`, 58).
+    /// new. Uniform::COUNT is one past the last slot (`u_grassParams`, 60).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::TransmissionDiffuse as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::GrassParams as u32 + 1);
+        assert_eq!(Uniform::GrassParams as u32, Uniform::GrassBounds as u32 + 1);
+        assert_eq!(
+            Uniform::GrassBounds as u32,
+            Uniform::TransmissionDiffuse as u32 + 1
+        );
         assert_eq!(
             Uniform::TransmissionDiffuse as u32,
             Uniform::Impostor as u32 + 1
@@ -1070,6 +1121,23 @@ mod tests {
         });
         assert_eq!(streamed.words(), built.words());
         assert_eq!(streamed.words()[2], 31 | (5 << 8));
+    }
+
+    /// `push_upload_grass` streams the packed RGBA8 grass bend field without
+    /// cloning, writing the exact words of `Command::UploadGrass` (opcode 32).
+    #[test]
+    fn push_upload_grass_matches_enum() {
+        let texels = [0xff_00_80_80u32, 0xff_40_90_80u32, 0xff_80_a0_70u32];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_grass(3, 1, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadGrass {
+            width: 3,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 32 | (5 << 8));
     }
 
     /// Ambient occlusion and reflections are drawn over the whole screen,

@@ -333,6 +333,19 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 texels: p[2..].to_vec(),
             }
         }
+        32 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(2).ok_or(length)?;
+            let (width, height) = (p[0], p[1]);
+            if (width as usize).checked_mul(height as usize) != Some(texels) {
+                return Err(length);
+            }
+            Command::UploadGrass {
+                width,
+                height,
+                texels: p[2..].to_vec(),
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -363,6 +376,7 @@ fn program(v: u32) -> Option<Program> {
         21 => Program::Terrain,
         22 => Program::InstancedXform,
         23 => Program::Impostor,
+        24 => Program::Grass,
         _ => return None,
     })
 }
@@ -429,6 +443,8 @@ fn uniform(v: u32) -> Option<Uniform> {
         AtmosSkyColor,
         Impostor,
         TransmissionDiffuse,
+        GrassBounds,
+        GrassParams,
     ]
     .get(v as usize)
     .copied()
@@ -569,6 +585,7 @@ mod tests {
             Command::SetProgram(Program::Terrain),
             Command::SetProgram(Program::InstancedXform),
             Command::SetProgram(Program::Impostor),
+            Command::SetProgram(Program::Grass),
             Command::SetUniformVec4(Uniform::TerrainRing, [0.0, 0.0, 2.5, 24.0]),
             Command::SetUniformVec4(Uniform::TerrainAtlas, [0.0, 0.0, 52.0, 0.0]),
             Command::SetUniformVec4(Uniform::TerrainHeight, [-20.0, 380.0, 7.0, 0.0]),
@@ -580,6 +597,8 @@ mod tests {
             Command::SetUniformVec4(Uniform::AtmosSkyColor, [0.3, 0.55, 0.95, 0.0]),
             Command::SetUniformVec4(Uniform::Impostor, [8.0, 1.2, 0.0, 0.0]),
             Command::SetUniformF32(Uniform::TransmissionDiffuse, 0.55),
+            Command::SetUniformVec4(Uniform::GrassBounds, [-14.0, -10.0, 1.0 / 28.0, 1.0 / 22.0]),
+            Command::SetUniformVec4(Uniform::GrassParams, [0.92, 0.0, 0.0, 0.0]),
             Command::DrawInstancedTransforms {
                 count: 60,
                 transforms: vec![
@@ -593,6 +612,11 @@ mod tests {
                 width: 2,
                 height: 2,
                 texels: vec![0xFF00_0102, 0xFF00_0304, 0xFF00_0506, 0xFF00_0708],
+            },
+            Command::UploadGrass {
+                width: 2,
+                height: 2,
+                texels: vec![0xFF00_8080, 0xFF20_9080, 0xFF40_A080, 0xFF60_B080],
             },
         ]
     }
@@ -775,6 +799,10 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 24]),
+            Ok(alloc::vec![Command::SetProgram(Program::Grass)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 25]),
             bad
         );
         assert_eq!(
@@ -968,8 +996,10 @@ mod tests {
         assert_eq!(uniform(56), Some(Uniform::AtmosSkyColor));
         assert_eq!(uniform(57), Some(Uniform::Impostor));
         assert_eq!(uniform(58), Some(Uniform::TransmissionDiffuse));
-        assert_eq!(uniform(59), None);
-        assert_eq!(Uniform::COUNT, 59);
+        assert_eq!(uniform(59), Some(Uniform::GrassBounds));
+        assert_eq!(uniform(60), Some(Uniform::GrassParams));
+        assert_eq!(uniform(61), None);
+        assert_eq!(Uniform::COUNT, 61);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects
@@ -1201,6 +1231,15 @@ mod tests {
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, header(31, 5), 2, 2, 1, 2, 3]),
             Err(DecodeError::BadLength { op: 31, at: 2 })
+        );
+        // Op 32: needs 2 + width * height words.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(32, 1), 2]),
+            Err(DecodeError::BadLength { op: 32, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(32, 5), 2, 2, 1, 2, 3]),
+            Err(DecodeError::BadLength { op: 32, at: 2 })
         );
     }
 }

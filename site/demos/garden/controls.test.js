@@ -32,6 +32,8 @@ function makeFakeDoc() {
     ["temp-val", makeFakeElement()],
     ["hour-slider", makeFakeElement()],
     ["hour-val", makeFakeElement()],
+    ["wind-slider", makeFakeElement()],
+    ["wind-val", makeFakeElement()],
     ["grow-toggle", makeFakeElement()],
     ["step-year", makeFakeElement()],
     ["reset-seedling", makeFakeElement()],
@@ -51,6 +53,10 @@ function makeFakeDoc() {
   const seasonBtns = [
     makeFakeElement({ seasonDoy: "286", seasonTemp: "8" }),
   ];
+  const windBtns = [
+    makeFakeElement({ wind: "0" }),
+    makeFakeElement({ wind: "24" }),
+  ];
 
   return {
     byId,
@@ -58,12 +64,14 @@ function makeFakeDoc() {
     speciesBtns,
     compBtns,
     seasonBtns,
+    windBtns,
     getElementById: (id) => byId.get(id) ?? null,
     querySelectorAll: (sel) => {
       if (sel === ".tabs button[data-scene]") return tabs;
       if (sel === "[data-species]") return speciesBtns;
       if (sel === "[data-comp]") return compBtns;
       if (sel === "[data-season-doy]") return seasonBtns;
+      if (sel === "[data-wind]") return windBtns;
       return [];
     },
   };
@@ -83,9 +91,14 @@ describe("syncControls", () => {
     assert.equal(doc.byId.get("age-val").textContent, "42 yr");
     assert.equal(doc.byId.get("temp-val").textContent, "6.5 °C");
     assert.equal(doc.byId.get("hour-val").textContent, "16:00 UTC");
+    assert.equal(doc.byId.get("wind-val").textContent, "0.0 m/s (still)");
+    assert.equal(doc.windBtns[0].getAttribute("aria-pressed"), "true");
+    assert.equal(doc.windBtns[1].getAttribute("aria-pressed"), "false");
     assert.equal(doc.byId.get("grow-toggle").textContent, "Pause growth");
 
-    syncControls(doc, state, false);
+    syncControls(doc, { ...state, wind: 24 }, false);
+    assert.equal(doc.byId.get("wind-val").textContent, "24.0 m/s");
+    assert.equal(doc.windBtns[1].getAttribute("aria-pressed"), "true");
     assert.equal(doc.byId.get("grow-toggle").textContent, "Animate growth");
   });
 });
@@ -107,6 +120,7 @@ describe("bindControls", () => {
       onDoy: (v) => calls.push(["doy", v]),
       onTemp: (v) => calls.push(["temp", v]),
       onHour: (v) => calls.push(["hour", v]),
+      onWind: (v) => calls.push(["wind", v]),
     });
 
     doc.tabs[1].trigger("click");
@@ -120,6 +134,8 @@ describe("bindControls", () => {
     doc.byId.get("doy-slider").trigger("input", { target: { value: "200" } });
     doc.byId.get("temp-slider").trigger("input", { target: { value: "12.5" } });
     doc.byId.get("hour-slider").trigger("input", { target: { value: "15.5" } });
+    doc.byId.get("wind-slider").trigger("input", { target: { value: "12" } });
+    doc.windBtns[1].trigger("click");
 
     assert.deepEqual(calls, [
       ["scene", "autumn-maple"],
@@ -133,6 +149,8 @@ describe("bindControls", () => {
       ["doy", 200],
       ["temp", 12.5],
       ["hour", 15.5],
+      ["wind", 12],
+      ["wind", 24],
     ]);
   });
 });

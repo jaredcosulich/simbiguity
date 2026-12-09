@@ -19,16 +19,25 @@ pub enum SceneKind {
     BirchSeasons = 2,
     /// A crimson autumn maple viewed against a low golden sun, leaves glowing.
     AutumnMaple = 3,
+    /// A silver birch swaying gently in a summer breeze with twigs fluttering.
+    BirchBreeze = 4,
+    /// A storm comparing a flexible young sapling bent far over beside an old oak.
+    StormSapling = 5,
+    /// A grassy meadow with travelling wind gusts rolling across as waves.
+    MeadowGusts = 6,
 }
 
 impl SceneKind {
-    /// Decodes a numeric WASM scene code (`0..=3`).
+    /// Decodes a numeric WASM scene code (`0..=6`).
     pub const fn from_code(code: u32) -> Option<SceneKind> {
         match code {
             0 => Some(SceneKind::FieldOak),
             1 => Some(SceneKind::CrowdedStand),
             2 => Some(SceneKind::BirchSeasons),
             3 => Some(SceneKind::AutumnMaple),
+            4 => Some(SceneKind::BirchBreeze),
+            5 => Some(SceneKind::StormSapling),
+            6 => Some(SceneKind::MeadowGusts),
             _ => None,
         }
     }
@@ -40,22 +49,31 @@ impl SceneKind {
             SceneKind::CrowdedStand => "crowded-stand",
             SceneKind::BirchSeasons => "birch-seasons",
             SceneKind::AutumnMaple => "autumn-maple",
+            SceneKind::BirchBreeze => "birch-breeze",
+            SceneKind::StormSapling => "storm-sapling",
+            SceneKind::MeadowGusts => "meadow-gusts",
         }
     }
 
     pub(crate) const fn default_species(self) -> SpeciesKind {
         match self {
-            SceneKind::FieldOak | SceneKind::CrowdedStand => SpeciesKind::Oak,
-            SceneKind::BirchSeasons => SpeciesKind::Birch,
+            SceneKind::FieldOak | SceneKind::CrowdedStand | SceneKind::StormSapling => {
+                SpeciesKind::Oak
+            }
+            SceneKind::BirchSeasons | SceneKind::BirchBreeze | SceneKind::MeadowGusts => {
+                SpeciesKind::Birch
+            }
             SceneKind::AutumnMaple => SpeciesKind::Maple,
         }
     }
 
     pub(crate) const fn default_age(self) -> u32 {
         match self {
-            SceneKind::FieldOak | SceneKind::CrowdedStand => 50,
+            SceneKind::FieldOak | SceneKind::CrowdedStand | SceneKind::StormSapling => 50,
             SceneKind::BirchSeasons => 36,
+            SceneKind::BirchBreeze => 34,
             SceneKind::AutumnMaple => 42,
+            SceneKind::MeadowGusts => 32,
         }
     }
 
@@ -73,7 +91,26 @@ impl SceneKind {
             SceneKind::CrowdedStand => (185.0, 21.0, 13.8),
             SceneKind::BirchSeasons => (286.0, 10.0, 14.5),
             SceneKind::AutumnMaple => (288.0, 6.5, 16.0),
+            SceneKind::BirchBreeze => (178.0, 21.0, 14.8),
+            SceneKind::StormSapling => (195.0, 16.0, 15.2),
+            SceneKind::MeadowGusts => (175.0, 22.0, 15.8),
         }
+    }
+
+    /// Default mean wind speed (m/s) for this preset scene.
+    pub(crate) const fn default_wind_speed(self) -> f64 {
+        match self {
+            SceneKind::BirchBreeze => 5.5,
+            SceneKind::StormSapling => 24.0,
+            SceneKind::MeadowGusts => 7.5,
+            _ => 0.0,
+        }
+    }
+
+    /// Whether this scene places a 5-year sapling beside the focal tree for
+    /// storm deflection comparison.
+    pub(crate) const fn has_storm_sapling(self) -> bool {
+        matches!(self, SceneKind::StormSapling)
     }
 }
 
@@ -174,6 +211,9 @@ pub(crate) fn default_camera(kind: SceneKind, species: SpeciesKind) -> OrbitCame
         }
         SceneKind::CrowdedStand => (6.5, 22.0, 0.58, 0.24),
         SceneKind::BirchSeasons => (5.2, 15.5, 0.45, 0.20),
+        SceneKind::BirchBreeze => (4.6, 14.0, 0.18, 0.16),
+        SceneKind::StormSapling => (4.2, 16.8, 0.10, 0.16),
+        SceneKind::MeadowGusts => (1.3, 12.6, 0.28, 0.24),
         SceneKind::FieldOak => match species {
             SpeciesKind::Hedge => (1.3, 5.8, 0.42, 0.28),
             SpeciesKind::Apple => (3.0, 10.5, 0.45, 0.24),

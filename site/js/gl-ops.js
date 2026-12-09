@@ -184,6 +184,29 @@ export function uploadTerrainTexture(gl, width, height, words, tex = null, sameS
   return t;
 }
 
+/**
+ * Uploads or updates the grass field's packed RGBA8 per-tile wind bend texture
+ * (`words` is `Uint32Array` of `width × height` packed RGBA8 texels).
+ * Sampled bilinearly in `grass.vert`, so LINEAR + CLAMP_TO_EDGE.
+ * @returns {WebGLTexture}
+ */
+export function uploadGrassTexture(gl, width, height, words, tex = null, sameSize = false) {
+  const bytes = new Uint8Array(words.buffer, words.byteOffset, words.byteLength);
+  const t = tex ?? gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  if (sameSize) {
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+  } else {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  return t;
+}
+
 /** Blend mode 0 = off, 1 = alpha ("over"), 2 = additive (light adds up). */
 export function setBlend(gl, mode) {
   if (mode === 0) {

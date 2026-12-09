@@ -11,6 +11,9 @@ export const SCENES = Object.freeze({
   "crowded-stand": 1,
   "birch-seasons": 2,
   "autumn-maple": 3,
+  "birch-breeze": 4,
+  "storm-sapling": 5,
+  "meadow-gusts": 6,
 });
 
 /** Species codes matching `species_from_code` in `crates/simbiguity-plants-wasm`. */
@@ -147,6 +150,14 @@ export class GardenScene {
 
   setSunHour(hourUtc) {
     return this.check(this.w.plants_set_sun_hour(this.handle, hourUtc));
+  }
+
+  setWind(speedMs) {
+    return this.check(this.w.plants_set_wind(this.handle, speedMs));
+  }
+
+  stepWind(dt) {
+    return this.check(this.w.plants_step_wind(this.handle, dt));
   }
 
   orbit(dYaw, dPitch) {

@@ -45,15 +45,19 @@ extern crate std;
 mod canopy;
 pub mod colonisation;
 pub mod error;
+pub mod grass;
 pub mod leaf_optics;
 pub mod light;
+pub mod oscillator;
 pub mod phyllotaxis;
 pub mod pipe_model;
 pub mod species;
+pub mod sway;
 mod types;
 
 pub use colonisation::{BranchSegment, Leaf, Plant, PlantInput, PlantSnapshot, PlantState};
 pub use error::PlantError;
+pub use grass::{GrassBlade, GrassConfig, GrassField, WindField};
 pub use leaf_optics::{
     model_leaf_optics, seasonal_pigments, LeafOptics, LeafPigments, SeasonState,
 };
@@ -63,6 +67,11 @@ pub use phyllotaxis::{
 };
 pub use pipe_model::{area_conservation_residual, compute_tree_radii, parent_radius};
 pub use species::{CrownEnvelope, Species, SpeciesKind};
+pub use sway::{
+    cantilever_first_mode_hz, euler_bernoulli_drag_deflection_m, BranchModes, BranchTransform,
+    ModalOscillator, WoodProperties, AIR_DENSITY_KG_M3, BRANCH_DRAG_COEFF, CANTILEVER_BETA1_L,
+    LEAF_DRAG_COEFF,
+};
 
 #[cfg(test)]
 mod tests {
@@ -326,5 +335,247 @@ mod tests {
         );
         let grad = grid.light_gradient_at(Vec3::new(0.0, 2.0, 0.0));
         assert!(grad.is_finite());
+    }
+
+    /// Acceptance test (`cantilever_first_mode_frequency`):
+    /// Circular oak rod (`L = 2 m`, `r = 2 cm`, `E = 12 GPa`, `ρ = 700 kg/m³`)
+    /// has first cantilever natural frequency `5.79 Hz ± 1%`.
+    #[test]
+    fn cantilever_first_mode_frequency() {
+        let f = cantilever_first_mode_hz(2.0, 0.02, 12.0e9, 700.0);
+        let rel_err = (f - 5.79).abs() / 5.79;
+        assert!(
+            rel_err <= 0.01,
+            "cantilever f1 = {f:.4} Hz outside 5.79 Hz ± 1% (rel_err = {rel_err:.4})"
+        );
+        // Same value through BranchModes::from_segments for a bare 2 m rod.
+        let rod = BranchSegment {
+            id: 0,
+            start: Vec3::ZERO,
+            end: Vec3::new(0.0, 2.0, 0.0),
+            radius_start: 0.02,
+            radius: 0.02,
+            order: 0,
+            parent: None,
+            age_grown: 1,
+            exposure: 1.0,
+        };
+        let wood = WoodProperties::new(12.0e9, 700.0, 0.0).expect("oak wood");
+        let modes = BranchModes::from_segments(&[rod], &[], wood).expect("modes");
+        assert!((modes.trunk_frequency_hz() - f).abs() <= 1e-12);
+        assert_eq!(cantilever_first_mode_hz(0.0, 0.02, 12.0e9, 700.0), 0.0);
+    }
+
+    /// Acceptance test (`exact_oscillator_update_conserves_energy_undamped`):
+    /// Undamped `ModalOscillator` stepped 10 000 times conserves mechanical
+    /// energy with relative drift `<= 1e-12`.
+    #[test]
+    fn exact_oscillator_update_conserves_energy_undamped() {
+        let mut osc = ModalOscillator::new(5.79, 0.0);
+        osc.x = 0.05;
+        osc.v = 0.35;
+        let e0 = osc.energy();
+        assert!(e0 > 0.0);
+        for _ in 0..10_000 {
+            osc.step(1.0 / 60.0, 0.0);
+        }
+        let e1 = osc.energy();
+        let rel_drift = (e1 - e0).abs() / e0;
+        assert!(
+            rel_drift <= 1e-12,
+            "undamped oscillator energy drift {rel_drift:.3e} exceeded 1e-12 (e0={e0}, e1={e1})"
+        );
+    }
+
+    /// Acceptance test (`static_deflection_matches_drag_load`):
+    /// Under steady cross-flow wind, a damped bare circular cantilever settles
+    /// within `<= 2%` of the analytical Euler–Bernoulli static tip deflection.
+    #[test]
+    fn static_deflection_matches_drag_load() {
+        let length = 2.0;
+        let radius = 0.02;
+        let youngs = 12.0e9;
+        let wind_speed = 10.0;
+        let rod = BranchSegment {
+            id: 0,
+            start: Vec3::ZERO,
+            end: Vec3::new(0.0, length, 0.0),
+            radius_start: radius,
+            radius,
+            order: 0,
+            parent: None,
+            age_grown: 1,
+            exposure: 1.0,
+        };
+        let wood = WoodProperties::new(youngs, 700.0, 0.45).expect("wood");
+        let mut modes = BranchModes::from_segments(&[rod], &[], wood).expect("modes");
+        for _ in 0..400 {
+            modes.step(0.02, |_| Vec3::new(wind_speed, 0.0, 0.0));
+        }
+        let simulated = modes.tip_deflection(0).x;
+        let analytical = euler_bernoulli_drag_deflection_m(length, radius, youngs, wind_speed);
+        let rel_err = (simulated - analytical).abs() / analytical;
+        assert!(
+            rel_err <= 0.02,
+            "static deflection {simulated:.6} m differed from Euler-Bernoulli {analytical:.6} m by {:.2}% (> 2%)",
+            rel_err * 100.0
+        );
+    }
+
+    /// Acceptance test (`gust_travels_at_wind_speed`):
+    /// Travelling gust waves in `GrassField` propagate across the meadow at
+    /// `5.0 m/s ± 5%` when driven by a `5.0 m/s` `WindField`.
+    #[test]
+    fn gust_travels_at_wind_speed() {
+        let wind_speed = 5.0;
+        let mut wind = WindField::new(42);
+        wind.set_wind(simbiguity_math::Vec2::new(wind_speed, 0.0), 0.0);
+        wind.set_turbulence(0.6, 12.0);
+
+        let cfg = GrassConfig {
+            cols: 64,
+            rows: 4,
+            origin_xz: simbiguity_math::Vec2::new(-16.0, -2.0),
+            span_xz: simbiguity_math::Vec2::new(32.0, 4.0),
+            blade_frequency_hz: 2.5,
+            damping_ratio: 0.35,
+            drag_sensitivity: 0.015,
+        };
+        let mut field = GrassField::new(cfg).expect("grass field");
+
+        let dt = 0.01;
+        // Warm up past initial start-up transient.
+        for _ in 0..200 {
+            wind.step(dt);
+            field.step(dt, &wind);
+        }
+
+        let c_up = 16usize;
+        let c_down = 24usize;
+        let dx = field.tile_center(c_down, 2).x - field.tile_center(c_up, 2).x;
+        assert!((dx - 4.0).abs() <= 1e-9);
+
+        let n = 500usize;
+        let mut up = alloc::vec::Vec::with_capacity(n);
+        let mut down = alloc::vec::Vec::with_capacity(n);
+        for _ in 0..n {
+            wind.step(dt);
+            field.step(dt, &wind);
+            up.push(field.bend_at_tile(c_up, 2).x);
+            down.push(field.bend_at_tile(c_down, 2).x);
+        }
+
+        let mean_up = up.iter().sum::<f64>() / n as f64;
+        let mean_down = down.iter().sum::<f64>() / n as f64;
+        let mut best_lag = 1usize;
+        let mut best_corr = f64::NEG_INFINITY;
+        for lag in 10..=150 {
+            let count = n - lag;
+            let mut sum = 0.0;
+            for t in 0..count {
+                sum += (up[t] - mean_up) * (down[t + lag] - mean_down);
+            }
+            let corr = sum / count as f64;
+            if corr > best_corr {
+                best_corr = corr;
+                best_lag = lag;
+            }
+        }
+        let measured_speed = dx / (best_lag as f64 * dt);
+        let rel_err = (measured_speed - wind_speed).abs() / wind_speed;
+        assert!(
+            rel_err <= 0.05,
+            "measured gust wave speed {measured_speed:.3} m/s outside 5.0 m/s ± 5% (lag={best_lag}, rel_err={rel_err:.4})"
+        );
+    }
+
+    /// Exercises `WoodProperties` catalog loading/validation, all `ModalOscillator`
+    /// damping regimes, hierarchical `BranchModes` frequency/storm scaling, and
+    /// `WindField` / `GrassField` edge cases.
+    #[test]
+    fn sway_and_grass_unit_invariants() {
+        let oak = WoodProperties::from_catalog("oak").expect("oak catalog");
+        let pine = WoodProperties::from_catalog("pine").expect("pine catalog");
+        assert!(oak.youngs_modulus_pa > pine.youngs_modulus_pa);
+        assert!(WoodProperties::from_catalog("nonexistent").is_err());
+        assert!(WoodProperties::new(-1.0, 700.0, 0.1).is_err());
+        assert!(WoodProperties::new(1e10, 0.0, 0.1).is_err());
+        assert!(WoodProperties::new(1e10, 700.0, -0.1).is_err());
+        for kind in SpeciesKind::ALL {
+            assert!(WoodProperties::for_species(kind).youngs_modulus_pa > 0.0);
+        }
+
+        // Underdamped, critically damped, and overdamped oscillators converge to equilibrium.
+        let mut custom_osc = ModalOscillator::from_omega(core::f64::consts::TAU * 2.0, 0.3);
+        custom_osc.step(0.05, custom_osc.omega * custom_osc.omega * 0.25);
+        assert!(custom_osc.x > 0.0);
+        for z in [0.25, 1.0, 1.6] {
+            let mut osc = ModalOscillator::new(3.0, z);
+            let accel = osc.omega * osc.omega * 0.5;
+            for _ in 0..200 {
+                osc.step(0.05, accel);
+            }
+            assert!((osc.x - 0.5).abs() < 1e-3, "z={z} settled at {}", osc.x);
+            osc.reset();
+            assert_eq!(osc.x, 0.0);
+            assert_eq!(osc.v, 0.0);
+        }
+
+        // Mature oak vs juvenile sapling in storm wind + still-air rest guarantee.
+        let mut oak_tree = Plant::new(Species::oak(), 42).expect("oak");
+        oak_tree.grow_years(40, Vec3::Y, &[]).expect("grow oak");
+        let mut oak_modes =
+            BranchModes::from_plant(&oak_tree, WoodProperties::for_species(SpeciesKind::Oak))
+                .expect("oak modes");
+        assert!(oak_modes.frequency_hz(0) > 0.0);
+        assert!(oak_modes.twig_frequency_hz() > oak_modes.trunk_frequency_hz());
+        assert_eq!(oak_modes.max_bend_deg(), 0.0);
+        assert_eq!(oak_modes.trunk_bend_deg(), 0.0);
+
+        // Still air produces strictly zero wind, zero bend, and exact 128 RGBA8 packing.
+        let mut wf = WindField::new(9);
+        assert_eq!(wf.wind_at(Vec3::new(3.0, 2.0, -1.0)), Vec3::ZERO);
+        assert_eq!(wf.gust_envelope_at(Vec3::ZERO), 0.0);
+        let mut gf = GrassField::new(GrassConfig::default()).expect("gf");
+        gf.step(0.05, &wf);
+        assert_eq!(gf.mean_bend(), 0.0);
+        let mut packed = alloc::vec::Vec::new();
+        gf.pack_bend_rgba8(&mut packed);
+        assert!(packed
+            .iter()
+            .all(|&w| (w & 0xff) == 128 && ((w >> 8) & 0xff) == 128));
+
+        // Invalid GrassConfig parameters are rejected.
+        let bad_cfg = GrassConfig {
+            cols: 1,
+            ..GrassConfig::default()
+        };
+        assert!(GrassField::new(bad_cfg).is_err());
+
+        // Blade placement respects trunk exclusions and is deterministic.
+        let excl = [(simbiguity_math::Vec2::ZERO, 1.5)];
+        let blades = gf.generate_blades(2, 42, [0.2, 0.5, 0.1], &excl);
+        assert!(!blades.is_empty());
+        assert!(blades
+            .iter()
+            .all(|b| b.position.x * b.position.x + b.position.z * b.position.z >= 1.5 * 1.5));
+
+        // Wind bends branches and grass tiles and resets cleanly.
+        wf.set_wind(simbiguity_math::Vec2::new(15.0, 0.0), 3.0);
+        assert_eq!(wf.mean_wind(), simbiguity_math::Vec2::new(15.0, 0.0));
+        gf.step_with(0.1, |_| Vec3::new(12.0, 0.0, 0.0));
+        assert!(gf.sample_bend(0.0, 0.0).x > 0.0);
+        for _ in 0..30 {
+            wf.step(0.05);
+            oak_modes.step(0.05, |p| wf.wind_at(p));
+        }
+        assert!(oak_modes.max_bend_deg() > 0.1);
+        assert!(oak_modes.elapsed_s() > 1.0);
+        if let Some(leaf) = oak_tree.leaves().first() {
+            let (p, _) = oak_modes.deformed_leaf_transform(leaf, 1.5);
+            assert!(p.is_finite());
+        }
+        oak_modes.reset();
+        assert_eq!(oak_modes.max_bend_deg(), 0.0);
     }
 }

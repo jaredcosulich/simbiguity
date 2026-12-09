@@ -59,7 +59,19 @@ pub(crate) fn build_spectrum_chart(plant: &Plant, width: f64, height: f64) -> Ch
     }
 }
 
-/// Writes the live botanical & optical measurements as a compact JSON object.
+/// Live wind & modal sway measurements serialized alongside botanical readouts.
+pub(crate) struct SwayReadouts {
+    pub wind_speed_m_s: f64,
+    pub gust_speed_m_s: f64,
+    pub trunk_freq_hz: f64,
+    pub twig_freq_hz: f64,
+    pub max_bend_deg: f64,
+    pub sapling_bend_deg: Option<f64>,
+    pub grass_mean_bend: f64,
+    pub grass_wave_speed_m_s: f64,
+}
+
+/// Writes the live botanical, optical, and wind-sway measurements as a compact JSON object.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn write_readouts_json(
     out: &mut String,
@@ -70,11 +82,16 @@ pub(crate) fn write_readouts_json(
     sun_elevation_deg: f64,
     sun_azimuth_deg: f64,
     sun_hour_utc: f64,
+    sway: &SwayReadouts,
 ) {
     out.clear();
     let optics = plant.leaf_optics();
     let season = plant.season_state();
     let pig = season.pigments;
+    let sapling_json = match sway.sapling_bend_deg {
+        Some(deg) => std::format!("{deg:.1}"),
+        None => String::from("null"),
+    };
     let _ = write!(
         out,
         "{{\"scene\":\"{}\",\"species\":\"{}\",\"speciesName\":\"{}\",\"competition\":\"{}\",\
@@ -84,7 +101,10 @@ pub(crate) fn write_readouts_json(
          \"leafFraction\":{:.2},\"chlA\":{:.1},\"chlB\":{:.1},\"carotenoid\":{:.1},\
          \"anthocyanin\":{:.1},\"peakNm\":{:.0},\"transmissionDiffuse\":{:.2},\
          \"reflectanceRgb\":[{:.3},{:.3},{:.3}],\"transmittanceRgb\":[{:.3},{:.3},{:.3}],\
-         \"sunElevationDeg\":{:.1},\"sunAzimuthDeg\":{:.1},\"sunHour\":{:.2}}}",
+         \"sunElevationDeg\":{:.1},\"sunAzimuthDeg\":{:.1},\"sunHour\":{:.2},\
+         \"windSpeedMs\":{:.1},\"gustSpeedMs\":{:.1},\"trunkFreqHz\":{:.2},\
+         \"twigFreqHz\":{:.2},\"maxBendDeg\":{:.1},\"saplingBendDeg\":{},\
+         \"grassMeanBend\":{:.2},\"grassWaveSpeedMs\":{:.1}}}",
         scene_slug,
         plant.species().kind.slug(),
         plant.species().kind.name(),
@@ -116,5 +136,13 @@ pub(crate) fn write_readouts_json(
         sun_elevation_deg,
         sun_azimuth_deg,
         sun_hour_utc,
+        sway.wind_speed_m_s,
+        sway.gust_speed_m_s,
+        sway.trunk_freq_hz,
+        sway.twig_freq_hz,
+        sway.max_bend_deg,
+        sapling_json,
+        sway.grass_mean_bend,
+        sway.grass_wave_speed_m_s,
     );
 }

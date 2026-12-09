@@ -19,6 +19,8 @@ lib.rs: pub extern "C" fn plants_set_species(h: u32, species: u32) -> i32
 lib.rs: pub extern "C" fn plants_set_competition(h: u32, mode: u32) -> i32
 lib.rs: pub extern "C" fn plants_set_season(h: u32, day_of_year: f64, temperature_c: f64) -> i32
 lib.rs: pub extern "C" fn plants_set_sun_hour(h: u32, hour_utc: f64) -> i32
+lib.rs: pub extern "C" fn plants_set_wind(h: u32, speed_m_s: f64) -> i32
+lib.rs: pub extern "C" fn plants_step_wind(h: u32, dt: f64) -> i32
 lib.rs: pub extern "C" fn plants_orbit(h: u32, d_yaw: f64, d_pitch: f64) -> i32
 lib.rs: pub extern "C" fn plants_zoom(h: u32, factor: f64) -> i32
 lib.rs: pub extern "C" fn plants_mesh_version(h: u32) -> u32
@@ -41,8 +43,12 @@ lib.rs: pub extern "C" fn plants_chart_commands_ptr(h: u32) -> *const u32
 lib.rs: pub extern "C" fn plants_chart_commands_len(h: u32) -> u32
 lib.rs: pub extern "C" fn plants_chart_labels_ptr(h: u32) -> *const u8
 lib.rs: pub extern "C" fn plants_chart_labels_len(h: u32) -> u32
+meshes.rs: pub struct WoodRig
+meshes.rs: impl WoodRig :: pub fn deform_into(&self, transforms: &[BranchTransform], out_vertices: &mut [f32])
+meshes.rs: pub fn build_tree_wood_rig(branches: &[BranchSegment]) -> (Mesh, WoodRig)
 meshes.rs: pub fn build_tree_wood_mesh(branches: &[BranchSegment]) -> Mesh
 meshes.rs: pub fn build_leaf_blade_mesh() -> Mesh
+meshes.rs: pub fn build_grass_tuft_mesh() -> Mesh
 meshes.rs: pub fn build_ground_mesh(size: f64) -> Mesh
 meshes.rs: pub fn build_sun_marker_mesh() -> Mesh
 presets.rs: pub enum SceneKind
@@ -50,6 +56,9 @@ presets.rs: SceneKind :: FieldOak = 0
 presets.rs: SceneKind :: CrowdedStand = 1
 presets.rs: SceneKind :: BirchSeasons = 2
 presets.rs: SceneKind :: AutumnMaple = 3
+presets.rs: SceneKind :: BirchBreeze = 4
+presets.rs: SceneKind :: StormSapling = 5
+presets.rs: SceneKind :: MeadowGusts = 6
 presets.rs: impl SceneKind :: pub const fn from_code(code: u32) -> Option<SceneKind>
 presets.rs: impl SceneKind :: pub const fn slug(self) -> &'static str
 presets.rs: pub enum CompetitionMode
@@ -82,6 +91,8 @@ view.rs: impl GardenView :: pub fn set_species(&mut self, species_kind: SpeciesK
 view.rs: impl GardenView :: pub fn set_competition(&mut self, mode: CompetitionMode) -> Result<(), PlantError>
 view.rs: impl GardenView :: pub fn set_season(&mut self, day_of_year: f64, temperature_c: f64) -> Result<(), PlantError>
 view.rs: impl GardenView :: pub fn set_sun_hour(&mut self, hour_utc: f64) -> Result<(), PlantError>
+view.rs: impl GardenView :: pub fn set_wind_speed(&mut self, speed_m_s: f64) -> Result<(), PlantError>
+view.rs: impl GardenView :: pub fn step_wind(&mut self, dt: f64) -> Result<(), PlantError>
 view.rs: impl GardenView :: pub fn encode(&mut self, width: u32, height: u32) -> usize
 view.rs: impl GardenView :: pub fn commands_ptr(&self) -> *const u32
 view.rs: impl GardenView :: pub fn draw_chart(&mut self, width: f64, height: f64)

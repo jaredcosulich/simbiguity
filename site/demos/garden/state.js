@@ -11,6 +11,7 @@ export const SCENE_META = Object.freeze({
     doy: 185,
     temp: 22,
     hour: 14.2,
+    wind: 0,
   },
   "crowded-stand": {
     title: "Crowded stand — the same oak competing with neighbours for light",
@@ -22,6 +23,7 @@ export const SCENE_META = Object.freeze({
     doy: 185,
     temp: 21,
     hour: 13.8,
+    wind: 0,
   },
   "birch-seasons": {
     title: "Silver birch through the seasons — bud, summer green, autumn gold, bare",
@@ -33,6 +35,7 @@ export const SCENE_META = Object.freeze({
     doy: 286,
     temp: 10,
     hour: 14.5,
+    wind: 0,
   },
   "autumn-maple": {
     title: "Back-lit autumn maple — anthocyanin crimson and diffuse leaf translucency",
@@ -44,6 +47,43 @@ export const SCENE_META = Object.freeze({
     doy: 288,
     temp: 6.5,
     hour: 16.0,
+    wind: 0,
+  },
+  "birch-breeze": {
+    title: "Silver birch in a gentle breeze — modal branch sway and twig flutter",
+    blurb: "Each branch oscillates at its Euler–Bernoulli first cantilever frequency driven by aerodynamic drag ½ρC_dAv² from WeatherSim wind and gusts; parent-to-child coupling carries outer twigs that flutter faster than the trunk.",
+    hint: "Drag the Wind speed slider from Still (0 m/s) to Storm (24 m/s), or watch twigs flutter faster than primary limbs.",
+    species: "birch",
+    age: 34,
+    competition: "alone",
+    doy: 178,
+    temp: 21,
+    hour: 14.8,
+    wind: 5.5,
+  },
+  "storm-sapling": {
+    title: "Storm wind — flexible sapling bent far over beside a sturdy old oak",
+    blurb: "Bending stiffness scales with radius to the fourth power (EI ∝ r⁴): under the same 24 m/s storm gusts, the slender young birch sapling on the right arches sharply over while the thick 50-year oak trunk on the left barely moves.",
+    hint: "Compare the old oak trunk lean with the slender sapling bend angle in the sidebar, or click Still (0 m/s) to calm the storm.",
+    species: "oak",
+    age: 50,
+    competition: "alone",
+    doy: 195,
+    temp: 16,
+    hour: 15.2,
+    wind: 24.0,
+  },
+  "meadow-gusts": {
+    title: "Gusty meadow — travelling wind waves rolling across instanced grass",
+    blurb: "Rust steps a 2D tile grid of damped grass oscillators driven by a seeded scrolling gust field moving at the wind speed, uploading the per-tile bend texture each frame for the GPU vertex shader to bend thousands of blades.",
+    hint: "Watch sunlit gust crests roll across the meadow at the wind speed. Set Wind to 0 m/s for completely still air.",
+    species: "birch",
+    age: 32,
+    competition: "alone",
+    doy: 175,
+    temp: 22,
+    hour: 15.8,
+    wind: 7.5,
   },
 });
 
@@ -62,6 +102,7 @@ export function defaultSceneState(scene = "field-oak") {
     doy: m.doy,
     temp: m.temp,
     hour: m.hour,
+    wind: m.wind,
     still: false,
   };
 }
@@ -90,6 +131,10 @@ export function stateFromHash(hash) {
     const hour = Number(params.get("hour"));
     if (Number.isFinite(hour) && hour >= 6 && hour <= 20) base.hour = hour;
   }
+  if (params.has("wind")) {
+    const wind = Number(params.get("wind"));
+    if (Number.isFinite(wind) && wind >= 0 && wind <= 35) base.wind = wind;
+  }
   base.still = params.get("still") === "1";
   return base;
 }
@@ -104,6 +149,7 @@ export function hashFromState(state) {
   if (Math.round(state.doy) !== def.doy) params.set("doy", String(Math.round(state.doy)));
   if (Math.abs(state.temp - def.temp) > 0.2) params.set("temp", state.temp.toFixed(1));
   if (Math.abs(state.hour - def.hour) > 0.05) params.set("hour", state.hour.toFixed(1));
+  if (Math.abs(state.wind - def.wind) > 0.05) params.set("wind", state.wind.toFixed(1));
   if (state.still) params.set("still", "1");
   return `#${params.toString()}`;
 }

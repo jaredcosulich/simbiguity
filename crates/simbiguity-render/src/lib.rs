@@ -144,8 +144,8 @@ pub use portals::{Cell, CellId, Level, Portal, Visibility};
 pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes};
 pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
 pub use scene::{
-    Daylight, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightSource, LodLevel,
-    Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId,
+    Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightSource,
+    LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId,
     MAX_LIGHTS, NO_TEXTURE,
 };
 pub use screen_gi::ScreenGi;

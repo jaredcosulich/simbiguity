@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
+  CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
   PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
@@ -88,8 +88,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the fifty-nine slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 59);
+  it("lists the sixty-one slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 61);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -105,7 +105,10 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[51], "u_atmosRayleigh");
     assert.equal(UNIFORMS[57], "u_impostor");
     assert.equal(UNIFORMS[58], "u_transmissionDiffuse");
+    assert.equal(UNIFORMS[59], "u_grassBounds");
+    assert.equal(UNIFORMS[60], "u_grassParams");
     assert.equal(HEIGHT_UNIT, 11);
+    assert.equal(GRASS_BEND_UNIT, 11);
     assert.equal(FRESNEL_LUT_UNIT, 14);
     assert.equal(UNIFORMS[24], "u_invViewProj");
     assert.equal(UNIFORMS[30], "u_airVolume1Max");
@@ -664,8 +667,8 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   // over the picture, 12 the instanced dust motes, 13 the smoke volume
   // ray-marcher, and 14 and 15 the indirect light's ambient occlusion and
   // reflection passes.
-  it("puts TAA at 9 transmission at 16 sss at 17 clouds at 18 to 20 and outdoor at 21 to 23", () => {
-    assert.equal(PROGRAMS.length, 24);
+  it("puts TAA at 9 transmission at 16 sss at 17 clouds at 18 to 20 outdoor at 21 to 23 and grass at 24", () => {
+    assert.equal(PROGRAMS.length, 25);
     assert.deepEqual(PROGRAMS[14], ["fullscreen.vert", "gtao.frag"]);
     assert.deepEqual(PROGRAMS[15], ["fullscreen.vert", "ssr.frag"]);
     assert.deepEqual(PROGRAMS[16], ["mesh.vert", "transmission.frag"]);
@@ -676,6 +679,7 @@ describe("PROGRAMS and PASS_SLOTS", () => {
     assert.deepEqual(PROGRAMS[21], ["terrain.vert", "pbr.frag"]);
     assert.deepEqual(PROGRAMS[22], ["instanced_xform.vert", "pbr.frag"]);
     assert.deepEqual(PROGRAMS[23], ["impostor.vert", "impostor.frag"]);
+    assert.deepEqual(PROGRAMS[24], ["grass.vert", "grass.frag"]);
     assert.deepEqual(PROGRAMS[9], ["fullscreen.vert", "taa.frag"]);
     assert.deepEqual(PROGRAMS[10], ["fullscreen.vert", "air.frag"]);
     assert.deepEqual(PROGRAMS[11], ["fullscreen.vert", "air_apply.frag"]);
@@ -960,6 +964,36 @@ describe("WebGL2Executor face culling", () => {
         "disable",
         "enable", "cull:BACK",
       ]);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // UploadGrass (opcode 32) uploads the bend atlas and Program::Grass (id 24) binds it on GRASS_BEND_UNIT.
+  it("uploads and binds the grass bend atlas when Program Grass is selected", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      let unit = 0;
+      let nextTex = 1;
+      const binds = [];
+      const noop = () => {};
+      const gl = new Proxy({
+        TEXTURE0: 33984, TEXTURE_2D: "2D",
+        activeTexture: (u) => { unit = u - 33984; },
+        bindTexture: (target, tex) => { binds.push([unit, target, tex]); },
+        createTexture: () => ({ id: nextTex++ }),
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      binds.length = 0;
+      exec.execute(words(
+        [head(32, 6), 2, 2, 0xff008080, 0xff008080, 0xff008080, 0xff008080],
+        [head(3, 1), 24],
+      ));
+      assert.ok(exec.grassBend);
+      assert.ok(binds.some(([u, target, tex]) => u === GRASS_BEND_UNIT && target === "2D" && tex === exec.grassBend.tex));
     } finally {
       global.fetch = originalFetch;
     }

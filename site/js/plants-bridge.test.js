@@ -44,10 +44,14 @@ function makeMockWasm() {
   let freed = 0;
   let lastSpecies = null;
   let lastComp = null;
+  let lastWind = null;
+  let lastStepDt = null;
   return {
     get freed() { return freed; },
     get lastSpecies() { return lastSpecies; },
     get lastComp() { return lastComp; },
+    get lastWind() { return lastWind; },
+    get lastStepDt() { return lastStepDt; },
     memory: { buffer: buf },
     plants_new: (code) => (code === 99 ? 0 : 1),
     plants_free: () => { freed += 1; return 0; },
@@ -59,6 +63,8 @@ function makeMockWasm() {
     plants_set_competition: (_h, code) => { lastComp = code; return 0; },
     plants_set_season: () => 0,
     plants_set_sun_hour: () => 0,
+    plants_set_wind: (_h, speed) => { lastWind = speed; return 0; },
+    plants_step_wind: (_h, dt) => { lastStepDt = dt; return 0; },
     plants_orbit: () => 0,
     plants_zoom: () => 0,
     plants_mesh_version: () => 3,
@@ -128,6 +134,13 @@ describe("GardenScene", () => {
     assert.equal(w.lastComp, COMPETITION.stand);
     g.setSeason(286, 8);
     g.setSunHour(16);
+    g.setWind(7.5);
+    assert.equal(w.lastWind, 7.5);
+    g.stepWind(0.05);
+    assert.equal(w.lastStepDt, 0.05);
+    assert.equal(SCENES["birch-breeze"], 4);
+    assert.equal(SCENES["storm-sapling"], 5);
+    assert.equal(SCENES["meadow-gusts"], 6);
     g.orbit(0.1, 0.2);
     g.zoom(0.9);
     g.free();

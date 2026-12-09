@@ -45,6 +45,7 @@ update.
 
 ### Breaking
 
+- **GPU instanced grass layer (`simbiguity-render`).** `simbiguity_render::Scene` gains `grass: Option<GrassLayer>` (default `None` on `Scene::new()`), `Program` gains `Grass = 24`, `Uniform` gains `GrassBounds` (59) and `GrassParams` (60) (`Uniform::COUNT = 61`), and `Command` gains `UploadGrass { width, height, texels }` (opcode 32).
 - **Geological erosion properties (`Geology`).** `simbiguity_materials::Material`
   gains `geology: Option<Geology>` (cited stream-power erodibility `K` and
   critical talus angle of repose) — add `geology` to any struct literal.
@@ -139,6 +140,11 @@ update.
   - `simbiguity-colour::pigment_data`: cited in-vivo specific absorption spectra for chlorophyll *a*, chlorophyll *b*, β-carotene, and foliar anthocyanins (`CHLOROPHYLL_A_ABSORPTION`, `CHLOROPHYLL_B_ABSORPTION`, `BETA_CAROTENE_ABSORPTION`, `ANTHOCYANIN_ABSORPTION`).
   - `simbiguity-render`: thin-surface `brdf::diffuse_transmission`, `Material::transmission_diffuse` (`with_transmission_diffuse`), `Uniform::TransmissionDiffuse` (`u_transmissionDiffuse` in `pbr.frag`).
   - `simbiguity-plants-wasm` and `site/demos/garden/`: interactive 3D botanical garden composing `simbiguity-plants` with `simbiguity-sky::solar_position`, `TriMesh::tube` branches, instanced translucent leaves, and live `simbiguity-plot` leaf spectra.
+- **Modal branch sway and wind-driven grass waves (`simbiguity-plants`, `simbiguity-render`, `simbiguity-plants-wasm`).**
+  - `simbiguity-plants::oscillator` and `simbiguity-plants::sway`: Euler–Bernoulli first-mode cantilever natural frequency (`cantilever_first_mode_hz`, `euler_bernoulli_drag_deflection_m`), `WoodProperties` loaded from `simbiguity-materials` (`"oak"`, `"pine"`), exact analytic `ModalOscillator`, and parent-to-child coupled `BranchModes` (`from_plant`, `from_segments`, `step`, `deformed_leaf_transform`).
+  - `simbiguity-plants::grass`: seeded scrolling `WindField` (gusts travelling at mean wind speed) and 2D tile-grid damped oscillator `GrassField` with RGBA8 bend-texture packing (`pack_bend_rgba8`) and jittered blade placement (`generate_blades`).
+  - `simbiguity-render` and `site/js/`: `Program::Grass` (`grass.vert` + `grass.frag`), `Command::UploadGrass` (opcode 32), `Scene::grass: Option<GrassLayer>`, `Uniform::GrassBounds`/`GrassParams`, and `GRASS_BEND_UNIT`.
+  - `simbiguity-plants-wasm` and `site/demos/garden/`: `WeatherSim` gust coupling, `WoodRig` in-place vertex deformation (`Command::UpdateMesh`), `plants_set_wind`/`plants_step_wind` exports, and three wind showcase scenes (`birch-breeze`, `storm-sapling`, `meadow-gusts`) with wind speed slider and storm preset.
 
 ## [0.1.0]
 

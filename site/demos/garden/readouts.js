@@ -30,6 +30,18 @@ export function writeReadouts(doc, data) {
   set("r-peak", `${Math.round(data.peakNm)} nm`);
   set("r-td", `${Math.round(data.transmissionDiffuse * 100)}%`);
   set("r-sun", `${data.sunElevationDeg.toFixed(1)}° el · ${data.sunAzimuthDeg.toFixed(0)}° az`);
+  if (typeof data.windSpeedMs === "number") {
+    const windText = data.windSpeedMs <= 0.05
+      ? "0.0 m/s (still)"
+      : `${data.windSpeedMs.toFixed(1)} m/s (gust +${data.gustSpeedMs.toFixed(1)})`;
+    set("r-wind", windText);
+    set("r-modes", `${data.trunkFreqHz.toFixed(2)} Hz / ${data.twigFreqHz.toFixed(2)} Hz`);
+    const bendText = data.saplingBendDeg !== null && data.saplingBendDeg !== undefined
+      ? `oak ${data.maxBendDeg.toFixed(1)}° · sapling ${data.saplingBendDeg.toFixed(1)}°`
+      : `${data.maxBendDeg.toFixed(1)}°`;
+    set("r-bend", bendText);
+    set("r-grass", `${Math.round(data.grassMeanBend * 100)}% bend · ${data.grassWaveSpeedMs.toFixed(1)} m/s`);
+  }
 
   const reflSwatch = doc.getElementById("leaf-refl-swatch");
   if (reflSwatch) reflSwatch.style.background = toSrgbCss(data.reflectanceRgb);

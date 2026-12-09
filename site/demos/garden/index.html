@@ -52,6 +52,10 @@
       border-color: var(--accent);
       font-weight: 600;
     }
+    .btn-row button.storm-btn[aria-pressed="true"] {
+      background: var(--warm);
+      border-color: var(--warm);
+    }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -226,6 +230,9 @@
     <button role="tab" data-scene="crowded-stand" aria-selected="false">Crowded stand (50 yr)</button>
     <button role="tab" data-scene="birch-seasons" aria-selected="false">Birch seasons</button>
     <button role="tab" data-scene="autumn-maple" aria-selected="false">Back-lit autumn maple</button>
+    <button role="tab" data-scene="birch-breeze" aria-selected="false">Birch breeze</button>
+    <button role="tab" data-scene="storm-sapling" aria-selected="false">Storm: oak vs sapling</button>
+    <button role="tab" data-scene="meadow-gusts" aria-selected="false">Gusty meadow</button>
   </nav>
 
   <section class="card">
@@ -272,12 +279,23 @@
             <button data-season-doy="286" data-season-temp="8">Autumn peak</button>
             <button data-season-doy="345" data-season-temp="2">Winter bare</button>
           </div>
+          <span class="control-label" style="margin-left:0.4rem;">Wind</span>
+          <div class="btn-row" role="group" aria-label="Wind presets">
+            <button data-wind="0" aria-pressed="true">Still</button>
+            <button data-wind="5.5" aria-pressed="false">Breeze</button>
+            <button data-wind="12" aria-pressed="false">Strong</button>
+            <button id="storm-btn" class="storm-btn" data-wind="24" aria-pressed="false">Storm</button>
+          </div>
         </div>
 
         <div class="sliders">
           <label>
             <span>Age: <b id="age-val">50 yr</b></span>
             <input id="age-slider" type="range" min="1" max="50" step="1" value="50">
+          </label>
+          <label>
+            <span>Wind speed: <b id="wind-val">0.0 m/s (still)</b></span>
+            <input id="wind-slider" type="range" min="0" max="28" step="0.5" value="0">
           </label>
           <label>
             <span>Day of year: <b id="doy-val">Jul 4 (day 185)</b></span>
@@ -315,6 +333,10 @@
           <div class="row"><span>Visible peak R(λ)</span><b id="r-peak">–</b></div>
           <div class="row"><span>Diffuse transmittance</span><b id="r-td">–</b></div>
           <div class="row"><span>Sun (simbiguity-sky)</span><b id="r-sun">–</b></div>
+          <div class="row"><span>Wind &amp; gust</span><b id="r-wind">0.0 m/s (still)</b></div>
+          <div class="row"><span>Trunk / twig f₁</span><b id="r-modes">–</b></div>
+          <div class="row"><span>Max branch bend</span><b id="r-bend">0.0°</b></div>
+          <div class="row"><span>Grass meadow</span><b id="r-grass">0% bend · 0.0 m/s</b></div>
         </div>
 
         <div class="plot-card">
@@ -343,6 +365,10 @@
     <article>
       <h3>Pigment spectra &amp; back-lit glow</h3>
       <p>Leaf colours are never hard-coded RGB: chlorophyll <em>a</em>/<em>b</em>, β-carotene and anthocyanin absorption curves drive an N-plate optical model converted via CIE 1931, while PBR diffuse transmission makes back-lit autumn leaves glow.</p>
+    </article>
+    <article>
+      <h3>Modal wind sway &amp; grass waves</h3>
+      <p>Each branch is a damped Euler–Bernoulli cantilever (<em>f</em>₁&nbsp;∝&nbsp;<em>r</em>/<em>L</em>²·√(<em>E</em>/<em>ρ</em>)) coupled parent-to-child and stepped analytically under aerodynamic drag ½<em>ρ</em><em>C</em><sub>d</sub><em>A</em><em>v</em>². A 2D Rust oscillator grid uploads per-tile bend textures so gusts roll across thousands of GPU grass blades at the wind speed.</p>
     </article>
   </section>
 

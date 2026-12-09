@@ -46,6 +46,8 @@ pub mod gallery_scene;
 pub mod glass_scenes;
 pub mod indirect;
 pub mod indirect_scene;
+pub mod landscape;
+pub mod landscape_scene;
 pub mod materials;
 mod materials_camera;
 pub mod materials_scene;

@@ -2,8 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  createMesh, createMeshVao, createTexture, drawInstanced, setBlend, setCull, setDepth, setSurfaceDefaults,
-  updateMeshVertices, uploadVolumeTexture,
+  createMesh, createMeshVao, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
+  setSurfaceDefaults, updateMeshVertices, uploadTerrainTexture, uploadVolumeTexture,
 } from "./gl-ops.js";
 
 /** A fake WebGL2 context that records every call as [name, ...args]. */
@@ -19,6 +19,7 @@ function recordingGl() {
     LINEAR_MIPMAP_LINEAR: "LINEAR_MIPMAP_LINEAR", LINEAR: "LINEAR",
     TEXTURE_WRAP_S: "WRAP_S", TEXTURE_WRAP_T: "WRAP_T", REPEAT: "REPEAT",
     TEXTURE_3D: "TEXTURE_3D", R8: "R8", RED: "RED", TEXTURE_WRAP_R: "WRAP_R", CLAMP_TO_EDGE: "CLAMP",
+    NEAREST: "NEAREST",
   };
   const gl = new Proxy(consts, {
     get(target, name) {
@@ -237,5 +238,47 @@ describe("setCull", () => {
       ["enable", "CULL_FACE"], ["cullFace", "FRONT"],
       ["disable", "CULL_FACE"],
     ]);
+  });
+});
+
+describe("drawInstancedTransforms", () => {
+  // Sets attributes 5, 6 and 7 with 48-byte stride and divisor 1, draws instances, then resets divisors.
+  it("draws per-instance transforms and resets attribute divisors", () => {
+    const { gl, calls } = recordingGl();
+    drawInstancedTransforms(gl, {}, { count: 18, transforms: new Float32Array(24) });
+    assert.ok(calls.some((c) => c[0] === "drawElementsInstanced" && c[2] === 18 && c[5] === 2));
+    assert.deepEqual(
+      calls.filter((c) => c[0] === "vertexAttribPointer"),
+      [
+        ["vertexAttribPointer", 5, 4, "FLOAT", false, 48, 0],
+        ["vertexAttribPointer", 6, 4, "FLOAT", false, 48, 16],
+        ["vertexAttribPointer", 7, 4, "FLOAT", false, 48, 32],
+      ],
+    );
+    assert.deepEqual(
+      calls.filter((c) => c[0] === "disableVertexAttribArray"),
+      [["disableVertexAttribArray", 5], ["disableVertexAttribArray", 6], ["disableVertexAttribArray", 7]],
+    );
+  });
+
+  // Skips GL calls when the instance transform array is empty.
+  it("skips empty instance transform arrays", () => {
+    const { gl, calls } = recordingGl();
+    drawInstancedTransforms(gl, {}, { count: 18, transforms: new Float32Array(0) });
+    assert.deepEqual(calls, []);
+  });
+});
+
+describe("uploadTerrainTexture", () => {
+  // Creates a NEAREST CLAMP_TO_EDGE RGBA8 texture and updates same-sized atlases with texSubImage2D.
+  it("allocates nearest RGBA8 terrain atlas and refills same-sized atlas in place", () => {
+    const { gl, calls } = recordingGl();
+    const tex = uploadTerrainTexture(gl, 4, 2, new Uint32Array(8));
+    assert.ok(calls.some((c) => c[0] === "texImage2D" && c[3] === "RGBA8" && c[4] === 4 && c[5] === 2));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "NEAREST").length, 2);
+    calls.length = 0;
+    assert.equal(uploadTerrainTexture(gl, 4, 2, new Uint32Array(8), tex, true), tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage2D"));
+    assert.ok(!calls.some((c) => c[0] === "texImage2D"));
   });
 });

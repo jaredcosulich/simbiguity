@@ -513,6 +513,23 @@
     ]
   },
   {
+    "description": "The outdoor worlds demo page: a 4 km procedural mountain landscape rendered with 7 concentric geometry clipmap rings, 10,000 instanced boulders with screen-size LOD and octahedral billboard impostors, and Rayleigh + aerosol aerial perspective with live elevation, transmittance, and visibility readouts.",
+    "filePath": "site/demos/landscape/index.html",
+    "name": "LandscapePage",
+    "scenarios": [
+      "landscape-standing-on-a-hill-at-noon",
+      "landscape-sunset-aerial-perspective",
+      "landscape-flying-high-with-clipmap-rings",
+      "landscape-empty-flat-world",
+      "landscape-no-float-render-targets"
+    ],
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ]
+  },
+  {
     "description": "Generic puzzle level",
     "filePath": "crates/simbiguity-puzzle/src/lib.rs",
     "name": "Level",
@@ -2529,6 +2546,28 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Records ERR_HANDLE with an invalid landscape handle message for the WASM bridge.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "bad_handle",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Records ERR_INDEX with an out-of-range mesh or texture message for the landscape WASM bridge.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "bad_index",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
     "description": "Bakes a texture preset from a seed and registers its albedo (sRGB), metal/rough and normal maps as scene textures.",
     "filePath": "crates/simbiguity-render-wasm/src/gallery_scene.rs",
     "name": "bake",
@@ -2919,6 +2958,17 @@
     "testFile": "site/demos/indirect/controls.test.js"
   },
   {
+    "description": "Wires DOM listeners for landscape solar time, turbidity, view mode, world preset, rings toggle and reset controls.",
+    "filePath": "site/demos/landscape/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controls.test.js"
+  },
+  {
     "description": "Binds the Mechanisms panel: action buttons report their name, the pause switch reports itself.",
     "filePath": "site/demos/mechanisms/controls.js",
     "name": "bindControls",
@@ -2990,6 +3040,17 @@
     "testFile": "site/demos/sun/controls.test.js"
   },
   {
+    "description": "Binds pointer-drag look-around listeners on the landscape canvas.",
+    "filePath": "site/demos/landscape/input.js",
+    "name": "bindDragLook",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/input.test.js"
+  },
+  {
     "description": "Wires the sun demo's time slider to ask for its hour as a number.",
     "filePath": "site/demos/sun/controls.js",
     "name": "bindHour",
@@ -3015,6 +3076,16 @@
       "walkable-worlds"
     ],
     "testFile": "site/demos/walk/look.test.js"
+  },
+  {
+    "description": "Points one compiled WebGL2 program's sampler uniforms at their fixed texture units.",
+    "filePath": "site/js/gl-bindings.js",
+    "name": "bindOneProgramSamplers",
+    "tags": [
+      "3d-rendering",
+      "outdoor"
+    ],
+    "testFile": "site/js/gl-bindings.test.js"
   },
   {
     "description": "Wires drag-to-orbit and wheel-to-zoom on a canvas for whichever 3D view is current.",
@@ -3100,6 +3171,17 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "Binds the uploaded clipmap terrain height atlas texture onto TERRAIN_HEIGHT_UNIT.",
+    "filePath": "site/js/gl-bindings.js",
+    "name": "bindTerrainAtlas",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "clipmap"
+    ],
+    "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
     "description": "Binds material albedo, metal-rough and normal textures or their neutral 1x1 defaults onto units 0 to 2.",
     "filePath": "site/js/gl-bindings.js",
     "name": "bindTexturesSlot",
@@ -3135,6 +3217,17 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Binds WASD and arrow key walking loop on window for the landscape demo.",
+    "filePath": "site/demos/landscape/input.js",
+    "name": "bindWalkKeys",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/input.test.js"
   },
   {
     "description": "Deterministic bisection root finder used for the filament heat balances.",
@@ -3642,6 +3735,17 @@
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
+    "description": "Builds the solid finest-level clipmap grid mesh with integer grid coordinates.",
+    "filePath": "crates/simbiguity-render/src/clipmap.rs",
+    "name": "build_center_mesh",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "clipmap"
+    ],
+    "testFile": "crates/simbiguity-render/src/clipmap.rs"
+  },
+  {
     "description": "Helper for build_circuit",
     "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
     "name": "build_circuit",
@@ -3680,10 +3784,32 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Constructs the complete outdoor landscape scene with clipmap terrain, rock LOD meshes, octahedral impostor atlas and 10k instances.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+    "name": "build_landscape_scene",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
+  },
+  {
     "description": "Builds a line mesh using screen-space normal extrusion with mitre joins.",
     "filePath": "crates/simbiguity-plot/src/line.rs",
     "name": "build_line_mesh",
     "testFile": "crates/simbiguity-plot/src/line.rs"
+  },
+  {
+    "description": "Builds a local triangle-mesh collider patch around the walking camera on the heightfield.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+    "name": "build_local_collider",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
   },
   {
     "description": "Builds the anisotropic paper sheet preset with a central fountain-pen ink drop.",
@@ -3750,6 +3876,17 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
+    "description": "Builds the shared coarse clipmap ring mesh together with its outer ring and four L-trim index slices.",
+    "filePath": "crates/simbiguity-render/src/clipmap.rs",
+    "name": "build_ring_mesh",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "clipmap"
+    ],
+    "testFile": "crates/simbiguity-render/src/clipmap.rs"
   },
   {
     "description": "Adds the Mechanisms room's still scenery: floor, walls with a doorway, cabinet, lever post and ceiling rose.",
@@ -6142,6 +6279,28 @@
     "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
+    "description": "Clamps solar hour values to the landscape demo daytime slider bounds.",
+    "filePath": "site/demos/landscape/state.js",
+    "name": "clampHour",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/state.test.js"
+  },
+  {
+    "description": "Clamps atmospheric turbidity to the physical alpine-to-hazy slider range.",
+    "filePath": "site/demos/landscape/state.js",
+    "name": "clampTurbidity",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/state.test.js"
+  },
+  {
     "description": "Keeps a ranged float draw half-open below hi using float next_down, for any sign of hi.",
     "filePath": "crates/simbiguity-core/src/rng.rs",
     "name": "clamp_below",
@@ -6806,6 +6965,17 @@
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "compute_mutual_gravity_potential",
     "testFile": "crates/simbiguity-physics/src/world.rs"
+  },
+  {
+    "description": "Evaluates simbiguity-sky solar position, daylight, exposure and Rayleigh/aerosol aerial perspective atmosphere for an hour and turbidity.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+    "name": "compute_sky_lighting",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
   },
   {
     "description": "Computes spring potential energy",
@@ -8108,6 +8278,16 @@
     "tags": [
       "3d-rendering",
       "pbr-lighting"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Issues an instanced WebGL2 draw with per-instance position/scale, quaternion rotation and colour tint attributes.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "drawInstancedTransforms",
+    "tags": [
+      "3d-rendering",
+      "outdoor"
     ],
     "testFile": "site/js/gl-ops.test.js"
   },
@@ -10474,6 +10654,17 @@
     "testFile": "site/demos/materials/glass-controls.test.js"
   },
   {
+    "description": "Formats a fractional solar hour into a zero-padded HH:MM clock string.",
+    "filePath": "site/demos/landscape/readouts.js",
+    "name": "formatHour",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/readouts.test.js"
+  },
+  {
     "description": "Produces clamped, formatted input values and display labels for the metal substrate picker and thin-film thickness slider.",
     "filePath": "site/demos/materials/metal-controls.js",
     "name": "formatMetalFilmReadouts",
@@ -11453,6 +11644,17 @@
     "testFile": "site/demos/indirect/state.test.js"
   },
   {
+    "description": "Serializes non-default landscape demo settings into a shareable URL hash.",
+    "filePath": "site/demos/landscape/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/state.test.js"
+  },
+  {
     "description": "Writes a material library page state as a URL hash, leaving defaults out.",
     "filePath": "site/demos/material-library/state.js",
     "name": "hashFromState",
@@ -11671,6 +11873,17 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Computes the unit surface normal of a Heightfield via central finite differences.",
+    "filePath": "crates/simbiguity-render/src/clipmap.rs",
+    "name": "heightfield_normal",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "clipmap"
+    ],
+    "testFile": "crates/simbiguity-render/src/clipmap.rs"
   },
   {
     "description": "Which body a hand holds and how far in millimetres the held point hangs from the hand: the grip spring's stretch, read for the panel.",
@@ -12697,6 +12910,17 @@
     "testFile": "site/demos/fluids/state.test.js"
   },
   {
+    "description": "Reports whether a keyboard event code is handled as a landscape movement key.",
+    "filePath": "site/demos/landscape/input.js",
+    "name": "isWalkKey",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/input.test.js"
+  },
+  {
     "description": "Whether the walk demo handles a key code, so the page should not scroll on it.",
     "filePath": "site/demos/walk/controls.js",
     "name": "isWalkKey",
@@ -13133,6 +13357,28 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/metamerism.rs"
+  },
+  {
+    "description": "Builds the JavaScript Landscape wrapper class over instantiated render WASM exports.",
+    "filePath": "site/js/landscape-bridge.js",
+    "name": "landscapeClass",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/js/landscape-bridge.test.js"
+  },
+  {
+    "description": "Names the sixteen f64 telemetry slots produced by render_landscape_readouts.",
+    "filePath": "site/js/landscape-bridge.js",
+    "name": "landscapeReadoutsFromArray",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/js/landscape-bridge.test.js"
   },
   {
     "description": "The last error message the bridge recorded.",
@@ -14144,6 +14390,17 @@
     "testFile": "crates/simbiguity/examples/room_with_a_falling_book.rs"
   },
   {
+    "description": "Converts pointer drag pixel deltas into yaw and pitch radian deltas for the landscape camera.",
+    "filePath": "site/demos/landscape/input.js",
+    "name": "lookDelta",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/input.test.js"
+  },
+  {
     "description": "Turn in degrees for a mouse move in pixels: right turns right, down looks down, 0.2 degrees per pixel.",
     "filePath": "site/demos/walk/look.js",
     "name": "lookDelta",
@@ -14776,6 +15033,23 @@
     ]
   },
   {
+    "description": "Initializes the outdoor landscape WebGL2 demo: boots the landscape WASM bridge, binds controls, drag-look, and walk-key listeners, runs the requestAnimationFrame loop, and reports unsupported HDR float render targets.",
+    "filePath": "site/demos/landscape/demo.js",
+    "name": "main",
+    "scenarios": [
+      "landscape-standing-on-a-hill-at-noon",
+      "landscape-sunset-aerial-perspective",
+      "landscape-flying-high-with-clipmap-rings",
+      "landscape-empty-flat-world",
+      "landscape-no-float-render-targets"
+    ],
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ]
+  },
+  {
     "description": "Boots the material library demo: loads the bridge and WebGL executor, uploads meshes and textures, and wires the view buttons, picker, bulb clock and camera input.",
     "filePath": "site/demos/material-library/demo.js",
     "name": "main",
@@ -15128,6 +15402,17 @@
     "tags": [
       "3d-rendering",
       "air"
+    ],
+    "testFile": "crates/simbiguity-render/src/media.rs"
+  },
+  {
+    "description": "Marches combined local participating media and exponential Rayleigh/aerosol atmosphere along a froxel ray.",
+    "filePath": "crates/simbiguity-render/src/media.rs",
+    "name": "march_atmosphere",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "aerial"
     ],
     "testFile": "crates/simbiguity-render/src/media.rs"
   },
@@ -19459,6 +19744,17 @@
     "testFile": "site/demos/indirect/controls.test.js"
   },
   {
+    "description": "Derives pressed toggle states and crosshair visibility for the landscape demo control panel.",
+    "filePath": "site/demos/landscape/controls.js",
+    "name": "pressedStates",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controls.test.js"
+  },
+  {
     "description": "Which night demo buttons read as pressed and which control groups show for a state.",
     "filePath": "site/demos/night/controls.js",
     "name": "pressedStates",
@@ -19792,6 +20088,17 @@
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
   },
   {
+    "description": "Appends two CCW triangles for a clipmap grid quad split along the consistent diagonal.",
+    "filePath": "crates/simbiguity-render/src/clipmap.rs",
+    "name": "push_quad",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "clipmap"
+    ],
+    "testFile": "crates/simbiguity-render/src/clipmap.rs"
+  },
+  {
     "description": "Appends a vertex to a clipped polygon loop while skipping consecutive duplicates within tolerance.",
     "filePath": "crates/simbiguity-physics/src/fracture/polyhedron.rs",
     "name": "push_unique_seq",
@@ -20087,6 +20394,17 @@
     "testFile": "crates/simbiguity-optics/src/aperture.rs"
   },
   {
+    "description": "Evaluates the normalized Rayleigh molecular scattering phase function per steradian.",
+    "filePath": "crates/simbiguity-render/src/media.rs",
+    "name": "rayleigh_phase",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "aerial"
+    ],
+    "testFile": "crates/simbiguity-render/src/media.rs"
+  },
+  {
     "description": "Rows for the reactions table: colour, name, progress and what is seen.",
     "filePath": "site/demos/chemistry/readouts.js",
     "name": "reactionRows",
@@ -20288,6 +20606,17 @@
       "indirect-light"
     ],
     "testFile": "site/demos/indirect/readouts.test.js"
+  },
+  {
+    "description": "Formats landscape telemetry readouts into display strings keyed by DOM element id.",
+    "filePath": "site/demos/landscape/readouts.js",
+    "name": "readoutText",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/readouts.test.js"
   },
   {
     "description": "The materials readout strings for one frame, with dashes for distance and lux in ring mode.",
@@ -21784,6 +22113,292 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
+    "description": "Returns the pointer to the encoded landscape command buffer words.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_commands_ptr",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Encodes one outdoor landscape frame into the command buffer and returns its word count.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_encode",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Releases a landscape view slot by handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_free",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Turns the landscape camera by yaw and pitch radian deltas.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_look",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the number of registered meshes in the landscape scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_mesh_count",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the index count of a landscape mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_mesh_indices_len",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the pointer to a landscape mesh u32 triangle index buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_mesh_indices_ptr",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the float count of a landscape mesh UV and tangent surface buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_mesh_surface_len",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the pointer to a landscape mesh surface attribute buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_mesh_surface_ptr",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the float count of a landscape mesh vertex buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_mesh_vertices_len",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the pointer to a landscape mesh vertex buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_mesh_vertices_ptr",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Creates a new outdoor landscape view with solar hour, turbidity, view mode, world preset and debug rings flag.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_new",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Refreshes and returns the count of landscape telemetry readouts.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_readouts",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the pointer to the landscape f64 telemetry readouts array.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_readouts_ptr",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Resets the landscape camera and character controller back to the starting hilltop overlook.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_reset",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Toggles clipmap debug ring colouring on the landscape terrain.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_set_debug_rings",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Updates solar hour and atmospheric turbidity for the landscape daylight and aerial perspective.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_set_sky",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Switches the landscape camera between first-person Walk and high-altitude Fly overview.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_set_view",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Switches the landscape world between 4 km procedural hills with 10k rocks and an empty flat plane.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_set_world",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Advances first-person walking or aerial flying motion over the landscape terrain.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_step",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the number of uploaded textures in the landscape scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_texture_count",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the texel height of a landscape scene texture.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_texture_height",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the byte length of a landscape texture RGBA8 pixel buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_texture_pixels_len",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the pointer to a landscape texture RGBA8 pixel buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_texture_pixels_ptr",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns whether a landscape texture is sRGB encoded.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_texture_srgb",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns the texel width of a landscape scene texture.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_texture_width",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Byte length of the 3D bridge last error message.",
@@ -23299,6 +23914,17 @@
     "testFile": "crates/simbiguity-sky/src/moon.rs"
   },
   {
+    "description": "Builds a flat-faceted detailed or coarse granite boulder mesh for outdoor instancing.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+    "name": "rock_mesh",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
+  },
+  {
     "description": "A steel ball rolling in a tilted walnut box for 2 s: rolling rumble driven at the ball's position plus knocks on the end walls, and where it stopped.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "roll_sound",
@@ -23881,6 +24507,17 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal/src/network.rs"
+  },
+  {
+    "description": "Deterministically scatters instanced boulders across the 4 km heightfield with unit quaternion rotations and natural stone tints.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+    "name": "scatter_rocks",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
   },
   {
     "description": "The scene number the chemistry bridge expects.",
@@ -25796,6 +26433,17 @@
     "testFile": "site/demos/indirect/state.test.js"
   },
   {
+    "description": "Parses the landscape demo URL hash into a validated state object.",
+    "filePath": "site/demos/landscape/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/state.test.js"
+  },
+  {
     "description": "Reads a material library page state from a URL hash, falling back field by field on bad values.",
     "filePath": "site/demos/material-library/state.js",
     "name": "stateFromHash",
@@ -26683,6 +27331,17 @@
     "testFile": "site/demos/indirect/controls.test.js"
   },
   {
+    "description": "Syncs landscape demo sliders, outputs, toggle buttons and crosshair to current state.",
+    "filePath": "site/demos/landscape/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controls.test.js"
+  },
+  {
     "description": "Synchronizes aria attributes, headings, plaster labels, speed and pause text in the DOM.",
     "filePath": "site/demos/moisture/controls.js",
     "name": "syncControls",
@@ -27530,6 +28189,17 @@
     "testFile": "crates/simbiguity-optics/src/trace.rs"
   },
   {
+    "description": "Computes the border morph factor ramping linearly across the outer 25 percent of a clipmap ring.",
+    "filePath": "crates/simbiguity-render/src/clipmap.rs",
+    "name": "transition_alpha",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "clipmap"
+    ],
+    "testFile": "crates/simbiguity-render/src/clipmap.rs"
+  },
+  {
     "description": "A catalog material's transmission loss in dB at each octave band, from the mass law, never below 0.",
     "filePath": "crates/simbiguity-audio/src/materials.rs",
     "name": "transmission_loss",
@@ -27964,6 +28634,28 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Uploads or updates in place the clipmap terrain 16-bit RGBA8 height atlas on TERRAIN_HEIGHT_UNIT.",
+    "filePath": "site/js/gl-bindings.js",
+    "name": "uploadTerrainAtlas",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "clipmap"
+    ],
+    "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Creates or updates a NEAREST CLAMP_TO_EDGE RGBA8 texture for the clipmap terrain height atlas.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "uploadTerrainTexture",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "clipmap"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
     "description": "Uploads every mesh and texture from the current Materials WASM view to WebGL2Executor.",
     "filePath": "site/demos/materials/demo.js",
     "name": "uploadViewAssets",
@@ -28262,6 +28954,17 @@
       "rigid-body-contacts"
     ],
     "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Computes forward, strafe and turn movement axes from a set of held keyboard codes.",
+    "filePath": "site/demos/landscape/input.js",
+    "name": "walkInput",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/input.test.js"
   },
   {
     "description": "The furthest the listener can walk: the end of the library less a small gap.",
@@ -29540,6 +30243,17 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Borrows a mutable LandscapeView slot by 1-based WASM handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "with_view",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
     "description": "Runs a closure on the heat scene behind a handle, or fails with the handle error.",
     "filePath": "crates/simbiguity-thermal-wasm/src/slot.rs",
     "name": "with_view",
@@ -29731,6 +30445,17 @@
     "testFile": "site/demos/indirect/readouts.test.js"
   },
   {
+    "description": "Writes formatted landscape readout strings into their matching DOM elements.",
+    "filePath": "site/demos/landscape/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/readouts.test.js"
+  },
+  {
     "description": "Writes formatted moisture readout text and toggles scene-specific row visibility in the DOM.",
     "filePath": "site/demos/moisture/readouts.js",
     "name": "writeReadouts",
@@ -29864,6 +30589,20 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
+  },
+  {
+    "description": "Yields one macrotask turn via setTimeout so WebGL2 startup never blocks browser paint.",
+    "filePath": "site/demos/landscape/demo.js",
+    "name": "yieldTask",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "untestabilityReason": {
+      "justification": "One-line setTimeout(r, 0) macrotask yield helper used during browser startup",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Preetham's zenith chromaticity polynomial in turbidity and sun zenith angle.",

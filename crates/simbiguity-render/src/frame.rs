@@ -19,15 +19,33 @@ use simbiguity_math::{Mat4, Vec3};
 
 use crate::brdf::exposure;
 use crate::camera::Camera;
-use crate::commands::{Blend, Command, CommandBuffer, Cull, Program, Uniform};
-use crate::media::Froxels;
+use crate::commands::{
+    Blend, Command, CommandBuffer, Cull, Program, Uniform, INSTANCE_TRANSFORM_STRIDE,
+};
+use crate::cull::Frustum;
+use crate::media::{Froxels, ATMOS_UNIFORM_COUNT};
+use crate::pick::Aabb;
 use crate::pipeline::{HdrPipeline, Tone};
 use crate::portals::Visibility;
-use crate::scene::{MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS};
+use crate::scene::{Material, MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS, NO_TEXTURE};
 use crate::shadow_pass::Shadows;
 use crate::taa::TaaHistory;
 
 mod gi;
+
+/// Per-frame culling and LOD counts recorded by [`encode_frame`] across all
+/// [`crate::InstanceSet`]s in the scene.
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InstanceStats {
+    /// Instances drawn with their full-detail mesh (LOD 0).
+    pub lod0: u32,
+    /// Instances drawn with a coarser [`crate::LodLevel`] mesh.
+    pub lod_coarse: u32,
+    /// Instances drawn as octahedral billboard [`crate::Impostor`]s.
+    pub impostors: u32,
+    /// Instances skipped by frustum culling.
+    pub culled: u32,
+}
 
 /// Writes one frame of `scene` seen through `camera` at `width × height`
 /// pixels into `out` (which is cleared first).
@@ -44,6 +62,12 @@ pub struct FrameBuf {
     pub glows: Vec<usize>,
     /// Particle offsets.
     pub offsets: Vec<[f32; 3]>,
+    /// Reusable per-LOD transform buckets for [`crate::InstanceSet`] encoding.
+    pub inst_buckets: Vec<Vec<[f32; INSTANCE_TRANSFORM_STRIDE]>>,
+    /// Reusable impostor transform bucket for [`crate::InstanceSet`] encoding.
+    pub impostor_instances: Vec<[f32; INSTANCE_TRANSFORM_STRIDE]>,
+    /// Culling and LOD counts from the last encoded frame.
+    pub last_instance_stats: InstanceStats,
     /// Temporal anti-aliasing history: the jitter frame and last frame's
     /// camera. Kept across frames (not touched by [`FrameBuf::clear`]),
     /// which is why a view that wants TAA must reuse one `FrameBuf`.
@@ -51,6 +75,9 @@ pub struct FrameBuf {
     /// The [`crate::Probes::version`] last sent to the GPU, so the atlas
     /// crosses only when the probes change. Kept across frames.
     pub probes_sent: Option<u64>,
+    /// The [`crate::Clipmap::version`] last sent to the GPU, so the toroidal
+    /// height atlas crosses only when a clipmap ring shifts. Kept across frames.
+    pub terrain_sent: Option<u64>,
 }
 
 impl FrameBuf {
@@ -115,15 +142,22 @@ fn encode(
 ) {
     out.clear();
     let (w, h) = (width.max(1), height.max(1));
+    let origin = scene.floating_origin;
     let camera_vp = camera.view_projection(f64::from(w) / f64::from(h));
+    let rel_camera_vp = if origin == Vec3::ZERO {
+        camera_vp
+    } else {
+        camera_vp * Mat4::translation(origin)
+    };
     let taa = if scene.post.taa {
-        Some(buf.taa.begin(&camera_vp, w, h))
+        Some(buf.taa.begin(&rel_camera_vp, w, h))
     } else {
         buf.taa.reset();
         None
     };
-    let view_proj = mat(taa.as_ref().map_or(&camera_vp, |t| &t.view_proj));
+    let view_proj = mat(taa.as_ref().map_or(&rel_camera_vp, |t| &t.view_proj));
     let eye = camera.eye();
+    let rel_eye = eye - origin;
     // Deforming meshes go first, so every pass below (shadows included)
     // draws this frame's shape.
     for id in &scene.dynamic_meshes {
@@ -145,7 +179,8 @@ fn encode(
         program: None,
         view_proj,
         scene,
-        eye,
+        eye: rel_eye,
+        origin,
         lights: visible.map(|v| v.lights.as_slice()),
         lod_scale: f64::from(h) / simbiguity_math::float::tan(camera.fov_y() * 0.5),
         shadows: &shadows,
@@ -159,9 +194,13 @@ fn encode(
         .opaque
         .iter()
         .any(|&i| scene.nodes[i].material.has_subsurface());
-    // Light in the air needs real units, so only the physical camera
-    // draws a medium; clear air draws nothing extra.
-    let air = scene.post.tone == Tone::Filmic && scene.medium.is_active();
+    // Light in the air and aerial perspective need real units, so only the
+    // physical camera draws them; clear air with no atmosphere draws nothing.
+    let active_atmos = (scene.post.tone == Tone::Filmic)
+        .then(|| scene.atmosphere.as_ref().filter(|a| a.is_active()))
+        .flatten();
+    let air =
+        scene.post.tone == Tone::Filmic && (scene.medium.is_active() || active_atmos.is_some());
     // Volumetric clouds also need real units; clear sky (cover = 0) skips
     // both the shadow map and ray-march passes completely.
     let active_clouds = (scene.post.tone == Tone::Filmic)
@@ -173,7 +212,7 @@ fn encode(
     let hdr =
         (scene.post.tone == Tone::Filmic || glows || taa.is_some() || has_transmission || has_sss)
             .then(|| HdrPipeline::new(w, h));
-    let drawn_vp = taa.as_ref().map_or(&camera_vp, |t| &t.view_proj);
+    let drawn_vp = taa.as_ref().map_or(&rel_camera_vp, |t| &t.view_proj);
     let inv_view_proj = drawn_vp.inverse().map(|m| mat(&m));
     // Screen-space indirect light, like the air, needs real units.
     let gi = scene.post.tone == Tone::Filmic
@@ -220,6 +259,27 @@ fn encode(
 
     for &i in &buf.opaque {
         enc.draw(NodeId(i));
+    }
+
+    if let Some(terrain) = scene.terrain.as_ref().filter(|t| t.visible) {
+        if buf.terrain_sent != Some(terrain.clipmap.version) {
+            let (aw, ah) = terrain.clipmap.atlas_size();
+            enc.out
+                .push_upload_terrain(aw, ah, terrain.clipmap.atlas_words());
+            buf.terrain_sent = Some(terrain.clipmap.version);
+        }
+        enc.draw_terrain(terrain);
+    }
+
+    buf.last_instance_stats = InstanceStats::default();
+    if !scene.instance_sets.is_empty() {
+        let frustum = Frustum::from_view_projection(&camera_vp);
+        for set in &scene.instance_sets {
+            if set.transforms.is_empty() {
+                continue;
+            }
+            enc.draw_instance_set(set, &frustum, eye, buf);
+        }
     }
 
     let mut pre_sss_source: Option<u32> = None;
@@ -391,7 +451,15 @@ fn encode(
             if let (true, Some(inv)) = (air, inv_view_proj) {
                 p.air_begin(enc.out);
                 enc.use_program(Program::Air);
-                let froxels = Froxels::new(w, h, scene.medium.far);
+                let air_far = if active_atmos.is_some() {
+                    scene.medium.far.max(8_000.0)
+                } else {
+                    scene.medium.far
+                };
+                let mut froxels = Froxels::new(w, h, air_far);
+                if active_atmos.is_some() && !scene.medium.is_active() {
+                    froxels.slices = 16;
+                }
                 enc.out
                     .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
                 for (slot, v) in Uniform::AIR
@@ -400,7 +468,20 @@ fn encode(
                 {
                     enc.out.push(&Command::SetUniformVec4(*slot, *v));
                 }
-                source = p.air_passes(source, enc.out);
+                let atmos_u =
+                    active_atmos.map_or([[0.0; 4]; ATMOS_UNIFORM_COUNT], |a| a.uniforms(origin.y));
+                for (slot, v) in Uniform::ATMOS.iter().zip(atmos_u.iter()) {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                p.air_march_pass(enc.out);
+
+                enc.use_program(Program::AirApply);
+                enc.out
+                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+                for (slot, v) in Uniform::ATMOS.iter().zip(atmos_u.iter()) {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                source = p.air_apply_pass(source, enc.out);
             }
             // Night vision sits between exposure and the tone curve: it
             // needs the exposure (to get back to cd/m²) and how many
@@ -459,6 +540,8 @@ struct Encoder<'a> {
     view_proj: [f32; 16],
     scene: &'a Scene,
     eye: Vec3,
+    /// Camera-relative floating origin subtracted from world positions in f64.
+    origin: Vec3,
     /// Which of the scene's lights to send; `None` = the first eight.
     lights: Option<&'a [usize]>,
     /// Viewport height ÷ tan(half the field of view): multiply a size ÷
@@ -499,11 +582,18 @@ impl Encoder<'_> {
             Uniform::Eye,
             [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
         ));
-        if matches!(p, Program::Pbr | Program::Ssr | Program::Transmission) {
+        if matches!(
+            p,
+            Program::Pbr
+                | Program::Terrain
+                | Program::InstancedXform
+                | Program::Ssr
+                | Program::Transmission
+        ) {
             self.push_probe_uniforms();
         }
         let o = &mut *self.out;
-        if matches!(p, Program::Clouds | Program::CloudApply) {
+        if matches!(p, Program::Clouds | Program::CloudApply | Program::AirApply) {
             o.push(&Command::SetUniformF32(
                 Uniform::Exposure,
                 exposure(self.scene.ev100) as f32,
@@ -513,9 +603,17 @@ impl Encoder<'_> {
         // same shadow maps, as the surfaces.
         if matches!(
             p,
-            Program::Pbr | Program::Air | Program::Motes | Program::Ssr | Program::Transmission
+            Program::Pbr
+                | Program::Terrain
+                | Program::InstancedXform
+                | Program::Impostor
+                | Program::Air
+                | Program::Motes
+                | Program::Ssr
+                | Program::Transmission
         ) {
             let s = self.scene;
+            let origin = self.origin;
             o.push(&Command::SetUniformF32(
                 Uniform::Exposure,
                 exposure(s.ev100) as f32,
@@ -546,6 +644,11 @@ impl Encoder<'_> {
                     .take(MAX_LIGHTS)
                     .map(|(i, l)| {
                         let mut p = l.pack();
+                        if p[3] > 0.5 && origin != Vec3::ZERO {
+                            p[0] -= origin.x as f32;
+                            p[1] -= origin.y as f32;
+                            p[2] -= origin.z as f32;
+                        }
                         p[14] = sh.slot_word(i);
                         p
                     }),
@@ -562,7 +665,7 @@ impl Encoder<'_> {
             {
                 o.push(&Command::BindProjector(image.0));
             }
-            if p == Program::Pbr {
+            if matches!(p, Program::Pbr | Program::Terrain | Program::InstancedXform) {
                 if let Some(lut) = s.energy_lut {
                     o.push(&Command::BindLut(lut.0));
                 }
@@ -631,7 +734,12 @@ impl Encoder<'_> {
         let m = &n.material;
         let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
         let o = &mut *self.out;
-        o.push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
+        let model = if self.origin == Vec3::ZERO {
+            n.transform
+        } else {
+            Mat4::translation(-self.origin) * n.transform
+        };
+        o.push(&Command::SetUniformMat4(Uniform::Model, mat(&model)));
         o.push(&Command::SetUniformVec4(
             Uniform::Color,
             [m.color[0], m.color[1], m.color[2], m.alpha],
@@ -718,6 +826,249 @@ impl Encoder<'_> {
         o.push(&Command::DrawIndexed { count, first: 0 });
     }
 
+    fn push_pbr_material(&mut self, m: &Material) {
+        let emissive = if m.shading == Shading::Pbr && self.scene.post.tone == Tone::Filmic {
+            m.emissive * exposure(self.scene.ev100) as f32
+        } else {
+            m.emissive
+        };
+        let o = &mut *self.out;
+        o.push(&Command::SetUniformVec4(
+            Uniform::Color,
+            [m.color[0], m.color[1], m.color[2], m.alpha],
+        ));
+        o.push(&Command::SetUniformF32(Uniform::Emissive, emissive));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Surface,
+            [m.roughness, m.metallic, m.transmission, m.ior],
+        ));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Coat,
+            [
+                m.clearcoat,
+                m.clearcoat_roughness,
+                m.anisotropy,
+                m.anisotropy_rotation,
+            ],
+        ));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Sheen,
+            [
+                m.sheen_color[0],
+                m.sheen_color[1],
+                m.sheen_color[2],
+                m.sheen_roughness,
+            ],
+        ));
+        let t = &m.maps;
+        o.push(&Command::SetUniformVec4(
+            Uniform::UvScale,
+            [
+                t.uv_scale[0],
+                t.uv_scale[1],
+                t.normal_strength,
+                if m.multiscatter { 1.0 } else { 0.0 },
+            ],
+        ));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Film,
+            [
+                if m.fresnel_lut.is_some() { 1.0 } else { 0.0 },
+                m.film_thickness_nm,
+                m.film_max_thickness_nm,
+                m.film_variation_nm,
+            ],
+        ));
+        if let Some(lut) = m.fresnel_lut {
+            o.push(&Command::BindFresnelLut(lut.0));
+        }
+        if self.sss {
+            o.push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
+        }
+        o.push(&Command::BindTextures(t.words()));
+        o.push(&Command::SetUniformF32(Uniform::Parallax, 0.0));
+    }
+
+    fn draw_terrain(&mut self, terrain: &crate::clipmap::Terrain) {
+        self.use_program(Program::Terrain);
+        self.push_pbr_material(&terrain.material);
+        let cfg = &terrain.clipmap.config;
+        let half_n = (cfg.validated_grid_size() / 2) as f32;
+        let span = (cfg.max_height - cfg.min_height).max(1e-3) as f32;
+        let levels = terrain.clipmap.levels.len() as f32;
+        let debug = if terrain.debug_rings { 1.0 } else { 0.0 };
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::TerrainHeight,
+            [cfg.min_height as f32, span, levels, debug],
+        ));
+        let center_count = self
+            .scene
+            .meshes
+            .get(terrain.center_mesh.0 as usize)
+            .map_or(0, |m| m.indices.len() as u32);
+        let slices = terrain.clipmap.ring_slices;
+        for lv in &terrain.clipmap.levels {
+            let (wx, wz) = lv.world_origin();
+            let rx = (wx - self.origin.x) as f32;
+            let rz = (wz - self.origin.z) as f32;
+            let t = lv.tile_size as i64;
+            let mod_gx = lv.origin_gx.rem_euclid(t) as f32;
+            let mod_gz = lv.origin_gz.rem_euclid(t) as f32;
+            self.out.push(&Command::SetUniformVec4(
+                Uniform::TerrainRing,
+                [rx, rz, lv.spacing as f32, half_n],
+            ));
+            self.out.push(&Command::SetUniformVec4(
+                Uniform::TerrainAtlas,
+                [mod_gx, mod_gz, lv.tile_size as f32, lv.level as f32],
+            ));
+            if lv.level == 0 {
+                self.out.push(&Command::BindMesh(terrain.center_mesh.0));
+                self.out.push(&Command::DrawIndexed {
+                    count: center_count,
+                    first: 0,
+                });
+            } else {
+                self.out.push(&Command::BindMesh(terrain.ring_mesh.0));
+                self.out.push(&Command::DrawIndexed {
+                    count: slices.outer_count,
+                    first: 0,
+                });
+                let (trim_first, trim_count) = slices.trims[lv.trim_index()];
+                if trim_count > 0 {
+                    self.out.push(&Command::DrawIndexed {
+                        count: trim_count,
+                        first: trim_first,
+                    });
+                }
+            }
+        }
+    }
+
+    fn draw_instance_set(
+        &mut self,
+        set: &crate::scene::InstanceSet,
+        frustum: &Frustum,
+        world_eye: Vec3,
+        buf: &mut FrameBuf,
+    ) {
+        let Some(base_mesh) = self.scene.meshes.get(set.mesh.0 as usize) else {
+            return;
+        };
+        let bounds = base_mesh.bounds();
+        let r_base = ((bounds.max - bounds.min).length() * 0.5).max(0.25);
+        let num_buckets = 1 + set.lods.len();
+        if buf.inst_buckets.len() < num_buckets {
+            buf.inst_buckets.resize_with(num_buckets, Vec::new);
+        }
+        for b in buf.inst_buckets.iter_mut().take(num_buckets) {
+            b.clear();
+        }
+        buf.impostor_instances.clear();
+
+        let origin = self.origin;
+        let lod_scale = self.lod_scale;
+        let has_impostor = set.impostor.is_some();
+        let imp_below = set.impostor.map_or(0.0, |i| i.below_pixels);
+
+        for t in &set.transforms {
+            let r = r_base * t.scale.max(0.0);
+            let ext = Vec3::new(r, r, r);
+            let aabb = Aabb {
+                min: t.translation - ext,
+                max: t.translation + ext,
+            };
+            if !frustum.intersects_aabb(&aabb) {
+                buf.last_instance_stats.culled += 1;
+                continue;
+            }
+            let d = (t.translation - world_eye).length();
+            let px = if d <= r {
+                f64::INFINITY
+            } else {
+                r / d * lod_scale
+            };
+            let packed = t.pack(origin);
+            if has_impostor && px < imp_below {
+                buf.impostor_instances.push(packed);
+                buf.last_instance_stats.impostors += 1;
+            } else {
+                let lod = set.lod_index_for(px);
+                buf.inst_buckets[lod].push(packed);
+                if lod == 0 {
+                    buf.last_instance_stats.lod0 += 1;
+                } else {
+                    buf.last_instance_stats.lod_coarse += 1;
+                }
+            }
+        }
+
+        let any_mesh = buf
+            .inst_buckets
+            .iter()
+            .take(num_buckets)
+            .any(|b| !b.is_empty());
+        if any_mesh {
+            self.use_program(Program::InstancedXform);
+            self.push_pbr_material(&set.material);
+            for lod in 0..num_buckets {
+                if buf.inst_buckets[lod].is_empty() {
+                    continue;
+                }
+                let mesh_id = if lod == 0 {
+                    set.mesh
+                } else {
+                    set.lods[lod - 1].mesh
+                };
+                let count = self
+                    .scene
+                    .meshes
+                    .get(mesh_id.0 as usize)
+                    .map_or(0, |m| m.indices.len() as u32);
+                if count == 0 {
+                    continue;
+                }
+                self.out.push(&Command::BindMesh(mesh_id.0));
+                self.out
+                    .push_draw_instanced_transforms(count, &buf.inst_buckets[lod]);
+            }
+        }
+
+        if let (false, Some(imp)) = (buf.impostor_instances.is_empty(), set.impostor) {
+            let quad_count = self
+                .scene
+                .meshes
+                .get(imp.quad_mesh.0 as usize)
+                .map_or(0, |m| m.indices.len() as u32);
+            if quad_count > 0 {
+                self.use_program(Program::Impostor);
+                self.out.push(&Command::SetUniformVec4(
+                    Uniform::Color,
+                    [
+                        set.material.color[0],
+                        set.material.color[1],
+                        set.material.color[2],
+                        1.0,
+                    ],
+                ));
+                self.out.push(&Command::SetUniformVec4(
+                    Uniform::Impostor,
+                    [imp.grid as f32, imp.radius as f32, 0.0, 0.0],
+                ));
+                self.out.push(&Command::BindTextures([
+                    imp.atlas.0,
+                    NO_TEXTURE,
+                    NO_TEXTURE,
+                ]));
+                self.out.push(&Command::SetCull(Cull::Off));
+                self.out.push(&Command::BindMesh(imp.quad_mesh.0));
+                self.out
+                    .push_draw_instanced_transforms(quad_count, &buf.impostor_instances);
+                self.out.push(&Command::SetCull(Cull::Back));
+            }
+        }
+    }
+
     fn draw_transmissive(&mut self, id: NodeId) {
         let mesh = self.lod_mesh(id);
         let n = &self.scene.nodes[id.0];
@@ -730,7 +1081,12 @@ impl Encoder<'_> {
             m.emissive
         };
         let o = &mut *self.out;
-        o.push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
+        let model = if self.origin == Vec3::ZERO {
+            n.transform
+        } else {
+            Mat4::translation(-self.origin) * n.transform
+        };
+        o.push(&Command::SetUniformMat4(Uniform::Model, mat(&model)));
         o.push(&Command::SetUniformVec4(
             Uniform::Color,
             [m.color[0], m.color[1], m.color[2], m.alpha],
@@ -1697,5 +2053,191 @@ mod tests {
         assert!(bind_shadow < cloud_march);
         assert!(cloud_march < cloud_apply);
         assert!(cloud_apply < air_pass);
+    }
+
+    /// Outdoor scene with clipmap terrain, instanced meshes with LOD + impostor,
+    /// aerial perspective atmosphere and floating origin encodes UploadTerrain
+    /// only when dirty, draws terrain + instanced + impostors, and runs air pass.
+    #[test]
+    fn outdoor_scene_encodes_terrain_instances_atmosphere_and_floating_origin() {
+        let mut s = Scene::new();
+        s.post = crate::Post::filmic();
+        s.floating_origin = Vec3::new(1000.0, 0.0, -2000.0);
+        let hf = crate::clipmap::FlatHeightfield { height: 0.0 };
+        let cfg = crate::clipmap::ClipmapConfig {
+            grid_size: 16,
+            levels: 3,
+            base_spacing: 2.0,
+            min_height: -10.0,
+            max_height: 100.0,
+        };
+        {
+            let t = s.add_terrain(cfg, Material::pbr([1.0; 3], 0.9, 0.0));
+            t.clipmap.update(1000.0, -2000.0, &hf);
+        }
+        let lod0 = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let lod1 = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let quad = s.add_mesh(crate::scene::Impostor::billboard_quad());
+        let atlas = s.add_texture(crate::scene::Texture {
+            width: 1,
+            height: 1,
+            pixels: vec![255, 255, 255, 255],
+            srgb: true,
+        });
+        s.add_instance_set(crate::scene::InstanceSet {
+            mesh: lod0,
+            material: Material::pbr([0.5; 3], 0.8, 0.0),
+            transforms: vec![
+                // Near: LOD 0
+                crate::scene::InstanceTransform {
+                    translation: Vec3::new(1000.0, 0.0, -2010.0),
+                    scale: 1.0,
+                    ..crate::scene::InstanceTransform::default()
+                },
+                // Mid: LOD 1
+                crate::scene::InstanceTransform {
+                    translation: Vec3::new(1000.0, 0.0, -2080.0),
+                    scale: 1.0,
+                    ..crate::scene::InstanceTransform::default()
+                },
+                // Far: Impostor
+                crate::scene::InstanceTransform {
+                    translation: Vec3::new(1000.0, 0.0, -2400.0),
+                    scale: 1.0,
+                    ..crate::scene::InstanceTransform::default()
+                },
+                // Behind camera: culled
+                crate::scene::InstanceTransform {
+                    translation: Vec3::new(1000.0, 0.0, -1950.0),
+                    scale: 1.0,
+                    ..crate::scene::InstanceTransform::default()
+                },
+            ],
+            lods: vec![crate::scene::LodLevel {
+                mesh: lod1,
+                below_pixels: 30.0,
+            }],
+            impostor: Some(crate::scene::Impostor {
+                atlas,
+                quad_mesh: quad,
+                grid: 8,
+                radius: 0.9,
+                below_pixels: 8.0,
+            }),
+        });
+        s.atmosphere = Some(crate::media::Atmosphere::rayleigh_only(
+            Vec3::new(0.0, 0.7, -0.7),
+            [1.0; 3],
+            100_000.0,
+        ));
+        let cam = crate::camera::FirstPersonCamera {
+            position: Vec3::new(1000.0, 5.0, -2000.0),
+            yaw: 0.0,
+            pitch: 0.0,
+            far: 4000.0,
+            ..crate::camera::FirstPersonCamera::default()
+        };
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        encode_frame(&s, &cam, 800, 600, &mut buf, &mut out);
+        let cs = CommandBuffer::decode(out.words()).expect("valid outdoor frame");
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::UploadTerrain { .. })));
+        assert!(cs.contains(&Command::SetProgram(Program::Terrain)));
+        assert!(cs.contains(&Command::SetProgram(Program::InstancedXform)));
+        assert!(cs.contains(&Command::SetProgram(Program::Impostor)));
+        assert!(cs.contains(&Command::FullscreenPass(Program::Air)));
+        assert!(cs.contains(&Command::FullscreenPass(Program::AirApply)));
+        assert_eq!(buf.last_instance_stats.lod0, 1);
+        assert_eq!(buf.last_instance_stats.lod_coarse, 1);
+        assert_eq!(buf.last_instance_stats.impostors, 1);
+        assert_eq!(buf.last_instance_stats.culled, 1);
+
+        // Encoding again without changing clipmap version skips UploadTerrain.
+        encode_frame(&s, &cam, 800, 600, &mut buf, &mut out);
+        let cs2 = CommandBuffer::decode(out.words()).expect("valid second outdoor frame");
+        assert!(!cs2
+            .iter()
+            .any(|c| matches!(c, Command::UploadTerrain { .. })));
+    }
+
+    /// Advisory acceptance test: frustum culling + LOD/impostor bucketing +
+    /// command encoding of 10 000 instances completes cleanly with zero steady-state
+    /// allocations and every instance accounted for.
+    #[test]
+    fn ten_thousand_instances_encode_cost() {
+        let mut s = Scene::new();
+        let lod0 = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let lod1 = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let quad = s.add_mesh(crate::scene::Impostor::billboard_quad());
+        let atlas = s.add_texture(crate::scene::Texture {
+            width: 1,
+            height: 1,
+            pixels: vec![255, 255, 255, 255],
+            srgb: true,
+        });
+        let mut transforms = Vec::with_capacity(10_000);
+        for i in 0..10_000usize {
+            let x = ((i % 100) as f64 - 50.0) * 40.0;
+            let z = ((i / 100) as f64 - 50.0) * 40.0;
+            transforms.push(crate::scene::InstanceTransform {
+                translation: Vec3::new(x, 0.0, z),
+                scale: 1.5,
+                ..crate::scene::InstanceTransform::default()
+            });
+        }
+        s.add_instance_set(crate::scene::InstanceSet {
+            mesh: lod0,
+            material: Material::pbr([0.4; 3], 0.85, 0.0),
+            transforms,
+            lods: vec![crate::scene::LodLevel {
+                mesh: lod1,
+                below_pixels: 28.0,
+            }],
+            impostor: Some(crate::scene::Impostor {
+                atlas,
+                quad_mesh: quad,
+                grid: 8,
+                radius: 0.9,
+                below_pixels: 9.0,
+            }),
+        });
+        let cam = crate::camera::FirstPersonCamera {
+            position: Vec3::new(0.0, 20.0, 0.0),
+            yaw: 0.0,
+            pitch: -0.1,
+            far: 4_000.0,
+            ..crate::camera::FirstPersonCamera::default()
+        };
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        // Warm up buffers.
+        encode_frame(&s, &cam, 800, 600, &mut buf, &mut out);
+        let st = buf.last_instance_stats;
+        assert_eq!(st.lod0 + st.lod_coarse + st.impostors + st.culled, 10_000);
+        assert!(
+            st.culled > 3_000,
+            "frustum should cull behind-camera instances"
+        );
+        assert!(st.impostors > 0, "distant instances should use impostors");
+
+        // Second encode reuses all buffer allocations and measures the steady-state
+        // culling + encoding cost against the 2 ms native-release budget.
+        let cap_out = out.capacity();
+        let start = std::time::Instant::now();
+        const SAMPLES: u32 = 8;
+        for _ in 0..SAMPLES {
+            encode_frame(&s, &cam, 800, 600, &mut buf, &mut out);
+        }
+        let per_frame_ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(SAMPLES);
+        assert_eq!(out.capacity(), cap_out);
+        const RELEASE_BUDGET_MS: f64 = 2.0;
+        if cfg!(not(debug_assertions)) {
+            assert!(
+                per_frame_ms <= RELEASE_BUDGET_MS,
+                "10 000 instances encode took {per_frame_ms:.3} ms (budget <= {RELEASE_BUDGET_MS} ms)"
+            );
+        }
     }
 }

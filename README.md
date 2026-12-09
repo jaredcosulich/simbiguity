@@ -181,6 +181,14 @@ double as the reference for how your own project can embed the engines.
   colliders, and the controller sweeps the capsule through them by collide and slide
   ([`crates/simbiguity-physics/src/character.rs`](crates/simbiguity-physics/src/character.rs);
   bridge: [`crates/simbiguity-walk-wasm`](crates/simbiguity-walk-wasm)).
+- [Outdoor worlds to the horizon](site/demos/landscape/) — a 4 km procedural mountain
+  landscape rendered with seven concentric geometry clipmap rings whose vertex count never
+  grows with world size ([`crates/simbiguity-render/src/clipmap.rs`](crates/simbiguity-render/src/clipmap.rs)),
+  10,000 instanced boulders with per-instance 3D transforms, frustum culling, screen-size
+  LOD and octahedral billboard impostors, and Rayleigh plus aerosol aerial perspective
+  ([`crates/simbiguity-render/src/media.rs`](crates/simbiguity-render/src/media.rs)). Walk
+  the hills in first person or fly high to inspect the crack-free rings. Needs a browser
+  that can render into floating-point images.
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

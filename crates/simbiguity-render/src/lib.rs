@@ -92,6 +92,7 @@ pub mod brdf;
 mod brdf_fresnel;
 mod brdf_layers;
 pub mod camera;
+pub mod clipmap;
 pub mod clouds;
 pub mod commands;
 pub mod cull;
@@ -122,13 +123,19 @@ pub mod trace;
 pub mod vision;
 
 pub use camera::{Camera, FirstPersonCamera, OrbitCamera};
+pub use clipmap::{
+    Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield,
+    Heightfield, ProceduralTerrain, RingIndexSlices, Terrain,
+};
 pub use clouds::{CloudLayer, CloudNoiseVolume, CloudType};
-pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform};
+pub use commands::{
+    Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
+};
 pub use cull::{Frustum, Plane};
 pub use decode::DecodeError;
 pub use eye::Eye;
-pub use frame::{encode_frame, encode_frame_culled, FrameBuf};
-pub use media::{DensityVolume, Medium};
+pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats};
+pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};
 pub use mesh::Mesh;
 pub use motes::Motes;
 pub use pick::{Aabb, Hit, Ray};
@@ -137,8 +144,9 @@ pub use portals::{Cell, CellId, Level, Portal, Visibility};
 pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes};
 pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
 pub use scene::{
-    Daylight, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene,
-    Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
+    Daylight, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightSource, LodLevel,
+    Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId,
+    MAX_LIGHTS, NO_TEXTURE,
 };
 pub use screen_gi::ScreenGi;
 pub use shadow::{Shadow, MAX_SHADOWS};

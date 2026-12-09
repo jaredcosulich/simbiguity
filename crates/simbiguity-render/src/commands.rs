@@ -43,6 +43,8 @@
 //! | 27 | `BindFresnelLut` | texture id (`u32`) of a spectral Fresnel or thin-film LUT |
 //! | 28 | `BindHeightMap`  | texture id (`u32`) of a normalised linear height map (POM) |
 //! | 29 | `BindCloudShadow`| render target id (`u32`) of the 2D cloud shadow map |
+//! | 30 | `DrawInstancedTransforms` | index count (`u32`), then `12 × f32` (3 `vec4` rows) per instance |
+//! | 31 | `UploadTerrain`  | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -135,6 +137,17 @@ pub enum Program {
     /// Full-screen pass: 2D cloud shadow transmittance map projected onto the
     /// ground (`site/js/shaders/cloud_shadow.frag`) for the sun's shadow term.
     CloudShadow = 20,
+    /// Geometry clipmap terrain (`site/js/shaders/terrain.vert` + `pbr.frag`):
+    /// fetches quantized 16-bit heights from the toroidal terrain atlas and
+    /// morphs ring borders for zero cracks.
+    Terrain = 21,
+    /// Full-transform instanced PBR meshes (`site/js/shaders/instanced_xform.vert`
+    /// and `pbr.frag`): translation, quaternion rotation, uniform scale and tint
+    /// per instance.
+    InstancedXform = 22,
+    /// Octahedral billboard impostors (`site/js/shaders/impostor.vert` +
+    /// `impostor.frag`) for distant instanced props.
+    Impostor = 23,
 }
 
 impl Program {
@@ -293,11 +306,42 @@ pub enum Uniform {
     CloudSky = 46,
     /// `vec4 u_cloudShadow`: `anchor_x`, `anchor_z`, `inv_span`, `active` (`1`/`0`).
     CloudShadow = 47,
+    /// `vec4 u_terrainRing`: camera-relative ring origin `xz`, `spacing`, `half_n`.
+    TerrainRing = 48,
+    /// `vec4 u_terrainAtlas`: integer `origin_gx`, `origin_gz`, `tile_size`, `level`.
+    TerrainAtlas = 49,
+    /// `vec4 u_terrainHeight`: `min_height`, `height_scale`, `levels`, `debug_rings`.
+    TerrainHeight = 50,
+    /// `vec4 u_atmosRayleigh`: sea-level Rayleigh `beta_R.rgb` (`m⁻¹`), `active` (`1`/`0`).
+    AtmosRayleigh = 51,
+    /// `vec4 u_atmosAerosol`: sea-level aerosol `beta_A.rgb` (`m⁻¹`), phase `g`.
+    AtmosAerosol = 52,
+    /// `vec4 u_atmosScale`: `H_R`, `H_A`, `floating_origin_y`, `sun_lux`.
+    AtmosScale = 53,
+    /// `vec4 u_atmosSun`: unit `sun_dir.xyz`, `turbidity`.
+    AtmosSun = 54,
+    /// `vec4 u_atmosSunColor`: linear `sun_color.rgb`, `sky_nits`.
+    AtmosSunColor = 55,
+    /// `vec4 u_atmosSkyColor`: linear `sky_color.rgb`, reserved `0`.
+    AtmosSkyColor = 56,
+    /// `vec4 u_impostor`: `grid`, `radius`, `0`, `0`.
+    Impostor = 57,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 48;
+    pub const COUNT: u32 = 58;
+
+    /// The aerial-perspective uniform slots, in [`crate::media::Atmosphere::uniforms`]
+    /// order.
+    pub const ATMOS: [Uniform; crate::media::ATMOS_UNIFORM_COUNT] = [
+        Uniform::AtmosRayleigh,
+        Uniform::AtmosAerosol,
+        Uniform::AtmosScale,
+        Uniform::AtmosSun,
+        Uniform::AtmosSunColor,
+        Uniform::AtmosSkyColor,
+    ];
 
     /// The cloud layer's uniform slots, in [`crate::clouds::CloudLayer::uniforms`]
     /// order.
@@ -371,6 +415,10 @@ pub const SCREEN: u32 = u32::MAX;
 
 /// `f32`s per light in [`Command::SetLights`].
 pub const LIGHT_STRIDE: usize = 16;
+
+/// `f32`s per instance in [`Command::DrawInstancedTransforms`]: three 4-float
+/// rows — `[tx, ty, tz, scale]`, `[qx, qy, qz, qw]`, `[r, g, b, a]`.
+pub const INSTANCE_TRANSFORM_STRIDE: usize = 12;
 
 /// How fragments combine with what is already drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -556,6 +604,26 @@ pub enum Command {
     /// Binds render target `id`'s colour image as `u_cloudShadowMap` in
     /// [`Program::Pbr`] for projected volumetric cloud shadows.
     BindCloudShadow(u32),
+    /// Draws the bound mesh once per full per-instance transform (translation,
+    /// rotation quaternion, uniform scale and colour tint).
+    DrawInstancedTransforms {
+        /// Indices per instance.
+        count: u32,
+        /// Packed per-instance transforms, [`INSTANCE_TRANSFORM_STRIDE`] floats
+        /// each: `[tx, ty, tz, scale]`, `[qx, qy, qz, qw]`, `[r, g, b, a]`.
+        transforms: Vec<[f32; INSTANCE_TRANSFORM_STRIDE]>,
+    },
+    /// Uploads the clipmap terrain's packed RGBA8 toroidal height atlas
+    /// (`width × height` texels packed as `R | (G << 8) | (B << 16) | (A << 24)`).
+    /// Only sent when a clipmap ring shifts.
+    UploadTerrain {
+        /// Texels across (`levels * tile_size`).
+        width: u32,
+        /// Texels down (`tile_size`).
+        height: u32,
+        /// `width · height` packed RGBA8 words.
+        texels: Vec<u32>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -728,6 +796,23 @@ impl CommandBuffer {
                 w.push(*id);
                 29
             }
+            Command::DrawInstancedTransforms { count, transforms } => {
+                w.push(*count);
+                w.reserve(transforms.len() * INSTANCE_TRANSFORM_STRIDE);
+                for t in transforms {
+                    w.extend(t.iter().map(|f| f.to_bits()));
+                }
+                30
+            }
+            Command::UploadTerrain {
+                width,
+                height,
+                texels,
+            } => {
+                w.extend([*width, *height]);
+                w.extend_from_slice(texels);
+                31
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -756,6 +841,38 @@ impl CommandBuffer {
         }
         let payload = (w.len() - header - 1) as u32;
         w[header] = 9 | (payload << 8);
+    }
+
+    /// Appends a [`Command::DrawInstancedTransforms`] command directly from a
+    /// slice without intermediate allocation.
+    pub fn push_draw_instanced_transforms(
+        &mut self,
+        count: u32,
+        transforms: &[[f32; INSTANCE_TRANSFORM_STRIDE]],
+    ) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(2 + transforms.len() * INSTANCE_TRANSFORM_STRIDE);
+        w.push(0);
+        w.push(count);
+        for t in transforms {
+            w.extend(t.iter().map(|f| f.to_bits()));
+        }
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 30 | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadTerrain`] command directly from packed RGBA8
+    /// words without cloning into a `Vec`.
+    pub fn push_upload_terrain(&mut self, width: u32, height: u32, texels: &[u32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend_from_slice(texels);
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 31 | (payload << 8);
     }
 
     /// Appends a SetLights command directly from an iterator of packed
@@ -845,14 +962,15 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_cloudShadow`, 47).
+    /// new. Uniform::COUNT is one past the last slot (`u_impostor`, 57).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::CloudShadow as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Impostor as u32 + 1);
+        assert_eq!(Uniform::TerrainRing as u32, Uniform::CloudShadow as u32 + 1);
         assert_eq!(Uniform::CloudShadow as u32, Uniform::CloudSky as u32 + 1);
         assert_eq!(Uniform::CloudLayer as u32, Uniform::Parallax as u32 + 1);
         assert_eq!(Uniform::Parallax as u32, Uniform::Subsurface as u32 + 1);
@@ -927,6 +1045,24 @@ mod tests {
         });
         assert_eq!(streamed.words(), built.words());
         assert_eq!(streamed.words()[2], 24 | (10 << 8));
+    }
+
+    /// `push_upload_terrain` streams the packed RGBA8 terrain clipmap atlas
+    /// without cloning, writing the exact words of `Command::UploadTerrain`
+    /// (opcode 31).
+    #[test]
+    fn push_upload_terrain_matches_enum() {
+        let texels = [0x80_80_12_34u32, 0x7f_81_56_78u32, 0x80_80_ab_cdu32];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_terrain(3, 1, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadTerrain {
+            width: 3,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 31 | (5 << 8));
     }
 
     /// Ambient occlusion and reflections are drawn over the whole screen,

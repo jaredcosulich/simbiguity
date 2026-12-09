@@ -482,6 +482,347 @@ pub fn ambient_source_term(ambient_lux: f64) -> f64 {
     ambient_lux.max(0.0) / PI
 }
 
+/// Number of `vec4` uniforms [`Atmosphere::uniforms`] packs for `air.frag` and
+/// `air_apply.frag`.
+pub const ATMOS_UNIFORM_COUNT: usize = 6;
+
+/// Isothermal scale height of Earth's Rayleigh (molecular) atmosphere, metres.
+pub const RAYLEIGH_SCALE_HEIGHT: f64 = 7994.0;
+
+/// Scale height of tropospheric Mie aerosols (haze / dust), metres.
+pub const AEROSOL_SCALE_HEIGHT: f64 = 1200.0;
+
+/// Sea-level Rayleigh scattering coefficients `β_R` (`m⁻¹`) for red (680 nm),
+/// green (550 nm) and blue (440 nm) in clear air (Bruneton & Neyret 2008).
+pub const RAYLEIGH_BETA_SEA_LEVEL: [f64; 3] = [5.8e-6, 13.5e-6, 33.1e-6];
+
+/// Rayleigh molecular phase function, per steradian:
+///
+/// ```text
+/// p_R(θ) = 3 / (16π) · (1 + cos² θ)
+/// ```
+///
+/// Integrates to 1 over the unit sphere and scatters equally forward and
+/// backward, half as strongly at right angles.
+pub fn rayleigh_phase(cos_theta: f64) -> f64 {
+    let c = cos_theta.clamp(-1.0, 1.0);
+    3.0 / (16.0 * PI) * (1.0 + c * c)
+}
+
+/// Exponential-atmosphere aerial perspective: distant mountains and forests
+/// lose contrast and shift toward the sky colour by wavelength-dependent
+/// Rayleigh and aerosol extinction `T = exp(−(τ_R + τ_A) · d / H)` and
+/// in-scattering toward the sun and sky.
+///
+/// Combines directly into the froxel participating-media pass (`air.frag` and
+/// `air_apply.frag`) so local fog, dust and horizon-scale aerial perspective
+/// compose seamlessly.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Atmosphere {
+    /// Sea-level Rayleigh extinction/scattering coefficients `[R, G, B]` (`m⁻¹`).
+    pub rayleigh_beta: [f64; 3],
+    /// Sea-level aerosol (Mie) extinction/scattering coefficients `[R, G, B]` (`m⁻¹`).
+    pub aerosol_beta: [f64; 3],
+    /// Rayleigh atmospheric scale height `H_R`, metres (default [`RAYLEIGH_SCALE_HEIGHT`]).
+    pub rayleigh_scale_height: f64,
+    /// Aerosol scale height `H_A`, metres (default [`AEROSOL_SCALE_HEIGHT`]).
+    pub aerosol_scale_height: f64,
+    /// Henyey–Greenstein forward-scattering asymmetry `g` for aerosols (default `0.76`).
+    pub aerosol_g: f64,
+    /// Unit direction toward the sun.
+    pub sun_direction: Vec3,
+    /// Linear RGB colour of direct sunlight (unit luminance).
+    pub sun_color: [f32; 3],
+    /// Direct sunlight illuminance reaching the ground, lux.
+    pub sun_lux: f64,
+    /// Linear RGB ambient sky tint (blue at noon, warm at sunset).
+    pub sky_color: [f32; 3],
+    /// Ambient sky luminance scale, cd/m².
+    pub sky_nits: f64,
+    /// Atmospheric turbidity (1.7 = alpine clear .. 10 = very hazy).
+    pub turbidity: f64,
+    /// Whether aerial perspective is active (`false` skips the extra work).
+    pub enabled: bool,
+}
+
+impl Default for Atmosphere {
+    fn default() -> Atmosphere {
+        Atmosphere {
+            rayleigh_beta: RAYLEIGH_BETA_SEA_LEVEL,
+            aerosol_beta: [0.0; 3],
+            rayleigh_scale_height: RAYLEIGH_SCALE_HEIGHT,
+            aerosol_scale_height: AEROSOL_SCALE_HEIGHT,
+            aerosol_g: 0.76,
+            sun_direction: Vec3::new(0.0, 1.0, 0.0),
+            sun_color: [1.0, 1.0, 1.0],
+            sun_lux: 100_000.0,
+            sky_color: [0.22, 0.48, 0.95],
+            sky_nits: 4000.0,
+            turbidity: 2.0,
+            enabled: false,
+        }
+    }
+}
+
+impl Atmosphere {
+    /// Pure clear sea-level Rayleigh atmosphere (no aerosols), using standard
+    /// sea-level coefficients [`RAYLEIGH_BETA_SEA_LEVEL`].
+    pub fn rayleigh_only(sun_direction: Vec3, sun_color: [f32; 3], sun_lux: f64) -> Atmosphere {
+        Atmosphere {
+            rayleigh_beta: RAYLEIGH_BETA_SEA_LEVEL,
+            aerosol_beta: [0.0; 3],
+            sun_direction: sun_direction.normalize().unwrap_or(Vec3::Y),
+            sun_color,
+            sun_lux: sun_lux.max(0.0),
+            turbidity: 1.7,
+            enabled: true,
+            ..Atmosphere::default()
+        }
+    }
+
+    /// Builds an [`Atmosphere`] from vertical optical depths `tau_rayleigh`
+    /// (e.g. `simbiguity_sky::atmosphere::rayleigh_depth`) and `tau_aerosol`
+    /// (`aerosol_depth`) for `[R, G, B]`, converting to sea-level extinction
+    /// via `β = τ / H`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_optical_depths(
+        tau_rayleigh: [f64; 3],
+        tau_aerosol: [f64; 3],
+        turbidity: f64,
+        sun_direction: Vec3,
+        sun_color: [f32; 3],
+        sun_lux: f64,
+        sky_color: [f32; 3],
+        sky_nits: f64,
+    ) -> Atmosphere {
+        let hr = RAYLEIGH_SCALE_HEIGHT;
+        let ha = AEROSOL_SCALE_HEIGHT;
+        Atmosphere {
+            rayleigh_beta: [
+                tau_rayleigh[0].max(0.0) / hr,
+                tau_rayleigh[1].max(0.0) / hr,
+                tau_rayleigh[2].max(0.0) / hr,
+            ],
+            aerosol_beta: [
+                tau_aerosol[0].max(0.0) / ha,
+                tau_aerosol[1].max(0.0) / ha,
+                tau_aerosol[2].max(0.0) / ha,
+            ],
+            rayleigh_scale_height: hr,
+            aerosol_scale_height: ha,
+            aerosol_g: 0.76,
+            sun_direction: sun_direction.normalize().unwrap_or(Vec3::Y),
+            sun_color,
+            sun_lux: sun_lux.max(0.0),
+            sky_color,
+            sky_nits: sky_nits.max(0.0),
+            turbidity,
+            enabled: true,
+        }
+    }
+
+    /// Whether this atmosphere contributes extinction or in-scatter.
+    pub fn is_active(&self) -> bool {
+        self.enabled
+            && (self.rayleigh_beta.iter().any(|&b| b > 0.0)
+                || self.aerosol_beta.iter().any(|&b| b > 0.0))
+    }
+
+    /// Closed-form integral of exponential density `exp(−max(y(t), 0) / H)`
+    /// along a segment of length `distance` (m) from altitude `y0` to `y1` (m).
+    pub fn optical_length(y0: f64, y1: f64, distance: f64, scale_height: f64) -> f64 {
+        let d = distance.max(0.0);
+        let h = scale_height.max(1.0);
+        if d <= 0.0 {
+            return 0.0;
+        }
+        let a0 = y0.max(0.0);
+        let a1 = y1.max(0.0);
+        let da = (a1 - a0) / h;
+        if float::abs(da) < 1e-4 {
+            d * float::exp(-0.5 * (a0 + a1) / h)
+        } else {
+            d * (float::exp(-a0 / h) - float::exp(-a1 / h)) / da
+        }
+    }
+
+    /// Per-channel atmospheric transmittance `[T_r, T_g, T_b]` over a path of
+    /// length `distance` (m) from altitude `y0` to `y1` (m):
+    /// `T = exp(−(β_R · L_R + β_A · L_A))`.
+    pub fn transmittance(&self, distance: f64, y0: f64, y1: f64) -> [f64; 3] {
+        if !self.is_active() || distance <= 0.0 {
+            return [1.0; 3];
+        }
+        let lr = Self::optical_length(y0, y1, distance, self.rayleigh_scale_height);
+        let la = Self::optical_length(y0, y1, distance, self.aerosol_scale_height);
+        [
+            float::exp(-(self.rayleigh_beta[0] * lr + self.aerosol_beta[0] * la)),
+            float::exp(-(self.rayleigh_beta[1] * lr + self.aerosol_beta[1] * la)),
+            float::exp(-(self.rayleigh_beta[2] * lr + self.aerosol_beta[2] * la)),
+        ]
+    }
+
+    /// Packs the atmosphere's uniforms for `air.frag` and `air_apply.frag`:
+    ///
+    /// ```text
+    /// [0] u_atmosRayleigh  beta_R.rgb, active (1 / 0)
+    /// [1] u_atmosAerosol   beta_A.rgb, aerosol_g
+    /// [2] u_atmosScale     H_R, H_A, floating_origin_y, sun_lux
+    /// [3] u_atmosSun       sun_dir.xyz, turbidity
+    /// [4] u_atmosSunColor  sun_color.rgb, sky_nits
+    /// [5] u_atmosSkyColor  sky_color.rgb, 0
+    /// ```
+    pub fn uniforms(&self, floating_origin_y: f64) -> [[f32; 4]; ATMOS_UNIFORM_COUNT] {
+        if !self.is_active() {
+            return [[0.0; 4]; ATMOS_UNIFORM_COUNT];
+        }
+        [
+            [
+                self.rayleigh_beta[0] as f32,
+                self.rayleigh_beta[1] as f32,
+                self.rayleigh_beta[2] as f32,
+                1.0,
+            ],
+            [
+                self.aerosol_beta[0] as f32,
+                self.aerosol_beta[1] as f32,
+                self.aerosol_beta[2] as f32,
+                self.aerosol_g as f32,
+            ],
+            [
+                self.rayleigh_scale_height as f32,
+                self.aerosol_scale_height as f32,
+                floating_origin_y as f32,
+                self.sun_lux as f32,
+            ],
+            [
+                self.sun_direction.x as f32,
+                self.sun_direction.y as f32,
+                self.sun_direction.z as f32,
+                self.turbidity as f32,
+            ],
+            [
+                self.sun_color[0],
+                self.sun_color[1],
+                self.sun_color[2],
+                self.sky_nits as f32,
+            ],
+            [self.sky_color[0], self.sky_color[1], self.sky_color[2], 0.0],
+        ]
+    }
+}
+
+/// Per-channel RGB scattering and transmittance along a ray combining local
+/// participating media and atmospheric aerial perspective.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScatterRgb {
+    /// In-scattered radiance `[R, G, B]`.
+    pub in_scatter: [f64; 3],
+    /// Fraction of surface radiance surviving `[T_r, T_g, T_b]`.
+    pub transmittance: [f64; 3],
+}
+
+impl ScatterRgb {
+    /// Clear air: nothing added, everything through.
+    pub const CLEAR: ScatterRgb = ScatterRgb {
+        in_scatter: [0.0; 3],
+        transmittance: [1.0; 3],
+    };
+
+    /// Applies the combined extinction and in-scatter to `surface` RGB.
+    pub fn apply(&self, surface: [f64; 3]) -> [f64; 3] {
+        [
+            surface[0] * self.transmittance[0] + self.in_scatter[0],
+            surface[1] * self.transmittance[1] + self.in_scatter[1],
+            surface[2] * self.transmittance[2] + self.in_scatter[2],
+        ]
+    }
+}
+
+/// Combined froxel march of local [`Medium`] and [`Atmosphere`] along one ray
+/// (the CPU reference for the combined `air.frag` pass).
+#[allow(clippy::too_many_arguments)]
+pub fn march_atmosphere(
+    medium: &Medium,
+    atmosphere: Option<&Atmosphere>,
+    froxels: &Froxels,
+    eye: Vec3,
+    dir: Vec3,
+    depth: f64,
+    jitter: f64,
+    local_source: impl Fn(Vec3) -> [f64; 3],
+) -> ScatterRgb {
+    let atmos = atmosphere.filter(|a| a.is_active());
+    if !medium.is_active() && atmos.is_none() {
+        return ScatterRgb::CLEAR;
+    }
+    let end = depth.min(froxels.far);
+    let mut out = ScatterRgb::CLEAR;
+    let mut t0 = 0.0;
+    for k in 0..=froxels.slices {
+        if t0 >= end {
+            break;
+        }
+        let t1 = if k == froxels.slices {
+            end
+        } else {
+            froxels.slice_depth(f64::from(k) + jitter).min(end)
+        };
+        let dt = t1 - t0;
+        if dt <= 0.0 {
+            continue;
+        }
+        let x = eye + dir * ((t0 + t1) * 0.5);
+        let rho_m = if medium.is_active() {
+            medium.density_at(x)
+        } else {
+            0.0
+        };
+        let sigma_sm = medium.scattering * rho_m;
+        let sigma_tm = (medium.scattering + medium.absorption) * rho_m;
+        let src_m = if sigma_sm > 0.0 {
+            local_source(x)
+        } else {
+            [0.0; 3]
+        };
+
+        let (mut sigma_t, mut in_s) = ([sigma_tm; 3], [0.0; 3]);
+        for c in 0..3 {
+            in_s[c] = sigma_sm * src_m[c];
+        }
+
+        if let Some(a) = atmos {
+            let alt = x.y.max(0.0);
+            let rho_r = float::exp(-alt / a.rayleigh_scale_height.max(1.0));
+            let rho_a = float::exp(-alt / a.aerosol_scale_height.max(1.0));
+            let mu = a.sun_direction.dot(dir);
+            let p_r = rayleigh_phase(mu);
+            let p_a = henyey_greenstein(a.aerosol_g, mu);
+            for c in 0..3 {
+                let sr = a.rayleigh_beta[c] * rho_r;
+                let sa = a.aerosol_beta[c] * rho_a;
+                sigma_t[c] += sr + sa;
+                let sun_e = a.sun_lux * f64::from(a.sun_color[c]);
+                let sky_l = a.sky_nits * f64::from(a.sky_color[c]);
+                in_s[c] += sun_e * (sr * p_r + sa * p_a) + (sr + sa) * sky_l;
+            }
+        }
+
+        for c in 0..3 {
+            let through = transmittance(sigma_t[c], dt);
+            let gathered = if sigma_t[c] > 1e-12 {
+                (1.0 - through) / sigma_t[c]
+            } else {
+                dt
+            };
+            out.in_scatter[c] += out.transmittance[c] * in_s[c] * gathered;
+            out.transmittance[c] *= through;
+        }
+        t0 = t1;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -723,5 +1064,118 @@ mod tests {
     fn ambient_light_feeds_the_air_evenly() {
         assert!(close(ambient_source_term(1000.0), 318.309886, 1e-5));
         assert_eq!(ambient_source_term(-5.0), 0.0);
+    }
+
+    /// Target acceptance test: green-channel clear-air Rayleigh transmittance
+    /// over a 10 km horizontal sea-level path is 0.874 ± 0.01 (`exp(-13.5e-6 * 10000) ≈ 0.8737`).
+    #[test]
+    fn aerial_transmittance_10km_clear_air() {
+        let atmos = Atmosphere::rayleigh_only(Vec3::new(0.0, 0.7, -0.7), [1.0; 3], 100_000.0);
+        let t = atmos.transmittance(10_000.0, 0.0, 0.0);
+        assert!(
+            close(t[1], 0.874, 0.01),
+            "expected green 10 km clear-air transmittance 0.874 ± 0.01, got {}",
+            t[1]
+        );
+        // Wavelength-dependent Rayleigh extinction (∝ λ⁻⁴): blue attenuates much faster than red.
+        assert!(
+            t[0] > t[1] && t[1] > t[2],
+            "R={} G={} B={}",
+            t[0],
+            t[1],
+            t[2]
+        );
+    }
+
+    /// Rayleigh molecular phase function integrates to 1 over the unit sphere
+    /// and is symmetric forward/backward with half strength at 90°.
+    #[test]
+    fn rayleigh_phase_integrates_to_one_and_is_symmetric() {
+        let total = over_the_sphere(rayleigh_phase);
+        assert!(close(total, 1.0, 1e-3), "total={total}");
+        assert!(close(rayleigh_phase(1.0), rayleigh_phase(-1.0), 1e-12));
+        assert!(close(rayleigh_phase(1.0), 2.0 * rayleigh_phase(0.0), 1e-12));
+    }
+
+    /// Higher altitudes have thinner exponential air, so optical path length
+    /// decreases with altitude and remains smooth when `y0 ≈ y1`.
+    #[test]
+    fn atmosphere_optical_length_decreases_with_altitude() {
+        let sea = Atmosphere::optical_length(0.0, 0.0, 4_000.0, RAYLEIGH_SCALE_HEIGHT);
+        let peak = Atmosphere::optical_length(3_000.0, 3_000.0, 4_000.0, RAYLEIGH_SCALE_HEIGHT);
+        let slant = Atmosphere::optical_length(0.0, 3_000.0, 5_000.0, RAYLEIGH_SCALE_HEIGHT);
+        assert!(close(sea, 4_000.0, 1e-6));
+        assert!(peak < sea && peak > 0.0);
+        assert!(slant > 0.0 && slant < 5_000.0);
+        assert_eq!(
+            Atmosphere::optical_length(0.0, 100.0, 0.0, RAYLEIGH_SCALE_HEIGHT),
+            0.0
+        );
+    }
+
+    /// Combined `march_atmosphere` matches closed-form transmittance for a
+    /// horizontal Rayleigh path, returns clear when inactive, and composes
+    /// multiplicatively with local fog.
+    #[test]
+    fn march_atmosphere_matches_transmittance_and_composes_with_fog() {
+        let f = Froxels::new(64, 64, 12_000.0);
+        let inactive = Atmosphere::default();
+        assert!(!inactive.is_active());
+        assert_eq!(inactive.uniforms(0.0), [[0.0; 4]; ATMOS_UNIFORM_COUNT]);
+        let clear = march_atmosphere(
+            &Medium::default(),
+            Some(&inactive),
+            &f,
+            Vec3::ZERO,
+            Vec3::new(0.0, 0.0, -1.0),
+            10_000.0,
+            0.5,
+            |_| [0.0; 3],
+        );
+        assert_eq!(clear, ScatterRgb::CLEAR);
+
+        let atmos = Atmosphere::from_optical_depths(
+            [0.046, 0.108, 0.264],
+            [0.01, 0.012, 0.015],
+            2.0,
+            Vec3::new(0.0, 0.7, -0.7),
+            [1.0, 0.98, 0.95],
+            90_000.0,
+            [0.3, 0.55, 0.95],
+            3_000.0,
+        );
+        assert!(atmos.is_active());
+        assert_eq!(atmos.uniforms(0.0)[0][3], 1.0);
+
+        let marched = march_atmosphere(
+            &Medium::default(),
+            Some(&atmos),
+            &f,
+            Vec3::ZERO,
+            Vec3::new(0.0, 0.0, -1.0),
+            4_000.0,
+            0.5,
+            |_| [0.0; 3],
+        );
+        let exact = atmos.transmittance(4_000.0, 0.0, 0.0);
+        for (got_t, want_t) in marched.transmittance.iter().zip(exact.iter()) {
+            assert!(close(*got_t, *want_t, 1e-6));
+        }
+        for &s in &marched.in_scatter {
+            assert!(s > 0.0);
+        }
+        let foggy = march_atmosphere(
+            &Medium::fog(0.001),
+            Some(&atmos),
+            &f,
+            Vec3::ZERO,
+            Vec3::new(0.0, 0.0, -1.0),
+            1_000.0,
+            0.5,
+            |_| [1.0; 3],
+        );
+        assert!(foggy.transmittance[1] < atmos.transmittance(1_000.0, 0.0, 0.0)[1]);
+        let applied = foggy.apply([1.0, 1.0, 1.0]);
+        assert!(applied.iter().all(|&v| v > 0.0));
     }
 }

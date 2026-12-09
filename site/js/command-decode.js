@@ -21,6 +21,9 @@ export const UNIFORMS = Object.freeze([
   "u_attenuation",
   "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
   "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
+  "u_terrainRing", "u_terrainAtlas", "u_terrainHeight",
+  "u_atmosRayleigh", "u_atmosAerosol", "u_atmosScale", "u_atmosSun", "u_atmosSunColor", "u_atmosSkyColor",
+  "u_impostor",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -51,6 +54,9 @@ export const MAX_LIGHTS = 8;
 /** Floats per vertex in an UpdateMesh payload: position + normal. */
 export const VERTEX_STRIDE = 6;
 
+/** Floats per instance in DrawInstancedTransforms: pos+scale, quat, tint. */
+export const INSTANCE_TRANSFORM_STRIDE = 12;
+
 /** Payload sizes in words for fixed-size opcodes (9, 13, 21 and 24 are variable). */
 const FIXED = Object.freeze({
   1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1,
@@ -61,11 +67,12 @@ function variableLengthOk(op, len) {
   if (op === 9) return len >= 1 && (len - 1) % 3 === 0;
   if (op === 13) return len % LIGHT_STRIDE === 0;
   if (op === 21) return len >= 1 && (len - 1) % VERTEX_STRIDE === 0;
+  if (op === 30) return len >= 1 && (len - 1) % INSTANCE_TRANSFORM_STRIDE === 0;
   return false;
 }
 
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -97,7 +104,9 @@ export function decodeCommands(words) {
     const variable = VARIABLE.has(op);
     const lengthOk = op === 24
       ? len >= 2 && words[p] * words[p + 1] * 4 === len - 2
-      : variable ? variableLengthOk(op, len) : FIXED[op] === len;
+      : op === 31
+        ? len >= 2 && words[p] * words[p + 1] === len - 2
+        : variable ? variableLengthOk(op, len) : FIXED[op] === len;
     if (!lengthOk) {
       if (FIXED[op] === undefined && !variable) throw new CommandBufferError(`unknown opcode ${op} at word ${i}`);
       throw new CommandBufferError(`bad length ${len} for opcode ${op} at word ${i}`);
@@ -148,6 +157,8 @@ export function decodeCommands(words) {
       case 27: out.push({ op: "fresnelLut", id: words[p] }); break;
       case 28: out.push({ op: "heightMap", id: words[p] }); break;
       case 29: out.push({ op: "cloudShadow", target: words[p] }); break;
+      case 30: out.push({ op: "instancedXform", count: words[p], transforms: f32.slice(p + 1, p + len) }); break;
+      case 31: out.push({ op: "terrain", width: words[p], height: words[p + 1], texels: words.subarray(p + 2, p + len) }); break;
     }
     i = p + len;
   }

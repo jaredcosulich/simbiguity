@@ -3,15 +3,19 @@
 use alloc::vec::Vec;
 
 use simbiguity_geometry::Bvh;
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::{Mat4, Quat, Vec3};
 
+use crate::clipmap::{build_center_mesh, build_ring_mesh, Clipmap, ClipmapConfig, Terrain};
 use crate::clouds::CloudLayer;
-use crate::media::Medium;
+use crate::commands::{
+    Blend, Command, CommandBuffer, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
+};
+use crate::media::{Atmosphere, Medium};
 use crate::mesh::Mesh;
 use crate::motes::Motes;
 use crate::pick::{Aabb, Hit, Ray};
 use crate::pipeline::Post;
-use crate::probes::Probes;
+use crate::probes::{oct_decode, oct_encode, Probes};
 use crate::screen_gi::ScreenGi;
 use crate::shadow::Shadow;
 
@@ -678,6 +682,370 @@ pub struct Instances {
     pub offsets: Vec<Vec3>,
 }
 
+/// Full per-instance placement and colour tint for outdoor instanced meshes
+/// (rocks, trees, bushes) inside an [`InstanceSet`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct InstanceTransform {
+    /// World-space position, metres.
+    pub translation: Vec3,
+    /// Unit rotation quaternion.
+    pub rotation: Quat,
+    /// Uniform scale factor.
+    pub scale: f64,
+    /// Linear RGB colour multiplier and alpha (`[1.0; 4]` = unchanged).
+    pub tint: [f32; 4],
+}
+
+impl Default for InstanceTransform {
+    fn default() -> InstanceTransform {
+        InstanceTransform {
+            translation: Vec3::ZERO,
+            rotation: Quat::IDENTITY,
+            scale: 1.0,
+            tint: [1.0, 1.0, 1.0, 1.0],
+        }
+    }
+}
+
+impl InstanceTransform {
+    /// Packs this transform relative to `floating_origin` into three 4-float
+    /// rows for [`Command::DrawInstancedTransforms`]:
+    /// `[tx, ty, tz, scale]`, `[qx, qy, qz, qw]`, `[r, g, b, a]`.
+    pub fn pack(&self, floating_origin: Vec3) -> [f32; INSTANCE_TRANSFORM_STRIDE] {
+        let rel = self.translation - floating_origin;
+        let q = self.rotation.normalize();
+        [
+            rel.x as f32,
+            rel.y as f32,
+            rel.z as f32,
+            self.scale as f32,
+            q.x as f32,
+            q.y as f32,
+            q.z as f32,
+            q.w as f32,
+            self.tint[0],
+            self.tint[1],
+            self.tint[2],
+            self.tint[3],
+        ]
+    }
+
+    /// Unpacks a 12-float row triple relative to `floating_origin` back into an
+    /// [`InstanceTransform`].
+    pub fn unpack(
+        packed: &[f32; INSTANCE_TRANSFORM_STRIDE],
+        floating_origin: Vec3,
+    ) -> InstanceTransform {
+        InstanceTransform {
+            translation: Vec3::new(
+                f64::from(packed[0]),
+                f64::from(packed[1]),
+                f64::from(packed[2]),
+            ) + floating_origin,
+            scale: f64::from(packed[3]),
+            rotation: Quat::new(
+                f64::from(packed[7]),
+                f64::from(packed[4]),
+                f64::from(packed[5]),
+                f64::from(packed[6]),
+            ),
+            tint: [packed[8], packed[9], packed[10], packed[11]],
+        }
+    }
+}
+
+/// An octahedral billboard impostor for distant copies in an [`InstanceSet`].
+///
+/// The atlas stores a `grid × grid` array of orthographic views of the source
+/// mesh whose view directions are decoded by [`crate::probes::oct_decode`]
+/// (with `+Y` at the centre of the octahedral square). Distant instances whose
+/// projected height falls below [`Self::below_pixels`] draw as camera-facing
+/// billboards sampling the matching octahedral cell.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Impostor {
+    /// Uploaded RGBA8 octahedral atlas texture (RGB shaded albedo, A coverage).
+    pub atlas: TextureId,
+    /// Uploaded unit quad mesh (`[-1, 1]²` in XY) drawn per impostor instance.
+    pub quad_mesh: MeshId,
+    /// Number of octahedral cells per side of the atlas (e.g. `8`).
+    pub grid: u32,
+    /// Bounding sphere radius of the source mesh at scale `1.0`, metres.
+    pub radius: f64,
+    /// Switch from mesh LODs to the impostor below this many screen pixels.
+    pub below_pixels: f64,
+}
+
+impl Impostor {
+    /// Builds the unit billboard quad mesh (`[-1, 1]²` in XY, UVs `0..1`).
+    pub fn billboard_quad() -> Mesh {
+        Mesh {
+            vertices: alloc::vec![
+                -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0,
+                0.0, 1.0, -1.0, 1.0, 0.0, 0.0, 0.0, 1.0,
+            ],
+            indices: alloc::vec![0, 1, 2, 0, 2, 3],
+            surface: alloc::vec![
+                0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 0.0,
+                0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0,
+            ],
+        }
+    }
+
+    /// View direction from the mesh centre toward octahedral cell `(i, j)` of a
+    /// `grid × grid` atlas (Y-up: `(0, 1, 0)` maps to the centre `[0, 0]`).
+    pub fn view_direction(i: u32, j: u32, grid: u32) -> Vec3 {
+        let g = f64::from(grid.max(1));
+        let u = (f64::from(i) + 0.5) / g * 2.0 - 1.0;
+        let v = (f64::from(j) + 0.5) / g * 2.0 - 1.0;
+        let d = oct_decode([u, v]);
+        // oct_decode uses +Z as the pole; map +Z -> +Y so overhead is centred.
+        Vec3::new(d.x, d.z, d.y).normalize().unwrap_or(Vec3::Y)
+    }
+
+    /// Encodes a unit Y-up view direction into octahedral coordinates `[-1, 1]²`.
+    pub fn encode_direction(dir: Vec3) -> [f64; 2] {
+        let n = dir.normalize().unwrap_or(Vec3::Y);
+        oct_encode(Vec3::new(n.x, n.z, n.y))
+    }
+
+    /// Emits Rust-encoded GPU render passes that render `mesh` into a
+    /// `grid × grid` octahedral atlas render target (`target_id`) of
+    /// `(grid * cell_size)²` pixels.
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_bake_passes(
+        target_id: u32,
+        mesh_id: MeshId,
+        index_count: u32,
+        bounds: &Aabb,
+        material: &Material,
+        grid: u32,
+        cell_size: u32,
+        out: &mut CommandBuffer,
+    ) {
+        let g = grid.max(1);
+        let cell = cell_size.max(4);
+        let atlas_px = g * cell;
+        let centre = (bounds.min + bounds.max) * 0.5;
+        let r = ((bounds.max - bounds.min).length() * 0.5).max(1e-3);
+        let proj = crate::camera::orthographic_projection(-r, r, -r, r, 0.01, 4.0 * r);
+
+        out.push(&Command::CreateTarget {
+            id: target_id,
+            width: atlas_px,
+            height: atlas_px,
+            format: TargetFormat::Color,
+        });
+        out.push(&Command::BindTarget(Some(target_id)));
+        out.push(&Command::Viewport(atlas_px, atlas_px));
+        out.push(&Command::Clear([0.0, 0.0, 0.0, 0.0]));
+        out.push(&Command::SetDepth {
+            test: true,
+            write: true,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+        out.push(&Command::SetProgram(Program::Lit));
+        out.push(&Command::SetUniformVec4(
+            Uniform::Color,
+            [material.color[0], material.color[1], material.color[2], 1.0],
+        ));
+        out.push(&Command::SetUniformF32(Uniform::Emissive, 0.0));
+        out.push(&Command::BindMesh(mesh_id.0));
+
+        for j in 0..g {
+            for i in 0..g {
+                let dir = Self::view_direction(i, j, g);
+                let up = if simbiguity_math::float::abs(dir.y) > 0.98 {
+                    Vec3::Z
+                } else {
+                    Vec3::Y
+                };
+                let eye = centre + dir * (2.0 * r);
+                let vp = proj * Mat4::look_at(eye, centre, up);
+                let mut vp32 = [0.0f32; 16];
+                for (o, v) in vp32.iter_mut().zip(vp.m.iter()) {
+                    *o = *v as f32;
+                }
+                // Place cell (i, j) into its sub-rectangle of the atlas via NDC scale/bias.
+                let inv_g = 1.0 / f64::from(g);
+                let ox = (f64::from(i) + 0.5) * 2.0 * inv_g - 1.0;
+                let oy = (f64::from(j) + 0.5) * 2.0 * inv_g - 1.0;
+                let tile = Mat4 {
+                    m: [
+                        inv_g, 0.0, 0.0, 0.0, 0.0, inv_g, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, ox, oy,
+                        0.0, 1.0,
+                    ],
+                };
+                let tiled_vp = tile * vp;
+                for (o, v) in vp32.iter_mut().zip(tiled_vp.m.iter()) {
+                    *o = *v as f32;
+                }
+                out.push(&Command::SetUniformMat4(Uniform::ViewProj, vp32));
+                out.push(&Command::SetUniformMat4(
+                    Uniform::Model,
+                    [
+                        1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0,
+                        1.0,
+                    ],
+                ));
+                out.push(&Command::DrawIndexed {
+                    count: index_count,
+                    first: 0,
+                });
+            }
+        }
+        out.push(&Command::BindTarget(None));
+    }
+
+    /// Bakes an RGBA8 octahedral atlas texture of `mesh` on the CPU using
+    /// orthographic software rasterization along each [`Self::view_direction`].
+    ///
+    /// RGB stores subtle directional shading (multiplied by the material colour
+    /// and per-instance tint in `impostor.frag`); A stores silhouette coverage.
+    pub fn bake_atlas_texture(
+        mesh: &Mesh,
+        material: &Material,
+        grid: u32,
+        cell_size: u32,
+    ) -> Texture {
+        let g = grid.max(1) as usize;
+        let cell = cell_size.max(4) as usize;
+        let width = g * cell;
+        let height = g * cell;
+        let mut pixels = alloc::vec![0u8; width * height * 4];
+        let bounds = mesh.bounds();
+        let centre = (bounds.min + bounds.max) * 0.5;
+        let radius = ((bounds.max - bounds.min).length() * 0.5).max(1e-3);
+        let mut zbuf = alloc::vec![f64::NEG_INFINITY; cell * cell];
+
+        let to_srgb_u8 = |c: f64| -> u8 {
+            let lin = c.clamp(0.0, 1.0);
+            let s = if lin <= 0.0031308 {
+                12.92 * lin
+            } else {
+                1.055 * simbiguity_math::float::powf(lin, 1.0 / 2.4) - 0.055
+            };
+            (s.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
+        };
+
+        for j in 0..g {
+            for i in 0..g {
+                zbuf.fill(f64::NEG_INFINITY);
+                let dir = Self::view_direction(i as u32, j as u32, g as u32);
+                let up_hint = if simbiguity_math::float::abs(dir.y) > 0.98 {
+                    Vec3::Z
+                } else {
+                    Vec3::Y
+                };
+                let right = up_hint.cross(dir).normalize().unwrap_or(Vec3::X);
+                let up = dir.cross(right).normalize().unwrap_or(Vec3::Y);
+
+                for tri in mesh.indices.chunks_exact(3) {
+                    let p0 = mesh.position(tri[0] as usize) - centre;
+                    let p1 = mesh.position(tri[1] as usize) - centre;
+                    let p2 = mesh.position(tri[2] as usize) - centre;
+                    let face_n = (p1 - p0).cross(p2 - p0).normalize().unwrap_or(Vec3::Y);
+                    if face_n.dot(dir) < -0.15 {
+                        continue;
+                    }
+                    let proj = |p: Vec3| -> (f64, f64, f64) {
+                        let px = (p.dot(right) / radius * 0.5 + 0.5) * cell as f64;
+                        let py = (p.dot(up) / radius * 0.5 + 0.5) * cell as f64;
+                        let pz = p.dot(dir);
+                        (px, py, pz)
+                    };
+                    let (x0, y0, z0) = proj(p0);
+                    let (x1, y1, z1) = proj(p1);
+                    let (x2, y2, z2) = proj(p2);
+                    let area = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+                    if simbiguity_math::float::abs(area) < 1e-6 {
+                        continue;
+                    }
+                    let inv_area = 1.0 / area;
+                    let min_x = simbiguity_math::float::floor(x0.min(x1).min(x2)).max(0.0) as usize;
+                    let max_x = (-simbiguity_math::float::floor(-x0.max(x1).max(x2)) as isize)
+                        .clamp(0, (cell - 1) as isize) as usize;
+                    let min_y = simbiguity_math::float::floor(y0.min(y1).min(y2)).max(0.0) as usize;
+                    let max_y = (-simbiguity_math::float::floor(-y0.max(y1).max(y2)) as isize)
+                        .clamp(0, (cell - 1) as isize) as usize;
+
+                    // Bake neutral directional shading (top-down sky occlusion + gentle facet contrast).
+                    let shade = (0.55 + 0.45 * (face_n.y * 0.5 + 0.5)).clamp(0.2, 1.0);
+                    let r_u8 = to_srgb_u8(f64::from(material.color[0]) * shade);
+                    let g_u8 = to_srgb_u8(f64::from(material.color[1]) * shade);
+                    let b_u8 = to_srgb_u8(f64::from(material.color[2]) * shade);
+
+                    for py in min_y..=max_y {
+                        let cy = py as f64 + 0.5;
+                        for px in min_x..=max_x {
+                            let cx = px as f64 + 0.5;
+                            let w0 = ((x1 - cx) * (y2 - cy) - (y1 - cy) * (x2 - cx)) * inv_area;
+                            let w1 = ((x2 - cx) * (y0 - cy) - (y2 - cy) * (x0 - cx)) * inv_area;
+                            let w2 = 1.0 - w0 - w1;
+                            if w0 >= -1e-4 && w1 >= -1e-4 && w2 >= -1e-4 {
+                                let z = w0 * z0 + w1 * z1 + w2 * z2;
+                                let zi = py * cell + px;
+                                if z > zbuf[zi] {
+                                    zbuf[zi] = z;
+                                    let idx = ((j * cell + py) * width + (i * cell + px)) * 4;
+                                    pixels[idx] = r_u8;
+                                    pixels[idx + 1] = g_u8;
+                                    pixels[idx + 2] = b_u8;
+                                    pixels[idx + 3] = 255;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Texture {
+            width: width as u32,
+            height: height as u32,
+            pixels,
+            srgb: true,
+        }
+    }
+}
+
+/// Many copies of a PBR mesh with full per-instance transforms (translation,
+/// rotation quaternion, uniform scale and colour tint), frustum culling,
+/// screen-size [`LodLevel`]s and optional octahedral billboard [`Impostor`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct InstanceSet {
+    /// Highest-detail mesh (LOD 0).
+    pub mesh: MeshId,
+    /// Shared PBR material (tinted per instance by [`InstanceTransform::tint`]).
+    pub material: Material,
+    /// All instances in world space.
+    pub transforms: Vec<InstanceTransform>,
+    /// Coarser meshes chosen by projected screen height (coarsest last,
+    /// matching [`Node::lod`]).
+    pub lods: Vec<LodLevel>,
+    /// Optional octahedral billboard impostor for the most distant instances.
+    pub impostor: Option<Impostor>,
+}
+
+impl InstanceSet {
+    /// Picks the mesh LOD index (`0` = [`Self::mesh`], `k + 1` = `lods[k]`)
+    /// for an instance projected to `pixels` tall on screen.
+    pub fn lod_index_for(&self, pixels: f64) -> usize {
+        for (k, lod) in self.lods.iter().enumerate().rev() {
+            if pixels < lod.below_pixels {
+                return k + 1;
+            }
+        }
+        0
+    }
+
+    /// `true` when an instance at `pixels` screen height should render as the
+    /// octahedral billboard [`Self::impostor`].
+    pub fn uses_impostor(&self, pixels: f64) -> bool {
+        self.impostor
+            .as_ref()
+            .is_some_and(|imp| pixels < imp.below_pixels)
+    }
+}
+
 /// One directional light plus ambient.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Light {
@@ -943,6 +1311,18 @@ pub struct Scene {
     pub nodes: Vec<Node>,
     /// Instanced particle sets.
     pub instances: Vec<Instances>,
+    /// Full-transform instanced PBR sets with frustum culling, LODs and
+    /// optional octahedral impostors (forests, boulder fields, props).
+    pub instance_sets: Vec<InstanceSet>,
+    /// Optional geometry-clipmap terrain drawn to the horizon.
+    pub terrain: Option<Terrain>,
+    /// Optional exponential-atmosphere aerial perspective (Rayleigh + aerosol
+    /// extinction and sky in-scattering combined into the froxel air pass).
+    pub atmosphere: Option<Atmosphere>,
+    /// Camera-relative floating origin subtracted in `f64` from world
+    /// coordinates before narrowing to GPU `f32`, keeping 10 km+ worlds
+    /// jitter-free. `Vec3::ZERO` by default.
+    pub floating_origin: Vec3,
     /// The light [`Shading::Lit`] uses.
     pub light: Light,
     /// Lights in real units for [`Shading::Pbr`]. Only the first
@@ -1018,6 +1398,10 @@ impl Default for Scene {
             textures: Vec::new(),
             nodes: Vec::new(),
             instances: Vec::new(),
+            instance_sets: Vec::new(),
+            terrain: None,
+            atmosphere: None,
+            floating_origin: Vec3::ZERO,
             light: Light::default(),
             lights: Vec::new(),
             ambient_lux: 0.0,
@@ -1095,6 +1479,30 @@ impl Scene {
     pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId {
         self.meshes.push(mesh);
         MeshId(self.meshes.len() as u32 - 1)
+    }
+
+    /// Registers a geometry-clipmap terrain on this scene, uploading its shared
+    /// center and coarse ring meshes and returning a mutable handle to it.
+    pub fn add_terrain(&mut self, config: ClipmapConfig, material: Material) -> &mut Terrain {
+        let n = config.validated_grid_size();
+        let center_mesh = self.add_mesh(build_center_mesh(n));
+        let (ring, _) = build_ring_mesh(n);
+        let ring_mesh = self.add_mesh(ring);
+        self.terrain.insert(Terrain {
+            clipmap: Clipmap::new(config),
+            center_mesh,
+            ring_mesh,
+            material,
+            world_size: config.level_half_extent(config.validated_levels() - 1) * 2.0,
+            debug_rings: false,
+            visible: true,
+        })
+    }
+
+    /// Adds a full-transform [`InstanceSet`] and returns its index.
+    pub fn add_instance_set(&mut self, set: InstanceSet) -> usize {
+        self.instance_sets.push(set);
+        self.instance_sets.len() - 1
     }
 
     /// Registers a texture.
@@ -1579,5 +1987,129 @@ mod tests {
         assert!(!bad.has_subsurface());
         assert_eq!(bad.thickness, 0.0);
         assert!(!wax.with_transmission(1.0).has_subsurface());
+    }
+
+    /// Required acceptance test: `InstanceTransform` pack → encode → decode →
+    /// unpack round-trips within `1e-6` even with a large floating origin.
+    #[test]
+    fn instance_transform_roundtrip() {
+        let origin = Vec3::new(4_200.0, 0.0, -3_850.0);
+        let samples = [
+            InstanceTransform {
+                translation: Vec3::new(4_212.5, 58.25, -3_819.75),
+                rotation: Quat::from_axis_angle(
+                    Vec3::new(1.0, 2.0, -1.0).normalize().unwrap(),
+                    1.23,
+                )
+                .normalize(),
+                scale: 2.75,
+                tint: [0.92, 0.85, 0.78, 1.0],
+            },
+            InstanceTransform {
+                translation: Vec3::new(4_180.125, 12.5, -3_880.5),
+                rotation: Quat::from_axis_angle(Vec3::Y, -0.87).normalize(),
+                scale: 0.65,
+                tint: [0.55, 0.62, 0.58, 1.0],
+            },
+        ];
+        let packed: Vec<[f32; INSTANCE_TRANSFORM_STRIDE]> =
+            samples.iter().map(|t| t.pack(origin)).collect();
+
+        let mut buf = CommandBuffer::new();
+        buf.push_draw_instanced_transforms(240, &packed);
+        let decoded = CommandBuffer::decode(buf.words()).expect("valid command buffer");
+        assert_eq!(decoded.len(), 1);
+        let Command::DrawInstancedTransforms { count, transforms } = &decoded[0] else {
+            panic!("expected DrawInstancedTransforms");
+        };
+        assert_eq!(*count, 240);
+        assert_eq!(transforms.len(), samples.len());
+
+        for (want, raw) in samples.iter().zip(transforms.iter()) {
+            let got = InstanceTransform::unpack(raw, origin);
+            assert!((got.translation - want.translation).length() <= 1e-6);
+            assert!((got.scale - want.scale).abs() <= 1e-6);
+            let q_err = ((got.rotation.w - want.rotation.w).abs())
+                .max((got.rotation.x - want.rotation.x).abs())
+                .max((got.rotation.y - want.rotation.y).abs())
+                .max((got.rotation.z - want.rotation.z).abs());
+            assert!(q_err <= 1e-6, "quaternion error {q_err}");
+            for c in 0..4 {
+                assert!((got.tint[c] - want.tint[c]).abs() <= 1e-6);
+            }
+        }
+    }
+
+    /// Octahedral impostor view directions round-trip through `encode_direction`,
+    /// CPU atlas baking produces non-empty coverage, GPU bake passes emit valid
+    /// commands, and `InstanceSet` selects LODs and impostors by pixel size.
+    #[test]
+    fn impostor_atlas_bake_and_instance_set_lod_thresholds() {
+        let grid = 8u32;
+        for j in 0..grid {
+            for i in 0..grid {
+                let d = Impostor::view_direction(i, j, grid);
+                assert!((d.length() - 1.0).abs() < 1e-6);
+                let uv = Impostor::encode_direction(d);
+                let want_u = (f64::from(i) + 0.5) / f64::from(grid) * 2.0 - 1.0;
+                let want_v = (f64::from(j) + 0.5) / f64::from(grid) * 2.0 - 1.0;
+                assert!((uv[0] - want_u).abs() < 1e-5);
+                assert!((uv[1] - want_v).abs() < 1e-5);
+            }
+        }
+
+        let cube = Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0));
+        let mat = Material::pbr([0.5, 0.45, 0.4], 0.85, 0.0);
+        let tex = Impostor::bake_atlas_texture(&cube, &mat, 4, 8);
+        assert_eq!((tex.width, tex.height), (32, 32));
+        assert!(tex.srgb);
+        let covered = tex.pixels.chunks_exact(4).filter(|p| p[3] == 255).count();
+        assert!(
+            covered > 64,
+            "impostor atlas should cover pixels, got {covered}"
+        );
+
+        let mut cmds = CommandBuffer::new();
+        Impostor::encode_bake_passes(
+            40,
+            MeshId(0),
+            cube.indices.len() as u32,
+            &cube.bounds(),
+            &mat,
+            4,
+            8,
+            &mut cmds,
+        );
+        let decoded = CommandBuffer::decode(cmds.words()).expect("valid bake commands");
+        let draws = decoded
+            .iter()
+            .filter(|c| matches!(c, Command::DrawIndexed { .. }))
+            .count();
+        assert_eq!(draws, 16);
+
+        let quad = Impostor::billboard_quad();
+        assert_eq!(quad.indices.len(), 6);
+        assert_eq!(quad.surface.len(), 24);
+
+        let set = InstanceSet {
+            mesh: MeshId(0),
+            material: mat,
+            transforms: alloc::vec![InstanceTransform::default()],
+            lods: alloc::vec![LodLevel {
+                mesh: MeshId(1),
+                below_pixels: 30.0,
+            }],
+            impostor: Some(Impostor {
+                atlas: TextureId(0),
+                quad_mesh: MeshId(2),
+                grid: 4,
+                radius: 1.0,
+                below_pixels: 8.0,
+            }),
+        };
+        assert_eq!(set.lod_index_for(60.0), 0);
+        assert_eq!(set.lod_index_for(20.0), 1);
+        assert!(!set.uses_impostor(20.0));
+        assert!(set.uses_impostor(4.0));
     }
 }

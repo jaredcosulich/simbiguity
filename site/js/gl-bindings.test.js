@@ -7,10 +7,10 @@ import {
 } from "./command-decode.js";
 import {
   CLOUD_SHADOW_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
-  SHADOW_SLOTS, SHADOW_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, bindCloudShadowTarget, bindPassTexture,
-  bindProgramSamplers, bindShadowTarget, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture,
-  bindUploadedVolume, clearBoundTarget, drawFullscreenPass, resetFrameTextures, setLightsUniform,
-  updateUploadedMesh, uploadProbesAtlas, upsertVolume,
+  SHADOW_SLOTS, SHADOW_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, bindCloudShadowTarget,
+  bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindTerrainAtlas, bindTexturesSlot,
+  bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass, resetFrameTextures,
+  setLightsUniform, updateUploadedMesh, uploadProbesAtlas, uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 
 function makeGl() {
@@ -48,6 +48,7 @@ describe("bindProgramSamplers", () => {
     assert.equal(log.samplers.u_volume, VOLUME_UNIT);
     assert.equal(log.samplers.u_projMap, PROJECTOR_UNIT);
     assert.equal(log.samplers.u_cloudShadowMap, CLOUD_SHADOW_UNIT);
+    assert.equal(log.samplers.u_terrainHeightMap, TERRAIN_HEIGHT_UNIT);
     assert.equal(log.samplers.u_essLut, LUT_UNIT);
   });
 
@@ -287,5 +288,32 @@ describe("upsertVolume", () => {
     upsertVolume(gl, volumes, 0, 3, 3, 3, new Uint8Array(27), uploader, true);
     assert.equal(volumes.get(0).tex, "tex3");
     assert.deepEqual(deleted, ["tex1", "tex2"]);
+  });
+});
+
+describe("bindOneProgramSamplers and terrain atlas", () => {
+  // Binds one program's terrain height sampler to TERRAIN_HEIGHT_UNIT.
+  it("binds u_terrainHeightMap on a single program", () => {
+    const { gl, log } = makeGl();
+    bindOneProgramSamplers(gl, {});
+    assert.equal(log.samplers.u_terrainHeightMap, TERRAIN_HEIGHT_UNIT);
+  });
+
+  // Allocates, updates in place on same size, reallocates on resize, and binds the terrain atlas.
+  it("uploads, updates in place, reallocates and binds the terrain height atlas", () => {
+    const { gl, log } = makeGl();
+    const first = uploadTerrainAtlas(gl, null, { width: 4, height: 2, texels: new Uint32Array(8) });
+    assert.deepEqual(log.uploads.at(-1), ["image", TERRAIN_HEIGHT_UNIT, 4, 2]);
+    const same = uploadTerrainAtlas(gl, first, { width: 4, height: 2, texels: new Uint32Array(8) });
+    assert.equal(same.tex, first.tex);
+    assert.deepEqual(log.uploads.at(-1), ["sub", TERRAIN_HEIGHT_UNIT, 4, 2]);
+    const resized = uploadTerrainAtlas(gl, same, { width: 8, height: 2, texels: new Uint32Array(16) });
+    assert.deepEqual(log.deleted, [first.tex]);
+    assert.deepEqual(log.uploads.at(-1), ["image", TERRAIN_HEIGHT_UNIT, 8, 2]);
+    log.binds.length = 0;
+    bindTerrainAtlas(gl, null);
+    assert.deepEqual(log.binds, []);
+    bindTerrainAtlas(gl, resized);
+    assert.deepEqual(log.binds, [[TERRAIN_HEIGHT_UNIT, "2D", resized.tex]]);
   });
 });

@@ -138,6 +138,52 @@ export function drawInstanced(gl, buffer, c) {
   gl.disableVertexAttribArray(2);
 }
 
+/**
+ * Draws the bound mesh once per full per-instance transform in `c.transforms`
+ * (12 floats / 48 bytes per instance: attributes 5 = pos+scale, 6 = quat,
+ * 7 = tint, advanced once per instance).
+ */
+export function drawInstancedTransforms(gl, buffer, c) {
+  const count = c.transforms.length / 12;
+  if (count <= 0) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, c.transforms, gl.DYNAMIC_DRAW);
+  for (let k = 0; k < 3; k++) {
+    const loc = 5 + k;
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 48, k * 16);
+    gl.vertexAttribDivisor(loc, 1);
+  }
+  gl.drawElementsInstanced(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, 0, count);
+  for (let k = 0; k < 3; k++) {
+    gl.vertexAttribDivisor(5 + k, 0);
+    gl.disableVertexAttribArray(5 + k);
+  }
+}
+
+/**
+ * Uploads or updates the clipmap terrain's packed RGBA8 height atlas
+ * (`words` is `Uint32Array` of `width × height` packed RGBA8 texels).
+ * Sampled via `texelFetch` in `terrain.vert`, so NEAREST + CLAMP_TO_EDGE.
+ * @returns {WebGLTexture}
+ */
+export function uploadTerrainTexture(gl, width, height, words, tex = null, sameSize = false) {
+  const bytes = new Uint8Array(words.buffer, words.byteOffset, words.byteLength);
+  const t = tex ?? gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  if (sameSize) {
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+  } else {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  return t;
+}
+
 /** Blend mode 0 = off, 1 = alpha ("over"), 2 = additive (light adds up). */
 export function setBlend(gl, mode) {
   if (mode === 0) {

@@ -312,15 +312,29 @@ impl HdrPipeline {
     /// target now holding the scene's light, to hand to
     /// [`Self::finish_from`].
     pub fn air_passes(&self, source: u32, out: &mut CommandBuffer) -> u32 {
+        self.air_march_pass(out);
+        out.push(&Command::SetProgram(Program::AirApply));
+        self.air_apply_pass(source, out)
+    }
+
+    /// Runs the half-resolution [`Program::Air`] froxel march into
+    /// [`AIR_TARGET`] (caller binds [`Program::Air`] and its uniforms first).
+    pub fn air_march_pass(&self, out: &mut CommandBuffer) {
         self.pass_into(Some(AIR_TARGET), 1, out);
         out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
         out.push(&self.params(1, [0.0, 0.0]));
         out.push(&Command::FullscreenPass(Program::Air));
+    }
 
-        out.push(&Command::SetProgram(Program::AirApply));
+    /// Runs the full-resolution [`Program::AirApply`] composite into
+    /// [`AIR_LIT_TARGET`] (caller binds [`Program::AirApply`] and any
+    /// aerial-perspective uniforms first). Binds `u_src0` (scene), `u_src1`
+    /// (`AIR_TARGET`), and `u_src2` (scene depth).
+    pub fn air_apply_pass(&self, source: u32, out: &mut CommandBuffer) -> u32 {
         self.pass_into(Some(AIR_LIT_TARGET), 0, out);
         out.push(&texture(0, source, 0));
         out.push(&texture(1, AIR_TARGET, 0));
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
         out.push(&self.params(0, [0.0, 0.0]));
         out.push(&Command::FullscreenPass(Program::AirApply));
         AIR_LIT_TARGET
@@ -1082,11 +1096,12 @@ mod tests {
             }
         }
         assert_eq!(
-            &reads[..4],
+            &reads[..5],
             &[
                 (Some(Program::Air), 2, SCENE_TARGET, DEPTH_ATTACHMENT),
                 (Some(Program::AirApply), 0, SCENE_TARGET, 0),
                 (Some(Program::AirApply), 1, AIR_TARGET, 0),
+                (Some(Program::AirApply), 2, SCENE_TARGET, DEPTH_ATTACHMENT),
                 (Some(Program::Taa), 0, AIR_LIT_TARGET, 0),
             ]
         );
@@ -1347,6 +1362,42 @@ mod tests {
             width: 640,
             height: 400,
             format: TargetFormat::Color,
+        }));
+        let mut bound = None;
+        for c in &cmds {
+            match c {
+                Command::BindTarget(t) => bound = *t,
+                Command::BindTexture { target, .. } => assert_ne!(Some(*target), bound),
+                _ => {}
+            }
+        }
+    }
+
+    /// `air_march_pass` runs the half-res `Program::Air` froxel march into
+    /// `AIR_TARGET` reading scene depth, and `air_apply_pass` composites
+    /// `source`, `AIR_TARGET`, and scene depth into `AIR_LIT_TARGET` without
+    /// read/write feedback.
+    #[test]
+    fn air_march_and_apply_passes_bind_scene_depth_without_feedback() {
+        let pipe = HdrPipeline::new(640, 400);
+        let mut lit = 0;
+        let cmds = commands(|o| {
+            o.push(&Command::SetProgram(Program::Air));
+            pipe.air_march_pass(o);
+            o.push(&Command::SetProgram(Program::AirApply));
+            lit = pipe.air_apply_pass(SCENE_TARGET, o);
+        });
+        assert_eq!(lit, AIR_LIT_TARGET);
+        assert_eq!(passes(&cmds), alloc::vec![Program::Air, Program::AirApply]);
+        assert!(cmds.contains(&Command::BindTexture {
+            unit: 2,
+            target: SCENE_TARGET,
+            attachment: DEPTH_ATTACHMENT,
+        }));
+        assert!(cmds.contains(&Command::BindTexture {
+            unit: 1,
+            target: AIR_TARGET,
+            attachment: 0,
         }));
         let mut bound = None;
         for c in &cmds {

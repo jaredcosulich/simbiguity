@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outdoor worlds to the horizon — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 25%, Canvas);
+      --line-strong: color-mix(in srgb, CanvasText 65%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+      --active: color-mix(in srgb, CanvasText 15%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 74rem; margin: 1.75rem auto; padding: 0 1.5rem; line-height: 1.55; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 56rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 56rem) { .stage { grid-template-columns: 1fr; } }
+    .view { position: relative; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #070b14; cursor: grab; touch-action: none; outline: none; }
+    canvas:active { cursor: grabbing; }
+    canvas:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, CanvasText 40%, Canvas); }
+    .crosshair { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; pointer-events: none; opacity: 0.75; }
+    .crosshair::before, .crosshair::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
+    .crosshair::before { left: 5px; top: 0; width: 2px; height: 12px; }
+    .crosshair::after { top: 5px; left: 0; width: 12px; height: 2px; }
+    .crosshair[hidden] { display: none; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.45rem 0 0; }
+    kbd { font: inherit; font-size: 0.8rem; border: 1px solid var(--line-strong); border-radius: 0.25rem; padding: 0 0.3rem; }
+    .unsupported { margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.5rem; border: 1px solid var(--line-strong); background: var(--panel); }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.2rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.75rem; margin: 0; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+    .controls h2 { font-size: 0.9rem; margin: 0.75rem 0 0.3rem; }
+    .controls h2:first-child { margin-top: 0; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 0.88rem; margin-top: 0.55rem; font-variant-numeric: tabular-nums; }
+    .controls input[type="range"] { width: 100%; margin: 0.2rem 0 0.35rem; }
+    .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem; margin-top: 0.3rem; }
+    .btn-row.three { grid-template-columns: repeat(3, 1fr); }
+    .controls button { font: inherit; font-size: 0.86rem; padding: 0.38rem 0.5rem; border-radius: 0.45rem; border: 1px solid var(--line-strong); background: Canvas; color: inherit; cursor: pointer; }
+    .controls button[aria-pressed="true"] { background: var(--active); font-weight: 600; }
+    .controls button.full { width: 100%; margin-top: 0.5rem; }
+    .explain { margin-top: 1.5rem; max-width: 56rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 1.75rem; font-size: 0.88rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Outdoor worlds to the horizon</h1>
+  <p class="lede">
+    A 4&nbsp;km procedural mountain landscape drawn with <strong>geometry clipmaps</strong> (seven
+    concentric detail rings whose vertex count never grows with world size), <strong>10&nbsp;000
+    instanced boulders</strong> with per-instance 3D transforms, frustum culling, screen-size LOD and
+    <strong>octahedral billboard impostors</strong>, and <strong>aerial perspective</strong> driven by
+    Rayleigh and aerosol extinction from <code>simbiguity-sky</code>. Walk the hills in first person or
+    fly high to inspect the crack-free clipmap rings.
+  </p>
+
+  <div class="stage">
+    <div>
+      <div class="view">
+        <canvas id="view" tabindex="0" aria-label="A 4 km outdoor mountain landscape with instanced boulders and blue-grey aerial perspective toward distant ridges."></canvas>
+        <div id="crosshair" class="crosshair" aria-hidden="true"></div>
+      </div>
+      <div id="unsupported" class="unsupported" hidden><p></p></div>
+      <p class="hint">
+        Drag on the canvas to look around. Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+        or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>.
+      </p>
+    </div>
+
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Position (x, z)</dt><dd id="r-pos">–</dd>
+        <dt>Elevation</dt><dd id="r-alt">–</dd>
+        <dt>Sun</dt><dd id="r-sun">–</dd>
+        <dt>Transmittance (4 km)</dt><dd id="r-t4">–</dd>
+        <dt>Green T (10 km)</dt><dd id="r-t10">–</dd>
+        <dt>Clipmap</dt><dd id="r-clipmap">–</dd>
+        <dt>Visible rocks</dt><dd id="r-inst">–</dd>
+      </dl>
+
+      <div class="controls">
+        <h2>Time of day</h2>
+        <div class="slider-head">
+          <label for="hour">Solar time</label>
+          <output id="hour-out">12:00</output>
+        </div>
+        <input type="range" id="hour" min="5.5" max="20.0" step="0.05" value="12.0">
+        <div class="btn-row three">
+          <button type="button" data-preset-hour="6.3">Dawn</button>
+          <button type="button" data-preset-hour="12.0">Noon</button>
+          <button type="button" data-preset-hour="17.75">Sunset</button>
+        </div>
+
+        <div class="slider-head">
+          <label for="turbidity">Haze (turbidity)</label>
+          <output id="turbidity-out">2.0</output>
+        </div>
+        <input type="range" id="turbidity" min="1.7" max="8.0" step="0.1" value="2.0">
+
+        <h2>Camera &amp; rings</h2>
+        <div class="btn-row">
+          <button type="button" data-view="walk" aria-pressed="true">Walk hills</button>
+          <button type="button" data-view="fly" aria-pressed="false">Fly high</button>
+        </div>
+        <button type="button" id="rings-toggle" class="full" aria-pressed="false">Show clipmap rings</button>
+
+        <h2>World</h2>
+        <div class="btn-row">
+          <button type="button" data-world="hills" aria-pressed="true">4 km hills + 10k rocks</button>
+          <button type="button" data-world="empty" aria-pressed="false">Empty flat world</button>
+        </div>
+        <button type="button" id="reset" class="full">Back to the hilltop</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Geometry clipmaps &amp; zero-crack transitions</h2>
+    <p>
+      Seven nested square grids (49&nbsp;×&nbsp;49 vertices each, doubling in spacing from 2.5&nbsp;m
+      underfoot to 160&nbsp;m at the 4&nbsp;km horizon) follow the camera in snapped grid steps.
+      Heights live in a toroidal 16-bit atlas updated incrementally as rings move. Near each ring's
+      outer border, odd fine vertices smoothly morph onto the linear interpolation of their coarser
+      neighbours, closing every T-junction with zero vertical gap.
+    </p>
+    <h2>Transform instancing &amp; octahedral impostors</h2>
+    <p>
+      Ten thousand boulders carry per-instance translation, unit quaternion rotation, uniform scale and
+      tint. Rust frustum-culls every copy against the camera planes and buckets survivors by projected
+      pixel height: full-detail boulders nearby, coarse meshes at mid-range, and camera-facing
+      billboards sampling an 8&nbsp;×&nbsp;8 octahedral atlas beyond the LOD horizon.
+    </p>
+    <h2>Aerial perspective &amp; floating origin</h2>
+    <p>
+      Rayleigh molecular scattering (∝&nbsp;λ⁻⁴) extinguishes blue roughly six times faster than red
+      over kilometres of air, turning distant sunlit ridges blue-grey at noon and warm amber at sunset
+      as sunlight reddens through a long air mass. All world positions subtract a camera-snapped
+      floating origin in <code>f64</code> before narrowing to GPU <code>f32</code> so multi-kilometre
+      walks stay crisp without precision jitter.
+    </p>
+  </section>
+
+  <p class="source">
+    Source: <code>crates/simbiguity-render/src/clipmap.rs</code>,
+    <code>crates/simbiguity-render/src/media.rs</code>,
+    <code>crates/simbiguity-render/src/scene.rs</code>,
+    <code>crates/simbiguity-render-wasm/src/landscape.rs</code>,
+    <code>site/js/shaders/terrain.vert</code>,
+    <code>site/js/shaders/instanced_xform.vert</code>.
+  </p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

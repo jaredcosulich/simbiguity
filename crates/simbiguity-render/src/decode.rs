@@ -6,8 +6,8 @@
 use alloc::vec::Vec;
 
 use crate::commands::{
-    Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, LIGHT_STRIDE, MAGIC,
-    SCREEN, VERSION,
+    Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
+    LIGHT_STRIDE, MAGIC, SCREEN, VERSION,
 };
 use crate::scene::MAX_LIGHTS;
 
@@ -301,6 +301,38 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             need(1)?;
             Command::BindCloudShadow(p[0])
         }
+        30 => {
+            if p.is_empty() || (p.len() - 1) % INSTANCE_TRANSFORM_STRIDE != 0 {
+                return Err(DecodeError::BadLength { op, at });
+            }
+            let transforms = p[1..]
+                .chunks(INSTANCE_TRANSFORM_STRIDE)
+                .map(|c| {
+                    let mut out = [0.0f32; INSTANCE_TRANSFORM_STRIDE];
+                    for (o, w) in out.iter_mut().zip(c) {
+                        *o = f32::from_bits(*w);
+                    }
+                    out
+                })
+                .collect();
+            Command::DrawInstancedTransforms {
+                count: p[0],
+                transforms,
+            }
+        }
+        31 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(2).ok_or(length)?;
+            let (width, height) = (p[0], p[1]);
+            if (width as usize).checked_mul(height as usize) != Some(texels) {
+                return Err(length);
+            }
+            Command::UploadTerrain {
+                width,
+                height,
+                texels: p[2..].to_vec(),
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -328,6 +360,9 @@ fn program(v: u32) -> Option<Program> {
         18 => Program::Clouds,
         19 => Program::CloudApply,
         20 => Program::CloudShadow,
+        21 => Program::Terrain,
+        22 => Program::InstancedXform,
+        23 => Program::Impostor,
         _ => return None,
     })
 }
@@ -383,6 +418,16 @@ fn uniform(v: u32) -> Option<Uniform> {
         CloudLight,
         CloudSky,
         CloudShadow,
+        TerrainRing,
+        TerrainAtlas,
+        TerrainHeight,
+        AtmosRayleigh,
+        AtmosAerosol,
+        AtmosScale,
+        AtmosSun,
+        AtmosSunColor,
+        AtmosSkyColor,
+        Impostor,
     ]
     .get(v as usize)
     .copied()
@@ -520,6 +565,33 @@ mod tests {
             Command::SetUniformVec4(Uniform::CloudLayer, [1250.0, 2850.0, 0.5, 2.0]),
             Command::SetUniformVec4(Uniform::CloudShadow, [0.0, 0.0, 1.0 / 7000.0, 1.0]),
             Command::BindCloudShadow(34),
+            Command::SetProgram(Program::Terrain),
+            Command::SetProgram(Program::InstancedXform),
+            Command::SetProgram(Program::Impostor),
+            Command::SetUniformVec4(Uniform::TerrainRing, [0.0, 0.0, 2.5, 24.0]),
+            Command::SetUniformVec4(Uniform::TerrainAtlas, [0.0, 0.0, 52.0, 0.0]),
+            Command::SetUniformVec4(Uniform::TerrainHeight, [-20.0, 380.0, 7.0, 0.0]),
+            Command::SetUniformVec4(Uniform::AtmosRayleigh, [5.8e-6, 13.5e-6, 33.1e-6, 1.0]),
+            Command::SetUniformVec4(Uniform::AtmosAerosol, [1e-5, 1.2e-5, 1.5e-5, 0.76]),
+            Command::SetUniformVec4(Uniform::AtmosScale, [7994.0, 1200.0, 0.0, 90000.0]),
+            Command::SetUniformVec4(Uniform::AtmosSun, [0.0, 0.7, -0.7, 2.0]),
+            Command::SetUniformVec4(Uniform::AtmosSunColor, [1.0, 0.98, 0.95, 3000.0]),
+            Command::SetUniformVec4(Uniform::AtmosSkyColor, [0.3, 0.55, 0.95, 0.0]),
+            Command::SetUniformVec4(Uniform::Impostor, [8.0, 1.2, 0.0, 0.0]),
+            Command::DrawInstancedTransforms {
+                count: 60,
+                transforms: vec![
+                    [1.0, 2.0, 3.0, 1.5, 0.0, 0.0, 0.0, 1.0, 0.8, 0.7, 0.6, 1.0],
+                    [
+                        -4.0, 5.0, -6.0, 2.2, 0.0, 0.70710677, 0.0, 0.70710677, 1.0, 1.0, 1.0, 1.0,
+                    ],
+                ],
+            },
+            Command::UploadTerrain {
+                width: 2,
+                height: 2,
+                texels: vec![0xFF00_0102, 0xFF00_0304, 0xFF00_0506, 0xFF00_0708],
+            },
         ]
     }
 
@@ -689,6 +761,18 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 21]),
+            Ok(alloc::vec![Command::SetProgram(Program::Terrain)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 22]),
+            Ok(alloc::vec![Command::SetProgram(Program::InstancedXform)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 23]),
+            Ok(alloc::vec![Command::SetProgram(Program::Impostor)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 24]),
             bad
         );
         assert_eq!(
@@ -871,8 +955,18 @@ mod tests {
         assert_eq!(uniform(45), Some(Uniform::CloudLight));
         assert_eq!(uniform(46), Some(Uniform::CloudSky));
         assert_eq!(uniform(47), Some(Uniform::CloudShadow));
-        assert_eq!(uniform(48), None);
-        assert_eq!(Uniform::COUNT, 48);
+        assert_eq!(uniform(48), Some(Uniform::TerrainRing));
+        assert_eq!(uniform(49), Some(Uniform::TerrainAtlas));
+        assert_eq!(uniform(50), Some(Uniform::TerrainHeight));
+        assert_eq!(uniform(51), Some(Uniform::AtmosRayleigh));
+        assert_eq!(uniform(52), Some(Uniform::AtmosAerosol));
+        assert_eq!(uniform(53), Some(Uniform::AtmosScale));
+        assert_eq!(uniform(54), Some(Uniform::AtmosSun));
+        assert_eq!(uniform(55), Some(Uniform::AtmosSunColor));
+        assert_eq!(uniform(56), Some(Uniform::AtmosSkyColor));
+        assert_eq!(uniform(57), Some(Uniform::Impostor));
+        assert_eq!(uniform(58), None);
+        assert_eq!(Uniform::COUNT, 58);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects
@@ -1079,6 +1173,31 @@ mod tests {
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, header(29, 2), 1, 2]),
             Err(DecodeError::BadLength { op: 29, at: 2 })
+        );
+    }
+
+    /// `DrawInstancedTransforms` (opcode 30) and `UploadTerrain` (opcode 31)
+    /// reject malformed payload lengths and round-trip valid payloads.
+    #[test]
+    fn instanced_transforms_and_upload_terrain_validate_lengths() {
+        let header = |op: u32, n: u32| op | (n << 8);
+        // Op 30: needs 1 + k * 12 words.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(30, 0)]),
+            Err(DecodeError::BadLength { op: 30, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(30, 5), 12, 0, 0, 0, 0]),
+            Err(DecodeError::BadLength { op: 30, at: 2 })
+        );
+        // Op 31: needs 2 + width * height words.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(31, 1), 2]),
+            Err(DecodeError::BadLength { op: 31, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(31, 5), 2, 2, 1, 2, 3]),
+            Err(DecodeError::BadLength { op: 31, at: 2 })
         );
     }
 }

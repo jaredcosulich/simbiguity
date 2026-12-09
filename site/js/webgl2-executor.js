@@ -19,25 +19,25 @@ import {
 } from "./command-decode.js";
 import {
   CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, HEIGHT_UNIT, LUT_UNIT, NEUTRAL, PROBE_UNIT, PROJECTOR_UNIT,
-  attachCubeFace, bindCloudShadowTarget, bindPassTexture, bindProgramSamplers,
-  bindShadowTarget, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume,
-  clearBoundTarget, drawFullscreenPass, resetFrameTextures, setLightsUniform, updateUploadedMesh,
-  uploadProbesAtlas, upsertVolume,
+  attachCubeFace, bindCloudShadowTarget, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers,
+  bindShadowTarget, bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture,
+  bindUploadedVolume, clearBoundTarget, drawFullscreenPass, resetFrameTextures, setLightsUniform,
+  updateUploadedMesh, uploadProbesAtlas, uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 import {
-  createMesh, createTexture, drawInstanced, setBlend, setCull, setDepth, setSurfaceDefaults,
-  uploadVolumeTexture,
+  createMesh, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
+  setSurfaceDefaults, uploadVolumeTexture,
 } from "./gl-ops.js";
 import {
   HdrUnsupportedError, createTarget, deleteTarget, linkProgram, uploadProbeTexture,
 } from "./gl-setup.js";
 
 export {
-  CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
+  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
 } from "./command-decode.js";
 export {
   CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
-  SHADOW_SLOTS, SHADOW_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
+  SHADOW_SLOTS, SHADOW_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
 } from "./gl-bindings.js";
 export { HdrUnsupportedError } from "./gl-setup.js";
 // Frame pacing lives beside the executor: one rAF loop, a frame-time
@@ -67,6 +67,9 @@ export const PROGRAMS = Object.freeze([
   ["fullscreen.vert", "clouds.frag"],
   ["fullscreen.vert", "cloud_apply.frag"],
   ["fullscreen.vert", "cloud_shadow.frag"],
+  ["terrain.vert", "pbr.frag"],
+  ["instanced_xform.vert", "pbr.frag"],
+  ["impostor.vert", "impostor.frag"],
 ]);
 
 /**
@@ -97,16 +100,29 @@ export class WebGL2Executor {
     if (!gl) throw new Error("WebGL2 is not available in this browser");
     const names = [...new Set(PROGRAMS.flat())];
     const sources = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await fetchText(n)])));
-    return new WebGL2Executor(gl, sources, options);
+    // Link and bind one program per event-loop turn so software WebGL2
+    // backends (SwiftShader) never block the main thread during startup.
+    const yieldTask = () => new Promise((r) => setTimeout(r, 0));
+    const programs = [];
+    for (let i = 0; i < PROGRAMS.length; i++) {
+      const [vs, fs] = PROGRAMS[i];
+      const entry = linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`);
+      bindOneProgramSamplers(gl, entry.prog);
+      programs.push(entry);
+      await yieldTask();
+    }
+    gl.useProgram(null);
+    return new WebGL2Executor(gl, sources, { ...options, programs, samplersBound: true });
   }
 
   constructor(gl, sources, options = {}) {
     this.gl = gl;
-    this.programs = PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`));
+    this.programs = options.programs ?? PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`));
     this.meshes = new Map();
     this.textures = new Map();
     this.volumes = new Map();
     this.targets = new Map();
+    this.terrain = null;
     this.instanceBuffer = gl.createBuffer();
     this.current = null;
     this.currentId = -1;
@@ -122,7 +138,7 @@ export class WebGL2Executor {
     gl.activeTexture(gl.TEXTURE0 + PROBE_UNIT);
     this.probes = { tex: uploadProbeTexture(gl, 1, 1, new Float32Array(4)), width: 1, height: 1 };
     gl.activeTexture(gl.TEXTURE0);
-    bindProgramSamplers(gl, this.programs);
+    if (!options.samplersBound) bindProgramSamplers(gl, this.programs);
   }
 
   /**
@@ -174,6 +190,7 @@ export class WebGL2Executor {
           if (!this.current) throw new CommandBufferError(`unknown program ${c.id}`);
           this.currentId = c.id;
           gl.useProgram(this.current.prog);
+          if (c.id === 21 && this.terrain) bindTerrainAtlas(gl, this.terrain);
           break;
         case "mat4": gl.uniformMatrix4fv(this.#loc(c.slot), false, c.value); break;
         case "vec4": gl.uniform4fv(this.#loc(c.slot), c.value); break;
@@ -184,6 +201,8 @@ export class WebGL2Executor {
         case "textures": bindTexturesSlot(gl, this.textures, this.neutral, c.ids); break;
         case "draw": gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, c.first * 4); break;
         case "instanced": drawInstanced(gl, this.instanceBuffer, c); break;
+        case "instancedXform": drawInstancedTransforms(gl, this.instanceBuffer, c); break;
+        case "terrain": this.terrain = uploadTerrainAtlas(gl, this.terrain, c); break;
         case "blend": setBlend(gl, c.mode); break;
         case "depth": setDepth(gl, c.test, c.write); break;
         case "cull": setCull(gl, c.mode); break;

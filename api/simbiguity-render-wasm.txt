@@ -253,6 +253,61 @@ indirect_scene.rs: struct Foyer :: pub scene: Scene
 indirect_scene.rs: struct Foyer :: pub bulbs: Vec<NodeId>
 indirect_scene.rs: pub fn foyer_probes() -> Probes
 indirect_scene.rs: pub fn foyer() -> Foyer
+landscape.rs: pub const LANDSCAPE_READOUT_COUNT: usize = 16
+landscape.rs: pub extern "C" fn render_landscape_new(hour: f64, turbidity: f64, view_mode: u32, world_kind: u32, debug_rings: u32) -> u32
+landscape.rs: pub extern "C" fn render_landscape_free(handle: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_set_sky(handle: u32, hour: f64, turbidity: f64) -> i32
+landscape.rs: pub extern "C" fn render_landscape_set_view(handle: u32, view_mode: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_set_world(handle: u32, world_kind: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_set_debug_rings(handle: u32, on: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32
+landscape.rs: pub extern "C" fn render_landscape_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32
+landscape.rs: pub extern "C" fn render_landscape_reset(handle: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_encode(handle: u32, width: u32, height: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_commands_ptr(handle: u32) -> *const u32
+landscape.rs: pub extern "C" fn render_landscape_mesh_count(handle: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_mesh_vertices_len(handle: u32, id: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_mesh_vertices_ptr(handle: u32, id: u32) -> *const f32
+landscape.rs: pub extern "C" fn render_landscape_mesh_surface_len(handle: u32, id: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_mesh_surface_ptr(handle: u32, id: u32) -> *const f32
+landscape.rs: pub extern "C" fn render_landscape_mesh_indices_len(handle: u32, id: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_mesh_indices_ptr(handle: u32, id: u32) -> *const u32
+landscape.rs: pub extern "C" fn render_landscape_texture_count(handle: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_texture_width(handle: u32, id: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_texture_height(handle: u32, id: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_texture_srgb(handle: u32, id: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_texture_pixels_len(handle: u32, id: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_texture_pixels_ptr(handle: u32, id: u32) -> *const u8
+landscape.rs: pub extern "C" fn render_landscape_readouts(handle: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_readouts_ptr(handle: u32) -> *const f64
+landscape_scene.rs: pub const ROCK_INSTANCE_COUNT: usize = 10_000
+landscape_scene.rs: pub const WORLD_HALF_EXTENT_M: f64 = 2_000.0
+landscape_scene.rs: pub const COLLIDER_PATCH_HALF_M: f64 = 14.0
+landscape_scene.rs: pub const COLLIDER_PATCH_STEP_M: f64 = 2.0
+landscape_scene.rs: pub enum WorldKind
+landscape_scene.rs: WorldKind :: Hills = 0
+landscape_scene.rs: WorldKind :: Empty = 1
+landscape_scene.rs: impl WorldKind :: pub fn from_u32(v: u32) -> WorldKind
+landscape_scene.rs: pub enum LandscapeViewMode
+landscape_scene.rs: LandscapeViewMode :: Walk = 0
+landscape_scene.rs: LandscapeViewMode :: Fly = 1
+landscape_scene.rs: impl LandscapeViewMode :: pub fn from_u32(v: u32) -> LandscapeViewMode
+landscape_scene.rs: pub enum ActiveHeightfield
+landscape_scene.rs: ActiveHeightfield :: Hills(ProceduralTerrain)
+landscape_scene.rs: ActiveHeightfield :: Empty(FlatHeightfield)
+landscape_scene.rs: pub fn rock_mesh(detailed: bool) -> Mesh
+landscape_scene.rs: pub fn scatter_rocks(hf: &impl Heightfield, count: usize, seed: u64) -> Vec<InstanceTransform>
+landscape_scene.rs: pub fn build_local_collider(hf: &impl Heightfield, cx: f64, cz: f64) -> Option<MeshCollider>
+landscape_scene.rs: pub struct SkyLighting
+landscape_scene.rs: struct SkyLighting :: pub daylight: Daylight
+landscape_scene.rs: struct SkyLighting :: pub atmosphere: Atmosphere
+landscape_scene.rs: struct SkyLighting :: pub sun_elevation_deg: f64
+landscape_scene.rs: struct SkyLighting :: pub sun_azimuth_deg: f64
+landscape_scene.rs: struct SkyLighting :: pub ev100: f64
+landscape_scene.rs: struct SkyLighting :: pub transmittance_10km_g: f64
+landscape_scene.rs: struct SkyLighting :: pub transmittance_4km: [f64; 3]
+landscape_scene.rs: pub fn compute_sky_lighting(hour: f64, turbidity: f64) -> SkyLighting
+landscape_scene.rs: pub fn build_landscape_scene(hf: &ActiveHeightfield, world: WorldKind, hour: f64, turbidity: f64) -> (Scene, SkyLighting)
 lib.rs: pub mod aging_scene
 lib.rs: pub mod air
 lib.rs: pub mod air_scene
@@ -263,6 +318,8 @@ lib.rs: pub mod gallery_scene
 lib.rs: pub mod glass_scenes
 lib.rs: pub mod indirect
 lib.rs: pub mod indirect_scene
+lib.rs: pub mod landscape
+lib.rs: pub mod landscape_scene
 lib.rs: pub mod materials
 lib.rs: pub mod materials_scene
 lib.rs: pub mod metal_scenes

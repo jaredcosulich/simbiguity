@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, TARGET_GI_SCENE, UNIFORMS, VERSION, VERTEX_STRIDE, decodeCommands,
+  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, TARGET_GI_SCENE, UNIFORMS, VERSION, VERTEX_STRIDE, decodeCommands,
 } from "./command-decode.js";
 
 const head = (op, len) => op | (len << 8);
@@ -105,11 +105,14 @@ describe("UNIFORMS indirect light slots", () => {
   // commands.rs): where the probe grid starts, how far apart its probes
   // are, how many there are per axis, and the screen-space passes'
   // settings.
-  it("lists the probe GI surface and volumetric cloud slots at 32 to 47", () => {
-    assert.equal(UNIFORMS.length, 48);
+  it("lists the probe GI surface cloud terrain and atmosphere slots at 32 to 57", () => {
+    assert.equal(UNIFORMS.length, 58);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
+      "u_terrainRing", "u_terrainAtlas", "u_terrainHeight",
+      "u_atmosRayleigh", "u_atmosAerosol", "u_atmosScale", "u_atmosSun", "u_atmosSunColor", "u_atmosSkyColor",
+      "u_impostor",
     ]);
   });
 });
@@ -218,5 +221,33 @@ describe("decodeCommands cloudShadow", () => {
     assert.deepEqual(decodeCommands(words([head(29, 1), 34])), [{ op: "cloudShadow", target: 34 }]);
     assert.throws(() => decodeCommands(words([head(29, 0)])), /bad length 0 for opcode 29/);
     assert.throws(() => decodeCommands(words([head(29, 2), 1, 2])), /bad length 2 for opcode 29/);
+  });
+});
+
+describe("decodeCommands instancedXform", () => {
+  // DrawInstancedTransforms (opcode 30) carries index count then 12 floats per instance transform.
+  it("decodes per-instance transforms and rejects partial strides", () => {
+    const xform = [1, 2, 3, 1.5, 0, 0, 0, 1, 0.75, 0.5, 0.25, 1];
+    assert.equal(xform.length, INSTANCE_TRANSFORM_STRIDE);
+    const [c] = decodeCommands(words([head(30, 1 + INSTANCE_TRANSFORM_STRIDE), 24, ...xform.map(f)]));
+    assert.equal(c.op, "instancedXform");
+    assert.equal(c.count, 24);
+    assert.deepEqual(Array.from(c.transforms), xform);
+    assert.throws(() => decodeCommands(words([head(30, 0)])), /bad length 0 for opcode 30/);
+    assert.throws(() => decodeCommands(words([head(30, 6), 24, 0, 0, 0, 0, 0])), /bad length 6 for opcode 30/);
+  });
+});
+
+describe("decodeCommands terrain", () => {
+  // UploadTerrain (opcode 31) carries width, height and width * height packed RGBA8 u32 texels.
+  it("decodes a terrain height atlas and rejects mismatched texel counts", () => {
+    const texels = [0xff000012, 0xff000034, 0xff000056, 0xff000078];
+    const [c] = decodeCommands(words([head(31, 6), 2, 2, ...texels]));
+    assert.equal(c.op, "terrain");
+    assert.equal(c.width, 2);
+    assert.equal(c.height, 2);
+    assert.deepEqual(Array.from(c.texels), texels);
+    assert.throws(() => decodeCommands(words([head(31, 1), 2])), /bad length 1 for opcode 31/);
+    assert.throws(() => decodeCommands(words([head(31, 5), 2, 2, 1, 2, 3])), /bad length 5 for opcode 31/);
   });
 });

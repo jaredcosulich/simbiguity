@@ -20,6 +20,7 @@ import { airClass } from "./air-bridge.js";
 import { cameraClass } from "./camera-bridge.js";
 import { galleryClass } from "./gallery-bridge.js";
 import { indirectClass } from "./indirect-bridge.js";
+import { landscapeClass } from "./landscape-bridge.js";
 import { materialsClass } from "./materials-bridge.js";
 import { modelClass } from "./model-bridge.js";
 import { nightClass } from "./night-bridge.js";
@@ -167,6 +168,7 @@ export function viewClasses(w) {
     Night: nightClass(w, check),
     Obscura: obscuraClass(w, check),
     Indirect: indirectClass(w, check),
+    Landscape: landscapeClass(w, check),
     exports: w,
   };
 }

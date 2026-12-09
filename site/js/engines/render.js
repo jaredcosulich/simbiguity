@@ -14,6 +14,7 @@ import { airClass } from "../air-bridge.js";
 import { cameraClass } from "../camera-bridge.js";
 import { galleryClass } from "../gallery-bridge.js";
 import { indirectClass } from "../indirect-bridge.js";
+import { landscapeClass } from "../landscape-bridge.js";
 import { modelClass } from "../model-bridge.js";
 import { shadowsClass } from "../shadows-bridge.js";
 import { viewClasses } from "../simbiguity-render.js";
@@ -53,6 +54,16 @@ export const EXPORTS = Object.freeze([
   "render_indirect_mesh_vertices_ptr", "render_indirect_new", "render_indirect_orbit",
   "render_indirect_readouts", "render_indirect_readouts_ptr", "render_indirect_set_flags",
   "render_indirect_set_light", "render_indirect_zoom",
+  "render_landscape_commands_ptr", "render_landscape_encode", "render_landscape_free",
+  "render_landscape_look", "render_landscape_mesh_count", "render_landscape_mesh_indices_len",
+  "render_landscape_mesh_indices_ptr", "render_landscape_mesh_surface_len",
+  "render_landscape_mesh_surface_ptr", "render_landscape_mesh_vertices_len",
+  "render_landscape_mesh_vertices_ptr", "render_landscape_new", "render_landscape_readouts",
+  "render_landscape_readouts_ptr", "render_landscape_reset", "render_landscape_set_debug_rings",
+  "render_landscape_set_sky", "render_landscape_set_view", "render_landscape_set_world",
+  "render_landscape_step", "render_landscape_texture_count", "render_landscape_texture_height",
+  "render_landscape_texture_pixels_len", "render_landscape_texture_pixels_ptr",
+  "render_landscape_texture_srgb", "render_landscape_texture_width",
   "render_last_error_len", "render_last_error_ptr", "render_materials_check_lights",
   "render_materials_commands_ptr", "render_materials_encode", "render_materials_free",
   "render_materials_mesh_count", "render_materials_mesh_indices_len",
@@ -126,6 +137,7 @@ function renderApi(bridge) {
     Camera: cameraClass(w, check),
     Gallery: galleryClass(w, check),
     Indirect: indirectClass(w, check),
+    Landscape: landscapeClass(w, check),
     Materials: viewClasses(w).Materials,
     Model: modelClass(w, check),
     Shadows: shadowsClass(w, check),

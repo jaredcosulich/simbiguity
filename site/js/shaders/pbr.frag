@@ -108,6 +108,7 @@ in vec3 v_world;
 in vec3 v_normal;
 in vec2 v_uv;
 in vec4 v_tangent;
+in vec4 v_tint;
 
 layout(location = 0) out vec4 o_color;
 layout(location = 1) out vec4 o_emissive;
@@ -601,7 +602,7 @@ void main() {
     t = tr;
   }
 
-  vec3 color = u_color.rgb * texture(u_albedoMap, uv).rgb;
+  vec3 color = u_color.rgb * v_tint.rgb * texture(u_albedoMap, uv).rgb;
   vec4 mr = texture(u_metalRoughMap, uv);
   float ao = mr.r;
   float r = clamp(u_surface.x * mr.g, MIN_ROUGHNESS, 1.0);

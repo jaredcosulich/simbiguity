@@ -4,7 +4,7 @@
 import {
   CommandBufferError, NO_TEXTURE, TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE,
 } from "./command-decode.js";
-import { updateMeshVertices } from "./gl-ops.js";
+import { updateMeshVertices, uploadTerrainTexture } from "./gl-ops.js";
 import { colorImages, uploadProbeTexture } from "./gl-setup.js";
 
 /**
@@ -61,6 +61,13 @@ export const VOLUME_UNIT = 11;
 export const HEIGHT_UNIT = 11;
 
 /**
+ * The texture unit the clipmap terrain vertex shader reads its toroidal
+ * 16-bit RGBA8 height atlas (`u_terrainHeightMap`) from. Shares unit 11 with
+ * `HEIGHT_UNIT` (Program::Terrain disables parallax).
+ */
+export const TERRAIN_HEIGHT_UNIT = 11;
+
+/**
  * The texture unit the PBR shader reads a projector light's picture
  * (`u_projMap`) from. BindProjector binds an uploaded texture here; with
  * none bound it samples white.
@@ -96,39 +103,44 @@ export const FRESNEL_LUT_UNIT = 14;
  */
 export const NEUTRAL = Object.freeze([[255, 255, 255, 255], [255, 255, 255, 255], [128, 128, 255, 255]]);
 
+/** Points one compiled program's sampler uniforms at their fixed texture units. */
+export function bindOneProgramSamplers(gl, prog) {
+  gl.useProgram(prog);
+  TEXTURE_SLOTS.forEach((name, k) => {
+    const loc = gl.getUniformLocation(prog, name);
+    if (loc) gl.uniform1i(loc, k);
+  });
+  PASS_SLOTS.forEach((name, k) => {
+    const loc = gl.getUniformLocation(prog, name);
+    if (loc) gl.uniform1i(loc, PASS_UNITS[k]);
+  });
+  const probes = gl.getUniformLocation(prog, "u_probes");
+  if (probes) gl.uniform1i(probes, PROBE_UNIT);
+  for (const [names, first] of [[SHADOW_SLOTS, SHADOW_UNIT], [SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT]]) {
+    names.forEach((name, s) => {
+      const loc = gl.getUniformLocation(prog, name);
+      if (loc) gl.uniform1i(loc, first + s);
+    });
+  }
+  const volume = gl.getUniformLocation(prog, "u_volume");
+  if (volume) gl.uniform1i(volume, VOLUME_UNIT);
+  const heightMap = gl.getUniformLocation(prog, "u_heightMap");
+  if (heightMap) gl.uniform1i(heightMap, HEIGHT_UNIT);
+  const terrainHeightMap = gl.getUniformLocation(prog, "u_terrainHeightMap");
+  if (terrainHeightMap) gl.uniform1i(terrainHeightMap, TERRAIN_HEIGHT_UNIT);
+  const projector = gl.getUniformLocation(prog, "u_projMap");
+  if (projector) gl.uniform1i(projector, PROJECTOR_UNIT);
+  const cloudShadow = gl.getUniformLocation(prog, "u_cloudShadowMap");
+  if (cloudShadow) gl.uniform1i(cloudShadow, CLOUD_SHADOW_UNIT);
+  const essLut = gl.getUniformLocation(prog, "u_essLut");
+  if (essLut) gl.uniform1i(essLut, LUT_UNIT);
+  const fresnelLut = gl.getUniformLocation(prog, "u_fresnelLut");
+  if (fresnelLut) gl.uniform1i(fresnelLut, FRESNEL_LUT_UNIT);
+}
+
 /** Points every compiled program's sampler uniforms at their fixed texture units. */
 export function bindProgramSamplers(gl, programs) {
-  for (const { prog } of programs) {
-    gl.useProgram(prog);
-    TEXTURE_SLOTS.forEach((name, k) => {
-      const loc = gl.getUniformLocation(prog, name);
-      if (loc) gl.uniform1i(loc, k);
-    });
-    PASS_SLOTS.forEach((name, k) => {
-      const loc = gl.getUniformLocation(prog, name);
-      if (loc) gl.uniform1i(loc, PASS_UNITS[k]);
-    });
-    const probes = gl.getUniformLocation(prog, "u_probes");
-    if (probes) gl.uniform1i(probes, PROBE_UNIT);
-    for (const [names, first] of [[SHADOW_SLOTS, SHADOW_UNIT], [SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT]]) {
-      names.forEach((name, s) => {
-        const loc = gl.getUniformLocation(prog, name);
-        if (loc) gl.uniform1i(loc, first + s);
-      });
-    }
-    const volume = gl.getUniformLocation(prog, "u_volume");
-    if (volume) gl.uniform1i(volume, VOLUME_UNIT);
-    const heightMap = gl.getUniformLocation(prog, "u_heightMap");
-    if (heightMap) gl.uniform1i(heightMap, HEIGHT_UNIT);
-    const projector = gl.getUniformLocation(prog, "u_projMap");
-    if (projector) gl.uniform1i(projector, PROJECTOR_UNIT);
-    const cloudShadow = gl.getUniformLocation(prog, "u_cloudShadowMap");
-    if (cloudShadow) gl.uniform1i(cloudShadow, CLOUD_SHADOW_UNIT);
-    const essLut = gl.getUniformLocation(prog, "u_essLut");
-    if (essLut) gl.uniform1i(essLut, LUT_UNIT);
-    const fresnelLut = gl.getUniformLocation(prog, "u_fresnelLut");
-    if (fresnelLut) gl.uniform1i(fresnelLut, FRESNEL_LUT_UNIT);
-  }
+  for (const { prog } of programs) bindOneProgramSamplers(gl, prog);
   gl.useProgram(null);
 }
 
@@ -217,6 +229,24 @@ export function bindUploadedVolume(gl, volumes, id) {
   if (!v) throw new CommandBufferError(`volume ${id} was never uploaded`);
   gl.activeTexture(gl.TEXTURE0 + VOLUME_UNIT);
   gl.bindTexture(gl.TEXTURE_3D, v.tex);
+  gl.activeTexture(gl.TEXTURE0);
+}
+
+/** Uploads or refreshes the clipmap terrain height atlas on `TERRAIN_HEIGHT_UNIT`. */
+export function uploadTerrainAtlas(gl, terrain, cmd) {
+  const same = Boolean(terrain && terrain.width === cmd.width && terrain.height === cmd.height);
+  gl.activeTexture(gl.TEXTURE0 + TERRAIN_HEIGHT_UNIT);
+  if (terrain && !same) gl.deleteTexture(terrain.tex);
+  const tex = uploadTerrainTexture(gl, cmd.width, cmd.height, cmd.texels, same ? terrain.tex : null, same);
+  gl.activeTexture(gl.TEXTURE0);
+  return { tex, width: cmd.width, height: cmd.height };
+}
+
+/** Binds the uploaded clipmap terrain height atlas onto `TERRAIN_HEIGHT_UNIT`. */
+export function bindTerrainAtlas(gl, terrain) {
+  if (!terrain) return;
+  gl.activeTexture(gl.TEXTURE0 + TERRAIN_HEIGHT_UNIT);
+  gl.bindTexture(gl.TEXTURE_2D, terrain.tex);
   gl.activeTexture(gl.TEXTURE0);
 }
 

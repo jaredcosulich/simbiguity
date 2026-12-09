@@ -681,14 +681,15 @@ mod tests {
 
     /// Long waves in shallow water all travel at √(gh), whatever their
     /// shape: 0.990 m/s in 10 cm of water. The wave here is a seiche, the
-    /// slosh of a 1 m tray whose surface starts tilted 5 mm up at one end:
-    /// it crosses the tray and back in one period T, so its speed is 2L/T.
-    /// The tilt is counted as having changed sign only once it is 0.5 mm
-    /// past level, so the jitter of single particles near zero does not
-    /// count as an extra swing.
+    /// slosh of a 1 m tray whose surface starts tilted 15 mm (1.5 cells) up at
+    /// one end so the crest stays resolved above the ghost-fluid `THETA_MIN`
+    /// floor as it damps: it crosses the tray and back in one period T, so its
+    /// speed is 2L/T. The tilt is counted as having changed sign only once it
+    /// is 0.5 mm past level, so the jitter of single particles near zero does
+    /// not count as an extra swing.
     #[test]
     fn shallow_wave_speed_in_ten_centimetres() {
-        let (len, depth, a, h) = (1.0, 0.1, 0.005, 0.01);
+        let (len, depth, a, h) = (1.0, 0.1, 0.015, 0.01);
         let nx = 100;
         let mut l = liquid(LiquidParams::water(nx, 20, 1, h, h / 4.0));
         for i in 0..nx {
@@ -786,6 +787,26 @@ mod tests {
         }
         assert!(!first.0.is_empty());
         assert_eq!(first, (bits(&l), l.fields().time.to_bits()));
+    }
+
+    /// `LiquidParams::water` defaults to the geometric multigrid pressure
+    /// preconditioner (matching `FluidParams::air` and `Preconditioner::default()`)
+    /// while keeping full-particle fills (`narrow_band_cells == 0`) so small
+    /// boxes do not silently pay for MIC(0) without overriding particle layout.
+    #[test]
+    fn liquid_params_water_defaults_to_multigrid() {
+        let water = LiquidParams::water(16, 16, 1, 0.05, 0.01);
+        let air = crate::params::FluidParams::air(16, 16, 1, 0.05, 0.01);
+        assert_eq!(
+            water.preconditioner,
+            crate::poisson::Preconditioner::Multigrid
+        );
+        assert_eq!(water.preconditioner, air.preconditioner);
+        assert_eq!(
+            water.preconditioner,
+            crate::poisson::Preconditioner::default()
+        );
+        assert_eq!(water.narrow_band_cells, 0);
     }
 
     /// Bad numbers are refused up front with the reason, rather than
@@ -905,7 +926,6 @@ mod tests {
     #[test]
     fn narrow_band_conserves_volume() {
         let mut p = LiquidParams::water(32, 24, 1, 0.025, 0.01);
-        p.preconditioner = crate::poisson::Preconditioner::Multigrid;
         p.narrow_band_cells = 3;
         p.seed = 11;
         let mut l = liquid(p);
@@ -953,7 +973,6 @@ mod tests {
         assert!(stats.converged);
 
         let mut p = LiquidParams::water(10, 12, 1, 0.1, 0.01);
-        p.preconditioner = crate::poisson::Preconditioner::Multigrid;
         p.narrow_band_cells = 2;
         let mut l = liquid(p);
         l.fill_box([0.0; 3], [1.0, 0.8, 1.0]);

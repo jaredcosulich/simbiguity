@@ -1618,37 +1618,53 @@
         "xtask/src/realism_demos.rs::build_demo"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render-wasm/src/camera.rs::CAM_READOUT_COUNT",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::autofocus",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::buf",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::camera",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::daylight",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::dials",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::encode",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::fan_angle",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::focus_m",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::out",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::plaster_nits",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::pull_autofocus",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::readouts",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::rig",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::scene",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::set_lens",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::step",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials",
+        "crates/simbiguity-render-wasm/src/camera.rs::Dials::aperture",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials::ev100",
+        "crates/simbiguity-render-wasm/src/camera.rs::Dials::iso",
+        "crates/simbiguity-render-wasm/src/camera.rs::Dials::shutter",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::BULB_LUMENS",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::BULB_RADIUS",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::CameraRig",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::FAN_OMEGA",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::NIGHT_NITS",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::PLASTER",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::SKY_NITS",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::bulb_nits",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::pose_fan",
         "crates/simbiguity-render/src/brdf.rs::exposure",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera",
         "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/tonemap.rs::GradingPreset",
         "crates/simbiguity-render/src/tonemap.rs::ev100"
       ],
       "name": "CameraView"
@@ -1682,7 +1698,11 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::encode",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::focus_m",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::pull_autofocus",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::set_lens",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::step",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_free",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_orbit",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_zoom",
@@ -1709,6 +1729,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::set_lens",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_new"
       ],
       "imports": [
@@ -1776,18 +1797,27 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::autofocus",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::buf",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::camera",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::daylight",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::dials",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::fan_angle",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::focus_m",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::out",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::rig",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::scene",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials",
+        "crates/simbiguity-render-wasm/src/camera.rs::Dials::aperture",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials::ev100",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/camera.rs::Dials::iso",
+        "crates/simbiguity-render-wasm/src/camera.rs::Dials::shutter",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera",
+        "crates/simbiguity-render/src/tonemap.rs::GradingPreset",
         "crates/simbiguity-render/src/tonemap.rs::ev100"
       ],
       "inherentMethod": true,
@@ -1795,6 +1825,7 @@
       "namedMethods": [
         "default",
         "ev100",
+        "fov_y",
         "new",
         "to_radians"
       ]
@@ -1906,9 +1937,13 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::encode",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::focus_m",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::plaster_nits",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::pull_autofocus",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::readouts",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::set_lens",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::step",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_mesh_count",
         "crates/simbiguity-render-wasm/src/camera.rs::with_mesh"
       ],
@@ -1976,6 +2011,7 @@
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::dials",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::set_lens",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_new",
         "xtask/src/realism_demos.rs::build_demo"
       ],
@@ -1991,9 +2027,13 @@
     "crates/simbiguity-render-wasm/src/camera.rs::Dials::aperture": {
       "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::set_lens",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials::ev100",
-        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_new"
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_new",
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_set_lens"
       ],
       "imports": [],
       "name": "Dials::aperture"
@@ -2004,6 +2044,7 @@
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::readouts",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::set_lens",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials"
       ],
       "imports": [
@@ -2018,9 +2059,13 @@
     "crates/simbiguity-render-wasm/src/camera.rs::Dials::iso": {
       "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::set_lens",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials::ev100",
-        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_new"
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_new",
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_set_lens"
       ],
       "imports": [],
       "name": "Dials::iso"
@@ -2028,9 +2073,13 @@
     "crates/simbiguity-render-wasm/src/camera.rs::Dials::shutter": {
       "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::set_lens",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials::ev100",
-        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_new"
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_new",
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_set_lens"
       ],
       "imports": [],
       "name": "Dials::shutter"
@@ -2280,12 +2329,15 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_commands_ptr",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_encode",
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_focus_m",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_free",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_mesh_count",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_new",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_orbit",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_readouts",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_readouts_ptr",
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_set_lens",
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_step",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_zoom",
         "crates/simbiguity-render-wasm/src/camera.rs::with_mesh"
       ],
@@ -2332,7 +2384,8 @@
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/air_scene.rs::study",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_depth_props",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_spinning_fan"
       ],
       "imports": [],
       "name": "BRASS"
@@ -2340,7 +2393,7 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::BULB_AMBIENT_LUX": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig"
       ],
       "imports": [],
       "name": "BULB_AMBIENT_LUX"
@@ -2348,7 +2401,7 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::BULB_AT": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -2367,7 +2420,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::readouts",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig"
       ],
       "imports": [],
       "name": "BULB_LUMENS"
@@ -2377,7 +2430,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::readouts",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig"
       ],
       "imports": [],
       "name": "BULB_RADIUS"
@@ -2402,6 +2455,7 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::CameraRig": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::rig",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::add_spinning_fan",
@@ -2432,7 +2486,7 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::DAY_AMBIENT_LUX": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig"
       ],
       "imports": [],
       "name": "DAY_AMBIENT_LUX"
@@ -2484,6 +2538,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::step",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::pose_fan"
       ],
@@ -2501,7 +2556,8 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::HEIGHT": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig"
       ],
       "imports": [],
       "name": "HEIGHT"
@@ -2511,7 +2567,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::readouts",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell"
       ],
       "imports": [],
       "name": "NIGHT_NITS"
@@ -2520,7 +2576,8 @@
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/air_scene.rs::air_scene",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_depth_props",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell",
         "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::shadows_scene",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room"
@@ -2534,7 +2591,8 @@
         "crates/simbiguity-render-wasm/src/air_scene.rs::air_scene",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::plaster_nits",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_depth_props",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell",
         "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::shadows_scene",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room"
@@ -2545,7 +2603,8 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::ROOM": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_depth_props",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::sunbeam"
       ],
       "imports": [],
@@ -2555,7 +2614,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/air_scene.rs::hallway",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::window_room"
       ],
       "imports": [],
@@ -2566,7 +2625,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::readouts",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::window_room"
       ],
       "imports": [],
@@ -2595,7 +2654,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/air_scene.rs::hallway",
         "crates/simbiguity-render-wasm/src/air_scene.rs::study",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig",
         "crates/simbiguity-render-wasm/src/night_scene.rs::average_luminance",
         "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::hang_bulb"
@@ -2606,7 +2665,7 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::WALL": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell"
       ],
       "imports": [],
       "name": "WALL"
@@ -2614,7 +2673,7 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::WINDOW_H": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell"
       ],
       "imports": [],
       "name": "WINDOW_H"
@@ -2622,7 +2681,7 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::WINDOW_W": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell"
       ],
       "imports": [],
       "name": "WINDOW_W"
@@ -2630,7 +2689,7 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::WINDOW_Y": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell"
       ],
       "imports": [],
       "name": "WINDOW_Y"
@@ -2638,7 +2697,7 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::WINDOW_Z": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::sunbeam"
       ],
       "imports": [],
@@ -2780,7 +2839,7 @@
         "crates/simbiguity-render-wasm/src/air_scene.rs::study",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::readouts",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig",
         "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::hang_bulb"
       ],
@@ -2792,83 +2851,25 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/air_scene.rs::hallway",
         "crates/simbiguity-render-wasm/src/air_scene.rs::study",
-        "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
-        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::window_room"
       ],
       "imports": [
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::BRASS",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::BULB_AMBIENT_LUX",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::BULB_AT",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::BULB_LUMENS",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::BULB_RADIUS",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::DAY_AMBIENT_LUX",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::HEIGHT",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::NIGHT_NITS",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::OAK",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::PLASTER",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::ROOM",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::SKY",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::SKY_NITS",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::TUNGSTEN",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::WALL",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::WINDOW_H",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::WINDOW_W",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::WINDOW_Y",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::WINDOW_Z",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::bulb_nits",
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::sunbeam",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
-        "crates/simbiguity-render/src/look.rs::LookFlags",
-        "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::Material",
-        "crates/simbiguity-render/src/scene.rs::Scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig",
+        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/tonemap.rs::GradingPreset"
       ],
       "name": "camera_scene",
       "namedMethods": [
-        "add_mesh",
-        "add_node",
-        "apply_to_scene",
-        "cuboid",
-        "new",
-        "pbr",
-        "push",
-        "scale",
-        "sphere",
-        "teaching",
-        "translation",
-        "with_bloom",
-        "without_auto_exposure"
+        "default"
       ]
     },
     "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::new",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
@@ -2969,6 +2970,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
+        "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::step",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::add_spinning_fan"
       ],
@@ -2994,7 +2996,7 @@
     "crates/simbiguity-render-wasm/src/camera_scene.rs::sunbeam": {
       "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene"
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -14432,11 +14434,14 @@
         "crates/simbiguity-render-wasm/src/air.rs::render_air_readouts_ptr",
         "crates/simbiguity-render-wasm/src/air.rs::render_air_zoom",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_commands_ptr",
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_focus_m",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_free",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_mesh_indices_ptr",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_mesh_vertices_ptr",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_orbit",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_readouts_ptr",
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_set_lens",
+        "crates/simbiguity-render-wasm/src/camera.rs::render_camera_step",
         "crates/simbiguity-render-wasm/src/camera.rs::render_camera_zoom",
         "crates/simbiguity-render-wasm/src/gallery.rs::render_gallery_commands_ptr",
         "crates/simbiguity-render-wasm/src/gallery.rs::render_gallery_free",
@@ -18395,9 +18400,15 @@
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/physical_camera.rs",
+        "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs",
         "crates/simbiguity-render-wasm/src/camera_scene.rs",
         "crates/simbiguity-render-wasm/src/camera_scene.rs",
         "crates/simbiguity-render-wasm/src/camera_scene.rs",
@@ -18414,7 +18425,9 @@
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/mesh.rs",
-        "crates/simbiguity-render/src/mesh.rs"
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-optics/src/lens.rs",
+        "crates/simbiguity-optics/src/lens.rs"
       ],
       "namedMethods": [
         "new"
@@ -18439,6 +18452,9 @@
         "crates/simbiguity-render-wasm/src/camera.rs",
         "crates/simbiguity-render-wasm/src/camera.rs",
         "crates/simbiguity-render-wasm/src/camera.rs",
+        "crates/simbiguity-render-wasm/src/camera.rs",
+        "crates/simbiguity-render-wasm/src/camera.rs",
+        "crates/simbiguity-render-wasm/src/camera.rs",
         "crates/simbiguity-render-wasm/src/lib.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
@@ -18456,12 +18472,17 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/pipeline.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/physical_camera.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/pipeline.rs"

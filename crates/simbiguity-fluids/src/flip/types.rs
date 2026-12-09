@@ -65,10 +65,9 @@ pub struct LiquidParams {
     /// jumps, and small waves run 30–50 % too fast. Still water stays still
     /// either way.
     pub ghost_fluid: bool,
-    /// Preconditioner for the pressure solve (`Mic0` by default on small
-    /// `LiquidParams::water` boxes for exact compatibility with existing
-    /// shallow-water benchmarks; set [`Preconditioner::Multigrid`] for large
-    /// 2D/3D domains and demos).
+    /// Preconditioner for the pressure solve ([`Preconditioner::Multigrid`] by
+    /// default, matching [`crate::FluidParams::air`]; set
+    /// [`Preconditioner::Mic0`] to compare against MIC(0)).
     pub preconditioner: Preconditioner,
     /// Width of the particle-carrying narrow band near the free surface, in
     /// cells (Ferstl et al. 2016). Deeper liquid cells are kept as grid-only
@@ -99,7 +98,7 @@ impl LiquidParams {
             max_iterations: 400,
             density_correction: 0.5,
             ghost_fluid: true,
-            preconditioner: Preconditioner::Mic0,
+            preconditioner: Preconditioner::Multigrid,
             narrow_band_cells: 0,
             seed: 1,
         }

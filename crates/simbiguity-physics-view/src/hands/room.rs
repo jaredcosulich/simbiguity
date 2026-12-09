@@ -9,7 +9,7 @@ use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::joints::Joint;
 use simbiguity_physics::rigid::{RigidBody, Shape};
 use simbiguity_physics::{HandSettings, World};
-use simbiguity_render::{LightSource, Material, Mesh, MeshId, Scene};
+use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
 
 use super::{
     Hands, BOOK_AT, BOOK_HALF, BOOK_MASS, BOX_AT, BOX_FLOOR, BOX_FLOOR_HALF, BOX_WALL,
@@ -206,6 +206,7 @@ pub(super) fn build_scene() -> (Scene, Meshes, usize) {
     scene.ambient_lux = 130.0;
     scene.ev100 = 7.5;
     scene.clear = [0.05, 0.05, 0.06, 1.0];
+    Look::realistic().apply_to_scene(&mut scene);
     let statics = scene.nodes.len();
     (scene, meshes, statics)
 }

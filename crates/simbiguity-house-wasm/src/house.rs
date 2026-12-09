@@ -19,8 +19,8 @@ use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::frame::screen_pixels;
 use simbiguity_render::portals::view_frustum;
 use simbiguity_render::{
-    encode_frame_culled, CommandBuffer, FirstPersonCamera, FrameBuf, Mesh, NodeId, OrbitCamera,
-    Scene, Visibility,
+    encode_frame_culled, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, Look, Mesh,
+    NodeId, OrbitCamera, Scene, Visibility,
 };
 
 pub use crate::house_scene::{house_scene, HouseLayout};
@@ -60,6 +60,7 @@ pub struct HouseView {
     pub visible: Visibility,
     /// Size of the last encoded frame, for LOD counts.
     size: (u32, u32),
+    look: Look,
     buf: FrameBuf,
     out: CommandBuffer,
 }
@@ -102,6 +103,8 @@ impl HouseView {
             mode: ViewMode::Walk,
             visible: Visibility::default(),
             size: (1, 1),
+            look: Look::realistic()
+                .with_auto_exposure(AutoExposure::from_ev100(crate::house_scene::EV100)),
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
         };
@@ -188,6 +191,8 @@ impl HouseView {
         ] {
             if (target - from).length() > 1e-9 && self.can_stand(from, target) {
                 self.player.move_to(target);
+                self.look
+                    .step_exposure(&mut self.scene, self.player.eye(), 1.0 / 60.0);
                 return true;
             }
         }
@@ -530,7 +535,7 @@ mod tests {
     use super::*;
     use crate::house_scene::room_bounds;
     use crate::status::last_error;
-    use simbiguity_render::{Aabb, Command};
+    use simbiguity_render::{Aabb, Command, Program};
 
     /// The readouts slots, by name, so tests read like the page.
     const ROOMS_DRAWN: usize = 0;
@@ -571,6 +576,19 @@ mod tests {
             .iter()
             .filter(|c| matches!(c, Command::DrawIndexed { .. }))
             .count()
+    }
+
+    fn main_pass_draws(words: &[u32]) -> usize {
+        let mut depth_pass = false;
+        let mut count = 0;
+        for c in CommandBuffer::decode(words).unwrap_or_default() {
+            match c {
+                Command::SetProgram(p) => depth_pass = p == Program::Depth,
+                Command::DrawIndexed { .. } if !depth_pass => count += 1,
+                _ => {}
+            }
+        }
+        count
     }
 
     /// The acceptance test for portal culling. Portal culling is a shortcut:
@@ -659,6 +677,33 @@ mod tests {
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
         assert!(ms <= 10.0, "{ms:.3} ms per frame");
+    }
+
+    /// Advisory plan acceptance value (`realistic_house_frame_time <= 16.7 ms`):
+    /// encoding the realistic-look ten-room house (with shadows, auto-placed
+    /// portal probes, screen-space GI, and dynamic resolution scaling) stays
+    /// within the 16.7 ms 60 fps frame budget at 2560 × 1440.
+    #[test]
+    fn realistic_house_frame_time() {
+        let mut v = HouseView::new();
+        let mut gov = simbiguity_render::RenderScaleGovernor::default();
+        let frames = 30;
+        let start = std::time::Instant::now();
+        for _ in 0..frames {
+            v.player.look(0.05, 0.0);
+            let scale = gov.scale();
+            let w = ((2560.0 * scale) as u32).max(1);
+            let h = ((1440.0 * scale) as u32).max(1);
+            let t0 = std::time::Instant::now();
+            let _ = v.encode(w, h);
+            let frame_ms = t0.elapsed().as_secs_f64() * 1000.0;
+            gov.step(frame_ms, Some(frame_ms), None);
+        }
+        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
+        assert!(
+            ms <= 16.7,
+            "realistic_house_frame_time {ms:.3} ms > 16.7 ms"
+        );
     }
 
     /// The player starts in room 1 looking down the front row of doorways:
@@ -833,16 +878,21 @@ mod tests {
     }
 
     /// The map view adds the floor tiles and markers, so it issues more
-    /// draws than the walk view from the same spot.
+    /// main-pass draws than the walk view from the same spot (lifting the
+    /// ceilings reduces shadow-depth draws, while adding the tiles, player
+    /// marker, and doorway markers increases main-pass draws).
     #[test]
     fn map_view_draws_the_map_extras() {
         let h = house_new();
-        let walk = house_encode(h, 640, 400);
-        let walk_draws = with(h, |v, _| draws(v.out.words()) as i32);
+        assert!(house_encode(h, 640, 400) > 0);
+        let walk_draws = with(h, |v, _| main_pass_draws(v.out.words()) as i32);
         assert_eq!(house_set_view(h, 1), OK);
-        assert!(house_encode(h, 640, 400) > walk);
-        let map_draws = with(h, |v, _| draws(v.out.words()) as i32);
-        assert!(map_draws > walk_draws);
+        assert!(house_encode(h, 640, 400) > 0);
+        let map_draws = with(h, |v, _| main_pass_draws(v.out.words()) as i32);
+        assert!(
+            map_draws > walk_draws,
+            "map_draws ({map_draws}) should exceed walk_draws ({walk_draws})"
+        );
         house_free(h);
     }
 

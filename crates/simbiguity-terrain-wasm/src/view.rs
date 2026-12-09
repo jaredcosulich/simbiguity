@@ -9,7 +9,7 @@ use simbiguity_math::float::{self, ln};
 use simbiguity_math::Vec3;
 use simbiguity_render::{
     encode_frame, ClipmapConfig, CommandBuffer, FirstPersonCamera, FrameBuf,
-    Heightfield as RenderHeightfield, Material, Post, Scene,
+    Heightfield as RenderHeightfield, Look, Material, Scene,
 };
 use simbiguity_terrain::{EvolutionMode, LandscapePreset, LandscapeSim, TerrainError};
 
@@ -121,7 +121,6 @@ impl TerrainView {
         };
 
         let mut scene = Scene::new();
-        scene.post = Post::filmic();
         scene.clear = [0.02, 0.04, 0.08, 1.0];
         let terrain_mat = Material::pbr([1.0, 1.0, 1.0], 0.90, 0.0);
         {
@@ -167,6 +166,7 @@ impl TerrainView {
         };
 
         view.set_sky(10.0, 2.0);
+        Look::realistic().apply_to_scene(&mut view.scene);
         view.sync_exports();
         view.reset_camera();
         Ok(view)

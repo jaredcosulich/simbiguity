@@ -445,6 +445,10 @@ decode.rs: DecodeError :: Truncated
 decode.rs: DecodeError :: BadValue
 decode.rs: DecodeError :: TooManyLights
 decode.rs: impl CommandBuffer :: pub fn decode(words: &[u32]) -> Result<Vec<Command>, DecodeError>
+eye.rs: pub const HISTOGRAM_BINS: usize = 256
+eye.rs: pub const HISTOGRAM_MIN_LOG2: f64 = -10.0
+eye.rs: pub const HISTOGRAM_MAX_LOG2: f64 = 16.0
+eye.rs: pub const MIDDLE_GREY: f64 = 0.18
 eye.rs: pub const LIGHT_TAU_S: f64 = 0.4
 eye.rs: pub const CONE_DARK_TAU_S: f64 = 84.0
 eye.rs: pub const ROD_DARK_TAU_S: f64 = 300.0
@@ -459,6 +463,36 @@ eye.rs: impl Eye :: pub fn step(&mut self, scene: f64, dt: f64)
 eye.rs: impl Eye :: pub fn key(&self) -> f64
 eye.rs: impl Eye :: pub fn exposure(&self) -> f64
 eye.rs: impl Eye :: pub fn ev100(&self) -> f64
+eye.rs: pub struct LuminanceHistogram
+eye.rs: impl LuminanceHistogram :: pub const fn new() -> LuminanceHistogram
+eye.rs: impl LuminanceHistogram :: pub fn clear(&mut self)
+eye.rs: impl LuminanceHistogram :: pub fn bin_for_luminance(luminance: f64) -> usize
+eye.rs: impl LuminanceHistogram :: pub fn log2_for_bin(bin: usize) -> f64
+eye.rs: impl LuminanceHistogram :: pub fn add_luminance(&mut self, luminance: f64)
+eye.rs: impl LuminanceHistogram :: pub fn add_rgb(&mut self, rgb: [f32; 3])
+eye.rs: impl LuminanceHistogram :: pub fn from_luminances(samples: &[f64]) -> LuminanceHistogram
+eye.rs: impl LuminanceHistogram :: pub fn from_rgb(pixels: &[[f32; 3]]) -> LuminanceHistogram
+eye.rs: impl LuminanceHistogram :: pub fn from_scene(scene: &Scene, eye: Vec3) -> LuminanceHistogram
+eye.rs: impl LuminanceHistogram :: pub fn total(&self) -> u32
+eye.rs: impl LuminanceHistogram :: pub fn bin_count(&self, bin: usize) -> u32
+eye.rs: impl LuminanceHistogram :: pub fn bins(&self) -> &[u32; HISTOGRAM_BINS]
+eye.rs: impl LuminanceHistogram :: pub fn mean_luminance(&self, low_percentile: f64, high_percentile: f64) -> f64
+eye.rs: pub struct AutoExposure
+eye.rs: struct AutoExposure :: pub target_grey: f64
+eye.rs: struct AutoExposure :: pub low_percentile: f64
+eye.rs: struct AutoExposure :: pub high_percentile: f64
+eye.rs: struct AutoExposure :: pub min_ev100: f64
+eye.rs: struct AutoExposure :: pub max_ev100: f64
+eye.rs: impl AutoExposure :: pub fn adapted_to(luminance: f64) -> AutoExposure
+eye.rs: impl AutoExposure :: pub fn from_ev100(ev100: f64) -> AutoExposure
+eye.rs: impl AutoExposure :: pub fn eye(&self) -> &Eye
+eye.rs: impl AutoExposure :: pub fn adaptation_luminance(&self) -> f64
+eye.rs: impl AutoExposure :: pub fn exposure(&self) -> f64
+eye.rs: impl AutoExposure :: pub fn ev100(&self) -> f64
+eye.rs: impl AutoExposure :: pub fn step_luminance(&mut self, scene_luminance: f64, dt: f64) -> f64
+eye.rs: impl AutoExposure :: pub fn step_histogram(&mut self, histogram: &LuminanceHistogram, dt: f64) -> f64
+eye.rs: impl AutoExposure :: pub fn step_scene(&mut self, scene: &Scene, eye_pos: Vec3, dt: f64) -> f64
+frame/gi.rs: pub fn ensure_auto_probes(scene: &mut Scene, level: Option<&Level>) -> bool
 frame.rs: pub struct InstanceStats
 frame.rs: struct InstanceStats :: pub lod0: u32
 frame.rs: struct InstanceStats :: pub lod_coarse: u32
@@ -495,6 +529,7 @@ lib.rs: pub mod cull
 lib.rs: pub mod decode
 lib.rs: pub mod eye
 lib.rs: pub mod frame
+lib.rs: pub mod look
 lib.rs: pub mod media
 lib.rs: pub mod mesh
 lib.rs: pub mod motes
@@ -523,8 +558,9 @@ lib.rs: pub use clouds::{CloudLayer, CloudNoiseVolume, CloudType}
 lib.rs: pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE}
 lib.rs: pub use cull::{Frustum, Plane}
 lib.rs: pub use decode::DecodeError
-lib.rs: pub use eye::Eye
+lib.rs: pub use eye::{AutoExposure, Eye, LuminanceHistogram}
 lib.rs: pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats}
+lib.rs: pub use look::{Look, LookFlags}
 lib.rs: pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb}
 lib.rs: pub use mesh::Mesh
 lib.rs: pub use motes::Motes
@@ -536,7 +572,58 @@ lib.rs: pub use sbmesh::{Model, Part, PartMaterial, SbmeshError}
 lib.rs: pub use scene::{Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
 lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
+lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
+lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
 lib.rs: pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene}
+look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
+look.rs: pub struct LookFlags
+look.rs: struct LookFlags :: pub shadows: bool
+look.rs: struct LookFlags :: pub probes: bool
+look.rs: struct LookFlags :: pub ao: bool
+look.rs: struct LookFlags :: pub reflections: bool
+look.rs: struct LookFlags :: pub taa: bool
+look.rs: struct LookFlags :: pub bloom: bool
+look.rs: struct LookFlags :: pub filmic: bool
+look.rs: struct LookFlags :: pub auto_exposure: bool
+look.rs: struct LookFlags :: pub dynamic_resolution: bool
+look.rs: impl LookFlags :: pub const ALL: LookFlags = LookFlags
+look.rs: impl LookFlags :: pub const NONE: LookFlags = LookFlags
+look.rs: impl LookFlags :: pub const fn with_shadows(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_shadows(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_probes(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_probes(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_ao(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_ao(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_reflections(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_reflections(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_taa(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_taa(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_bloom(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_bloom(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_filmic(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_filmic(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_auto_exposure(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_auto_exposure(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_dynamic_resolution(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_dynamic_resolution(self) -> LookFlags
+look.rs: pub struct Look
+look.rs: struct Look :: pub flags: LookFlags
+look.rs: struct Look :: pub post: Post
+look.rs: struct Look :: pub screen_gi: ScreenGi
+look.rs: struct Look :: pub shadow_size: f64
+look.rs: struct Look :: pub shadow_budget: ShadowBudget
+look.rs: struct Look :: pub auto_exposure: AutoExposure
+look.rs: struct Look :: pub governor: RenderScaleGovernor
+look.rs: impl Look :: pub fn realistic() -> Look
+look.rs: impl Look :: pub fn teaching(flags: LookFlags) -> Look
+look.rs: impl Look :: pub fn with_auto_exposure(mut self, auto_exposure: AutoExposure) -> Look
+look.rs: impl Look :: pub fn with_render_scale(mut self, scale: f64) -> Look
+look.rs: impl Look :: pub fn apply(&self, scene: &mut Scene, pipeline: &mut HdrPipeline)
+look.rs: impl Look :: pub fn apply_with_level(&self, scene: &mut Scene, level: &Level, pipeline: &mut HdrPipeline)
+look.rs: impl Look :: pub fn apply_to_scene(&self, scene: &mut Scene)
+look.rs: impl Look :: pub fn apply_to_scene_with_level(&self, scene: &mut Scene, level: &Level)
+look.rs: impl Look :: pub fn step_exposure(&mut self, scene: &mut Scene, eye: Vec3, dt: f64) -> f64
+look.rs: impl Look :: pub fn step_resolution(&mut self, scene: &mut Scene, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64
 media.rs: pub const MAX_VOLUMES: usize = 2
 media.rs: pub struct DensityVolume
 media.rs: struct DensityVolume :: pub min: Vec3
@@ -701,7 +788,11 @@ pipeline.rs: impl Post :: pub const fn with_vision(mut self, on: bool) -> Post
 pipeline.rs: pub struct HdrPipeline
 pipeline.rs: struct HdrPipeline :: pub width: u32
 pipeline.rs: struct HdrPipeline :: pub height: u32
+pipeline.rs: struct HdrPipeline :: pub display_width: u32
+pipeline.rs: struct HdrPipeline :: pub display_height: u32
 pipeline.rs: impl HdrPipeline :: pub fn new(width: u32, height: u32) -> HdrPipeline
+pipeline.rs: impl HdrPipeline :: pub fn with_render_scale(display_width: u32, display_height: u32, scale: f64) -> HdrPipeline
+pipeline.rs: impl HdrPipeline :: pub fn set_render_scale(&mut self, scale: f64)
 pipeline.rs: impl HdrPipeline :: pub fn level_size(&self, level: usize) -> (u32, u32)
 pipeline.rs: impl HdrPipeline :: pub fn begin(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn begin_with(&self, gi: bool, out: &mut CommandBuffer)
@@ -839,6 +930,9 @@ probes.rs: pub struct Probes
 probes.rs: struct Probes :: pub grid: ProbeGrid
 probes.rs: struct Probes :: pub settings: ProbeSettings
 probes.rs: impl Probes :: pub fn new(grid: ProbeGrid, settings: ProbeSettings) -> Probes
+probes.rs: impl Probes :: pub fn auto_for(scene: &Scene) -> Option<Probes>
+probes.rs: impl Probes :: pub fn auto_for_level(scene: &Scene, level: &Level) -> Option<Probes>
+probes.rs: impl Probes :: pub fn auto_for_bounds(scene: &Scene, bounds: &Aabb) -> Option<Probes>
 probes.rs: impl Probes :: pub fn texels(&self) -> &[f32]
 probes.rs: impl Probes :: pub fn forget_rays(&mut self)
 probes.rs: impl Probes :: pub fn version(&self) -> u64
@@ -1075,6 +1169,7 @@ scene.rs: struct Scene :: pub probes: Option<Probes>
 scene.rs: struct Scene :: pub screen_gi: ScreenGi
 scene.rs: struct Scene :: pub energy_lut: Option<TextureId>
 scene.rs: struct Scene :: pub clouds: Option<CloudLayer>
+scene.rs: struct Scene :: pub render_scale: f64
 scene.rs: pub struct Daylight
 scene.rs: struct Daylight :: pub sun_toward: Vec3
 scene.rs: struct Daylight :: pub sun_lux: f64
@@ -1137,18 +1232,34 @@ shadow.rs: pub fn spot_view_projection(position: Vec3, axis: Vec3, outer: f64, f
 shadow.rs: pub const CUBE_FACES: [(Vec3, Vec3); 6] = [
 shadow.rs: pub fn cube_face_view_projection(position: Vec3, face: usize, far: f64) -> Mat4
 shadow.rs: pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap
+shadow.rs: pub fn plan_sized(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32) -> ShadowMap
 shadow.rs: pub fn slope(n_dot_l: f64) -> f64
 shadow.rs: pub fn depth_bias(texel: f64, n_dot_l: f64) -> f64
 shadow.rs: pub fn receiver_depth_at(depth: f64, offset: Vec3, normal: Vec3, n_dot_l: f64) -> f64
 shadow.rs: pub fn penumbra_width(size: f64, receiver: f64, blocker: f64, sun: bool) -> f64
 shadow.rs: pub fn in_shadow(point: Vec3, occluders: &[Aabb], light: &LightSource) -> bool
+shadow_pass.rs: pub const DEFAULT_ATLAS_TEXELS: u64 = 2048 * 2048
+shadow_pass.rs: pub struct ShadowBudget
+shadow_pass.rs: struct ShadowBudget :: pub max_slots: usize
+shadow_pass.rs: struct ShadowBudget :: pub max_atlas_texels: u64
+shadow_pass.rs: pub struct ShadowAllocation
+shadow_pass.rs: struct ShadowAllocation :: pub light: usize
+shadow_pass.rs: struct ShadowAllocation :: pub size: f64
+shadow_pass.rs: struct ShadowAllocation :: pub resolution: u32
+shadow_pass.rs: struct ShadowAllocation :: pub texels: u64
+shadow_pass.rs: struct ShadowAllocation :: pub score: f64
+shadow_pass.rs: pub fn light_contribution(light: &LightSource, eye: Vec3, bounds: &Aabb) -> f64
+shadow_pass.rs: pub fn allocate_shadow_budget(scene: &Scene, eye: Vec3, bounds: &Aabb, active_lights: Option<&[usize]>, budget: &ShadowBudget) -> (Vec<ShadowAllocation>, Vec<usize>)
 shadow_pass.rs: pub fn casts_shadow(n: &Node) -> bool
 shadow_pass.rs: pub struct Shadows
 shadow_pass.rs: struct Shadows :: pub count: usize
 shadow_pass.rs: struct Shadows :: pub light: [usize; MAX_SHADOWS]
 shadow_pass.rs: struct Shadows :: pub maps: [ShadowMap; MAX_SHADOWS]
+shadow_pass.rs: struct Shadows :: pub allocated_texels: u64
+shadow_pass.rs: struct Shadows :: pub probe_fallback_count: usize
 shadow_pass.rs: impl Shadows :: pub const NONE: Shadows = Shadows
 shadow_pass.rs: impl Shadows :: pub fn plan(scene: &Scene, opaque: &[usize]) -> Shadows
+shadow_pass.rs: impl Shadows :: pub fn plan_ranked(scene: &Scene, opaque: &[usize], eye: Vec3, active_lights: Option<&[usize]>, budget: &ShadowBudget) -> Shadows
 shadow_pass.rs: impl Shadows :: pub fn slot_word(&self, i: usize) -> f32
 shadow_pass.rs: impl Shadows :: pub fn encode(&self, scene: &Scene, opaque: &[usize], out: &mut CommandBuffer)
 shadow_pass.rs: impl Shadows :: pub fn push_uniforms(&self, out: &mut CommandBuffer)
@@ -1178,6 +1289,10 @@ subsurface.rs: pub fn hg_sample_cos_theta(g: f64, u: f64) -> f64
 subsurface.rs: pub fn hg_sample(g: f64, dir: Vec3, rng: &mut Rng) -> Vec3
 subsurface.rs: pub fn burley_separable_kernel(x: f64, d: f64) -> f64
 subsurface.rs: pub fn thin_transmittance(thickness: f64, d: [f64; 3]) -> [f64; 3]
+taa.rs: pub const DEFAULT_BUDGET_MS: f64 = 1000.0 / 60.0
+taa.rs: pub const DEFAULT_MIN_SCALE: f64 = 0.5
+taa.rs: pub const DEFAULT_CALM_FRAMES: u32 = 30
+taa.rs: pub const DEFAULT_RECOVER_STEP: f64 = 0.02
 taa.rs: pub const JITTER_PERIOD: u64 = 16
 taa.rs: pub const MIN_BLEND: f32 = 1.0 / 16.0
 taa.rs: pub const MOVING_BLEND: f32 = 0.1
@@ -1196,6 +1311,22 @@ taa.rs: impl TaaHistory :: pub fn new() -> TaaHistory
 taa.rs: impl TaaHistory :: pub fn reset(&mut self)
 taa.rs: impl TaaHistory :: pub fn frame(&self) -> u64
 taa.rs: impl TaaHistory :: pub fn begin(&mut self, view_proj: &Mat4, width: u32, height: u32) -> TaaFrame
+taa.rs: impl TaaHistory :: pub fn begin_scaled(&mut self, view_proj: &Mat4, render_width: u32, render_height: u32, display_width: u32, display_height: u32) -> TaaFrame
+taa.rs: pub struct RenderScaleConfig
+taa.rs: struct RenderScaleConfig :: pub budget_ms: f64
+taa.rs: struct RenderScaleConfig :: pub min_scale: f64
+taa.rs: struct RenderScaleConfig :: pub max_scale: f64
+taa.rs: struct RenderScaleConfig :: pub calm_frames: u32
+taa.rs: struct RenderScaleConfig :: pub recover_step: f64
+taa.rs: pub struct RenderScaleGovernor
+taa.rs: struct RenderScaleGovernor :: pub config: RenderScaleConfig
+taa.rs: impl RenderScaleGovernor :: pub fn new(config: RenderScaleConfig) -> RenderScaleGovernor
+taa.rs: impl RenderScaleGovernor :: pub fn scale(&self) -> f64
+taa.rs: impl RenderScaleGovernor :: pub fn last_gpu_ms(&self) -> Option<f64>
+taa.rs: impl RenderScaleGovernor :: pub fn set_scale(&mut self, scale: f64)
+taa.rs: impl RenderScaleGovernor :: pub fn reset(&mut self)
+taa.rs: impl RenderScaleGovernor :: pub fn step(&mut self, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64
+taa.rs: impl RenderScaleGovernor :: pub fn scaled_dimensions(&self, display_width: u32, display_height: u32) -> (u32, u32)
 taa.rs: pub fn resolve(current: &[f32], history: &[f32], width: usize, height: usize, blend: f32) -> alloc::vec::Vec<f32>
 tonemap.rs: pub use crate::brdf::exposure
 tonemap.rs: pub fn ev100(aperture: f64, shutter: f64, iso: f64) -> f64

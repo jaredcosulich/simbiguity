@@ -6,7 +6,7 @@
 use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Vec3};
-use simbiguity_render::{LightSource, Material, Mesh, MeshId, Post, Scene};
+use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
 
 /// Preset `3`: glass of water on a striped tablecloth under a spotlight
 /// (live sliders control IOR, roughness and tint; photo mode shows the caustic).
@@ -83,7 +83,6 @@ pub fn glass_of_water_scene(ior: f64, roughness: f64, tint: f64) -> Scene {
     let mut s = Scene::new();
     s.ev100 = 5.2;
     s.ambient_lux = 45.0;
-    s.post = Post::filmic();
     s.clear = [0.05, 0.055, 0.07, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let glass = s.add_mesh(Mesh::cylinder(0.21, 0.44, 48));
@@ -114,8 +113,9 @@ pub fn glass_of_water_scene(ior: f64, roughness: f64, tint: f64) -> Scene {
     s.add_node(
         bulb,
         Mat4::translation(spot_pos),
-        Material::unlit(WARM_SPOT),
+        Material::unlit(WARM_SPOT).with_emissive(1.0),
     );
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -200,7 +200,6 @@ pub fn bottle_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = 5.0;
     s.ambient_lux = 50.0;
-    s.post = Post::filmic();
     s.clear = [0.05, 0.055, 0.07, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let bottle = s.add_mesh(hollow_bottle_mesh(40));
@@ -221,7 +220,12 @@ pub fn bottle_scene() -> Scene {
         range: f64::INFINITY,
         color: WARM_SPOT,
     });
-    s.add_node(bulb, Mat4::translation(lamp), Material::unlit(WARM_SPOT));
+    s.add_node(
+        bulb,
+        Mat4::translation(lamp),
+        Material::unlit(WARM_SPOT).with_emissive(1.0),
+    );
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -231,7 +235,6 @@ pub fn frosted_window_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = 5.0;
     s.ambient_lux = 50.0;
-    s.post = Post::filmic();
     s.clear = [0.05, 0.055, 0.07, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let bulb = s.add_mesh(Mesh::sphere(0.04, 12, 16));
@@ -294,7 +297,12 @@ pub fn frosted_window_scene() -> Scene {
         range: f64::INFINITY,
         color: WARM_SPOT,
     });
-    s.add_node(bulb, Mat4::translation(lamp), Material::unlit(WARM_SPOT));
+    s.add_node(
+        bulb,
+        Mat4::translation(lamp),
+        Material::unlit(WARM_SPOT).with_emissive(1.0),
+    );
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -355,7 +363,6 @@ pub fn prism_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = 5.4;
     s.ambient_lux = 22.0;
-    s.post = Post::filmic();
     s.clear = [0.025, 0.028, 0.036, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let prism = s.add_mesh(triangular_prism_mesh(0.38, 0.48));
@@ -409,7 +416,12 @@ pub fn prism_scene() -> Scene {
         range: f64::INFINITY,
         color: [1.0, 1.0, 1.0],
     });
-    s.add_node(bulb, Mat4::translation(lamp_pos), Material::unlit([1.0; 3]));
+    s.add_node(
+        bulb,
+        Mat4::translation(lamp_pos),
+        Material::unlit([1.0; 3]).with_emissive(1.0),
+    );
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -490,8 +502,9 @@ pub fn underwater_scene() -> Scene {
     s.add_node(
         bulb,
         Mat4::translation(sun_pos),
-        Material::unlit([1.0, 0.98, 0.92]),
+        Material::unlit([1.0, 0.98, 0.92]).with_emissive(1.0),
     );
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 

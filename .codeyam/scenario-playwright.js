@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.26  protocol: 1  build: ef677820d55f4cf3073991070f15cb5a76ba34dc  source-sha256: e2c072c71dedb223625ddfd1fc667a3de88ec1da6399995ca6a752d582e8180e
+// codeyam-editor: 0.1.7  protocol: 1  build: 0660b65b43c7180227f3e67d2b00a4ca29128a09  source-sha256: 9289048eeeeadae91932d666a154980187a2713f0bf77e855c662b7ccb7f9e7f
 const {
   hasLoadingMarkers,
   shouldStopWaitingForImages,
@@ -31,6 +31,7 @@ const {
   centerCaptureWrapper,
 } = require("./scenario-visual-state");
 const { logCaptureTiming } = require("./scenario-capture-timing");
+const { readClockDriverProgress } = require("./scenario-capture-clock");
 const fs = require("fs");
 
 async function collectImageStates(target) {
@@ -279,8 +280,14 @@ async function waitForReadySignal(target, signal, timeoutMs) {
     return { awaited: true, ready: true, elapsedMs };
   } catch (_) {
     const elapsedMs = Date.now() - started;
-    logCaptureTiming("ready-signal", { outcome: "timed-out", elapsedMs, timeoutMs });
-    return { awaited: true, ready: false, elapsedMs };
+    const clock = await readClockDriverProgress(target, elapsedMs);
+    logCaptureTiming("ready-signal", {
+      outcome: "timed-out",
+      elapsedMs,
+      timeoutMs,
+      ...(clock ? { clock } : {}),
+    });
+    return { awaited: true, ready: false, elapsedMs, ...(clock ? { clock } : {}) };
   }
 }
 

@@ -15,7 +15,7 @@
 //!   comparing transparent Snell refraction against creamy subsurface glow.
 
 use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::{LightSource, Material, Mesh, Post, Scene};
+use simbiguity_render::{LightSource, Look, Material, Mesh, Scene};
 
 /// Preset `16`: Marble bust under a spotlight (diffuse chalky vs measured SSS).
 pub const PRESET_MARBLE: u32 = 16;
@@ -30,7 +30,6 @@ pub const PRESET_MILK: u32 = 19;
 /// shadow terminators read clearly without clipping.
 fn sss_studio(ev100: f64, ambient_lux: f64) -> Scene {
     let mut s = Scene::new();
-    s.post = Post::filmic();
     s.ev100 = ev100;
     s.ambient_lux = ambient_lux;
     s.clear = [0.012, 0.013, 0.016, 1.0];
@@ -198,7 +197,7 @@ pub fn marble_bust_scene() -> Scene {
         s.add_node(
             bulb,
             Mat4::translation(spot_pos),
-            Material::unlit([1.0, 0.94, 0.82]),
+            Material::unlit([1.0, 0.94, 0.82]).with_emissive(1.0),
         );
     }
     // Symmetric warm rim light behind both busts so thin ears & edges glow on
@@ -209,6 +208,7 @@ pub fn marble_bust_scene() -> Scene {
         range: f64::INFINITY,
         color: [1.0, 0.80, 0.58],
     });
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -306,6 +306,7 @@ pub fn candle_scene() -> Scene {
         range: f64::INFINITY,
         color: [0.78, 0.86, 1.0],
     });
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -404,6 +405,7 @@ pub fn backlit_skin_scene() -> Scene {
         Mat4::translation(lamp_pos),
         Material::pbr([1.0, 0.90, 0.72], 0.2, 0.0).with_emissive(2200.0),
     );
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -481,8 +483,13 @@ pub fn milk_vs_water_scene() -> Scene {
             range: f64::INFINITY,
             color,
         });
-        s.add_node(bulb, Mat4::translation(pos), Material::unlit(color));
+        s.add_node(
+            bulb,
+            Mat4::translation(pos),
+            Material::unlit(color).with_emissive(1.0),
+        );
     }
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 

@@ -3569,6 +3569,7 @@
         "crates/simbiguity-render-wasm/src/landscape.rs::LandscapeView::character",
         "crates/simbiguity-render-wasm/src/landscape.rs::LandscapeView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::player",
         "crates/simbiguity-walk-wasm/src/view.rs::player_centre",
@@ -4056,6 +4057,7 @@
         "crates/simbiguity-render-wasm/src/landscape.rs::LandscapeView",
         "crates/simbiguity-render-wasm/src/landscape.rs::LandscapeView::step_move",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step"
       ],
       "imports": [
@@ -4151,6 +4153,7 @@
         "crates/simbiguity-render-wasm/src/landscape.rs::LandscapeView",
         "crates/simbiguity-render-wasm/src/landscape.rs::LandscapeView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -5090,10 +5093,12 @@
         "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::index",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass_version",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::iterations",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::lambdas",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::mass",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::masses",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::packed",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pin",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pins",
@@ -5129,10 +5134,7 @@
         "crates/simbiguity-physics/src/cloth.rs::Cloth::wind",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::write_vertices",
         "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
-        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::bend",
         "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default",
-        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::shear",
-        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::stretch",
         "crates/simbiguity-physics/src/cloth.rs::positive",
         "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
         "crates/simbiguity-physics/src/energy.rs::Energy",
@@ -5141,7 +5143,8 @@
         "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
         "crates/simbiguity-physics/src/xpbd.rs::Pin",
         "crates/simbiguity-physics/src/xpbd.rs::color_constraints",
-        "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd_soa"
+        "crates/simbiguity-physics/src/xpbd_grid.rs::build_grid_batches",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch"
       ],
       "name": "Cloth"
     },
@@ -5192,6 +5195,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rebuild_batches",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa"
@@ -5286,6 +5290,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rebuild_batches",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_scalar"
@@ -5370,9 +5375,11 @@
         "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::friction",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass_version",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::iterations",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::lambdas",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::masses",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::packed",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pins",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
@@ -5392,7 +5399,8 @@
         "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::wind",
         "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default",
-        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch"
+        "crates/simbiguity-physics/src/xpbd.rs::ChainScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch"
       ],
       "inherentMethod": true,
       "name": "Cloth::empty",
@@ -5474,6 +5482,8 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::batch_ranges",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::colored_len",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::columns",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
@@ -5481,28 +5491,22 @@
         "crates/simbiguity-physics/src/cloth.rs::Cloth::masses",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::rebuild_batches",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rows",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::triangles",
         "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
-        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::bend",
-        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::shear",
-        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::stretch",
         "crates/simbiguity-physics/src/cloth.rs::positive",
         "crates/simbiguity-physics/src/error.rs::PhysicsError",
-        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
-        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint"
+        "crates/simbiguity-physics/src/xpbd_grid.rs::build_grid_batches"
       ],
       "inherentMethod": true,
       "name": "Cloth::grid",
       "namedMethods": [
         "cross",
         "empty",
+        "len",
         "length",
-        "new",
         "push",
         "push_particle",
-        "rebuild_batches",
         "vec"
       ]
     },
@@ -5534,6 +5538,19 @@
       "imports": [],
       "name": "Cloth::inv_mass"
     },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass_version": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::rebuild_batches",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::unpin"
+      ],
+      "imports": [],
+      "name": "Cloth::inv_mass_version"
+    },
     "crates/simbiguity-physics/src/cloth.rs::Cloth::iterations": {
       "filePath": "crates/simbiguity-physics/src/cloth.rs",
       "importedBy": [
@@ -5550,7 +5567,6 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_substeps_scalar"
       ],
       "imports": [],
@@ -5587,6 +5603,18 @@
       "imports": [],
       "name": "Cloth::masses"
     },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::packed": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch"
+      ],
+      "name": "Cloth::packed"
+    },
     "crates/simbiguity-physics/src/cloth.rs::Cloth::pin": {
       "filePath": "crates/simbiguity-physics/src/cloth.rs",
       "importedBy": [
@@ -5619,6 +5647,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass_version",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pins",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
         "crates/simbiguity-physics/src/error.rs::PhysicsError",
@@ -5630,7 +5659,8 @@
         "find",
         "iter_mut",
         "len",
-        "push"
+        "push",
+        "wrapping_add"
       ]
     },
     "crates/simbiguity-physics/src/cloth.rs::Cloth::pins": {
@@ -5791,7 +5821,6 @@
       "filePath": "crates/simbiguity-physics/src/cloth.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_scalar"
       ],
@@ -5799,6 +5828,7 @@
         "crates/simbiguity-physics/src/cloth.rs::Cloth::batch_ranges",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::colored_len",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass_version",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rows",
         "crates/simbiguity-physics/src/xpbd.rs::color_constraints"
@@ -5808,7 +5838,8 @@
       "namedMethods": [
         "clear",
         "is_empty",
-        "len"
+        "len",
+        "wrapping_add"
       ]
     },
     "crates/simbiguity-physics/src/cloth.rs::Cloth::recover_velocities_soa": {
@@ -6099,28 +6130,28 @@
         "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::drag_coefficient",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass_version",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::iterations",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::lambdas",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::packed",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::recover_velocities_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::soa_px",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::soa_py",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::soa_pz",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::sync_aos_to_soa",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::sync_soa_to_aos",
-        "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd_soa"
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::sync_soa_to_aos"
       ],
       "inherentMethod": true,
       "name": "Cloth::step_simd_soa",
       "namedMethods": [
-        "clear",
         "collide_soa",
         "is_empty",
-        "len",
         "max",
         "predict_soa",
+        "prepare",
+        "project_all",
         "recover_velocities_soa",
-        "resize",
+        "reset_lambdas",
         "sync_aos_to_soa",
         "sync_soa_to_aos"
       ]
@@ -6267,6 +6298,7 @@
       ],
       "imports": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass_version",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::masses",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pins",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
@@ -6276,7 +6308,8 @@
       "name": "Cloth::unpin",
       "namedMethods": [
         "len",
-        "retain"
+        "retain",
+        "wrapping_add"
       ]
     },
     "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities": {
@@ -6361,6 +6394,9 @@
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_spreads_mass_by_area_and_links_every_neighbour",
         "crates/simbiguity-physics/src/cloth_tests.rs::write_vertices_interleaves_positions_and_unit_normals",
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_bend",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_stretch_and_shear",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::build_grid_batches",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::curtain",
         "xtask/src/bench_fixtures.rs::bench_cloth_64x64"
       ],
@@ -6375,8 +6411,6 @@
     "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::bend": {
       "filePath": "crates/simbiguity-physics/src/cloth.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/cloth.rs::Cloth",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
         "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default"
       ],
@@ -6401,8 +6435,6 @@
     "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::shear": {
       "filePath": "crates/simbiguity-physics/src/cloth.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/cloth.rs::Cloth",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
         "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default"
       ],
@@ -6412,8 +6444,6 @@
     "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::stretch": {
       "filePath": "crates/simbiguity-physics/src/cloth.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/cloth.rs::Cloth",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
         "crates/simbiguity-physics/src/cloth.rs::ClothMaterial::default"
       ],
@@ -7804,6 +7834,7 @@
     "crates/simbiguity-physics/src/constraints.rs::Ground": {
       "filePath": "crates/simbiguity-physics/src/constraints.rs",
       "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/ccd.rs::catch_tunnelling",
         "crates/simbiguity-physics/src/ccd.rs::ground_impact",
         "crates/simbiguity-physics/src/ccd.rs::height_above",
@@ -7850,17 +7881,16 @@
         "crates/simbiguity-physics/src/world.rs::World::setup_rolling_ramp",
         "crates/simbiguity-physics/src/world_tests.rs::bounce",
         "crates/simbiguity-physics-view/src/breakage/scenes.rs::build_world",
-        "crates/simbiguity-physics-view/src/hands/room.rs::build_world",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_ball_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_projectile",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_sliding_block",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-physics-view/src/hands/room.rs::build_world",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world"
       ],
       "imports": [
         "crates/simbiguity-physics/src/constraints.rs::Ground::friction",
@@ -9908,6 +9938,7 @@
     "crates/simbiguity-physics/src/error.rs::PhysicsError": {
       "filePath": "crates/simbiguity-physics/src/error.rs",
       "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/balance.rs::check_weights",
         "crates/simbiguity-physics/src/balance.rs::counterweighted_lever",
         "crates/simbiguity-physics/src/cam.rs::CamProfile",
@@ -10046,26 +10077,16 @@
         "crates/simbiguity-physics/src/world_joints.rs::World::set_engaged",
         "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
         "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_bend",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_stretch_and_shear",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::build_grid_batches",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::push_link",
         "crates/simbiguity-physics-view/src/breakage/scenes.rs::build_world",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::commands",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::frame",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::load_preset",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::new",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::rebuild",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::reset_live",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::seek_steps",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::set_drop_height",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::set_floor",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::set_seed",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::step_fixed",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::world",
         "crates/simbiguity-physics-view/src/hands/controls.rs::Hands",
         "crates/simbiguity-physics-view/src/hands/controls.rs::Hands::glide",
         "crates/simbiguity-physics-view/src/hands/controls.rs::Hands::insert_pin",
         "crates/simbiguity-physics-view/src/hands/controls.rs::Hands::preset",
         "crates/simbiguity-physics-view/src/hands/controls.rs::Hands::tilt_box",
-        "crates/simbiguity-physics-view/src/hands/room.rs::build_world",
         "crates/simbiguity-physics-view/src/hands.rs::Hands",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::frame",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::new",
@@ -10074,30 +10095,10 @@
         "crates/simbiguity-physics-view/src/hands.rs::Hands::world",
         "crates/simbiguity-physics-view/src/mechanisms/controls.rs::Mechanisms",
         "crates/simbiguity-physics-view/src/mechanisms/controls.rs::Mechanisms::preset",
-        "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_world",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::frame",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::new",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::run_for",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::step",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::heavy_moment",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_ball_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
         "crates/simbiguity-physics-wasm/src/cloth.rs::create_cloth_scene",
         "crates/simbiguity-physics-wasm/src/cloth.rs::physics_set_wind",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_binary",
@@ -10116,14 +10117,48 @@
         "crates/simbiguity-physics-wasm/src/lib.rs::create_tennis_racket",
         "crates/simbiguity-physics-wasm/src/lib.rs::map_error",
         "crates/simbiguity-walk-wasm/src/props.rs::props",
+        "crates/simbiguity-walk-wasm/src/walk.rs::physics_fail",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::commands",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::frame",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::load_preset",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::new",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::rebuild",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::reset_live",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::seek_steps",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::set_drop_height",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::set_floor",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::set_seed",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::step_fixed",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::world",
+        "crates/simbiguity-physics-view/src/hands/room.rs::build_world",
+        "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_world",
+        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms",
+        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::frame",
+        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::new",
+        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::run_for",
+        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::step",
+        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::heavy_moment",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::frame",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::load_preset",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::step_fixed",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::advance",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::reset_props",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_ramp_wetness",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step",
-        "crates/simbiguity-walk-wasm/src/walk.rs::physics_fail",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step"
       ],
       "imports": [
         "crates/simbiguity-physics/src/error.rs::PhysicsError::DegenerateTriangle",
@@ -13830,8 +13865,8 @@
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/world_hands.rs::World",
         "crates/simbiguity-physics/src/world_hands.rs::World::add_hand",
-        "crates/simbiguity-physics-view/src/hands/room.rs::build_world",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene"
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
+        "crates/simbiguity-physics-view/src/hands/room.rs::build_world"
       ],
       "imports": [
         "crates/simbiguity-physics/src/hands.rs::GRIP_STIFFNESS",
@@ -18473,8 +18508,8 @@
         "crates/simbiguity/examples/drop_table.rs::room_cost",
         "crates/simbiguity/examples/drop_table.rs::run",
         "crates/simbiguity/examples/room_with_a_falling_book.rs::run",
-        "crates/simbiguity-physics/src/world_tests.rs::__file_root__",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics/src/world_tests.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-physics/src/cam.rs::CamProfile",
@@ -22191,6 +22226,7 @@
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::build_local_collider",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -22247,6 +22283,7 @@
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::build_local_collider",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -22316,6 +22353,7 @@
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::build_local_collider",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -22390,6 +22428,7 @@
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::build_local_collider",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -22451,6 +22490,7 @@
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::build_local_collider",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -22509,6 +22549,7 @@
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::build_local_collider",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -22581,6 +22622,7 @@
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::build_local_collider",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -22656,6 +22698,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::aim",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -22715,6 +22758,7 @@
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::build_local_collider",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -22776,6 +22820,7 @@
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::build_local_collider",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -23938,6 +23983,7 @@
     "crates/simbiguity-physics/src/rigid.rs::RigidBody": {
       "filePath": "crates/simbiguity-physics/src/rigid.rs",
       "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/balance.rs::counterweighted_lever",
         "crates/simbiguity-physics/src/ccd.rs::StepStart",
         "crates/simbiguity-physics/src/ccd.rs::StepStart::record",
@@ -24113,12 +24159,6 @@
         "crates/simbiguity-physics-view/src/breakage/scenes.rs::build_world",
         "crates/simbiguity-physics-view/src/hands/readouts.rs::held_sag",
         "crates/simbiguity-physics-view/src/hands/readouts.rs::pin_depth_mm",
-        "crates/simbiguity-physics-view/src/hands/room.rs::build_world",
-        "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_world",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::heavy_moment",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene",
@@ -24126,10 +24166,16 @@
         "crates/simbiguity-walk-wasm/src/props.rs::Prop::body",
         "crates/simbiguity-walk-wasm/src/props.rs::props",
         "crates/simbiguity-walk-wasm/src/props.rs::with_bounce",
+        "crates/simbiguity-physics-view/src/hands/room.rs::build_world",
+        "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_world",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::heavy_moment",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
-        "crates/simbiguity-walk-wasm/src/view.rs::body_transform",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-walk-wasm/src/view.rs::body_transform"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
@@ -25124,6 +25170,9 @@
         "crates/simbiguity-physics/src/rigid_tests.rs::new_capsule_and_its_bounding_half_extents",
         "crates/simbiguity-physics/src/softbody/contacts.rs::rigid_body_distance",
         "crates/simbiguity-physics-view/src/breakage/scenes.rs::build_world",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene",
         "crates/simbiguity-physics-view/src/breakage.rs::Breakage",
         "crates/simbiguity-physics-view/src/breakage.rs::Breakage::commands",
         "crates/simbiguity-physics-view/src/breakage.rs::Breakage::sync_scene",
@@ -25132,9 +25181,6 @@
         "crates/simbiguity-physics-view/src/hands/room.rs::Hands::place_dynamic",
         "crates/simbiguity-physics-view/src/hands/room.rs::build_world",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene",
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::sync_scene",
@@ -30043,6 +30089,7 @@
         "crates/simbiguity-physics/src/surface.rs::StaticBody::made_of",
         "crates/simbiguity-physics/src/surface.rs::StaticBody::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new"
       ],
       "imports": [
@@ -30227,6 +30274,7 @@
         "crates/simbiguity-physics/src/pairs.rs::find_contacts",
         "crates/simbiguity-physics/src/solver.rs::__file_root__",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ramp_friction"
       ],
       "imports": [
@@ -30249,6 +30297,7 @@
         "crates/simbiguity-physics/src/surface.rs::StaticBody",
         "crates/simbiguity-physics/src/surface.rs::StaticBody::made_of",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_ramp_wetness"
       ],
       "imports": [
@@ -30452,6 +30501,7 @@
     "crates/simbiguity-physics/src/world.rs::PhysicsInput": {
       "filePath": "crates/simbiguity-physics/src/world.rs",
       "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/ccd_scenes.rs::pulled_sheet",
         "crates/simbiguity-physics/src/cloth_scenes.rs::set_breeze",
         "crates/simbiguity-physics/src/cloth_tests.rs::world_applies_wind_and_counts_cloth_energy",
@@ -30481,14 +30531,13 @@
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_up",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::reach",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::set_precision",
+        "crates/simbiguity-physics-wasm/src/lib.rs::physics_push",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::step",
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::drive_actuators",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
-        "crates/simbiguity-physics-wasm/src/lib.rs::physics_push",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -30651,6 +30700,7 @@
     "crates/simbiguity-physics/src/world.rs::World": {
       "filePath": "crates/simbiguity-physics/src/world.rs",
       "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/ccd_scenes.rs::drop_scene",
         "crates/simbiguity-physics/src/ccd_scenes.rs::falling_world",
         "crates/simbiguity-physics/src/ccd_scenes.rs::room_scene",
@@ -30755,41 +30805,15 @@
         "crates/simbiguity-physics/src/world_joints.rs::World",
         "crates/simbiguity-physics-view/src/breakage/readouts.rs::collect_readouts",
         "crates/simbiguity-physics-view/src/breakage/scenes.rs::build_world",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::commands",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::new",
-        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::world",
-        "crates/simbiguity-physics-view/src/breakage.rs::world",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView::draw_cloths",
-        "crates/simbiguity-physics-view/src/hands/room.rs::build_world",
         "crates/simbiguity-physics-view/src/hands.rs::Hands",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::world",
         "crates/simbiguity-physics-view/src/hands.rs::world",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
-        "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_world",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::world",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
-        "crates/simbiguity-physics-view/src/smooth.rs::bodies",
-        "crates/simbiguity-physics-view/src/smooth.rs::positions",
-        "crates/simbiguity-physics-view/src/smooth.rs::world",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_ball_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_cushion_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene",
-        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView::draw_soft_bodies",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
-        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
-        "crates/simbiguity-physics-view/src/softbody.rs::world",
         "crates/simbiguity-physics-wasm/src/lib.rs::Session",
         "crates/simbiguity-physics-wasm/src/lib.rs::Session::world",
         "crates/simbiguity-physics-wasm/src/lib.rs::create_binary",
@@ -30808,12 +30832,38 @@
         "crates/simbiguity-physics-wasm/src/lib.rs::create_tennis_racket",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_new_ball_pit",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_new_cradle",
+        "xtask/src/bench_fixtures.rs::run_single",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::commands",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::new",
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage::world",
+        "crates/simbiguity-physics-view/src/breakage.rs::world",
+        "crates/simbiguity-physics-view/src/hands/room.rs::build_world",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
+        "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_world",
+        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms",
+        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world",
+        "crates/simbiguity-physics-view/src/mechanisms.rs::world",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
+        "crates/simbiguity-physics-view/src/smooth.rs::bodies",
+        "crates/simbiguity-physics-view/src/smooth.rs::positions",
+        "crates/simbiguity-physics-view/src/smooth.rs::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/softbody.rs::PhysicsView::draw_soft_bodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::commands",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
+        "crates/simbiguity-physics-view/src/softbody.rs::world",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::world",
-        "crates/simbiguity-walk-wasm/src/view.rs::poses",
-        "xtask/src/bench_fixtures.rs::run_single",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-walk-wasm/src/view.rs::poses"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -33041,7 +33091,8 @@
     "crates/simbiguity-physics/src/xpbd.rs::ConstraintBatches": {
       "filePath": "crates/simbiguity-physics/src/xpbd.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/xpbd.rs::color_constraints"
+        "crates/simbiguity-physics/src/xpbd.rs::color_constraints",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::build_grid_batches"
       ],
       "imports": [
         "crates/simbiguity-physics/src/xpbd.rs::ConstraintBatches::constraints",
@@ -33074,12 +33125,14 @@
       "filePath": "crates/simbiguity-physics/src/xpbd.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
         "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::tension_only",
         "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
         "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::kind",
-        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new"
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint::new",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_bend",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_stretch_and_shear",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::push_link"
       ],
       "imports": [
         "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::Bend",
@@ -33138,7 +33191,6 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::constraints",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
         "crates/simbiguity-physics/src/xpbd.rs::ConstraintBatches",
         "crates/simbiguity-physics/src/xpbd.rs::ConstraintBatches::constraints",
@@ -33147,7 +33199,14 @@
         "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd",
         "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd_soa",
         "crates/simbiguity-physics/src/xpbd.rs::project_chain",
-        "crates/simbiguity-physics/src/xpbd.rs::project_one_soa"
+        "crates/simbiguity-physics/src/xpbd.rs::project_one_soa",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_bend",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_stretch_and_shear",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::push_link",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -33509,10 +33568,7 @@
     },
     "crates/simbiguity-physics/src/xpbd.rs::project_batch_simd_soa": {
       "filePath": "crates/simbiguity-physics/src/xpbd.rs",
-      "importedBy": [
-        "crates/simbiguity-physics/src/cloth.rs::Cloth",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa"
-      ],
+      "importedBy": [],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind::tension_only",
@@ -33596,6 +33652,1296 @@
         "min",
         "sqrt",
         "tension_only"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_grid.rs::add_bend": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_grid.rs::build_grid_batches"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::push_link",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::push_range"
+      ],
+      "name": "add_bend",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_grid.rs::add_stretch_and_shear": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_grid.rs::build_grid_batches"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::push_link",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::push_range"
+      ],
+      "name": "add_stretch_and_shear",
+      "namedMethods": [
+        "len",
+        "step_by"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_grid.rs::build_grid_batches": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::grid"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintBatches",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_bend",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_stretch_and_shear"
+      ],
+      "name": "build_grid_batches",
+      "namedMethods": [
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_grid.rs::push_link": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_bend",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_stretch_and_shear"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/xpbd.rs::ConstraintKind",
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint"
+      ],
+      "name": "push_link",
+      "namedMethods": [
+        "length",
+        "new",
+        "push"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_grid.rs::push_range": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_bend",
+        "crates/simbiguity-physics/src/xpbd_grid.rs::add_stretch_and_shear"
+      ],
+      "imports": [],
+      "name": "push_range",
+      "namedMethods": [
+        "push"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb"
+      ],
+      "name": "ContigPair"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::a": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::a"
+      ],
+      "name": "ContigPair::a"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha"
+      ],
+      "name": "ContigPair::alpha"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b"
+      ],
+      "name": "ContigPair::b"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom"
+      ],
+      "name": "ContigPair::denom"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest"
+      ],
+      "name": "ContigPair::rest"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa"
+      ],
+      "name": "ContigPair::wa"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb"
+      ],
+      "name": "ContigPair::wb"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::batches",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::contig_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::contig_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::scatter_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::scatter_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tail_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tail_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tension_only"
+      ],
+      "name": "PackedBatch"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::contig_end": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [],
+      "name": "PackedBatch::contig_end"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::contig_start": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [],
+      "name": "PackedBatch::contig_start"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::scatter_end": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [],
+      "name": "PackedBatch::scatter_end"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::scatter_start": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [],
+      "name": "PackedBatch::scatter_start"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tail_end": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [],
+      "name": "PackedBatch::tail_end"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tail_start": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [],
+      "name": "PackedBatch::tail_start"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tension_only": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [],
+      "name": "PackedBatch::tension_only"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::packed"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::contig_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::contig_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::scatter_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::scatter_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tail_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tail_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tension_only",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::batches",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::cached_key",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::reset_lambdas",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::a0",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::a1",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::b0",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::b1",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail"
+      ],
+      "name": "PackedStepScratch"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::batches": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch"
+      ],
+      "name": "PackedStepScratch::batches"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::cached_key": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare"
+      ],
+      "imports": [],
+      "name": "PackedStepScratch::cached_key"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::contig": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair"
+      ],
+      "name": "PackedStepScratch::contig"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_contig": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::reset_lambdas"
+      ],
+      "imports": [],
+      "name": "PackedStepScratch::lam_contig"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_scatter": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::reset_lambdas"
+      ],
+      "imports": [],
+      "name": "PackedStepScratch::lam_scatter"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_tail": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::reset_lambdas"
+      ],
+      "imports": [],
+      "name": "PackedStepScratch::lam_tail"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::contig_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::contig_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::scatter_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::scatter_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tail_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tail_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tension_only",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::batches",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::a0",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::a1",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::b0",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::b1",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb"
+      ],
+      "inherentMethod": true,
+      "name": "PackedStepScratch::pack_batch",
+      "namedMethods": [
+        "len",
+        "push",
+        "push_tail_if_active",
+        "tension_only"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::batches",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::cached_key",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::tail"
+      ],
+      "inherentMethod": true,
+      "name": "PackedStepScratch::prepare",
+      "namedMethods": [
+        "clear",
+        "is_empty",
+        "len",
+        "pack_batch",
+        "resize",
+        "to_bits"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::contig_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::contig_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::scatter_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::scatter_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tail_end",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tail_start",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tension_only",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::batches",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail"
+      ],
+      "inherentMethod": true,
+      "name": "PackedStepScratch::project_all"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd.rs::DistanceConstraint",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb"
+      ],
+      "inherentMethod": true,
+      "name": "PackedStepScratch::push_tail_if_active",
+      "namedMethods": [
+        "push"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::reset_lambdas": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::lam_tail"
+      ],
+      "inherentMethod": true,
+      "name": "PackedStepScratch::reset_lambdas",
+      "namedMethods": [
+        "fill"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::scatter": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair"
+      ],
+      "name": "PackedStepScratch::scatter"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::tail": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::prepare",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink"
+      ],
+      "name": "PackedStepScratch::tail"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::a0",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::a1",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::b0",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::b1",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb"
+      ],
+      "name": "ScatterPair"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::a0": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter"
+      ],
+      "imports": [],
+      "name": "ScatterPair::a0"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::a1": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter"
+      ],
+      "imports": [],
+      "name": "ScatterPair::a1"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha"
+      ],
+      "name": "ScatterPair::alpha"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::b0": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter"
+      ],
+      "imports": [],
+      "name": "ScatterPair::b0"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::b1": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter"
+      ],
+      "imports": [],
+      "name": "ScatterPair::b1"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom"
+      ],
+      "name": "ScatterPair::denom"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest"
+      ],
+      "name": "ScatterPair::rest"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa"
+      ],
+      "name": "ScatterPair::wa"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb"
+      ],
+      "name": "ScatterPair::wb"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb"
+      ],
+      "name": "TailLink"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::a": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::a"
+      ],
+      "name": "TailLink::a"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha"
+      ],
+      "name": "TailLink::alpha"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b"
+      ],
+      "name": "TailLink::b"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom"
+      ],
+      "name": "TailLink::denom"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest"
+      ],
+      "name": "TailLink::rest"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa"
+      ],
+      "name": "TailLink::wa"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::pack_batch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::push_tail_if_active",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb"
+      ],
+      "name": "TailLink::wb"
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::clamp_tension_dl_x2": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "clamp_tension_dl_x2",
+      "namedMethods": [
+        "le",
+        "select"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tension_only",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "name": "project_contig",
+      "namedMethods": [
+        "chunks_exact_mut",
+        "iter",
+        "load",
+        "store",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tension_only",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb"
+      ],
+      "name": "project_one_packed",
+      "namedMethods": [
+        "min",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tension_only",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::a0",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::a1",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::b0",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::b1",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas"
+      ],
+      "name": "project_scatter",
+      "namedMethods": [
+        "chunks_exact_mut",
+        "iter",
+        "new",
+        "to_array",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::project_tail": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch::project_all"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tension_only",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::a",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::b",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_one_packed"
+      ],
+      "name": "project_tail",
+      "namedMethods": [
+        "iter",
+        "iter_mut",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs::solve_pair_deltas": {
+      "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_contig",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ContigPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::PackedBatch::tension_only",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::ScatterPair::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::alpha",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::denom",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::rest",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wa",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::TailLink::wb",
+        "crates/simbiguity-physics/src/xpbd_packed.rs::clamp_tension_dl_x2"
+      ],
+      "name": "solve_pair_deltas",
+      "namedMethods": [
+        "all",
+        "any",
+        "from_array",
+        "gt",
+        "load",
+        "splat",
+        "sqrt",
+        "store"
       ]
     }
   },
@@ -33896,6 +35242,9 @@
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/xpbd_grid.rs",
+        "crates/simbiguity-physics/src/xpbd_packed.rs",
+        "crates/simbiguity-physics/src/xpbd_packed.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "xtask/src/bench_fixtures.rs",
@@ -33911,7 +35260,8 @@
         "crates/simbiguity-physics/src/xpbd.rs",
         "crates/simbiguity-physics/src/xpbd.rs",
         "crates/simbiguity-physics/src/xpbd.rs",
-        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd_grid.rs",
+        "crates/simbiguity-physics/src/xpbd_packed.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
@@ -34041,6 +35391,7 @@
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-physics/src/ccd.rs",
         "crates/simbiguity-physics/src/ccd_scenes.rs",
         "crates/simbiguity-physics/src/ccd_tests.rs",
@@ -34065,12 +35416,11 @@
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world_tests.rs",
         "crates/simbiguity-physics-view/src/breakage/scenes.rs",
-        "crates/simbiguity-physics-view/src/hands/room.rs",
-        "crates/simbiguity-physics-view/src/lib.rs",
-        "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity-physics-view/src/hands/room.rs",
+        "crates/simbiguity-physics-view/src/lib.rs",
+        "crates/simbiguity-physics-view/src/smooth.rs"
       ],
       "imports": []
     },
@@ -34189,6 +35539,7 @@
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-physics/src/balance.rs",
         "crates/simbiguity-physics/src/cam.rs",
         "crates/simbiguity-physics/src/ccd_scenes.rs",
@@ -34215,23 +35566,23 @@
         "crates/simbiguity-physics/src/world_hands.rs",
         "crates/simbiguity-physics/src/world_joints.rs",
         "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd_grid.rs",
         "crates/simbiguity-physics-view/src/breakage/scenes.rs",
-        "crates/simbiguity-physics-view/src/breakage.rs",
         "crates/simbiguity-physics-view/src/hands/controls.rs",
-        "crates/simbiguity-physics-view/src/hands/room.rs",
         "crates/simbiguity-physics-view/src/hands.rs",
         "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
-        "crates/simbiguity-physics-view/src/mechanisms/room.rs",
-        "crates/simbiguity-physics-view/src/mechanisms.rs",
-        "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs",
-        "crates/simbiguity-physics-view/src/softbody.rs",
         "crates/simbiguity-physics-wasm/src/cloth.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs",
         "crates/simbiguity-walk-wasm/src/props.rs",
-        "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-walk-wasm/src/walk.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity-physics-view/src/breakage.rs",
+        "crates/simbiguity-physics-view/src/hands/room.rs",
+        "crates/simbiguity-physics-view/src/mechanisms/room.rs",
+        "crates/simbiguity-physics-view/src/mechanisms.rs",
+        "crates/simbiguity-physics-view/src/smooth.rs",
+        "crates/simbiguity-physics-view/src/softbody.rs",
+        "crates/simbiguity-walk-wasm/src/view.rs"
       ],
       "imports": []
     },
@@ -34468,8 +35819,8 @@
         "crates/simbiguity-physics/src/world_hands.rs",
         "crates/simbiguity-physics-view/src/hands/readouts.rs",
         "crates/simbiguity-physics-view/src/hands/readouts.rs",
-        "crates/simbiguity-physics-view/src/hands/room.rs",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs"
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+        "crates/simbiguity-physics-view/src/hands/room.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/quat.rs",
@@ -34706,6 +36057,8 @@
         "crates/simbiguity-physics/src/world_hands.rs",
         "crates/simbiguity-physics/src/world_joints.rs",
         "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd_grid.rs",
+        "crates/simbiguity-physics/src/xpbd_packed.rs",
         "crates/simbiguity-physics/src/ccd_scene_tests.rs",
         "crates/simbiguity-physics/src/ccd_tests.rs",
         "crates/simbiguity-physics/src/character_tests.rs",
@@ -34748,8 +36101,8 @@
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
-        "crates/simbiguity-physics/src/world_tests.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-physics/src/world_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-physics/src/balance.rs",
@@ -34790,6 +36143,8 @@
         "crates/simbiguity-physics/src/world_hands.rs",
         "crates/simbiguity-physics/src/world_joints.rs",
         "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd_grid.rs",
+        "crates/simbiguity-physics/src/xpbd_packed.rs",
         "crates/simbiguity-physics/src/character.rs",
         "crates/simbiguity-physics/src/character.rs",
         "crates/simbiguity-physics/src/character.rs",
@@ -35186,6 +36541,7 @@
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-physics/src/balance.rs",
         "crates/simbiguity-physics/src/ccd.rs",
         "crates/simbiguity-physics/src/ccd_scenes.rs",
@@ -35254,21 +36610,20 @@
         "crates/simbiguity-physics/src/world_joints.rs",
         "crates/simbiguity-physics-view/src/breakage/scenes.rs",
         "crates/simbiguity-physics-view/src/breakage/scenes.rs",
-        "crates/simbiguity-physics-view/src/breakage.rs",
         "crates/simbiguity-physics-view/src/hands/readouts.rs",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+        "crates/simbiguity-walk-wasm/src/props.rs",
+        "crates/simbiguity-physics-view/src/breakage.rs",
         "crates/simbiguity-physics-view/src/hands/room.rs",
         "crates/simbiguity-physics-view/src/hands/room.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
         "crates/simbiguity-physics-view/src/softbody.rs",
-        "crates/simbiguity-walk-wasm/src/props.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
-        "crates/simbiguity-walk-wasm/src/view.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity-walk-wasm/src/view.rs"
       ],
       "imports": [
         "crates/simbiguity-physics/src/contacts.rs",
@@ -35552,6 +36907,8 @@
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-physics/src/ccd_scenes.rs",
         "crates/simbiguity-physics/src/ccd_scenes.rs",
         "crates/simbiguity-physics/src/cloth_scenes.rs",
@@ -35591,27 +36948,25 @@
         "crates/simbiguity-physics/src/world_tests.rs",
         "crates/simbiguity-physics-view/src/breakage/readouts.rs",
         "crates/simbiguity-physics-view/src/breakage/scenes.rs",
-        "crates/simbiguity-physics-view/src/breakage.rs",
         "crates/simbiguity-physics-view/src/cloth.rs",
         "crates/simbiguity-physics-view/src/hands/controls.rs",
+        "crates/simbiguity-physics-view/src/hands.rs",
+        "crates/simbiguity-physics-view/src/hands.rs",
+        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/simd_tests.rs",
+        "crates/simbiguity-physics-view/src/breakage.rs",
         "crates/simbiguity-physics-view/src/hands/room.rs",
-        "crates/simbiguity-physics-view/src/hands.rs",
-        "crates/simbiguity-physics-view/src/hands.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs",
         "crates/simbiguity-physics-view/src/mechanisms.rs",
         "crates/simbiguity-physics-view/src/mechanisms.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
-        "crates/simbiguity-physics-view/src/softbody/scenes.rs",
         "crates/simbiguity-physics-view/src/softbody.rs",
         "crates/simbiguity-physics-view/src/softbody.rs",
-        "crates/simbiguity-physics-wasm/src/lib.rs",
-        "crates/simbiguity-physics-wasm/src/lib.rs",
-        "crates/simbiguity-walk-wasm/src/view.rs",
-        "xtask/src/bench_fixtures.rs",
-        "xtask/src/simd_tests.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity-walk-wasm/src/view.rs"
       ],
       "imports": [
         "crates/simbiguity-physics/src/constraints.rs",
@@ -35745,10 +37100,13 @@
         "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/cloth.rs",
-        "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/cloth_tests.rs",
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/softbody.rs",
+        "crates/simbiguity-physics/src/xpbd_grid.rs",
+        "crates/simbiguity-physics/src/xpbd_grid.rs",
+        "crates/simbiguity-physics/src/xpbd_grid.rs",
+        "crates/simbiguity-physics/src/xpbd_packed.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs",
@@ -35761,6 +37119,45 @@
         "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/float.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_grid.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/xpbd_packed.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs"
+      ]
+    },
+    "crates/simbiguity-physics/src/xpbd_packed.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/xpbd_grid.rs"
       ],
       "namedMethods": [
         "too_many_arguments"

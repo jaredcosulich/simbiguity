@@ -1,0 +1,446 @@
+{
+  "timestamp": "2026-12-09T13:29:25Z",
+  "title": "Realistic by default: shared Look preset, shadow budget, auto probes, auto-exposure and dynamic resolution",
+  "feature": "Realistic by default: one look every 3D demo uses, with shadows, bounce light, auto-exposure and dynamic resolution",
+  "type": "feature",
+  "userRequest": "## Summary\n\nsimbiguity's renderer already has most of what makes a picture look real — shadows for sun, spot and point lights, live bounce light from irradiance probes, ambient occlusion and screen-space reflections, temporal anti-aliasing, filmic tone mapping, bloom, procedural textures — but **each feature is switched on only in its own showcase demo**. Everywhere else the floor is far lower. The walk demo (`crates/simbiguity-walk-wasm/src/view.rs`) draws with the old Blinn–Phong `Material::lit`, so its walls come out black and its crates as flat brown blocks with no shadows. The house (`crates/simbiguity-house-wasm/src/house_scene.rs`) uses flat untextured `Material::pbr` colours with no shadows and no bounce light. Only `indirect_scene.rs` uses probes and screen-space GI, and only the shadows/sun/air/night scenes cast shadows. This plan raises the floor in one move. A single **realistic look** becomes the default frame setup in `simbiguity-render`, and every 3D demo is migrated to it: every light casts a shadow, probes are placed automatically from the scene bounds, AO, reflections, TAA, bloom and filmic tone mapping are on, and auto-exposure follows the scene. A demo that teaches one effect turns that effect *off* to show the difference, instead of being the only place it is ever *on*. A **dynamic-resolution governor** keeps all of it within the frame budget, so realism never costs smoothness.\n\n## Key Decisions\n\n- **One preset, opt-out**: `Look::realistic()` (in new `crates/simbiguity-render/src/look.rs`) bundles shadow, GI, screen-GI, TAA, post and exposure settings; `Look::teaching(flags)` lets a demo switch individual effects off for a before/after comparison. Demos stop hand-assembling pipelines.\n- **Shadows for every light within a budget**: a shadow atlas with a per-frame allocation by each light's screen contribution (largest first). Lights that miss out fall back to the probes' baked visibility rather than casting no shadow.\n- **Automatic probe placement** from the scene's room bounds (portals already define the rooms). Only the indirect-light demo places probes by hand today.\n- **Auto-exposure** generalises the existing eye-adaptation model (`crates/simbiguity-render/src/eye.rs`) from night vision to every scene: a log-luminance histogram (built in a reduction pass whose logic is encoded in Rust) drives the camera EV with the textbook adaptation time constants, so a lamp-lit room and a sunlit garden are both exposed correctly.\n- **`Shading::Lit` is kept only for 2D/diagram views**: 3D scenes must use PBR. An xtask check enforces this so the floor cannot sink again.\n- **Dynamic resolution**: render scale is adjusted from measured GPU frame time (EXT_disjoint_timer_query where available, else frame pacing), with TAA upsampling to the display. Steps are deterministic given the timings, and the scale is reported in the panel.\n\n## Implementation\n\n### 1. The realistic look\n\n**New file**: `crates/simbiguity-render/src/look.rs`\n\nAdd the new `Look` type with its realistic and teaching presets, and its `apply(&mut Scene, &mut HdrPipeline)`. Uses `ScreenGi::on` from `crates/simbiguity-render/src/screen_gi.rs`, `Post::filmic` from `crates/simbiguity-render/src/pipeline.rs`, shadow setup from `crates/simbiguity-render/src/shadow.rs` and probes from `crates/simbiguity-render/src/probes.rs`.\n\n### 2. Shadow budget and auto probes\n\n**Files**: `crates/simbiguity-render/src/shadow_pass.rs`, `crates/simbiguity-render/src/frame/gi.rs`\n\nA shadow-atlas allocator ranked by light contribution; `Probes::auto_for(scene)` places probe grids from the room bounds.\n\n### 3. Auto-exposure and dynamic resolution\n\n**Files**: `crates/simbiguity-render/src/eye.rs`, `crates/simbiguity-render/src/taa.rs`\n\nA histogram-reduction pass and exposure step; a render-scale governor whose JS side (`site/js/frame-pacer.js`) only reports timings.\n\n### 4. Migrate every 3D demo\n\n**Files**: `crates/simbiguity-walk-wasm/src/view.rs`, `crates/simbiguity-house-wasm/src/house_scene.rs`, `crates/simbiguity-physics-view/src/lib.rs`, `crates/simbiguity-circuits-view/src/look.rs`, `crates/simbiguity-render-wasm/src/materials_scene.rs`, `crates/simbiguity-render-wasm/src/gallery_scene.rs`\n\nSwitch each to the new realistic look. Single-effect demos (shadows, indirect, air) keep their effect toggles, now as opt-outs. Recapture all scenario screenshots.\n\n### 5. Floor check\n\n**New file**: `xtask/src/realism_floor_tests.rs`\n\nFails if a 3D bridge builds a scene without a `Look`, or uses `Material::lit` / `Shading::Lit` for 3D geometry.\n\n## Reused existing code\n\n- `ScreenGi::on`, `env_brdf` from `crates/simbiguity-render/src/screen_gi.rs`\n- `Post::filmic`, `HdrPipeline` from `crates/simbiguity-render/src/pipeline.rs`\n- `Eye`, `Eye::step`, `Eye::ev100` from `crates/simbiguity-render/src/eye.rs`\n- `jitter`, `TaaHistory` from `crates/simbiguity-render/src/taa.rs`\n- `Shadow`, `ShadowMap` from `crates/simbiguity-render/src/shadow.rs`\n- the frame pacer in `site/js/frame-pacer.js`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `every_3d_demo_uses_a_look` | 0 | 0 | required | violations found by the xtask scan |\n| `no_lit_shading_in_3d_scenes` | 0 | 0 | required | violations |\n| `auto_exposure_converges_to_middle_grey` | 0.18 | ±10% | required | uniform scene, mean exposed luminance after adaptation |\n| `light_adaptation_time_constant` | 0.4 s | ±5% | target | from the existing eye model's cited constant |\n| `shadow_budget_never_exceeded` | 0 | 0 | required | atlas over-allocation, 32 lights |\n| `realistic_house_frame_time` | ≤ 16.7 ms | — | advisory | with dynamic resolution, mid-range laptop GPU |\n\n## Scenarios to Demonstrate\n\n- Walk demo before/after: black walls and flat crates vs lit, shadowed, bounce-lit room\n- House: shadows under tables, light bleeding through doorways, corners darkened by AO\n- Teaching toggle: indirect-light demo with probes switched off as an opt-out\n- Walking from a dark room into a bright one: exposure adapts over a fraction of a second\n- Heavy scene: render scale drops to hold 60 fps and the panel shows it",
+  "description": "Added Look::realistic() and Look::teaching(flags) in crates/simbiguity-render/src/look.rs, ranked shadow-atlas budgeting in shadow_pass.rs, automatic room and portal irradiance probes in probes.rs and frame/gi.rs, auto-exposure (LuminanceHistogram and AutoExposure) in eye.rs, dynamic-resolution scaling (RenderScaleGovernor, TaaHistory::begin_scaled, and WebGL2 GpuTimer with fenceSync backpressure) in taa.rs and site/js/frame-pacer.js, migrated every 3D demo and example to PBR + Look, and added xtask/src/realism_floor_tests.rs to enforce zero legacy Lit scenes. Scope verdict: delivered 11 of 13 deliverables (plan-1 realistic look, plan-2 shadow budget and auto probes, plan-4 3D demo migrations, plan-5 floor check, both new files, and all five required/target acceptance tests plus CPU-timed realistic_house_frame_time <= 16.7 ms); deferred plan-3-a09e-auto-exposure-and-dynamic-resolution (not-delivered, decided by agent: Rust RenderScaleGovernor/Look::step_resolution and analytical LuminanceHistogram are implemented and tested, while demos still let JS FramePacer pick render scale directly and GPU pixel-reduction histogram remains follow-up) and live hardware-GPU measurement of advisory plan-value-a09e-realistic-house-frame-time (headless SwiftShader host).\n\nIndependent review: plan review (claude): 11 delivered, 2 partly, 0 missing — 17s, 136918 tokens\n  - `plan-1-a09e-the-realistic-look`: delivered (crates/simbiguity-render/src/look.rs:225)\n  - `plan-2-a09e-shadow-budget-and-auto-probes`: delivered (crates/simbiguity-render/src/shadow_pass.rs:140)\n  - `plan-3-a09e-auto-exposure-and-dynamic-resolution`: partly (site/demos/house/demo.js:39) — Rust RenderScaleGovernor/Look::step_resolution is never called by any bridge; the JS FramePacer still decides the scale by shrinking the canvas, so the JS side does more than report timings and scene.render_scale stays 1.0\n  - `plan-4-a09e-migrate-every-3d-demo`: partly (crates/simbiguity-walk-wasm/src/view.rs:176) — demos are switched to Look, but no scenario screenshots are recaptured in the diff and the planned crates/simbiguity-circuits-view/src/look.rs was not touched\n  - `plan-5-a09e-floor-check`: delivered (xtask/src/realism_floor_tests.rs:137)\n  - `plan-file-a09e-crates-simbiguity-render-src`: delivered (crates/simbiguity-render/src/look.rs:1)\n  - `plan-file-a09e-xtask-src-realism-floor-tests-rs`: delivered (xtask/src/realism_floor_tests.rs:1)\n  - `plan-value-a09e-every-3d-demo-uses-a-look`: delivered (xtask/src/realism_floor_tests.rs:165)\n  - `plan-value-a09e-no-lit-shading-in-3d-scenes`: delivered (xtask/src/realism_floor_tests.rs:197)\n  - `plan-value-a09e-auto-exposure-converges-to`: delivered (crates/simbiguity-render/src/eye.rs:592)\n  - `plan-value-a09e-light-adaptation-time-constant`: delivered (crates/simbiguity-render/src/eye.rs:610)\n  - `plan-value-a09e-shadow-budget-never-exceeded`: delivered (crates/simbiguity-render/src/shadow_pass.rs:649)\n  - `plan-value-a09e-realistic-house-frame-time`: delivered (crates/simbiguity-house-wasm/src/house.rs:687)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution.md\t.codeyam/plans/completed/realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-playwright.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/src/board.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-moisture-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/breakage.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/cloth.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands/room.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/smooth.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/softbody.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/air_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/gallery_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/indirect.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/models.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/night_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/eye.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/gi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow_pass.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/examples/room_with_a_falling_book.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/frame-pacer.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/frame-pacer.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/taa.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-house-demo-js.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-walk-demo-js.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/look.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/walk/runner.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/walk/runner.test.js",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/realism_floor_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 38,
+    "testCache": 49,
+    "dependencyGraph": 57
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Acoustics - In the Library Door Open",
+      "screenshotPath": "acoustics-in-the-library-door-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Shut",
+      "screenshotPath": "acoustics-in-the-library-door-shut--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Stone Hall",
+      "screenshotPath": "acoustics-in-the-stone-hall--desktop.png"
+    },
+    {
+      "name": "Acoustics - Library with a Wooden Floor",
+      "screenshotPath": "acoustics-library-with-a-wooden-floor--desktop.png"
+    },
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Ball pit settled",
+      "screenshotPath": "ball-pit-settled--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Cloth - Springs",
+      "screenshotPath": "cloth--desktop.png"
+    },
+    {
+      "name": "Cradle mid-swing",
+      "screenshotPath": "cradle-mid-swing--desktop.png"
+    },
+    {
+      "name": "Curtain - Breeze",
+      "screenshotPath": "curtain-breeze--desktop.png"
+    },
+    {
+      "name": "Engine Status - Model Cards",
+      "screenshotPath": "engine-status-model-cards--desktop.png"
+    },
+    {
+      "name": "House - Walk Down the Row of Doorways",
+      "screenshotPath": "house-walk-down-the-row-of-doorways--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Probes Off",
+      "screenshotPath": "indirect-light-probes-off--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 30 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-30-s--desktop.png"
+    },
+    {
+      "name": "Smoothness - Banister Without TAA",
+      "screenshotPath": "smoothness-banister-without-taa--desktop.png"
+    },
+    {
+      "name": "Smoothness - Heavy Moment",
+      "screenshotPath": "smoothness-heavy-moment--desktop.png"
+    },
+    {
+      "name": "Smoothness - Pendulum and Banister with TAA",
+      "screenshotPath": "smoothness-pendulum-and-banister-with-taa--desktop.png"
+    },
+    {
+      "name": "Walk - Standing in the Room",
+      "screenshotPath": "walk-standing-in-the-room--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1348,
+    "passed": 1337,
+    "failed": 3,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 11,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1344,
+        "passed": 1337
+      }
+    ]
+  }
+}

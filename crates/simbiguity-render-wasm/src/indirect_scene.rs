@@ -22,8 +22,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    Aabb, LightSource, Material, Mesh, MeshId, NodeId, Post, ProbeGrid, ProbeSettings, Probes,
-    Scene, ScreenGi, Shadow,
+    Aabb, LightSource, Look, Material, Mesh, MeshId, NodeId, ProbeGrid, ProbeSettings, Probes,
+    Scene, Shadow,
 };
 
 /// The Foyer's inside: 6 m square, 3.2 m to the ceiling.
@@ -132,13 +132,11 @@ pub fn foyer_probes() -> Probes {
 /// Builds the Foyer.
 pub fn foyer() -> Foyer {
     let mut s = Scene::new();
-    s.post = Post::filmic();
     s.ev100 = EV100;
     // Outside the probes (the hall) a little even fill stands in for the
     // bounce light the probes would give.
     s.ambient_lux = 4.0;
     s.clear = [0.0, 0.0, 0.0, 1.0];
-    s.screen_gi = ScreenGi::on();
     let cube = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let ball = s.add_mesh(Mesh::sphere(0.09, 16, 24));
     let bulb = s.add_mesh(Mesh::sphere(0.035, 6, 8));
@@ -324,6 +322,7 @@ pub fn foyer() -> Foyer {
         s.shadows.push(Shadow { light, size });
     }
     s.probes = Some(foyer_probes());
+    Look::realistic().apply_to_scene(&mut s);
     Foyer { scene: s, bulbs }
 }
 

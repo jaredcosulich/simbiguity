@@ -15,8 +15,8 @@ use simbiguity_fluids::{
 };
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::{
-    encode_frame, Blend, Command, CommandBuffer, FrameBuf, Material, Mesh, OrbitCamera, Program,
-    Scene, Uniform,
+    encode_frame, Blend, Command, CommandBuffer, FrameBuf, LightSource, Look, Material, Mesh,
+    OrbitCamera, Program, Scene, Uniform,
 };
 
 /// Which scene to build.
@@ -122,12 +122,20 @@ impl RoomView {
         params.seed = 7;
         let half = width_m * 0.5;
         let mut scene = Scene::new();
-        scene.clear = [0.11, 0.12, 0.15, 1.0];
+        scene.clear = [0.06, 0.07, 0.09, 1.0];
+        scene.ev100 = 4.0;
+        scene.ambient_lux = 14.0;
+        scene.lights.push(LightSource::Point {
+            position: Vec3::new(0.4, 0.9, 0.5),
+            lumens: 600.0,
+            range: 6.0,
+            color: [1.0, 0.94, 0.85],
+        });
         let table = scene.add_mesh(Mesh::cuboid(Vec3::new(1.1, 0.04, 0.8)));
         scene.add_node(
             table,
             Mat4::translation(Vec3::new(0.0, -0.02, 0.0)),
-            Material::lit([0.42, 0.28, 0.17]),
+            Material::pbr([0.42, 0.28, 0.17], 0.65, 0.0),
         );
         let emitter = match kind {
             RoomKind::Candle | RoomKind::Draught => {
@@ -140,15 +148,21 @@ impl RoomView {
                 scene.add_node(
                     wax,
                     Mat4::translation(Vec3::new(0.0, 0.05, 0.0)),
-                    Material::lit([0.93, 0.9, 0.82]),
+                    Material::pbr([0.93, 0.9, 0.82], 0.45, 0.0),
                 );
                 let flame = scene.add_mesh(Mesh::sphere(0.008, 8, 12));
                 scene.add_node(
                     flame,
                     Mat4::translation(Vec3::new(0.0, 0.112, 0.0))
                         * Mat4::scale(Vec3::new(1.0, 1.8, 1.0)),
-                    Material::unlit([1.0, 0.78, 0.3]),
+                    Material::unlit([1.0, 0.78, 0.3]).with_emissive(1.0),
                 );
+                scene.lights.push(LightSource::Point {
+                    position: Vec3::new(0.0, 0.12, 0.0),
+                    lumens: 15.0,
+                    range: 2.0,
+                    color: [1.0, 0.72, 0.35],
+                });
                 Emitter {
                     centre: [half, 0.125, half],
                     radius: 0.022,
@@ -163,13 +177,13 @@ impl RoomView {
                 // Water vapour is lighter than air as well as hot.
                 params.smoke_weight = -0.4;
                 let body = scene.add_mesh(Mesh::cylinder(0.08, 0.13, 28));
-                let steel = Material::lit([0.72, 0.74, 0.77]);
+                let steel = Material::pbr([0.72, 0.74, 0.77], 0.3, 1.0);
                 scene.add_node(body, Mat4::translation(Vec3::new(-0.1, 0.065, 0.0)), steel);
                 let lid = scene.add_mesh(Mesh::cylinder(0.05, 0.02, 24));
                 scene.add_node(
                     lid,
                     Mat4::translation(Vec3::new(-0.1, 0.14, 0.0)),
-                    Material::lit([0.2, 0.2, 0.22]),
+                    Material::pbr([0.2, 0.2, 0.22], 0.5, 0.2),
                 );
                 let spout = scene.add_mesh(Mesh::cuboid(Vec3::new(0.09, 0.022, 0.022)));
                 scene.add_node(
@@ -188,6 +202,7 @@ impl RoomView {
                 }
             }
         };
+        Look::realistic().apply_to_scene(&mut scene);
         let mut fluid = Fluid::new(params)?;
         // The candle or kettle body is solid: air flows around it.
         let o = box_origin();

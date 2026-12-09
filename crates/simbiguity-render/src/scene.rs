@@ -1439,6 +1439,9 @@ pub struct Scene {
     /// Volumetric cloud layer shaped by weather ([`crate::clouds::CloudLayer`]).
     /// `None` (or `cover = 0`) skips both the cloud shadow and ray-march passes.
     pub clouds: Option<CloudLayer>,
+    /// Internal dynamic-resolution render scale (`0.25..=1.0`, default `1.0`).
+    /// Driven by [`crate::RenderScaleGovernor`] so TAA upsamples to display size.
+    pub render_scale: f64,
 }
 
 impl Default for Scene {
@@ -1470,6 +1473,7 @@ impl Default for Scene {
             screen_gi: ScreenGi::default(),
             energy_lut: None,
             clouds: None,
+            render_scale: 1.0,
         }
     }
 }

@@ -10,7 +10,7 @@
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::brdf::{exposure, PI};
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
-use simbiguity_render::{LightSource, Material, Mesh, Scene, MAX_LIGHTS};
+use simbiguity_render::{LightSource, Look, Material, Mesh, Scene, MAX_LIGHTS};
 
 pub use crate::glass_scenes::{
     bottle_scene, frosted_window_scene, glass_of_water_scene, prism_scene, underwater_scene,
@@ -107,7 +107,11 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
             range: f64::INFINITY,
             color: TUNGSTEN,
         });
-        s.add_node(bulb, Mat4::translation(at), Material::unlit(TUNGSTEN));
+        s.add_node(
+            bulb,
+            Mat4::translation(at),
+            Material::unlit(TUNGSTEN).with_emissive(1.0),
+        );
     } else {
         for i in 0..n {
             let a = i as f64 / f64::from(n) * core::f64::consts::TAU;
@@ -119,9 +123,14 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
                 range: 6.0,
                 color: c,
             });
-            s.add_node(bulb, Mat4::translation(at), Material::unlit(c));
+            s.add_node(
+                bulb,
+                Mat4::translation(at),
+                Material::unlit(c).with_emissive(1.0),
+            );
         }
     }
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -182,7 +191,12 @@ pub fn mis_scene() -> Scene {
         range: f64::INFINITY,
         color: TUNGSTEN,
     });
-    s.add_node(bulb, Mat4::translation(lamp_pos), Material::unlit(TUNGSTEN));
+    s.add_node(
+        bulb,
+        Mat4::translation(lamp_pos),
+        Material::unlit(TUNGSTEN).with_emissive(1.0),
+    );
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -196,6 +210,7 @@ pub fn sky_scene() -> Scene {
     let mapped = tonemap([rad; 3]);
     let srgb = mapped.map(|c| srgb_encode(c) as f32);
     s.clear = [srgb[0], srgb[1], srgb[2], 1.0];
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -295,7 +310,12 @@ pub fn clearcoat_scene() -> Scene {
         range: f64::INFINITY,
         color: TUNGSTEN,
     });
-    s.add_node(bulb, Mat4::translation(lamp), Material::unlit(TUNGSTEN));
+    s.add_node(
+        bulb,
+        Mat4::translation(lamp),
+        Material::unlit(TUNGSTEN).with_emissive(1.0),
+    );
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -349,8 +369,13 @@ pub fn sheen_scene() -> Scene {
             range: f64::INFINITY,
             color,
         });
-        s.add_node(bulb, Mat4::translation(pos), Material::unlit(color));
+        s.add_node(
+            bulb,
+            Mat4::translation(pos),
+            Material::unlit(color).with_emissive(1.0),
+        );
     }
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -423,8 +448,9 @@ pub fn aniso_scene() -> Scene {
     s.add_node(
         bulb,
         Mat4::translation(lamp),
-        Material::unlit([1.0, 0.96, 0.90]),
+        Material::unlit([1.0, 0.96, 0.90]).with_emissive(1.0),
     );
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -453,8 +479,13 @@ pub fn multiscatter_scene() -> Scene {
             range: f64::INFINITY,
             color,
         });
-        s.add_node(bulb, Mat4::translation(pos), Material::unlit(color));
+        s.add_node(
+            bulb,
+            Mat4::translation(pos),
+            Material::unlit(color).with_emissive(1.0),
+        );
     }
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 

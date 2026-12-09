@@ -11,7 +11,7 @@ use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::MeshCollider;
 use simbiguity_render::{
     Atmosphere, ClipmapConfig, Daylight, FlatHeightfield, Heightfield, Impostor, InstanceSet,
-    InstanceTransform, LodLevel, Material, Mesh, Post, ProceduralTerrain, Scene,
+    InstanceTransform, LodLevel, Look, Material, Mesh, ProceduralTerrain, Scene,
 };
 use simbiguity_sky::atmosphere::{
     aerosol_depth, luminance, rayleigh_depth, sunlight, twilight_fade, WAVELENGTHS,
@@ -406,7 +406,6 @@ pub fn build_landscape_scene(
     turbidity: f64,
 ) -> (Scene, SkyLighting) {
     let mut scene = Scene::new();
-    scene.post = Post::filmic();
     scene.clear = [0.02, 0.04, 0.08, 1.0];
 
     let cfg = ClipmapConfig {
@@ -461,6 +460,7 @@ pub fn build_landscape_scene(
     scene.set_daylight(&lighting.daylight);
     scene.ev100 = lighting.ev100;
     scene.atmosphere = Some(lighting.atmosphere);
+    Look::realistic().apply_to_scene(&mut scene);
     (scene, lighting)
 }
 

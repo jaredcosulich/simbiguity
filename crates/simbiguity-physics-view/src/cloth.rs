@@ -15,12 +15,12 @@ impl PhysicsView {
     /// second half of the mesh is the same surface with the normals
     /// flipped and the triangles wound the other way.
     pub(crate) fn draw_cloths(&mut self, world: &World) {
-        let rope_mat = Material::lit([0.75, 0.6, 0.35]);
-        let solid_mat = Material::lit([0.45, 0.32, 0.22]);
+        let rope_mat = Material::pbr([0.75, 0.6, 0.35], 0.85, 0.0);
+        let solid_mat = Material::pbr([0.45, 0.32, 0.22], 0.65, 0.0);
         let cloth_mats = [
-            Material::lit([0.75, 0.2, 0.25]),
-            Material::lit([0.9, 0.88, 0.8]),
-            Material::lit([0.2, 0.45, 0.8]),
+            Material::pbr([0.75, 0.2, 0.25], 0.88, 0.0),
+            Material::pbr([0.9, 0.88, 0.8], 0.88, 0.0),
+            Material::pbr([0.2, 0.45, 0.8], 0.88, 0.0),
         ];
         for (k, cloth) in world.cloths.iter().enumerate() {
             for col in &cloth.colliders {

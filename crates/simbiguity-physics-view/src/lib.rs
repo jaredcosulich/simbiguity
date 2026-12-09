@@ -29,7 +29,7 @@ use simbiguity_math::mat::Mat4;
 use simbiguity_math::quat::Quat;
 use simbiguity_math::vec::Vec3;
 use simbiguity_physics::World;
-use simbiguity_render::{Material, Mesh, MeshId, OrbitCamera, Scene};
+use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, OrbitCamera, Scene};
 
 /// Keeps a renderable scene in step with a physics world. Call
 /// [`PhysicsView::update`] after each physics step, then draw `scene` from
@@ -71,6 +71,15 @@ impl PhysicsView {
     /// box) loaded, a default orbit camera, and trails and cloth off.
     pub fn new() -> Self {
         let mut scene = Scene::new();
+        scene.clear = [0.06, 0.07, 0.09, 1.0];
+        scene.ev100 = 8.0;
+        scene.ambient_lux = 180.0;
+        scene.lights.push(LightSource::Sun {
+            direction: Vec3::new(0.45, 0.9, 0.6).normalize().unwrap_or(Vec3::Y),
+            lux: 850.0,
+            color: [1.0, 0.97, 0.92],
+        });
+        Look::realistic().apply_to_scene(&mut scene);
         let particle_mesh = scene.add_mesh(Mesh::sphere(1.0, 16, 24));
         let spring_mesh = scene.add_mesh(Mesh::cylinder(0.04, 1.0, 12));
         let rod_mesh = scene.add_mesh(Mesh::cylinder(0.06, 1.0, 12));
@@ -105,16 +114,16 @@ impl PhysicsView {
         self.scene.nodes.clear();
 
         let p_mats = [
-            Material::lit([0.8, 0.2, 0.2]),
-            Material::lit([0.2, 0.8, 0.2]),
-            Material::lit([0.2, 0.2, 0.8]),
-            Material::lit([0.8, 0.8, 0.2]),
-            Material::lit([0.8, 0.2, 0.8]),
-            Material::lit([0.2, 0.8, 0.8]),
+            Material::pbr([0.8, 0.2, 0.2], 0.45, 0.0),
+            Material::pbr([0.2, 0.8, 0.2], 0.45, 0.0),
+            Material::pbr([0.2, 0.2, 0.8], 0.45, 0.0),
+            Material::pbr([0.8, 0.8, 0.2], 0.45, 0.0),
+            Material::pbr([0.8, 0.2, 0.8], 0.45, 0.0),
+            Material::pbr([0.2, 0.8, 0.8], 0.45, 0.0),
         ];
-        let s_mat = Material::lit([0.4, 0.4, 0.8]);
-        let r_mat = Material::lit([0.6, 0.6, 0.6]);
-        let g_mat = Material::lit([0.2, 0.8, 0.2]);
+        let s_mat = Material::pbr([0.4, 0.4, 0.8], 0.35, 0.8);
+        let r_mat = Material::pbr([0.6, 0.6, 0.6], 0.35, 0.9);
+        let g_mat = Material::pbr([0.25, 0.55, 0.25], 0.85, 0.0);
 
         // Add ground
         if let Some(ref g) = world.ground {
@@ -178,13 +187,16 @@ impl PhysicsView {
                     m.indices.extend_from_slice(&[a, b, c, b, d, c]);
                 }
             }
-            self.scene
-                .add_node(m_id, Mat4::IDENTITY, Material::lit([0.3, 0.8, 0.8]));
+            self.scene.add_node(
+                m_id,
+                Mat4::IDENTITY,
+                Material::pbr([0.3, 0.8, 0.8], 0.8, 0.0),
+            );
         } else {
             // Add particles
             for (i, p) in world.particles.iter().enumerate() {
                 let mat = if p.pinned {
-                    Material::lit([0.2, 0.2, 0.2])
+                    Material::pbr([0.2, 0.2, 0.2], 0.5, 0.2)
                 } else {
                     p_mats[i % p_mats.len()]
                 };
@@ -211,7 +223,7 @@ impl PhysicsView {
 
             // Add rigid bodies
             for b in &world.bodies {
-                let mat = Material::lit([0.8, 0.4, 0.2]); // Orange
+                let mat = Material::pbr([0.8, 0.4, 0.2], 0.55, 0.0); // Orange
                 let transform = Mat4::translation(b.position) * Mat4::rotation(b.orientation);
                 match b.shape {
                     simbiguity_physics::rigid::Shape::Sphere { r } => {
@@ -248,6 +260,9 @@ impl PhysicsView {
                     self.add_line(w0, w1, self.rod_mesh, p_mats[i % p_mats.len()]);
                 }
             }
+        }
+        if self.scene.probes.is_none() && !self.scene.nodes.is_empty() {
+            Look::realistic().apply_to_scene(&mut self.scene);
         }
     }
 

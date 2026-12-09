@@ -21,7 +21,7 @@ use std::vec::Vec;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::portals::Level;
 use simbiguity_render::{
-    Aabb, CellId, LightSource, LodLevel, Material, Mesh, MeshId, NodeId, Scene,
+    Aabb, CellId, LightSource, LodLevel, Look, Material, Mesh, MeshId, NodeId, Scene,
 };
 
 /// Rooms across (along +x).
@@ -368,13 +368,13 @@ pub fn house_scene() -> (Scene, HouseLayout) {
             let n = b.s.add_node(
                 bulb,
                 Mat4::translation(lamp),
-                Material::unlit([1.0, 0.86, 0.62]),
+                Material::unlit([1.0, 0.86, 0.62]).with_emissive(1.0),
             );
             b.level.place(here, n);
             b.slab(
                 lamp + Vec3::new(-0.005, 0.0, -0.005),
                 Vec3::new(lamp.x + 0.005, HEIGHT, lamp.z + 0.005),
-                Material::unlit([0.1, 0.1, 0.1]),
+                Material::unlit([0.1, 0.1, 0.1]).with_emissive(0.01),
                 &[here],
             );
             b.s.lights.push(LightSource::Point {
@@ -459,6 +459,8 @@ pub fn house_scene() -> (Scene, HouseLayout) {
     for n in [marker, gaze] {
         b.s.node_mut(n).visible = false;
     }
+
+    Look::realistic().apply_to_scene_with_level(&mut b.s, &b.level);
 
     let layout = HouseLayout {
         level: b.level,

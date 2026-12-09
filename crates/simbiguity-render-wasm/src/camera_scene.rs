@@ -10,7 +10,7 @@
 //! camera (and, less so, an eye) does.
 
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{LightSource, Material, Mesh, Post, Scene};
+use simbiguity_render::{LightSource, Look, LookFlags, Material, Mesh, Scene};
 
 /// Flux of the bulb: about a 60 W tungsten lamp, lumens.
 pub const BULB_LUMENS: f64 = 800.0;
@@ -63,10 +63,6 @@ pub fn bulb_nits(lumens: f64, radius: f64) -> f64 {
 pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
     let mut s = Scene::new();
     s.ev100 = ev100;
-    s.post = Post::filmic();
-    if !bloom {
-        s.post.bloom = 0.0;
-    }
     s.clear = [0.0, 0.0, 0.0, 1.0];
     s.ambient_lux = if daylight {
         DAY_AMBIENT_LUX
@@ -164,6 +160,7 @@ pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
     if daylight {
         s.lights.push(sunbeam());
     }
+    Look::teaching(LookFlags::ALL.with_bloom(bloom).without_auto_exposure()).apply_to_scene(&mut s);
     s
 }
 

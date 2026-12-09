@@ -99,6 +99,7 @@ pub mod cull;
 pub mod decode;
 pub mod eye;
 pub mod frame;
+pub mod look;
 pub mod media;
 pub mod mesh;
 pub mod motes;
@@ -133,8 +134,9 @@ pub use commands::{
 };
 pub use cull::{Frustum, Plane};
 pub use decode::DecodeError;
-pub use eye::Eye;
+pub use eye::{AutoExposure, Eye, LuminanceHistogram};
 pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats};
+pub use look::{Look, LookFlags};
 pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};
 pub use mesh::Mesh;
 pub use motes::Motes;
@@ -150,4 +152,6 @@ pub use scene::{
 };
 pub use screen_gi::ScreenGi;
 pub use shadow::{Shadow, MAX_SHADOWS};
+pub use shadow_pass::{ShadowAllocation, ShadowBudget};
+pub use taa::{RenderScaleConfig, RenderScaleGovernor};
 pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene};

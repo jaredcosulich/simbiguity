@@ -22,7 +22,7 @@ use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Quat, Vec3};
 use simbiguity_render::{
-    LightSource, Maps, Material, Mesh, MeshId, NodeId, Scene, Texture, TextureId,
+    LightSource, Look, Maps, Material, Mesh, MeshId, NodeId, Scene, Texture, TextureId,
 };
 use simbiguity_texture::maps::{MaterialMaps, Sample};
 use simbiguity_texture::weathering::{
@@ -971,7 +971,11 @@ pub fn build_aging_scene(
         }
     }
 
-    let bulb = s.add_node(bulb_mesh, Mat4::IDENTITY, Material::unlit(TUNGSTEN));
+    let bulb = s.add_node(
+        bulb_mesh,
+        Mat4::IDENTITY,
+        Material::unlit(TUNGSTEN).with_emissive(1.0),
+    );
     s.lights.push(LightSource::Point {
         position: Vec3::new(0.4, 1.35, 0.85),
         lumens: BULB_LUMENS * 1.15,
@@ -985,6 +989,7 @@ pub fn build_aging_scene(
         range: f64::INFINITY,
         color: [0.82, 0.90, 1.0],
     });
+    Look::realistic().apply_to_scene(&mut s);
     Ok((s, baked, bulb))
 }
 
@@ -1066,7 +1071,11 @@ pub fn build_parallax_scene(
         baked.push(b);
     }
 
-    let bulb = s.add_node(bulb_mesh, Mat4::IDENTITY, Material::unlit(TUNGSTEN));
+    let bulb = s.add_node(
+        bulb_mesh,
+        Mat4::IDENTITY,
+        Material::unlit(TUNGSTEN).with_emissive(1.0),
+    );
     s.lights.push(LightSource::Point {
         position: Vec3::new(0.0, 0.55, 0.55),
         lumens: 380.0,
@@ -1079,6 +1088,7 @@ pub fn build_parallax_scene(
         range: f64::INFINITY,
         color: [0.85, 0.92, 1.0],
     });
+    Look::realistic().apply_to_scene(&mut s);
     Ok((s, baked, bulb))
 }
 

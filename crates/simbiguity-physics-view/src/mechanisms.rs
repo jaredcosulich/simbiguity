@@ -23,7 +23,7 @@ use simbiguity_math::Vec3;
 use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::joints::JointLimit;
 use simbiguity_physics::{PhysicsInput, World};
-use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, OrbitCamera, Post, Scene};
+use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Look, OrbitCamera, Scene};
 
 pub use controls::{Action, Preset, Readouts};
 use room::{build_scene, build_world, Meshes};
@@ -246,7 +246,7 @@ impl Mechanisms {
         }
         self.still_frames = self.still_frames.saturating_add(1);
         self.place_dynamic();
-        self.scene.post = Post::default();
+        Look::realistic().apply_to_scene(&mut self.scene);
         encode_frame(
             &self.scene,
             &self.camera,

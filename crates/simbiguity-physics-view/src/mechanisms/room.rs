@@ -7,7 +7,7 @@ use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::joints::{Joint, JointLimit};
 use simbiguity_physics::rigid::RigidBody;
 use simbiguity_physics::World;
-use simbiguity_render::{LightSource, Material, Mesh, MeshId, Scene};
+use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
 
 use super::{
     closer_damping, Mechanisms, CLOSER_STIFFNESS, DOOR, DOOR_HALF, DOOR_HINGE, DOOR_MASS,
@@ -101,6 +101,7 @@ pub(super) fn build_scene() -> (Scene, Meshes, usize) {
     scene.ambient_lux = 120.0;
     scene.ev100 = 7.5;
     scene.clear = [0.04, 0.045, 0.05, 1.0];
+    Look::realistic().apply_to_scene(&mut scene);
     let statics = scene.nodes.len();
     (scene, meshes, statics)
 }

@@ -11,7 +11,9 @@ use simbiguity_math::{Mat4, Vec3};
 use simbiguity_plants::{
     BranchModes, NeighbourCanopy, Plant, PlantError, SpeciesKind, WoodProperties,
 };
-use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, MeshId, OrbitCamera, Scene};
+use simbiguity_render::{
+    encode_frame, CommandBuffer, FrameBuf, Look, Mesh, MeshId, OrbitCamera, Scene,
+};
 
 use crate::hud::{build_spectrum_chart, write_readouts_json, SwayReadouts};
 use crate::meshes::{build_tree_wood_rig, WoodRig};
@@ -433,6 +435,7 @@ impl GardenView {
             self.sun_elevation_deg,
             self.wind.wind_speed_m_s,
         );
+        Look::realistic().apply_to_scene(&mut self.scene);
     }
 
     /// Encodes one WebGL2 draw-command buffer frame at `width × height`.

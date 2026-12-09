@@ -22,7 +22,7 @@ use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::rigid::Shape;
 use simbiguity_physics::{PhysicsInput, SoftBody, World};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Material, Mesh, MeshId, OrbitCamera, Post,
+    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Material, Mesh, MeshId, OrbitCamera,
     Scene,
 };
 
@@ -42,10 +42,10 @@ impl PhysicsView {
     /// mesh, reusing one GPU mesh slot per soft body across frames.
     pub(crate) fn draw_soft_bodies(&mut self, world: &World) {
         let soft_mats = [
-            Material::lit([0.85, 0.22, 0.20]),
-            Material::lit([0.88, 0.56, 0.34]),
-            Material::lit([0.55, 0.58, 0.62]),
-            Material::lit([0.28, 0.56, 0.78]),
+            Material::pbr([0.85, 0.22, 0.20], 0.55, 0.0),
+            Material::pbr([0.88, 0.56, 0.34], 0.72, 0.0),
+            Material::pbr([0.55, 0.58, 0.62], 0.35, 0.9),
+            Material::pbr([0.28, 0.56, 0.78], 0.55, 0.0),
         ];
         for (k, sb) in world.soft_bodies.iter().enumerate() {
             if self.soft_body_meshes.len() <= k {
@@ -239,6 +239,7 @@ impl SoftBodies {
             scene.dynamic_meshes.push(id);
             self.soft_meshes.push(id);
         }
+        Look::realistic().apply_to_scene(&mut scene);
         self.scene = scene;
 
         // Fast-forward showcase moments deterministically.
@@ -421,7 +422,7 @@ impl SoftBodies {
                     .soft_materials
                     .get(k)
                     .copied()
-                    .unwrap_or_else(|| Material::lit([0.85, 0.25, 0.22]));
+                    .unwrap_or_else(|| Material::pbr([0.85, 0.25, 0.22], 0.55, 0.0));
                 self.scene.add_node(mesh_id, Mat4::IDENTITY, mat);
             }
         }
@@ -435,7 +436,6 @@ impl SoftBodies {
     /// Encodes a frame at `width × height` and returns the command words.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
         self.sync_scene();
-        self.scene.post = Post::default();
         encode_frame(
             &self.scene,
             &self.camera,

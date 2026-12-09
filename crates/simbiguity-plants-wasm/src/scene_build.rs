@@ -6,7 +6,7 @@ use std::vec::Vec;
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_plants::{BranchModes, Plant};
 use simbiguity_render::{
-    Daylight, GrassLayer, InstanceSet, InstanceTransform, LightSource, Material, MeshId, Post,
+    Daylight, GrassLayer, InstanceSet, InstanceTransform, LightSource, Look, Material, MeshId,
     Scene,
 };
 
@@ -36,8 +36,8 @@ pub(crate) fn build_full_scene(
     wind: &mut WindSubsystem,
 ) -> SceneBuildOutput {
     let mut scene = Scene::new();
-    scene.post = Post::filmic();
     scene.ev100 = 13.6;
+    Look::realistic().apply_to_scene(&mut scene);
 
     let ground_mesh = scene.add_mesh(build_ground_mesh(70.0));
     let leaf_mesh = scene.add_mesh(build_leaf_blade_mesh());

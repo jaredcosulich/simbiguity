@@ -22,7 +22,8 @@ use simbiguity_physics::{
     Shape, StaticBody, World,
 };
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FirstPersonCamera, FrameBuf, Material, Mesh, NodeId, Scene,
+    encode_frame, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, LightSource, Look,
+    Material, Mesh, NodeId, Scene,
 };
 
 use crate::props::{piece_material, props};
@@ -91,15 +92,42 @@ pub struct WalkView {
     clock: FixedClock,
     previous_eye: Vec3,
     alpha: f64,
+    look: Look,
     buf: FrameBuf,
     pub(crate) out: CommandBuffer,
+}
+
+/// Roughness for a level piece from its label so wood, plaster and slate read
+/// differently under the realistic look.
+fn piece_pbr(label: &str, color: [f32; 3]) -> Material {
+    let roughness = match label.split_whitespace().next().unwrap_or("") {
+        "Floor" | "Stairs" | "Landing" => 0.62,
+        "Wall" | "Angled" => 0.88,
+        "Ramp" | "Bookshelf" | "Crate" => 0.72,
+        "Steep" => 0.55,
+        _ => 0.78,
+    };
+    Material::pbr(color, roughness, 0.0)
 }
 
 impl WalkView {
     /// The room with the walker at [`START`], facing −Z.
     pub fn new() -> Result<WalkView, PhysicsError> {
         let mut scene = Scene::new();
-        scene.clear = [0.62, 0.70, 0.80, 1.0];
+        scene.clear = [0.35, 0.52, 0.82, 1.0];
+        scene.ev100 = 9.0;
+        scene.ambient_lux = 350.0;
+        scene.lights.push(LightSource::Sun {
+            direction: Vec3::new(0.45, 0.78, 0.43).normalize().unwrap_or(Vec3::Y),
+            lux: 4_500.0,
+            color: [1.0, 0.96, 0.88],
+        });
+        scene.lights.push(LightSource::Point {
+            position: Vec3::new(-2.0, 2.8, 3.0),
+            lumens: 2_200.0,
+            range: 14.0,
+            color: [1.0, 0.88, 0.70],
+        });
         let mut colliders = Vec::new();
         let mut labels = Vec::new();
         let mut nodes = Vec::new();
@@ -109,7 +137,7 @@ impl WalkView {
         let mut ramp = 0;
         for piece in level() {
             let mesh = scene.add_mesh(Mesh::from_trimesh(&piece.mesh));
-            nodes.push(scene.add_node(mesh, Mat4::IDENTITY, Material::lit(piece.color)));
+            nodes.push(scene.add_node(mesh, Mat4::IDENTITY, piece_pbr(piece.label, piece.color)));
             colors.push(piece.color);
             labels.push(piece.label);
             let collider = MeshCollider::new(piece.mesh)?;
@@ -141,10 +169,12 @@ impl WalkView {
             prop_nodes.push(scene.add_node(
                 cube,
                 body_transform(&p.body, p.body.position, p.body.orientation),
-                Material::lit(p.color),
+                Material::pbr(p.color, 0.72, 0.0),
             ));
             world.bodies.push(p.body);
         }
+        let look = Look::realistic().with_auto_exposure(AutoExposure::from_ev100(scene.ev100));
+        look.apply_to_scene(&mut scene);
         let previous_eye = player.eye();
         let previous_bodies = poses(&world);
         let mut v = WalkView {
@@ -168,6 +198,7 @@ impl WalkView {
             clock: FixedClock::new(Seconds(WALK_STEP)),
             previous_eye,
             alpha: 1.0,
+            look,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
         };
@@ -298,6 +329,8 @@ impl WalkView {
         if let Some(me) = self.world.bodies.first_mut() {
             me.position = after;
         }
+        self.look
+            .step_exposure(&mut self.scene, self.player.eye(), WALK_STEP);
         Ok(())
     }
 
@@ -384,7 +417,7 @@ impl WalkView {
             updates.push((node, color));
         }
         for (node, color) in updates {
-            self.scene.node_mut(node).material = Material::lit(color);
+            self.scene.node_mut(node).material.color = color;
         }
     }
 

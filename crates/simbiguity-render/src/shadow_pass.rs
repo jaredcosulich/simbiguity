@@ -8,11 +8,214 @@
 //! calls it before the main pass, so the maps are ready when the scene is
 //! shaded.
 
+use alloc::vec::Vec;
+
+use simbiguity_math::Vec3;
+
+use crate::brdf::{point_candela, spot_candela};
 use crate::commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
 use crate::frame::mat;
 use crate::pick::Aabb;
-use crate::scene::{Node, NodeId, Scene, MAX_LIGHTS};
-use crate::shadow::{self, MapKind, ShadowMap, MAX_SHADOWS};
+use crate::scene::{LightSource, Node, NodeId, Scene, MAX_LIGHTS};
+use crate::shadow::{self, MapKind, ShadowMap, CUBE_SIZE, MAP_SIZE, MAX_SHADOWS};
+
+/// Default shadow-atlas texel budget: one 2048 × 2048 atlas (4 194 304 texels).
+///
+/// A single sun/spot map at 1024² uses 1 048 576 texels; a point light's 6-face
+/// cube at 512² uses 1 572 864 texels. When more lights compete for shadow
+/// maps, lower-contribution lights tier down in resolution or fall back to
+/// probe-baked visibility so total allocation never exceeds the budget.
+pub const DEFAULT_ATLAS_TEXELS: u64 = 2048 * 2048;
+
+/// Per-frame shadow-atlas budget.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShadowBudget {
+    /// Maximum hardware shadow slots bound in one frame (capped at [`MAX_SHADOWS`]).
+    pub max_slots: usize,
+    /// Maximum total shadow-map texels across all allocated maps and cube faces.
+    pub max_atlas_texels: u64,
+}
+
+impl Default for ShadowBudget {
+    fn default() -> ShadowBudget {
+        ShadowBudget {
+            max_slots: MAX_SHADOWS,
+            max_atlas_texels: DEFAULT_ATLAS_TEXELS,
+        }
+    }
+}
+
+/// One light's allocated slice of the shadow budget.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShadowAllocation {
+    /// Index into [`Scene::lights`].
+    pub light: usize,
+    /// Light physical/angular size ([`crate::Shadow::size`]).
+    pub size: f64,
+    /// Chosen per-face map resolution (pixels).
+    pub resolution: u32,
+    /// Total texels consumed (`resolution²` for Sun/Spot/Projector, `6 × resolution²` for Point).
+    pub texels: u64,
+    /// Screen-contribution ranking score (higher gets priority).
+    pub score: f64,
+}
+
+fn range_fade(distance: f64, range: f64) -> f64 {
+    if !range.is_finite() || range <= 0.0 {
+        return 1.0;
+    }
+    let ratio = distance / range;
+    if ratio >= 1.0 {
+        return 0.0;
+    }
+    let r2 = ratio * ratio;
+    let f = (1.0 - r2 * r2).max(0.0);
+    f * f
+}
+
+/// Estimates a light's screen contribution relative to `eye` and caster `bounds`
+/// for shadow-budget ranking (largest contribution gets a shadow map first).
+pub fn light_contribution(light: &LightSource, eye: Vec3, bounds: &Aabb) -> f64 {
+    let focus = if bounds.is_empty() {
+        eye
+    } else {
+        let centre = (bounds.min + bounds.max) * 0.5;
+        // Blend camera eye and scene centre so nearby lamps dominate without
+        // starving the main light illuminating what the camera faces.
+        eye * 0.7 + centre * 0.3
+    };
+    let color_lum = |c: [f32; 3]| {
+        (0.2126 * f64::from(c[0]) + 0.7152 * f64::from(c[1]) + 0.0722 * f64::from(c[2])).max(0.0)
+    };
+    match *light {
+        LightSource::Sun { lux, color, .. } => lux.max(0.0) * color_lum(color),
+        LightSource::Point {
+            position,
+            lumens,
+            range,
+            color,
+        } => {
+            let d = (position - focus).length();
+            let fade = range_fade(d, range);
+            if fade <= 0.0 {
+                return 0.0;
+            }
+            point_candela(lumens.max(0.0)) * fade * color_lum(color) / (d * d + 0.25)
+        }
+        LightSource::Spot {
+            position,
+            lumens,
+            outer,
+            range,
+            color,
+            ..
+        } => {
+            let d = (position - focus).length();
+            let fade = range_fade(d, range);
+            if fade <= 0.0 {
+                return 0.0;
+            }
+            spot_candela(lumens.max(0.0), outer) * fade * color_lum(color) / (d * d + 0.25)
+        }
+        LightSource::Projector {
+            position,
+            lux,
+            throw,
+            range,
+            color,
+            ..
+        } => {
+            let d = (position - focus).length();
+            let fade = range_fade(d, range);
+            if fade <= 0.0 {
+                return 0.0;
+            }
+            (lux.max(0.0) * throw * throw) * fade * color_lum(color) / (d * d + 0.25)
+        }
+    }
+}
+
+/// Allocates shadow maps from `budget` for `scene.shadows`, ranked by
+/// [`light_contribution`] (largest first).
+///
+/// Returns `(allocated, probe_fallback)` where `allocated` is guaranteed never
+/// to exceed `budget.max_slots.min(MAX_SHADOWS)` or `budget.max_atlas_texels`,
+/// and `probe_fallback` lists the light indices that missed out and rely on
+/// probes' baked visibility instead.
+pub fn allocate_shadow_budget(
+    scene: &Scene,
+    eye: Vec3,
+    bounds: &Aabb,
+    active_lights: Option<&[usize]>,
+    budget: &ShadowBudget,
+) -> (Vec<ShadowAllocation>, Vec<usize>) {
+    let mut candidates: Vec<(usize, f64, f64)> = Vec::new();
+    let max_light = scene.lights.len();
+    for sh in &scene.shadows {
+        if sh.light >= max_light {
+            continue;
+        }
+        if let Some(active) = active_lights {
+            if !active.contains(&sh.light) {
+                continue;
+            }
+        }
+        if candidates.iter().any(|(l, _, _)| *l == sh.light) {
+            continue;
+        }
+        let score = light_contribution(&scene.lights[sh.light], eye, bounds);
+        candidates.push((sh.light, sh.size, score));
+    }
+
+    // Highest contribution first; deterministic tie-break by light index.
+    candidates.sort_by(|a, b| b.2.total_cmp(&a.2).then_with(|| a.0.cmp(&b.0)));
+
+    let slot_cap = budget.max_slots.min(MAX_SHADOWS);
+    let mut allocated = Vec::new();
+    let mut probe_fallback = Vec::new();
+    let mut used_texels: u64 = 0;
+
+    for (light_idx, size, score) in candidates {
+        // Hardware PBR shader only receives the first MAX_LIGHTS (or active_lights)
+        // lights; lights beyond MAX_LIGHTS when unculled fall back to probes.
+        let reachable = match active_lights {
+            Some(active) => active.iter().take(MAX_LIGHTS).any(|&l| l == light_idx),
+            None => light_idx < MAX_LIGHTS,
+        };
+        if !reachable || allocated.len() >= slot_cap || score <= 0.0 {
+            probe_fallback.push(light_idx);
+            continue;
+        }
+        let is_point = matches!(scene.lights[light_idx], LightSource::Point { .. });
+        let faces: u64 = if is_point { 6 } else { 1 };
+        let tiers: &[u32] = if is_point {
+            &[CUBE_SIZE, 256, 128]
+        } else {
+            &[MAP_SIZE, 512, 256]
+        };
+        let remaining = budget.max_atlas_texels.saturating_sub(used_texels);
+        let picked = tiers
+            .iter()
+            .copied()
+            .find(|&res| faces * u64::from(res) * u64::from(res) <= remaining);
+        match picked {
+            Some(resolution) => {
+                let texels = faces * u64::from(resolution) * u64::from(resolution);
+                used_texels += texels;
+                allocated.push(ShadowAllocation {
+                    light: light_idx,
+                    size,
+                    resolution,
+                    texels,
+                    score,
+                });
+            }
+            None => probe_fallback.push(light_idx),
+        }
+    }
+
+    (allocated, probe_fallback)
+}
 
 /// Whether node `n` casts shadows: drawn opaque, and not itself glowing
 /// (a glowing surface is the light, like a bulb's glass around its own
@@ -31,6 +234,10 @@ pub struct Shadows {
     pub light: [usize; MAX_SHADOWS],
     /// Each slot's map.
     pub maps: [ShadowMap; MAX_SHADOWS],
+    /// Total atlas texels consumed across all planned maps and cube faces.
+    pub allocated_texels: u64,
+    /// Number of shadow-casting lights that missed the budget and fell back to probes.
+    pub probe_fallback_count: usize,
 }
 
 impl Shadows {
@@ -39,6 +246,8 @@ impl Shadows {
         count: 0,
         light: [0; MAX_SHADOWS],
         maps: [ShadowMap::NONE; MAX_SHADOWS],
+        allocated_texels: 0,
+        probe_fallback_count: 0,
     };
 
     /// The shadow maps `scene` asks for, fitted around the casters among
@@ -56,13 +265,50 @@ impl Shadows {
         let lights = scene.lights.len().min(MAX_LIGHTS);
         for sh in &scene.shadows {
             if s.count == MAX_SHADOWS {
-                break;
+                s.probe_fallback_count += 1;
+                continue;
             }
             if sh.light >= lights || s.light[..s.count].contains(&sh.light) {
                 continue;
             }
+            let map = shadow::plan(&scene.lights[sh.light], sh.size, &bounds);
             s.light[s.count] = sh.light;
-            s.maps[s.count] = shadow::plan(&scene.lights[sh.light], sh.size, &bounds);
+            s.allocated_texels += map.faces() as u64 * u64::from(map.size) * u64::from(map.size);
+            s.maps[s.count] = map;
+            s.count += 1;
+        }
+        s
+    }
+
+    /// Plans shadow maps ranked by screen contribution relative to `eye`,
+    /// obeying `budget` (both slot count and total atlas texels). Lights that
+    /// miss out are counted in [`Self::probe_fallback_count`] and rely on
+    /// probes' baked visibility.
+    pub fn plan_ranked(
+        scene: &Scene,
+        opaque: &[usize],
+        eye: Vec3,
+        active_lights: Option<&[usize]>,
+        budget: &ShadowBudget,
+    ) -> Shadows {
+        let mut s = Shadows::NONE;
+        if scene.shadows.is_empty() {
+            return s;
+        }
+        let bounds = caster_bounds(scene, opaque);
+        if bounds.is_empty() {
+            return s;
+        }
+        let (allocs, fallback) = allocate_shadow_budget(scene, eye, &bounds, active_lights, budget);
+        s.probe_fallback_count = fallback.len();
+        for a in allocs {
+            if s.count >= MAX_SHADOWS {
+                break;
+            }
+            let map = shadow::plan_sized(&scene.lights[a.light], a.size, &bounds, a.resolution);
+            s.light[s.count] = a.light;
+            s.maps[s.count] = map;
+            s.allocated_texels += a.texels;
             s.count += 1;
         }
         s
@@ -394,5 +640,113 @@ mod tests {
         let mut out = CommandBuffer::new();
         Shadows::NONE.push_uniforms(&mut out);
         assert_eq!(out.words(), CommandBuffer::new().words());
+    }
+
+    /// With 32 lights competing for shadows, total allocated atlas texels and
+    /// active slots never exceed the budget (0 over-allocation); lights that
+    /// miss out fall back to probes.
+    #[test]
+    fn shadow_budget_never_exceeded() {
+        let mut lights = Vec::with_capacity(32);
+        lights.push(sun());
+        for i in 1..32 {
+            let d = 1.0 + f64::from(i) * 0.5;
+            if i % 3 == 0 {
+                lights.push(LightSource::Spot {
+                    position: Vec3::new(d, 3.0, 0.0),
+                    direction: -Vec3::Y,
+                    lumens: 1200.0,
+                    inner: 0.3,
+                    outer: 0.7,
+                    range: 25.0,
+                    color: [1.0; 3],
+                });
+            } else {
+                lights.push(LightSource::Point {
+                    position: Vec3::new(d, 2.5, 0.5),
+                    lumens: 900.0,
+                    range: 20.0,
+                    color: [1.0; 3],
+                });
+            }
+        }
+        let (s, opaque) = room(&lights);
+        let eye = Vec3::new(0.0, 1.6, 2.0);
+
+        for budget in [
+            ShadowBudget::default(),
+            ShadowBudget {
+                max_slots: MAX_SHADOWS,
+                max_atlas_texels: 512 * 512,
+            },
+            ShadowBudget {
+                max_slots: 2,
+                max_atlas_texels: 256 * 256 * 2,
+            },
+        ] {
+            let sh = Shadows::plan_ranked(&s, &opaque, eye, None, &budget);
+            assert!(
+                sh.allocated_texels <= budget.max_atlas_texels,
+                "allocated {} > budget {}",
+                sh.allocated_texels,
+                budget.max_atlas_texels
+            );
+            assert!(sh.count <= budget.max_slots.min(MAX_SHADOWS));
+            assert_eq!(sh.count + sh.probe_fallback_count, lights.len());
+            let sum_texels: u64 = sh.maps[..sh.count]
+                .iter()
+                .map(|m| m.faces() as u64 * u64::from(m.size) * u64::from(m.size))
+                .sum();
+            assert_eq!(sum_texels, sh.allocated_texels);
+        }
+    }
+
+    /// Lights with larger screen contribution claim shadow slots ahead of dim
+    /// or distant lights regardless of index order, and unreachable lights
+    /// fall back to probes.
+    #[test]
+    fn shadow_budget_ranks_by_contribution_and_falls_back_to_probes() {
+        let far_dim = LightSource::Point {
+            position: Vec3::new(15.0, 2.0, 0.0),
+            lumens: 50.0,
+            range: 30.0,
+            color: [1.0; 3],
+        };
+        let near_bright = LightSource::Point {
+            position: Vec3::new(0.5, 2.0, 0.5),
+            lumens: 4000.0,
+            range: 30.0,
+            color: [1.0; 3],
+        };
+        let out_of_range = LightSource::Point {
+            position: Vec3::new(50.0, 2.0, 0.0),
+            lumens: 4000.0,
+            range: 5.0,
+            color: [1.0; 3],
+        };
+        let (s, opaque) = room(&[far_dim, near_bright, out_of_range]);
+        let budget = ShadowBudget {
+            max_slots: 1,
+            max_atlas_texels: DEFAULT_ATLAS_TEXELS,
+        };
+        let sh = Shadows::plan_ranked(&s, &opaque, Vec3::new(0.0, 1.5, 0.0), None, &budget);
+        assert_eq!(sh.count, 1);
+        assert_eq!(sh.light[0], 1, "bright nearby light must win slot 0");
+        assert_eq!(sh.probe_fallback_count, 2);
+
+        let eye = Vec3::new(0.0, 1.5, 0.0);
+        let bounds = Aabb {
+            min: Vec3::new(-4.0, 0.0, -4.0),
+            max: Vec3::new(4.0, 3.0, 4.0),
+        };
+        assert!(
+            light_contribution(&near_bright, eye, &bounds)
+                > light_contribution(&far_dim, eye, &bounds)
+        );
+        assert_eq!(light_contribution(&out_of_range, eye, &bounds), 0.0);
+        let (alloc, fallback) = allocate_shadow_budget(&s, eye, &bounds, None, &budget);
+        assert_eq!(alloc.len(), 1);
+        assert_eq!(alloc[0].light, 1);
+        assert_eq!(fallback.len(), 2);
     }
 }

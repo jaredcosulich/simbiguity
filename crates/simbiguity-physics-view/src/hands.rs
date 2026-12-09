@@ -23,7 +23,7 @@ use simbiguity_core::{FixedClock, Seconds};
 use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::{PhysicsInput, Pick, World};
-use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, OrbitCamera, Post, Ray, Scene};
+use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, OrbitCamera, Ray, Scene};
 
 pub use controls::Preset;
 pub use readouts::Readouts;
@@ -319,7 +319,6 @@ impl Hands {
         }
         self.still_frames = self.still_frames.saturating_add(1);
         self.place_dynamic();
-        self.scene.post = Post::default();
         encode_frame(
             &self.scene,
             &self.camera,

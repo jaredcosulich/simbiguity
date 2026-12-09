@@ -31,7 +31,7 @@ use crate::scene::{Material, MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS, N
 use crate::shadow_pass::Shadows;
 use crate::taa::TaaHistory;
 
-mod gi;
+pub(crate) mod gi;
 
 /// Per-frame culling and LOD counts recorded by [`encode_frame`] across all
 /// [`crate::InstanceSet`]s in the scene.
@@ -142,6 +142,8 @@ fn encode(
 ) {
     out.clear();
     let (w, h) = (width.max(1), height.max(1));
+    let pipeline = HdrPipeline::with_render_scale(w, h, scene.render_scale);
+    let (rw, rh) = (pipeline.width, pipeline.height);
     let origin = scene.floating_origin;
     let camera_vp = camera.view_projection(f64::from(w) / f64::from(h));
     let rel_camera_vp = if origin == Vec3::ZERO {
@@ -150,7 +152,7 @@ fn encode(
         camera_vp * Mat4::translation(origin)
     };
     let taa = if scene.post.taa {
-        Some(buf.taa.begin(&rel_camera_vp, w, h))
+        Some(buf.taa.begin_scaled(&rel_camera_vp, rw, rh, w, h))
     } else {
         buf.taa.reset();
         None
@@ -169,7 +171,17 @@ fn encode(
     // Shadow maps are drawn from every opaque node, before culling: a box
     // out of view can still throw its shadow into view.
     draw_order(scene, eye, buf);
-    let shadows = Shadows::plan(scene, &buf.opaque);
+    let shadows = if scene.shadows.len() > crate::MAX_SHADOWS || visible.is_some() {
+        Shadows::plan_ranked(
+            scene,
+            &buf.opaque,
+            eye,
+            visible.map(|v| v.lights.as_slice()),
+            &crate::shadow_pass::ShadowBudget::default(),
+        )
+    } else {
+        Shadows::plan(scene, &buf.opaque)
+    };
     shadows.encode(scene, &buf.opaque, out);
     if let Some(v) = visible {
         draw_order_kept(scene, eye, Some(v.nodes.as_slice()), buf);
@@ -208,10 +220,16 @@ fn encode(
         .flatten();
     // A physical camera always needs the HDR pipeline; the display look
     // only when something glows, uses transmission, subsurface scattering,
-    // or TAA, so a plain frame draws straight to the screen and pays nothing.
-    let hdr =
-        (scene.post.tone == Tone::Filmic || glows || taa.is_some() || has_transmission || has_sss)
-            .then(|| HdrPipeline::new(w, h));
+    // TAA, or dynamic resolution scaling, so a plain frame draws straight to
+    // the screen and pays nothing.
+    let hdr = (scene.post.tone == Tone::Filmic
+        || glows
+        || taa.is_some()
+        || has_transmission
+        || has_sss
+        || rw != w
+        || rh != h)
+        .then_some(pipeline);
     let drawn_vp = taa.as_ref().map_or(&rel_camera_vp, |t| &t.view_proj);
     let inv_view_proj = drawn_vp.inverse().map(|m| mat(&m));
     // Screen-space indirect light, like the air, needs real units.

@@ -15,7 +15,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Material, Mesh, Model, OrbitCamera, Scene,
+    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Material, Mesh, Model, OrbitCamera,
+    Scene,
 };
 
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
@@ -104,7 +105,12 @@ impl ModelView {
             color: TUNGSTEN,
         });
         let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
-        s.add_node(bulb, Mat4::translation(bulb_at), Material::unlit(TUNGSTEN));
+        s.add_node(
+            bulb,
+            Mat4::translation(bulb_at),
+            Material::unlit(TUNGSTEN).with_emissive(1.0),
+        );
+        Look::realistic().apply_to_scene(&mut s);
 
         let distance = (reach * 2.6).max(0.5);
         ModelView {

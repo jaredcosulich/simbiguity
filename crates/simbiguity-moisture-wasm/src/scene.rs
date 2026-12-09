@@ -19,7 +19,7 @@ use simbiguity_moisture::{
     saturation_vapour_pressure_kpa, vapour_pressure_deficit_kpa, AmbientAir, MoistureError,
 };
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Material, Mesh, OrbitCamera, Scene,
+    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Material, Mesh, OrbitCamera, Scene,
 };
 
 use crate::bake::{rebake_panels, sheet_diagnostics, Panel};
@@ -84,6 +84,7 @@ impl MoistureView {
             range: f64::INFINITY,
             color: [0.85, 0.91, 1.0],
         });
+        Look::realistic().apply_to_scene(&mut scene);
 
         let mut view = MoistureView {
             kind,

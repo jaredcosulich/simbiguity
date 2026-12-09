@@ -20,13 +20,14 @@ out vec4 o_color;
 
 void main() {
   vec2 uv = gl_FragCoord.xy * u_pass.zw;
+  vec2 srcTexel = 1.0 / vec2(textureSize(u_src0, 0));
   vec3 current = texture(u_src0, uv).rgb;
 
   vec3 lo = current;
   vec3 hi = current;
   for (int j = -1; j <= 1; j++) {
     for (int i = -1; i <= 1; i++) {
-      vec3 c = texture(u_src0, uv + vec2(float(i), float(j)) * u_pass.zw).rgb;
+      vec3 c = texture(u_src0, uv + vec2(float(i), float(j)) * srcTexel).rgb;
       lo = min(lo, c);
       hi = max(hi, c);
     }

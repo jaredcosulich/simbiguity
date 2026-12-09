@@ -13051,6 +13051,223 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs:306"
+    },
+    {
+      "id": "plan-1-a09e-the-realistic-look",
+      "text": "1. The realistic look",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/look.rs:225"
+    },
+    {
+      "id": "plan-2-a09e-shadow-budget-and-auto-probes",
+      "text": "2. Shadow budget and auto probes",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/shadow_pass.rs:140"
+    },
+    {
+      "id": "plan-3-a09e-auto-exposure-and-dynamic-resolution",
+      "text": "3. Auto-exposure and dynamic resolution",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-09T13:27:48.642850276+00:00",
+      "resolvedInFeature": "Realistic by default: one look every 3D demo uses, with shadows, bounce light, auto-exposure and dynamic resolution",
+      "planSlug": null,
+      "note": "AutoExposure, LuminanceHistogram, RenderScaleGovernor, and Look::step_resolution are implemented and tested in simbiguity-render, and FramePacer/GpuTimer steer render scale across demos, but demos still call JS FramePacer directly rather than routing timings into Rust Look::step_resolution and LuminanceHistogram estimates scene luminance analytically in Rust rather than via a GPU pixel-reduction pass.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/house/demo.js:39",
+      "reviewReason": "Rust RenderScaleGovernor/Look::step_resolution is never called by any bridge; the JS FramePacer still decides the scale by shrinking the canvas, so the JS side does more than report timings and scene.render_scale stays 1.0",
+      "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-4-a09e-migrate-every-3d-demo",
+      "text": "4. Migrate every 3D demo",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-walk-wasm/src/view.rs:176",
+      "reviewReason": "demos are switched to Look, but no scenario screenshots are recaptured in the diff and the planned crates/simbiguity-circuits-view/src/look.rs was not touched"
+    },
+    {
+      "id": "plan-5-a09e-floor-check",
+      "text": "5. Floor check",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/realism_floor_tests.rs:137"
+    },
+    {
+      "id": "plan-file-a09e-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/look.rs` exists",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/look.rs:1"
+    },
+    {
+      "id": "plan-file-a09e-xtask-src-realism-floor-tests-rs",
+      "text": "New file `xtask/src/realism_floor_tests.rs` exists",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/realism_floor_tests.rs:1"
+    },
+    {
+      "id": "plan-value-a09e-every-3d-demo-uses-a-look",
+      "text": "Test `every_3d_demo_uses_a_look` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution",
+        "test": "every_3d_demo_uses_a_look"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/realism_floor_tests.rs:165"
+    },
+    {
+      "id": "plan-value-a09e-no-lit-shading-in-3d-scenes",
+      "text": "Test `no_lit_shading_in_3d_scenes` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution",
+        "test": "no_lit_shading_in_3d_scenes"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/realism_floor_tests.rs:197"
+    },
+    {
+      "id": "plan-value-a09e-auto-exposure-converges-to",
+      "text": "Test `auto_exposure_converges_to_middle_grey` pins 0.18 ± 10%",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution",
+        "test": "auto_exposure_converges_to_middle_grey"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/eye.rs:592"
+    },
+    {
+      "id": "plan-value-a09e-light-adaptation-time-constant",
+      "text": "Test `light_adaptation_time_constant` pins 0.4 ± 5%",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution",
+        "test": "light_adaptation_time_constant"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/eye.rs:610"
+    },
+    {
+      "id": "plan-value-a09e-shadow-budget-never-exceeded",
+      "text": "Test `shadow_budget_never_exceeded` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution",
+        "test": "shadow_budget_never_exceeded"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/shadow_pass.rs:649"
+    },
+    {
+      "id": "plan-value-a09e-realistic-house-frame-time",
+      "text": "Test `realistic_house_frame_time` pins ≤ 16.7",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution",
+        "test": "realistic_house_frame_time"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/house.rs:687"
     }
   ]
 }

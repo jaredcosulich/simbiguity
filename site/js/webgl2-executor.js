@@ -32,6 +32,7 @@ import {
 import {
   HdrUnsupportedError, createTarget, deleteTarget, linkProgram, uploadProbeTexture,
 } from "./gl-setup.js";
+import { GpuTimer } from "./frame-pacer.js";
 
 export {
   CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
@@ -42,8 +43,8 @@ export {
 } from "./gl-bindings.js";
 export { HdrUnsupportedError } from "./gl-setup.js";
 // Frame pacing lives beside the executor: one rAF loop, a frame-time
-// histogram and the dynamic-resolution safety net (frame-pacer.js).
-export { FrameHistogram, FramePacer, startFrameLoop } from "./frame-pacer.js";
+// histogram, GPU timer queries, and the dynamic-resolution safety net (frame-pacer.js).
+export { FrameHistogram, FramePacer, GpuTimer, startFrameLoop } from "./frame-pacer.js";
 
 /** Shader sources per program id (Rust's `Program`), relative to this module. */
 export const PROGRAMS = Object.freeze([
@@ -133,6 +134,8 @@ export class WebGL2Executor {
     const ext = gl.getExtension("EXT_color_buffer_float");
     /** `true` when this browser can render HDR frames (half-float targets). */
     this.supportsHdr = options.floatTargets ?? Boolean(ext);
+    /** Non-blocking GPU frame timer via EXT_disjoint_timer_query_webgl2 when available. */
+    this.gpuTimer = new GpuTimer(gl);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
     setSurfaceDefaults(gl);
@@ -172,10 +175,16 @@ export class WebGL2Executor {
     upsertVolume(this.gl, this.volumes, id, width, height, depth, data, uploadVolumeTexture, repeat);
   }
 
+  /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
+  lastGpuMs() {
+    return this.gpuTimer.poll();
+  }
+
   /** Replays one frame. */
   execute(words) {
     const gl = this.gl;
     const cmds = decodeCommands(words);
+    this.gpuTimer.begin();
 
     // Every frame starts on the screen with nothing bound for a pass to
     // read, so no target can be both drawn into and sampled.
@@ -228,6 +237,7 @@ export class WebGL2Executor {
     }
     gl.bindVertexArray(null);
     this.#bindTarget(null);
+    this.gpuTimer.end();
   }
 
   /** Allocates target `c.id`, or reallocates it if its size or format changed. */

@@ -190,6 +190,14 @@ fn run() -> Result<Outcome, WorldError> {
 
     // ── 4. One rendered frame ───────────────────────────────────────────
     let mut scene = render::Scene::new();
+    scene.ev100 = 4.0;
+    scene.ambient_lux = 12.0;
+    scene.lights.push(render::LightSource::Point {
+        position: Vec3::new(0.0, 2.2, 0.0),
+        lumens: 800.0,
+        range: 10.0,
+        color: [1.0, 0.9, 0.75],
+    });
     let room_id = scene.add_mesh(Mesh::from_trimesh(&room));
     let table_id = scene.add_mesh(Mesh::from_trimesh(&table));
     let book_id = scene.add_mesh(Mesh::from_trimesh(&book));
@@ -213,6 +221,7 @@ fn run() -> Result<Outcome, WorldError> {
         scale: Vec3::new(1.0, 1.0, 1.0),
     };
     scene.add_node(book_id, placed.to_mat4(), look(paper));
+    render::Look::realistic().apply_to_scene(&mut scene);
 
     let camera = OrbitCamera {
         target: Vec3::new(0.0, table_top, 0.0),
@@ -233,15 +242,29 @@ fn run() -> Result<Outcome, WorldError> {
     })
 }
 
-/// A lit renderer material in the catalog material's colour. The catalog
-/// stores albedo as linear RGB in `0..=1`, which is what the renderer wants.
+/// A physically based renderer material in the catalog material's colour and
+/// roughness. The catalog stores albedo as linear RGB in `0..=1`, which is
+/// what the renderer wants.
 fn look(m: &Material) -> render::Material {
-    let rgb = m
+    let (rgb, roughness) = m
         .look
         .as_ref()
-        .map(|l| l.albedo.value)
-        .unwrap_or([0.5, 0.5, 0.5]);
-    render::Material::lit([rgb[0] as f32, rgb[1] as f32, rgb[2] as f32])
+        .map(|l| (l.albedo.value, l.roughness.value as f32))
+        .unwrap_or(([0.5, 0.5, 0.5], 0.7));
+    let metallic = if m
+        .look
+        .as_ref()
+        .is_some_and(|l| l.optical_constants.is_some())
+    {
+        1.0
+    } else {
+        0.0
+    };
+    render::Material::pbr(
+        [rgb[0] as f32, rgb[1] as f32, rgb[2] as f32],
+        roughness,
+        metallic,
+    )
 }
 
 #[cfg(test)]
@@ -276,15 +299,19 @@ mod tests {
         assert!(o.draw_words > 0);
     }
 
-    /// The renderer is given each material's catalog colour, so oak and
-    /// paper look different, and both are lit (they react to the sun).
+    /// The renderer is given each material's catalog colour and roughness, so
+    /// oak and paper look different, and both use PBR shading.
     #[test]
     fn look_takes_each_materials_catalog_colour() {
         let oak = materials::find("oak").expect("oak is in the catalog");
         let paper = materials::find("paper").expect("paper is in the catalog");
         assert_ne!(look(oak), look(paper));
-        let albedo = oak.look.as_ref().expect("oak has a look").albedo.value;
+        let oak_look = oak.look.as_ref().expect("oak has a look");
+        let albedo = oak_look.albedo.value;
         let want = [albedo[0] as f32, albedo[1] as f32, albedo[2] as f32];
-        assert_eq!(look(oak), render::Material::lit(want));
+        assert_eq!(
+            look(oak),
+            render::Material::pbr(want, oak_look.roughness.value as f32, 0.0)
+        );
     }
 }

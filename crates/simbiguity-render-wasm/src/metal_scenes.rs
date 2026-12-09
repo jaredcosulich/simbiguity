@@ -17,7 +17,7 @@ use simbiguity_colour::metals::{
 };
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::brdf::{metal_fresnel_lut, thin_film_lut, ThinFilm};
-use simbiguity_render::{LightSource, Material, Mesh, Scene};
+use simbiguity_render::{LightSource, Look, Material, Mesh, Scene};
 
 /// Preset `12`: Gold, copper, silver and aluminium spheres with exact spectral
 /// conductor Fresnel LUTs.
@@ -96,8 +96,13 @@ pub fn metals_scene() -> Scene {
             range: f64::INFINITY,
             color,
         });
-        s.add_node(bulb, Mat4::translation(pos), Material::unlit(color));
+        s.add_node(
+            bulb,
+            Mat4::translation(pos),
+            Material::unlit(color).with_emissive(1.0),
+        );
     }
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -154,8 +159,13 @@ pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
             range: f64::INFINITY,
             color,
         });
-        s.add_node(bulb, Mat4::translation(pos), Material::unlit(color));
+        s.add_node(
+            bulb,
+            Mat4::translation(pos),
+            Material::unlit(color).with_emissive(1.0),
+        );
     }
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -217,8 +227,13 @@ pub fn thin_film_scene() -> Scene {
             range: f64::INFINITY,
             color,
         });
-        s.add_node(bulb, Mat4::translation(pos), Material::unlit(color));
+        s.add_node(
+            bulb,
+            Mat4::translation(pos),
+            Material::unlit(color).with_emissive(1.0),
+        );
     }
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -267,8 +282,13 @@ pub fn brass_tarnish_scene() -> Scene {
             range: f64::INFINITY,
             color,
         });
-        s.add_node(bulb, Mat4::translation(pos), Material::unlit(color));
+        s.add_node(
+            bulb,
+            Mat4::translation(pos),
+            Material::unlit(color).with_emissive(1.0),
+        );
     }
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 

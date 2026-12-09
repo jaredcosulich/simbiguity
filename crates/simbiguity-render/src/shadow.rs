@@ -275,6 +275,17 @@ fn far_from(p: Vec3, bounds: &Aabb) -> f64 {
 /// The shadow map for `light` of size `size` (see [`Shadow::size`]),
 /// covering the shadow casters inside `bounds`.
 pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
+    let resolution = match *light {
+        LightSource::Point { .. } => CUBE_SIZE,
+        _ => MAP_SIZE,
+    };
+    plan_sized(light, size, bounds, resolution)
+}
+
+/// Like [`plan`], using an explicit per-face pixel resolution `resolution`
+/// chosen by the shadow-atlas budget allocator ([`crate::shadow_pass`]).
+pub fn plan_sized(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32) -> ShadowMap {
+    let res = resolution.max(16);
     let mut view_proj = [Mat4::IDENTITY; 6];
     match *light {
         LightSource::Sun { direction, .. } => {
@@ -282,14 +293,14 @@ pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
             view_proj[0] = sun_view_projection(d, bounds);
             ShadowMap {
                 kind: MapKind::Sun,
-                size: MAP_SIZE,
+                size: res,
                 view_proj,
                 light: [d.x, d.y, d.z, 0.0],
                 params: [
-                    sun_extent(bounds) / f64::from(MAP_SIZE),
+                    sun_extent(bounds) / f64::from(res),
                     float::tan(size),
                     MapKind::Sun as u32 as f64,
-                    f64::from(MAP_SIZE),
+                    f64::from(res),
                 ],
             }
         }
@@ -304,14 +315,14 @@ pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
             view_proj[0] = spot_view_projection(position, direction, outer, far);
             ShadowMap {
                 kind: MapKind::Spot,
-                size: MAP_SIZE,
+                size: res,
                 view_proj,
                 light: [position.x, position.y, position.z, 1.0],
                 params: [
-                    2.0 * float::tan(spot_fov(outer) / 2.0) / f64::from(MAP_SIZE),
+                    2.0 * float::tan(spot_fov(outer) / 2.0) / f64::from(res),
                     size,
                     MapKind::Spot as u32 as f64,
-                    f64::from(MAP_SIZE),
+                    f64::from(res),
                 ],
             }
         }
@@ -337,7 +348,7 @@ pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
                 range,
                 color: [1.0; 3],
             };
-            plan(&spot, size, bounds)
+            plan_sized(&spot, size, bounds, res)
         }
         LightSource::Point {
             position, range, ..
@@ -348,14 +359,14 @@ pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
             }
             ShadowMap {
                 kind: MapKind::Point,
-                size: CUBE_SIZE,
+                size: res,
                 view_proj,
                 light: [position.x, position.y, position.z, 1.0],
                 params: [
-                    2.0 / f64::from(CUBE_SIZE),
+                    2.0 / f64::from(res),
                     size,
                     MapKind::Point as u32 as f64,
-                    f64::from(CUBE_SIZE),
+                    f64::from(res),
                 ],
             }
         }
@@ -777,5 +788,22 @@ mod tests {
         let r = float::sqrt(edge.x * edge.x + edge.y * edge.y);
         assert!(close(r, float::tan(0.5) / float::tan(0.55)), "{edge:?}");
         assert!(clip_w(&m, Vec3::new(0.0, 4.0, 0.0)) < 0.0);
+    }
+
+    /// `plan_sized` builds a shadow map at the requested resolution tier.
+    #[test]
+    fn plan_sized_uses_requested_resolution() {
+        let spot = LightSource::Spot {
+            position: Vec3::new(0.0, 3.0, 0.0),
+            direction: Vec3::new(0.0, -1.0, 0.0),
+            lumens: 1200.0,
+            inner: 0.4,
+            outer: 0.7,
+            range: 10.0,
+            color: [1.0; 3],
+        };
+        let m = plan_sized(&spot, 0.02, &table(), 256);
+        assert_eq!(m.size, 256);
+        assert_eq!(m.kind, MapKind::Spot);
     }
 }

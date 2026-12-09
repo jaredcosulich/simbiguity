@@ -27,6 +27,7 @@ mod libtest_output;
 mod pkg_budget_tests;
 mod public_api;
 mod public_api_tests;
+mod realism_floor_tests;
 mod release;
 mod release_tests;
 mod repo_hygiene_tests;

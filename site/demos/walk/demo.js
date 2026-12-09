@@ -1,11 +1,12 @@
 import { boot } from "../../js/boot.js";
 import { loadWalk } from "../../js/walk-bridge.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { FramePacer, WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
-import { afterSteps, fillPlaces, frameIntent, isWalkKey, NO_AUTO, placeHash, PUSH_KEY } from "./controls.js";
+import { fillPlaces, isWalkKey, placeHash, PUSH_KEY } from "./controls.js";
 import { bindLook } from "./look.js";
 import { readoutTexts, writeReadouts } from "./readouts.js";
-import { hashFromState, PLACES, SETTLE_STEPS, STEP, stateFromHash } from "./state.js";
+import { applyWalkState, createWalkLoop } from "./runner.js";
+import { hashFromState, PLACES, stateFromHash } from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
@@ -16,25 +17,6 @@ async function main() {
   const walk = new Walk();
   for (const m of walk.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
 
-  /** Puts the walker where `state` says and replays its walk, step by step. */
-  function apply(state) {
-    const { x, y, z, yaw, pitch } = state.at;
-    walk.resetProps();
-    walk.setPose(x, y, z, yaw, pitch);
-    setWet(state.wet ?? 0);
-    walk.advance(0);
-    if (state.push) walk.push();
-    walk.setInput(state.walk, 0);
-    for (let i = 0; i < state.steps; i++) walk.advance(STEP);
-    walk.setInput(0, 0);
-    if (state.then) {
-      for (let i = 0; i < SETTLE_STEPS; i++) walk.advance(STEP);
-      const t = state.then;
-      walk.setPose(t.x, t.y, t.z, t.yaw, t.pitch);
-      walk.advance(0);
-    }
-  }
-
   const wetInput = document.getElementById("wet");
   const wetOut = document.getElementById("wet-out");
   /** Sets the ramp's wetness and shows it on the slider. */
@@ -43,17 +25,25 @@ async function main() {
     wetInput.value = String(Math.round(w * 100));
     wetOut.textContent = `${Math.round(w * 100)} %`;
   }
-  wetInput.addEventListener("input", () => setWet(Number(wetInput.value) / 100));
-  document.getElementById("push").addEventListener("click", () => { walk.push(); canvas.focus(); });
 
-  function draw() {
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+  const apply = (state) => applyWalkState(walk, state, setWet);
+  const pacer = new FramePacer();
+  const scaleEl = document.getElementById("r-scale");
+
+  function draw(intervalMs = null) {
+    const t0 = performance.now();
+    const dpr = window.devicePixelRatio * pacer.scale;
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
     exec.execute(walk.frame(w, h));
+    const costMs = performance.now() - t0;
+    pacer.frame(costMs, intervalMs, exec.lastGpuMs());
     writeReadouts(document, readoutTexts(walk.readouts(), walk.targetLabel()));
+    if (scaleEl) scaleEl.textContent = `${Math.round(pacer.scale * 100)} %`;
+    return costMs;
   }
 
   /** Writes the current pose to the URL hash, without adding history. */
@@ -63,63 +53,50 @@ async function main() {
     history.replaceState(null, "", hash || location.pathname + location.search);
   }
 
-  // Keys held are read every frame; the walker always steps (so it can fall).
   const held = new Set();
-  /** A place's walk being played: hold `forward` for `steps` more steps. */
-  let auto = NO_AUTO;
-  let last = 0;
-  let idle = 0;
-  function tick(now) {
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : STEP;
-    last = now;
-    const intent = frameIntent(held, auto);
-    if (intent.turn) walk.look(intent.turn * dt, 0);
-    walk.setInput(intent.forward, intent.strafe);
-    auto = afterSteps(intent.auto, walk.advance(dt));
-    draw();
-    // Save the pose once things have settled.
-    idle = held.size ? 0 : idle + 1;
-    if (idle === 30) remember();
-    requestAnimationFrame(tick);
-  }
+  const loop = createWalkLoop({ walk, draw, remember, held });
+
+  wetInput.addEventListener("input", () => { setWet(Number(wetInput.value) / 100); loop.markDirty(); });
+  document.getElementById("push").addEventListener("click", () => { walk.push(); loop.markDirty(); canvas.focus(); });
 
   canvas.tabIndex = 0;
   canvas.addEventListener("keydown", (e) => {
     if (e.code === PUSH_KEY) {
       e.preventDefault();
-      if (!e.repeat) walk.push();
+      if (!e.repeat) { walk.push(); loop.markDirty(); }
       return;
     }
     if (!isWalkKey(e.code)) return;
     e.preventDefault();
     held.add(e.code);
+    loop.markUserMoved();
   });
   canvas.addEventListener("keyup", (e) => { held.delete(e.code); });
   canvas.addEventListener("blur", () => { held.clear(); });
 
-  bindLook(canvas, (dYaw, dPitch) => walk.look(dYaw, dPitch));
+  bindLook(canvas, (dYaw, dPitch) => { walk.look(dYaw, dPitch); loop.markUserMoved(); });
 
   fillPlaces(document, document.getElementById("places"), PLACES, (place) => {
     apply({ at: place.at, walk: 0, steps: 0 });
     history.replaceState(null, "", placeHash(place));
-    // Play the place's walk live: hold "forward" for its steps.
-    auto = { forward: place.walk, steps: place.steps };
+    loop.setAuto({ forward: place.walk, steps: place.steps });
     canvas.focus();
   });
   document.getElementById("reset").addEventListener("click", () => {
-    auto = NO_AUTO;
+    loop.resetAuto();
     apply(stateFromHash(""));
     history.replaceState(null, "", location.pathname + location.search);
     canvas.focus();
   });
 
-  new ResizeObserver(draw).observe(canvas);
+  new ResizeObserver(() => draw()).observe(canvas);
   window.addEventListener("hashchange", () => { apply(stateFromHash(location.hash)); draw(); });
 
   apply(stateFromHash(location.hash));
   draw();
+  loop.clearDirty();
   document.body.dataset.ready = "true";
-  requestAnimationFrame(tick);
+  requestAnimationFrame(loop.tick);
 }
 
 boot(main);

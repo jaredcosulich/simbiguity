@@ -6,7 +6,22 @@
 use super::Encoder;
 use crate::commands::{Command, CommandBuffer, Program, Uniform};
 use crate::pipeline::HdrPipeline;
+use crate::portals::Level;
+use crate::probes::Probes;
 use crate::scene::Scene;
+
+/// Ensures `scene` has automatic irradiance probes placed from its room bounds
+/// (or portal `level` cell bounds when provided) if none are attached yet.
+pub fn ensure_auto_probes(scene: &mut Scene, level: Option<&Level>) -> bool {
+    if scene.probes.is_some() {
+        return true;
+    }
+    scene.probes = match level {
+        Some(lvl) => Probes::auto_for_level(scene, lvl),
+        None => Probes::auto_for(scene),
+    };
+    scene.probes.is_some()
+}
 
 /// Sends `scene`'s probe atlas to the GPU only when the probes have
 /// changed since `sent` (the version last sent, updated here). A scene
@@ -76,10 +91,12 @@ impl Encoder<'_> {
 #[cfg(test)]
 mod tests {
     use super::super::{encode_frame, FrameBuf};
+    use super::ensure_auto_probes;
     use crate::camera::OrbitCamera;
     use crate::commands::{Command, CommandBuffer, Program, Uniform};
     use crate::mesh::Mesh;
     use crate::pipeline::Post;
+    use crate::portals::Level;
     use crate::probes::{GiScene, ProbeGrid, ProbeSettings, Probes};
     use crate::scene::{Material, Scene};
     use crate::screen_gi::ScreenGi;
@@ -200,5 +217,27 @@ mod tests {
         let cs = frame(&s, &mut FrameBuf::new());
         assert!(!cs.contains(&Command::FullscreenPass(Program::Gtao)));
         assert!(!cs.contains(&Command::FullscreenPass(Program::Ssr)));
+    }
+
+    /// `ensure_auto_probes` populates missing probes from either scene bounds
+    /// or portal level bounds and preserves existing probes.
+    #[test]
+    fn ensure_auto_probes_places_probes_from_scene_and_level() {
+        let mut s = scene();
+        s.probes = None;
+        assert!(ensure_auto_probes(&mut s, None));
+        assert!(s.probes.is_some());
+        let ver = s.probes.as_ref().unwrap().version();
+        assert!(ensure_auto_probes(&mut s, None));
+        assert_eq!(s.probes.as_ref().unwrap().version(), ver);
+
+        let mut lvl = Level::new();
+        lvl.add_cell(crate::pick::Aabb {
+            min: Vec3::new(-2.0, 0.0, -2.0),
+            max: Vec3::new(2.0, 3.0, 2.0),
+        });
+        s.probes = None;
+        assert!(ensure_auto_probes(&mut s, Some(&lvl)));
+        assert!(s.probes.is_some());
     }
 }

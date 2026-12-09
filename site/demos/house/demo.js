@@ -1,6 +1,6 @@
 import { boot } from "../../js/boot.js";
 import { loadHouse } from "../../js/house-bridge.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { FramePacer, WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import {
   BOB_METRES, doorButtonLabel, FEATURE_DOOR, hashFromState, moveFor, MOVE_KEYS, pushSample, readoutTexts, START,
@@ -20,6 +20,8 @@ async function main() {
   for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
   let state = stateFromHash(location.hash);
   let frameMs = [];
+  const pacer = new FramePacer();
+  const scaleEl = document.getElementById("r-scale");
 
   /** Writes `state` to the URL hash without adding a history entry. */
   function writeHash() {
@@ -33,16 +35,19 @@ async function main() {
     view.setHeadBob(state.bob ? BOB_METRES : 0);
   }
 
-  function draw() {
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+  function draw(intervalMs = null) {
+    const dpr = window.devicePixelRatio * pacer.scale;
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
     const t0 = performance.now();
     const words = view.frame(w, h);
-    frameMs = pushSample(frameMs, performance.now() - t0);
+    const encMs = performance.now() - t0;
+    frameMs = pushSample(frameMs, encMs);
     exec.execute(words);
+    pacer.frame(performance.now() - t0, intervalMs, exec.lastGpuMs());
     show();
   }
 
@@ -50,6 +55,7 @@ async function main() {
     for (const [id, text] of Object.entries(readoutTexts(view.readouts(), frameMs))) {
       document.getElementById(id).textContent = text;
     }
+    if (scaleEl) scaleEl.textContent = `${Math.round(pacer.scale * 100)} %`;
     const doorBtn = document.getElementById("door");
     doorBtn.textContent = doorButtonLabel(state.closed);
     doorBtn.setAttribute("aria-pressed", String(state.closed.includes(FEATURE_DOOR)));
@@ -82,12 +88,13 @@ async function main() {
       remember();
       return;
     }
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
+    const intervalMs = last ? now - last : null;
+    const dt = last ? Math.min(0.1, intervalMs / 1000) : 1 / 60;
     last = now;
     const [f, s, turn] = moveFor(held, dt);
     if (turn) view.look(turn, 0);
     if (f || s) view.walk(f, s);
-    draw();
+    draw(intervalMs);
     requestAnimationFrame(tick);
   }
   canvas.tabIndex = 0;
@@ -130,7 +137,7 @@ async function main() {
     draw();
   });
 
-  new ResizeObserver(draw).observe(canvas);
+  new ResizeObserver(() => draw()).observe(canvas);
   window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); apply(); draw(); });
 
   apply();

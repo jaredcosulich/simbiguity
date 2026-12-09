@@ -14,7 +14,7 @@
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::shadow::{penumbra_width, SUN_ANGULAR_RADIUS};
-use simbiguity_render::{LightSource, Material, Mesh, MeshId, Post, Scene, Shadow};
+use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene, Shadow};
 
 use crate::camera_scene::{bulb_nits, OAK, PLASTER, SUN, TUNGSTEN};
 
@@ -80,7 +80,6 @@ fn block(s: &mut Scene, slab: MeshId, centre: Vec3, size: Vec3, m: Material) {
 pub fn shadows_scene(room: Room, size: usize) -> Scene {
     let (bulb_r, sun_r) = SIZES[size.min(SIZES.len() - 1)];
     let mut s = Scene::new();
-    s.post = Post::filmic();
     s.clear = [0.0, 0.0, 0.0, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let plaster = Material::pbr(PLASTER, 0.9, 0.0);
@@ -165,6 +164,7 @@ pub fn shadows_scene(room: Room, size: usize) -> Scene {
             });
         }
     }
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 

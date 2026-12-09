@@ -29,7 +29,7 @@ use simbiguity_physics::fracture::ConvexPolyhedron;
 use simbiguity_physics::rigid::Shape;
 use simbiguity_physics::World;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Material, Mesh, MeshId, OrbitCamera, Post,
+    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Material, Mesh, MeshId, OrbitCamera,
     Scene,
 };
 
@@ -311,6 +311,7 @@ impl Breakage {
 
         add_preset_scenery(&mut scene, self.cuboid_mesh, self.preset, self.drop_height);
 
+        Look::realistic().apply_to_scene(&mut scene);
         self.static_nodes = scene.nodes.len();
         self.scene = scene;
     }
@@ -486,7 +487,6 @@ impl Breakage {
 
     /// Encodes a render frame at `width × height` into the internal command buffer.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
-        self.scene.post = Post::default();
         encode_frame(
             &self.scene,
             &self.camera,

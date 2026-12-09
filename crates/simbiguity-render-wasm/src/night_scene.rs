@@ -14,7 +14,7 @@
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::vision::{mesopic, photopic_luminance, scotopic_luminance};
-use simbiguity_render::{LightSource, Material, Mesh, MeshId, Post, Scene};
+use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
 
 use crate::camera_scene::{bulb_nits, OAK, PLASTER, TUNGSTEN};
 
@@ -130,7 +130,7 @@ fn block(s: &mut Scene, slab: MeshId, centre: Vec3, size: Vec3, m: Material) {
 /// vision on or off, exposed at `ev100`.
 pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
     let mut s = Scene::new();
-    s.post = Post::filmic().with_vision(vision);
+    s.post.vision = vision;
     s.clear = [0.0, 0.0, 0.0, 1.0];
     s.ev100 = ev100;
     // Light bounced around the room fills the shadows.
@@ -244,6 +244,7 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
             color: TUNGSTEN,
         });
     }
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 

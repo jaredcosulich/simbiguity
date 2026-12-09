@@ -15,7 +15,7 @@ use simbiguity_math::float::sin_cos;
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_plot::Series;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, InstanceTransform, Mesh, NodeId, OrbitCamera, Post,
+    encode_frame, CommandBuffer, FrameBuf, InstanceTransform, Look, Mesh, NodeId, OrbitCamera,
     Scene,
 };
 use simbiguity_weather::{Climate, WeatherSim};
@@ -76,7 +76,6 @@ impl FlocksView {
             .map_err(|_| FlockError::InvalidParameter("weather"))?;
 
         let mut scene = Scene::new();
-        scene.post = Post::filmic();
 
         let (engine, camera, predator_node, wind_scale) = match kind {
             SceneKind::Murmuration => {
@@ -127,6 +126,7 @@ impl FlocksView {
                 (Engine::Boids(Box::new(flock)), cam, None, 0.0)
             }
         };
+        Look::realistic().apply_to_scene(&mut scene);
 
         let phi_series = if kind == SceneKind::Vicsek {
             compute_vicsek_phase_curve(seed)

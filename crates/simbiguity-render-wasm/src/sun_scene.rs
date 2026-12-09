@@ -10,7 +10,7 @@
 
 use simbiguity_math::float::ln;
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{Daylight, Material, Mesh, NodeId, Post, Scene, Shadow};
+use simbiguity_render::{Daylight, Look, Material, Mesh, NodeId, Scene, Shadow};
 use simbiguity_sky::atmosphere::{luminance, twilight_fade};
 use simbiguity_sky::moon::moon_times_jd;
 use simbiguity_sky::night::night_sky_jd;
@@ -301,7 +301,6 @@ pub fn glow_nits(glow_lux: f64) -> f64 {
 /// it and the node of the sky slab outside the window.
 pub fn sun_room() -> (Scene, Option<NodeId>) {
     let mut s = Scene::new();
-    s.post = Post::filmic();
     s.clear = [0.0, 0.0, 0.0, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let plaster = Material::pbr(PLASTER, 0.9, 0.0);
@@ -318,6 +317,7 @@ pub fn sun_room() -> (Scene, Option<NodeId>) {
         .iter()
         .position(|n| n.material.emissive > 0.0)
         .map(NodeId);
+    Look::realistic().apply_to_scene(&mut s);
     (s, sky)
 }
 

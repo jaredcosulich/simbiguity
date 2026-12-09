@@ -11,7 +11,9 @@
 
 use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_optics::{CameraObscura, ObscuraImage, GREEN};
-use simbiguity_render::{LightSource, Material, Mesh, MeshId, OrbitCamera, Post, Scene, TextureId};
+use simbiguity_render::{
+    LightSource, Look, LookFlags, Material, Mesh, MeshId, OrbitCamera, Scene, TextureId,
+};
 
 use crate::obscura_garden::{picture, HALF_HEIGHT, HALF_WIDTH};
 
@@ -132,7 +134,6 @@ pub fn obscura_scene(hole: f64, screen: f64, sky: Sky, adjusted: bool) -> Scene 
     let screen = clamp_or(screen, SCREEN_MIN, SCREEN_MAX, 3.0);
     let img = optics(hole, screen, sky);
     let mut s = Scene::new();
-    s.post = Post::filmic();
     s.clear = [0.0, 0.0, 0.0, 1.0];
     s.ev100 = if adjusted {
         adjusted_ev100(img.illuminance * f64::from(SCREEN_ALBEDO) / core::f64::consts::PI)
@@ -200,6 +201,7 @@ pub fn obscura_scene(hole: f64, screen: f64, sky: Sky, adjusted: bool) -> Scene 
         range: f64::INFINITY,
         color: [1.0, 1.0, 1.0],
     });
+    Look::teaching(LookFlags::ALL.without_probes().without_auto_exposure()).apply_to_scene(&mut s);
     s
 }
 

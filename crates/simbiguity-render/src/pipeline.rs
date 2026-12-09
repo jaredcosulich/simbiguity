@@ -187,19 +187,51 @@ impl Post {
 /// The targets and passes of one HDR frame at a given viewport size.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HdrPipeline {
-    /// Viewport width, pixels.
+    /// Internal render width, pixels (scaled by dynamic resolution).
     pub width: u32,
-    /// Viewport height, pixels.
+    /// Internal render height, pixels (scaled by dynamic resolution).
     pub height: u32,
+    /// Display (output and TAA history) width, pixels.
+    pub display_width: u32,
+    /// Display (output and TAA history) height, pixels.
+    pub display_height: u32,
 }
 
 impl HdrPipeline {
     /// The pipeline for a `width × height` viewport (each at least 1).
     pub fn new(width: u32, height: u32) -> HdrPipeline {
+        let w = width.max(1);
+        let h = height.max(1);
         HdrPipeline {
-            width: width.max(1),
-            height: height.max(1),
+            width: w,
+            height: h,
+            display_width: w,
+            display_height: h,
         }
+    }
+
+    /// The pipeline for a `display_width × display_height` output rendered
+    /// internally at `scale` (`0.25..=1.0`), with TAA and the final tone-map
+    /// upsampling to display resolution.
+    pub fn with_render_scale(display_width: u32, display_height: u32, scale: f64) -> HdrPipeline {
+        let mut p = HdrPipeline::new(display_width, display_height);
+        p.set_render_scale(scale);
+        p
+    }
+
+    /// Updates internal [`Self::width`] and [`Self::height`] from
+    /// [`Self::display_width`] and [`Self::display_height`] scaled by `scale`
+    /// (`0.25..=1.0`).
+    pub fn set_render_scale(&mut self, scale: f64) {
+        let s = if scale.is_finite() {
+            scale.clamp(0.25, 1.0)
+        } else {
+            1.0
+        };
+        self.width = (simbiguity_math::float::round(f64::from(self.display_width) * s) as u32)
+            .clamp(1, self.display_width);
+        self.height = (simbiguity_math::float::round(f64::from(self.display_height) * s) as u32)
+            .clamp(1, self.display_height);
     }
 
     /// The size of bloom level `level`: level 0 is the viewport, each level
@@ -676,7 +708,7 @@ impl HdrPipeline {
 
         // Tone map: scene × (1 − bloom) + U1, then the curve, to the screen.
         out.push(&Command::SetProgram(Program::Tonemap));
-        self.pass_into(None, 0, out);
+        self.display_pass_into(None, out);
         out.push(&texture(0, light, 0));
         let (added, weight) = if bloom {
             (texture(1, up_target(1), 0), post.bloom)
@@ -685,7 +717,7 @@ impl HdrPipeline {
         };
         out.push(&added);
         let filmic = if post.tone == Tone::Filmic { 1.0 } else { 0.0 };
-        out.push(&self.params(0, [weight, filmic]));
+        out.push(&self.display_params([weight, filmic]));
         let seen = if post.vision && post.tone == Tone::Filmic {
             vision
         } else {
@@ -736,11 +768,12 @@ impl HdrPipeline {
         }
     }
 
-    /// The TAA pass: makes both history targets (full size), then blends
-    /// the scene (unit 0) with last frame's result (unit 1), reprojected
-    /// through the scene's depth (unit 2), into `taa.write`.
+    /// The TAA pass: makes both history targets (at display resolution so
+    /// changing dynamic render scale never wipes history), then blends the
+    /// scene (unit 0) with last frame's result (unit 1), reprojected through
+    /// the scene's depth (unit 2), into `taa.write`.
     fn resolve_taa(&self, taa: &TaaFrame, source: u32, out: &mut CommandBuffer) {
-        let (width, height) = self.level_size(0);
+        let (width, height) = (self.display_width, self.display_height);
         for id in HISTORY_TARGETS {
             out.push(&Command::CreateTarget {
                 id,
@@ -750,7 +783,7 @@ impl HdrPipeline {
             });
         }
         out.push(&Command::SetProgram(Program::Taa));
-        self.pass_into(Some(taa.write), 0, out);
+        self.display_pass_into(Some(taa.write), out);
         out.push(&texture(0, source, 0));
         out.push(&texture(1, taa.read, 0));
         out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
@@ -759,8 +792,28 @@ impl HdrPipeline {
             *o = *v as f32;
         }
         out.push(&Command::SetUniformMat4(Uniform::Reproject, m));
-        out.push(&self.params(0, [taa.blend, 0.0]));
+        out.push(&self.display_params([taa.blend, 0.0]));
         out.push(&Command::FullscreenPass(Program::Taa));
+    }
+
+    /// Binds `target` (the screen for `None`) and sets the viewport to the
+    /// display size.
+    fn display_pass_into(&self, target: Option<u32>, out: &mut CommandBuffer) {
+        out.push(&Command::BindTarget(target));
+        out.push(&Command::Viewport(self.display_width, self.display_height));
+    }
+
+    /// The `u_pass` uniform for a display-resolution pass.
+    fn display_params(&self, weights: [f32; 2]) -> Command {
+        Command::SetUniformVec4(
+            Uniform::Pass,
+            [
+                weights[0],
+                weights[1],
+                1.0 / self.display_width as f32,
+                1.0 / self.display_height as f32,
+            ],
+        )
     }
 
     /// Binds `target` (the screen for `None`) and sets the viewport to the
@@ -1407,5 +1460,16 @@ mod tests {
                 _ => {}
             }
         }
+    }
+
+    /// `set_render_scale` scales internal render dimensions while keeping display dimensions fixed.
+    #[test]
+    fn set_render_scale_scales_internal_dimensions_and_keeps_display() {
+        let mut pipe = HdrPipeline::new(1280, 720);
+        pipe.set_render_scale(0.5);
+        assert_eq!((pipe.width, pipe.height), (640, 360));
+        assert_eq!((pipe.display_width, pipe.display_height), (1280, 720));
+        pipe.set_render_scale(1.0);
+        assert_eq!((pipe.width, pipe.height), (1280, 720));
     }
 }

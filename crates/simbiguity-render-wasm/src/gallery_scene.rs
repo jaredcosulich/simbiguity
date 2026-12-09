@@ -16,7 +16,7 @@ use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::{
-    LightSource, Maps, Material, Mesh, MeshId, NodeId, Scene, Texture, TextureId,
+    LightSource, Look, Maps, Material, Mesh, MeshId, NodeId, Scene, Texture, TextureId,
 };
 use simbiguity_texture::weathering::Environment;
 use simbiguity_texture::{MaterialMaps, Preset, TextureError};
@@ -257,13 +257,18 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
         }
         Mode::Aging(_) | Mode::Parallax => {}
     }
-    let bulb = s.add_node(bulb_mesh, Mat4::IDENTITY, Material::unlit(TUNGSTEN));
+    let bulb = s.add_node(
+        bulb_mesh,
+        Mat4::IDENTITY,
+        Material::unlit(TUNGSTEN).with_emissive(1.0),
+    );
     s.lights.push(LightSource::Point {
         position: Vec3::ZERO,
         lumens: GalleryScene::lumens(mode),
         range: f64::INFINITY,
         color: TUNGSTEN,
     });
+    Look::realistic().apply_to_scene(&mut s);
     let mut g = GalleryScene {
         scene: s,
         mode,

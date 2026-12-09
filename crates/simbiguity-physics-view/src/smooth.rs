@@ -32,8 +32,8 @@ use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::rigid::RigidBody;
 use simbiguity_physics::World;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Material, Mesh, MeshId, OrbitCamera, Post,
-    Scene,
+    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, LookFlags, Material, Mesh, MeshId,
+    OrbitCamera, Scene,
 };
 
 /// Physics steps per second. Deliberately *not* a display rate: 60 Hz
@@ -119,6 +119,7 @@ impl Smooth {
         scene.ambient_lux = 140.0;
         scene.ev100 = 8.0;
         scene.clear = [0.05, 0.055, 0.065, 1.0];
+        Look::realistic().apply_to_scene(&mut scene);
         let statics = scene.nodes.len();
 
         let camera = OrbitCamera {
@@ -333,9 +334,9 @@ impl Smooth {
         }
         self.still_frames = self.still_frames.saturating_add(1);
         self.place_dynamic();
-        // The display look: PBR encodes its own pixels, so with TAA off the
-        // frame goes straight to the screen with no off-screen passes.
-        self.scene.post = Post::default().with_taa(self.taa);
+        // Realistic look by default; the TAA button switches TAA off as a
+        // teaching opt-out so learners can see the banister shimmer without it.
+        Look::teaching(LookFlags::ALL.with_taa(self.taa)).apply_to_scene(&mut self.scene);
         let mut camera = self.camera;
         camera.yaw += 0.12 * sin_cos(self.drift_time * 0.35).0;
         encode_frame(
